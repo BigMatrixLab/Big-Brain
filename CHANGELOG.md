@@ -13,3 +13,8 @@ All notable changes to Big Brain are recorded here, newest first.
 - People can choose their theme, light or dark mode and interface sounds in their profile.
 - Hand-off for building the pages: `HANDOFF.md`.
 - Web app scaffolded: static Next.js export with Standard (light, dark, auto) and FUI themes applied before first paint, self-hosted fonts, and a mock API mode with normal, empty and error states.
+- Shared component library (`packages/ui`): buttons, links, tooltips, text fields, money and date fields, checkboxes, radios and choice cards, switches and setting rows, sliders, one-time code input, file drop, panels, dialogs, toasts with Undo, alerts and banners, menus, tabs, segmented controls, breadcrumbs, pagination, steppers, avatars, role badges, status tags, chips, empty states, loaders, tables with sorting and bulk actions, stat cards, budget bars, gauges, line and bar charts, the Log Book grid, the meeting time rail, Kanban cards and lanes with keyboard moves, chat messages and composer, notification feed, Log Book week rail and entry, fund summary, expense request and document list.
+- Developer page `/dev/components` shows every component in every state, with a mock panel to switch theme, mode, data scenario and who is signed in.
+- FUI theme gained the newer interface classes Standard already had (spinner, icon tiles, trends, choice cards, setting rows and more).
+- The app can be installed on phones and desktops, works offline with an offline page, and is ready for Web Push.
+- Dates use three-letter months everywhere ("Thu 10 Sep 2026").

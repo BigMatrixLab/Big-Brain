@@ -9,7 +9,7 @@ Written 18 Nov 2026 for the next stage of work in Claude Code. Read this first, 
 | Product | Done. [Feature plan](docs/01-product/feature-plan.md) covers every module and rule. |
 | Tech stack and architecture | Done. Decisions 0001 to 0007, docs in `docs/05-architecture`, `07-api`, `08-database`, `09-security`. |
 | Design system | Done. Two themes, 56 components each, tokens, Tailwind bridge, icon vocabulary. Decisions 0008, 0009 and 0010. |
-| App code | **Step 0 done.** `apps/web` scaffolded with themes and fonts; `packages/api-client` has mock mode; `packages/types` started. `apps/api`, `apps/worker` and the other packages hold placeholders only. |
+| App code | **Steps 0 and 1 done.** Components in `packages/ui` (see `/dev/components`). `apps/web` scaffolded with themes and fonts; `packages/api-client` has mock mode; `packages/types` started. `apps/api`, `apps/worker` and the other packages hold placeholders only. |
 
 The next job is to turn the design system into the real frontend: scaffold `apps/web`, build the shared components in `packages/ui`, then build every page with mock data so the whole app can be clicked through before the API exists.
 
