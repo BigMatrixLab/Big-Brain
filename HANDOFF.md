@@ -147,7 +147,7 @@ Needs a person (accounts and decisions):
 - GitHub Actions: the first CI run failed before any step ran and left no log, which usually means Actions minutes or a spending limit for private repositories, or Actions turned off for the organisation. Check the repository's Actions settings and billing.
 - Logo and app icons: `apps/web/public/icons` holds temporary "BB" monogram icons.
 - Letterheads for Solutions and Lab: `packages/document-templates/src/{solutions,lab}/letterhead.ts` are plain placeholders ("Registered address to be confirmed").
-- Confirm assumptions made while building: document signatories (Solutions: COO, Lab: CEO); one Overseer per project picked from members; Clear clutter saved per conversation (the plan describes one personal switch); a Log Book entry edited after an on-time submission stays Submitted with the edit marked "After the deadline"; an expense request names a suggested budget head and the Superadmin picks the fund and head when paying.
+- Confirm assumptions made while building: document signatories (Solutions: COO, Lab: CEO); one Overseer per project picked from members; Clear clutter saved per conversation (the plan describes one personal switch); a Log Book entry edited after an on-time submission stays Submitted with the edit marked "After the deadline"; an expense request names a suggested budget head and the Superadmin picks the fund and head when paying; chat message ids start with their conversation id so flat `/v1/messages/:id` routes reach the right Durable Object; global chat search covers the 40 most recently active conversations to stay under the 50-subrequest limit.
 
 Engineering follow-ups:
 
