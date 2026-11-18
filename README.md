@@ -58,6 +58,20 @@ Modules (same names in `apps/web/src/modules` and `apps/api/src/modules`): `auth
 
 TypeScript on Cloudflare's free plan: Next.js (static export) + Tailwind for the web app, Hono on Workers for the API, D1 with Drizzle, R2 for files, Durable Objects for live chat, Cron Triggers for scheduled jobs, Better Auth, Brevo for email and Web Push. Details and reasons: [decision 0001](docs/17-decisions/0001-tech-stack.md).
 
+## Running it
+
+Needs Node 22 and pnpm 10.
+
+```sh
+pnpm install
+pnpm dev        # web app on http://localhost:3000, on mock data
+pnpm test       # unit tests (Vitest)
+pnpm typecheck
+pnpm build      # static export in apps/web/out
+```
+
+Sign in with any mock person, for example `misbah@big-matrix.com` and `correct-horse-battery`. The Mock data panel (Help menu) switches theme, data scenario and who is signed in. More in [HANDOFF.md](HANDOFF.md).
+
 ## Status
 
-Planning and documentation. UI design is next.
+The frontend is complete on mock data: every page in both themes, at desktop and phone widths. The API (`apps/api`) and scheduled jobs (`apps/worker`) are next. See [HANDOFF.md](HANDOFF.md).

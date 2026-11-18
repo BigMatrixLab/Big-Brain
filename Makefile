@@ -1,16 +1,19 @@
-.PHONY: help setup dev test lint
+.PHONY: help setup dev test lint build
 
 help:
-	@echo "Targets: setup dev test lint (placeholders until the stack is chosen)"
+	@echo "Targets: setup dev test lint build"
 
 setup:
-	@echo "TODO: install dependencies"
+	pnpm install
 
 dev:
-	@echo "TODO: start apps in development"
+	pnpm dev
 
 test:
-	@echo "TODO: run tests"
+	pnpm test
 
 lint:
-	@echo "TODO: run linters"
+	pnpm typecheck
+
+build:
+	pnpm build
