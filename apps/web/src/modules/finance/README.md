@@ -2,4 +2,14 @@
 
 Finance: funds, budget heads, fund sheets, overview, salaries, expense requests.
 
-Frontend screens and components for this module.
+| Page | Route | Who |
+| --- | --- | --- |
+| Finance overview | `/finance/` | Superadmin; others get the no-access state with links to their requests and salary |
+| Fund sheet | `/finance/fund/?id=` (`&head=` filters by budget head) | Superadmin |
+| Expense requests | `/finance/requests/` (`?tab=approvals`, `?id=` opens one) | Everyone (own); Superadmins also see Approvals |
+| My salary | `/finance/salary/` (`?slip=` opens a payslip) | Everyone (own only) |
+
+- `pages/` one component per route. `components/` modals and sheets used only here. `lib/finance-view.ts` pure helpers with tests (totals, budget head state, form validation, request permissions).
+- Data comes from `api.finance` (`packages/api-client/src/modules/finance.ts`). Money is integer poisha everywhere and shown with `formatTaka`.
+- In-page state (open sheet, tab) lives in the query string through `useQueryParams`, which uses the History API so no route change happens.
+- Receipts: the mock has no storage, so `useReceiptUpload` simulates the upload. With the real API it asks for a signed R2 URL through the client.
