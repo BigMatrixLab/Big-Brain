@@ -62,3 +62,19 @@ export const FIXTURE_NOW = "2026-11-18T04:30:00Z";
 export function hoursFromNow(hours: number): string {
   return new Date(Date.parse(FIXTURE_NOW) + hours * 3_600_000).toISOString();
 }
+
+/**
+ * Projects shared by every module's mock, so ids line up across Projects,
+ * Chat (one channel per project: `ch_<project id without prj_>`), Meetings,
+ * Finance (expense requests may reference a project) and Documents.
+ * The Projects module owns the full project records; others use these refs.
+ */
+export const projectSeeds = [
+  { id: "prj_scriptor", name: "Scriptor", entityId: "solutions", leadId: "usr_farhan", memberIds: ["usr_farhan", "usr_misbah", "usr_imran", "usr_karim", "usr_rafi"], channelId: "ch_scriptor" },
+  { id: "prj_ledger", name: "Ledger Mobile", entityId: "solutions", leadId: "usr_rafi", memberIds: ["usr_rafi", "usr_misbah", "usr_karim"], channelId: "ch_ledger" },
+  { id: "prj_monsoon", name: "Monsoon Sensors", entityId: "lab", leadId: "usr_ayesha", memberIds: ["usr_ayesha", "usr_nadia", "usr_tahmina", "usr_rafi"], channelId: "ch_monsoon" },
+  { id: "prj_bangla_nlp", name: "Bangla NLP Corpus", entityId: "lab", leadId: "usr_tahmina", memberIds: ["usr_tahmina", "usr_nadia", "usr_ayesha"], channelId: "ch_bangla_nlp" },
+  { id: "prj_website", name: "Website Refresh", entityId: "solutions", leadId: "usr_karim", memberIds: ["usr_karim", "usr_imran"], channelId: "ch_website", archived: true },
+] as const;
+
+export type ProjectSeed = (typeof projectSeeds)[number];
