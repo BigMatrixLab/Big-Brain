@@ -1,0 +1,254 @@
+"use client";
+
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import type { ChatAttachmentInput, ChatPerson } from "@big-brain/types";
+import { Avatar, Composer, cx, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
+import { searchEmoji } from "../lib/emoji";
+import { useIsDesktop } from "../lib/use-is-desktop";
+import { EmojiPicker } from "./emoji-picker";
+
+/** Drafts kept per conversation while the page is open (Composer README: drafts survive switching). */
+const drafts = new Map<string, string>();
+
+interface LocalFile extends ComposerAttachment {
+  sizeBytes: number;
+  mimeType: string;
+}
+
+type Suggestion =
+  | { kind: "person"; id: string; handle: string; person: ChatPerson | null; label: string; hint: string }
+  | { kind: "emoji"; id: string; char: string; label: string };
+
+export interface MessageComposerProps {
+  /** "Message #scriptor". */
+  label: string;
+  /** Keeps a separate draft per conversation or thread. */
+  draftKey: string;
+  /** People offered after "@". */
+  members: ChatPerson[];
+  viewerId: string;
+  disabled?: boolean;
+  disabledReason?: string | null;
+  /**
+   * Sends. Return nothing to clear the text at once (the log shows Sending and
+   * Retry); return a promise to keep the text until it resolves, and on failure.
+   */
+  onSend: (text: string, attachments: ChatAttachmentInput[]) => void | Promise<void>;
+  /** Up arrow in an empty composer: edit your last message. */
+  onEditLast?: () => void;
+  autoFocus?: boolean;
+  className?: string;
+}
+
+/** The Composer with the people menu for "@", emoji for ":" and the Emoji button, and file chips. */
+export function MessageComposer({
+  label,
+  draftKey,
+  members,
+  viewerId,
+  disabled,
+  disabledReason,
+  onSend,
+  onEditLast,
+  autoFocus,
+  className,
+}: MessageComposerProps) {
+  const listId = useId();
+  const isDesktop = useIsDesktop();
+  const composer = useRef<ComposerHandle>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [emojiQuery, setEmojiQuery] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const [files, setFiles] = useState<LocalFile[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRestoredFor(drafts.has(draftKey) ? draftKey : null);
+  }, [draftKey]);
+
+  useEffect(() => {
+    // Not on phones: focusing would open the keyboard over the conversation.
+    if (autoFocus && !disabled && window.matchMedia("(min-width: 768px)").matches) composer.current?.focus();
+  }, [autoFocus, disabled, draftKey]);
+
+  const suggestions: Suggestion[] = [];
+  if (mentionQuery !== null) {
+    const q = mentionQuery.toLowerCase();
+    for (const p of members) {
+      if (p.id === viewerId) continue;
+      if (p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.handle.toLowerCase().startsWith(q)) {
+        suggestions.push({ kind: "person", id: p.id, handle: p.handle, person: p, label: p.name, hint: p.role.name });
+      }
+    }
+    if ("everyone".startsWith(q)) {
+      suggestions.push({ kind: "person", id: "everyone", handle: "everyone", person: null, label: "@everyone", hint: "Notify everyone here" });
+    }
+  } else if (emojiQuery !== null && emojiQuery.length >= 2) {
+    for (const e of searchEmoji(emojiQuery, 6)) {
+      suggestions.push({ kind: "emoji", id: e.name, char: e.char, label: `:${e.name}:` });
+    }
+  }
+  const shown = suggestions.slice(0, 6);
+  const open = shown.length > 0;
+
+  const pick = useCallback((s: Suggestion | undefined) => {
+    if (!s) return;
+    if (s.kind === "person") composer.current?.completeMention(s.handle);
+    else composer.current?.completeEmoji(s.char);
+    setMentionQuery(null);
+    setEmojiQuery(null);
+  }, []);
+
+  const onSuggestionKey = (key: ComposerSuggestionKey) => {
+    if (key === "ArrowDown") setActive((a) => (a + 1) % shown.length);
+    else if (key === "ArrowUp") setActive((a) => (a - 1 + shown.length) % shown.length);
+    else if (key === "Escape") {
+      setMentionQuery(null);
+      setEmojiQuery(null);
+    } else pick(shown[active]);
+  };
+
+  const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    if (
+      event.key === "ArrowUp" &&
+      !open &&
+      !event.altKey &&
+      !event.shiftKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      target instanceof HTMLTextAreaElement &&
+      target.value === "" &&
+      onEditLast
+    ) {
+      event.preventDefault();
+      onEditLast();
+    }
+  };
+
+  const attach = (list: File[]) => {
+    const added: LocalFile[] = list.map((file, i) => ({
+      id: `${Date.now()}-${i}-${file.name}`,
+      name: file.name,
+      sizeBytes: file.size,
+      mimeType: file.type || "application/octet-stream",
+      status: "uploading",
+    }));
+    setFiles((current) => [...current, ...added]);
+    // Uploads go to R2 through a short-lived signed URL from the API; the mock just waits.
+    window.setTimeout(() => {
+      setFiles((current) =>
+        current.map((f) =>
+          added.some((a) => a.id === f.id) ? { ...f, status: f.sizeBytes > 25 * 1024 * 1024 ? "failed" : "ready" } : f,
+        ),
+      );
+    }, 700);
+  };
+
+  const send = (text: string, ids: string[]) => {
+    const chosen = files
+      .filter((f) => ids.includes(f.id))
+      .map(({ name, sizeBytes, mimeType }) => ({ name, sizeBytes, mimeType }));
+    const result = onSend(text, chosen);
+    const clear = () => {
+      setRestoredFor(null);
+      setFiles((current) => current.filter((f) => !ids.includes(f.id)));
+      drafts.delete(draftKey);
+    };
+    if (result && typeof result.then === "function") return result.then(clear);
+    clear();
+    return undefined;
+  };
+
+  return (
+    <div ref={wrapRef} className={cx("relative", className)} onKeyDownCapture={onKeyDownCapture}>
+      {open && (
+        <div
+          id={listId}
+          className="bb-menu absolute bottom-full left-2 z-30 mb-1 max-w-[calc(100%-16px)]"
+          role="listbox"
+          aria-label={shown[0]?.kind === "emoji" ? "Emoji" : "People to mention"}
+        >
+          {shown.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              role="option"
+              aria-selected={i === active}
+              tabIndex={-1}
+              className={cx("bb-menu__item", i === active && "is-active")}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(s)}
+            >
+              {s.kind === "person" ? (
+                <>
+                  {s.person ? (
+                    <Avatar name={s.person.name} color={s.person.role.color} size="sm" presence={s.person.presence} />
+                  ) : null}
+                  <span className="bb-menu__text">
+                    {s.label}
+                    <small>{s.hint}</small>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[18px] leading-none" aria-hidden>
+                    {s.char}
+                  </span>
+                  <span className="bb-menu__text">{s.label}</span>
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      <Composer
+        key={draftKey}
+        ref={composer}
+        label={label}
+        defaultValue={drafts.get(draftKey) ?? ""}
+        onValueChange={(v) => {
+          if (v) drafts.set(draftKey, v);
+          else drafts.delete(draftKey);
+        }}
+        onSend={send}
+        attachments={files}
+        onAttachFiles={attach}
+        onRemoveAttachment={(id) => setFiles((current) => current.filter((f) => f.id !== id))}
+        onMentionQuery={(q) => {
+          setMentionQuery(q);
+          setActive(0);
+        }}
+        onEmojiQuery={(q) => {
+          setEmojiQuery(q);
+          setActive(0);
+        }}
+        suggestionsOpen={open}
+        onSuggestionKey={onSuggestionKey}
+        onEmoji={() => setPickerOpen(true)}
+        disabled={disabled}
+        disabledReason={disabledReason ?? undefined}
+        // The row stays put on wide screens: one that appears on focus would shift the log
+        // when focus leaves, and move a button away between press and release. Phones skip it.
+        formatBar={isDesktop ? "always" : "never"}
+        draftHint={restoredFor === draftKey && !disabled ? "Draft restored" : undefined}
+        className="w-full"
+      />
+      <EmojiPicker
+        open={pickerOpen}
+        anchor={wrapRef.current}
+        label="Insert emoji"
+        onClose={() => setPickerOpen(false)}
+        onPick={(emoji) => {
+          setPickerOpen(false);
+          window.setTimeout(() => {
+            composer.current?.focus();
+            composer.current?.insertText(emoji);
+          }, 0);
+        }}
+      />
+    </div>
+  );
+}

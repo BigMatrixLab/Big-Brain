@@ -1,0 +1,217 @@
+"use client";
+
+import { memo, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Trash2, Volume2 } from "lucide-react";
+import { formatDateTime, formatTime } from "@big-brain/shared";
+import { Avatar, Button, ChatMessage, RoleName, cx, type MessageMention } from "@big-brain/ui";
+import type { ViewMessage } from "../lib/chat-view";
+import { playSoundEffect } from "../lib/sound";
+
+export interface MessageHandlers {
+  onToggleReaction: (messageId: string, emoji: string) => void;
+  onAddReaction: (messageId: string) => void;
+  onReply?: (messageId: string) => void;
+  onPin: (messageId: string, pinned: boolean) => void;
+  onCopyLink: (messageId: string) => void;
+  onEdit: (messageId: string) => void;
+  onDelete: (messageId: string) => void;
+  onRetry: (clientId: string) => void;
+  onDiscard: (clientId: string) => void;
+  onSaveEdit: (messageId: string, text: string) => Promise<boolean>;
+  onCancelEdit: () => void;
+  onMentionClick: (mention: MessageMention) => void;
+}
+
+export interface MessageRowProps {
+  message: ViewMessage;
+  grouped: boolean;
+  viewerId: string;
+  editing: boolean;
+  highlighted: boolean;
+  /** The viewer may post (and so pin) here. */
+  canPost: boolean;
+  /** The viewer may react. Everyone can in #announcements; nobody can in an archived channel. */
+  canReact: boolean;
+  handlers: MessageHandlers;
+}
+
+/** One row of the log: a ChatMessage, its inline editor, or a deleted placeholder. */
+export const MessageRow = memo(function MessageRow({
+  message,
+  grouped,
+  viewerId,
+  editing,
+  highlighted,
+  canPost,
+  canReact,
+  handlers,
+}: MessageRowProps) {
+  const { data, record, pending, deleted, own } = message;
+
+  if (editing && record) {
+    return (
+      <div data-message-id={data.id}>
+        <MessageEditor
+          initial={record.text}
+          onSave={(text) => handlers.onSaveEdit(record.id, text)}
+          onCancel={handlers.onCancelEdit}
+        />
+      </div>
+    );
+  }
+
+  if (deleted) {
+    const author = data.author;
+    return (
+      <div data-message-id={data.id} className={cx("rounded-card transition-colors duration-700", highlighted && "bg-accent-soft")}>
+        <div className={cx("bb-msg", grouped && "py-0.5")}>
+          {grouped || !author ? (
+            <span className="w-8 flex-none" aria-hidden />
+          ) : (
+            <Avatar name={author.name} color={author.role.color} className="bb-on-panel" />
+          )}
+          <div className="bb-msg__main">
+            {!grouped && author && (
+              <div className="bb-msg__head">
+                <RoleName name={author.name} color={author.role.color} />
+                <time className="bb-msg__time" dateTime={data.createdAt} title={formatDateTime(data.createdAt)}>
+                  {formatTime(data.createdAt)}
+                </time>
+              </div>
+            )}
+            <p className="m-0 flex items-center gap-1.5 text-[14px] text-text-muted italic">
+              <Trash2 className="bb-ico" aria-hidden />
+              {data.text}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const live = Boolean(record);
+  const sound = record?.media?.kind === "sound" ? record.media.title : null;
+
+  return (
+    <div
+      data-message-id={data.id}
+      className={cx("scroll-mt-16 rounded-card transition-colors duration-700", highlighted && "bg-accent-soft")}
+    >
+      <ChatMessage
+        message={data}
+        grouped={grouped}
+        own={own}
+        currentUserId={viewerId}
+        onToggleReaction={live && canReact ? handlers.onToggleReaction : undefined}
+        onAddReaction={live && canReact ? handlers.onAddReaction : undefined}
+        onReply={live && handlers.onReply ? handlers.onReply : undefined}
+        onPin={live && canPost ? handlers.onPin : undefined}
+        onCopyLink={live ? handlers.onCopyLink : undefined}
+        onEdit={live && own ? handlers.onEdit : undefined}
+        onDelete={
+          pending ? () => handlers.onDiscard(pending.clientId) : live && own ? handlers.onDelete : undefined
+        }
+        onRetry={pending ? () => handlers.onRetry(pending.clientId) : undefined}
+        onMentionClick={handlers.onMentionClick}
+      />
+      {sound && (
+        <div className="pb-1 pl-16">
+          <Button size="sm" variant="secondary" icon={Volume2} onClick={() => playSoundEffect()}>
+            Play {sound.toLowerCase()}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+});
+
+interface MessageEditorProps {
+  initial: string;
+  onSave: (text: string) => Promise<boolean>;
+  onCancel: () => void;
+}
+
+/** Edits a message in place. Enter saves, Shift+Enter adds a line, Escape cancels. */
+function MessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
+  const [value, setValue] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const fieldId = useId();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [value]);
+
+  const save = async () => {
+    if (busy) return;
+    if (!value.trim()) {
+      setError("Write something, or cancel and delete the message instead.");
+      return;
+    }
+    setBusy(true);
+    const ok = await onSave(value);
+    setBusy(false);
+    if (!ok) setError("Could not save your change. Check your connection and try again.");
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+    } else if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void save();
+    }
+  };
+
+  return (
+    <div className="flex max-w-[640px] flex-col gap-2 py-2 pr-3 pl-16">
+      <label className="bb-label" htmlFor={fieldId}>
+        Edit message
+      </label>
+      <textarea
+        id={fieldId}
+        ref={ref}
+        className="bb-textarea w-full resize-none"
+        rows={2}
+        value={value}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${fieldId}-hint`}
+        onChange={(e) => {
+          setValue(e.target.value);
+          if (error) setError(null);
+        }}
+        onKeyDown={onKeyDown}
+      />
+      {error && (
+        <p className="bb-field__error m-0" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" busy={busy} busyLabel="Saving" onClick={() => void save()}>
+          Save changes
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <span id={`${fieldId}-hint`} className="bb-muted text-[12px]">
+          Enter to save, Escape to cancel
+        </span>
+      </div>
+    </div>
+  );
+}

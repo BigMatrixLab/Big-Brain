@@ -1,37 +1,1125 @@
-import type { Http } from "../http";
-import { mockList, viewer } from "../mock/transport";
+import type {
+  ChannelDetail,
+  ChannelGroups,
+  ChannelKind,
+  ChannelSummary,
+  ChatAttachment,
+  ChatEvent,
+  ChatMedia,
+  ChatMessagePage,
+  ChatMessageRecord,
+  ChatPerson,
+  ChatPresence,
+  ChatSearchHit,
+  ChatSearchInput,
+  ChatSystemEvent,
+  ChatThread,
+  CreateChannelInput,
+  EntityId,
+  Level,
+  Person,
+  SendMessageInput,
+} from "@big-brain/types";
+import { ApiError } from "../errors";
+import { qs, type Http } from "../http";
+import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixtures";
+import { getMockSettings } from "../mock/scenario";
+import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 
-// The chat module's API. Add methods to ChatApi, then implement them in both
-// the mock (in-memory, using ../mock/transport helpers) and http versions.
+/*
+ * Chat: channels, DMs, threads, reactions, pins, search and live events.
+ * On the real API each conversation is a Durable Object (decision 0006) and
+ * `subscribe` is its WebSocket. Access rules, here and on the server:
+ *  - project channels: project members, plus Admins and Superadmins
+ *  - company channels: everyone; #announcements only Admins and Superadmins post
+ *  - private channels and DMs: their members only. Superadmins get no special
+ *    access in the app; they use the audited export (decision 0002).
+ */
 
 export interface ChatApi {
-  /** Unread messages across the signed-in person's channels and DMs, for the nav badge. */
+  /** Unread messages across the signed-in person's channels and DMs, for the nav badge. Muted ones do not count. */
   unreadCount(): Promise<number>;
+  /** The channel list, grouped. */
+  channels(): Promise<ChannelGroups>;
+  /** One conversation with its members and the viewer's settings. */
+  channel(channelId: string): Promise<ChannelDetail>;
+  /** Newest messages first page; pass the page's `nextCursor` as `before` for older ones. Items are oldest first. */
+  messages(channelId: string, options?: { before?: string }): Promise<ChatMessagePage>;
+  send(channelId: string, input: SendMessageInput): Promise<ChatMessageRecord>;
+  /** Your own messages only. */
+  edit(messageId: string, text: string): Promise<ChatMessageRecord>;
+  /** Soft delete of your own message. It shows as "Message deleted" and stays in history. */
+  delete(messageId: string): Promise<ChatMessageRecord>;
+  /** Undo of `delete`. */
+  restore(messageId: string): Promise<ChatMessageRecord>;
+  /** Adds the viewer's reaction, or removes it when it is already there. */
+  react(messageId: string, emoji: string): Promise<ChatMessageRecord>;
+  thread(rootId: string): Promise<ChatThread>;
+  markRead(channelId: string): Promise<void>;
+  search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
+  /** Admins and Superadmins only. */
+  createChannel(input: CreateChannelInput): Promise<ChannelSummary>;
+  /** Opens the DM with these people, creating it when it does not exist yet. */
+  startDm(personIds: string[]): Promise<ChannelSummary>;
+  mute(channelId: string, muted: boolean): Promise<ChannelSummary>;
+  pin(messageId: string, pinned: boolean): Promise<ChatMessageRecord>;
+  pinned(channelId: string): Promise<ChatMessageRecord[]>;
+  /** The viewer's Clear clutter toggle for this conversation. */
+  clearClutter(channelId: string, on: boolean): Promise<{ clearClutter: boolean }>;
+  /** People the viewer can start a DM with. */
+  people(): Promise<ChatPerson[]>;
+  /** Live events for one conversation. Returns the unsubscribe function. */
+  subscribe(channelId: string, onEvent: (event: ChatEvent) => void): () => void;
+}
+
+// ---------- Pure helpers (shared by the mock and tests) ----------
+
+const HONORIFICS = new Set(["dr", "mr", "mrs", "ms", "md", "prof", "engr"]);
+
+/** The mention handle for a person: their first name without a title. "Dr Monir Uddin" -> "Monir". */
+export function handleFor(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return words.find((w) => !HONORIFICS.has(w.replace(/\.$/, "").toLowerCase())) ?? words[0] ?? "";
+}
+
+/** Finds "@Handle" mentions of the given people, and "@everyone". */
+export function parseMentions(
+  text: string,
+  candidates: { id: string; name: string }[],
+): { ids: string[]; everyone: boolean } {
+  const ids = new Set<string>();
+  let everyone = false;
+  for (const match of text.matchAll(/(?:^|[^\p{L}\p{N}_])@([\p{L}\p{N}_.-]+)/gu)) {
+    const handle = (match[1] ?? "").replace(/[.-]+$/, "").toLowerCase();
+    if (handle === "everyone") everyone = true;
+    const person = candidates.find((p) => handleFor(p.name).toLowerCase() === handle);
+    if (person) ids.add(person.id);
+  }
+  return { ids: [...ids], everyone };
+}
+
+/** True for a message made only of emoji ("👍", "☕ ☕"). Digits and letters do not count. */
+export function isEmojiOnly(text: string): boolean {
+  const stripped = text.replace(/[\s‍️\u{1F3FB}-\u{1F3FF}]/gu, "");
+  if (!stripped) return false;
+  return /^\p{Extended_Pictographic}+$/u.test(stripped);
+}
+
+/** Channel names: lowercase letters, numbers and dashes, 2 to 40 characters. */
+export function channelNameProblem(name: string): string | null {
+  if (name.length < 2) return "Use at least 2 characters.";
+  if (name.length > 40) return "Use 40 characters or fewer.";
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) return "Use lowercase letters, numbers and dashes only, for example lab-hiring.";
+  return null;
+}
+
+// ---------- Mock state ----------
+
+interface StoredChannel {
+  id: string;
+  kind: ChannelKind;
+  name: string;
+  topic: string | null;
+  projectId: string | null;
+  entityId: EntityId | null;
+  /** Null: everyone (company channels) or the project's members (project channels). */
+  memberIds: string[] | null;
+  archived: boolean;
+  /** Lowest level that may post. */
+  postLevel: Level;
+  createdAt: string;
+}
+
+interface StoredMessage {
+  id: string;
+  channelId: string;
+  threadRootId: string | null;
+  alsoInChannel: boolean;
+  kind: "message" | "system";
+  systemEvent: ChatSystemEvent | null;
+  authorId: string | null;
+  text: string;
+  attachments: ChatAttachment[];
+  media: ChatMedia | null;
+  /** emoji -> person ids, in the order they reacted. */
+  reactions: { emoji: string; personIds: string[] }[];
+  pinned: boolean;
+  createdAt: string;
+  editedAt: string | null;
+  deletedAt: string | null;
+  clientId?: string;
+}
+
+interface ChatState {
+  channels: StoredChannel[];
+  messages: StoredMessage[];
+  /** `${viewerId}:${channelId}` -> ISO time last read. Missing: read up to FIXTURE_NOW. */
+  lastRead: Map<string, string>;
+  muted: Set<string>;
+  clutter: Set<string>;
+  /** Conversations where the simulated reply already arrived, per viewer. */
+  simulated: Set<string>;
+}
+
+const BOT_ID = "bot_bigbrain";
+const BOT: ChatPerson = {
+  id: BOT_ID,
+  name: "Big Brain",
+  role: { id: "role_bot", name: "Bot", color: "#64748b", defaultLevel: "member" },
+  handle: "bigbrain",
+  presence: "online",
+};
+
+const PRESENCE: Record<string, ChatPresence> = {
+  usr_farhan: "online",
+  usr_misbah: "online",
+  usr_nadia: "online",
+  usr_rafi: "online",
+  usr_ayesha: "online",
+  usr_tanvir: "online",
+  usr_monir: "away",
+  usr_karim: "away",
+  usr_tahmina: "away",
+  usr_sadia: "away",
+};
+
+const PAGE_SIZE = 20;
+
+function key(viewerId: string, channelId: string): string {
+  return `${viewerId}:${channelId}`;
+}
+
+function chatPerson(p: Person): ChatPerson {
+  return {
+    id: p.id,
+    name: p.name,
+    role: p.role,
+    avatarUrl: p.avatarUrl,
+    handle: handleFor(p.name),
+    presence: PRESENCE[p.id] ?? "offline",
+  };
+}
+
+function personById(id: string): Person | undefined {
+  return people.find((p) => p.id === id);
+}
+
+const activePeople = () => people.filter((p) => p.status === "active");
+
+// --- Seed ---
+
+interface SeedExtra {
+  reactions?: Record<string, string[]>;
+  replies?: [authorId: string, hours: number, text: string][];
+  attachments?: Omit<ChatAttachment, "id">[];
+  media?: ChatMedia;
+  pinned?: boolean;
+  system?: ChatSystemEvent;
+  edited?: boolean;
+}
+
+type SeedRow = [authorId: string | null, hours: number, text: string, extra?: SeedExtra];
+
+const CHANNEL_SEEDS: Omit<StoredChannel, "createdAt">[] = [
+  ...projectSeeds.map((p) => ({
+    id: p.channelId,
+    kind: "project" as const,
+    name: p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    topic: {
+      prj_scriptor: "Handwriting to text for court records. Sprint 14 ends Thu 26 Nov.",
+      prj_ledger: "Offline-first bookkeeping app for small shops.",
+      prj_monsoon: "Rain and river sensors at the Sylhet field sites.",
+      prj_bangla_nlp: "Bangla text corpus, tokenizer and the BLP workshop paper.",
+      prj_website: "Company website refresh. Finished and archived.",
+    }[p.id],
+    projectId: p.id,
+    entityId: p.entityId,
+    memberIds: null,
+    archived: "archived" in p && p.archived === true,
+    postLevel: "member" as const,
+  })),
+  { id: "ch_general", kind: "company", name: "general", topic: "Company-wide news and questions, for Solutions and Lab.", projectId: null, entityId: null, memberIds: null, archived: false, postLevel: "member" },
+  { id: "ch_announcements", kind: "company", name: "announcements", topic: "Official notices from management.", projectId: null, entityId: null, memberIds: null, archived: false, postLevel: "admin" },
+  { id: "ch_lab_general", kind: "company", name: "lab-general", topic: "Everything at the Lab that is not a project.", projectId: null, entityId: "lab", memberIds: null, archived: false, postLevel: "member" },
+  { id: "ch_random", kind: "company", name: "random", topic: "Tea, lunch, cricket and everything else.", projectId: null, entityId: null, memberIds: null, archived: false, postLevel: "member" },
+  { id: "ch_leads", kind: "private", name: "leads", topic: "Leads sync, hiring and planning.", projectId: null, entityId: null, memberIds: ["usr_monir", "usr_tanvir", "usr_farhan", "usr_rafi", "usr_sadia"], archived: false, postLevel: "member" },
+  { id: "ch_lab_hiring", kind: "private", name: "lab-hiring", topic: "Research assistant hiring.", projectId: null, entityId: "lab", memberIds: ["usr_monir", "usr_ayesha", "usr_tahmina"], archived: false, postLevel: "member" },
+  { id: "ch_devops", kind: "private", name: "devops", topic: "Servers, deploys and on-call.", projectId: null, entityId: "solutions", memberIds: ["usr_farhan", "usr_misbah", "usr_imran"], archived: false, postLevel: "member" },
+  { id: "dm_farhan_misbah", kind: "dm", name: "", topic: null, projectId: null, entityId: null, memberIds: ["usr_farhan", "usr_misbah"], archived: false, postLevel: "member" },
+  { id: "dm_misbah_nadia", kind: "dm", name: "", topic: null, projectId: null, entityId: null, memberIds: ["usr_misbah", "usr_nadia"], archived: false, postLevel: "member" },
+  { id: "dm_farhan_imran_misbah", kind: "dm", name: "", topic: null, projectId: null, entityId: null, memberIds: ["usr_farhan", "usr_imran", "usr_misbah"], archived: false, postLevel: "member" },
+  { id: "dm_ayesha_nadia", kind: "dm", name: "", topic: null, projectId: null, entityId: null, memberIds: ["usr_ayesha", "usr_nadia"], archived: false, postLevel: "member" },
+  { id: "dm_farhan_tanvir", kind: "dm", name: "", topic: null, projectId: null, entityId: null, memberIds: ["usr_farhan", "usr_tanvir"], archived: false, postLevel: "member" },
+  { id: "dm_monir_tanvir", kind: "dm", name: "", topic: null, projectId: null, entityId: null, memberIds: ["usr_monir", "usr_tanvir"], archived: false, postLevel: "member" },
+  { id: "dm_nadia_tahmina", kind: "dm", name: "", topic: null, projectId: null, entityId: null, memberIds: ["usr_nadia", "usr_tahmina"], archived: false, postLevel: "member" },
+];
+
+const png = (name: string, sizeBytes: number) => ({ name, sizeBytes, mimeType: "image/png" });
+
+const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
+  ch_scriptor: [
+    [null, -73.2, "Imran Hossain joined #scriptor", { system: "joined" }],
+    ["usr_rafi", -72.5, "Good morning all. Sprint 14 starts today and ends Thu 26 Nov. The board is updated, please pick your cards by lunch."],
+    ["usr_farhan", -72.3, "Thanks Rafi. Priorities: 1) PDF export for the court clerks, 2) Bangla OCR accuracy on the old ledgers, 3) sign-in with 2FA."],
+    ["usr_misbah", -72.25, "I'll take the 2FA sign-in."],
+    ["usr_imran", -72.2, "PDF export for me then"],
+    ["usr_karim", -71, "Uploaded the export dialog mockups. Two options, feedback welcome.", {
+      attachments: [png("export-dialog-options.png", 1_420_000)],
+      reactions: { "👀": ["usr_farhan", "usr_rafi"] },
+      replies: [
+        ["usr_farhan", -70.6, "Option B. The clerks will not read the long text in A."],
+        ["usr_rafi", -70.5, "Agree, B."],
+        ["usr_karim", -70.2, "Noted, going with B."],
+      ],
+    }],
+    ["usr_farhan", -69.5, "@Imran the court sample files are in the shared drive under Scriptor/Samples/2026. Please don't commit them to git, they have real case numbers."],
+    ["usr_imran", -69.4, "Got it bhai, thanks"],
+    ["usr_rafi", -66, "Reminder: the demo with the District Court team is on Thursday at 3 pm. Export needs to work by Wednesday evening."],
+    [BOT_ID, -65.9, "Card moved to In progress: Export judgments as PDF (Imran Hossain)"],
+    ["usr_misbah", -64, "TOTP setup screen is done on my branch: QR code, six-digit check and recovery codes."],
+    ["usr_farhan", -49, "Morning. Staging was down for 20 minutes around 9, the D1 migration ran twice. Fixed now, nothing lost."],
+    ["usr_rafi", -48.8, "Thanks for the quick fix."],
+    ["usr_karim", -48.5, "", { media: { kind: "gif", title: "Thumbs up" } }],
+    ["usr_imran", -47, "PDF export question: do we render on the server or in the browser?", {
+      replies: [
+        ["usr_farhan", -46.9, "Browser. The free Workers plan gives us 10 ms of CPU per request, a PDF would blow that. See decision 0005."],
+        ["usr_imran", -46.7, "Makes sense, switching to the browser renderer."],
+        ["usr_misbah", -46.5, "pdf-lib worked fine in the invoice spike, happy to pair on it."],
+      ],
+    }],
+    ["usr_misbah", -45, "2FA PR is up for review: authenticator app, email fallback and recovery codes. @Farhan when you have a moment.", { edited: true }],
+    ["usr_farhan", -44.5, "Reviewing after lunch."],
+    ["usr_farhan", -41, "Left a few comments. Mostly naming, and the rate limit should be per account and per IP."],
+    ["usr_misbah", -40.8, "Fixed both and pushed."],
+    ["usr_farhan", -40.7, "✅"],
+    [BOT_ID, -39, "Pull request merged: Sign in with 2FA (#142)"],
+    ["usr_misbah", -38.9, "", { media: { kind: "sound", title: "Applause" } }],
+    ["usr_rafi", -25, "Standup notes: export 70%, OCR accuracy 91% on the 1990s ledgers, 2FA done. Blocker: we still need the court's letterhead file.", { pinned: true }],
+    ["usr_karim", -24.8, "I emailed the court office for the letterhead, they said tomorrow."],
+    ["usr_imran", -23, "Export works for single judgments. Multi-page ones with tables still break the layout.", {
+      attachments: [{ name: "export-test-04.pdf", sizeBytes: 820_000, mimeType: "application/pdf" }],
+    }],
+    ["usr_farhan", -22.9, "Tables are the hard part. Try splitting rows at the page boundary instead of scaling the table down."],
+    ["usr_imran", -20, "Row splitting works 🎉 Pushing to staging."],
+    ["usr_rafi", -19.9, "Great work Imran!", { reactions: { "🎉": ["usr_farhan", "usr_karim", "usr_misbah"], "👏": ["usr_karim"] } }],
+    ["usr_farhan", -18, "Heads up: I'll be at the Lab on Wednesday morning for the sensor review, reachable on chat."],
+    [BOT_ID, -2, "Reminder: demo with the District Court team tomorrow at 15:00."],
+    ["usr_karim", -1.8, "The letterhead arrived. I added it to the export template, preview attached.", {
+      attachments: [png("court-letterhead-preview.png", 640_000)],
+      reactions: { "🔥": ["usr_rafi"] },
+    }],
+    ["usr_farhan", -1.5, "Looks right. @Misbah can you check the export on Safari and Firefox before the demo?", { pinned: true }],
+    ["usr_rafi", -1.2, "Also please update your cards by end of day, I'll prepare the demo checklist tonight."],
+    ["usr_imran", -0.9, "Staging has the new build, 0.9.3."],
+    ["usr_farhan", -0.5, "@everyone short sync at 4 pm today to rehearse the demo."],
+  ],
+  ch_ledger: [
+    ["usr_rafi", -60, "Shop owners in Mirpur tested the offline mode yesterday. Main feedback: bigger numbers on the sales screen."],
+    ["usr_karim", -59, "I'll bump the figures to 20px and check the contrast."],
+    ["usr_misbah", -28, "Sync conflict fix is merged. If two phones edit the same sale, the later edit wins and the other one is kept in history."],
+    ["usr_rafi", -27.5, "Perfect, that was the top complaint."],
+  ],
+  ch_monsoon: [
+    ["usr_ayesha", -72, "Sylhet station 2 battery dropped to 40% overnight. The solar panel might be dirty again."],
+    ["usr_tahmina", -71.5, "I'll ask the caretaker to clean it, he goes up on Mondays."],
+    ["usr_nadia", -49, "Rain data for last week is uploaded: 7 days, no gaps.", {
+      attachments: [{ name: "sylhet-rain-week46.csv", sizeBytes: 2_200_000, mimeType: "text/csv" }],
+      reactions: { "👍": ["usr_ayesha", "usr_rafi"], "🎉": ["usr_tahmina"] },
+      replies: [
+        ["usr_ayesha", -48.5, "Great. Can you add the river level column next time?"],
+        ["usr_nadia", -48.2, "Yes, I'll merge it in from station 3."],
+      ],
+    }],
+    ["usr_rafi", -25, "Budget check: Thursday's field trip goes under the travel head. Keep the receipts for the expense request."],
+    ["usr_ayesha", -4, "Trip plan for Thursday: leave 6 am from the Lab, back by 8 pm. @Nadia please bring the spare probes and the laptop with the logger software.", { pinned: true }],
+    ["usr_tahmina", -3.9, "I'll book the microbus."],
+    ["usr_ayesha", -1, "Forecast says heavy rain after 2 pm in Sylhet, let's finish the station 2 work before lunch."],
+  ],
+  ch_bangla_nlp: [
+    ["usr_tahmina", -70, "Corpus count: 1.2 million sentences after deduplication."],
+    ["usr_ayesha", -46, "Tokenizer v2 handles conjuncts (যুক্তাক্ষর) much better. Test set accuracy is 96.4%."],
+    ["usr_nadia", -45.8, "Annotation batch 7 is done, 2,000 sentences.", {
+      attachments: [{ name: "labels-batch-07.csv", sizeBytes: 1_100_000, mimeType: "text/csv" }],
+    }],
+    ["usr_tahmina", -6, "The paper draft for the BLP workshop is in the shared folder. Comments by Sunday please."],
+  ],
+  ch_website: [
+    ["usr_imran", -1101, "Redirects from the old URLs are in place."],
+    ["usr_karim", -1100, "Final pages are live. Archiving this channel, thanks all."],
+  ],
+  ch_general: [
+    ["usr_tanvir", -73, "Welcome to the new week, everyone. A few Log Books for last week are still missing, please fill them in today."],
+    ["usr_sadia", -50, "The office closes at 3 pm on Thursday 26 Nov for the electrical inspection. Please plan around it.", {
+      replies: [
+        ["usr_nadia", -49.6, "Will the Lab building also close?"],
+        ["usr_sadia", -49.5, "Yes, both floors."],
+      ],
+    }],
+    ["usr_monir", -26, "Congratulations to the Monsoon Sensors team: the Sylhet station sent its first full week of rain data without a gap. Excellent work.", {
+      reactions: { "👏": ["usr_tanvir", "usr_farhan", "usr_rafi", "usr_misbah", "usr_tahmina"], "🎉": ["usr_karim", "usr_sadia"] },
+    }],
+    ["usr_ayesha", -25.5, "Thank you sir! Nadia and Tahmina did the heavy lifting in the field."],
+    ["usr_sadia", -3, "Lost and found: a black umbrella and a tiffin box in the meeting room. Collect them from the front desk."],
+    ["usr_tanvir", -1, "Finance reminder: November expense requests should be in by Thursday 26 Nov."],
+  ],
+  ch_announcements: [
+    ["usr_monir", -98, "Big Brain is now our workspace for projects, chat and Log Books. Please stop using the old WhatsApp groups for work by 1 December.", { pinned: true }],
+    ["usr_tanvir", -26.5, "Office holiday: 16 December, Victory Day. Solutions and Lab are both closed."],
+    ["usr_sadia", -4, "Ruma Begum joins the Lab as a Research Assistant on Sunday 22 Nov. Please make her welcome."],
+  ],
+  ch_lab_general: [
+    [null, -100, "Tahmina Akter joined #lab-general", { system: "joined" }],
+    ["usr_ayesha", -74, "Lab meeting moves to Monday 11 am this week."],
+    ["usr_tahmina", -48, "The new GPU workstation is set up in room 3. Book time on the sheet by the door."],
+    ["usr_nadia", -47.9, "🙌"],
+    [BOT_ID, -20, "Log Book reminder: 2 people at the Lab have not logged last week."],
+    ["usr_ayesha", -3.5, "Who has the spare soil moisture probes? I need two for Thursday's Sylhet trip."],
+    ["usr_nadia", -3.2, "I have one in my drawer, @Tahmina had the other."],
+  ],
+  ch_random: [
+    ["usr_rafi", -51, "Lunch order from Star Kabab, collecting names till 12:30. Kacchi or tehari?", {
+      replies: [
+        ["usr_misbah", -50.9, "Kacchi please"],
+        ["usr_imran", -50.8, "Tehari, with extra borhani"],
+        ["usr_karim", -50.7, "Kacchi"],
+      ],
+    }],
+    ["usr_imran", -27, "Anyone watching the Bangladesh vs Zimbabwe match tonight? 🏏"],
+    ["usr_karim", -26.9, "", { media: { kind: "gif", title: "Cricket celebration" } }],
+    [null, -26.8, "Abdul Karim left #random", { system: "left" }],
+    [null, -26.7, "Abdul Karim joined #random", { system: "joined" }],
+    ["usr_misbah", -2.5, "Cha break at 11? ☕"],
+    ["usr_nadia", -2.4, "☕"],
+    ["usr_farhan", -2.3, "Coming in 5"],
+  ],
+  ch_leads: [
+    ["usr_tanvir", -50, "Q4 hiring: one more developer for Solutions and a research assistant for the Lab. Ruma starts on Sunday."],
+    ["usr_monir", -49.8, "Approved. Farhan, please share the developer job post draft by Thursday."],
+    ["usr_farhan", -24, "The draft is in the shared folder. The salary band matches the Finance sheet."],
+    ["usr_rafi", -5, "Scriptor demo tomorrow, we're in good shape. Risk: Safari export is not tested yet."],
+    ["usr_tanvir", -4.8, "Thanks. @Farhan tell me if you need anyone from the Lab to help test."],
+  ],
+  ch_lab_hiring: [
+    ["usr_ayesha", -30, "Shortlist for the research assistant post: 4 candidates, interviews next week."],
+    ["usr_monir", -29, "Please include one practical task on data cleaning."],
+  ],
+  ch_devops: [
+    ["usr_farhan", -49.2, "Postmortem for this morning: the D1 migration ran twice because the deploy retried. Adding a migration lock."],
+    ["usr_imran", -30, "Worker CPU time is at 6 ms p95 on the board endpoint. Close to the 10 ms limit."],
+    ["usr_farhan", -29.5, "Let's batch the card queries. @Misbah can you take that after 2FA?"],
+    ["usr_misbah", -29.4, "Yes, on it tomorrow."],
+  ],
+  dm_farhan_misbah: [
+    ["usr_farhan", -46, "Nice work on the 2FA flow. Can you also add the recovery code download?"],
+    ["usr_misbah", -45.9, "Already there, it's on the last step."],
+    ["usr_farhan", -3, "Are you free at 2 to look at the Safari export bug together?"],
+  ],
+  dm_misbah_nadia: [
+    ["usr_nadia", -27, "Hi Misbah, the Log Book page shows my week as missing but I submitted on Thursday. Is that a bug?"],
+    ["usr_misbah", -26.8, "Looks like the week boundary was off by an hour. Fixed on staging, can you check?"],
+    ["usr_nadia", -1.6, "Checked, it shows Submitted now. Thanks a lot!"],
+  ],
+  dm_farhan_imran_misbah: [
+    ["usr_imran", -20, "Can we split the export work: I do tables, Misbah does the cover page?"],
+    ["usr_farhan", -19.8, "Fine by me."],
+    ["usr_misbah", -19.7, "Sure 👍"],
+  ],
+  dm_ayesha_nadia: [
+    ["usr_ayesha", -6, "Can you send me the station 2 photos from the last trip?"],
+    ["usr_nadia", -5.5, "Sending now", { attachments: [{ name: "station2-photos.zip", sizeBytes: 18_400_000, mimeType: "application/zip" }] }],
+  ],
+  dm_farhan_tanvir: [
+    ["usr_tanvir", -28, "Can you join the budget review on Sunday at 11?"],
+    ["usr_farhan", -27.9, "Yes, I'll bring the server cost numbers."],
+  ],
+  dm_monir_tanvir: [
+    ["usr_monir", -8, "Tanvir, please review the Lab's November expenses before Thursday."],
+    ["usr_monir", -2.2, "Also the grant report for the ICT Division is due on 30 Nov. @Tanvir can you own it?"],
+  ],
+  dm_nadia_tahmina: [
+    ["usr_tahmina", -30, "Can you cover the annotation review on Sunday? I'm at the conference."],
+    ["usr_nadia", -29, "Yes, no problem."],
+  ],
+};
+
+/** Where each test viewer last read, so some channels start unread. */
+const LAST_READ_SEEDS: [viewerId: string, channelId: string, hours: number][] = [
+  ["usr_misbah", "ch_scriptor", -1.9],
+  ["usr_misbah", "ch_general", -3.5],
+  ["usr_misbah", "dm_farhan_misbah", -45],
+  ["usr_misbah", "dm_misbah_nadia", -26],
+  ["usr_farhan", "ch_scriptor", -1.3],
+  ["usr_farhan", "ch_leads", -5.5],
+  ["usr_farhan", "ch_random", -27],
+  ["usr_tanvir", "ch_leads", -24.5],
+  ["usr_tanvir", "ch_general", -26.2],
+  ["usr_tanvir", "dm_monir_tanvir", -9],
+  ["usr_nadia", "ch_monsoon", -4.5],
+  ["usr_nadia", "ch_bangla_nlp", -7],
+  ["usr_nadia", "ch_lab_general", -21],
+  ["usr_nadia", "dm_ayesha_nadia", -6.5],
+];
+
+function seed(): ChatState {
+  const channels: StoredChannel[] = CHANNEL_SEEDS.map((c) => ({ ...c, createdAt: "2025-03-02T04:00:00Z" }));
+  const messages: StoredMessage[] = [];
+  let n = 0;
+  const id = () => `msg_seed${String(++n).padStart(4, "0")}`;
+  const make = (channelId: string, authorId: string | null, hours: number, text: string, extra: SeedExtra = {}, root: string | null = null): StoredMessage => ({
+    id: id(),
+    channelId,
+    threadRootId: root,
+    alsoInChannel: false,
+    kind: extra.system ? "system" : "message",
+    systemEvent: extra.system ?? null,
+    authorId,
+    text,
+    attachments: (extra.attachments ?? []).map((a, i) => ({ ...a, id: `att_${n}_${i}` })),
+    media: extra.media ?? null,
+    reactions: Object.entries(extra.reactions ?? {}).map(([emoji, personIds]) => ({ emoji, personIds })),
+    pinned: extra.pinned ?? false,
+    createdAt: hoursFromNow(hours),
+    editedAt: extra.edited ? hoursFromNow(hours + 0.1) : null,
+    deletedAt: null,
+  });
+  for (const [channelId, rows] of Object.entries(MESSAGE_SEEDS)) {
+    for (const [authorId, hours, text, extra] of rows) {
+      const root = make(channelId, authorId, hours, text, extra);
+      messages.push(root);
+      for (const [replyAuthor, replyHours, replyText] of extra?.replies ?? []) {
+        messages.push(make(channelId, replyAuthor, replyHours, replyText, {}, root.id));
+      }
+    }
+  }
+  messages.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const lastRead = new Map(LAST_READ_SEEDS.map(([v, c, h]) => [key(v, c), hoursFromNow(h)] as const));
+  return {
+    channels,
+    messages,
+    lastRead,
+    muted: new Set([key("usr_farhan", "ch_random")]),
+    clutter: new Set(),
+    simulated: new Set(),
+  };
+}
+
+let state: ChatState = seed();
+
+/** Puts the mock chat back to its seed. For tests. */
+export function resetMockChat(): void {
+  state = seed();
+}
+
+// --- Access ---
+
+function projectMembers(channel: StoredChannel): string[] {
+  const project = projectSeeds.find((p) => p.id === channel.projectId);
+  return project ? [...project.memberIds] : [];
+}
+
+function memberIdsOf(channel: StoredChannel): string[] {
+  if (channel.memberIds) return channel.memberIds;
+  if (channel.kind === "project") return projectMembers(channel);
+  if (channel.entityId) return activePeople().filter((p) => p.entityIds.includes(channel.entityId as EntityId)).map((p) => p.id);
+  return activePeople().map((p) => p.id);
+}
+
+function canRead(channel: StoredChannel, who: Person): boolean {
+  if (channel.kind === "dm" || channel.kind === "private") return memberIdsOf(channel).includes(who.id);
+  if (channel.kind === "project") return memberIdsOf(channel).includes(who.id) || hasLevel("admin", who);
+  return true;
+}
+
+function postRestriction(channel: StoredChannel, who: Person): string | null {
+  if (channel.archived) return "This channel is archived. You can read it, but not post.";
+  if (!hasLevel(channel.postLevel, who)) return `Only Admins and Superadmins post in #${channel.name}.`;
+  return null;
+}
+
+function forbidden(): never {
+  throw new ApiError("forbidden", "You are not a member of this conversation.", 403);
+}
+
+function readableChannel(channelId: string, who: Person = viewer()): StoredChannel {
+  const channel = state.channels.find((c) => c.id === channelId);
+  if (!channel) notFound("That conversation");
+  if (!canRead(channel, who)) forbidden();
+  return channel;
+}
+
+function readableMessage(messageId: string, who: Person = viewer()): StoredMessage {
+  const message = state.messages.find((m) => m.id === messageId);
+  if (!message) notFound("That message");
+  readableChannel(message.channelId, who);
+  return message;
+}
+
+function ownMessage(messageId: string): StoredMessage {
+  const message = readableMessage(messageId);
+  if (message.authorId !== viewer().id) {
+    throw new ApiError("forbidden", "You can only change your own messages.", 403);
+  }
+  return message;
+}
+
+// --- Views ---
+
+function inChannelList(m: StoredMessage): boolean {
+  return m.threadRootId === null || m.alsoInChannel;
+}
+
+function lastReadAt(viewerId: string, channelId: string): string {
+  return state.lastRead.get(key(viewerId, channelId)) ?? FIXTURE_NOW;
+}
+
+function mentionCandidates(): Person[] {
+  return activePeople();
+}
+
+function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
+  const author = m.authorId === BOT_ID ? BOT : m.authorId ? personById(m.authorId) : undefined;
+  const deleted = m.deletedAt !== null;
+  const text = deleted ? "" : m.text;
+  const parsed = parseMentions(text, mentionCandidates());
+  const replies = state.messages.filter((r) => r.threadRootId === m.id && r.deletedAt === null);
+  const channel = state.channels.find((c) => c.id === m.channelId);
+  const bot = m.authorId === BOT_ID;
+  const baseClutter = m.kind === "system" || bot || m.media !== null || isEmojiOnly(text);
+  let seenCount: number | null = null;
+  if (m.authorId === who.id && channel) {
+    seenCount = memberIdsOf(channel).filter((id) => id !== who.id && lastReadAt(id, channel.id) >= m.createdAt).length;
+  }
+  return {
+    id: m.id,
+    channelId: m.channelId,
+    threadRootId: m.threadRootId,
+    alsoInChannel: m.alsoInChannel,
+    kind: m.kind,
+    systemEvent: m.systemEvent,
+    author: author ? ("handle" in author ? author : chatPerson(author)) : null,
+    bot,
+    text,
+    mentions: parsed.ids.map((id) => {
+      const p = personById(id) as Person;
+      return { id, handle: handleFor(p.name), name: p.name };
+    }),
+    mentionsEveryone: parsed.everyone,
+    attachments: deleted ? [] : m.attachments,
+    media: deleted ? null : m.media,
+    reactions: deleted
+      ? []
+      : m.reactions
+          .filter((r) => r.personIds.length > 0)
+          .map((r) => ({
+            emoji: r.emoji,
+            count: r.personIds.length,
+            mine: r.personIds.includes(who.id),
+            names: r.personIds.filter((id) => id !== who.id).map((id) => personById(id)?.name ?? "Someone"),
+          })),
+    replyCount: replies.length,
+    lastReplyAt: replies.length ? (replies[replies.length - 1] as StoredMessage).createdAt : null,
+    pinned: m.pinned && !deleted,
+    clutter: baseClutter && replies.length === 0,
+    createdAt: m.createdAt,
+    editedAt: m.editedAt,
+    deletedAt: m.deletedAt,
+    seenCount,
+  };
+}
+
+function channelMessages(channelId: string): StoredMessage[] {
+  return state.messages.filter((m) => m.channelId === channelId);
+}
+
+function unreadFor(channel: StoredChannel, who: Person): { count: number; mentioned: boolean } {
+  const since = lastReadAt(who.id, channel.id);
+  let count = 0;
+  let mentioned = false;
+  for (const m of channelMessages(channel.id)) {
+    if (!inChannelList(m) || m.kind === "system" || m.deletedAt || m.authorId === who.id || m.createdAt <= since) continue;
+    count += 1;
+    const parsed = parseMentions(m.text, mentionCandidates());
+    if (parsed.everyone || parsed.ids.includes(who.id)) mentioned = true;
+  }
+  return { count, mentioned };
+}
+
+function summary(channel: StoredChannel, who: Person): ChannelSummary {
+  const members = memberIdsOf(channel);
+  const others = channel.kind === "dm" ? members.filter((id) => id !== who.id).map((id) => chatPerson(personById(id) as Person)) : [];
+  const unread = unreadFor(channel, who);
+  const last = channelMessages(channel.id).filter(inChannelList).at(-1);
+  const restriction = postRestriction(channel, who);
+  return {
+    id: channel.id,
+    kind: channel.kind,
+    name: channel.kind === "dm" ? others.map((p) => p.name).join(", ") || who.name : channel.name,
+    topic: channel.topic,
+    projectId: channel.projectId,
+    entityId: channel.entityId,
+    people: others,
+    memberCount: members.length,
+    unreadCount: unread.count,
+    mentioned: unread.mentioned,
+    muted: state.muted.has(key(who.id, channel.id)),
+    archived: channel.archived,
+    canPost: restriction === null,
+    postRestriction: restriction,
+    lastMessageAt: last?.createdAt ?? null,
+  };
+}
+
+function detail(channel: StoredChannel, who: Person): ChannelDetail {
+  return {
+    ...summary(channel, who),
+    members: memberIdsOf(channel)
+      .map((id) => personById(id))
+      .filter((p): p is Person => Boolean(p))
+      .map(chatPerson)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    pinnedCount: channelMessages(channel.id).filter((m) => m.pinned && !m.deletedAt).length,
+    lastReadAt: lastReadAt(who.id, channel.id),
+    clearClutter: state.clutter.has(key(who.id, channel.id)),
+  };
+}
+
+/** A time for a new message: now, but never before the newest message (fixtures sit at FIXTURE_NOW). */
+function stamp(): string {
+  const newest = state.messages.reduce((max, m) => (m.createdAt > max ? m.createdAt : max), "");
+  const now = Date.now();
+  const floor = newest ? Date.parse(newest) + 1000 : now;
+  return new Date(Math.max(now, floor)).toISOString();
+}
+
+function byGroup(list: ChannelSummary[]): ChannelGroups {
+  const byName = (a: ChannelSummary, b: ChannelSummary) => a.name.localeCompare(b.name);
+  const byRecent = (a: ChannelSummary, b: ChannelSummary) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "");
+  const projects = list.filter((c) => c.kind === "project");
+  return {
+    projects: [...projects.filter((c) => !c.archived).sort(byName), ...projects.filter((c) => c.archived).sort(byName)],
+    company: list.filter((c) => c.kind === "company").sort(byName),
+    private: list.filter((c) => c.kind === "private").sort(byName),
+    direct: list.filter((c) => c.kind === "dm").sort(byRecent),
+    canCreateChannel: hasLevel("admin"),
+  };
+}
+
+function offline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+// --- Simulated live events ---
+
+const INCOMING: Record<string, [authorId: string, text: string]> = {
+  ch_scriptor: ["usr_imran", "Safari export looks fine on my Mac. Firefox has a font issue in the header, checking now."],
+  ch_ledger: ["usr_karim", "New sales screen mockup with the bigger figures is on the card."],
+  ch_monsoon: ["usr_tahmina", "Microbus is booked for 6 am Thursday. The driver's number is on the trip card."],
+  ch_bangla_nlp: ["usr_ayesha", "Left comments on section 3 of the paper draft."],
+  ch_general: ["usr_sadia", "Fresh singara in the pantry, first come first served."],
+  ch_announcements: ["usr_tanvir", "Reminder: this week's Log Books are due tomorrow, Thursday."],
+  ch_lab_general: ["usr_tahmina", "The spare probe is in the blue box on my desk."],
+  ch_random: ["usr_rafi", "Cha at 4 today?"],
+};
+const GENERIC_REPLIES = ["Sounds good, thanks.", "On it.", "I'll check and get back to you before lunch."];
+
+function simulatedSender(channel: StoredChannel, who: Person): [Person, string] | null {
+  const members = memberIdsOf(channel).filter((id) => id !== who.id);
+  const canned = INCOMING[channel.id];
+  if (canned && members.includes(canned[0])) return [personById(canned[0]) as Person, canned[1]];
+  const online = members.map(personById).filter((p): p is Person => Boolean(p) && p?.status === "active");
+  const sender = online.find((p) => PRESENCE[p.id] === "online") ?? online[0];
+  if (!sender) return null;
+  return [sender, GENERIC_REPLIES[channel.id.length % GENERIC_REPLIES.length] as string];
 }
 
 // ---------- Mock ----------
-
-const UNREAD_BY_PERSON: Record<string, number> = {
-  usr_misbah: 4,
-  usr_farhan: 7,
-  usr_tanvir: 2,
-  usr_nadia: 12,
-};
 
 export function mockChatApi(): ChatApi {
   return {
     unreadCount: () =>
       mockList(
-        () => UNREAD_BY_PERSON[viewer().id] ?? 1,
+        () => {
+          const who = viewer();
+          return state.channels
+            .filter((c) => canRead(c, who) && !state.muted.has(key(who.id, c.id)))
+            .reduce((sum, c) => sum + unreadFor(c, who).count, 0);
+        },
         () => 0,
       ),
+
+    channels: () =>
+      mockList(
+        () => {
+          const who = viewer();
+          return byGroup(state.channels.filter((c) => canRead(c, who)).map((c) => summary(c, who)));
+        },
+        () => ({ projects: [], company: [], private: [], direct: [], canCreateChannel: hasLevel("admin") }),
+      ),
+
+    channel: (channelId) => mockRead(() => detail(readableChannel(channelId), viewer())),
+
+    messages: (channelId, options = {}) =>
+      mockList(
+        () => {
+          const who = viewer();
+          readableChannel(channelId, who);
+          const list = channelMessages(channelId).filter(inChannelList);
+          let end = list.length;
+          if (options.before) {
+            const at = list.findIndex((m) => m.id === options.before);
+            if (at < 0) invalid("That page of messages is no longer available. Reload the conversation.");
+            end = at;
+          }
+          const start = Math.max(0, end - PAGE_SIZE);
+          const items = list.slice(start, end).map((m) => toRecord(m, who));
+          return { items, nextCursor: start > 0 ? (list[start] as StoredMessage).id : null };
+        },
+        () => {
+          readableChannel(channelId);
+          return { items: [], nextCursor: null };
+        },
+      ),
+
+    send: (channelId, input) =>
+      mockWrite(() => {
+        if (offline()) throw new ApiError("network_error", "Message not sent. You are offline.", 0);
+        const who = viewer();
+        const channel = readableChannel(channelId, who);
+        const restriction = postRestriction(channel, who);
+        if (restriction) throw new ApiError("forbidden", restriction, 403);
+        const text = input.text.trim();
+        if (!text && !(input.attachments?.length)) invalid("Write a message or attach a file.");
+        if (text.length > 4000) invalid("Messages can be up to 4,000 characters. Split it into two.");
+        if (input.clientId) {
+          const existing = state.messages.find((m) => m.clientId === input.clientId && m.authorId === who.id);
+          if (existing) return toRecord(existing, who);
+        }
+        if (input.threadRootId) {
+          const root = readableMessage(input.threadRootId, who);
+          if (root.channelId !== channelId || root.threadRootId) invalid("Reply to a message in this conversation.");
+        }
+        const message: StoredMessage = {
+          id: newId("msg"),
+          channelId,
+          threadRootId: input.threadRootId ?? null,
+          alsoInChannel: Boolean(input.threadRootId && input.alsoInChannel),
+          kind: "message",
+          systemEvent: null,
+          authorId: who.id,
+          text,
+          attachments: (input.attachments ?? []).map((a) => ({ ...a, id: newId("att") })),
+          media: null,
+          reactions: [],
+          pinned: false,
+          createdAt: stamp(),
+          editedAt: null,
+          deletedAt: null,
+          clientId: input.clientId,
+        };
+        state.messages.push(message);
+        state.lastRead.set(key(who.id, channelId), message.createdAt);
+        return toRecord(message, who);
+      }),
+
+    edit: (messageId, text) =>
+      mockWrite(() => {
+        const message = ownMessage(messageId);
+        if (message.deletedAt) invalid("This message was deleted.");
+        const next = text.trim();
+        if (!next && message.attachments.length === 0) invalid("Write something, or delete the message instead.");
+        if (next !== message.text) {
+          message.text = next;
+          message.editedAt = new Date().toISOString();
+        }
+        return toRecord(message, viewer());
+      }),
+
+    delete: (messageId) =>
+      mockWrite(() => {
+        const message = ownMessage(messageId);
+        message.deletedAt ??= new Date().toISOString();
+        return toRecord(message, viewer());
+      }),
+
+    restore: (messageId) =>
+      mockWrite(() => {
+        const message = ownMessage(messageId);
+        message.deletedAt = null;
+        return toRecord(message, viewer());
+      }),
+
+    react: (messageId, emoji) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = readableMessage(messageId, who);
+        if (message.deletedAt) invalid("This message was deleted.");
+        if (!emoji || emoji.length > 16) invalid("Pick an emoji.");
+        if (state.channels.find((c) => c.id === message.channelId)?.archived) {
+          throw new ApiError("forbidden", "This channel is archived. You can read it, but not react.", 403);
+        }
+        let reaction = message.reactions.find((r) => r.emoji === emoji);
+        if (!reaction) {
+          reaction = { emoji, personIds: [] };
+          message.reactions.push(reaction);
+        }
+        reaction.personIds = reaction.personIds.includes(who.id)
+          ? reaction.personIds.filter((id) => id !== who.id)
+          : [...reaction.personIds, who.id];
+        message.reactions = message.reactions.filter((r) => r.personIds.length > 0);
+        return toRecord(message, who);
+      }),
+
+    thread: (rootId) =>
+      mockRead(() => {
+        const who = viewer();
+        const root = readableMessage(rootId, who);
+        if (root.threadRootId) notFound("That thread");
+        const channel = readableChannel(root.channelId, who);
+        const s = summary(channel, who);
+        return {
+          root: toRecord(root, who),
+          replies: state.messages.filter((m) => m.threadRootId === root.id).map((m) => toRecord(m, who)),
+          channel: { id: s.id, kind: s.kind, name: s.name, canPost: s.canPost, postRestriction: s.postRestriction, archived: s.archived },
+        };
+      }),
+
+    markRead: (channelId) =>
+      mockWrite(() => {
+        const who = viewer();
+        readableChannel(channelId, who);
+        const newest = channelMessages(channelId).at(-1)?.createdAt ?? "";
+        const now = new Date().toISOString();
+        state.lastRead.set(key(who.id, channelId), newest > now ? newest : now);
+      }),
+
+    search: ({ q, channelId }) =>
+      mockList(
+        () => {
+          const who = viewer();
+          const query = q.trim().toLowerCase();
+          if (query.length < 2) invalid("Type at least 2 characters to search.");
+          const channels = channelId ? [readableChannel(channelId, who)] : state.channels.filter((c) => canRead(c, who));
+          const ids = new Set(channels.map((c) => c.id));
+          return state.messages
+            .filter((m) => ids.has(m.channelId) && !m.deletedAt && m.kind === "message" && m.text.toLowerCase().includes(query))
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .slice(0, 50)
+            .map((m) => {
+              const s = summary(channels.find((c) => c.id === m.channelId) as StoredChannel, who);
+              return { message: toRecord(m, who), channel: { id: s.id, kind: s.kind, name: s.name } };
+            });
+        },
+        () => {
+          if (channelId) readableChannel(channelId);
+          return [];
+        },
+      ),
+
+    createChannel: (input) =>
+      mockWrite(() => {
+        const who = viewer();
+        if (!hasLevel("admin", who)) throw new ApiError("forbidden", "Only Admins and Superadmins create channels.", 403);
+        const name = input.name.trim().toLowerCase();
+        const problem = channelNameProblem(name);
+        if (problem) invalid(problem, { field: "name" });
+        if (state.channels.some((c) => c.kind !== "dm" && c.name === name)) conflict(`#${name} already exists. Pick another name.`);
+        const memberIds = [...new Set([who.id, ...input.memberIds])];
+        for (const id of memberIds) {
+          const p = personById(id);
+          if (!p || p.status !== "active") invalid("One of the people you picked cannot be added.", { field: "memberIds" });
+        }
+        const channel: StoredChannel = {
+          id: newId("ch"),
+          kind: input.private ? "private" : "company",
+          name,
+          topic: input.topic?.trim() || null,
+          projectId: null,
+          entityId: null,
+          memberIds: input.private ? memberIds : null,
+          archived: false,
+          postLevel: "member",
+          createdAt: new Date().toISOString(),
+        };
+        state.channels.push(channel);
+        state.messages.push({
+          id: newId("msg"),
+          channelId: channel.id,
+          threadRootId: null,
+          alsoInChannel: false,
+          kind: "system",
+          systemEvent: "created",
+          authorId: null,
+          text: `${who.name} created #${name}`,
+          attachments: [],
+          media: null,
+          reactions: [],
+          pinned: false,
+          createdAt: stamp(),
+          editedAt: null,
+          deletedAt: null,
+        });
+        return summary(channel, who);
+      }),
+
+    startDm: (personIds) =>
+      mockWrite(() => {
+        const who = viewer();
+        const others = [...new Set(personIds)].filter((id) => id !== who.id);
+        if (others.length === 0) invalid("Pick at least one person.");
+        if (others.length > 8) invalid("A group message can have up to 9 people. Make a channel for more.");
+        for (const id of others) {
+          const p = personById(id);
+          if (!p || p.status !== "active") invalid("One of the people you picked cannot get messages.");
+        }
+        const wanted = [who.id, ...others].sort().join(",");
+        const existing = state.channels.find((c) => c.kind === "dm" && [...(c.memberIds ?? [])].sort().join(",") === wanted);
+        if (existing) return summary(existing, who);
+        const channel: StoredChannel = {
+          id: newId("dm"),
+          kind: "dm",
+          name: "",
+          topic: null,
+          projectId: null,
+          entityId: null,
+          memberIds: [who.id, ...others],
+          archived: false,
+          postLevel: "member",
+          createdAt: new Date().toISOString(),
+        };
+        state.channels.push(channel);
+        return summary(channel, who);
+      }),
+
+    mute: (channelId, muted) =>
+      mockWrite(() => {
+        const who = viewer();
+        const channel = readableChannel(channelId, who);
+        if (muted) state.muted.add(key(who.id, channelId));
+        else state.muted.delete(key(who.id, channelId));
+        return summary(channel, who);
+      }),
+
+    pin: (messageId, pinned) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = readableMessage(messageId, who);
+        if (message.deletedAt) invalid("This message was deleted.");
+        const restriction = postRestriction(readableChannel(message.channelId, who), who);
+        if (restriction) throw new ApiError("forbidden", restriction, 403);
+        message.pinned = pinned;
+        return toRecord(message, who);
+      }),
+
+    pinned: (channelId) =>
+      mockList(
+        () => {
+          const who = viewer();
+          readableChannel(channelId, who);
+          return channelMessages(channelId)
+            .filter((m) => m.pinned && !m.deletedAt)
+            .reverse()
+            .map((m) => toRecord(m, who));
+        },
+        () => [],
+      ),
+
+    clearClutter: (channelId, on) =>
+      mockWrite(() => {
+        const who = viewer();
+        readableChannel(channelId, who);
+        if (on) state.clutter.add(key(who.id, channelId));
+        else state.clutter.delete(key(who.id, channelId));
+        return { clearClutter: on };
+      }),
+
+    people: () =>
+      mockList(
+        () => {
+          const who = viewer();
+          return activePeople()
+            .filter((p) => p.id !== who.id)
+            .map(chatPerson)
+            .sort((a, b) => a.name.localeCompare(b.name));
+        },
+        () => [],
+      ),
+
+    subscribe: (channelId, onEvent) => {
+      // Stands in for the conversation's WebSocket: a few seconds after you open
+      // a conversation, someone starts typing and then posts, once per conversation.
+      const timers: ReturnType<typeof setTimeout>[] = [];
+      const { scenario } = getMockSettings();
+      const who = viewer();
+      const channel = state.channels.find((c) => c.id === channelId);
+      const simKey = key(who.id, channelId);
+      if (scenario !== "normal" || !channel || channel.archived || !canRead(channel, who) || state.simulated.has(simKey)) {
+        return () => undefined;
+      }
+      const sender = simulatedSender(channel, who);
+      if (!sender) return () => undefined;
+      const [person, text] = sender;
+      const typist = chatPerson(person);
+      timers.push(setTimeout(() => onEvent({ type: "typing", person: typist, typing: true }), 2500));
+      timers.push(
+        setTimeout(() => {
+          state.simulated.add(simKey);
+          const message: StoredMessage = {
+            id: newId("msg"),
+            channelId,
+            threadRootId: null,
+            alsoInChannel: false,
+            kind: "message",
+            systemEvent: null,
+            authorId: person.id,
+            text,
+            attachments: [],
+            media: null,
+            reactions: [],
+            pinned: false,
+            createdAt: stamp(),
+            editedAt: null,
+            deletedAt: null,
+          };
+          state.messages.push(message);
+          onEvent({ type: "typing", person: typist, typing: false });
+          onEvent({ type: "message", message: toRecord(message, viewer()) });
+        }, 6000),
+      );
+      return () => timers.forEach(clearTimeout);
+    },
   };
 }
 
 // ---------- HTTP ----------
 
+const conv = (id: string) => `/v1/conversations/${encodeURIComponent(id)}`;
+const msg = (id: string) => `/v1/messages/${encodeURIComponent(id)}`;
+
 export function httpChatApi(http: Http): ChatApi {
   return {
     unreadCount: () => http.get<{ count: number }>("/v1/conversations/unread-count").then((r) => r.count),
+    channels: () => http.get<ChannelGroups>("/v1/conversations"),
+    channel: (channelId) => http.get<ChannelDetail>(conv(channelId)),
+    messages: (channelId, options = {}) => http.get<ChatMessagePage>(`${conv(channelId)}/messages${qs({ before: options.before })}`),
+    send: (channelId, input) => http.post<ChatMessageRecord>(`${conv(channelId)}/messages`, input),
+    edit: (messageId, text) => http.patch<ChatMessageRecord>(msg(messageId), { text }),
+    delete: (messageId) => http.delete<ChatMessageRecord>(msg(messageId)),
+    restore: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/restore`),
+    react: (messageId, emoji) => http.post<ChatMessageRecord>(`${msg(messageId)}/reactions`, { emoji }),
+    thread: (rootId) => http.get<ChatThread>(`${msg(rootId)}/thread`),
+    markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
+    search: ({ q, channelId }) =>
+      http.get<ChatSearchHit[]>(channelId ? `${conv(channelId)}/search${qs({ q })}` : `/v1/conversations/search${qs({ q })}`),
+    createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
+    startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),
+    mute: (channelId, muted) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { muted }),
+    pin: (messageId, pinned) => http.post<ChatMessageRecord>(`${msg(messageId)}/pin`, { pinned }),
+    pinned: (channelId) => http.get<ChatMessageRecord[]>(`${conv(channelId)}/pins`),
+    clearClutter: (channelId, on) => http.patch<{ clearClutter: boolean }>(`${conv(channelId)}/me`, { clearClutter: on }),
+    people: () => http.get<ChatPerson[]>("/v1/conversations/people"),
+    // The live connection is the conversation's Durable Object WebSocket (GET /ws/conversations/:id).
+    // The bound Http helper does not expose the base URL yet, so the socket is opened once
+    // client.ts passes it in. Until then the page still works; it just does not update live.
+    subscribe: () => () => undefined,
   };
 }
