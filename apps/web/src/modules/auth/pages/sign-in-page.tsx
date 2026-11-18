@@ -1,0 +1,150 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Lock, Mail, RotateCcw } from "lucide-react";
+import type { ApiError } from "@big-brain/api-client";
+import { Alert, Button, TextField } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import { useResource } from "@/shared/data/use-resource";
+import { routes } from "@/shared/nav/routes";
+import { AuthCard, TextLink } from "../components/auth-card";
+import { NEW_PASSWORD_ROUTE } from "../lib/auth-routes";
+import { emailError, requiredError, triesLeft } from "../lib/forms";
+import { safeNextPath, withNext } from "../lib/next-path";
+import { clearPendingSignIn, savePendingSignIn } from "../lib/pending-sign-in";
+import { checkAll, toApiError, useField } from "../lib/use-field";
+
+type Status = "idle" | "busy" | "opening";
+
+/** Sign in with email and password. Accounts are invite-only, so there is no sign-up. */
+export function SignInPage() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const nextParam = params.get("next");
+  const email = useField("", emailError);
+  const password = useField("", requiredError("Enter your password."));
+  const [status, setStatus] = useState<Status>("idle");
+  const [problem, setProblem] = useState<ApiError | null>(null);
+  const session = useResource(() => api.auth.session(), []);
+
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (status !== "idle") return;
+    if (!checkAll([email, password])) return;
+    setStatus("busy");
+    setProblem(null);
+    try {
+      const address = email.value.trim();
+      const result = await api.auth.signIn({ email: address, password: password.value });
+      if (result.next === "two_factor") {
+        savePendingSignIn({ email: address, methods: result.methods ?? ["app"] });
+        router.push(withNext(routes.verify2fa, nextParam));
+      } else if (result.next === "change_password") {
+        clearPendingSignIn();
+        router.push(withNext(NEW_PASSWORD_ROUTE, nextParam));
+      } else {
+        clearPendingSignIn();
+        router.replace(safeNextPath(nextParam));
+      }
+      setStatus("opening");
+    } catch (error) {
+      const e = toApiError(error);
+      setProblem(e);
+      setStatus("idle");
+      if (e.code === "invalid_input") {
+        password.setError("Check the email and password, then try again.");
+        password.focus();
+      }
+    }
+  };
+
+  const busy = status !== "idle";
+  const attemptsLeft = typeof problem?.details.attemptsLeft === "number" ? problem.details.attemptsLeft : undefined;
+
+  return (
+    <AuthCard
+      title="Sign in to Big Brain"
+      subtitle="Big-Matrix Solutions and R&D Lab"
+      foot={
+        <>
+          <Lock className="bb-ico" aria-hidden />
+          Accounts are by invitation. Ask your administrator.
+        </>
+      }
+    >
+      <form noValidate onSubmit={submit} className="flex flex-col gap-3.5" aria-describedby={problem ? "sign-in-problem" : undefined}>
+        {problem ? (
+          <div id="sign-in-problem">
+            {problem.code === "invalid_input" ? (
+              <Alert tone="danger" urgent title="Email or password is wrong">
+                Check both and try again.
+                {attemptsLeft !== undefined ? ` ${capitalise(triesLeft(attemptsLeft))} before a 15-minute pause.` : null}
+              </Alert>
+            ) : problem.code === "rate_limited" ? (
+              <Alert
+                tone="danger"
+                urgent
+                title="Sign-in is paused"
+                actions={<TextLink href={routes.forgotPassword}>Reset your password</TextLink>}
+              >
+                {problem.message} If you forgot your password, you can reset it now.
+              </Alert>
+            ) : (
+              <Alert
+                tone="danger"
+                urgent
+                title="Could not sign you in"
+                actions={
+                  <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void submit()}>
+                    Retry
+                  </Button>
+                }
+              >
+                {problem.message}
+              </Alert>
+            )}
+          </div>
+        ) : session.status === "ready" && session.data.signedIn && status === "idle" ? (
+          <Alert tone="info" title="You are already signed in" actions={<TextLink href={routes.home}>Go to Home</TextLink>}>
+            Sign in below to switch to another account.
+          </Alert>
+        ) : null}
+
+        <TextField
+          {...email.props}
+          label="Work email"
+          type="email"
+          icon={Mail}
+          name="email"
+          autoComplete="username email"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="name@big-matrix.com"
+          autoFocus
+        />
+        <TextField
+          {...password.props}
+          label="Password"
+          type="password"
+          icon={Lock}
+          name="password"
+          autoComplete="current-password"
+          labelAction={
+            <TextLink href={routes.forgotPassword} className="type-meta">
+              Forgot password?
+            </TextLink>
+          }
+        />
+        <Button type="submit" variant="solid" size="lg" busy={busy} busyLabel={status === "opening" ? "Opening Big Brain..." : "Signing in..."}>
+          Sign in
+        </Button>
+      </form>
+    </AuthCard>
+  );
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

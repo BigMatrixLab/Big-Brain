@@ -1,16 +1,522 @@
+import type {
+  AcceptInviteInput,
+  ChangePasswordInput,
+  ConfirmTwoFactorInput,
+  ConfirmTwoFactorResult,
+  EmailCodeSent,
+  ForgotPasswordInput,
+  Invite,
+  InviteProblem,
+  Person,
+  ResetPasswordInput,
+  ResetTokenInfo,
+  SessionState,
+  SignInInput,
+  SignInResult,
+  TwoFactorMethod,
+  TwoFactorSetup,
+  VerifyTwoFactorInput,
+} from "@big-brain/types";
+import { PASSWORD_MIN_LENGTH } from "@big-brain/types";
+import { ApiError } from "../errors";
 import type { Http } from "../http";
+import { entities, people, roles } from "../mock/fixtures";
+import { setMockSettings } from "../mock/scenario";
+import { invalid, mockRead, mockWrite, viewer } from "../mock/transport";
 
-// The auth module's API. Add methods to AuthApi, then implement them in both
-// the mock (in-memory, using ../mock/transport helpers) and http versions.
-
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface AuthApi {}
-
-export function mockAuthApi(): AuthApi {
-  return {};
+/**
+ * Accounts and security: sign in, the second step, password reset, invites
+ * and two-step sign-in setup. The http version calls apps/api, which wraps
+ * Better Auth's /api/auth/* routes and answers in these shapes.
+ */
+export interface AuthApi {
+  /** Whether this browser has a session. */
+  session(): Promise<SessionState>;
+  signIn(input: SignInInput): Promise<SignInResult>;
+  /** Second step. Wrong codes throw `invalid_input` with `details.attemptsLeft`. */
+  verifyTwoFactor(input: VerifyTwoFactorInput): Promise<void>;
+  /** Emails a code for the second step. */
+  sendEmailCode(): Promise<EmailCodeSent>;
+  signOut(): Promise<void>;
+  /** Always succeeds for a well-formed email, so it never reveals who has an account. */
+  forgotPassword(input: ForgotPasswordInput): Promise<void>;
+  /** Checks a reset link before the person types a new password. `not_found` when it no longer works. */
+  checkResetToken(token: string): Promise<ResetTokenInfo>;
+  resetPassword(input: ResetPasswordInput): Promise<void>;
+  /** `not_found` with `details.reason` ("unknown", "expired", "used") when the link no longer works. */
+  getInvite(token: string): Promise<Invite>;
+  /** Sets the password and profile, and signs the person in. */
+  acceptInvite(input: AcceptInviteInput): Promise<void>;
+  startTwoFactorSetup(): Promise<TwoFactorSetup>;
+  confirmTwoFactor(input: ConfirmTwoFactorInput): Promise<ConfirmTwoFactorResult>;
+  changePassword(input: ChangePasswordInput): Promise<void>;
 }
 
+/* ---------- Browser-side flags shared by both modes ---------- */
+
+/** sessionStorage flag the app shell reads to show the 2FA reminder and missing Log Book weeks. */
+export const FRESH_SIGN_IN_KEY = "bb.freshSignIn";
+
+function safeStorage(kind: "localStorage" | "sessionStorage"): Storage | undefined {
+  try {
+    return (globalThis as Record<string, unknown>)[kind] as Storage | undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function markFreshSignIn(): void {
+  try {
+    safeStorage("sessionStorage")?.setItem(FRESH_SIGN_IN_KEY, "1");
+  } catch {
+    // Blocked storage only means the sign-in prompts are skipped.
+  }
+}
+
+function clearFreshSignIn(): void {
+  try {
+    safeStorage("sessionStorage")?.removeItem(FRESH_SIGN_IN_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+/* ---------- Mock ---------- */
+
+/** Mock credentials, also listed in the auth module README. */
+export const MOCK_AUTH = {
+  password: "correct-horse-battery",
+  /** Signs in and then asks for a new password, like a Superadmin-issued temporary password. */
+  temporaryPassword: "temporary-pass",
+  code: "123456",
+  recoveryCode: "ABCD-EFGH",
+  inviteToken: "demo-invite",
+  adminInviteToken: "admin-invite",
+  expiredInviteToken: "expired-invite",
+  resetToken: "demo-reset",
+} as const;
+
+const MAX_TRIES = 5;
+const LOCK_MS = 15 * 60_000;
+const RESEND_SECONDS = 30;
+
+const SESSION_KEY = "bb.mock.session";
+const PENDING_KEY = "bb.mock.pendingSignIn";
+const TRUSTED_KEY = "bb.mock.trustedDevices";
+
+interface Pending {
+  personId: string;
+  kind: "two_factor" | "change_password";
+  tries: number;
+  emailSent: boolean;
+}
+
+interface Failures {
+  count: number;
+  lockedUntil: number;
+}
+
+interface MockInvite {
+  invite: Omit<Invite, "expiresAt">;
+  /** Days from now; negative means expired. */
+  expiresInDays: number;
+  personId: string;
+  used: boolean;
+}
+
+/** In-memory fallback so the mock also works where storage is blocked (and in tests). */
+const memory = new Map<string, string>();
+
+function read(kind: "localStorage" | "sessionStorage", key: string): string | null {
+  try {
+    const storage = safeStorage(kind);
+    if (storage) return storage.getItem(key);
+  } catch {
+    // Fall through to memory.
+  }
+  return memory.get(`${kind}:${key}`) ?? null;
+}
+
+function write(kind: "localStorage" | "sessionStorage", key: string, value: string | null): void {
+  try {
+    const storage = safeStorage(kind);
+    if (storage) {
+      if (value === null) storage.removeItem(key);
+      else storage.setItem(key, value);
+      return;
+    }
+  } catch {
+    // Fall through to memory.
+  }
+  if (value === null) memory.delete(`${kind}:${key}`);
+  else memory.set(`${kind}:${key}`, value);
+}
+
+const failures = new Map<string, Failures>();
+const passwords = new Map<string, string>();
+let setupSecret: string | null = null;
+
+function freshInvites(): Record<string, MockInvite> {
+  return {
+    [MOCK_AUTH.inviteToken]: {
+      invite: { name: "Ruma Begum", email: "ruma@big-matrix.com", roleName: roles.researchAssistant.name, entityNames: ["Lab"], level: "member" },
+      expiresInDays: 5,
+      personId: "usr_ruma",
+      used: false,
+    },
+    [MOCK_AUTH.adminInviteToken]: {
+      invite: {
+        name: "Shirin Sultana",
+        email: "shirin@big-matrix.com",
+        roleName: roles.projectManager.name,
+        entityNames: ["Solutions", "Lab"],
+        level: "admin",
+      },
+      expiresInDays: 6,
+      personId: "usr_shirin",
+      used: false,
+    },
+    [MOCK_AUTH.expiredInviteToken]: {
+      invite: { name: "Ruma Begum", email: "ruma@big-matrix.com", roleName: roles.researchAssistant.name, entityNames: ["Lab"], level: "member" },
+      expiresInDays: -2,
+      personId: "usr_ruma",
+      used: false,
+    },
+  };
+}
+
+let invites = freshInvites();
+
+/** Clears mock auth state between tests. */
+export function resetMockAuth(): void {
+  failures.clear();
+  passwords.clear();
+  memory.clear();
+  setupSecret = null;
+  invites = freshInvites();
+  for (const key of [SESSION_KEY, TRUSTED_KEY]) write("localStorage", key, null);
+  for (const key of [PENDING_KEY, FRESH_SIGN_IN_KEY]) write("sessionStorage", key, null);
+}
+
+function passwordFor(personId: string): string {
+  return passwords.get(personId) ?? MOCK_AUTH.password;
+}
+
+function getPending(): Pending | null {
+  const raw = read("sessionStorage", PENDING_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<Pending>;
+    if (typeof parsed.personId !== "string" || (parsed.kind !== "two_factor" && parsed.kind !== "change_password")) return null;
+    return { personId: parsed.personId, kind: parsed.kind, tries: Number(parsed.tries) || 0, emailSent: Boolean(parsed.emailSent) };
+  } catch {
+    return null;
+  }
+}
+
+function setPending(pending: Pending | null): void {
+  write("sessionStorage", PENDING_KEY, pending ? JSON.stringify(pending) : null);
+}
+
+function trustedDevices(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(read("localStorage", TRUSTED_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function trustDevice(personId: string): void {
+  write("localStorage", TRUSTED_KEY, JSON.stringify([...new Set([...trustedDevices(), personId])]));
+}
+
+function isSignedIn(): boolean {
+  // Signed in by default, so the app can be clicked through without signing in.
+  return read("localStorage", SESSION_KEY) !== "signed-out";
+}
+
+function completeSignIn(personId: string): void {
+  setPending(null);
+  write("localStorage", SESSION_KEY, "signed-in");
+  setMockSettings({ viewerId: personId });
+  markFreshSignIn();
+}
+
+function rateLimited(message = "Too many attempts. Try again in 15 minutes."): never {
+  throw new ApiError("rate_limited", message, 429, { retryAfterSeconds: LOCK_MS / 1000 });
+}
+
+function unauthenticated(message: string): never {
+  throw new ApiError("unauthenticated", message, 401);
+}
+
+function personByEmail(email: string): Person | undefined {
+  const key = email.trim().toLowerCase();
+  return people.find((p) => p.email.toLowerCase() === key && p.status === "active");
+}
+
+/** "ayesha@big-matrix.com" -> "ay***@big-matrix.com". */
+export function maskEmail(email: string): string {
+  const [name = "", domain = ""] = email.split("@");
+  return `${name.slice(0, 2)}***@${domain}`;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function checkPassword(password: string, field = "password"): void {
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    invalid(`Use at least ${PASSWORD_MIN_LENGTH} characters.`, { [field]: `Use at least ${PASSWORD_MIN_LENGTH} characters.` });
+  }
+}
+
+function recordFailure(key: string): never {
+  const entry = failures.get(key) ?? { count: 0, lockedUntil: 0 };
+  entry.count += 1;
+  if (entry.count >= MAX_TRIES) {
+    entry.lockedUntil = Date.now() + LOCK_MS;
+    entry.count = 0;
+    failures.set(key, entry);
+    rateLimited();
+  }
+  failures.set(key, entry);
+  invalid("Email or password is wrong", { attemptsLeft: MAX_TRIES - entry.count });
+}
+
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+// No 0/O or 1/I/L, so codes are easy to read back.
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function randomString(alphabet: string, length: number): string {
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+}
+
+function normaliseRecovery(code: string): string {
+  return code.replace(/[\s-]/g, "").toUpperCase();
+}
+
+function inviteFor(token: string): MockInvite {
+  const entry = invites[token];
+  const problem = (reason: InviteProblem, message: string): never => {
+    throw new ApiError("not_found", message, 404, { reason });
+  };
+  if (!entry) return problem("unknown", "This invite link is not valid.");
+  if (entry.used) return problem("used", "This invite was already used.");
+  if (entry.expiresInDays < 0) return problem("expired", "This invite has expired.");
+  return entry;
+}
+
+function expiresAt(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString();
+}
+
+export function mockAuthApi(): AuthApi {
+  return {
+    session: () => mockRead(() => ({ signedIn: isSignedIn() })),
+
+    signIn: ({ email, password }) =>
+      mockWrite((): SignInResult => {
+        const key = email.trim().toLowerCase();
+        const lock = failures.get(key);
+        if (lock && lock.lockedUntil > Date.now()) rateLimited();
+        const person = personByEmail(key);
+        const temporary = password === MOCK_AUTH.temporaryPassword;
+        if (!person || (!temporary && password !== passwordFor(person.id))) recordFailure(key);
+        failures.delete(key);
+        if (temporary) {
+          setPending({ personId: person.id, kind: "change_password", tries: 0, emailSent: false });
+          return { next: "change_password" };
+        }
+        if (person.twoFactorEnabled && !trustedDevices().includes(person.id)) {
+          setPending({ personId: person.id, kind: "two_factor", tries: 0, emailSent: false });
+          const methods: TwoFactorMethod[] = ["app", "email"];
+          return { next: "two_factor", methods };
+        }
+        completeSignIn(person.id);
+        return { next: "done" };
+      }),
+
+    verifyTwoFactor: ({ code, method, rememberDevice }) =>
+      mockWrite(() => {
+        const pending = getPending();
+        if (!pending || pending.kind !== "two_factor") unauthenticated("Your sign-in timed out. Sign in again.");
+        const ok =
+          method === "recovery"
+            ? normaliseRecovery(code) === normaliseRecovery(MOCK_AUTH.recoveryCode)
+            : code.trim() === MOCK_AUTH.code && (method === "app" || pending.emailSent);
+        if (!ok) {
+          const tries = pending.tries + 1;
+          if (tries >= MAX_TRIES) {
+            setPending(null);
+            rateLimited("Too many wrong codes. Sign in again in 15 minutes.");
+          }
+          setPending({ ...pending, tries });
+          invalid(method === "recovery" ? "That recovery code is not right, or it was already used." : "That code is not right.", {
+            attemptsLeft: MAX_TRIES - tries,
+          });
+        }
+        if (rememberDevice) trustDevice(pending.personId);
+        completeSignIn(pending.personId);
+      }),
+
+    sendEmailCode: () =>
+      mockWrite((): EmailCodeSent => {
+        const pending = getPending();
+        if (!pending || pending.kind !== "two_factor") unauthenticated("Your sign-in timed out. Sign in again.");
+        const person = people.find((p) => p.id === pending.personId);
+        setPending({ ...pending, emailSent: true });
+        return { sentTo: maskEmail(person?.email ?? ""), resendInSeconds: RESEND_SECONDS };
+      }),
+
+    signOut: () =>
+      mockWrite(() => {
+        write("localStorage", SESSION_KEY, "signed-out");
+        setPending(null);
+        clearFreshSignIn();
+      }),
+
+    forgotPassword: ({ email }) =>
+      mockWrite(() => {
+        if (!EMAIL_PATTERN.test(email.trim())) {
+          invalid("Enter an email like name@big-matrix.com.", { email: "Enter an email like name@big-matrix.com." });
+        }
+        // Same answer whether or not the account exists.
+      }),
+
+    checkResetToken: (token) =>
+      mockRead((): ResetTokenInfo => {
+        if (token !== MOCK_AUTH.resetToken) throw new ApiError("not_found", "This reset link has expired or was already used.", 404);
+        return { email: maskEmail("ayesha@big-matrix.com") };
+      }),
+
+    resetPassword: ({ token, password }) =>
+      mockWrite(() => {
+        if (token !== MOCK_AUTH.resetToken) throw new ApiError("not_found", "This reset link has expired or was already used.", 404);
+        checkPassword(password);
+        passwords.set("usr_ayesha", password);
+        failures.delete("ayesha@big-matrix.com");
+      }),
+
+    getInvite: (token) =>
+      mockRead((): Invite => {
+        const entry = inviteFor(token);
+        return { ...entry.invite, expiresAt: expiresAt(entry.expiresInDays) };
+      }),
+
+    acceptInvite: ({ token, password, profile }) =>
+      mockWrite(() => {
+        const entry = inviteFor(token);
+        checkPassword(password);
+        const displayName = profile.displayName.trim();
+        if (!displayName) invalid("Enter your name as colleagues should see it.", { displayName: "Enter your name as colleagues should see it." });
+        const details = {
+          name: displayName,
+          title: profile.title?.trim() || undefined,
+          phone: profile.phone?.trim() || undefined,
+        };
+        const existing = people.find((p) => p.id === entry.personId);
+        if (existing) {
+          Object.assign(existing, details, { status: "active" });
+        } else {
+          people.push({
+            id: entry.personId,
+            email: entry.invite.email,
+            role: roles.projectManager,
+            level: entry.invite.level,
+            entityIds: entities.filter((e) => entry.invite.entityNames.includes(e.name)).map((e) => e.id),
+            status: "active",
+            logBookExempt: false,
+            twoFactorEnabled: false,
+            joinedAt: new Date().toISOString(),
+            ...details,
+          });
+        }
+        passwords.set(entry.personId, password);
+        entry.used = true;
+        completeSignIn(entry.personId);
+      }),
+
+    startTwoFactorSetup: () =>
+      mockWrite((): TwoFactorSetup => {
+        if (!isSignedIn()) unauthenticated("Sign in to set up two-step sign-in.");
+        setupSecret = randomString(BASE32, 32);
+        const label = encodeURIComponent(`Big Brain:${viewer().email}`);
+        return {
+          secret: setupSecret,
+          otpauthUrl: `otpauth://totp/${label}?secret=${setupSecret}&issuer=Big%20Brain&algorithm=SHA1&digits=6&period=30`,
+        };
+      }),
+
+    confirmTwoFactor: ({ code }) =>
+      mockWrite((): ConfirmTwoFactorResult => {
+        if (!setupSecret) throw new ApiError("conflict", "This setup has expired. Start again to get a new QR code.", 409);
+        if (code.trim() !== MOCK_AUTH.code) {
+          invalid("That code is not right. Enter the newest code from the app.", { code: "That code is not right." });
+        }
+        setupSecret = null;
+        const me = people.find((p) => p.id === viewer().id);
+        if (me) me.twoFactorEnabled = true;
+        const recoveryCodes = Array.from({ length: 10 }, () => {
+          const raw = randomString(CODE_ALPHABET, 8);
+          return `${raw.slice(0, 4)}-${raw.slice(4)}`;
+        });
+        return { recoveryCodes };
+      }),
+
+    changePassword: ({ current, next }) =>
+      mockWrite(() => {
+        const pending = getPending();
+        const forced = pending?.kind === "change_password";
+        if (!forced && !isSignedIn()) unauthenticated("Sign in to change your password.");
+        const personId = forced ? pending.personId : viewer().id;
+        if (!forced && current !== passwordFor(personId)) {
+          invalid("Your current password is not right.", { current: "Your current password is not right." });
+        }
+        checkPassword(next, "next");
+        if (next === MOCK_AUTH.temporaryPassword || next === current) {
+          invalid("Choose a password you have not used here before.", { next: "Choose a password you have not used here before." });
+        }
+        passwords.set(personId, next);
+        if (forced) completeSignIn(personId);
+      }),
+  };
+}
+
+/* ---------- HTTP ---------- */
+
 export function httpAuthApi(http: Http): AuthApi {
-  void http;
-  return {};
+  return {
+    session: () => http.get("/auth/session"),
+    signIn: async (input) => {
+      const result = await http.post<SignInResult>("/auth/sign-in", input);
+      if (result.next === "done") markFreshSignIn();
+      return result;
+    },
+    verifyTwoFactor: async (input) => {
+      await http.post("/auth/two-factor/verify", input);
+      markFreshSignIn();
+    },
+    sendEmailCode: () => http.post("/auth/two-factor/send-email-code"),
+    signOut: async () => {
+      await http.post("/auth/sign-out");
+      clearFreshSignIn();
+    },
+    forgotPassword: (input) => http.post("/auth/forgot-password", input),
+    checkResetToken: (token) => http.get(`/auth/reset-password/${encodeURIComponent(token)}`),
+    resetPassword: (input) => http.post("/auth/reset-password", input),
+    getInvite: (token) => http.get(`/v1/invites/${encodeURIComponent(token)}`),
+    acceptInvite: async (input) => {
+      await http.post("/v1/invites/accept", input);
+      markFreshSignIn();
+    },
+    startTwoFactorSetup: () => http.post("/auth/two-factor/setup"),
+    confirmTwoFactor: (input) => http.post("/auth/two-factor/confirm", input),
+    changePassword: async (input) => {
+      await http.post("/auth/change-password", input);
+      // Without `current`, this finished a sign-in with a temporary password.
+      if (input.current === undefined) markFreshSignIn();
+    },
+  };
 }
