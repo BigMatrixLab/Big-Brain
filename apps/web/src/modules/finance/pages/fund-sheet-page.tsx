@@ -44,7 +44,7 @@ import {
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
-import { PageHeader } from "@/shell/page-header";
+import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, PageSkeleton, RequireLevel } from "@/shell/states";
 import { TransactionModal } from "../components/transaction-modal";
 import { VoidModal } from "../components/void-modal";
@@ -68,23 +68,25 @@ const FUND_TYPE: Record<string, string> = { grant: "Grant", client: "Client paym
 /** Fund sheet (HANDOFF page 17). Superadmin only. */
 export default function FundSheetPage() {
   return (
-    <RequireLevel
-      level="superadmin"
-      fallback={
-        <>
-          <PageHeader title="Fund" breadcrumbs={[{ label: "Finance", href: routes.finance }]} />
-          <NoAccess>
-            Fund sheets are limited to Superadmins. You can still see{" "}
-            <Link className="bb-link" href={routes.expenseRequests}>
-              your expense requests
-            </Link>
-            .
-          </NoAccess>
-        </>
-      }
-    >
+    <RequireLevel level="superadmin" fallback={<FundNoAccess />}>
       <FundSheetView />
     </RequireLevel>
+  );
+}
+
+const FUND_CRUMBS = [{ label: "Finance", href: routes.finance }];
+
+/** The no-access state is the page's only h1, so the header only sets the titles. */
+function FundNoAccess() {
+  usePageTitle("Fund", { breadcrumbs: FUND_CRUMBS });
+  return (
+    <NoAccess>
+      Fund sheets are limited to Superadmins. You can still see{" "}
+      <Link className="bb-link" href={routes.expenseRequests}>
+        your expense requests
+      </Link>
+      .
+    </NoAccess>
   );
 }
 
@@ -115,6 +117,7 @@ function FundSheetView() {
     );
   }
   if (sheet.status === "error") {
+    if (sheet.error.code === "forbidden") return <FundNoAccess />;
     return (
       <>
         <PageHeader title="Fund" breadcrumbs={[{ label: "Finance", href: routes.finance }]} />

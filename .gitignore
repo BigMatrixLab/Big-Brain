@@ -30,3 +30,9 @@ Thumbs.db
 
 # Agent worktrees
 .claude/worktrees/
+
+# Playwright end-to-end output
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+playwright-report/
+test-results/
