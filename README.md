@@ -17,37 +17,40 @@ The company brain for **Big-Matrix Solutions** and **Big-Matrix R&D Lab**: one i
 
 ## Documentation
 
-- [Feature plan](docs/feature-plan.md): every module, rule and decision agreed so far.
+- [Feature plan](docs/01-product/feature-plan.md): every module, rule and decision agreed so far.
+- [Docs index](docs/README.md)
+- [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Project structure
 
 ```
 big-brain/
 ├── apps/
-│   ├── web/                 Frontend (browser app with push)
-│   │   └── src/
-│   │       ├── modules/     One folder per module
-│   │       ├── shared/      Shared components, hooks, utils
-│   │       ├── layouts/
-│   │       └── styles/
-│   ├── api/                 Backend
-│   │   ├── src/
-│   │   │   ├── modules/     One folder per module
-│   │   │   ├── common/      Permissions, audit log, errors
-│   │   │   └── config/
-│   │   └── database/        Migrations and seeds
-│   └── worker/              Scheduled and background jobs
-├── packages/
-│   ├── shared/              Shared types and constants
-│   └── document-templates/  Letterheads per entity + document layouts
-├── docs/                    Feature plan, decisions, architecture, API
-├── infra/                   Docker and backups
-├── scripts/                 Developer helper scripts
-├── tests/e2e/               End-to-end tests
-└── .github/                 PR template and CI workflows
+│   ├── web/              Frontend (browser app with push)
+│   │   └── src/          modules/, shared/, layouts/, styles/
+│   ├── api/              Backend
+│   │   └── src/          modules/, common/ (permissions, audit, errors), config/
+│   └── worker/           Scheduled and background jobs
+├── packages/             ui, design-system, config, types, utils, api-client,
+│                         validation, shared, document-templates
+├── database/             migrations, seeds, schemas, diagrams, scripts
+├── docs/                 00-project-overview ... 19-archive
+├── brand/                Big Brain's own brand assets
+├── design/               UI design work
+├── infrastructure/       docker, kubernetes, terraform, cloudflare, monitoring,
+│                         networking, environments
+├── tests/                unit, integration, e2e, performance, security,
+│                         accessibility, fixtures, test-data
+├── scripts/              development, build, deployment, database,
+│                         maintenance, utilities
+├── assets/               images, videos, fonts, documents, miscellaneous
+├── config/               development, staging, production, shared
+├── tools/                generators, cli, development, internal
+├── .claude/              CLAUDE.md, settings, rules, agents, skills, commands
+└── .github/              workflows, issue templates, PR template, CODEOWNERS
 ```
 
-Modules (same names in `web` and `api`): `auth`, `roles`, `projects`, `meetings`, `chat`, `logbook`, `finance`, `documents`, `dashboards`, `notifications`.
+Modules (same names in `apps/web/src/modules` and `apps/api/src/modules`): `auth`, `roles`, `projects`, `meetings`, `chat`, `logbook`, `finance`, `documents`, `dashboards`, `notifications`.
 
 ## Status
 

@@ -1,0 +1,11 @@
+name: Security
+
+# Placeholder. Runs only when started by hand until the tech stack is chosen.
+on:
+  workflow_dispatch:
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Security workflow not configured yet"

@@ -1,0 +1,5 @@
+# Code owners are requested for review automatically.
+# Fill in once the team is set, for example:
+# *            @BigMatrixLab/big-brain-maintainers
+# /apps/api/   @BigMatrixLab/backend
+# /apps/web/   @BigMatrixLab/frontend
