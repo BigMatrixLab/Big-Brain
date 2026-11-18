@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "apps/web/public/themes/standard/components.css"
+        ],
+        "createdAt": "2026-11-18T13:37:20.001Z",
+        "reason": "Claude triage: L98 is .bb-select::after, a 7px chevron drawn with border-right/bottom rotated 45deg, not a card side-tab; file is a gitignored generated copy"
+      }
+    ]
+  }
+}
