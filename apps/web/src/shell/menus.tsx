@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChevronUp, CircleHelp, Command, LogOut, Mail, Smartphone, SunMoon, User } from "lucide-react";
+import { ChevronUp, CircleHelp, Command, FlaskConical, LogOut, Mail, Smartphone, SunMoon, User } from "lucide-react";
+import { openMockPanel } from "@/dev/mock-panel";
 import { Avatar, IconButton, Menu, RoleBadge, cx, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
@@ -91,6 +92,12 @@ export function HelpMenu() {
         { id: "shortcuts", label: "Keyboard shortcuts", icon: Command, shortcut: "?", onSelect: () => open("shortcuts") },
         { id: "install", label: "Install on iPhone", icon: Smartphone, description: "Needed for notifications on iPhone", onSelect: () => router.push(routes.installGuide) },
         { id: "feedback", label: "Send feedback", icon: Mail, onSelect: () => window.location.assign(FEEDBACK_MAILTO) },
+        ...(api.mode === "mock"
+          ? [
+              { kind: "separator" as const, id: "sep-mock" },
+              { id: "mock", label: "Mock data panel", icon: FlaskConical, description: "Theme, data scenario, signed in as", onSelect: openMockPanel },
+            ]
+          : []),
       ]}
       trigger={<IconButton label="Help" icon={CircleHelp} />}
     />

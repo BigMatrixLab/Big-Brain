@@ -104,7 +104,7 @@ function Frame({ children }: { children: ReactNode }) {
       <NotificationPanel />
       <ShortcutsDialog />
       <SignInPrompts />
-      <MockPanel />
+      <MockPanel trigger="menu" />
     </div>
   );
 }

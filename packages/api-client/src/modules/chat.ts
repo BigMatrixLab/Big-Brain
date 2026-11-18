@@ -1118,8 +1118,53 @@ export function httpChatApi(http: Http): ChatApi {
     clearClutter: (channelId, on) => http.patch<{ clearClutter: boolean }>(`${conv(channelId)}/me`, { clearClutter: on }),
     people: () => http.get<ChatPerson[]>("/v1/conversations/people"),
     // The live connection is the conversation's Durable Object WebSocket (GET /ws/conversations/:id).
-    // The bound Http helper does not expose the base URL yet, so the socket is opened once
-    // client.ts passes it in. Until then the page still works; it just does not update live.
-    subscribe: () => () => undefined,
+    subscribe: (channelId, onEvent) => openConversationSocket(http.baseUrl, channelId, onEvent),
+  };
+}
+
+/**
+ * Opens the conversation's WebSocket and keeps it open: reconnects with
+ * backoff (1 s doubling to 30 s) after a drop, and stops for good when the
+ * returned function is called. Messages are ChatEvent JSON; anything else is ignored.
+ */
+export function openConversationSocket(
+  baseUrl: string,
+  channelId: string,
+  onEvent: (event: ChatEvent) => void,
+  createSocket: (url: string) => WebSocket = (url) => new WebSocket(url),
+): () => void {
+  const url = new URL(`/ws/conversations/${encodeURIComponent(channelId)}`, baseUrl);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  let socket: WebSocket | null = null;
+  let stopped = false;
+  let retryMs = 1000;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const connect = () => {
+    if (stopped || typeof WebSocket === "undefined") return;
+    socket = createSocket(url.toString());
+    socket.onopen = () => {
+      retryMs = 1000;
+    };
+    socket.onmessage = (message) => {
+      try {
+        const event = JSON.parse(String(message.data)) as ChatEvent;
+        if (event && typeof event === "object" && "type" in event) onEvent(event);
+      } catch {
+        // Not a chat event; ignore.
+      }
+    };
+    socket.onclose = () => {
+      if (stopped) return;
+      timer = setTimeout(connect, retryMs);
+      retryMs = Math.min(retryMs * 2, 30_000);
+    };
+  };
+
+  connect();
+  return () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+    socket?.close();
   };
 }

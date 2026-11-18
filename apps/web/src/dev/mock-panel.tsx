@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { FlaskConical, KeyRound, X } from "lucide-react";
 import {
   getMockSettings,
@@ -22,13 +22,31 @@ const LEVEL: Record<string, string> = { member: "Member", admin: "Admin", supera
  * signed in, so every page's states and permission views are reachable.
  * Changing the viewer or scenario reloads data by remounting the page.
  */
-export function MockPanel() {
+const OPEN_EVENT = "bb:open-mock-panel";
+
+/** Opens the mock panel from anywhere (the shell's Help menu uses this). */
+export function openMockPanel(): void {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+/**
+ * `trigger="floating"` shows the corner button (public pages, dev pages).
+ * `trigger="menu"` hides it; the panel opens from the shell's Help menu instead,
+ * so the button never covers page controls such as the chat Send button.
+ */
+export function MockPanel({ trigger = "floating" }: { trigger?: "floating" | "menu" }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, []);
   const mock = useSyncExternalStore(subscribeMockSettings, getMockSettings, getMockSettings);
   const { theme, mode, setTheme, setMode } = useAppearance();
   if (api.mode !== "mock") return null;
 
   if (!open) {
+    if (trigger === "menu") return null;
     return (
       <button
         type="button"

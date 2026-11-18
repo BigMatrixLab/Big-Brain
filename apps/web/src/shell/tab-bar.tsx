@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ellipsis, Mail, Smartphone } from "lucide-react";
+import { Ellipsis, FlaskConical, Mail, Smartphone } from "lucide-react";
+import { openMockPanel } from "@/dev/mock-panel";
+import { api } from "@/shared/api/client";
 import { cx } from "@big-brain/ui";
 import { isCurrent, routes, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { FEEDBACK_MAILTO } from "./menus";
@@ -111,6 +113,21 @@ export function MoreSheet({ nav }: { nav: NavItem[] }) {
             Send feedback
           </a>
         </li>
+        {api.mode === "mock" && (
+          <li>
+            <button
+              type="button"
+              className="bb-nav w-full"
+              onClick={() => {
+                close();
+                openMockPanel();
+              }}
+            >
+              <FlaskConical className="bb-ico" aria-hidden />
+              Mock data panel
+            </button>
+          </li>
+        )}
       </ul>
     </Sheet>
   );

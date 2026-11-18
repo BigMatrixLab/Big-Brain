@@ -31,6 +31,8 @@ export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, p
 
 /** A bound HTTP caller handed to each module's http implementation. */
 export interface Http {
+  /** The API origin, for opening WebSockets (`/ws/*`). */
+  readonly baseUrl: string;
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
@@ -40,6 +42,7 @@ export interface Http {
 
 export function bindHttp(options: HttpOptions): Http {
   return {
+    baseUrl: options.baseUrl,
     get: (path) => httpRequest(options, "GET", path),
     post: (path, body) => httpRequest(options, "POST", path, body),
     put: (path, body) => httpRequest(options, "PUT", path, body),
