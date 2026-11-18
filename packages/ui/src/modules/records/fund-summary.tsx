@@ -1,0 +1,241 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  Banknote,
+  Building2,
+  ChevronRight,
+  CircleAlert,
+  FlaskConical,
+  Lock,
+  MapPin,
+  ReceiptText,
+  RotateCcw,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { cx } from "../../lib/cx";
+import { Button } from "../../actions/button";
+import { EmptyState } from "../../display/empty-state";
+import { LoadingRegion, Skeleton, SkeletonItem } from "../../display/loader";
+import { StatusTag } from "../../display/status-tag";
+import { SegmentBar } from "../../data/segment-bar";
+import { formatMonth, formatTakaExact } from "./records-format";
+
+export type RecordsEntity = "solutions" | "lab";
+
+export interface BudgetHead {
+  id: string;
+  name: string;
+  allocatedPoisha: number;
+  spentPoisha: number;
+  /** Link to the head's transactions. */
+  href?: string;
+  /** Overrides the icon picked from the name. */
+  icon?: LucideIcon;
+}
+
+export interface FundSummaryProps {
+  name: string;
+  entity?: RecordsEntity;
+  /** "Grant", "Investment", "Client payment". */
+  kind?: string;
+  totalPoisha: number;
+  spentPoisha: number;
+  heads: BudgetHead[];
+  /** Last closed month as "2026-10". Numbers up to its end can no longer change without a Superadmin reopening it. */
+  closedThrough?: string;
+  /** "View all" in the head: the fund sheet. */
+  onViewAll?: () => void;
+  /** Opens a head's transactions when it has no `href`. */
+  onOpenHead?: (head: BudgetHead) => void;
+  loading?: boolean;
+  error?: ReactNode;
+  onRetry?: () => void;
+  /** Shown in the empty state when there are no heads, for example an "Add budget head" button for Superadmins. */
+  emptyAction?: ReactNode;
+  className?: string;
+}
+
+const ENTITY: Record<RecordsEntity, { name: string; icon: LucideIcon }> = {
+  solutions: { name: "Solutions", icon: Building2 },
+  lab: { name: "Lab", icon: FlaskConical },
+};
+
+/** An icon for a budget head from its name; receipt for anything not recognised. */
+export function budgetHeadIcon(name: string): LucideIcon {
+  const n = name.toLowerCase();
+  if (/salar|staff|honorari|people/.test(n)) return Users;
+  if (/travel|field|transport/.test(n)) return MapPin;
+  if (/equipment|lab|consumable|material/.test(n)) return FlaskConical;
+  return ReceiptText;
+}
+
+function tone(value: string): CSSProperties {
+  return { "--tone": value } as CSSProperties;
+}
+
+/**
+ * A fund at a glance: total, spent and left, then each budget head with its bar.
+ * Spec: design/components/standard/FundSummary.
+ */
+export function FundSummary({
+  name,
+  entity,
+  kind,
+  totalPoisha,
+  spentPoisha,
+  heads,
+  closedThrough,
+  onViewAll,
+  onOpenHead,
+  loading = false,
+  error,
+  onRetry,
+  emptyAction,
+  className,
+}: FundSummaryProps) {
+  const left = totalPoisha - spentPoisha;
+  const over = left < 0;
+  const EntityIcon = entity ? ENTITY[entity].icon : Wallet;
+  const meta = [entity && ENTITY[entity].name, kind].filter(Boolean).join(" · ");
+
+  const head = (
+    <div className="bb-panel__head flex-wrap">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="bb-icon-tile bb-icon-tile--sm" style={tone("var(--accent)")} aria-hidden>
+          <EntityIcon className="bb-ico" aria-hidden />
+        </span>
+        <span className="bb-label">{name}</span>
+        {meta && <span className="bb-panel__meta bb-muted type-meta">{meta}</span>}
+      </span>
+      {onViewAll && (
+        <Button variant="ghost" size="sm" onClick={onViewAll} aria-label={`View all of ${name}`}>
+          View all
+          <ChevronRight className="bb-ico bb-ico--end" aria-hidden />
+        </Button>
+      )}
+    </div>
+  );
+
+  const sectionClass = cx("bb-panel bb-fund bb-cut @container w-full", className);
+
+  if (loading) {
+    return (
+      <section className={sectionClass} aria-label={name}>
+        {head}
+        <LoadingRegion label="Loading fund" className="flex flex-col">
+          <div className="bb-fund__figures grid-cols-1 @[24rem]:grid-cols-2 @[32rem]:grid-cols-3">
+            {["Total", "Spent", "Left"].map((label, i) => (
+              <div key={label} className={cx("bb-fund__figure gap-2", i === 2 && "@[24rem]:col-span-2 @[32rem]:col-span-1")}>
+                <Skeleton width="40%" height={10} />
+                <Skeleton width="75%" height={20} />
+              </div>
+            ))}
+          </div>
+          <div className="bb-fund__heads">
+            <SkeletonItem />
+            <SkeletonItem />
+            <SkeletonItem />
+          </div>
+        </LoadingRegion>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className={sectionClass} aria-label={name}>
+        {head}
+        <EmptyState
+          icon={CircleAlert}
+          title="Could not load this fund"
+          action={
+            onRetry ? (
+              <Button variant="secondary" icon={RotateCcw} onClick={onRetry}>
+                Retry
+              </Button>
+            ) : undefined
+          }
+        >
+          {error}
+        </EmptyState>
+      </section>
+    );
+  }
+
+  return (
+    <section className={sectionClass} aria-label={name}>
+      {head}
+      <div className="bb-fund__figures grid-cols-1 @[24rem]:grid-cols-2 @[32rem]:grid-cols-3">
+        <div className="bb-fund__figure min-w-0">
+          <span className="bb-label flex items-center gap-1.5">
+            <Wallet className="bb-ico" aria-hidden />
+            Total
+          </span>
+          <b className="tabular-nums [overflow-wrap:anywhere]">{formatTakaExact(totalPoisha)}</b>
+        </div>
+        <div className="bb-fund__figure min-w-0">
+          <span className="bb-label flex items-center gap-1.5">
+            <ReceiptText className="bb-ico" aria-hidden />
+            Spent
+          </span>
+          <b className="tabular-nums [overflow-wrap:anywhere]">{formatTakaExact(spentPoisha)}</b>
+        </div>
+        <div
+          className={cx(
+            "bb-fund__figure min-w-0 @[24rem]:col-span-2 @[32rem]:col-span-1",
+            over ? "bg-danger-soft" : "bg-accent-soft",
+          )}
+        >
+          <span className={cx("bb-label flex items-center gap-1.5", over ? "text-danger" : "text-accent-text")}>
+            {over ? <CircleAlert className="bb-ico" aria-hidden /> : <Banknote className="bb-ico" aria-hidden />}
+            {over ? "Over by" : "Left"}
+          </span>
+          <b className={cx("tabular-nums [overflow-wrap:anywhere]", over && "text-danger")}>{formatTakaExact(Math.abs(left))}</b>
+        </div>
+      </div>
+      {heads.length === 0 ? (
+        <EmptyState icon={ReceiptText} title="No budget heads yet" action={emptyAction}>
+          Add heads such as salary, equipment and travel to track spending against them.
+        </EmptyState>
+      ) : (
+        <ul className="bb-fund__heads m-0 list-none" aria-label="Budget heads">
+          {heads.map((h) => {
+            const linkClass =
+              "absolute -inset-x-2 -inset-y-1.5 rounded-control hover:bg-text/5 focus-visible:shadow-focus focus-visible:outline-none";
+            const linkLabel = `${h.name} transactions`;
+            return (
+              <li key={h.id} className="bb-fund__head relative">
+                <SegmentBar
+                  label={h.name}
+                  used={h.spentPoisha}
+                  total={h.allocatedPoisha}
+                  formatValue={formatTakaExact}
+                  icon={h.icon ?? budgetHeadIcon(h.name)}
+                />
+                {h.href ? (
+                  <a className={linkClass} href={h.href} aria-label={linkLabel} />
+                ) : onOpenHead ? (
+                  <button
+                    type="button"
+                    className={cx(linkClass, "cursor-pointer")}
+                    aria-label={linkLabel}
+                    onClick={() => onOpenHead(h)}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {closedThrough && (
+        <div className="bb-panel__foot flex-wrap items-center justify-start">
+          <StatusTag tone="neutral" icon={Lock} onPanel>
+            Closed to {formatMonth(closedThrough)}
+          </StatusTag>
+          <span className="bb-muted type-meta">Earlier months change only if a Superadmin reopens them.</span>
+        </div>
+      )}
+    </section>
+  );
+}
