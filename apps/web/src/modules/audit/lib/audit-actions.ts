@@ -1,0 +1,94 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Archive,
+  Banknote,
+  CalendarCheck,
+  CircleCheck,
+  Download,
+  Eye,
+  FileText,
+  KeyRound,
+  LockOpen,
+  LogOut,
+  Mail,
+  MessageSquare,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Shield,
+  ShieldCheck,
+  Stamp,
+  Tag,
+  Undo2,
+  UserPlus,
+  UserX,
+  Users,
+  Wallet,
+} from "lucide-react";
+import type { AuditAction, AuditCategory } from "@big-brain/types";
+
+export interface AuditActionMeta {
+  /** Sentence case, past tense: "Role changed". */
+  label: string;
+  icon: LucideIcon;
+  category: AuditCategory;
+}
+
+/** Label, icon and area for every audited action. Icons come from the vocabulary in icons.json. */
+export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
+  "person.invited": { label: "Person invited", icon: UserPlus, category: "people" },
+  "person.invite_resent": { label: "Invite sent again", icon: Mail, category: "people" },
+  "person.invite_revoked": { label: "Invite withdrawn", icon: Undo2, category: "people" },
+  "person.role_changed": { label: "Role changed", icon: Tag, category: "people" },
+  "person.level_changed": { label: "Permission level changed", icon: ShieldCheck, category: "people" },
+  "person.entities_changed": { label: "Entities changed", icon: Users, category: "people" },
+  "person.password_reset": { label: "Password reset", icon: KeyRound, category: "people" },
+  "person.two_factor_reset": { label: "2FA reset", icon: Shield, category: "people" },
+  "person.deactivated": { label: "Account deactivated", icon: UserX, category: "people" },
+  "person.reactivated": { label: "Account reactivated", icon: CircleCheck, category: "people" },
+  "session.revoked": { label: "Session signed out", icon: LogOut, category: "sessions" },
+  "session.revoked_all": { label: "Signed out everywhere", icon: LogOut, category: "sessions" },
+  "role.created": { label: "Role created", icon: Plus, category: "roles" },
+  "role.updated": { label: "Role edited", icon: Pencil, category: "roles" },
+  "account.password_changed": { label: "Password changed", icon: KeyRound, category: "security" },
+  "account.recovery_codes_regenerated": { label: "Recovery codes replaced", icon: RefreshCw, category: "security" },
+  "finance.transaction_created": { label: "Transaction added", icon: Wallet, category: "finance" },
+  "finance.transaction_edited": { label: "Transaction edited", icon: Pencil, category: "finance" },
+  "finance.month_closed": { label: "Month closed", icon: CalendarCheck, category: "finance" },
+  "finance.month_reopened": { label: "Month reopened", icon: LockOpen, category: "finance" },
+  "finance.expense_decided": { label: "Expense request decided", icon: Banknote, category: "finance" },
+  "finance.record_viewed": { label: "Finance record viewed", icon: Eye, category: "finance" },
+  "document.issued": { label: "Document issued", icon: Stamp, category: "documents" },
+  "document.revised": { label: "Document revised", icon: FileText, category: "documents" },
+  "document.viewed": { label: "Document viewed", icon: Eye, category: "documents" },
+  "chat.exported": { label: "Chat exported", icon: MessageSquare, category: "other" },
+  "trash.restored": { label: "Restored from Trash", icon: Archive, category: "other" },
+  "audit.exported": { label: "Audit log exported", icon: Download, category: "other" },
+};
+
+export const AUDIT_CATEGORY_LABEL: Record<AuditCategory, string> = {
+  people: "People",
+  sessions: "Sessions",
+  roles: "Roles",
+  security: "Own account security",
+  finance: "Finance",
+  documents: "Documents",
+  other: "Other",
+};
+
+/** Actions grouped by area, in the order the filter lists them. */
+export function auditActionGroups(): Array<{ category: AuditCategory; label: string; actions: Array<{ action: AuditAction; label: string }> }> {
+  const order: AuditCategory[] = ["people", "sessions", "roles", "security", "finance", "documents", "other"];
+  return order.map((category) => ({
+    category,
+    label: AUDIT_CATEGORY_LABEL[category],
+    actions: (Object.entries(AUDIT_ACTIONS) as Array<[AuditAction, AuditActionMeta]>)
+      .filter(([, meta]) => meta.category === category)
+      .map(([action, meta]) => ({ action, label: meta.label })),
+  }));
+}
+
+/** True when a string from the URL names a real action. */
+export function isAuditAction(value: string | null | undefined): value is AuditAction {
+  return typeof value === "string" && Object.hasOwn(AUDIT_ACTIONS, value);
+}
