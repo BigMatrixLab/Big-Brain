@@ -202,6 +202,274 @@
         "name": "history",
         "meaning": "History"
       }
+    ],
+    "Controls": [
+      {
+        "name": "chevron-down",
+        "meaning": "Open a list or menu"
+      },
+      {
+        "name": "chevron-up",
+        "meaning": "Collapse"
+      },
+      {
+        "name": "chevron-left",
+        "meaning": "Previous"
+      },
+      {
+        "name": "chevron-right",
+        "meaning": "Next or open"
+      },
+      {
+        "name": "chevrons-up-down",
+        "meaning": "Sortable column"
+      },
+      {
+        "name": "arrow-up",
+        "meaning": "Sorted ascending"
+      },
+      {
+        "name": "arrow-down",
+        "meaning": "Sorted descending"
+      },
+      {
+        "name": "check",
+        "meaning": "Selected"
+      },
+      {
+        "name": "x",
+        "meaning": "Close or remove"
+      },
+      {
+        "name": "minus",
+        "meaning": "Partly selected or decrease"
+      },
+      {
+        "name": "eye",
+        "meaning": "Show password"
+      },
+      {
+        "name": "eye-off",
+        "meaning": "Hide password"
+      },
+      {
+        "name": "menu",
+        "meaning": "Open navigation"
+      },
+      {
+        "name": "panel-left",
+        "meaning": "Collapse or expand the sidebar"
+      },
+      {
+        "name": "arrow-left",
+        "meaning": "Back"
+      },
+      {
+        "name": "external-link",
+        "meaning": "Opens elsewhere"
+      },
+      {
+        "name": "grip-vertical",
+        "meaning": "Drag to reorder"
+      },
+      {
+        "name": "maximize-2",
+        "meaning": "Expand"
+      },
+      {
+        "name": "log-out",
+        "meaning": "Sign out"
+      },
+      {
+        "name": "refresh-cw",
+        "meaning": "Refresh"
+      }
+    ],
+    "People and account": [
+      {
+        "name": "user",
+        "meaning": "Profile"
+      },
+      {
+        "name": "user-plus",
+        "meaning": "Invite person"
+      },
+      {
+        "name": "user-x",
+        "meaning": "Deactivated"
+      },
+      {
+        "name": "mail",
+        "meaning": "Email"
+      },
+      {
+        "name": "smartphone",
+        "meaning": "Phone or authenticator app"
+      },
+      {
+        "name": "monitor",
+        "meaning": "Computer or device"
+      },
+      {
+        "name": "key-round",
+        "meaning": "Password"
+      },
+      {
+        "name": "qr-code",
+        "meaning": "QR code"
+      },
+      {
+        "name": "shield",
+        "meaning": "Security"
+      },
+      {
+        "name": "circle-x",
+        "meaning": "Rejected or failed"
+      }
+    ],
+    "Appearance and sound": [
+      {
+        "name": "sun",
+        "meaning": "Light mode"
+      },
+      {
+        "name": "moon",
+        "meaning": "Dark mode"
+      },
+      {
+        "name": "sun-moon",
+        "meaning": "Follow the device"
+      },
+      {
+        "name": "volume-2",
+        "meaning": "Sounds on"
+      },
+      {
+        "name": "volume-x",
+        "meaning": "Sounds off"
+      },
+      {
+        "name": "bell-off",
+        "meaning": "Muted"
+      }
+    ],
+    "More content": [
+      {
+        "name": "folder-open",
+        "meaning": "Browse files"
+      },
+      {
+        "name": "image",
+        "meaning": "Image"
+      },
+      {
+        "name": "link",
+        "meaning": "Link"
+      },
+      {
+        "name": "map-pin",
+        "meaning": "Location"
+      },
+      {
+        "name": "video",
+        "meaning": "Video call"
+      },
+      {
+        "name": "printer",
+        "meaning": "Print"
+      },
+      {
+        "name": "archive",
+        "meaning": "Archived"
+      },
+      {
+        "name": "pin",
+        "meaning": "Pinned"
+      },
+      {
+        "name": "hash",
+        "meaning": "Channel"
+      },
+      {
+        "name": "tag",
+        "meaning": "Label"
+      },
+      {
+        "name": "trending-up",
+        "meaning": "Going up"
+      },
+      {
+        "name": "trending-down",
+        "meaning": "Going down"
+      },
+      {
+        "name": "play",
+        "meaning": "Live or start"
+      },
+      {
+        "name": "search-x",
+        "meaning": "No results"
+      },
+      {
+        "name": "sparkles",
+        "meaning": "Clear clutter"
+      },
+      {
+        "name": "command",
+        "meaning": "Command menu"
+      },
+      {
+        "name": "circle-help",
+        "meaning": "Help"
+      },
+      {
+        "name": "landmark",
+        "meaning": "Fund or bank"
+      },
+      {
+        "name": "piggy-bank",
+        "meaning": "Budget head"
+      },
+      {
+        "name": "lock-open",
+        "meaning": "Closed month reopened"
+      },
+      {
+        "name": "calendar-check",
+        "meaning": "Month closed"
+      },
+      {
+        "name": "scroll-text",
+        "meaning": "Letter or certificate"
+      },
+      {
+        "name": "badge-check",
+        "meaning": "Verified document"
+      },
+      {
+        "name": "timer",
+        "meaning": "Time left"
+      },
+      {
+        "name": "list",
+        "meaning": "List view"
+      },
+      {
+        "name": "layout-grid",
+        "meaning": "Grid view"
+      },
+      {
+        "name": "columns-3",
+        "meaning": "Board view"
+      },
+      {
+        "name": "message-circle",
+        "meaning": "Comment"
+      },
+      {
+        "name": "eye-closed",
+        "meaning": "Hidden from you"
+      }
     ]
   }
 }
