@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Calendar, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
-import type { MeetingPlanningOptions, MeetingResponse, MeetingSummary } from "@big-brain/types";
+import type { MeetingPlanningOptions, MeetingSummary } from "@big-brain/types";
 import { dhakaDayKey, formatShortDate, formatTime } from "@big-brain/shared";
 import {
   Button,
@@ -28,7 +28,6 @@ import { PageError } from "@/shell/states";
 import { MeetingFormSheet } from "../components/meeting-form-sheet";
 import { MeetingPlace, MeetingRow } from "../components/meeting-row";
 import { useNow } from "../components/use-debounced";
-import { useRespond, withResponse } from "../components/use-respond";
 import { dhakaDayBounds, formatTimeRange, groupByDhakaDay } from "../lib/time";
 
 type View = "upcoming" | "past";
@@ -71,15 +70,6 @@ export default function MeetingsPage() {
     () => api.meetings.list({ range: view, projectId: projectId || undefined, entity }),
     [view, projectId, entity],
   );
-
-  const applyResponse = useCallback(
-    (id: string, response: MeetingResponse | null) => {
-      list.setData((rows) => withResponse(rows, id, response));
-      today.setData((rows) => withResponse(rows, id, response));
-    },
-    [list.setData, today.setData],
-  );
-  const { respond, busyId } = useRespond(applyResponse);
 
   const planning: MeetingPlanningOptions | null = options.status === "ready" ? options.data : null;
   const canCreate = planning?.canCreate ?? false;
@@ -129,8 +119,6 @@ export default function MeetingsPage() {
             projectName={projectId ? (projectName ?? "this project") : null}
             onClearProject={() => setParams({ project: "" })}
             onCreate={canCreate ? () => setCreating(true) : undefined}
-            onRespond={(meeting, response) => void respond(meeting, response)}
-            busyId={busyId}
           />
         </section>
       </div>
@@ -146,7 +134,7 @@ export default function MeetingsPage() {
             list.reload();
             today.reload();
             toast({
-              title: "Meeting created",
+              title: meeting.series ? "Repeating meeting created" : "Meeting created",
               description: `${meeting.invitees.length} ${meeting.invitees.length === 1 ? "person was" : "people were"} invited.`,
               action: { label: "View meeting", onClick: () => router.push(routes.meeting(meeting.id)) },
             });
@@ -232,11 +220,9 @@ interface MeetingListProps {
   projectName: string | null;
   onClearProject: () => void;
   onCreate?: () => void;
-  onRespond: (meeting: MeetingSummary, response: MeetingResponse) => void;
-  busyId: string | null;
 }
 
-function MeetingList({ view, list, now, projectName, onClearProject, onCreate, onRespond, busyId }: MeetingListProps) {
+function MeetingList({ view, list, now, projectName, onClearProject, onCreate }: MeetingListProps) {
   if (list.status === "loading") {
     return (
       <LoadingRegion label={view === "past" ? "Loading past meetings" : "Loading upcoming meetings"} className="flex flex-col gap-3">
@@ -313,8 +299,6 @@ function MeetingList({ view, list, now, projectName, onClearProject, onCreate, o
                 meeting={meeting}
                 now={now}
                 past={view === "past"}
-                onRespond={onRespond}
-                responding={busyId === meeting.id}
               />
             ))}
           </ul>

@@ -1,5 +1,6 @@
 import type { Meeting, MeetingInput, MeetingKind } from "@big-brain/types";
 import { dhakaDayKey, formatTime } from "@big-brain/shared";
+import { NO_REPEAT, repeatDraftFrom, repeatDraftToRule, repeatEndProblem, validateRepeatField, type RepeatDraft } from "./recurrence";
 import { addMinutesToTime, dhakaInputToIso, isoToDhakaInputs, minutesBetween } from "./time";
 
 /** The "New meeting" and "Edit meeting" form, as typed. Times are Dhaka wall-clock. */
@@ -18,9 +19,23 @@ export interface MeetingDraft {
   inviteeIds: string[];
   agenda: string;
   postToChannel: boolean;
+  repeat: RepeatDraft;
 }
 
-export type DraftField = "title" | "projectId" | "date" | "startTime" | "endTime" | "link" | "place" | "inviteeIds" | "agenda";
+export type DraftField =
+  | "title"
+  | "projectId"
+  | "date"
+  | "startTime"
+  | "endTime"
+  | "link"
+  | "place"
+  | "inviteeIds"
+  | "agenda"
+  | "repeatEvery"
+  | "repeatEnds"
+  | "repeatUntil"
+  | "repeatCount";
 export type DraftErrors = Partial<Record<DraftField, string>>;
 
 export interface DraftRules {
@@ -30,6 +45,8 @@ export interface DraftRules {
   projectRequired: boolean;
   /** When editing, an unchanged start in the past is allowed. */
   originalStart?: string;
+  /** False for "This meeting" edits of a series, where the repeat fields are hidden. */
+  repeatEditable?: boolean;
 }
 
 const HTTPS = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
@@ -55,6 +72,7 @@ export function emptyDraft(now: string | number | Date, projectId = ""): Meeting
     inviteeIds: [],
     agenda: "",
     postToChannel: false,
+    repeat: { ...NO_REPEAT },
   };
 }
 
@@ -74,6 +92,7 @@ export function draftFromMeeting(meeting: Meeting): MeetingDraft {
     inviteeIds: meeting.invitees.map((i) => i.person.id),
     agenda: meeting.agenda,
     postToChannel: meeting.postedToChannel,
+    repeat: repeatDraftFrom(meeting.series?.recurrence ?? null),
   };
 }
 
@@ -124,10 +143,30 @@ export function validateField(field: DraftField, draft: MeetingDraft, rules: Dra
       return draft.inviteeIds.length > 0 ? undefined : "Invite at least one person.";
     case "agenda":
       return draft.agenda.length > AGENDA_LIMIT ? `Keep the agenda under ${AGENDA_LIMIT.toLocaleString("en-GB")} characters.` : undefined;
+    case "repeatEnds":
+      return rules.repeatEditable === false ? undefined : repeatEndProblem(draft.repeat);
+    case "repeatEvery":
+    case "repeatUntil":
+    case "repeatCount":
+      return rules.repeatEditable === false ? undefined : validateRepeatField(field, draft.repeat, draft.date);
   }
 }
 
-const FIELDS: DraftField[] = ["title", "projectId", "date", "startTime", "endTime", "link", "place", "inviteeIds", "agenda"];
+const FIELDS: DraftField[] = [
+  "title",
+  "projectId",
+  "date",
+  "startTime",
+  "endTime",
+  "repeatEvery",
+  "repeatEnds",
+  "repeatUntil",
+  "repeatCount",
+  "link",
+  "place",
+  "inviteeIds",
+  "agenda",
+];
 
 /** Every field's problem. Empty when the draft can be sent. */
 export function validateDraft(draft: MeetingDraft, rules: DraftRules): DraftErrors {
@@ -139,8 +178,11 @@ export function validateDraft(draft: MeetingDraft, rules: DraftRules): DraftErro
   return errors;
 }
 
-/** The API input for a valid draft. */
-export function draftToInput(draft: MeetingDraft): MeetingInput {
+/**
+ * The API input for a valid draft. `withRepeat` sends the repeat rule (null
+ * when it does not repeat); leave it off for "This meeting" edits of a series.
+ */
+export function draftToInput(draft: MeetingDraft, withRepeat = true): MeetingInput {
   const times = draftTimes(draft);
   if (!times) throw new Error("The draft has no valid times");
   const online = draft.kind === "online";
@@ -155,6 +197,7 @@ export function draftToInput(draft: MeetingDraft): MeetingInput {
     inviteeIds: draft.inviteeIds,
     agenda: draft.agenda.trim(),
     postToChannel: Boolean(draft.projectId) && draft.postToChannel,
+    ...(withRepeat ? { recurrence: repeatDraftToRule(draft.repeat) } : {}),
   };
 }
 
@@ -170,6 +213,7 @@ export function apiFieldErrors(fields: Record<string, string> | undefined): Draf
     projectId: "projectId",
     inviteeIds: "inviteeIds",
     agenda: "agenda",
+    recurrence: "repeatEnds",
   };
   const out: DraftErrors = {};
   for (const [key, message] of Object.entries(fields)) {

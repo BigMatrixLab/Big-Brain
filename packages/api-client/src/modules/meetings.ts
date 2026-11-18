@@ -12,7 +12,8 @@ import type {
   MeetingNotes,
   MeetingPermissions,
   MeetingPlanningOptions,
-  MeetingResponse,
+  MeetingRecurrence,
+  MeetingScope,
   MeetingStatus,
   MeetingSummary,
   Person,
@@ -29,22 +30,25 @@ import { ApiError } from "../errors";
  * Meetings (feature plan, Meetings). A project's Leads and Overseer, and
  * Admins and Superadmins, call meetings; Admins and Superadmins may also call
  * one outside any project (a town hall). People see meetings they are invited
- * to, and project members see every meeting of their project.
+ * to, and project members see every meeting of their project. There is no
+ * RSVP: invitees are told, and the organiser records attendance afterwards.
+ * Meetings may repeat; each occurrence has its own notes and action items.
  */
 export interface MeetingsApi {
   /** The signed-in person's meetings, or every meeting of one project with `projectId`. */
   list(query?: MeetingListQuery): Promise<MeetingSummary[]>;
+  /** A meeting or occurrence. A series id opens its next occurrence. */
   get(id: string): Promise<Meeting>;
-  /** Creates the meeting and notifies the invitees (email and a message from the organiser). */
+  /** Creates the meeting (or series) and notifies the invitees (email and a message from the organiser). */
   create(input: MeetingInput): Promise<Meeting>;
-  /** Changes the meeting and notifies the same invitees. */
-  update(id: string, input: Partial<MeetingInput>): Promise<Meeting>;
-  /** Cancels the meeting and notifies the invitees. It stays on record. */
-  cancel(id: string, reason?: string): Promise<Meeting>;
-  respond(id: string, response: MeetingResponse): Promise<Meeting>;
-  /** Saves the shared notes. Called by the page's auto-save. */
+  /** Changes the meeting, or with scope "following" this and later occurrences, and notifies the invitees. */
+  update(id: string, input: Partial<MeetingInput>, scope?: MeetingScope): Promise<Meeting>;
+  /** Cancels the meeting (or this and later occurrences) and notifies the invitees. It stays on record. */
+  cancel(id: string, reason?: string, scope?: MeetingScope): Promise<Meeting>;
+  /** Saves the notes. Organiser, project Lead and Admins write them; invitees read them. */
   saveNotes(id: string, text: string): Promise<MeetingNotes>;
   addActionItem(id: string, input: MeetingActionItemInput): Promise<MeetingActionItem>;
+  /** Editors change anything; the assignee may only check their own item on or off. */
   updateActionItem(id: string, itemId: string, patch: MeetingActionItemPatch): Promise<MeetingActionItem>;
   /** Soft-deletes an action item; `restoreActionItem` undoes it. */
   removeActionItem(id: string, itemId: string): Promise<void>;
@@ -61,6 +65,12 @@ export interface MeetingsApi {
 
 type Instant = string | number | Date;
 
+const HOUR = 3_600_000;
+const DAY_MS = 24 * HOUR;
+const DHAKA_OFFSET = 6 * HOUR;
+/** How far repeating meetings are expanded either side of now. */
+export const EXPAND_WEEKS = 8;
+
 function ms(input: Instant): number {
   return input instanceof Date ? input.getTime() : typeof input === "number" ? input : Date.parse(input);
 }
@@ -74,7 +84,7 @@ export interface BusySlot {
   meetingId: string;
   start: string;
   end: string;
-  /** People taken up by the slot: the organiser and invitees who did not say no. */
+  /** People taken up by the slot: the organiser and invitees. */
   personIds: string[];
 }
 
@@ -102,18 +112,94 @@ export function dhakaWeekBounds(at: Instant): { start: Date; end: Date } {
   const [y, m, d] = dhakaDayKey(new Date(ms(at))).split("-").map(Number) as [number, number, number];
   const weekday = dhakaWeekday(new Date(ms(at)));
   const start = dhakaToUtc(y, m, d - weekday);
-  return { start, end: new Date(start.getTime() + 7 * 86_400_000) };
+  return { start, end: new Date(start.getTime() + 7 * DAY_MS) };
+}
+
+/** "2026-11-30" plus `days` (negative goes back). */
+export function addDays(dayKey: string, days: number): string {
+  const [y, m, d] = dayKey.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+export interface Occurrence {
+  /** Dhaka day, "YYYY-MM-DD": the occurrence's key within its series. */
+  date: string;
+  start: string;
+  end: string;
+  /** 0 for the first occurrence. */
+  index: number;
+}
+
+/** Problems with a rule, phrased as how to fix them. */
+export function recurrenceProblem(rule: MeetingRecurrence, firstDay: string): string | undefined {
+  if (!["daily", "weekly", "monthly"].includes(rule.frequency)) return "Choose how often it repeats.";
+  if (!Number.isInteger(rule.interval) || rule.interval < 1 || rule.interval > 52) return "Repeat every 1 to 52 days, weeks or months.";
+  if (rule.count !== null && (!Number.isInteger(rule.count) || rule.count < 2 || rule.count > 200)) return "Repeat 2 to 200 times.";
+  if (rule.until !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(rule.until) || rule.until <= firstDay)) return "Choose an end date after the first meeting.";
+  if (rule.until !== null && rule.count !== null) return "End the series on a date or after a number of meetings, not both.";
+  return undefined;
+}
+
+/**
+ * Occurrences of a repeating meeting that overlap [from, to), in order. Each
+ * keeps the first meeting's Dhaka wall-clock time and length. Monthly rules
+ * on the 29th to 31st fall on the last day of shorter months, and the next
+ * month goes back to the original day.
+ */
+export function expandOccurrences(
+  rule: MeetingRecurrence,
+  first: { start: Instant; end: Instant },
+  window: { from: Instant; to: Instant },
+): Occurrence[] {
+  const startMs = ms(first.start);
+  const length = ms(first.end) - startMs;
+  const local = new Date(startMs + DHAKA_OFFSET);
+  const [y, m, d] = [local.getUTCFullYear(), local.getUTCMonth() + 1, local.getUTCDate()];
+  const [hh, mm] = [local.getUTCHours(), local.getUTCMinutes()];
+  const from = ms(window.from);
+  const to = ms(window.to);
+  const out: Occurrence[] = [];
+
+  for (let index = 0; index < 5000; index += 1) {
+    if (rule.count !== null && index >= rule.count) break;
+    const step = index * rule.interval;
+    let start: Date;
+    if (rule.frequency === "monthly") {
+      const months = m - 1 + step;
+      const year = y + Math.floor(months / 12);
+      const month = (months % 12) + 1;
+      start = dhakaToUtc(year, month, Math.min(d, daysInMonth(year, month)), hh, mm);
+    } else {
+      start = dhakaToUtc(y, m, d + step * (rule.frequency === "weekly" ? 7 : 1), hh, mm);
+    }
+    const date = dhakaDayKey(start);
+    if (rule.until !== null && date > rule.until) break;
+    if (start.getTime() >= to) break;
+    if (start.getTime() + length > from) {
+      out.push({ date, start: start.toISOString(), end: new Date(start.getTime() + length).toISOString(), index });
+    }
+  }
+  return out;
+}
+
+/** The occurrence on a Dhaka day, if the rule has one. */
+export function occurrenceOn(rule: MeetingRecurrence, first: { start: Instant; end: Instant }, date: string): Occurrence | null {
+  const from = dhakaToUtc(...(date.split("-").map(Number) as [number, number, number]));
+  return expandOccurrences(rule, first, { from, to: new Date(from.getTime() + DAY_MS) }).find((o) => o.date === date) ?? null;
 }
 
 const HTTP_URL = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const OCCURRENCE_ID = /^(.+)__(\d{4}-\d{2}-\d{2})$/;
 
 // ---------- Mock state ----------
 
 interface StoredInvitee {
   personId: string;
-  response: MeetingResponse | null;
-  respondedAt: string | null;
   attended: boolean | null;
 }
 
@@ -129,6 +215,12 @@ interface StoredActionItem {
   deletedAt: string | null;
 }
 
+/**
+ * A single meeting, a materialized occurrence of a series (`seriesId` and
+ * `occurrenceDate` set), or a series template (`recurrence` set). Templates
+ * are never listed; they expand into virtual occurrences, which become stored
+ * meetings ("exceptions") the first time someone writes to them.
+ */
 interface StoredMeeting {
   id: string;
   title: string;
@@ -150,6 +242,11 @@ interface StoredMeeting {
   postedToChannel: boolean;
   createdAt: string;
   updatedAt: string;
+  recurrence: MeetingRecurrence | null;
+  /** Series templates: occurrence day to the stored meeting that replaces it. */
+  exceptions: Record<string, string>;
+  seriesId: string | null;
+  occurrenceDate: string | null;
 }
 
 /** The mock's clock. Real time by default (pages use the real clock); tests pin it. */
@@ -167,22 +264,14 @@ function at(dayOffset: number, time: string): string {
   return dhakaToUtc(y, m, d + dayOffset, hh, mm).toISOString();
 }
 
-type Answer = MeetingResponse | null | [MeetingResponse | null, boolean];
-
-function inv(answers: Record<string, Answer>, answeredAt = hoursFromNow(-30)): StoredInvitee[] {
-  return Object.entries(answers).map(([id, answer]) => {
-    const [response, attended] = Array.isArray(answer) ? answer : [answer, null];
-    return { personId: `usr_${id}`, response, respondedAt: response ? answeredAt : null, attended };
-  });
+/** Invitees by short id. `came` and `absent` record attendance. */
+function inv(ids: string, attendance: { came?: string; absent?: string } = {}): StoredInvitee[] {
+  const came = new Set(attendance.came?.split(" "));
+  const absent = new Set(attendance.absent?.split(" "));
+  return ids.split(" ").map((id) => ({ personId: `usr_${id}`, attended: came.has(id) ? true : absent.has(id) ? false : null }));
 }
 
-function item(
-  text: string,
-  assignee: string | null,
-  dueDate: string | null,
-  createdBy: string,
-  done = false,
-): StoredActionItem {
+function item(text: string, assignee: string | null, dueDate: string | null, createdBy: string, done = false): StoredActionItem {
   return {
     id: newId("mai"),
     text,
@@ -214,19 +303,20 @@ interface Seed {
   items?: StoredActionItem[];
   cancelled?: { reason: string; hoursAgo: number };
   posted?: boolean;
+  repeat?: MeetingRecurrence;
 }
 
 const MEET = (code: string) => `https://meet.google.com/${code}`;
+const weekly = (interval = 1, until: string | null = null, count: number | null = null): MeetingRecurrence => ({ frequency: "weekly", interval, until, count });
 
 function seeds(): Seed[] {
   return [
     {
       id: "mtg_scr_review_1112", title: "Scriptor sprint review", day: -6, from: "15:00", to: "16:00", kind: "online", where: MEET("scr-rvw-kqx"),
       project: "prj_scriptor", organizer: "farhan",
-      invitees: inv({ misbah: ["yes", true], imran: ["yes", true], karim: ["maybe", false], rafi: ["yes", true], tanvir: ["yes", true] }),
+      invitees: inv("misbah imran karim rafi tanvir", { came: "misbah imran rafi tanvir", absent: "karim" }),
       agenda: "Demo the sprint's work.\nDecide what ships on 19 Nov.\nPick the next sprint's goal.",
       notes: "Demoed export to PDF and the new editor toolbar.\nPDF export works for letters; tables still break across pages.\nAgreed to ship the editor toolbar on 19 Nov.\nNext sprint goal: comments on documents.",
-      notesBy: "farhan",
       items: [
         item("Fix table page breaks in PDF export", "misbah", "2026-11-20", "farhan"),
         item("Write release notes for the editor toolbar", "imran", "2026-11-17", "farhan", true),
@@ -235,26 +325,22 @@ function seeds(): Seed[] {
     },
     {
       id: "mtg_monsoon_calibration", title: "Sensor calibration workshop", day: -8, from: "10:00", to: "12:00", kind: "in-person", where: "Lab, bench room",
-      project: "prj_monsoon", organizer: "ayesha",
-      invitees: inv({ nadia: ["yes", true], tahmina: ["yes", true], rafi: ["no", false] }),
+      project: "prj_monsoon", organizer: "ayesha", invitees: inv("nadia tahmina rafi", { came: "nadia tahmina", absent: "rafi" }),
       agenda: "Calibrate the humidity probes against the reference unit.",
       notes: "Probes 1 to 6 calibrated. Probe 7 drifts by 4% and needs replacing.",
-      notesBy: "ayesha",
       items: [item("Order two spare humidity probes", "nadia", "2026-11-16", "ayesha")],
     },
     {
       id: "mtg_web_handover", title: "Website refresh handover", day: -3, from: "12:00", to: "12:30", kind: "in-person", where: "Solutions meeting room",
-      project: "prj_website", organizer: "karim", invitees: inv({ imran: "yes" }),
+      project: "prj_website", organizer: "karim", invitees: inv("imran"),
       agenda: "Hand over the site's source and hosting notes.",
       cancelled: { reason: "The project is archived. The handover notes are in its files.", hoursAgo: 96 },
     },
     {
       id: "mtg_monsoon_debrief", title: "Field test debrief", day: -3, from: "11:00", to: "12:00", kind: "in-person", where: "Lab meeting room",
-      project: "prj_monsoon", organizer: "ayesha",
-      invitees: inv({ nadia: ["yes", true], tahmina: ["yes", true], rafi: ["maybe", true] }),
+      project: "prj_monsoon", organizer: "ayesha", invitees: inv("nadia tahmina rafi", { came: "nadia tahmina rafi" }),
       agenda: "What worked in the Sylhet field test.\nWhat broke.\nPlan for the second test.",
       notes: "Three of five stations reported for the full week.\nStation 4 lost power on day 3; the battery pack is undersized.\nRain gauge data has gaps on 9 and 10 Nov.",
-      notesBy: "nadia",
       items: [
         item("Replace the battery pack at station 4", "tahmina", "2026-11-19", "ayesha"),
         item("Clean the rain gauge data for 1 to 14 Nov", "nadia", "2026-11-22", "ayesha"),
@@ -262,10 +348,9 @@ function seeds(): Seed[] {
     },
     {
       id: "mtg_ledger_design", title: "Ledger Mobile design review", day: -2, from: "14:00", to: "15:00", kind: "online", where: MEET("ldg-dsn-wpe"),
-      project: "prj_ledger", organizer: "rafi", invitees: inv({ misbah: ["yes", true], karim: ["yes", true] }),
+      project: "prj_ledger", organizer: "rafi", invitees: inv("misbah karim", { came: "misbah karim" }),
       agenda: "Review the new transaction list and the budget screen.",
       notes: "Transaction list approved with tighter spacing.\nBudget screen needs a clearer over-budget state.",
-      notesBy: "rafi",
       items: [
         item("Update the transaction list to the new spacing", "karim", "2026-11-24", "rafi"),
         item("Draft the over-budget state", "misbah", "2026-11-25", "rafi"),
@@ -273,71 +358,72 @@ function seeds(): Seed[] {
     },
     {
       id: "mtg_nlp_guidelines", title: "Annotation guidelines review", day: -1, from: "10:00", to: "11:00", kind: "in-person", where: "Lab, room 2",
-      project: "prj_bangla_nlp", organizer: "tahmina", invitees: inv({ nadia: "yes", ayesha: "maybe" }),
+      project: "prj_bangla_nlp", organizer: "tahmina", invitees: inv("nadia ayesha"),
       agenda: "Agree on how to tag code-mixed Bangla and English sentences.",
     },
     {
       id: "mtg_scr_standup_1117", title: "Scriptor stand-up", day: -1, from: "09:30", to: "09:45", kind: "online", where: MEET("scr-std-up"),
-      project: "prj_scriptor", organizer: "farhan", invitees: inv({ misbah: "yes", imran: "yes", karim: null }),
+      project: "prj_scriptor", organizer: "farhan", invitees: inv("misbah imran karim"),
     },
     {
       id: "mtg_scr_standup_1118", title: "Scriptor stand-up", day: 0, from: "09:30", to: "09:45", kind: "online", where: MEET("scr-std-up"),
-      project: "prj_scriptor", organizer: "farhan", invitees: inv({ misbah: "yes", imran: "yes", karim: null }),
+      project: "prj_scriptor", organizer: "farhan", invitees: inv("misbah imran karim"),
     },
     {
       id: "mtg_sync", title: "Scriptor weekly sync", day: 0, from: "11:00", to: "12:00", kind: "in-person", where: "Solutions meeting room",
-      project: "prj_scriptor", organizer: "farhan", invitees: inv({ misbah: "yes", imran: "maybe", karim: null, rafi: "yes" }),
+      project: "prj_scriptor", organizer: "farhan", invitees: inv("misbah imran karim rafi"),
       agenda: "Status of the PDF export fix.\nComments on documents: scope and first cards.\nAny blockers.",
-      posted: true,
+      posted: true, repeat: weekly(),
     },
     {
-      id: "mtg_monsoon_call", title: "Monsoon sensors weekly call", day: 0, from: "15:00", to: "16:00", kind: "online", where: MEET("mns-wkl-cll"),
-      project: "prj_monsoon", organizer: "ayesha", invitees: inv({ nadia: "yes", rafi: "yes" }),
+      id: "mtg_monsoon_call", title: "Monsoon sensors weekly call", day: -7, from: "15:00", to: "16:00", kind: "online", where: MEET("mns-wkl-cll"),
+      project: "prj_monsoon", organizer: "ayesha", invitees: inv("nadia rafi"),
       agenda: "Sensor data from this week.\nPlan for the second field test.",
+      repeat: weekly(1, null, 8),
     },
     {
-      id: "mtg_ledger_checkin", title: "Ledger Mobile check-in", day: 0, from: "16:00", to: "16:30", kind: "online", where: MEET("ldg-chk-inn"),
-      project: "prj_ledger", organizer: "rafi", invitees: inv({ misbah: null, karim: "yes" }),
+      id: "mtg_ledger_checkin", title: "Ledger Mobile check-in", day: -14, from: "16:00", to: "16:30", kind: "online", where: MEET("ldg-chk-inn"),
+      project: "prj_ledger", organizer: "rafi", invitees: inv("misbah karim"), repeat: weekly(1, "2026-12-23"),
     },
     {
       id: "mtg_scr_standup_1119", title: "Scriptor stand-up", day: 1, from: "09:30", to: "09:45", kind: "online", where: MEET("scr-std-up"),
-      project: "prj_scriptor", organizer: "farhan", invitees: inv({ misbah: null, imran: "yes", karim: null }),
+      project: "prj_scriptor", organizer: "farhan", invitees: inv("misbah imran karim"),
     },
     {
       id: "mtg_nlp_planning", title: "Bangla NLP corpus planning", day: 1, from: "11:00", to: "12:30", kind: "in-person", where: "Lab, room 2",
-      project: "prj_bangla_nlp", organizer: "tahmina", invitees: inv({ nadia: null, ayesha: "yes" }),
+      project: "prj_bangla_nlp", organizer: "tahmina", invitees: inv("nadia ayesha"),
       agenda: "Which sources to add next.\nHow many sentences per annotator per week.",
     },
     {
-      id: "mtg_lab_sync", title: "Lab research sync", day: 4, from: "10:00", to: "11:00", kind: "online", where: MEET("lab-rsc-snc"),
-      entity: "lab", organizer: "rafi", invitees: inv({ ayesha: "yes", tahmina: "yes", nadia: null, monir: "maybe" }),
-      agenda: "Short updates from each project.\nShared equipment bookings for December.",
+      id: "mtg_lab_sync", title: "Lab research sync", day: -10, from: "10:00", to: "11:00", kind: "online", where: MEET("lab-rsc-snc"),
+      entity: "lab", organizer: "rafi", invitees: inv("ayesha tahmina nadia monir"),
+      agenda: "Short updates from each project.\nShared equipment bookings.",
+      repeat: weekly(2),
     },
     {
       id: "mtg_monsoon_site", title: "Site visit planning", day: 4, from: "14:00", to: "15:00", kind: "in-person", where: "Lab meeting room",
-      project: "prj_monsoon", organizer: "ayesha", invitees: inv({ nadia: "yes", tahmina: "yes" }),
+      project: "prj_monsoon", organizer: "ayesha", invitees: inv("nadia tahmina"),
       cancelled: { reason: "Moved into the weekly call on Wed 18 Nov.", hoursAgo: 20 },
     },
     {
       id: "mtg_ledger_planning", title: "Ledger Mobile sprint planning", day: 4, from: "15:00", to: "16:00", kind: "online", where: MEET("ldg-spr-pln"),
-      project: "prj_ledger", organizer: "rafi", invitees: inv({ misbah: null, karim: null }),
+      project: "prj_ledger", organizer: "rafi", invitees: inv("misbah karim"),
       agenda: "Pick the cards for the next two weeks.",
     },
     {
       id: "mtg_townhall", title: "Company town hall", day: 5, from: "11:00", to: "12:00", kind: "in-person", where: "Main office, ground floor hall",
-      entity: null, organizer: "tanvir",
-      invitees: inv({ monir: "yes", farhan: "yes", rafi: "yes", sadia: "yes", ayesha: "maybe", tahmina: null, nadia: null, misbah: null, imran: "no", karim: "yes" }),
+      entity: null, organizer: "tanvir", invitees: inv("monir farhan rafi sadia ayesha tahmina nadia misbah imran karim"),
       agenda: "Welcome from Dr Monir Uddin.\nQuarter in numbers for Solutions and Lab.\nBig Brain roll-out and what changes for you.\nQuestions.",
+      repeat: { frequency: "monthly", interval: 1, until: null, count: 6 },
     },
     {
       id: "mtg_scr_review_1124", title: "Scriptor sprint review", day: 6, from: "15:00", to: "16:00", kind: "online", where: MEET("scr-rvw-kqx"),
-      project: "prj_scriptor", organizer: "farhan", invitees: inv({ misbah: null, imran: null, karim: null, rafi: "yes", tanvir: "maybe" }),
+      project: "prj_scriptor", organizer: "farhan", invitees: inv("misbah imran karim rafi tanvir"),
       agenda: "Demo comments on documents.\nDecide what ships before the town hall follow-up.",
     },
     {
       id: "mtg_review", title: "Lab quarterly review", day: 8, from: "15:00", to: "16:30", kind: "in-person", where: "Lab meeting room",
-      entity: "lab", organizer: "rafi",
-      invitees: inv({ monir: "yes", tanvir: "yes", ayesha: "yes", tahmina: "maybe", nadia: null, farhan: null, misbah: null }),
+      entity: "lab", organizer: "rafi", invitees: inv("monir tanvir ayesha tahmina nadia farhan misbah"),
       agenda: "Results from Monsoon Sensors and Bangla NLP Corpus.\nTools the Solutions team built for the Lab.\nBudget for next quarter.",
     },
   ];
@@ -345,7 +431,7 @@ function seeds(): Seed[] {
 
 function fromSeed(seed: Seed): StoredMeeting {
   const project = seed.project ? projectSeeds.find((p) => p.id === seed.project) : undefined;
-  const created = hoursFromNow(-200);
+  const created = hoursFromNow(-400);
   return {
     id: seed.id,
     title: seed.title,
@@ -371,19 +457,101 @@ function fromSeed(seed: Seed): StoredMeeting {
     postedToChannel: seed.posted ?? false,
     createdAt: created,
     updatedAt: seed.cancelled ? hoursFromNow(-seed.cancelled.hoursAgo) : created,
+    recurrence: seed.repeat ?? null,
+    exceptions: {},
+    seriesId: null,
+    occurrenceDate: null,
   };
 }
 
 let store: StoredMeeting[] | null = null;
 
 function all(): StoredMeeting[] {
-  if (!store) store = seeds().map(fromSeed);
+  if (!store) {
+    store = seeds().map(fromSeed);
+    // Last week's Monsoon call has notes, an action item and attendance.
+    const call = byId("mtg_monsoon_call");
+    if (call) {
+      const past = materialize(virtualOccurrence(call, dhakaDayKey(call.start)));
+      past.notes = { text: "Station data is complete for 4 of 5 stations.\nSecond field test moves to the first week of December.", updatedAt: past.end, updatedById: "usr_ayesha" };
+      past.actionItems = [item("Book transport for the second field test", "rafi", "2026-11-26", "ayesha")];
+      past.invitees = past.invitees.map((i) => ({ ...i, attended: true }));
+    }
+  }
   return store;
+}
+
+function byId(id: string): StoredMeeting | undefined {
+  return (store ?? all()).find((m) => m.id === id);
 }
 
 /** Restores the seed meetings, for tests. */
 export function resetMockMeetings(): void {
   store = null;
+}
+
+// ---------- Series ----------
+
+function virtualOccurrence(series: StoredMeeting, date: string): StoredMeeting {
+  const occurrence = series.recurrence ? occurrenceOn(series.recurrence, series, date) : null;
+  if (!occurrence) notFound("That meeting");
+  return {
+    ...structuredClone(series),
+    id: `${series.id}__${date}`,
+    start: occurrence.start,
+    end: occurrence.end,
+    invitees: series.invitees.map((i) => ({ personId: i.personId, attended: null })),
+    notes: { text: "", updatedAt: null, updatedById: null },
+    actionItems: [],
+    recurrence: null,
+    exceptions: {},
+    seriesId: series.id,
+    occurrenceDate: date,
+  };
+}
+
+/** Stores a virtual occurrence so it can hold its own notes, items or changes. */
+function materialize(m: StoredMeeting): StoredMeeting {
+  if (byId(m.id)) return byId(m.id) as StoredMeeting;
+  const series = m.seriesId ? byId(m.seriesId) : undefined;
+  if (series && m.occurrenceDate) series.exceptions[m.occurrenceDate] = m.id;
+  all().push(m);
+  return m;
+}
+
+/** Every listable meeting overlapping [from, to): singles, stored occurrences and expanded ones. */
+function instances(from: number, to: number): StoredMeeting[] {
+  const out: StoredMeeting[] = [];
+  for (const m of all()) {
+    if (!m.recurrence) {
+      if (ms(m.end) > from && ms(m.start) < to) out.push(m);
+      continue;
+    }
+    if (m.status === "cancelled") continue;
+    for (const o of expandOccurrences(m.recurrence, m, { from, to })) {
+      if (!m.exceptions[o.date]) out.push(virtualOccurrence(m, o.date));
+    }
+  }
+  return out;
+}
+
+/** A meeting, an occurrence, or (for a series id) its next occurrence. */
+function resolve(id: string): StoredMeeting {
+  const stored = byId(id);
+  if (stored && !stored.recurrence) return stored;
+  if (stored?.recurrence) {
+    const now = clock();
+    const list = instances(ms(stored.start), now + EXPAND_WEEKS * 7 * DAY_MS).filter((m) => m.seriesId === stored.id);
+    const next = list.sort((a, b) => ms(a.start) - ms(b.start)).find((m) => ms(m.end) > now) ?? list.at(-1);
+    return next ?? notFound("That meeting");
+  }
+  const match = OCCURRENCE_ID.exec(id);
+  const series = match ? byId(match[1] as string) : undefined;
+  if (!match || !series?.recurrence) notFound("That meeting");
+  const date = match[2] as string;
+  const replaced = series.exceptions[date];
+  if (replaced) return byId(replaced) ?? notFound("That meeting");
+  return virtualOccurrence(series, date);
 }
 
 // ---------- Mock rules ----------
@@ -428,15 +596,13 @@ function canCreateFor(project: ProjectRow, who: Person): boolean {
 function permissionsFor(m: StoredMeeting, who: Person): MeetingPermissions {
   const now = clock();
   const live = m.status === "scheduled";
-  const invited = isInvited(m, who.id);
-  const manage = canManage(m, who);
+  const manage = live && canManage(m, who);
   return {
-    canEdit: live && manage && ms(m.end) > now,
-    canCancel: live && manage && ms(m.end) > now,
-    canRespond: live && invited && m.organizerId !== who.id && ms(m.end) > now,
-    canEditNotes: live && invited,
-    canManageActionItems: live && invited,
-    canRecordAttendance: live && manage && ms(m.start) <= now,
+    canEdit: manage && ms(m.end) > now,
+    canCancel: manage && ms(m.end) > now,
+    canEditNotes: manage,
+    canManageActionItems: manage,
+    canRecordAttendance: manage && ms(m.start) <= now,
   };
 }
 
@@ -446,7 +612,7 @@ function ref(id: string): PersonRef {
 
 function toSummary(m: StoredMeeting, who: Person): MeetingSummary {
   const project = projectOf(m.projectId);
-  const mine = m.invitees.find((i) => i.personId === who.id);
+  const series = m.seriesId ? byId(m.seriesId) : undefined;
   return {
     id: m.id,
     title: m.title,
@@ -458,13 +624,13 @@ function toSummary(m: StoredMeeting, who: Person): MeetingSummary {
     project: project ? { id: project.id, name: project.name, entityId: project.entityId as EntityId } : null,
     entityId: m.entityId,
     organizer: ref(m.organizerId),
-    invitees: m.invitees.map((i) => ({ person: ref(i.personId), response: i.response, respondedAt: i.respondedAt, attended: i.attended })),
+    invitees: m.invitees.map((i) => ({ person: ref(i.personId), attended: i.attended })),
     status: m.status,
     cancelledAt: m.cancelledAt,
     cancelReason: m.cancelReason,
     isInvited: isInvited(m, who.id),
     isOrganizer: m.organizerId === who.id,
-    myResponse: mine?.response ?? null,
+    series: series?.recurrence ? { id: series.id, recurrence: { ...series.recurrence }, start: series.start } : null,
     hasNotes: m.notes.text.trim().length > 0,
     openActionItems: m.actionItems.filter((a) => !a.deletedAt && !a.done).length,
   };
@@ -500,9 +666,9 @@ function forbidden(message: string): never {
   throw new ApiError("forbidden", message, 403);
 }
 
-/** A meeting the viewer may see, or the API's not-found / forbidden error. */
+/** A meeting the viewer may see (possibly a virtual occurrence), or the API's not-found / forbidden error. */
 function visible(id: string): StoredMeeting {
-  const m = all().find((x) => x.id === id) ?? notFound("That meeting");
+  const m = resolve(id);
   if (!canSee(m, viewer())) forbidden("This meeting is only open to its invitees and project members.");
   return m;
 }
@@ -513,58 +679,42 @@ function sortByStart(list: StoredMeeting[], direction: 1 | -1 = 1): StoredMeetin
 
 function listFor(query: MeetingListQuery): StoredMeeting[] {
   const who = viewer();
-  let rows: StoredMeeting[];
+  const now = clock();
+  const span = EXPAND_WEEKS * 7 * DAY_MS;
+  let from: number;
+  let to: number;
+  if (query.from || query.to) {
+    from = query.from ? ms(query.from) : now - span;
+    to = query.to ? ms(query.to) : now + span;
+  } else if (query.range === "past") {
+    [from, to] = [now - span, now];
+  } else if (query.range === "week") {
+    const week = dhakaWeekBounds(now);
+    [from, to] = [week.start.getTime(), week.end.getTime()];
+  } else {
+    [from, to] = [now, now + span];
+  }
+
+  let rows = instances(from, to);
   if (query.projectId) {
     const project = projectOf(query.projectId) ?? notFound("That project");
     if (!isMember(project, who.id) && !hasLevel("admin", who)) forbidden("Only the project's members can see its meetings.");
-    rows = all().filter((m) => m.projectId === project.id);
+    rows = rows.filter((m) => m.projectId === project.id);
   } else {
-    rows = all().filter((m) => isInvited(m, who.id));
+    rows = rows.filter((m) => isInvited(m, who.id));
   }
-
   if (query.entity && query.entity !== "all" && hasLevel("admin", who)) {
     rows = rows.filter((m) => m.entityId === null || m.entityId === query.entity);
   }
-
-  const now = clock();
-  if (query.from || query.to) {
-    const from = query.from ? ms(query.from) : -Infinity;
-    const to = query.to ? ms(query.to) : Infinity;
-    return sortByStart(rows.filter((m) => ms(m.end) > from && ms(m.start) < to));
-  }
-  switch (query.range ?? "upcoming") {
-    case "past":
-      return sortByStart(rows.filter((m) => ms(m.end) <= now), -1);
-    case "week": {
-      const week = dhakaWeekBounds(now);
-      return sortByStart(rows.filter((m) => overlaps(m.start, m.end, week.start, week.end)));
-    }
-    default:
-      return sortByStart(rows.filter((m) => ms(m.end) > now));
-  }
-}
-
-function slotsOf(rows: StoredMeeting[]): BusySlot[] {
-  return rows
-    .filter((m) => m.status === "scheduled")
-    .map((m) => ({
-      meetingId: m.id,
-      start: m.start,
-      end: m.end,
-      personIds: [m.organizerId, ...m.invitees.filter((i) => i.response !== "no").map((i) => i.personId)],
-    }));
+  if (query.range === "past" && !query.from && !query.to) return sortByStart(rows.filter((m) => ms(m.end) <= now), -1);
+  if ((query.range ?? "upcoming") === "upcoming" && !query.from && !query.to) rows = rows.filter((m) => ms(m.end) > now);
+  return sortByStart(rows);
 }
 
 function planningOptions(who: Person, withLists: boolean): MeetingPlanningOptions {
   const projects = projectSeeds
     .filter((p) => !isArchived(p) && (isMember(p, who.id) || hasLevel("admin", who)))
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      entityId: p.entityId as EntityId,
-      memberIds: [...p.memberIds],
-      canCreate: canCreateFor(p, who),
-    }));
+    .map((p) => ({ id: p.id, name: p.name, entityId: p.entityId as EntityId, memberIds: [...p.memberIds], canCreate: canCreateFor(p, who) }));
   const canCreateWithoutProject = hasLevel("admin", who);
   return {
     canCreate: canCreateWithoutProject || projects.some((p) => p.canCreate),
@@ -588,6 +738,8 @@ interface CleanInput {
   agenda: string;
   entityId: EntityId | null;
   postToChannel: boolean;
+  /** Undefined when the input did not mention it. */
+  recurrence: MeetingRecurrence | null | undefined;
 }
 
 function validateInput(input: MeetingInput, who: Person, existing?: StoredMeeting): CleanInput {
@@ -600,7 +752,7 @@ function validateInput(input: MeetingInput, who: Person, existing?: StoredMeetin
   const end = ms(input.end);
   if (Number.isNaN(start)) fields.start = "Choose a date and start time.";
   else if (Number.isNaN(end) || end <= start) fields.end = "Choose an end time after the start time.";
-  else if (end - start > 12 * 3_600_000) fields.end = "Keep a meeting under 12 hours.";
+  else if (end - start > 12 * HOUR) fields.end = "Keep a meeting under 12 hours.";
   const startChanged = !existing || existing.start !== input.start;
   if (!fields.start && startChanged && start < clock()) fields.start = "Choose a start time later than now.";
 
@@ -637,6 +789,11 @@ function validateInput(input: MeetingInput, who: Person, existing?: StoredMeetin
   const agenda = (input.agenda ?? "").trim();
   if (agenda.length > 4000) fields.agenda = "Keep the agenda under 4,000 characters.";
 
+  if (input.recurrence && !Number.isNaN(start)) {
+    const problem = recurrenceProblem(input.recurrence, dhakaDayKey(start));
+    if (problem) fields.recurrence = problem;
+  }
+
   if (Object.keys(fields).length > 0) invalid("Check the highlighted fields.", { fields });
 
   return {
@@ -651,21 +808,81 @@ function validateInput(input: MeetingInput, who: Person, existing?: StoredMeetin
     agenda,
     entityId: project ? (project.entityId as EntityId) : (input.entityId ?? null),
     postToChannel: Boolean(project && input.postToChannel),
+    recurrence: input.recurrence === undefined ? undefined : input.recurrence ? { ...input.recurrence } : null,
   };
+}
+
+/** Copies the edited fields onto a stored meeting or series template. Attendance is kept for people still invited. */
+function apply(m: StoredMeeting, clean: CleanInput, now: string): void {
+  const kept = new Map(m.invitees.map((i) => [i.personId, i]));
+  m.title = clean.title;
+  m.start = clean.start;
+  m.end = clean.end;
+  m.kind = clean.kind;
+  m.place = clean.place;
+  m.link = clean.link;
+  m.projectId = clean.project?.id ?? null;
+  m.entityId = clean.entityId;
+  m.agenda = clean.agenda;
+  m.postedToChannel = clean.postToChannel;
+  m.invitees = clean.inviteeIds.map((personId) => kept.get(personId) ?? { personId, attended: null });
+  m.updatedAt = now;
+}
+
+/** A new single meeting (no rule) or series template, from edited fields starting at `clean.start`. */
+function newRecord(clean: CleanInput, rule: MeetingRecurrence | null, organizerId: string, now: string, id = newId(rule ? "mts" : "mtg")): StoredMeeting {
+  const series: StoredMeeting = {
+    id,
+    title: "",
+    start: clean.start,
+    end: clean.end,
+    kind: clean.kind,
+    place: null,
+    link: null,
+    projectId: null,
+    entityId: null,
+    organizerId,
+    invitees: [],
+    agenda: "",
+    notes: { text: "", updatedAt: null, updatedById: null },
+    actionItems: [],
+    status: "scheduled",
+    cancelledAt: null,
+    cancelReason: null,
+    postedToChannel: false,
+    createdAt: now,
+    updatedAt: now,
+    recurrence: rule,
+    exceptions: {},
+    seriesId: null,
+    occurrenceDate: null,
+  };
+  apply(series, clean, now);
+  all().push(series);
+  return series;
+}
+
+/** Ends a series the day before `date`. Ending before its first day cancels it. */
+function endSeriesBefore(series: StoredMeeting, date: string): void {
+  if (!series.recurrence) return;
+  if (date <= dhakaDayKey(series.start)) {
+    series.status = "cancelled";
+    return;
+  }
+  series.recurrence = { ...series.recurrence, until: addDays(date, -1), count: null };
 }
 
 function editable(id: string): StoredMeeting {
   const m = visible(id);
-  const who = viewer();
-  if (!canManage(m, who)) forbidden("Only the organiser, the project's Leads and Admins can change this meeting.");
+  if (!canManage(m, viewer())) forbidden("Only the organiser, the project's Leads and Admins can change this meeting.");
   if (m.status === "cancelled") conflict("This meeting was cancelled. Create a new one instead.");
   if (ms(m.end) <= clock()) conflict("This meeting has ended and can no longer be changed.");
   return m;
 }
 
-function actionItemsOpen(id: string): StoredMeeting {
+function notesWriter(id: string, what: string): StoredMeeting {
   const m = visible(id);
-  if (!permissionsFor(m, viewer()).canManageActionItems) forbidden("Only invitees can change this meeting's action items.");
+  if (!permissionsFor(m, viewer()).canEditNotes) forbidden(`Only the organiser, the project's Leads and Admins can change ${what}.`);
   return m;
 }
 
@@ -679,6 +896,105 @@ function checkAssignee(m: StoredMeeting, assigneeId: string | null | undefined):
 
 function checkDueDate(dueDate: string | null | undefined): void {
   if (dueDate && !DAY.test(dueDate)) invalid("Choose a due date.", { fields: { dueDate: "Choose a due date." } });
+}
+
+function mergeInput(patch: Partial<MeetingInput>, m: StoredMeeting): MeetingInput {
+  return {
+    title: patch.title ?? m.title,
+    start: patch.start ?? m.start,
+    end: patch.end ?? m.end,
+    kind: patch.kind ?? m.kind,
+    place: patch.place ?? m.place ?? undefined,
+    link: patch.link ?? m.link ?? undefined,
+    projectId: patch.projectId !== undefined ? patch.projectId : (m.projectId ?? undefined),
+    inviteeIds: patch.inviteeIds ?? m.invitees.map((i) => i.personId),
+    agenda: patch.agenda ?? m.agenda,
+    entityId: patch.entityId !== undefined ? patch.entityId : m.entityId,
+    postToChannel: patch.postToChannel ?? m.postedToChannel,
+    recurrence: patch.recurrence,
+  };
+}
+
+function updateMeeting(id: string, patch: Partial<MeetingInput>, scope: MeetingScope): Meeting {
+  const who = viewer();
+  const target = editable(id);
+  const clean = validateInput(mergeInput(patch, target), who, target);
+  const now = new Date(clock()).toISOString();
+  const series = target.seriesId ? byId(target.seriesId) : undefined;
+
+  // A single meeting: edit it, and start a series from it when a rule is given.
+  if (!series?.recurrence) {
+    apply(target, clean, now);
+    if (clean.recurrence) {
+      const created = newRecord(clean, clean.recurrence, target.organizerId, now);
+      created.exceptions[dhakaDayKey(clean.start)] = target.id;
+      target.seriesId = created.id;
+      target.occurrenceDate = dhakaDayKey(clean.start);
+    }
+    return toMeeting(target, who);
+  }
+
+  const date = target.occurrenceDate as string;
+  const m = materialize(target);
+  apply(m, clean, now);
+  if (scope === "this") return toMeeting(m, who);
+
+  // This and following.
+  const rule = clean.recurrence === undefined ? series.recurrence : clean.recurrence;
+  const firstDay = dhakaDayKey(series.start);
+  if (rule === null) {
+    endSeriesBefore(series, date);
+    delete series.exceptions[date];
+    m.seriesId = null;
+    m.occurrenceDate = null;
+    return toMeeting(m, who);
+  }
+  if (date === firstDay) {
+    apply(series, clean, now);
+    series.recurrence = { ...rule };
+    return toMeeting(m, who);
+  }
+  const before = expandOccurrences(series.recurrence, series, { from: ms(series.start), to: ms(target.start) }).filter((o) => o.date < date).length;
+  const remaining = clean.recurrence === undefined && rule.count !== null ? { ...rule, count: Math.max(rule.count - before, 1) } : { ...rule };
+  endSeriesBefore(series, date);
+  const next = newRecord(clean, remaining, series.organizerId, now);
+  for (const [day, meetingId] of Object.entries(series.exceptions)) {
+    if (day < date) continue;
+    next.exceptions[day] = meetingId;
+    delete series.exceptions[day];
+    const moved = byId(meetingId);
+    if (moved) moved.seriesId = next.id;
+  }
+  return toMeeting(m, who);
+}
+
+function cancelMeeting(id: string, reason: string | undefined, scope: MeetingScope): Meeting {
+  const who = viewer();
+  const target = visible(id);
+  if (!canManage(target, who)) forbidden("Only the organiser, the project's Leads and Admins can cancel this meeting.");
+  if (target.status === "cancelled") conflict("This meeting is already cancelled.");
+  if (ms(target.end) <= clock()) conflict("This meeting has ended and can no longer be cancelled.");
+  const text = (reason ?? "").trim();
+  if (text.length > 500) invalid("Keep the reason under 500 characters.", { fields: { reason: "Keep it under 500 characters." } });
+  const now = new Date(clock()).toISOString();
+  const cancel = (m: StoredMeeting) => {
+    m.status = "cancelled";
+    m.cancelledAt = now;
+    m.cancelReason = text || null;
+    m.updatedAt = now;
+  };
+  const m = materialize(target);
+  cancel(m);
+  const series = m.seriesId ? byId(m.seriesId) : undefined;
+  if (scope === "following" && series?.recurrence && m.occurrenceDate) {
+    const date = m.occurrenceDate;
+    endSeriesBefore(series, date);
+    for (const [day, meetingId] of Object.entries(series.exceptions)) {
+      const later = byId(meetingId);
+      if (day > date && later && later.status === "scheduled" && ms(later.end) > clock()) cancel(later);
+    }
+  }
+  return toMeeting(m, who);
 }
 
 // ---------- Mock ----------
@@ -701,107 +1017,19 @@ export function mockMeetingsApi(): MeetingsApi {
         const who = viewer();
         const clean = validateInput(input, who);
         const now = new Date(clock()).toISOString();
-        const meeting: StoredMeeting = {
-          id: newId("mtg"),
-          title: clean.title,
-          start: clean.start,
-          end: clean.end,
-          kind: clean.kind,
-          place: clean.place,
-          link: clean.link,
-          projectId: clean.project?.id ?? null,
-          entityId: clean.entityId,
-          organizerId: who.id,
-          invitees: clean.inviteeIds.map((personId) => ({ personId, response: null, respondedAt: null, attended: null })),
-          agenda: clean.agenda,
-          notes: { text: "", updatedAt: null, updatedById: null },
-          actionItems: [],
-          status: "scheduled",
-          cancelledAt: null,
-          cancelReason: null,
-          postedToChannel: clean.postToChannel,
-          createdAt: now,
-          updatedAt: now,
-        };
-        all().push(meeting);
-        return toMeeting(meeting, who);
+        const record = newRecord(clean, clean.recurrence ?? null, who.id, now);
+        // A series opens on its first occurrence.
+        return toMeeting(record.recurrence ? resolve(record.id) : record, who);
       }),
 
-    update: (id, patch) =>
-      mockWrite(() => {
-        const who = viewer();
-        const m = editable(id);
-        const merged: MeetingInput = {
-          title: patch.title ?? m.title,
-          start: patch.start ?? m.start,
-          end: patch.end ?? m.end,
-          kind: patch.kind ?? m.kind,
-          place: patch.place ?? m.place ?? undefined,
-          link: patch.link ?? m.link ?? undefined,
-          projectId: patch.projectId !== undefined ? patch.projectId : (m.projectId ?? undefined),
-          inviteeIds: patch.inviteeIds ?? m.invitees.map((i) => i.personId),
-          agenda: patch.agenda ?? m.agenda,
-          entityId: patch.entityId !== undefined ? patch.entityId : m.entityId,
-          postToChannel: patch.postToChannel ?? m.postedToChannel,
-        };
-        const clean = validateInput(merged, who, m);
-        const timeChanged = clean.start !== m.start || clean.end !== m.end;
-        const kept = new Map(m.invitees.map((i) => [i.personId, i]));
-        m.title = clean.title;
-        m.start = clean.start;
-        m.end = clean.end;
-        m.kind = clean.kind;
-        m.place = clean.place;
-        m.link = clean.link;
-        m.projectId = clean.project?.id ?? null;
-        m.entityId = clean.entityId;
-        m.agenda = clean.agenda;
-        m.postedToChannel = clean.postToChannel;
-        // A new time asks everyone again; otherwise answers are kept.
-        m.invitees = clean.inviteeIds.map((personId) => {
-          const before = kept.get(personId);
-          return before && !timeChanged ? before : { personId, response: null, respondedAt: null, attended: null };
-        });
-        m.updatedAt = new Date(clock()).toISOString();
-        return toMeeting(m, who);
-      }),
+    update: (id, patch, scope = "this") => mockWrite(() => updateMeeting(id, patch, scope)),
 
-    cancel: (id, reason) =>
-      mockWrite(() => {
-        const who = viewer();
-        const m = visible(id);
-        if (!canManage(m, who)) forbidden("Only the organiser, the project's Leads and Admins can cancel this meeting.");
-        if (m.status === "cancelled") conflict("This meeting is already cancelled.");
-        if (ms(m.end) <= clock()) conflict("This meeting has ended and can no longer be cancelled.");
-        const text = (reason ?? "").trim();
-        if (text.length > 500) invalid("Keep the reason under 500 characters.", { fields: { reason: "Keep it under 500 characters." } });
-        const now = new Date(clock()).toISOString();
-        m.status = "cancelled";
-        m.cancelledAt = now;
-        m.cancelReason = text || null;
-        m.updatedAt = now;
-        return toMeeting(m, who);
-      }),
-
-    respond: (id, response) =>
-      mockWrite(() => {
-        const who = viewer();
-        const m = visible(id);
-        const mine = m.invitees.find((i) => i.personId === who.id);
-        if (!mine) forbidden(m.organizerId === who.id ? "You organise this meeting." : "Only invitees can answer.");
-        if (m.status === "cancelled") conflict("This meeting was cancelled.");
-        if (ms(m.end) <= clock()) conflict("This meeting has ended.");
-        if (response !== "yes" && response !== "no" && response !== "maybe") invalid("Answer yes, no or maybe.");
-        mine.response = response;
-        mine.respondedAt = new Date(clock()).toISOString();
-        return toMeeting(m, who);
-      }),
+    cancel: (id, reason, scope = "this") => mockWrite(() => cancelMeeting(id, reason, scope)),
 
     saveNotes: (id, text) =>
       mockWrite(() => {
         const who = viewer();
-        const m = visible(id);
-        if (!permissionsFor(m, who).canEditNotes) forbidden("Only invitees can edit the notes.");
+        const m = materialize(notesWriter(id, "the notes"));
         if (text.length > 20_000) invalid("Keep the notes under 20,000 characters.", { fields: { notes: "Shorten the notes." } });
         m.notes = { text, updatedAt: new Date(clock()).toISOString(), updatedById: who.id };
         return { text, updatedAt: m.notes.updatedAt, updatedBy: ref(who.id) };
@@ -810,7 +1038,7 @@ export function mockMeetingsApi(): MeetingsApi {
     addActionItem: (id, input) =>
       mockWrite(() => {
         const who = viewer();
-        const m = actionItemsOpen(id);
+        const m = materialize(notesWriter(id, "the action items"));
         const text = (input.text ?? "").trim();
         if (!text) invalid("Write what needs doing.", { fields: { text: "Write what needs doing." } });
         if (text.length > 300) invalid("Keep it under 300 characters.", { fields: { text: "Keep it under 300 characters." } });
@@ -833,9 +1061,13 @@ export function mockMeetingsApi(): MeetingsApi {
 
     updateActionItem: (id, itemId, patch) =>
       mockWrite(() => {
-        const m = actionItemsOpen(id);
+        const who = viewer();
+        const m = visible(id);
         const row = findItem(m, itemId);
         if (row.deletedAt) notFound("That action item");
+        const editor = permissionsFor(m, who).canManageActionItems;
+        const ownCheck = row.assigneeId === who.id && Object.keys(patch).every((key) => key === "done") && m.status === "scheduled";
+        if (!editor && !ownCheck) forbidden("Only the organiser, the project's Leads and Admins can change this action item. Assignees can check off their own.");
         if (patch.text !== undefined) {
           const text = patch.text.trim();
           if (!text) invalid("Write what needs doing.", { fields: { text: "Write what needs doing." } });
@@ -858,13 +1090,13 @@ export function mockMeetingsApi(): MeetingsApi {
 
     removeActionItem: (id, itemId) =>
       mockWrite(() => {
-        const row = findItem(actionItemsOpen(id), itemId);
+        const row = findItem(notesWriter(id, "the action items"), itemId);
         row.deletedAt = new Date(clock()).toISOString();
       }),
 
     restoreActionItem: (id, itemId) =>
       mockWrite(() => {
-        const row = findItem(actionItemsOpen(id), itemId);
+        const row = findItem(notesWriter(id, "the action items"), itemId);
         row.deletedAt = null;
         return toActionItem(row);
       }),
@@ -872,11 +1104,12 @@ export function mockMeetingsApi(): MeetingsApi {
     setAttendance: (id, attendedIds) =>
       mockWrite(() => {
         const who = viewer();
-        const m = visible(id);
-        if (!permissionsFor(m, who).canRecordAttendance) {
-          if (!canManage(m, who)) forbidden("Only the organiser can record attendance.");
+        const target = visible(id);
+        if (!permissionsFor(target, who).canRecordAttendance) {
+          if (!canManage(target, who)) forbidden("Only the organiser can record attendance.");
           conflict("Attendance can be recorded once the meeting has started.");
         }
+        const m = materialize(target);
         const came = new Set(attendedIds);
         for (const i of m.invitees) i.attended = came.has(i.personId);
         return toMeeting(m, who);
@@ -894,15 +1127,12 @@ export function mockMeetingsApi(): MeetingsApi {
           const who = viewer();
           if (!planningOptions(who, false).canCreate) forbidden("Only people who can call meetings can check who is free.");
           if (Number.isNaN(ms(query.start)) || Number.isNaN(ms(query.end))) invalid("Choose a start and end time.");
-          const byId = new Map(all().map((m) => [m.id, m]));
-          return findConflicts(slotsOf(all()), query).map(({ personId, slot }) => {
-            const other = byId.get(slot.meetingId);
-            return {
-              person: ref(personId),
-              start: slot.start,
-              end: slot.end,
-              title: other && canSee(other, who) ? other.title : null,
-            };
+          const rows = instances(ms(query.start), ms(query.end)).filter((m) => m.status === "scheduled");
+          const slots = rows.map((m) => ({ meetingId: m.id, start: m.start, end: m.end, personIds: [m.organizerId, ...m.invitees.map((i) => i.personId)] }));
+          const byMeeting = new Map(rows.map((m) => [m.id, m]));
+          return findConflicts(slots, query).map(({ personId, slot }) => {
+            const other = byMeeting.get(slot.meetingId);
+            return { person: ref(personId), start: slot.start, end: slot.end, title: other && canSee(other, who) ? other.title : null };
           });
         },
         () => [],
@@ -923,9 +1153,8 @@ export function httpMeetingsApi(http: Http): MeetingsApi {
     get: (id) => http.get(path(id)),
     create: (input) =>
       http.post(input.projectId ? `/v1/projects/${encodeURIComponent(input.projectId)}/meetings` : "/v1/meetings", input),
-    update: (id, input) => http.patch(path(id), input),
-    cancel: (id, reason) => http.post(`${path(id)}/cancel`, { reason }),
-    respond: (id, response) => http.put(`${path(id)}/response`, { response }),
+    update: (id, input, scope = "this") => http.patch(`${path(id)}${qs({ scope })}`, input),
+    cancel: (id, reason, scope = "this") => http.post(`${path(id)}/cancel`, { reason, scope }),
     saveNotes: (id, text) => http.put(`${path(id)}/notes`, { text }),
     addActionItem: (id, input) => http.post(`${path(id)}/action-items`, input),
     updateActionItem: (id, itemId, patch) => http.patch(`${path(id)}/action-items/${encodeURIComponent(itemId)}`, patch),

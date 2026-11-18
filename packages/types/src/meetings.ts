@@ -1,18 +1,44 @@
 import type { EntityId, PersonRef } from "./core";
 
 // Types for the meetings module. Times are UTC ISO strings; the UI shows them in Dhaka time.
+// Meetings have no RSVP (feature plan, Meetings): invitees are told, and the organiser records attendance.
 
 /** Online meetings have a link; in-person meetings have a place. */
 export type MeetingKind = "online" | "in-person";
 
-/** An invitee's answer. `null` means no reply yet. */
-export type MeetingResponse = "yes" | "no" | "maybe";
-
 export type MeetingStatus = "scheduled" | "cancelled";
+
+/**
+ * How a meeting repeats (feature plan: daily, weekly, monthly or custom).
+ * Custom is daily or weekly with `interval` above 1 ("every 2 weeks").
+ * Occurrences keep the first meeting's Dhaka wall-clock time. Monthly
+ * meetings on the 29th to 31st fall on the last day of shorter months.
+ */
+export interface MeetingRecurrence {
+  frequency: "daily" | "weekly" | "monthly";
+  /** Every N days, weeks or months. 1 or more. */
+  interval: number;
+  /** Last Dhaka day an occurrence may fall on ("YYYY-MM-DD"), inclusive. */
+  until: string | null;
+  /** Or the number of occurrences, including the first. */
+  count: number | null;
+}
+
+/** Which meetings of a series a change or cancellation applies to. */
+export type MeetingScope = "this" | "following";
+
+/** The series an occurrence belongs to. */
+export interface MeetingSeriesRef {
+  id: string;
+  recurrence: MeetingRecurrence;
+  /** Start of the series' first occurrence (anchors the weekday and day of month). */
+  start: string;
+}
 
 /**
  * `upcoming`: not ended yet, soonest first. `past`: ended, latest first.
  * `week`: this Dhaka week (Sunday to Saturday), in time order.
+ * Repeating meetings are expanded into occurrences for up to 8 weeks either side of now.
  */
 export type MeetingRange = "upcoming" | "past" | "week";
 
@@ -29,8 +55,6 @@ export interface MeetingListQuery {
 
 export interface MeetingInvitee {
   person: PersonRef;
-  response: MeetingResponse | null;
-  respondedAt: string | null;
   /** Recorded by the organiser after the meeting. `null` until then. */
   attended: boolean | null;
 }
@@ -46,17 +70,17 @@ export interface MeetingPermissions {
   /** Organiser, the project's Lead, Admins and Superadmins. */
   canEdit: boolean;
   canCancel: boolean;
-  /** Invited people, including the organiser. */
-  canRespond: boolean;
+  /** The same people as `canEdit`; invitees and project members read the notes. */
   canEditNotes: boolean;
-  /** Add, assign and check off action items: invited people. */
+  /** Add, assign, check off and remove action items. Assignees may also check off their own. */
   canManageActionItems: boolean;
   /** Organiser (and editors), once the meeting has started. */
   canRecordAttendance: boolean;
 }
 
-/** A meeting as it appears in lists. */
+/** A meeting (or one occurrence of a repeating meeting) as it appears in lists. */
 export interface MeetingSummary {
+  /** Occurrences of a series have ids like "<series id>__2026-11-25". */
   id: string;
   title: string;
   start: string;
@@ -78,8 +102,8 @@ export interface MeetingSummary {
   /** True when the signed-in person is invited (or organises it). */
   isInvited: boolean;
   isOrganizer: boolean;
-  /** The signed-in person's answer. Null when they have not answered or are not invited. */
-  myResponse: MeetingResponse | null;
+  /** Set when this meeting is one occurrence of a repeating series. */
+  series: MeetingSeriesRef | null;
   hasNotes: boolean;
   openActionItems: number;
 }
@@ -129,6 +153,11 @@ export interface MeetingInput {
   entityId?: EntityId | null;
   /** Also post the meeting in the project channel. */
   postToChannel?: boolean;
+  /**
+   * Repeat the meeting. On an update with scope "following", a new rule applies
+   * from this occurrence on and `null` stops the series here.
+   */
+  recurrence?: MeetingRecurrence | null;
 }
 
 export interface MeetingActionItemInput {

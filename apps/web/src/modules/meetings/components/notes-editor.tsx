@@ -27,9 +27,9 @@ export interface NotesEditorProps {
 }
 
 /**
- * Shared meeting notes. Invitees edit them; changes save a moment after
+ * Meeting notes. The organiser (and the project Lead and Admins) edit them; changes save a moment after
  * typing stops and when the field loses focus ("Saved 10:41"). A failed save
- * keeps the text and says so, with Retry. Others read them.
+ * keeps the text and says so, with Retry. Invitees and project members read them.
  */
 export function NotesEditor({ meetingId, notes, canEdit, onSaved }: NotesEditorProps) {
   const [text, setText] = useState(notes.text);
@@ -98,13 +98,13 @@ export function NotesEditor({ meetingId, notes, canEdit, onSaved }: NotesEditorP
         {editedLine(notes) && <p className="bb-muted m-0 type-meta">{editedLine(notes)}</p>}
       </div>
     ) : (
-      <p className="bb-muted m-0 type-ui">No notes yet. Invitees can write them during or after the meeting.</p>
+      <p className="bb-muted m-0 type-ui">No notes yet. The organiser writes them during or after the meeting.</p>
     );
   }
 
   const hint =
     state.kind === "idle"
-      ? (editedLine(notes) ?? "Everyone invited can read and edit these. Changes save as you type.")
+      ? (editedLine(notes) ?? "Invitees can read these. Changes save as you type.")
       : state.kind === "saving"
         ? "Saving..."
         : undefined;

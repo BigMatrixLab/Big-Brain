@@ -16,7 +16,10 @@ export interface ActionItemsProps {
   onChange: (update: (items: MeetingActionItem[]) => MeetingActionItem[]) => void;
   /** People who can be assigned: the organiser and invitees. */
   people: PersonRef[];
+  /** Add, assign, check off and remove: the organiser, the project's Lead and Admins. */
   canManage: boolean;
+  /** The signed-in person, who may check off items assigned to them. */
+  viewerId: string;
 }
 
 function dayLabel(day: string): string {
@@ -49,10 +52,11 @@ function errorText(error: unknown): string {
 }
 
 /**
- * Action items from a meeting: what, who and by when. Invitees add, assign,
- * check off and remove them (with Undo). Everyone who can see the meeting reads them.
+ * Action items from a meeting: what, who and by when. The organiser (and the
+ * project's Lead and Admins) add, assign, check off and remove them, with Undo;
+ * assignees check off their own. Everyone who can see the meeting reads them.
  */
-export function ActionItems({ meetingId, items, onChange, people, canManage }: ActionItemsProps) {
+export function ActionItems({ meetingId, items, onChange, people, canManage, viewerId }: ActionItemsProps) {
   const { toast } = useToast();
   const today = dhakaDayKey(Date.now());
   const [text, setText] = useState("");
@@ -124,7 +128,7 @@ export function ActionItems({ meetingId, items, onChange, people, canManage }: A
         <div className="flex flex-col gap-0.5">
           <p className="m-0 type-ui font-semibold text-text">No action items yet</p>
           <p className="bb-muted m-0 type-meta">
-            {canManage ? "Add what needs doing, who does it and by when." : "Invitees add them during or after the meeting."}
+            {canManage ? "Add what needs doing, who does it and by when." : "The organiser adds them during or after the meeting."}
           </p>
         </div>
       ) : (
@@ -135,7 +139,7 @@ export function ActionItems({ meetingId, items, onChange, people, canManage }: A
                 <Checkbox
                   label={<span className={cx(item.done && "text-text-muted line-through")}>{item.text}</span>}
                   checked={item.done}
-                  disabled={!canManage}
+                  disabled={!canManage && item.assignee?.id !== viewerId}
                   onCheckedChange={(checked) => void toggle(item, checked)}
                 />
               </div>

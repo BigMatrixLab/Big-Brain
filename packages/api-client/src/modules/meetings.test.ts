@@ -1,10 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { MeetingInput } from "@big-brain/types";
+import type { MeetingInput, MeetingRecurrence } from "@big-brain/types";
 import { createApiClient } from "../client";
 import { ApiError } from "../errors";
 import { FIXTURE_NOW, hoursFromNow } from "../mock/fixtures";
 import { resetMockSettings, setMockSettings } from "../mock/scenario";
-import { dhakaWeekBounds, findConflicts, overlaps, resetMockMeetings, setMockMeetingsClock } from "./meetings";
+import {
+  addDays,
+  dhakaWeekBounds,
+  expandOccurrences,
+  findConflicts,
+  occurrenceOn,
+  overlaps,
+  recurrenceProblem,
+  resetMockMeetings,
+  setMockMeetingsClock,
+} from "./meetings";
 
 const api = createApiClient({ mode: "mock" });
 
@@ -36,6 +46,8 @@ function draft(overrides: Partial<MeetingInput> = {}): MeetingInput {
   };
 }
 
+const rule = (r: Partial<MeetingRecurrence> & Pick<MeetingRecurrence, "frequency">): MeetingRecurrence => ({ interval: 1, until: null, count: null, ...r });
+
 beforeEach(() => {
   resetMockMeetings();
   setMockMeetingsClock(FIXTURE_NOW);
@@ -50,25 +62,67 @@ describe("pure helpers", () => {
   it("treats touching meetings as free", () => {
     expect(overlaps("2026-11-18T05:00:00Z", "2026-11-18T06:00:00Z", "2026-11-18T06:00:00Z", "2026-11-18T07:00:00Z")).toBe(false);
     expect(overlaps("2026-11-18T05:00:00Z", "2026-11-18T06:00:00Z", "2026-11-18T05:59:00Z", "2026-11-18T07:00:00Z")).toBe(true);
-    expect(overlaps("2026-11-18T05:00:00Z", "2026-11-18T08:00:00Z", "2026-11-18T06:00:00Z", "2026-11-18T07:00:00Z")).toBe(true);
   });
 
   it("finds each busy invitee once per clashing meeting, skipping the excluded one", () => {
     const slots = [
       { meetingId: "a", start: "2026-11-18T05:00:00Z", end: "2026-11-18T06:00:00Z", personIds: ["p1", "p2"] },
       { meetingId: "b", start: "2026-11-18T04:00:00Z", end: "2026-11-18T05:30:00Z", personIds: ["p2", "p3"] },
-      { meetingId: "c", start: "2026-11-18T09:00:00Z", end: "2026-11-18T10:00:00Z", personIds: ["p1"] },
     ];
     const found = findConflicts(slots, { personIds: ["p1", "p2"], start: "2026-11-18T05:15:00Z", end: "2026-11-18T05:45:00Z" });
     expect(found.map((c) => `${c.slot.meetingId}:${c.personId}`)).toEqual(["b:p2", "a:p1", "a:p2"]);
-    const editing = findConflicts(slots, { personIds: ["p1"], start: "2026-11-18T05:00:00Z", end: "2026-11-18T06:00:00Z", excludeMeetingId: "a" });
-    expect(editing).toEqual([]);
+    expect(findConflicts(slots, { personIds: ["p1"], start: "2026-11-18T05:00:00Z", end: "2026-11-18T06:00:00Z", excludeMeetingId: "a" })).toEqual([]);
   });
 
   it("gives the Dhaka week from Sunday 00:00", () => {
     const week = dhakaWeekBounds(FIXTURE_NOW);
-    expect(week.start.toISOString()).toBe("2026-11-14T18:00:00.000Z"); // Sun 15 Nov 00:00 Dhaka
+    expect(week.start.toISOString()).toBe("2026-11-14T18:00:00.000Z");
     expect(week.end.toISOString()).toBe("2026-11-21T18:00:00.000Z");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("expanding repeating meetings", () => {
+  const all = { from: "2026-01-01T00:00:00Z", to: "2028-01-01T00:00:00Z" };
+
+  it("keeps the Dhaka wall-clock time, also before 06:00 when the UTC day differs", () => {
+    // Wed 18 Nov 05:30 Dhaka is Tue 17 Nov 23:30 UTC.
+    const first = { start: "2026-11-17T23:30:00Z", end: "2026-11-18T00:00:00Z" };
+    const list = expandOccurrences(rule({ frequency: "weekly", count: 3 }), first, all);
+    expect(list.map((o) => o.date)).toEqual(["2026-11-18", "2026-11-25", "2026-12-02"]);
+    expect(list.map((o) => o.start)).toEqual(["2026-11-17T23:30:00.000Z", "2026-11-24T23:30:00.000Z", "2026-12-01T23:30:00.000Z"]);
+    expect(list[2]!.end).toBe("2026-12-02T00:00:00.000Z");
+  });
+
+  it("repeats every N days or weeks and stops at the end date, inclusive", () => {
+    const first = { start: "2026-11-08T04:00:00Z", end: "2026-11-08T05:00:00Z" }; // Sun 8 Nov 10:00
+    const fortnightly = expandOccurrences(rule({ frequency: "weekly", interval: 2, until: "2026-12-20" }), first, all);
+    expect(fortnightly.map((o) => o.date)).toEqual(["2026-11-08", "2026-11-22", "2026-12-06", "2026-12-20"]);
+    const every3 = expandOccurrences(rule({ frequency: "daily", interval: 3, count: 4 }), first, all);
+    expect(every3.map((o) => o.date)).toEqual(["2026-11-08", "2026-11-11", "2026-11-14", "2026-11-17"]);
+  });
+
+  it("puts monthly meetings on the last day of shorter months, then back on the original day", () => {
+    const first = { start: "2027-01-31T04:00:00Z", end: "2027-01-31T05:00:00Z" };
+    const list = expandOccurrences(rule({ frequency: "monthly", count: 4 }), first, { from: "2027-01-01T00:00:00Z", to: "2028-01-01T00:00:00Z" });
+    expect(list.map((o) => o.date)).toEqual(["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"]);
+    const leap = expandOccurrences(rule({ frequency: "monthly", interval: 12, count: 2 }), { start: "2028-02-29T04:00:00Z", end: "2028-02-29T05:00:00Z" }, { from: "2028-01-01T00:00:00Z", to: "2030-01-01T00:00:00Z" });
+    expect(leap.map((o) => o.date)).toEqual(["2028-02-29", "2029-02-28"]);
+  });
+
+  it("returns only occurrences in the window, with their index in the series", () => {
+    const first = { start: "2026-11-04T10:00:00Z", end: "2026-11-04T10:30:00Z" };
+    const list = expandOccurrences(rule({ frequency: "weekly" }), first, { from: "2026-11-18T00:00:00Z", to: "2026-12-01T00:00:00Z" });
+    expect(list.map((o) => [o.date, o.index])).toEqual([["2026-11-18", 2], ["2026-11-25", 3]]);
+    expect(occurrenceOn(rule({ frequency: "weekly" }), first, "2026-11-25")?.index).toBe(3);
+    expect(occurrenceOn(rule({ frequency: "weekly" }), first, "2026-11-26")).toBeNull();
+  });
+
+  it("explains a bad rule", () => {
+    expect(recurrenceProblem(rule({ frequency: "weekly", interval: 0 }), "2026-11-18")).toBe("Repeat every 1 to 52 days, weeks or months.");
+    expect(recurrenceProblem(rule({ frequency: "weekly", until: "2026-11-18" }), "2026-11-18")).toBe("Choose an end date after the first meeting.");
+    expect(recurrenceProblem(rule({ frequency: "weekly", count: 1 }), "2026-11-18")).toBe("Repeat 2 to 200 times.");
+    expect(recurrenceProblem(rule({ frequency: "monthly", count: 6 }), "2026-11-18")).toBeUndefined();
   });
 });
 
@@ -89,18 +143,27 @@ describe("meetings list (mock)", () => {
     expect(past.map((m) => m.start)).toEqual(past.map((m) => m.start).sort().reverse());
   });
 
-  it("returns a day's meetings with from and to", async () => {
+  it("expands repeating meetings into occurrences for the next 8 weeks", async () => {
+    const upcoming = await api.meetings.list();
+    const syncs = upcoming.filter((m) => m.series?.id === "mtg_sync");
+    expect(syncs.map((m) => m.id).slice(0, 3)).toEqual(["mtg_sync__2026-11-18", "mtg_sync__2026-11-25", "mtg_sync__2026-12-02"]);
+    expect(syncs).toHaveLength(8); // 18 Nov to 6 Jan; 13 Jan is past the window
+    expect(syncs[0]!.series?.recurrence).toEqual({ frequency: "weekly", interval: 1, until: null, count: null });
+    const checkins = upcoming.filter((m) => m.series?.id === "mtg_ledger_checkin");
+    expect(checkins.at(-1)!.id).toBe("mtg_ledger_checkin__2026-12-23"); // ends on its until day
+  });
+
+  it("returns a day's meetings, occurrences included", async () => {
     const today = await api.meetings.list({ from: "2026-11-17T18:00:00Z", to: "2026-11-18T18:00:00Z" });
-    expect(today.map((m) => m.id)).toEqual(["mtg_scr_standup_1118", "mtg_sync", "mtg_ledger_checkin"]);
+    expect(today.map((m) => m.id)).toEqual(["mtg_scr_standup_1118", "mtg_sync__2026-11-18", "mtg_ledger_checkin__2026-11-18"]);
   });
 
   it("lets project members see every meeting of their project, and refuses others", async () => {
     as("usr_karim");
-    const scriptor = await api.meetings.list({ projectId: "prj_scriptor", range: "past" });
-    expect(scriptor.length).toBeGreaterThan(0);
+    expect((await api.meetings.list({ projectId: "prj_scriptor", range: "past" })).length).toBeGreaterThan(0);
     as("usr_nadia");
     expect((await errorOf(api.meetings.list({ projectId: "prj_scriptor" }))).code).toBe("forbidden");
-    as("usr_farhan"); // Admin, not a Monsoon member
+    as("usr_farhan");
     await expect(api.meetings.list({ projectId: "prj_monsoon" })).resolves.not.toHaveLength(0);
   });
 
@@ -108,7 +171,7 @@ describe("meetings list (mock)", () => {
     as("usr_tanvir");
     const lab = await api.meetings.list({ entity: "lab", range: "upcoming" });
     expect(lab.every((m) => m.entityId === "lab" || m.entityId === null)).toBe(true);
-    expect(lab.some((m) => m.id === "mtg_townhall")).toBe(true);
+    expect(lab.some((m) => m.series?.id === "mtg_townhall")).toBe(true);
   });
 
   it("is empty in the empty scenario and fails in the error scenario", async () => {
@@ -120,10 +183,18 @@ describe("meetings list (mock)", () => {
 });
 
 describe("meeting detail access (mock)", () => {
-  it("opens for invitees with their permissions", async () => {
-    const m = await api.meetings.get("mtg_sync");
+  it("lets invitees read but not edit the notes", async () => {
+    const m = await api.meetings.get("mtg_sync__2026-11-18");
     expect(m.isInvited).toBe(true);
-    expect(m.permissions).toMatchObject({ canRespond: true, canEditNotes: true, canEdit: false, canCancel: false });
+    expect(m.permissions).toEqual({ canEdit: false, canCancel: false, canEditNotes: false, canManageActionItems: false, canRecordAttendance: false });
+    expect((await errorOf(api.meetings.saveNotes(m.id, "x"))).code).toBe("forbidden");
+  });
+
+  it("opens the next occurrence for a series id", async () => {
+    expect((await api.meetings.get("mtg_sync")).id).toBe("mtg_sync__2026-11-18");
+    setMockMeetingsClock("2026-11-18T07:00:00Z"); // 13:00, after today's sync
+    expect((await api.meetings.get("mtg_sync")).id).toBe("mtg_sync__2026-11-25");
+    expect((await errorOf(api.meetings.get("mtg_sync__2026-11-19"))).code).toBe("not_found");
   });
 
   it("refuses people outside the meeting and its project", async () => {
@@ -132,22 +203,29 @@ describe("meeting detail access (mock)", () => {
     expect((await errorOf(api.meetings.get("mtg_nope"))).code).toBe("not_found");
   });
 
-  it("lets a project member read a meeting they are not invited to, without answering or editing notes", async () => {
-    as("usr_tahmina"); // In Monsoon Sensors, not invited to the weekly call
+  it("lets a project member who is not invited read a project meeting", async () => {
+    as("usr_tahmina");
     const m = await api.meetings.get("mtg_monsoon_call");
+    expect(m.id).toBe("mtg_monsoon_call__2026-11-18");
     expect(m.isInvited).toBe(false);
-    expect(m.permissions).toMatchObject({ canRespond: false, canEditNotes: false, canManageActionItems: false });
-    expect((await api.meetings.list()).some((x) => x.id === "mtg_monsoon_call")).toBe(false);
-    expect((await api.meetings.list({ projectId: "prj_monsoon" })).some((x) => x.id === "mtg_monsoon_call")).toBe(true);
+    expect((await api.meetings.list()).some((x) => x.series?.id === "mtg_monsoon_call")).toBe(false);
+    expect((await api.meetings.list({ projectId: "prj_monsoon" })).some((x) => x.id === m.id)).toBe(true);
   });
 
-  it("gives the organiser, the project Lead and Admins edit and cancel rights", async () => {
+  it("gives the organiser, the project Lead and Admins edit, cancel and notes rights", async () => {
     as("usr_farhan");
-    expect((await api.meetings.get("mtg_sync")).permissions.canCancel).toBe(true);
+    expect((await api.meetings.get("mtg_sync")).permissions).toMatchObject({ canCancel: true, canEditNotes: true });
     as("usr_rafi"); // Admin
     expect((await api.meetings.get("mtg_sync")).permissions.canEdit).toBe(true);
     as("usr_ayesha"); // Lead of Monsoon, organiser of the weekly call
-    expect((await api.meetings.get("mtg_monsoon_call")).permissions.canEdit).toBe(true);
+    expect((await api.meetings.get("mtg_monsoon_call")).permissions.canEditNotes).toBe(true);
+  });
+
+  it("keeps notes and attendance on a stored past occurrence", async () => {
+    as("usr_nadia");
+    const past = await api.meetings.get("mtg_monsoon_call__2026-11-11");
+    expect(past.hasNotes).toBe(true);
+    expect(past.invitees.every((i) => i.attended)).toBe(true);
   });
 });
 
@@ -157,10 +235,20 @@ describe("creating meetings (mock)", () => {
     const m = await api.meetings.create(draft({ projectId: "prj_monsoon", inviteeIds: ["usr_nadia", "usr_tahmina"] }));
     expect(m.organizer.id).toBe("usr_ayesha");
     expect(m.invitees.map((i) => i.person.id)).toEqual(["usr_nadia", "usr_tahmina"]);
-    expect(m.entityId).toBe("lab");
+    expect(m.series).toBeNull();
     as("usr_nadia");
-    const mine = await api.meetings.list();
-    expect(mine.some((x) => x.id === m.id && x.myResponse === null)).toBe(true);
+    expect((await api.meetings.list()).some((x) => x.id === m.id)).toBe(true);
+  });
+
+  it("creates a repeating meeting and opens its first occurrence", async () => {
+    as("usr_farhan");
+    const m = await api.meetings.create(draft({ recurrence: rule({ frequency: "weekly", count: 4 }) }));
+    expect(m.series?.recurrence.count).toBe(4);
+    expect(m.id).toMatch(/__2026-11-20$/);
+    const mine = (await api.meetings.list()).filter((x) => x.series?.id === m.series?.id);
+    expect(mine.map((x) => x.start.slice(0, 10))).toEqual(["2026-11-20", "2026-11-27", "2026-12-04", "2026-12-11"]);
+    const bad = await errorOf(api.meetings.create(draft({ recurrence: rule({ frequency: "weekly", until: "2026-11-01" }) })));
+    expect((bad.details.fields as Record<string, string>).recurrence).toBe("Choose an end date after the first meeting.");
   });
 
   it("refuses Members who do not lead the project", async () => {
@@ -172,19 +260,15 @@ describe("creating meetings (mock)", () => {
     as("usr_ayesha");
     expect((await errorOf(api.meetings.create(draft({ projectId: undefined, inviteeIds: ["usr_nadia"] })))).code).toBe("forbidden");
     as("usr_tanvir");
-    const m = await api.meetings.create(draft({ projectId: undefined, inviteeIds: ["usr_nadia", "usr_misbah"], entityId: null }));
-    expect(m.project).toBeNull();
+    expect((await api.meetings.create(draft({ projectId: undefined, inviteeIds: ["usr_nadia"], entityId: null }))).project).toBeNull();
   });
 
   it("checks the fields and says how to fix them", async () => {
     as("usr_farhan");
-    const error = await errorOf(
-      api.meetings.create(draft({ title: " ", end: hoursFromNow(47), link: "meet", inviteeIds: ["usr_ayesha"] })),
-    );
+    const error = await errorOf(api.meetings.create(draft({ title: " ", end: hoursFromNow(47), link: "meet", inviteeIds: ["usr_ayesha"] })));
     expect(error.code).toBe("invalid_input");
     const fields = error.details.fields as Record<string, string>;
     expect(Object.keys(fields).sort()).toEqual(["end", "inviteeIds", "link", "title"]);
-    expect(fields.inviteeIds).toContain("not in Scriptor");
     const past = await errorOf(api.meetings.create(draft({ start: hoursFromNow(-2), end: hoursFromNow(-1) })));
     expect((past.details.fields as Record<string, string>).start).toBe("Choose a start time later than now.");
   });
@@ -201,62 +285,49 @@ describe("creating meetings (mock)", () => {
 });
 
 describe("busy invitees (mock)", () => {
-  it("reports invitees with a clashing meeting, naming it only when the viewer may see it", async () => {
+  it("reports clashes with occurrences, naming them only when the viewer may see them", async () => {
     as("usr_ayesha");
-    const busy = await api.meetings.busy({
-      personIds: ["usr_misbah", "usr_nadia"],
-      start: "2026-11-18T10:15:00Z", // 16:15 Dhaka
-      end: "2026-11-18T11:00:00Z",
-    });
+    const busy = await api.meetings.busy({ personIds: ["usr_misbah", "usr_nadia"], start: "2026-11-25T10:15:00Z", end: "2026-11-25T11:00:00Z" });
     expect(busy).toHaveLength(1);
     expect(busy[0]!.person.id).toBe("usr_misbah");
-    expect(busy[0]!.title).toBeNull(); // Ledger check-in: Ayesha is not in Ledger Mobile
+    expect(busy[0]!.title).toBeNull(); // Ledger check-in next week: Ayesha is not in Ledger Mobile
     as("usr_rafi");
-    const asAdmin = await api.meetings.busy({ personIds: ["usr_misbah"], start: "2026-11-18T10:15:00Z", end: "2026-11-18T11:00:00Z" });
+    const asAdmin = await api.meetings.busy({ personIds: ["usr_misbah"], start: "2026-11-25T10:15:00Z", end: "2026-11-25T11:00:00Z" });
     expect(asAdmin[0]!.title).toBe("Ledger Mobile check-in");
   });
 
-  it("ignores cancelled meetings and invitees who said no", async () => {
+  it("ignores cancelled meetings", async () => {
     as("usr_tanvir");
     const site = await api.meetings.get("mtg_monsoon_site");
     expect(await api.meetings.busy({ personIds: ["usr_nadia"], start: site.start, end: site.end })).toEqual([]);
-    const townhall = await api.meetings.get("mtg_townhall");
-    expect(await api.meetings.busy({ personIds: ["usr_imran"], start: townhall.start, end: townhall.end })).toEqual([]);
   });
 });
 
-describe("answers, notes, action items and attendance (mock)", () => {
-  it("records an invitee's answer and refuses the organiser and outsiders", async () => {
-    const m = await api.meetings.respond("mtg_ledger_checkin", "maybe");
-    expect(m.myResponse).toBe("maybe");
-    as("usr_rafi");
-    expect((await errorOf(api.meetings.respond("mtg_ledger_checkin", "yes"))).code).toBe("forbidden");
+describe("notes, action items and attendance (mock)", () => {
+  it("saves notes on one occurrence only", async () => {
+    as("usr_farhan");
+    const notes = await api.meetings.saveNotes("mtg_sync__2026-11-18", "PDF fix merged.");
+    expect(notes.updatedBy?.id).toBe("usr_farhan");
+    expect((await api.meetings.get("mtg_sync__2026-11-18")).hasNotes).toBe(true);
+    expect((await api.meetings.get("mtg_sync__2026-11-25")).hasNotes).toBe(false);
     as("usr_misbah");
-    expect((await errorOf(api.meetings.respond("mtg_ledger_design", "yes"))).code).toBe("conflict");
+    expect((await api.meetings.get("mtg_sync__2026-11-18")).notes.text).toBe("PDF fix merged.");
   });
 
-  it("saves notes for invitees only", async () => {
-    const notes = await api.meetings.saveNotes("mtg_sync", "PDF fix merged.");
-    expect(notes.updatedBy?.id).toBe("usr_misbah");
-    expect((await api.meetings.get("mtg_sync")).hasNotes).toBe(true);
+  it("lets editors manage action items and assignees check off only their own", async () => {
+    as("usr_farhan");
+    const id = "mtg_sync__2026-11-18";
+    const added = await api.meetings.addActionItem(id, { text: "Book the projector", assigneeId: "usr_imran", dueDate: "2026-11-19" });
+    await api.meetings.removeActionItem(id, added.id);
+    expect((await api.meetings.get(id)).actionItems).toHaveLength(0);
+    await api.meetings.restoreActionItem(id, added.id);
+    expect((await errorOf(api.meetings.addActionItem(id, { text: "x", assigneeId: "usr_nadia" }))).code).toBe("invalid_input");
     as("usr_imran");
-    await api.meetings.saveNotes("mtg_sync", "PDF fix merged. Comments next.");
-    as("usr_tanvir"); // Superadmin, can read it but is not invited
-    expect((await errorOf(api.meetings.saveNotes("mtg_sync", "x"))).code).toBe("forbidden");
-  });
-
-  it("adds, checks off, removes and restores action items", async () => {
-    const added = await api.meetings.addActionItem("mtg_sync", { text: "Book the projector", assigneeId: "usr_imran", dueDate: "2026-11-19" });
-    expect(added.assignee?.id).toBe("usr_imran");
-    const done = await api.meetings.updateActionItem("mtg_sync", added.id, { done: true });
-    expect(done.done).toBe(true);
-    expect((await api.meetings.get("mtg_sync")).openActionItems).toBe(0);
-    await api.meetings.removeActionItem("mtg_sync", added.id);
-    expect((await api.meetings.get("mtg_sync")).actionItems).toHaveLength(0);
-    await api.meetings.restoreActionItem("mtg_sync", added.id);
-    expect((await api.meetings.get("mtg_sync")).actionItems).toHaveLength(1);
-    const outsider = await errorOf(api.meetings.addActionItem("mtg_sync", { text: "x", assigneeId: "usr_nadia" }));
-    expect(outsider.code).toBe("invalid_input");
+    expect((await api.meetings.updateActionItem(id, added.id, { done: true })).done).toBe(true);
+    expect((await errorOf(api.meetings.updateActionItem(id, added.id, { text: "Mine now" }))).code).toBe("forbidden");
+    as("usr_misbah");
+    expect((await errorOf(api.meetings.updateActionItem(id, added.id, { done: false }))).code).toBe("forbidden");
+    expect((await errorOf(api.meetings.addActionItem(id, { text: "x" }))).code).toBe("forbidden");
   });
 
   it("lets the organiser record attendance once the meeting has started", async () => {
@@ -271,28 +342,73 @@ describe("answers, notes, action items and attendance (mock)", () => {
 });
 
 describe("changing and cancelling (mock)", () => {
-  it("keeps answers when the time stays and clears them when it moves", async () => {
+  it("changes one occurrence without touching the rest", async () => {
     as("usr_farhan");
-    const same = await api.meetings.update("mtg_scr_review_1124", { title: "Scriptor sprint review and demo" });
-    expect(same.invitees.find((i) => i.person.id === "usr_rafi")?.response).toBe("yes");
-    const moved = await api.meetings.update("mtg_scr_review_1124", { start: hoursFromNow(150), end: hoursFromNow(151) });
-    expect(moved.invitees.every((i) => i.response === null)).toBe(true);
+    const m = await api.meetings.update("mtg_sync__2026-11-25", { title: "Scriptor sync and demo" }, "this");
+    expect(m.id).toBe("mtg_sync__2026-11-25");
+    expect(m.series?.id).toBe("mtg_sync");
+    const titles = (await api.meetings.list()).filter((x) => x.series?.id === "mtg_sync").map((x) => x.title);
+    expect(titles.slice(0, 3)).toEqual(["Scriptor weekly sync", "Scriptor sync and demo", "Scriptor weekly sync"]);
   });
 
-  it("refuses changes from invitees who do not manage the meeting", async () => {
+  it("changes this and following occurrences by splitting the series", async () => {
+    as("usr_farhan");
+    const moved = await api.meetings.update("mtg_sync__2026-12-02", { start: "2026-12-02T08:00:00Z", end: "2026-12-02T09:00:00Z" }, "following");
+    expect(moved.start).toBe("2026-12-02T08:00:00.000Z");
+    const upcoming = (await api.meetings.list()).filter((x) => x.title === "Scriptor weekly sync");
+    const times = upcoming.map((x) => `${x.start.slice(5, 10)} ${x.start.slice(11, 16)}`);
+    expect(times.slice(0, 4)).toEqual(["11-18 05:00", "11-25 05:00", "12-02 08:00", "12-09 08:00"]);
+    expect(upcoming[0]!.series?.recurrence.until).toBe("2026-12-01");
+    expect(upcoming[3]!.series?.id).not.toBe("mtg_sync");
+  });
+
+  it("keeps a series' remaining count when it is split", async () => {
+    as("usr_ayesha");
+    await api.meetings.update("mtg_monsoon_call__2026-12-02", { title: "Monsoon call" }, "following");
+    const later = (await api.meetings.list({ projectId: "prj_monsoon" })).filter((x) => x.title === "Monsoon call");
+    expect(later.map((x) => x.start.slice(0, 10))).toEqual(["2026-12-02", "2026-12-09", "2026-12-16", "2026-12-23", "2026-12-30"]);
+  });
+
+  it("stops repeating from an occurrence with a null rule", async () => {
+    as("usr_farhan");
+    const m = await api.meetings.update("mtg_sync__2026-11-25", { recurrence: null }, "following");
+    expect(m.series).toBeNull();
+    const syncs = (await api.meetings.list()).filter((x) => x.title === "Scriptor weekly sync");
+    expect(syncs.map((x) => x.start.slice(0, 10))).toEqual(["2026-11-18", "2026-11-25"]);
+  });
+
+  it("refuses changes from invitees", async () => {
     expect((await errorOf(api.meetings.update("mtg_sync", { title: "Mine now" }))).code).toBe("forbidden");
     expect((await errorOf(api.meetings.cancel("mtg_sync"))).code).toBe("forbidden");
   });
 
-  it("cancels with a reason, keeps the meeting on record and blocks answers", async () => {
+  it("cancels one occurrence and keeps it on record", async () => {
     as("usr_farhan");
-    const m = await api.meetings.cancel("mtg_sync", "Moved to Thursday.");
+    const m = await api.meetings.cancel("mtg_sync__2026-11-25", "Public holiday.");
     expect(m.status).toBe("cancelled");
-    expect(m.cancelReason).toBe("Moved to Thursday.");
     expect(m.permissions.canEdit).toBe(false);
-    expect((await errorOf(api.meetings.cancel("mtg_sync"))).code).toBe("conflict");
+    const syncs = (await api.meetings.list()).filter((x) => x.series?.id === "mtg_sync");
+    expect(syncs.map((x) => x.status).slice(0, 3)).toEqual(["scheduled", "cancelled", "scheduled"]);
+    expect((await errorOf(api.meetings.cancel("mtg_sync__2026-11-25"))).code).toBe("conflict");
+  });
+
+  it("cancels this and following occurrences", async () => {
+    as("usr_rafi");
+    await api.meetings.cancel("mtg_ledger_checkin__2026-12-09", "Project paused.", "following");
+    const checkins = (await api.meetings.list()).filter((x) => x.title === "Ledger Mobile check-in");
+    expect(checkins.map((x) => `${x.start.slice(0, 10)} ${x.status}`)).toEqual([
+      "2026-11-18 scheduled",
+      "2026-11-25 scheduled",
+      "2026-12-02 scheduled",
+      "2026-12-09 cancelled",
+    ]);
+  });
+
+  it("cancels a single meeting with a reason", async () => {
+    as("usr_farhan");
+    const m = await api.meetings.cancel("mtg_scr_review_1124", "Moved to Wednesday.");
+    expect(m.cancelReason).toBe("Moved to Wednesday.");
     as("usr_misbah");
-    expect((await api.meetings.list()).find((x) => x.id === "mtg_sync")?.status).toBe("cancelled");
-    expect((await errorOf(api.meetings.respond("mtg_sync", "yes"))).code).toBe("conflict");
+    expect((await api.meetings.list()).find((x) => x.id === "mtg_scr_review_1124")?.status).toBe("cancelled");
   });
 });

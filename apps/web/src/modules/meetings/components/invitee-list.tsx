@@ -6,20 +6,14 @@ import type { Meeting } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
 import { Avatar, Button, Checkbox, RoleName, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import { OrganizerTag, ResponseTag } from "./response-tag";
+import { OrganizerTag } from "./meeting-tags";
 
-/** "3 going, 1 maybe, 2 no reply". */
-export function responseSummary(meeting: Pick<Meeting, "invitees">): string {
-  const count = { yes: 0, maybe: 0, no: 0, none: 0 };
-  for (const i of meeting.invitees) count[i.response ?? "none"] += 1;
-  return [
-    count.yes && `${count.yes} going`,
-    count.maybe && `${count.maybe} maybe`,
-    count.no && `${count.no} not going`,
-    count.none && `${count.none} no reply`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+/** "5 invited", or once attendance is recorded "4 came, 1 absent". */
+export function peopleSummary(meeting: Pick<Meeting, "invitees">): string {
+  const recorded = meeting.invitees.filter((i) => i.attended !== null);
+  if (recorded.length === 0) return `${meeting.invitees.length} invited`;
+  const came = recorded.filter((i) => i.attended).length;
+  return `${came} came, ${recorded.length - came} absent`;
 }
 
 export interface InviteeListProps {
@@ -44,7 +38,7 @@ export function InviteeList({ meeting, onMeetingChange }: InviteeListProps) {
     setCame(
       recorded
         ? meeting.invitees.filter((i) => i.attended).map((i) => i.person.id)
-        : meeting.invitees.filter((i) => i.response !== "no").map((i) => i.person.id),
+        : meeting.invitees.map((i) => i.person.id),
     );
     setRecording(true);
   };
@@ -92,9 +86,9 @@ export function InviteeList({ meeting, onMeetingChange }: InviteeListProps) {
                   <RoleName name={invitee.person.name} color={invitee.person.role.color} className="truncate type-ui" />
                 </span>
               )}
-              <span className="flex shrink-0 items-center gap-1.5">
-                {recorded && !recording && invitee.attended !== null ? (
-                  invitee.attended ? (
+              {!recording && invitee.attended !== null && (
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {invitee.attended ? (
                     <StatusTag tone="done" icon={CircleCheck} onPanel>
                       Came
                     </StatusTag>
@@ -102,11 +96,9 @@ export function InviteeList({ meeting, onMeetingChange }: InviteeListProps) {
                     <StatusTag tone="neutral" icon={CircleX} onPanel>
                       Absent
                     </StatusTag>
-                  )
-                ) : (
-                  <ResponseTag response={invitee.response} onPanel />
-                )}
-              </span>
+                  )}
+                </span>
+              )}
             </li>
           );
         })}
