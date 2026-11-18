@@ -1,15 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { cx } from "../lib/cx";
 
 // useLayoutEffect warns during the static export render; fall back to useEffect there.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Width of an element, kept current with a ResizeObserver. `fallback` is used for the static render. */
-export function useElementWidth<T extends HTMLElement>(fallback: number): [RefObject<T | null>, number] {
-  const ref = useRef<T>(null);
+/**
+ * Width of an element, kept current with a ResizeObserver. `fallback` is used
+ * for the static render. Returns a callback ref, so measuring starts whenever
+ * the element mounts, including after a loading or error state.
+ */
+export function useElementWidth<T extends HTMLElement>(fallback: number): [(el: T | null) => void, number] {
   const [width, setWidth] = useState(fallback);
-  useIsoLayoutEffect(() => {
-    const el = ref.current;
+  const observer = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: T | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
     if (!el) return;
     const measure = () => {
       const next = Math.floor(el.clientWidth);
@@ -17,10 +22,10 @@ export function useElementWidth<T extends HTMLElement>(fallback: number): [RefOb
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    observer.current = new ResizeObserver(measure);
+    observer.current.observe(el);
   }, []);
+  useEffect(() => () => observer.current?.disconnect(), []);
   return [ref, width];
 }
 
