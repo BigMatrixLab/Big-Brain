@@ -1,0 +1,12 @@
+// Web app preview on Cloudflare Workers static assets (free plan, no Worker CPU).
+// Deploy: pnpm build, then `npx wrangler deploy` from apps/web (or the Deploy workflow).
+// When apps/api exists it serves this build itself and this file goes away.
+{
+  "name": "big-brain-web-preview",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

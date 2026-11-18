@@ -1,11 +1,29 @@
 name: CI
 
-# Placeholder. Runs only when started by hand until the tech stack is chosen.
 on:
-  workflow_dispatch:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  placeholder:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - run: echo "CI workflow not configured yet"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+      - name: Build the web app (static export)
+        run: pnpm build
