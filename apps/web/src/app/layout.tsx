@@ -38,15 +38,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
-        {THEMES.map((theme) => (
-          <link
-            key={theme}
-            rel="stylesheet"
-            href={THEME_STYLESHEETS[theme]}
-            data-bb-theme={theme}
-            suppressHydrationWarning
-          />
-        ))}
+        {THEMES.flatMap((theme) =>
+          THEME_STYLESHEETS[theme].map((href) => (
+            <link key={href} rel="stylesheet" href={href} data-bb-theme={theme} suppressHydrationWarning />
+          )),
+        )}
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body>

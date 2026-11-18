@@ -1,0 +1,115 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import { FlaskConical, X } from "lucide-react";
+import {
+  getMockSettings,
+  mockPeople,
+  setMockSettings,
+  subscribeMockSettings,
+  type MockScenario,
+} from "@big-brain/api-client";
+import { api } from "@/shared/api/client";
+import { useAppearance } from "@/shared/theme/theme-provider";
+import type { Mode, Theme } from "@/shared/theme/appearance";
+
+const LEVEL: Record<string, string> = { member: "Member", admin: "Admin", superadmin: "Superadmin" };
+
+/**
+ * Floating developer panel, shown only while the app runs on mock data.
+ * Switches theme, mode, the mock scenario (normal, empty, error) and who is
+ * signed in, so every page's states and permission views are reachable.
+ * Changing the viewer or scenario reloads data by remounting the page.
+ */
+export function MockPanel() {
+  const [open, setOpen] = useState(false);
+  const mock = useSyncExternalStore(subscribeMockSettings, getMockSettings, getMockSettings);
+  const { theme, mode, setTheme, setMode } = useAppearance();
+  if (api.mode !== "mock") return null;
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="bb-btn bb-btn--secondary bb-btn--sm fixed right-4 bottom-20 z-50 sm:bottom-4"
+        onClick={() => setOpen(true)}
+        aria-label="Open the mock data panel"
+        title="Mock data panel"
+      >
+        <FlaskConical className="bb-ico" aria-hidden />
+        Mock
+      </button>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Mock data panel"
+      className="bb-panel fixed right-4 bottom-20 z-50 w-72 max-w-[calc(100vw-2rem)] sm:bottom-4"
+    >
+      <div className="bb-panel__head">
+        <span className="bb-label">Mock data</span>
+        <button type="button" className="bb-btn bb-btn--ghost bb-btn--sm bb-btn--icon" onClick={() => setOpen(false)} aria-label="Close the mock data panel">
+          <X className="bb-ico" aria-hidden />
+        </button>
+      </div>
+      <div className="bb-panel__body flex flex-col gap-3">
+        <Field label="Signed in as">
+          <select value={mock.viewerId} onChange={(e) => setMockSettings({ viewerId: e.target.value })}>
+            {mockPeople
+              .filter((p) => p.status === "active")
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.role.name}, {LEVEL[p.level]})
+                </option>
+              ))}
+          </select>
+        </Field>
+        <Field label="Data">
+          <select value={mock.scenario} onChange={(e) => setMockSettings({ scenario: e.target.value as MockScenario })}>
+            <option value="normal">Normal</option>
+            <option value="empty">Empty lists</option>
+            <option value="error">Server error</option>
+          </select>
+        </Field>
+        <Field label="Delay">
+          <select value={mock.delayMs} onChange={(e) => setMockSettings({ delayMs: Number(e.target.value) })}>
+            <option value={0}>None</option>
+            <option value={300}>300 ms</option>
+            <option value={1500}>1.5 s (check loading states)</option>
+          </select>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Theme">
+            <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+              <option value="standard">Standard</option>
+              <option value="fui">FUI</option>
+            </select>
+          </Field>
+          <Field label="Mode">
+            <select value={mode} disabled={theme === "fui"} onChange={(e) => setMode(e.target.value as Mode)}>
+              <option value="auto">Auto</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </Field>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="bb-field min-w-0">
+      <span className="bb-label">{label}</span>
+      <span className="bb-select">{children}</span>
+    </label>
+  );
+}
+
+/** Key that changes whenever the mock scenario or viewer changes; use it to remount data views. */
+export function useMockKey(): string {
+  const mock = useSyncExternalStore(subscribeMockSettings, getMockSettings, getMockSettings);
+  return `${mock.scenario}:${mock.viewerId}:${mock.delayMs}`;
+}

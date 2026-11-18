@@ -16,9 +16,15 @@ importers:
       '@big-brain/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
+      '@big-brain/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@big-brain/types':
         specifier: workspace:*
         version: link:../../packages/types
+      '@big-brain/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@fontsource/chakra-petch':
         specifier: 5.3.0
         version: 5.3.0
@@ -68,6 +74,9 @@ importers:
 
   packages/api-client:
     dependencies:
+      '@big-brain/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@big-brain/types':
         specifier: workspace:*
         version: link:../types
@@ -81,11 +90,48 @@ importers:
 
   packages/design-system: {}
 
+  packages/shared:
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(jiti@2.7.0))
+
   packages/types:
     devDependencies:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+
+  packages/ui:
+    dependencies:
+      '@big-brain/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      lucide-react:
+        specifier: 1.66.0
+        version: 1.66.0(@types/react@19.3.0)(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(jiti@2.7.0))
 
 packages:
 

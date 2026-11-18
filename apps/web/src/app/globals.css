@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@big-brain/design-system/tailwind.css";
 
+@source "../../../../packages/ui/src";
+
 /* Theme tokens are loaded as separate stylesheets (see layout.tsx), so only
    the bridge lives in this bundle. Base styles mirror each theme's
    components.css body rules. */

@@ -19,10 +19,10 @@ export const DEFAULT_APPEARANCE: Appearance = { theme: "standard", mode: "auto" 
 
 export const STORAGE_KEYS = { theme: "bb.theme", mode: "bb.mode" } as const;
 
-/** Each theme's tokens stylesheet, copied into public/themes by scripts/sync-themes.mjs. */
-export const THEME_STYLESHEETS: Record<Theme, string> = {
-  standard: "/themes/standard/tokens.css",
-  fui: "/themes/fui/tokens.css",
+/** Each theme's stylesheets, copied into public/themes by scripts/sync-themes.mjs. */
+export const THEME_STYLESHEETS: Record<Theme, readonly string[]> = {
+  standard: ["/themes/standard/tokens.css", "/themes/standard/components.css"],
+  fui: ["/themes/fui/tokens.css", "/themes/fui/components.css"],
 };
 
 export function parseAppearance(theme: unknown, mode: unknown): Appearance {

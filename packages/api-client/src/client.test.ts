@@ -18,7 +18,7 @@ describe("mock mode", () => {
   it("returns empty lists in the empty scenario", async () => {
     setMockSettings({ scenario: "empty", delayMs: 0 });
     await expect(api.people.list()).resolves.toEqual([]);
-    await expect(api.entities.list()).resolves.toEqual([]);
+    await expect(api.people.entities()).resolves.toEqual([]);
   });
 
   it("throws an ApiError in the error scenario", async () => {
@@ -38,7 +38,7 @@ describe("mock mode", () => {
   it("waits for the configured delay", async () => {
     setMockSettings({ scenario: "normal", delayMs: 50 });
     const started = Date.now();
-    await api.entities.list();
+    await api.people.entities();
     expect(Date.now() - started).toBeGreaterThanOrEqual(45);
   });
 });

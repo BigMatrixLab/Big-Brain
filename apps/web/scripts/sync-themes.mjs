@@ -1,9 +1,14 @@
 #!/usr/bin/env node
-// Copies each theme's tokens.css from packages/design-system into public/themes,
-// so the app can load exactly one theme's stylesheet and swap it at runtime
-// (decision 0008). Runs before `dev` and `build`. The copies are git-ignored.
+// Copies each theme's tokens.css and components.css from packages/design-system
+// into public/themes, so the app can load exactly one theme at a time and swap
+// it at runtime (decisions 0008 and 0010). Runs before `dev` and `build`.
+// The copies are git-ignored: edit packages/design-system instead.
+//
+// components.css is wrapped in Tailwind's `components` layer, with the layer
+// order declared first, so Tailwind utilities can still adjust a bb- element
+// and preflight never overrides the component styles.
 
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,5 +19,10 @@ const target = join(appDir, "public", "themes");
 for (const theme of ["standard", "fui"]) {
   mkdirSync(join(target, theme), { recursive: true });
   copyFileSync(join(source, theme, "tokens.css"), join(target, theme, "tokens.css"));
+  const components = readFileSync(join(source, theme, "components.css"), "utf8");
+  writeFileSync(
+    join(target, theme, "components.css"),
+    `@layer theme, base, components, utilities;\n@layer components {\n${components}\n}\n`,
+  );
 }
-console.log("Theme tokens copied to public/themes");
+console.log("Theme stylesheets copied to public/themes");

@@ -1,6 +1,7 @@
 /**
  * The mock switch. Every page reads data through the client, so flipping the
- * scenario shows that page's loading, empty and error states.
+ * scenario shows that page's loading, empty and error states, and switching
+ * the viewer shows what a Member, Admin or Superadmin may see.
  */
 export type MockScenario = "normal" | "empty" | "error";
 
@@ -8,10 +9,13 @@ export interface MockSettings {
   scenario: MockScenario;
   /** Delay before each response, so loading states are visible. */
   delayMs: number;
+  /** Who the mock API treats as signed in. */
+  viewerId: string;
 }
 
 const STORAGE_KEY = "bb.mock";
-const DEFAULTS: MockSettings = { scenario: "normal", delayMs: 300 };
+export const DEFAULT_VIEWER_ID = "usr_tanvir";
+const DEFAULTS: MockSettings = { scenario: "normal", delayMs: 300, viewerId: DEFAULT_VIEWER_ID };
 
 type Listener = (settings: MockSettings) => void;
 
@@ -25,9 +29,10 @@ function readStored(): Partial<MockSettings> {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return {};
     const out: Partial<MockSettings> = {};
-    const { scenario, delayMs } = parsed as Record<string, unknown>;
+    const { scenario, delayMs, viewerId } = parsed as Record<string, unknown>;
     if (scenario === "normal" || scenario === "empty" || scenario === "error") out.scenario = scenario;
     if (typeof delayMs === "number" && delayMs >= 0 && delayMs <= 5000) out.delayMs = delayMs;
+    if (typeof viewerId === "string" && viewerId.startsWith("usr_")) out.viewerId = viewerId;
     return out;
   } catch {
     return {};

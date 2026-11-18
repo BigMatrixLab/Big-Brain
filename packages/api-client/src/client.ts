@@ -1,31 +1,64 @@
-import type { Entity, Person } from "@big-brain/types";
-import { httpGet, type HttpOptions } from "./http";
-import { entities, people } from "./mock/fixtures";
-import { mockRespond } from "./mock/transport";
+import { bindHttp, type HttpOptions } from "./http";
+import { httpAuthApi, mockAuthApi, type AuthApi } from "./modules/auth";
+import { httpPeopleApi, mockPeopleApi, type PeopleApi } from "./modules/people";
+import { httpProjectsApi, mockProjectsApi, type ProjectsApi } from "./modules/projects";
+import { httpChatApi, mockChatApi, type ChatApi } from "./modules/chat";
+import { httpMeetingsApi, mockMeetingsApi, type MeetingsApi } from "./modules/meetings";
+import { httpLogBookApi, mockLogBookApi, type LogBookApi } from "./modules/logbook";
+import { httpFinanceApi, mockFinanceApi, type FinanceApi } from "./modules/finance";
+import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules/documents";
+import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
+import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
+import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
 
 export type ApiClientOptions = { mode: "mock" } | ({ mode: "http" } & HttpOptions);
 
+/** One namespace per module. Each lives in ./modules/<module>.ts. */
 export interface ApiClient {
   readonly mode: ApiClientOptions["mode"];
-  entities: {
-    list(): Promise<Entity[]>;
-  };
-  people: {
-    list(): Promise<Person[]>;
-  };
+  auth: AuthApi;
+  people: PeopleApi;
+  projects: ProjectsApi;
+  chat: ChatApi;
+  meetings: MeetingsApi;
+  logBook: LogBookApi;
+  finance: FinanceApi;
+  documents: DocumentsApi;
+  notifications: NotificationsApi;
+  dashboard: DashboardApi;
+  audit: AuditApi;
 }
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
   if (options.mode === "mock") {
     return {
       mode: "mock",
-      entities: { list: () => mockRespond(() => entities, () => []) },
-      people: { list: () => mockRespond(() => people, () => []) },
+      auth: mockAuthApi(),
+      people: mockPeopleApi(),
+      projects: mockProjectsApi(),
+      chat: mockChatApi(),
+      meetings: mockMeetingsApi(),
+      logBook: mockLogBookApi(),
+      finance: mockFinanceApi(),
+      documents: mockDocumentsApi(),
+      notifications: mockNotificationsApi(),
+      dashboard: mockDashboardApi(),
+      audit: mockAuditApi(),
     };
   }
+  const http = bindHttp(options);
   return {
     mode: "http",
-    entities: { list: () => httpGet<Entity[]>(options, "/v1/entities") },
-    people: { list: () => httpGet<Person[]>(options, "/v1/people") },
+    auth: httpAuthApi(http),
+    people: httpPeopleApi(http),
+    projects: httpProjectsApi(http),
+    chat: httpChatApi(http),
+    meetings: httpMeetingsApi(http),
+    logBook: httpLogBookApi(http),
+    finance: httpFinanceApi(http),
+    documents: httpDocumentsApi(http),
+    notifications: httpNotificationsApi(http),
+    dashboard: httpDashboardApi(http),
+    audit: httpAuditApi(http),
   };
 }

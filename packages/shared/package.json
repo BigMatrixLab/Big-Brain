@@ -1,0 +1,19 @@
+{
+  "name": "@big-brain/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Constants and pure helpers shared by apps/web, apps/api and apps/worker: money, Dhaka dates, Log Book weeks",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}
