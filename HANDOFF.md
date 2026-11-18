@@ -1,6 +1,6 @@
-# Hand-off: designing and building the Big Brain pages
+# Hand-off: Big Brain
 
-Written 18 Nov 2026 for the next stage of work in Claude Code. Read this first, then follow the build order below.
+First written 18 Nov 2026 for building the pages; updated 18 Nov 2026 when the frontend was finished and merged into `main`. Read this first.
 
 ## Where things stand
 
@@ -9,10 +9,27 @@ Written 18 Nov 2026 for the next stage of work in Claude Code. Read this first, 
 | Product | Done. [Feature plan](docs/01-product/feature-plan.md) covers every module and rule. |
 | Tech stack and architecture | Done. Decisions 0001 to 0007, docs in `docs/05-architecture`, `07-api`, `08-database`, `09-security`. |
 | Design system | Done. Two themes, 56 components each, tokens, Tailwind bridge, icon vocabulary. Decisions 0008, 0009 and 0010. |
-| Frontend | **Done on mock data (Steps 0 to 3).** All 29 pages, the app shell and every component, in Standard light, Standard dark and FUI, at desktop and phone widths. Decision 0010. |
-| API and cron worker | **Not started.** `apps/api` and `apps/worker` hold placeholders. The contract is `docs/07-api/README.md` and the HTTP side of each `packages/api-client/src/modules/*.ts`. |
+| Frontend code | **Done (Steps 0 to 3), running on a mock API.** All 29 pages, the app shell and every component are written in Next.js and React, in Standard light, Standard dark and FUI, at desktop and phone widths. Decision 0010. |
+| API client | **Done.** `packages/api-client` has both an in-memory mock (with the real permission rules) and an HTTP implementation for every module. The app switches to HTTP when `NEXT_PUBLIC_API_URL` is set. |
+| Tests | **Done for the frontend.** 542 unit tests (Vitest) and 115 end-to-end tests (`pnpm e2e`, Playwright) covering the critical flows in `.claude/rules/testing.md`. |
+| Backend: API (`apps/api`) | **Not started.** Placeholder folder only. The contract to build against is `docs/07-api/README.md` and `docs/08-database/`. |
+| Backend: cron worker (`apps/worker`) | **Not started.** Placeholder folder only. |
+| Hosting | **Ready, not deployed.** `apps/web/wrangler.jsonc` and the Deploy workflow publish a web preview once the Cloudflare secrets exist. CI is written but GitHub has not run it yet (see Still open). |
 
-The frontend can be clicked through end to end on mock data: run `pnpm install && pnpm dev` and open http://localhost:3000. The next job is the backend: build `apps/api` against `docs/07-api/README.md`, then point the web app at it with `NEXT_PUBLIC_API_URL` (the client switches from mock to HTTP by itself).
+### What exists in code
+
+| Path | What it is |
+| --- | --- |
+| `apps/web` | Next.js static export: routes in `src/app`, pages per module in `src/modules`, the app shell in `src/shell`, theme bootstrap, PWA service worker |
+| `packages/ui` | Every shared React component (rendered with the theme's `bb-` CSS) |
+| `packages/api-client` | One file per module in `src/modules`, each with mock and HTTP versions |
+| `packages/types` | Shared TypeScript types per module |
+| `packages/shared` | Money in poisha with lakh grouping, Dhaka dates, Log Book weeks |
+| `packages/document-templates` | A4 letterhead documents with QR codes, printed to PDF in the browser |
+| `tests/e2e` | Playwright end-to-end suite |
+| `packages/validation`, `packages/config`, `packages/utils`, `apps/api`, `apps/worker` | Still placeholders |
+
+The frontend can be clicked through end to end on mock data: run `pnpm install && pnpm dev` and open http://localhost:3000. Nothing is saved yet: there is no server or database behind it. The next job is the backend: build `apps/api` against `docs/07-api/README.md`, then point the web app at it with `NEXT_PUBLIC_API_URL`.
 
 ## Trying the app
 
