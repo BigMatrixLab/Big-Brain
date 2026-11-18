@@ -68,19 +68,26 @@ Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery 
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/projects` | M | Projects the user can see |
-| POST | `/api/v1/projects` | A | Create (also creates its chat channel) |
-| GET / PATCH | `/api/v1/projects/:id` | P / Lead, Overseer, A | Read / edit settings |
-| POST | `/api/v1/projects/:id/archive` | Lead, Overseer, A | Archive |
-| GET / POST / DELETE | `/api/v1/projects/:id/members` | P / Lead, Overseer, A | Members and project roles |
+| GET | `/api/v1/projects?entity=&status=&q=` | M | Projects the user can see (Members: their own). `status` is `active` (default), `archived` or `all` |
+| POST | `/api/v1/projects` | A | Create (also creates its chat channel and first board). The creator becomes Overseer unless they are the Lead |
+| GET / PATCH | `/api/v1/projects/:id` | P / Lead, Overseer, A | Read / edit name, description, entities. A Member outside the project gets `forbidden` |
+| POST | `/api/v1/projects/:id/archive`, `/restore` | Lead, Overseer, A | Archive (board becomes read-only) and restore |
+| GET / POST | `/api/v1/projects/:id/members` | P / Lead, Overseer, A | Members and project roles (`lead`, `member`, `overseer`) |
+| PATCH / DELETE | `/api/v1/projects/:id/members/:personId` | Lead, Overseer, A | Change project role or remove. Exactly one Overseer and at least one Lead |
+| GET | `/api/v1/projects/:id/activity` | P | Project activity feed, newest first |
 | GET / POST | `/api/v1/projects/:id/boards` | P | Boards |
-| GET | `/api/v1/boards/:id` | P | Board with lists and cards |
-| POST / PATCH | `/api/v1/boards/:id/lists`, `/api/v1/lists/:id` | P | Lists |
-| POST / PATCH | `/api/v1/lists/:id/cards`, `/api/v1/cards/:id` | P | Cards, including move (`listId`, `position`) |
-| POST / DELETE | `/api/v1/cards/:id/assignees`, `/labels`, `/watchers`, `/attachments` | P | Card details |
-| POST / PATCH | `/api/v1/cards/:id/checklists`, `/api/v1/checklist-items/:id` | P | Checklists |
-| GET / POST | `/api/v1/cards/:id/comments` | P | Comments |
-| GET | `/api/v1/cards/:id/activity` | P | Card history |
+| GET | `/api/v1/boards/:id` | P | Board with lists (lanes), open cards and labels |
+| POST / PATCH | `/api/v1/boards/:id/lists`, `/api/v1/lists/:id` | P | Add a list; rename or set its card limit (`wipLimit`) |
+| POST | `/api/v1/lists/:id/move` | P | Reorder lists (`index`) |
+| POST | `/api/v1/lists/:id/cards` | P | Add a card (gets the next reference, such as `SCR-46`) |
+| GET / PATCH / DELETE | `/api/v1/cards/:idOrRef` | P | Card detail (id or reference); edit title, description, dates, labels, assignees; archive |
+| POST | `/api/v1/cards/:id/move`, `/restore` | P | Move (`listId`, `position` counted without the card) and restore |
+| POST / DELETE | `/api/v1/cards/:id/watchers`, `/attachments` | P | Watch and unwatch; record an uploaded file |
+| POST | `/api/v1/cards/:id/checklists` | P | Add a checklist item |
+| PATCH / DELETE | `/api/v1/checklist-items/:id` | P | Edit, tick, reorder (`position`) or remove a checklist item |
+| GET / POST | `/api/v1/cards/:id/comments` | P | Comments; mentions are `@FirstName` of project members |
+| PATCH | `/api/v1/cards/:id/comments/:commentId` | Author | Edit own comment |
+| GET | `/api/v1/cards/:id/activity` | P | Card history (also returned inside the card detail) |
 | GET | `/api/v1/projects/:id/files` | P | Everything shared on cards and in the project channel |
 
 ### Meetings
