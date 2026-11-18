@@ -1,2 +1,180 @@
-// Types for the chat module. Add them here as the module's pages are built.
-export {};
+import type { EntityId, Page, PersonRef } from "./core";
+
+// Types for the chat module (Slack-style channels, DMs and threads).
+// Messages live in one Durable Object per conversation (decision 0006);
+// these are the shapes the API returns for both the HTTP and WebSocket paths.
+
+/** Project channel, company channel (public), private channel, or direct message. */
+export type ChannelKind = "project" | "company" | "private" | "dm";
+
+export type ChatPresence = "online" | "away" | "offline";
+
+/** A person as chat shows them: role colour for the name, and presence. */
+export interface ChatPerson extends PersonRef {
+  /** The text after "@" that mentions them: their first name ("Nadia"). */
+  handle: string;
+  presence: ChatPresence;
+}
+
+/** One row in the channel list. */
+export interface ChannelSummary {
+  id: string;
+  kind: ChannelKind;
+  /** "scriptor", "general"; for a DM, the other people's names ("Farhan Mahmud, Imran Hossain"). */
+  name: string;
+  topic: string | null;
+  /** Project channels: the project. */
+  projectId: string | null;
+  entityId: EntityId | null;
+  /** DMs: the other people in the conversation. */
+  people: ChatPerson[];
+  memberCount: number;
+  /** Messages from others since the viewer last read the channel. */
+  unreadCount: number;
+  /** An unread message mentions the viewer or @everyone. */
+  mentioned: boolean;
+  /** No push or badge for this conversation. Unread still shows, muted. */
+  muted: boolean;
+  /** Channels are archived, never deleted. Read only. */
+  archived: boolean;
+  /** The viewer may post here. */
+  canPost: boolean;
+  /** Why not, when `canPost` is false: "Only Admins and Superadmins post in #announcements". */
+  postRestriction: string | null;
+  lastMessageAt: string | null;
+}
+
+/** The channel list, grouped the way the sidebar shows it. */
+export interface ChannelGroups {
+  projects: ChannelSummary[];
+  company: ChannelSummary[];
+  private: ChannelSummary[];
+  direct: ChannelSummary[];
+  /** Admins and Superadmins create channels; everyone can start a DM. */
+  canCreateChannel: boolean;
+}
+
+/** The open conversation: the summary plus members and the viewer's own settings. */
+export interface ChannelDetail extends ChannelSummary {
+  members: ChatPerson[];
+  pinnedCount: number;
+  /** When the viewer last read it. Messages from others after this get the "New messages" line. */
+  lastReadAt: string | null;
+  /** The viewer's Clear clutter toggle for this conversation. Off by default. */
+  clearClutter: boolean;
+}
+
+export interface ChatReactionSummary {
+  emoji: string;
+  count: number;
+  /** The viewer reacted with this emoji. */
+  mine: boolean;
+  /** Who else reacted, for the tooltip. */
+  names: string[];
+}
+
+export interface ChatAttachment {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+}
+
+/** GIFs, stickers and sound effects. A sound plays only when someone taps it. */
+export interface ChatMedia {
+  kind: "gif" | "sticker" | "sound";
+  title: string;
+}
+
+export interface ChatMention {
+  id: string;
+  handle: string;
+  name: string;
+}
+
+export type ChatSystemEvent = "joined" | "left" | "renamed" | "created";
+
+export interface ChatMessageRecord {
+  id: string;
+  channelId: string;
+  /** Set on thread replies. */
+  threadRootId: string | null;
+  /** Thread replies also posted to the channel ("Also send to #channel"). */
+  alsoInChannel: boolean;
+  /** "system" is a join, leave or rename line. */
+  kind: "message" | "system";
+  systemEvent: ChatSystemEvent | null;
+  /** The person (or the Big Brain bot) who wrote it. Null for system lines. */
+  author: ChatPerson | null;
+  /** Posted by an integration (reminders, card updates), not a person. */
+  bot: boolean;
+  /** Empty when deleted. */
+  text: string;
+  mentions: ChatMention[];
+  /** Mentions everyone in the channel. */
+  mentionsEveryone: boolean;
+  attachments: ChatAttachment[];
+  media: ChatMedia | null;
+  reactions: ChatReactionSummary[];
+  replyCount: number;
+  lastReplyAt: string | null;
+  pinned: boolean;
+  /** Clear clutter hides it: join and leave lines, bot posts, GIFs, stickers, sound effects and emoji-only messages. */
+  clutter: boolean;
+  createdAt: string;
+  editedAt: string | null;
+  /** Soft-deleted: kept in history, shown as "Message deleted". */
+  deletedAt: string | null;
+  /** The viewer's own messages: how many others have read past it. */
+  seenCount: number | null;
+}
+
+export type ChatMessagePage = Page<ChatMessageRecord>;
+
+export interface ChatThread {
+  root: ChatMessageRecord;
+  replies: ChatMessageRecord[];
+  channel: Pick<ChannelSummary, "id" | "kind" | "name" | "canPost" | "postRestriction" | "archived">;
+}
+
+export interface ChatSearchHit {
+  message: ChatMessageRecord;
+  channel: Pick<ChannelSummary, "id" | "kind" | "name">;
+}
+
+export interface ChatSearchInput {
+  q: string;
+  /** Limit to one conversation. Without it, every conversation the viewer may read. */
+  channelId?: string;
+}
+
+export interface ChatAttachmentInput {
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+}
+
+export interface SendMessageInput {
+  text: string;
+  attachments?: ChatAttachmentInput[];
+  /** Reply in this thread. */
+  threadRootId?: string;
+  /** A thread reply that also shows in the channel. */
+  alsoInChannel?: boolean;
+  /** Client id, so a retried send is not posted twice. */
+  clientId?: string;
+}
+
+export interface CreateChannelInput {
+  /** Lowercase, numbers and dashes: "lab-hiring". */
+  name: string;
+  topic?: string;
+  private: boolean;
+  memberIds: string[];
+}
+
+/** Live events for one conversation (WebSocket on the real API). */
+export type ChatEvent =
+  | { type: "message"; message: ChatMessageRecord }
+  | { type: "message_updated"; message: ChatMessageRecord }
+  | { type: "typing"; person: ChatPerson; typing: boolean };

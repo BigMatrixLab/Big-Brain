@@ -1,0 +1,137 @@
+"use client";
+
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import type { ChatMessageRecord } from "@big-brain/types";
+import { useToast, type MessageMention } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import { chatHref } from "../lib/chat-view";
+import { EmojiPicker } from "./emoji-picker";
+import type { MessageHandlers } from "./message-row";
+
+export interface MessageActionsOptions {
+  channelId: string;
+  viewerId: string;
+  /** Called with each record the server sends back. */
+  onRecord: (record: ChatMessageRecord) => void;
+  /** Called when a message is pinned (+1) or unpinned (-1). */
+  onPinnedChange?: (delta: number) => void;
+}
+
+/**
+ * Handlers shared by the channel log and the thread pane: reactions (with the
+ * emoji picker), pin, copy link, edit, delete with Undo, and mentions.
+ */
+export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChange }: MessageActionsOptions) {
+  const { toast } = useToast();
+  const router = useRouter();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [picker, setPicker] = useState<{ messageId: string; anchor: HTMLElement } | null>(null);
+
+  const fail = useCallback(
+    (title: string, error: unknown) =>
+      toast({ tone: "danger", title, description: error instanceof Error ? error.message : undefined }),
+    [toast],
+  );
+
+  const react = useCallback(
+    (messageId: string, emoji: string) => {
+      api.chat
+        .react(messageId, emoji)
+        .then(onRecord)
+        .catch((e: unknown) => fail("Could not add your reaction", e));
+    },
+    [onRecord, fail],
+  );
+
+  const handlers = useMemo<Omit<MessageHandlers, "onReply" | "onRetry" | "onDiscard">>(
+    () => ({
+      onToggleReaction: react,
+      onAddReaction: (messageId) => {
+        const anchor =
+          document.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"] .bb-msg`) ??
+          document.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"]`);
+        if (anchor) setPicker({ messageId, anchor });
+      },
+      onPin: (messageId, pinned) => {
+        api.chat
+          .pin(messageId, pinned)
+          .then((record) => {
+            onRecord(record);
+            onPinnedChange?.(pinned ? 1 : -1);
+            toast({
+              title: pinned ? "Message pinned" : "Message unpinned",
+              onUndo: () => {
+                api.chat
+                  .pin(messageId, !pinned)
+                  .then((r) => {
+                    onRecord(r);
+                    onPinnedChange?.(pinned ? -1 : 1);
+                  })
+                  .catch((e: unknown) => fail("Could not undo", e));
+              },
+            });
+          })
+          .catch((e: unknown) => fail(pinned ? "Could not pin the message" : "Could not unpin the message", e));
+      },
+      onCopyLink: (messageId) => {
+        const url = `${window.location.origin}${chatHref(channelId, { message: messageId })}`;
+        navigator.clipboard
+          ?.writeText(url)
+          .then(() => toast({ title: "Link copied" }))
+          .catch(() => toast({ tone: "danger", title: "Could not copy the link", description: url }));
+      },
+      onEdit: (messageId) => setEditingId(messageId),
+      onCancelEdit: () => setEditingId(null),
+      onSaveEdit: async (messageId, text) => {
+        try {
+          onRecord(await api.chat.edit(messageId, text));
+          setEditingId(null);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      onDelete: (messageId) => {
+        api.chat
+          .delete(messageId)
+          .then((record) => {
+            onRecord(record);
+            toast({
+              title: "Message deleted",
+              onUndo: () => {
+                api.chat
+                  .restore(messageId)
+                  .then(onRecord)
+                  .catch((e: unknown) => fail("Could not bring the message back", e));
+              },
+            });
+          })
+          .catch((e: unknown) => fail("Could not delete the message", e));
+      },
+      onMentionClick: (mention: MessageMention) => {
+        if (mention.id === "everyone" || mention.id === viewerId) return;
+        api.chat
+          .startDm([mention.id])
+          .then((dm) => router.push(chatHref(dm.id)))
+          .catch((e: unknown) => fail(`Could not open a message to ${mention.name ?? mention.handle}`, e));
+      },
+    }),
+    [channelId, viewerId, onRecord, onPinnedChange, react, toast, fail, router],
+  );
+
+  const pickerElement: ReactNode = (
+    <EmojiPicker
+      open={picker !== null}
+      anchor={picker?.anchor ?? null}
+      label="Add a reaction"
+      onClose={() => setPicker(null)}
+      onPick={(emoji) => {
+        if (picker) react(picker.messageId, emoji);
+        setPicker(null);
+      }}
+    />
+  );
+
+  return { handlers, editingId, setEditingId, pickerElement };
+}
