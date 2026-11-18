@@ -44,8 +44,9 @@ export function SearchResults({ query, channelId, scopeLabel, onOpen }: SearchRe
   }
   if (hits.status === "error") {
     return (
-      <div role="alert" className="p-4">
+      <div className="p-4">
         <EmptyState
+          alert
           icon={CircleAlert}
           title="Could not search messages"
           headingLevel={3}

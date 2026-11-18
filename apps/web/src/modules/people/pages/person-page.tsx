@@ -483,8 +483,10 @@ function SessionsPanel({
 
 function InlineError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 py-2">
-      <span className="type-ui text-danger">{message}</span>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+      <span role="alert" className="type-ui text-danger">
+        {message}
+      </span>
       <Button size="sm" variant="secondary" icon={RotateCcw} onClick={onRetry}>
         Retry
       </Button>

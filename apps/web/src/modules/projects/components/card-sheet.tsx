@@ -122,8 +122,9 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
       {res.status === "loading" ? (
         <CardSkeleton />
       ) : res.status === "error" ? (
-        <div role="alert" className="p-4">
+        <div className="p-4">
           <EmptyState
+            alert
             icon={CircleAlert}
             title={res.error.code === "not_found" ? "We could not find that card" : res.error.code === "forbidden" ? "You cannot open this card" : "Could not load the card"}
             headingLevel={3}

@@ -129,8 +129,9 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
           </LoadingRegion>
         )}
         {thread.status === "error" && (
-          <div role="alert" className="px-3">
+          <div className="px-3">
             <EmptyState
+              alert
               icon={CircleAlert}
               title={thread.error.code === "not_found" ? "This thread is gone" : "Could not load the thread"}
               headingLevel={3}

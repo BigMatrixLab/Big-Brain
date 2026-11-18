@@ -571,6 +571,81 @@ function mentionsIn(text: string, p: ProjectRow) {
   return out;
 }
 
+// ---------- Read access for other mocks ----------
+//
+// Home and the dashboard show cards and project health. They read them here,
+// from the boards' live state, so a card added or moved on a board shows up
+// there too. Other mocks never touch the rows above.
+
+/** A project as other mocks see it. */
+export interface MockProjectSnapshot {
+  id: string;
+  name: string;
+  key: string;
+  entityIds: EntityId[];
+  status: "active" | "archived";
+  /** In the order they were added; a project has at least one. */
+  leadIds: string[];
+  overseerId: string | null;
+  memberIds: string[];
+}
+
+/** A card as other mocks see it. Archived cards are left out, as on the board. */
+export interface MockCardSnapshot {
+  id: string;
+  ref: string;
+  title: string;
+  projectId: string;
+  boardId: string;
+  laneName: string;
+  /** True when the card sits in a Done lane. */
+  done: boolean;
+  /** Dhaka day, "2026-11-19", or null. */
+  dueOn: string | null;
+  assigneeIds: string[];
+  checklist: { done: number; total: number };
+  commentCount: number;
+}
+
+/** Every project, archived ones included, in the order they were created. No permission check: callers filter. */
+export function mockProjectsSnapshot(): MockProjectSnapshot[] {
+  return db().projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    key: p.key,
+    entityIds: [...p.entityIds],
+    status: p.status,
+    leadIds: p.members.filter((m) => m.role === "lead").map((m) => m.personId),
+    overseerId: p.members.find((m) => m.role === "overseer")?.personId ?? null,
+    memberIds: p.members.map((m) => m.personId),
+  }));
+}
+
+/** Every card that is not archived, board by board in lane and card order. No permission check: callers filter. */
+export function mockCardsSnapshot(): MockCardSnapshot[] {
+  const s = db();
+  return s.boards.flatMap((b) =>
+    boardLanes(b.id).flatMap((lane) =>
+      laneCards(lane.id).map((c) => {
+        const items = c.checklist.filter((i) => !i.deletedAt);
+        return {
+          id: c.id,
+          ref: c.ref,
+          title: c.title,
+          projectId: c.projectId,
+          boardId: c.boardId,
+          laneName: lane.name,
+          done: lane.done,
+          dueOn: c.dueOn,
+          assigneeIds: [...c.assigneeIds],
+          checklist: { done: items.filter((i) => i.done).length, total: items.length },
+          commentCount: c.comments.length,
+        };
+      }),
+    ),
+  );
+}
+
 // ---------- Writes ----------
 
 function record(p: ProjectRow, kind: ActivityKind, summary: string, card: CardRow | null = null): void {

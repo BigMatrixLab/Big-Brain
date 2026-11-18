@@ -98,7 +98,7 @@ export const PROJECT_EXTRAS: Record<string, ProjectExtraSeed> = {
         title: "Onboarding emails",
         lane: 1,
         labels: ["docs", "accounts"],
-        who: ["usr_imran"],
+        who: ["usr_imran", "usr_misbah"],
         due: -3,
         desc: "Three emails for new workspaces: welcome, first document, invite your team.\nCopy is in the shared doc. Send through Brevo with our templates.",
         check: [

@@ -110,6 +110,7 @@ export default function SalaryPage() {
             error={
               months.status === "error" ? (
                 <EmptyState
+                  alert
                   icon={CircleAlert}
                   title="Could not load your salary"
                   className="bb-empty--danger"

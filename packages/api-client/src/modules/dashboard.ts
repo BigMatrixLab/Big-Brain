@@ -23,10 +23,11 @@ import type {
 import { dhakaDayKey, dhakaToUtc, logWeekDays, logWeekFor, shiftLogWeek, type LogWeek } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
-import { FIXTURE_NOW, people, personRef, projectSeeds } from "../mock/fixtures";
+import { FIXTURE_NOW, people, personRef } from "../mock/fixtures";
 import { hasLevel, invalid, mockList, requireLevel, viewer } from "../mock/transport";
 import { mockMissingWeeksFor } from "./logbook";
 import { mockUnreadNotificationCount } from "./notifications";
+import { mockCardsSnapshot, mockProjectsSnapshot, type MockCardSnapshot, type MockProjectSnapshot } from "./projects";
 
 export interface DashboardApi {
   /** Home for the signed-in person: my cards, this week's log, meetings, unread count, approvals (Superadmin). */
@@ -48,60 +49,43 @@ function dhakaAt(days: number, time: string): string {
   return new Date(dhakaToUtc(Y, M, D, h, m).getTime() + days * DAY_MS).toISOString();
 }
 
-/** Due dates are the end of the working day, 18:00 Dhaka. */
-const due = (days: number) => dhakaAt(days, "18:00");
+// Cards
+//
+// Every card comes from the Projects mock's live boards (through its exported
+// snapshot functions), so Home and the dashboard always agree with the boards.
 
-const projectById = new Map<string, (typeof projectSeeds)[number]>(projectSeeds.map((p) => [p.id, p]));
-
-interface CardSeed {
-  id: string;
-  ref: string;
-  title: string;
-  projectId: string;
-  lane: "Backlog" | "In progress" | "Review" | "Done";
-  dueDays: number | null;
-  assigneeIds: string[];
-  checklist?: [number, number];
-  comments?: number;
+/** UTC ISO for 18:00 Dhaka on a Dhaka day ("2026-11-19"): due dates are the end of the working day. */
+export function dueAtFromDay(day: string): string {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return dhakaToUtc(y, m, d, 18, 0).toISOString();
 }
 
-/** Cards across the shared projects, due relative to the fixture day. */
-const cardSeeds: CardSeed[] = [
-  { id: "crd_scr42", ref: "SCR-42", title: "Export to PDF", projectId: "prj_scriptor", lane: "In progress", dueDays: 1, assigneeIds: ["usr_misbah"], checklist: [2, 5], comments: 3 },
-  { id: "crd_scr38", ref: "SCR-38", title: "Login rate limit", projectId: "prj_scriptor", lane: "Review", dueDays: -2, assigneeIds: ["usr_imran"], comments: 4 },
-  { id: "crd_scr35", ref: "SCR-35", title: "Onboarding emails", projectId: "prj_scriptor", lane: "In progress", dueDays: -3, assigneeIds: ["usr_misbah", "usr_karim"], checklist: [3, 4], comments: 2 },
-  { id: "crd_scr44", ref: "SCR-44", title: "Audit log filters", projectId: "prj_scriptor", lane: "Backlog", dueDays: 4, assigneeIds: ["usr_misbah"] },
-  { id: "crd_scr40", ref: "SCR-40", title: "Dark mode polish", projectId: "prj_scriptor", lane: "In progress", dueDays: -5, assigneeIds: ["usr_karim"], comments: 6 },
-  { id: "crd_scr46", ref: "SCR-46", title: "Session list on settings page", projectId: "prj_scriptor", lane: "In progress", dueDays: 2, assigneeIds: ["usr_farhan"], checklist: [1, 3] },
-  { id: "crd_scr29", ref: "SCR-29", title: "Release checklist for 1.4", projectId: "prj_scriptor", lane: "Review", dueDays: 0, assigneeIds: ["usr_farhan", "usr_rafi"], checklist: [6, 8] },
-  { id: "crd_scr31", ref: "SCR-31", title: "Search filters", projectId: "prj_scriptor", lane: "Done", dueDays: -6, assigneeIds: ["usr_misbah"] },
-  { id: "crd_ldg19", ref: "LDG-19", title: "Offline sync", projectId: "prj_ledger", lane: "In progress", dueDays: 6, assigneeIds: ["usr_misbah"], comments: 1 },
-  { id: "crd_ldg21", ref: "LDG-21", title: "Receipt scanner", projectId: "prj_ledger", lane: "In progress", dueDays: -4, assigneeIds: ["usr_rafi", "usr_karim"], checklist: [2, 6] },
-  { id: "crd_ldg14", ref: "LDG-14", title: "App icon", projectId: "prj_ledger", lane: "Done", dueDays: -12, assigneeIds: ["usr_karim"] },
-  { id: "crd_ldg23", ref: "LDG-23", title: "Play Store listing", projectId: "prj_ledger", lane: "Backlog", dueDays: 3, assigneeIds: ["usr_rafi"] },
-  { id: "crd_ldg24", ref: "LDG-24", title: "Sign the testing vendor contract", projectId: "prj_ledger", lane: "Review", dueDays: 2, assigneeIds: ["usr_tanvir"], comments: 2 },
-  { id: "crd_mon12", ref: "MON-12", title: "Sensor data export", projectId: "prj_monsoon", lane: "In progress", dueDays: -1, assigneeIds: ["usr_nadia"], comments: 2 },
-  { id: "crd_mon8", ref: "MON-8", title: "Calibrate rain gauge", projectId: "prj_monsoon", lane: "Review", dueDays: 2, assigneeIds: ["usr_ayesha"], checklist: [4, 5] },
-  { id: "crd_mon15", ref: "MON-15", title: "Field visit report, Sylhet", projectId: "prj_monsoon", lane: "Review", dueDays: -8, assigneeIds: ["usr_ayesha", "usr_nadia"], comments: 5 },
-  { id: "crd_mon16", ref: "MON-16", title: "Battery life test", projectId: "prj_monsoon", lane: "Backlog", dueDays: 5, assigneeIds: ["usr_tahmina"] },
-  { id: "crd_bnl7", ref: "BNL-7", title: "Tokenizer benchmark", projectId: "prj_bangla_nlp", lane: "In progress", dueDays: -2, assigneeIds: ["usr_tahmina"], checklist: [1, 4] },
-  { id: "crd_bnl9", ref: "BNL-9", title: "Annotation guide", projectId: "prj_bangla_nlp", lane: "In progress", dueDays: 1, assigneeIds: ["usr_nadia"] },
-  { id: "crd_bnl10", ref: "BNL-10", title: "Corpus licence check", projectId: "prj_bangla_nlp", lane: "Backlog", dueDays: 9, assigneeIds: ["usr_ayesha"] },
-];
+interface CardView {
+  card: MockCardSnapshot;
+  project: MockProjectSnapshot;
+}
 
-function toCard(seed: CardSeed): DashboardCard {
-  const project = projectById.get(seed.projectId);
-  if (!project) throw new Error(`Unknown project ${seed.projectId}`);
+/** Cards on active projects, with their project. */
+function liveCards(): CardView[] {
+  const projects = new Map(mockProjectsSnapshot().map((p) => [p.id, p]));
+  return mockCardsSnapshot().flatMap((card) => {
+    const project = projects.get(card.projectId);
+    return project && project.status === "active" ? [{ card, project }] : [];
+  });
+}
+
+function toCard({ card, project }: CardView): DashboardCard {
   return {
-    id: seed.id,
-    ref: seed.ref,
-    title: seed.title,
-    project: { id: project.id, name: project.name, entityId: project.entityId },
-    laneName: seed.lane,
-    dueAt: seed.dueDays === null ? null : due(seed.dueDays),
-    assignees: seed.assigneeIds.map(personRef),
-    checklist: seed.checklist ? { done: seed.checklist[0], total: seed.checklist[1] } : undefined,
-    commentCount: seed.comments,
+    id: card.id,
+    ref: card.ref,
+    title: card.title,
+    // A project tagged both Solutions and Lab is listed under its first entity.
+    project: { id: project.id, name: project.name, entityId: project.entityIds[0] ?? "solutions" },
+    laneName: card.laneName,
+    dueAt: card.dueOn === null ? null : dueAtFromDay(card.dueOn),
+    assignees: card.assigneeIds.map(personRef),
+    checklist: card.checklist.total > 0 ? card.checklist : undefined,
+    commentCount: card.commentCount > 0 ? card.commentCount : undefined,
   };
 }
 
@@ -110,12 +94,13 @@ export function daysUntil(dueAt: string, now: string | number = FIXTURE_NOW): nu
   return Math.round((Date.parse(dhakaDayKey(dueAt)) - Date.parse(dhakaDayKey(now))) / DAY_MS);
 }
 
-function isOpen(seed: CardSeed): boolean {
-  return seed.lane !== "Done";
+function isOpen(view: CardView): boolean {
+  return !view.card.done;
 }
 
-function isOverdue(seed: CardSeed): boolean {
-  return isOpen(seed) && seed.dueDays !== null && daysUntil(due(seed.dueDays)) < 0;
+/** Open and due before the fixture day (Dhaka). */
+function isOverdue(view: CardView): boolean {
+  return isOpen(view) && view.card.dueOn !== null && view.card.dueOn < TODAY_KEY;
 }
 
 function byDue(a: DashboardCard, b: DashboardCard): number {
@@ -124,8 +109,8 @@ function byDue(a: DashboardCard, b: DashboardCard): number {
 
 /** My open cards, overdue or due within 7 days, soonest first. */
 function myCards(who: Person): DashboardCard[] {
-  return cardSeeds
-    .filter((c) => isOpen(c) && c.assigneeIds.includes(who.id) && c.dueDays !== null && daysUntil(due(c.dueDays)) <= 7)
+  return liveCards()
+    .filter((v) => isOpen(v) && v.card.assigneeIds.includes(who.id) && v.card.dueOn !== null && daysUntil(dueAtFromDay(v.card.dueOn)) <= 7)
     .map(toCard)
     .sort(byDue);
 }
@@ -167,7 +152,7 @@ function invitees(seed: MeetingSeed): string[] {
 }
 
 function toMeeting(seed: MeetingSeed): DashboardMeeting {
-  const project = seed.projectId ? projectById.get(seed.projectId) : undefined;
+  const project = seed.projectId ? mockProjectsSnapshot().find((p) => p.id === seed.projectId) : undefined;
   return {
     id: seed.id,
     title: seed.title,
@@ -342,32 +327,24 @@ const recentDocuments: DashboardDocument[] = [
 
 // Projects
 
-const OVERSEERS: Record<string, string> = {
-  prj_scriptor: "usr_tanvir",
-  prj_ledger: "usr_tanvir",
-  prj_monsoon: "usr_monir",
-  prj_bangla_nlp: "usr_monir",
-};
-
 /** Project health from its overdue cards: none is on track, one is at risk, more is behind. */
 export function projectStatus(overdueCards: number): DashboardProjectStatus {
   if (overdueCards === 0) return "on_track";
   return overdueCards === 1 ? "at_risk" : "behind";
 }
 
-function toProject(seed: (typeof projectSeeds)[number]): DashboardProject {
-  const cards = cardSeeds.filter((c) => c.projectId === seed.id);
-  const overdue = cards.filter(isOverdue).length;
-  const overseer = OVERSEERS[seed.id];
+function toProject(project: MockProjectSnapshot, cards: CardView[]): DashboardProject {
+  const own = cards.filter((v) => v.project.id === project.id);
+  const overdue = own.filter(isOverdue).length;
   return {
-    id: seed.id,
-    name: seed.name,
-    entityId: seed.entityId,
+    id: project.id,
+    name: project.name,
+    entityId: project.entityIds[0] ?? "solutions",
     status: projectStatus(overdue),
-    lead: personRef(seed.leadId),
-    overseer: overseer ? personRef(overseer) : null,
-    memberCount: seed.memberIds.length,
-    openCards: cards.filter(isOpen).length,
+    lead: personRef(project.leadIds[0] ?? project.memberIds[0] ?? ""),
+    overseer: project.overseerId ? personRef(project.overseerId) : null,
+    memberCount: project.memberIds.length,
+    openCards: own.filter(isOpen).length,
     overdueCards: overdue,
   };
 }
@@ -415,12 +392,10 @@ function emptyHome(who: Person): HomeSummary {
 
 function buildEntity(who: Person, entity: DashboardEntityFilter): EntityDashboard {
   const superadmin = hasLevel("superadmin", who);
-  const projects = projectSeeds.filter((p) => !("archived" in p && p.archived) && inEntity([p.entityId], entity));
+  const projects = mockProjectsSnapshot().filter((p) => p.status === "active" && inEntity(p.entityIds, entity));
   const projectIds = new Set<string>(projects.map((p) => p.id));
-  const overdueCards = cardSeeds
-    .filter((c) => projectIds.has(c.projectId) && isOverdue(c))
-    .map(toCard)
-    .sort(byDue);
+  const cards = liveCards().filter((v) => projectIds.has(v.project.id));
+  const overdueCards = cards.filter(isOverdue).map(toCard).sort(byDue);
 
   const weeks = sixWeeks();
   const rows: DashboardLogBookRow[] = mustLog()
@@ -456,7 +431,7 @@ function buildEntity(who: Person, entity: DashboardEntityFilter): EntityDashboar
       meetingsThisWeek: meetings.length,
       teamCount: team.filter((t) => t.status === "active").length,
     },
-    projects: projects.map(toProject).sort((a, b) => a.name.localeCompare(b.name)),
+    projects: projects.map((p) => toProject(p, cards)).sort((a, b) => a.name.localeCompare(b.name)),
     overdueCards,
     logBook: { weeks: weeks.map(toApiWeek), people: rows },
     meetings,

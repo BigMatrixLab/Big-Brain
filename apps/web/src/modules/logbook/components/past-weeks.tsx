@@ -41,6 +41,7 @@ export function PastWeeks({ weeks, selectedWeekId, hrefFor, title, emptyText }: 
       )}
       {weeks.status === "error" && (
         <EmptyState
+          alert
           icon={CircleAlert}
           title="Could not load your weeks"
           action={

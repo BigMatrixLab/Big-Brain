@@ -204,6 +204,7 @@ function ChartEmpty({ text }: { text: string }) {
 function ChartError({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState
+      alert
       icon={CircleAlert}
       title="Could not load the chart"
       headingLevel={3}

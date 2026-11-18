@@ -56,8 +56,9 @@ export function PageError({ error, onRetry, title }: PageErrorProps) {
   const notFound = error.code === "not_found";
   const offline = error.code === "network_error";
   return (
-    <div role="alert" className="flex justify-center py-10">
+    <div className="flex justify-center py-10">
       <EmptyState
+        alert
         icon={notFound ? SearchX : offline ? WifiOff : CircleAlert}
         title={title ?? (notFound ? "We could not find that" : offline ? "You are offline" : "Could not load this page")}
         headingLevel={2}

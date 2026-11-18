@@ -139,7 +139,7 @@ export function main(page: Page): Locator {
 export async function switchViewer(page: Page, personLabel: RegExp): Promise<void> {
   const panel = page.getByRole("region", { name: "Mock data panel" });
   if (!(await panel.isVisible())) {
-    // From the keyboard: a toast may sit over the toolbar for a few seconds.
+    // From the keyboard, like a person using only the keyboard would.
     await page.getByRole("button", { name: "Help" }).press("Enter");
     await page.getByRole("menuitem", { name: /Mock data panel/ }).press("Enter");
   }

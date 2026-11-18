@@ -147,6 +147,7 @@ export function FundSummary({
       <section className={sectionClass} aria-label={name}>
         {head}
         <EmptyState
+          alert
           icon={CircleAlert}
           title="Could not load this fund"
           action={

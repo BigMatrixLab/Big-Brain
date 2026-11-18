@@ -71,15 +71,17 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
   return (
     <div
       ref={ref}
-      role={tone === "danger" ? "alert" : "status"}
       className={cx("bb-toast bb-cut max-w-full", className)}
       style={{ ...toneStyle(tone, false), ...style }}
       {...rest}
     >
       <Icon className="bb-ico" aria-hidden />
       <div className="bb-toast__body">
-        <div className="bb-toast__title">{title}</div>
-        {description ? <div className="bb-toast__text">{description}</div> : null}
+        {/* Only what happened is announced; Undo, the action and Dismiss stay outside the live region. */}
+        <div role={tone === "danger" ? "alert" : "status"}>
+          <div className="bb-toast__title">{title}</div>
+          {description ? <div className="bb-toast__text">{description}</div> : null}
+        </div>
         {hasActions ? (
           <div className="bb-toast__actions mt-2 flex gap-2">
             {onUndo ? (
@@ -138,7 +140,10 @@ export interface ToastProviderProps {
 
 let counter = 0;
 
-/** Holds the toast stack (top right, newest on top) for everything inside it. */
+/**
+ * Holds the toast stack for everything inside it: under the toolbar on the right on wider screens,
+ * above the bottom tab bar on phones. Newest on top.
+ */
 export function ToastProvider({ children, max = 3 }: ToastProviderProps) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const isClient = useIsClient();
@@ -168,7 +173,13 @@ export function ToastProvider({ children, max = 3 }: ToastProviderProps) {
               data-bb-overlay=""
               aria-live="polite"
               aria-label="Notifications"
-              className="pointer-events-none fixed inset-x-4 top-4 z-[60] flex flex-col items-end gap-3 sm:left-auto"
+              className={cx(
+                "pointer-events-none fixed inset-x-4 z-[60] flex flex-col items-end gap-3 sm:left-auto",
+                // Phones (under 768px): above the shell's bottom tab bar (56px plus its border) and the home indicator.
+                "bottom-[calc(--spacing(17)+env(safe-area-inset-bottom))]",
+                // Wider screens: below the shell's toolbar (52px in Standard, 48px in FUI), never over its buttons.
+                "md:top-[calc(--spacing(13)+--spacing(4))] md:bottom-auto",
+              )}
             >
               {items.map((item) => (
                 <TimedToast key={item.id} item={item} onDismiss={dismiss} />
@@ -231,7 +242,7 @@ function TimedToast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: stri
 
   return (
     <Toast
-      className="pointer-events-auto transition-[opacity,translate] duration-200 starting:-translate-y-2 starting:opacity-0"
+      className="pointer-events-auto transition-[opacity,translate] duration-200 starting:translate-y-2 starting:opacity-0 md:starting:-translate-y-2"
       title={item.title}
       description={item.description}
       tone={item.tone}

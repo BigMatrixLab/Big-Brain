@@ -60,6 +60,8 @@ Locators use roles, labels and visible text, never CSS classes. When the app ani
 | `states.spec.ts` | Projects, Expense requests and Notifications in the Empty lists and Server error scenarios: empty state with an action, error with Retry. Switching back to normal data. |
 | `theme.spec.ts` | Settings > Appearance: Dark mode, then FUI sets `data-theme="fui"` and enables only FUI's stylesheets; survives a reload. Saved themes apply on first load. |
 | `accessibility.spec.ts` | Every page in `routes.ts` (record pages with a fixture id) and the public pages: exactly one `h1`, no element with a click handler and no accessible name, and no horizontal scroll at 390px (phone project). |
+| `home-cards.spec.ts` | Misbah adds a card on the Scriptor board, assigns herself and sets it due tomorrow; after client-side navigation Home's My cards lists it (SCR-46). |
+| `toast-placement.spec.ts` | A toast sits below the toolbar and clear of its Help button at 1280px, and above the tab bar at 390px; Undo stays outside the announced text. |
 
 ## Adding a spec
 

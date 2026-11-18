@@ -36,6 +36,7 @@ function StatusCell({ r }: { r: ExpenseRequest }) {
 function ErrorBlock({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <EmptyState
+      alert
       icon={CircleX}
       title="Could not load requests"
       className="bb-empty--danger"

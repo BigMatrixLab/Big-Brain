@@ -32,7 +32,10 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"
   /** Replaces the tone's default icon. */
   icon?: LucideIcon;
   titleAs?: "h2" | "h3" | "h4" | "div";
-  /** Urgent, new problems: announced at once with `role="alert"`. Otherwise a labelled region. */
+  /**
+   * Urgent, new problems: the title and text are announced at once with `role="alert"`.
+   * The actions and the dismiss button stay outside the live region. Otherwise a labelled region.
+   */
   urgent?: boolean;
   /** Shows a dismiss button. Only when ignoring the alert is safe. */
   onDismiss?: () => void;
@@ -62,7 +65,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   return (
     <div
       ref={ref}
-      role={urgent ? "alert" : "region"}
+      role={urgent ? undefined : "region"}
       aria-labelledby={urgent ? undefined : titleId}
       className={cx("bb-alert min-w-0", className)}
       style={{ ...toneStyle(tone), ...style }}
@@ -70,10 +73,12 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     >
       <Icon className="bb-ico" aria-hidden />
       <div className="bb-alert__body min-w-0">
-        <TitleTag id={titleId} className="bb-alert__title">
-          {title}
-        </TitleTag>
-        {children ? <div className="bb-alert__text">{children}</div> : null}
+        <div role={urgent ? "alert" : undefined}>
+          <TitleTag id={titleId} className="bb-alert__title">
+            {title}
+          </TitleTag>
+          {children ? <div className="bb-alert__text">{children}</div> : null}
+        </div>
         {actions ? <div className="bb-alert__actions mt-2 flex flex-wrap gap-2">{actions}</div> : null}
       </div>
       {onDismiss ? <DismissButton onClick={onDismiss} label={dismissLabel} /> : null}
@@ -103,13 +108,15 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
   return (
     <div
       ref={ref}
-      role={urgent ? "alert" : undefined}
       className={cx("bb-banner flex min-w-0 flex-wrap items-center gap-3", className)}
       style={tone === "info" ? style : { ...toneStyle(tone), ...style }}
       {...rest}
     >
       <Icon className="bb-ico" aria-hidden />
-      <span className="bb-banner__text min-w-0 basis-48">{children}</span>
+      {/* Only the sentence is announced; the action and dismiss button stay outside the alert. */}
+      <span role={urgent ? "alert" : undefined} className="bb-banner__text min-w-0 basis-48">
+        {children}
+      </span>
       {action}
       {onDismiss ? <DismissButton onClick={onDismiss} label={dismissLabel} /> : null}
     </div>

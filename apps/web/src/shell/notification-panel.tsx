@@ -105,20 +105,19 @@ function NotificationPanelBody() {
             ))}
           </LoadingRegion>
         ) : list.status === "error" ? (
-          <div role="alert">
-            <EmptyState
-              className="bb-empty--danger"
-              icon={CircleAlert}
-              title="Could not load notifications"
-              action={
-                <Button icon={RotateCcw} onClick={list.reload}>
-                  Retry
-                </Button>
-              }
-            >
-              {list.error.message}
-            </EmptyState>
-          </div>
+          <EmptyState
+            alert
+            className="bb-empty--danger"
+            icon={CircleAlert}
+            title="Could not load notifications"
+            action={
+              <Button icon={RotateCcw} onClick={list.reload}>
+                Retry
+              </Button>
+            }
+          >
+            {list.error.message}
+          </EmptyState>
         ) : list.data.length === 0 ? (
           filter === "unread" ? (
             <EmptyState icon={CircleCheck} tone="success" title="You are all caught up">

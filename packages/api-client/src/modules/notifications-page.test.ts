@@ -3,6 +3,7 @@ import type { Notification } from "@big-brain/types";
 import { createApiClient } from "../client";
 import { resetMockSettings, setMockSettings } from "../mock/scenario";
 import { matchesNotificationFilter, resetMockNotifications } from "./notifications";
+import { resetMockProjects } from "./projects";
 
 // The Notifications page: filters, paging and Undo for mark read.
 
@@ -89,5 +90,45 @@ describe("notifications.markUnread (mock)", () => {
     await expect(api.notifications.unreadCount()).resolves.toBe(0);
     await api.notifications.markUnread(unread.map((n) => n.id));
     await expect(api.notifications.unreadCount()).resolves.toBe(unread.length);
+  });
+});
+
+describe("card links (mock)", () => {
+  beforeEach(() => resetMockProjects());
+
+  /** The card reference and project id in a notification's board link. */
+  function cardLink(link: string | null | undefined): { ref: string; projectId: string } | null {
+    if (!link?.includes("card=")) return null;
+    const params = new URL(link, "https://big-brain.invalid").searchParams;
+    return { ref: params.get("card") ?? "", projectId: params.get("id") ?? "" };
+  }
+
+  it("point at real cards on the boards, named as on the board, assigned to the person told", async () => {
+    const linked = (await all()).flatMap((n) => {
+      const target = cardLink(n.link);
+      return target ? [{ n, target }] : [];
+    });
+    expect(linked.map(({ target }) => target.ref)).toEqual(expect.arrayContaining(["SCR-42", "SCR-38", "SCR-35"]));
+    for (const { n, target } of linked) {
+      const card = await api.projects.card(target.ref);
+      expect(card.projectId).toBe(target.projectId);
+      expect(n.title).toContain(`${card.ref} ${card.title}`);
+      // "assigned you", "is due" and mentions on a card go to people on that card.
+      if (n.kind === "card_assigned" || n.kind === "card_due" || n.kind === "mention") {
+        expect(card.assignees.map((a) => a.id)).toContain("usr_misbah");
+      }
+      if (n.actor) {
+        const project = await api.projects.get(card.projectId);
+        expect(project.members.map((m) => m.person.id)).toContain(n.actor.id);
+      }
+    }
+  });
+
+  it("only link cards that exist, for a Superadmin too", async () => {
+    setMockSettings({ viewerId: "usr_tanvir" });
+    for (const n of await all()) {
+      const target = cardLink(n.link);
+      if (target) await expect(api.projects.card(target.ref)).resolves.toMatchObject({ projectId: target.projectId });
+    }
   });
 });
