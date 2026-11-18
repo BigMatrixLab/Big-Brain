@@ -1,47 +1,72 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import { formatDate, greeting } from "@big-brain/shared";
-import { navFor } from "@/shared/nav/routes";
+import { LoadingRegion, Skeleton, SkeletonItem, SkeletonText } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import { useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
 import { firstName } from "@/shared/utils/names";
 import { PageHeader } from "@/shell/page-header";
+import { PageError } from "@/shell/states";
+import { ApprovalsPanel, LogBookPanel, MeetingsPanel, MyCardsPanel, RecentNotifications } from "../components/home-panels";
 
 /**
- * Placeholder Home (HANDOFF.md page 6). The real page, with my cards, this
- * week's log, meetings and notifications, replaces the shortcuts below.
+ * Home (HANDOFF.md page 6), for everyone: greeting, this week's log, my cards,
+ * meetings, approvals (Superadmin) and the newest notifications.
  */
 export default function HomePage() {
   const { viewer } = useViewer();
-  const now = new Date();
-  const shortcuts = navFor(viewer).filter((item) => item.label !== "Home");
+  const [now] = useState(() => Date.now());
+  const home = useResource(() => api.dashboard.home(), []);
 
   return (
     <>
       <PageHeader title={`${greeting(now)}, ${firstName(viewer.name)}`} navTitle="Home" description={formatDate(now)} />
-      <section aria-labelledby="home-shortcuts" className="flex flex-col gap-3">
-        <h2 id="home-shortcuts" className="bb-label m-0">
-          Go to
-        </h2>
-        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">
-          {shortcuts.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.label}>
-                <Link
-                  href={item.href}
-                  className="bb-panel bb-cut flex min-h-16 items-center gap-3 p-4 text-text no-underline hover:bg-surface-raised focus-visible:shadow-focus"
-                >
-                  <span className="bb-icon-tile" aria-hidden>
-                    <Icon className="bb-ico" aria-hidden />
-                  </span>
-                  <span className="type-ui font-semibold">{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {home.status === "loading" ? (
+        <HomeSkeleton withLog={!viewer.logBookExempt} />
+      ) : home.status === "error" ? (
+        <PageError error={home.error} onRetry={home.reload} title="Could not load your Home" />
+      ) : (
+        <div className="flex flex-col gap-6">
+          {home.data.logBook ? <LogBookPanel log={home.data.logBook} /> : null}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+              <MyCardsPanel cards={home.data.myCards} now={now} />
+              <MeetingsPanel today={home.data.meetingsToday} upcoming={home.data.meetingsUpcoming} now={now} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-6">
+              {home.data.approvals ? <ApprovalsPanel approvals={home.data.approvals} /> : null}
+              <RecentNotifications />
+            </div>
+          </div>
+        </div>
+      )}
     </>
+  );
+}
+
+function HomeSkeleton({ withLog }: { withLog: boolean }) {
+  return (
+    <LoadingRegion label="Loading your Home" className="flex flex-col gap-6">
+      {withLog ? <Skeleton shape="block" height={132} /> : null}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-6 lg:col-span-2">
+          <div className="flex flex-col gap-5 rounded-card border border-separator bg-surface p-4">
+            <SkeletonText lines={["25%"]} />
+            {[0, 1, 2, 3].map((i) => (
+              <SkeletonItem key={i} />
+            ))}
+          </div>
+          <Skeleton shape="block" height={220} />
+        </div>
+        <div className="flex flex-col gap-5 rounded-card border border-separator bg-surface p-4">
+          <SkeletonText lines={["40%"]} />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <SkeletonItem key={i} leading="avatar" />
+          ))}
+        </div>
+      </div>
+    </LoadingRegion>
   );
 }

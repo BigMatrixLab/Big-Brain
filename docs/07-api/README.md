@@ -164,15 +164,17 @@ Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery 
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/dashboard?entity=` (`all`, `solutions` or `lab`) | A | Projects, overdue cards, Log Book status, meetings, team; finance and pending requests added for Superadmins |
+| GET | `/api/v1/me/home` | M | Home for the signed-in person (`HomeSummary`): my cards overdue or due within 7 days, this week's Log Book state and missing weeks (null for the CEO), my meetings today and in the next 7 days, unread notification count; approvals waiting (count, total, oldest three) for Superadmins, null for others |
+| GET | `/api/v1/dashboard?entity=` (`all`, `solutions` or `lab`) | A | `EntityDashboard`: stats, active projects with status, Lead and Overseer, overdue cards, Log Book grid for the last 6 weeks (CEO never listed), meetings in the next 7 days, team; `finance` (funds with budget heads), `approvals` and `recentDocuments` are filled for Superadmins and null for Admins. Unknown `entity` is `invalid_input` |
 
 ### Notifications
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/me/notifications?unread=true` | M | Notification center, newest first (`unread` limits to unread) |
+| GET | `/api/v1/me/notifications?filter=&cursor=&limit=` | M | Notification center, newest first, as `{ items, nextCursor, total }`. `filter`: `unread`, `mentions` (@mentions), `approvals` (expense request submitted, approved, rejected, paid), `logbook` (missing-week reminders); none means all. `limit` 1 to 100, default 20 |
 | GET | `/api/v1/me/notifications/unread-count` | M | `{ count }` for the bell badge |
 | POST | `/api/v1/me/notifications/read` | M | Mark read: `{ ids: [...] }` or `{ all: true }` |
+| POST | `/api/v1/me/notifications/unread` | M | Mark unread again (Undo after Mark all read): `{ ids: [...] }` |
 | POST / DELETE | `/api/v1/me/push-subscriptions` | M | Register or remove a browser |
 | PUT | `/api/v1/me/notification-settings` | M | Quiet hours |
 | GET | `/api/v1/push/public-key` | M | VAPID public key |
