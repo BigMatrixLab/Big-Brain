@@ -493,6 +493,10 @@
       {
         "name": "image-play",
         "meaning": "GIF"
+      },
+      {
+        "name": "repeat",
+        "meaning": "Repeating meeting"
       }
     ]
   }

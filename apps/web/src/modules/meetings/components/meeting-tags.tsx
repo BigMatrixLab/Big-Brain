@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleX, Clock, Play, RefreshCw, User } from "lucide-react";
+import { CircleX, Clock, Play, Repeat, User } from "lucide-react";
 import type { MeetingSummary } from "@big-brain/types";
 import { StatusTag, cx } from "@big-brain/ui";
 import { describeRecurrence } from "../lib/recurrence";
@@ -37,13 +37,13 @@ export function TimingTag({ meeting, now, onPanel }: { meeting: Pick<MeetingSumm
 
 /**
  * "Weekly on Sunday" with a repeat icon, for occurrences of a series.
- * The vocabulary has no repeat icon yet, so it borrows refresh-cw (reported as a gap).
+ * Uses the `repeat` icon from the vocabulary.
  */
 export function RepeatLabel({ series, className }: { series: MeetingSummary["series"]; className?: string }) {
   if (!series) return null;
   return (
     <span className={cx("inline-flex min-w-0 items-center gap-1", className)}>
-      <RefreshCw className="bb-ico shrink-0" aria-hidden />
+      <Repeat className="bb-ico shrink-0" aria-hidden />
       <span className="truncate">{describeRecurrence(series.recurrence, series.start)}</span>
     </span>
   );
