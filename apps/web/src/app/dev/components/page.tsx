@@ -1,6 +1,8 @@
 "use client";
 
 import ActionsSection from "@/dev/sections/actions";
+import ChartsSection from "@/dev/sections/charts";
+import ControlsSection from "@/dev/sections/controls";
 import DataSection from "@/dev/sections/data";
 import DisplaySection from "@/dev/sections/display";
 import FormsSection from "@/dev/sections/forms";
@@ -11,10 +13,12 @@ import { useAppearance } from "@/shared/theme/theme-provider";
 
 const GROUPS = [
   { id: "actions", title: "Actions", Section: ActionsSection },
-  { id: "forms", title: "Forms", Section: FormsSection },
+  { id: "forms", title: "Text fields", Section: FormsSection },
+  { id: "controls", title: "Choices and inputs", Section: ControlsSection },
   { id: "overlays", title: "Overlays and navigation", Section: OverlaysSection },
   { id: "display", title: "Display", Section: DisplaySection },
-  { id: "data", title: "Data and charts", Section: DataSection },
+  { id: "data", title: "Tables and stats", Section: DataSection },
+  { id: "charts", title: "Charts", Section: ChartsSection },
   { id: "modules", title: "Module pieces", Section: ModulesSection },
 ];
 
