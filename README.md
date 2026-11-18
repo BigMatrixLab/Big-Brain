@@ -52,6 +52,10 @@ big-brain/
 
 Modules (same names in `apps/web/src/modules` and `apps/api/src/modules`): `auth`, `roles`, `projects`, `meetings`, `chat`, `logbook`, `finance`, `documents`, `dashboards`, `notifications`.
 
+## Tech stack
+
+TypeScript on Cloudflare's free plan: Next.js (static export) + Tailwind for the web app, Hono on Workers for the API, D1 with Drizzle, R2 for files, Durable Objects for live chat, Cron Triggers for scheduled jobs, Better Auth, Brevo for email and Web Push. Details and reasons: [decision 0001](docs/17-decisions/0001-tech-stack.md).
+
 ## Status
 
-Planning. The tech stack has not been chosen yet.
+Planning and documentation. UI design is next.
