@@ -6,7 +6,8 @@ import ControlsSection from "@/dev/sections/controls";
 import DataSection from "@/dev/sections/data";
 import DisplaySection from "@/dev/sections/display";
 import FormsSection from "@/dev/sections/forms";
-import ModulesSection from "@/dev/sections/modules";
+import ModulesRecordsSection from "@/dev/sections/modules-records";
+import ModulesWorkSection from "@/dev/sections/modules-work";
 import OverlaysSection from "@/dev/sections/overlays";
 import { MockPanel } from "@/dev/mock-panel";
 import { useAppearance } from "@/shared/theme/theme-provider";
@@ -19,7 +20,8 @@ const GROUPS = [
   { id: "display", title: "Display", Section: DisplaySection },
   { id: "data", title: "Tables and stats", Section: DataSection },
   { id: "charts", title: "Charts", Section: ChartsSection },
-  { id: "modules", title: "Module pieces", Section: ModulesSection },
+  { id: "modules-work", title: "Projects, chat and notifications", Section: ModulesWorkSection },
+  { id: "modules-records", title: "Log Book, finance and documents", Section: ModulesRecordsSection },
 ];
 
 /** Every packages/ui component in every state. Check it against design/components/index.html. */
