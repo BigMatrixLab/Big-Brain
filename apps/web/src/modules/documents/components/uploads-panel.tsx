@@ -1,0 +1,164 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { FileImage, FileText, Lock, Paperclip } from "lucide-react";
+import { formatDate } from "@big-brain/shared";
+import type { UploadedDocument, UploadKind } from "@big-brain/types";
+import { FileDrop, formatFileSize, Panel, Select, useToast, type FileDropItem } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import { UPLOAD_KINDS, uploadTitle } from "../lib/uploads";
+
+const ACCEPT = [".pdf", ".jpg", ".jpeg", ".png"];
+const MAX_SIZE = 10 * 1024 * 1024;
+/** Mock progress: the real upload goes to a short-lived signed R2 URL from the API. */
+const TICK_MS = 140;
+const STEP = 18;
+
+interface Pending extends FileDropItem {
+  kind: UploadKind;
+}
+
+export interface UploadsPanelProps {
+  uploads: UploadedDocument[];
+  onUploaded: (upload: UploadedDocument) => void;
+}
+
+function UploadRow({ upload }: { upload: UploadedDocument }) {
+  const Icon = upload.mimeType.startsWith("image/") ? FileImage : FileText;
+  return (
+    <li className="flex min-w-0 items-center gap-3 border-t border-separator py-2.5 first:border-t-0">
+      <span className="bb-icon-tile" aria-hidden>
+        <Icon className="bb-ico" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="type-ui truncate font-medium">{upload.title}</span>
+        <span className="bb-muted truncate type-meta">
+          {upload.fileName} · {formatFileSize(upload.size)}
+        </span>
+        <span className="bb-muted type-meta">Added {formatDate(upload.uploadedAt)}</span>
+      </span>
+    </li>
+  );
+}
+
+/** My uploads: what I added to my folder, and a drop zone with progress for new files. */
+export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
+  const { toast } = useToast();
+  const [kind, setKind] = useState<UploadKind>("cv");
+  const [pending, setPending] = useState<Pending[]>([]);
+  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
+
+  useEffect(() => {
+    const running = timers.current;
+    return () => running.forEach((timer) => clearInterval(timer));
+  }, []);
+
+  const update = (id: string, patch: Partial<Pending>) => setPending((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const drop = (id: string) => {
+    const timer = timers.current.get(id);
+    if (timer) clearInterval(timer);
+    timers.current.delete(id);
+    setPending((rows) => rows.filter((r) => r.id !== id));
+  };
+
+  const finish = async (row: Pending) => {
+    try {
+      const saved = await api.documents.upload({
+        title: uploadTitle(row.kind, row.name),
+        kind: row.kind,
+        fileName: row.name,
+        size: row.size,
+        mimeType: row.type ?? "application/octet-stream",
+      });
+      drop(row.id);
+      onUploaded(saved);
+      toast({ title: `${saved.title} added`, description: "Only you, Admins and Superadmins can see it." });
+    } catch (error) {
+      update(row.id, {
+        status: "error",
+        progress: undefined,
+        retryable: true,
+        error: error instanceof Error ? `${error.message}` : "The upload failed. Try again.",
+      });
+    }
+  };
+
+  const start = (row: Pending) => {
+    update(row.id, { status: "uploading", progress: 0, error: undefined });
+    let progress = 0;
+    const timer = setInterval(() => {
+      progress = Math.min(100, progress + STEP);
+      update(row.id, { progress });
+      if (progress >= 100) {
+        clearInterval(timer);
+        timers.current.delete(row.id);
+        void finish(row);
+      }
+    }, TICK_MS);
+    timers.current.set(row.id, timer);
+  };
+
+  const onFiles = (files: File[]) => {
+    const rows: Pending[] = files.map((file, i) => ({
+      id: `pending-${Date.now().toString(36)}-${i}`,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      status: "uploading",
+      progress: 0,
+      kind,
+    }));
+    setPending((current) => [...current, ...rows]);
+    rows.forEach(start);
+  };
+
+  return (
+    <Panel
+      title="Your files"
+      icon={Paperclip}
+      meta={
+        <span className="inline-flex items-center gap-1">
+          <Lock className="bb-ico" aria-hidden />
+          Private
+        </span>
+      }
+      className="h-fit"
+    >
+      <div className="flex flex-col gap-4">
+        <p className="bb-muted m-0 type-ui">Add your CV, ID scan or signed contracts. Only you, Admins and Superadmins can see them.</p>
+        <Select
+          label="What are you adding?"
+          value={kind}
+          onChange={(event) => setKind(event.target.value as UploadKind)}
+          options={UPLOAD_KINDS.map((k) => ({ value: k.value, label: k.label }))}
+        />
+        <FileDrop
+          title="Drop a file here"
+          accept={ACCEPT}
+          acceptLabel="PDF, JPG or PNG"
+          maxSize={MAX_SIZE}
+          multiple
+          browseLabel="Browse files"
+          photo
+          files={pending}
+          onFiles={onFiles}
+          onCancel={drop}
+          onRemove={drop}
+          onRetry={(id) => {
+            const row = pending.find((r) => r.id === id);
+            if (row) start(row);
+          }}
+        />
+        {uploads.length === 0 ? (
+          <p className="bb-muted m-0 type-meta">No files yet.</p>
+        ) : (
+          <ul className="m-0 list-none p-0" aria-label="Files you added">
+            {uploads.map((upload) => (
+              <UploadRow key={upload.id} upload={upload} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </Panel>
+  );
+}

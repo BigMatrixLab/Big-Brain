@@ -1,0 +1,83 @@
+import { dhakaDayKey } from "@big-brain/shared";
+import type { DocumentFieldDef, DocumentFields, DocumentFieldValue, DocumentType, EntityId } from "@big-brain/types";
+import { formatMonth } from "@big-brain/document-templates";
+
+/** The steps of the issue flow, in order. */
+export const ISSUE_STEPS = [
+  { id: "type", label: "Type" },
+  { id: "entity", label: "Entity" },
+  { id: "person", label: "Person" },
+  { id: "details", label: "Details" },
+  { id: "preview", label: "Preview" },
+] as const;
+
+export type IssueStepId = (typeof ISSUE_STEPS)[number]["id"];
+
+export interface IssueDraft {
+  typeId: DocumentType["id"] | null;
+  entityId: EntityId | null;
+  personId: string | null;
+  fields: DocumentFields;
+}
+
+function isEmpty(value: DocumentFieldValue | undefined): boolean {
+  return value === undefined || value === "" || (typeof value === "number" && Number.isNaN(value));
+}
+
+/** How to fix one field, or undefined when it is fine. Matches the API's checks. */
+export function fieldError(def: DocumentFieldDef, value: DocumentFieldValue | undefined): string | undefined {
+  if (isEmpty(value)) return def.required ? `Enter the ${def.label.toLowerCase()}.` : undefined;
+  if (def.kind === "money" && (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)) {
+    return `Enter the ${def.label.toLowerCase()} in taka, such as 45,000.`;
+  }
+  if (def.kind === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return `Choose a date for ${def.label.toLowerCase()}.`;
+  if (def.kind === "month" && !/^\d{4}-\d{2}$/.test(String(value))) return "Choose the pay month.";
+  if (def.kind === "longtext" && String(value).length > 600) return "Keep it under 600 characters so it fits on one page.";
+  return undefined;
+}
+
+/** Problems per field id. Empty when the form can go to the preview. */
+export function fieldErrors(type: DocumentType, fields: DocumentFields): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const def of type.fields) {
+    const message = fieldError(def, fields[def.id]);
+    if (message) out[def.id] = message;
+  }
+  return out;
+}
+
+/** Index of the first step that still needs something, so a reopened draft lands in the right place. */
+export function firstIncompleteStep(draft: IssueDraft, type: DocumentType | undefined): number {
+  if (!draft.typeId || !type) return 0;
+  if (!draft.entityId) return 1;
+  if (!draft.personId) return 2;
+  if (Object.keys(fieldErrors(type, draft.fields)).length > 0) return 3;
+  return 4;
+}
+
+/** Pay months to choose from: this month (Dhaka) and the eleven before it, newest first. */
+export function monthOptions(now: Date | number = Date.now(), count = 12): { value: string; label: string }[] {
+  const [y, m] = dhakaDayKey(now).split("-").map(Number) as [number, number];
+  const out: { value: string; label: string }[] = [];
+  for (let i = 0; i < count; i++) {
+    const index = y * 12 + (m - 1) - i;
+    const value = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+    out.push({ value, label: formatMonth(value) });
+  }
+  return out;
+}
+
+/**
+ * Applies prefilled values from the API. Values the issuer typed for fields
+ * that are not prefilled stay; prefilled fields take the person's current data.
+ */
+export function mergePrefill(type: DocumentType, current: DocumentFields, prefilled: DocumentFields): DocumentFields {
+  const out: DocumentFields = {};
+  for (const def of type.fields) {
+    const fromProfile = prefilled[def.id];
+    const typed = current[def.id];
+    if (fromProfile !== undefined && (def.prefilled || isEmpty(typed))) out[def.id] = fromProfile;
+    else if (typed !== undefined) out[def.id] = typed;
+  }
+  return out;
+}
