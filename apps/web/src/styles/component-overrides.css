@@ -1,0 +1,10 @@
+/* App-level adjustments to the theme reference CSS, appended inside the
+   components layer by scripts/sync-themes.mjs for both themes.
+   The fixed min-widths in components.css size the design gallery cards;
+   in the app the layout decides widths, so they must shrink on phones. */
+.bb-field, .bb-drop, .bb-stat, .bb-alert, .bb-statusbar, .bb-meter, .bb-timerail,
+.bb-empty, .bb-weekrail, .bb-choice, .bb-setting, .bb-banner, .bb-pagehead, .bb-bulkbar {
+  min-width: 0;
+}
+.bb-menu { max-width: calc(100vw - 16px); }
+.bb-toast { max-width: calc(100vw - 32px); }

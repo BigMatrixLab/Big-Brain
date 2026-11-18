@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(appDir, "..", "..", "packages", "design-system", "themes");
 const target = join(appDir, "public", "themes");
+const overrides = readFileSync(join(appDir, "src", "styles", "component-overrides.css"), "utf8");
 
 for (const theme of ["standard", "fui"]) {
   mkdirSync(join(target, theme), { recursive: true });
@@ -22,7 +23,7 @@ for (const theme of ["standard", "fui"]) {
   const components = readFileSync(join(source, theme, "components.css"), "utf8");
   writeFileSync(
     join(target, theme, "components.css"),
-    `@layer theme, base, components, utilities;\n@layer components {\n${components}\n}\n`,
+    `@layer theme, base, components, utilities;\n@layer components {\n${components}\n${overrides}\n}\n`,
   );
 }
 console.log("Theme stylesheets copied to public/themes");
