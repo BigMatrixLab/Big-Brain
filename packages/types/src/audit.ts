@@ -1,2 +1,84 @@
-// Types for the audit module. Add them here as the module's pages are built.
-export {};
+import type { PersonRef } from "./core";
+
+// Types for the audit log (docs/09-security/README.md, "Audit log"). Append-only.
+
+/** Every audited action. Grouped by the area it belongs to. */
+export type AuditAction =
+  // People and accounts
+  | "person.invited"
+  | "person.invite_resent"
+  | "person.invite_revoked"
+  | "person.role_changed"
+  | "person.level_changed"
+  | "person.entities_changed"
+  | "person.password_reset"
+  | "person.two_factor_reset"
+  | "person.deactivated"
+  | "person.reactivated"
+  // Sessions
+  | "session.revoked"
+  | "session.revoked_all"
+  // Roles
+  | "role.created"
+  | "role.updated"
+  // Own account security
+  | "account.password_changed"
+  | "account.recovery_codes_regenerated"
+  // Finance
+  | "finance.transaction_created"
+  | "finance.transaction_edited"
+  | "finance.month_closed"
+  | "finance.month_reopened"
+  | "finance.expense_decided"
+  | "finance.record_viewed"
+  // Documents
+  | "document.issued"
+  | "document.revised"
+  | "document.viewed"
+  // Other
+  | "chat.exported"
+  | "trash.restored"
+  | "audit.exported";
+
+/** The area an action belongs to, for the action filter. */
+export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "documents" | "other";
+
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "document" | "conversation" | "trash" | "audit";
+
+export interface AuditTarget {
+  type: AuditTargetType;
+  id: string;
+  /** Readable name at the time of the action: "Farhan Mahmud", "Lab general fund". */
+  label: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  /** UTC ISO timestamp. */
+  at: string;
+  actor: PersonRef;
+  action: AuditAction;
+  target: AuditTarget;
+  /** One plain sentence: "Member to Admin", "Temporary password emailed". Never secrets or amounts of salary. */
+  details: string;
+  ip: string;
+  /** "Chrome on Windows". */
+  device: string;
+}
+
+/** Filters for the audit log. Empty fields are ignored. */
+export interface AuditQuery {
+  actorId?: string;
+  action?: AuditAction;
+  /** Dhaka calendar days, "YYYY-MM-DD", inclusive. */
+  from?: string;
+  to?: string;
+  /** Matches actor, target and details. */
+  q?: string;
+  /** Entries where this person is the actor or the target. */
+  personId?: string;
+  /** From the previous page's `nextCursor`. */
+  cursor?: string;
+  /** Page size, 1 to 100. Default 25. */
+  limit?: number;
+}

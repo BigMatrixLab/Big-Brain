@@ -1,0 +1,207 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Lock, Mail, Phone, Trash2, User } from "lucide-react";
+import type { Person } from "@big-brain/types";
+import { Alert, Avatar, Button, FileDrop, LoadingRegion, Panel, RoleBadge, Skeleton, SkeletonText, TextField, useToast, type FileDropItem } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import { useAction, useResource } from "@/shared/data/use-resource";
+import { useViewer } from "@/shared/session/viewer";
+import { PageError } from "@/shell/states";
+import { EntityList, LevelLabel } from "@/modules/people/components/person-badges";
+
+const PHONE = /^\+?[0-9 ()-]{7,20}$/;
+const MAX_PHOTO = 2 * 1024 * 1024;
+
+interface Draft {
+  name: string;
+  phone: string;
+  title: string;
+}
+
+type Field = keyof Draft;
+
+function problem(field: Field, value: string): string | undefined {
+  if (field === "name" && !value.trim()) return "Enter your name as you want colleagues to see it.";
+  if (field === "phone" && value.trim() && !PHONE.test(value.trim())) return "Enter digits only, such as +880 1712 345678.";
+  return undefined;
+}
+
+function draftOf(person: Person): Draft {
+  return { name: person.name, phone: person.phone ?? "", title: person.title ?? "" };
+}
+
+export function ProfileSection() {
+  const me = useResource(() => api.people.me(), []);
+  if (me.status === "loading") return <ProfileSkeleton />;
+  if (me.status === "error") return <PageError error={me.error} onRetry={me.reload} title="Could not load your profile" />;
+  return <ProfileForm person={me.data} onSaved={(p) => me.setData(p)} />;
+}
+
+function ProfileSkeleton() {
+  return (
+    <LoadingRegion label="Loading your profile" className="flex flex-col gap-5 rounded-card border border-separator bg-surface p-5">
+      <div className="flex items-center gap-4">
+        <Skeleton shape="avatar" width={56} />
+        <Skeleton shape="block" height={96} className="flex-1" />
+      </div>
+      <SkeletonText lines={["20%", "100%"]} />
+      <SkeletonText lines={["20%", "100%"]} />
+      <SkeletonText lines={["20%", "100%"]} />
+    </LoadingRegion>
+  );
+}
+
+function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person) => void }) {
+  const { reload: reloadViewer } = useViewer();
+  const { toast } = useToast();
+  const [draft, setDraft] = useState<Draft>(() => draftOf(person));
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [save, saving] = useAction((d: Draft) => api.people.updateProfile({ name: d.name, phone: d.phone, title: d.title }));
+  const [upload, uploading] = useAction((file: File | null) => api.people.setAvatar(file));
+  const [photoRow, setPhotoRow] = useState<FileDropItem | null>(null);
+
+  useEffect(() => setDraft(draftOf(person)), [person]);
+
+  const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(person));
+
+  const change = (field: Field, value: string) => {
+    setDraft((d) => ({ ...d, [field]: value }));
+    if (errors[field] && !problem(field, value)) setErrors((e) => ({ ...e, [field]: undefined }));
+  };
+  const blur = (field: Field) => setErrors((e) => ({ ...e, [field]: problem(field, draft[field]) }));
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const found = { name: problem("name", draft.name), phone: problem("phone", draft.phone) };
+    setErrors(found);
+    if (found.name || found.phone) return;
+    const next = await save(draft);
+    if (!next) return;
+    onSaved(next);
+    reloadViewer();
+    toast({ title: "Profile saved" });
+  };
+
+  const choosePhoto = async (files: File[]) => {
+    const file = files[0];
+    if (!file) return;
+    const row: FileDropItem = { id: `photo-${file.name}-${file.size}`, name: file.name, size: file.size, type: file.type, status: "uploading", progress: 60, file };
+    setPhotoRow(row);
+    const next = await upload(file);
+    if (next) {
+      setPhotoRow({ ...row, status: "done", progress: 100 });
+      onSaved(next);
+      reloadViewer();
+      toast({ title: "Photo updated" });
+    } else {
+      setPhotoRow({ ...row, status: "error", error: "The photo did not upload. Try again.", retryable: true });
+    }
+  };
+
+  const removePhoto = async () => {
+    const next = await upload(null);
+    if (!next) return;
+    setPhotoRow(null);
+    onSaved(next);
+    reloadViewer();
+    toast({ title: "Photo removed", description: "Your initials show instead." });
+  };
+
+  const serverField = saving.error?.details.field as Field | undefined;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Panel title="Photo" icon={User} headingLevel={3}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <div className="flex items-center gap-3 sm:flex-col sm:items-center">
+            <Avatar name={person.name} color={person.role.color} src={person.avatarUrl} size="lg" decorative={false} />
+            {person.avatarUrl ? (
+              <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void removePhoto()} busy={uploading.busy} busyLabel="Removing...">
+                Remove photo
+              </Button>
+            ) : null}
+          </div>
+          <FileDrop
+            className="min-w-0 flex-1"
+            title="Drop a photo here"
+            accept={["image/png", "image/jpeg", "image/webp"]}
+            acceptLabel="PNG, JPG or WebP"
+            maxSize={MAX_PHOTO}
+            browseLabel="Choose a photo"
+            files={photoRow ? [photoRow] : []}
+            onFiles={(files) => void choosePhoto(files)}
+            onRemove={() => setPhotoRow(null)}
+            onRetry={() => photoRow?.file && void choosePhoto([photoRow.file])}
+          />
+        </div>
+      </Panel>
+
+      <Panel title="Details" icon={User} headingLevel={3}>
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          {saving.error && !serverField ? (
+            <Alert tone="danger" title="Could not save your profile" urgent>
+              {saving.error.message}
+            </Alert>
+          ) : null}
+          <TextField
+            label="Display name"
+            autoComplete="name"
+            value={draft.name}
+            maxLength={80}
+            onValueChange={(v) => change("name", v)}
+            onBlur={() => blur("name")}
+            error={errors.name ?? (serverField === "name" ? saving.error?.message : undefined)}
+            hint="Shown on cards, in chat and on documents."
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField
+              label="Phone"
+              optional
+              type="tel"
+              icon={Phone}
+              autoComplete="tel"
+              placeholder="+880 1712 345678"
+              value={draft.phone}
+              onValueChange={(v) => change("phone", v)}
+              onBlur={() => blur("phone")}
+              error={errors.phone ?? (serverField === "phone" ? saving.error?.message : undefined)}
+            />
+            <TextField
+              label="Title"
+              optional
+              placeholder="Lead Developer"
+              value={draft.title}
+              maxLength={80}
+              onValueChange={(v) => change("title", v)}
+              error={serverField === "title" ? saving.error?.message : undefined}
+            />
+          </div>
+          <TextField label="Email" icon={Mail} value={person.email} readOnly hint="Your sign-in address. Ask a Superadmin to change it." hintIcon={Lock} />
+          <div className="flex justify-end">
+            <Button variant="solid" type="submit" busy={saving.busy} busyLabel="Saving..." disabled={!dirty && !saving.busy}>
+              Save profile
+            </Button>
+          </div>
+        </form>
+      </Panel>
+
+      <Panel title="Role and access" icon={Lock} headingLevel={3} meta="Set by a Superadmin">
+        <dl className="bb-kv m-0">
+          <dt>Role</dt>
+          <dd>
+            <RoleBadge role={person.role} level={person.level} />
+          </dd>
+          <dt>Level</dt>
+          <dd>
+            <LevelLabel level={person.level} />
+          </dd>
+          <dt>Entities</dt>
+          <dd>
+            <EntityList ids={person.entityIds} />
+          </dd>
+        </dl>
+      </Panel>
+    </div>
+  );
+}
