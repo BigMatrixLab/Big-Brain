@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "@big-brain/design-system/tailwind.css";
+
+/* Theme tokens are loaded as separate stylesheets (see layout.tsx), so only
+   the bridge lives in this bundle. Base styles mirror each theme's
+   components.css body rules. */
+@layer base {
+  html {
+    background: var(--bg);
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [data-theme="fui"] body {
+    line-height: 22px;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--ring-focus);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

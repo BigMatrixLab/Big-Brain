@@ -1,0 +1,36 @@
+{
+  "name": "@big-brain/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync-themes": "node scripts/sync-themes.mjs",
+    "dev": "node scripts/sync-themes.mjs && next dev",
+    "build": "node scripts/sync-themes.mjs && next build",
+    "start": "npx serve@14.2.5 out",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@big-brain/api-client": "workspace:*",
+    "@big-brain/design-system": "workspace:*",
+    "@big-brain/types": "workspace:*",
+    "@fontsource/chakra-petch": "5.3.0",
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/noto-sans-bengali": "5.3.0",
+    "lucide-react": "1.66.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}

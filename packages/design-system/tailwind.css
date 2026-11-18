@@ -14,6 +14,13 @@
              type-ui type-meta type-label type-figure-lg type-figure
              (font shorthand plus tracking from the active theme)             */
 
+/* Drop Tailwind's default radius scale. Its --radius-sm/md/lg/xl would
+   otherwise fill in for FUI, which has no rounded corners, and rounded-lg and
+   friends would bypass the tokens. */
+@theme {
+  --radius-*: initial;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -43,7 +50,6 @@
   --radius-control: var(--radius-md, 0px);
   --radius-card: var(--radius-lg, 0px);
   --radius-sheet: var(--radius-xl, 0px);
-  --radius-pill: var(--radius-pill, 0px);
 
   --shadow-card: var(--elevation-1, none);
   --shadow-menu: var(--elevation-2, none);
@@ -54,6 +60,10 @@
   --font-sans: var(--font-body);
   --font-code: var(--font-mono);
 }
+
+/* rounded-pill is a plain utility: a theme key named --radius-pill would
+   point at itself and be emitted as a cyclic variable. */
+@utility rounded-pill { border-radius: var(--radius-pill, 0px); }
 
 /* FUI-only variant: `fui:uppercase` applies only when <html data-theme="fui">. */
 @custom-variant fui (&:where([data-theme="fui"], [data-theme="fui"] *));

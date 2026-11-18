@@ -3,7 +3,15 @@
   "private": true,
   "version": "0.0.0",
   "description": "Company brain for Big-Matrix Solutions and Big-Matrix R&D Lab",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "tokens": "node tools/design-system/build-tokens.mjs"
+    "tokens": "node tools/design-system/build-tokens.mjs",
+    "dev": "pnpm --filter @big-brain/web dev",
+    "build": "pnpm --filter @big-brain/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
   }
 }

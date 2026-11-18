@@ -1,0 +1,5 @@
+# Copied from packages/design-system by scripts/sync-themes.mjs
+/public/themes/
+/out/
+next-env.d.ts
+*.tsbuildinfo

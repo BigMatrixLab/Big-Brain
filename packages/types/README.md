@@ -1,3 +1,3 @@
-# types
+# @big-brain/types
 
-Shared types for entities such as users, projects, funds and documents.
+Shared TypeScript types used by `apps/web`, `apps/api` and `apps/worker`. Types only, no runtime code.

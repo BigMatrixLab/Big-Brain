@@ -1,0 +1,57 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+
+// Self-hosted fonts so the app works offline as a PWA. The browser only
+// downloads a face when the active theme uses it.
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+import "@fontsource/noto-sans-bengali/400.css";
+import "@fontsource/noto-sans-bengali/600.css";
+import "@fontsource/chakra-petch/500.css";
+import "@fontsource/chakra-petch/600.css";
+import "./globals.css";
+
+import { DEFAULT_APPEARANCE, THEMES, THEME_STYLESHEETS, themeBootstrapScript } from "@/shared/theme/appearance";
+import { ThemeProvider } from "@/shared/theme/theme-provider";
+
+export const metadata: Metadata = {
+  title: { default: "Big Brain", template: "%s · Big Brain" },
+  description: "Company brain for Big-Matrix Solutions and Big-Matrix R&D Lab",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html
+      lang="en"
+      data-theme={DEFAULT_APPEARANCE.theme}
+      data-mode={DEFAULT_APPEARANCE.mode}
+      // The bootstrap script changes these attributes before React hydrates.
+      suppressHydrationWarning
+    >
+      <head>
+        {THEMES.map((theme) => (
+          <link
+            key={theme}
+            rel="stylesheet"
+            href={THEME_STYLESHEETS[theme]}
+            data-bb-theme={theme}
+            suppressHydrationWarning
+          />
+        ))}
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
+      </head>
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  );
+}

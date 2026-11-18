@@ -1,0 +1,13 @@
+import type { NextConfig } from "next";
+
+// Static export only (decision 0004): no server rendering, no Server Actions,
+// no image optimisation. Record pages read their ID from the query string.
+const config: NextConfig = {
+  output: "export",
+  trailingSlash: true,
+  images: { unoptimized: true },
+  reactStrictMode: true,
+  transpilePackages: ["@big-brain/api-client", "@big-brain/types"],
+};
+
+export default config;

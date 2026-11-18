@@ -1,0 +1,21 @@
+{
+  "name": "@big-brain/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Client used by apps/web to call apps/api, with a mock mode for building pages before the API exists",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@big-brain/types": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}
