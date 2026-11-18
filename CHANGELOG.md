@@ -29,3 +29,5 @@ All notable changes to Big Brain are recorded here, newest first.
 - Documents: my documents, the Document Hub, issuing documents with a printable letterhead and a QR code, and public verification.
 - Settings (profile, appearance, notifications, sessions, security), People, Roles and the Audit log.
 - Role names stay readable in dark mode.
+- Toasts appear below the toolbar on desktop and above the tab bar on phones; screen readers hear only an error's message, not its buttons.
+- End-to-end tests cover the critical flows (`pnpm e2e`).
