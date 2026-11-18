@@ -60,3 +60,13 @@ describe("openConversationSocket", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("openConversationSocket base URL", () => {
+  it("opens /ws/* at the origin when the base URL ends in /api", () => {
+    vi.stubGlobal("WebSocket", FakeSocket);
+    const stop = openConversationSocket("https://brain.example.test/api", "ch_1", () => undefined, create);
+    expect(FakeSocket.made[0]!.url).toBe("wss://brain.example.test/ws/conversations/ch_1");
+    stop();
+    vi.unstubAllGlobals();
+  });
+});

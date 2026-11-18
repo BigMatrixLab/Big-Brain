@@ -136,11 +136,6 @@ export interface SecurityOverview {
   passwordChangedAt: string | null;
 }
 
-export interface PasswordChangeInput {
-  currentPassword: string;
-  newPassword: string;
-}
-
 /** A browser push subscription, as `PushSubscription.toJSON()` returns it. */
 export interface PushSubscriptionInput {
   endpoint?: string;

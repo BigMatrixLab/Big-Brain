@@ -1,18 +1,33 @@
 import { ApiError, isApiErrorBody } from "./errors";
 
 export interface HttpOptions {
+  /**
+   * Where the API's `/v1/*` and `/auth/*` routes start: the app origin plus
+   * `/api`, such as `https://brain.example.com/api` (docs/07-api).
+   */
   baseUrl: string;
   fetch?: typeof fetch;
 }
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+/**
+ * Appends a module path ("/v1/me", "/auth/sign-in") to the base URL, keeping the
+ * base's own path: "https://x.test/api" + "/v1/me" is "https://x.test/api/v1/me".
+ * `new URL(path, base)` alone would drop "/api" because the path starts with "/".
+ */
+export function apiUrl(baseUrl: string, path: string): URL {
+  const base = new URL(baseUrl);
+  const prefix = base.pathname.replace(/\/+$/, "");
+  return new URL(`${prefix}${path.startsWith("/") ? path : `/${path}`}`, base.origin);
+}
+
 /** Calls apps/api with the session cookie and turns error responses into ApiError. */
 export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, path: string, body?: unknown): Promise<T> {
   const doFetch = options.fetch ?? globalThis.fetch;
   let response: Response;
   try {
-    response = await doFetch(new URL(path, options.baseUrl), {
+    response = await doFetch(apiUrl(options.baseUrl, path), {
       method,
       credentials: "include",
       headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },

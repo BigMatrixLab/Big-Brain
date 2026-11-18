@@ -4,7 +4,7 @@ Client used by `apps/web` to call `apps/api`. Pages never call `fetch` themselve
 
 ## Modes
 
-- `http`: calls the API with the session cookie. The base URL comes from the app's environment (`NEXT_PUBLIC_API_URL`), never from code.
+- `http`: calls the API with the session cookie. The base URL comes from the app's environment (`NEXT_PUBLIC_API_URL`), never from code. It is the app origin plus `/api` (`https://brain.example.com/api`); module paths such as `/v1/me` and `/auth/sign-in` are appended to it, and chat WebSockets open at the origin's `/ws/*` (`docs/07-api/README.md`).
 - `mock`: answers from in-memory fixtures after a delay (300 ms by default), so pages can be built and clicked through before the API exists.
 
 ```ts

@@ -169,20 +169,27 @@ describe("own settings", () => {
     await expect(api.people.appearance()).resolves.toEqual({ theme: "fui", mode: "dark", sounds: true });
   });
 
-  it("checks password changes", async () => {
+  it("checks password changes made through auth and shows them in the security summary", async () => {
     as(MEMBER);
-    await expect(api.people.changePassword({ currentPassword: MOCK_WRONG_PASSWORD, newPassword: "a long enough sentence" })).rejects.toMatchObject({ code: "invalid_input" });
-    await expect(api.people.changePassword({ currentPassword: "old one", newPassword: "short" })).rejects.toMatchObject({ code: "invalid_input" });
-    await expect(api.people.changePassword({ currentPassword: "old one", newPassword: "rain on the tin roof" })).resolves.toBeUndefined();
+    await expect(api.auth.changePassword({ current: MOCK_WRONG_PASSWORD, next: "a long enough sentence" })).rejects.toMatchObject({
+      code: "invalid_input",
+      details: { current: expect.any(String) },
+    });
+    await expect(api.auth.changePassword({ current: "old one", next: "short" })).rejects.toMatchObject({ code: "invalid_input", details: { next: expect.any(String) } });
+    await expect(api.auth.changePassword({ current: "old one", next: "bigbrain1234" })).rejects.toMatchObject({ code: "invalid_input" });
+    const before = (await api.people.security()).passwordChangedAt;
+    await expect(api.auth.changePassword({ current: "old one", next: "rain on the tin roof" })).resolves.toBeUndefined();
+    expect((await api.people.security()).passwordChangedAt).not.toBe(before);
   });
 
-  it("regenerates recovery codes only with 2FA on", async () => {
+  it("regenerates recovery codes through auth only with 2FA on", async () => {
     as(ADMIN);
-    const codes = await api.people.regenerateRecoveryCodes();
+    const codes = await api.auth.regenerateRecoveryCodes();
     expect(codes).toHaveLength(10);
     expect(new Set(codes).size).toBe(10);
+    await expect(api.people.security()).resolves.toMatchObject({ recoveryCodesLeft: 10 });
     as(MEMBER);
-    await expect(api.people.regenerateRecoveryCodes()).rejects.toMatchObject({ code: "conflict" });
+    await expect(api.auth.regenerateRecoveryCodes()).rejects.toMatchObject({ code: "conflict" });
   });
 });
 
