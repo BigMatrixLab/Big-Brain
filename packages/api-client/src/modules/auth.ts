@@ -22,7 +22,7 @@ import { ApiError } from "../errors";
 import type { Http } from "../http";
 import { entities, people, roles } from "../mock/fixtures";
 import { setMockSettings } from "../mock/scenario";
-import { invalid, mockRead, mockWrite, viewer } from "../mock/transport";
+import { invalid, mockRead, mockShellRead, mockWrite, viewer } from "../mock/transport";
 
 /**
  * Accounts and security: sign in, the second step, password reset, invites
@@ -314,7 +314,7 @@ function expiresAt(days: number): string {
 
 export function mockAuthApi(): AuthApi {
   return {
-    session: () => mockRead(() => ({ signedIn: isSignedIn() })),
+    session: () => mockShellRead(() => ({ signedIn: isSignedIn() })),
 
     signIn: ({ email, password }) =>
       mockWrite((): SignInResult => {

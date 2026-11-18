@@ -35,6 +35,18 @@ export async function mockRead<T>(data: () => T): Promise<T> {
   return structuredClone(data());
 }
 
+/**
+ * A read the app shell needs before any page renders (the session and the
+ * signed-in person). It waits like other calls but ignores the "empty" and
+ * "error" scenarios, so those scenarios show each page's own states instead
+ * of failing the whole shell.
+ */
+export async function mockShellRead<T>(data: () => T): Promise<T> {
+  const { delayMs } = getMockSettings();
+  if (delayMs > 0) await wait(delayMs);
+  return structuredClone(data());
+}
+
 /** A write. `run` may mutate module state and returns the response body. */
 export async function mockWrite<T>(run: () => T): Promise<T> {
   await begin();
