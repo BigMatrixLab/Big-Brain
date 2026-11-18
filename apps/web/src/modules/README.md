@@ -1,7 +1,7 @@
 # Modules
 
 One folder per product module, matching `apps/api/src/modules` (see `.claude/rules/architecture.md`):
-`auth`, `home`, `dashboard`, `projects`, `chat`, `meetings`, `logbook`, `finance`, `documents`, `notifications`, `settings`, `people`, `audit`, `system`.
+`auth`, `home`, `dashboards`, `projects`, `chat`, `meetings`, `logbook`, `finance`, `documents`, `notifications`, `settings`, `people` (with roles), `audit`, `system`.
 
 ## Layout of a module
 
