@@ -27,3 +27,6 @@ Thumbs.db
 # Wrangler local secrets
 .dev.vars
 .wrangler/
+
+# Agent worktrees
+.claude/worktrees/

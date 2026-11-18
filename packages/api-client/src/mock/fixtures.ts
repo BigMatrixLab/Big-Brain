@@ -10,7 +10,7 @@ export const entities: Entity[] = [
 
 export const roles = {
   ceo: { id: "role_ceo", name: "CEO", color: "#0e7490", defaultLevel: "superadmin" },
-  coo: { id: "role_coo", name: "COO", color: "#0f766e", defaultLevel: "superadmin" },
+  coo: { id: "role_coo", name: "COO", color: "#0e7490", defaultLevel: "superadmin" },
   projectManager: { id: "role_project_manager", name: "Project Manager", color: "#b45309", defaultLevel: "admin" },
   officeManager: { id: "role_office_manager", name: "Office Manager", color: "#4d7c0f", defaultLevel: "admin" },
   researcher: { id: "role_researcher", name: "Researcher", color: "#1d4ed8", defaultLevel: "member" },
