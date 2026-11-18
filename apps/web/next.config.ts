@@ -7,7 +7,7 @@ const config: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,
-  transpilePackages: ["@big-brain/api-client", "@big-brain/shared", "@big-brain/types", "@big-brain/ui"],
+  transpilePackages: ["@big-brain/api-client", "@big-brain/document-templates", "@big-brain/shared", "@big-brain/types", "@big-brain/ui"],
 };
 
 export default config;
