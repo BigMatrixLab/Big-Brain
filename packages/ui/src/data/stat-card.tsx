@@ -1,0 +1,158 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { cx } from "../lib/cx";
+import { Skeleton } from "../display/loader";
+
+export type StatTone = "accent" | "success" | "attention" | "danger" | "muted";
+
+const TONE_VAR: Record<StatTone, string> = {
+  accent: "var(--accent)",
+  success: "var(--success)",
+  attention: "var(--attention)",
+  danger: "var(--danger)",
+  muted: "var(--text-muted)",
+};
+
+export type TrendDirection = "up" | "down" | "flat";
+
+/**
+ * Whether the change is good news. Green up is good only when up is good:
+ * for spending, an increase is "attention" or "neutral", never "good".
+ */
+export type TrendSentiment = "good" | "bad" | "attention" | "neutral";
+
+export interface StatTrend {
+  direction: TrendDirection;
+  /** The size of the change: "12%", "2". */
+  value: ReactNode;
+  sentiment?: TrendSentiment;
+}
+
+const TREND_ICON: Record<TrendDirection, LucideIcon> = { up: TrendingUp, down: TrendingDown, flat: Minus };
+const TREND_WORD: Record<TrendDirection, string> = { up: "up", down: "down", flat: "no change" };
+const TREND_CLASS: Record<TrendSentiment, string> = {
+  good: "bb-trend--up",
+  bad: "bb-trend--down",
+  attention: "text-attention",
+  neutral: "text-text-muted",
+};
+
+export interface StatCardProps {
+  /** What the number is: "Logs this week". */
+  label: string;
+  /** The headline figure, already formatted ("12", formatTakaCompact(...)). */
+  value: ReactNode;
+  /** Total after the figure, shown smaller: "/ 15". */
+  of?: ReactNode;
+  icon?: LucideIcon;
+  /** Tint of the icon tile. */
+  tone?: StatTone;
+  /** Change since the baseline. Always pair it with `comparison`. */
+  trend?: StatTrend;
+  /** The baseline in words: "vs October", "more than last week". A trend without a baseline is noise. */
+  comparison?: ReactNode;
+  /** Replaces the trend row, for example a StatusTag "2 overdue". */
+  footer?: ReactNode;
+  /** Optional mini progress bar, 0 to 100. */
+  progress?: number;
+  /** Money and other figures that should line up: tabular digits. */
+  tabular?: boolean;
+  /** The whole card links to the detail page. */
+  href?: string;
+  loading?: boolean;
+  className?: string;
+}
+
+/** One headline number with its icon, label, trend and comparison. Spec: design/components/standard/StatCard. */
+export function StatCard({
+  label,
+  value,
+  of,
+  icon: Icon,
+  tone = "accent",
+  trend,
+  comparison,
+  footer,
+  progress,
+  tabular,
+  href,
+  loading,
+  className,
+}: StatCardProps) {
+  const rootClass = cx(
+    "bb-stat bb-cut min-w-0",
+    href && "text-inherit no-underline focus-visible:shadow-focus",
+    className,
+  );
+
+  if (loading) {
+    return (
+      <div className={rootClass} aria-busy="true" role="status">
+        <span className="bb-sr">Loading {label}</span>
+        <div className="bb-stat__head flex items-center gap-2.5" aria-hidden>
+          {Icon && <Skeleton shape="tile" width={24} />}
+          <Skeleton width="55%" />
+        </div>
+        <Skeleton width="45%" height={34} className="my-[3px]" />
+        <Skeleton width="65%" height={10} />
+      </div>
+    );
+  }
+
+  const TrendIcon = trend ? TREND_ICON[trend.direction] : undefined;
+  const body = (
+    <>
+      <div className="bb-stat__head flex items-center gap-2.5">
+        {Icon && (
+          <span
+            className="bb-icon-tile bb-icon-tile--sm"
+            style={{ "--tone": TONE_VAR[tone] } as CSSProperties}
+            aria-hidden
+          >
+            <Icon className="bb-ico" aria-hidden />
+          </span>
+        )}
+        <span className="bb-label fui:uppercase">{label}</span>
+      </div>
+      <span className={cx("bb-stat__value", tabular && "tabular-nums")}>
+        {value}
+        {of && <span className="bb-muted text-[20px] font-medium"> {of}</span>}
+      </span>
+      {footer ? (
+        <span className="bb-stat__foot flex flex-wrap items-center gap-1.5">{footer}</span>
+      ) : trend || comparison ? (
+        <span className="bb-stat__foot flex flex-wrap items-center gap-1.5">
+          {trend && TrendIcon && (
+            <span className={cx("bb-trend inline-flex items-center gap-[3px]", TREND_CLASS[trend.sentiment ?? "neutral"])}>
+              <TrendIcon className="bb-ico" aria-hidden />
+              <span className="bb-sr">{TREND_WORD[trend.direction]} </span>
+              {trend.value}
+            </span>
+          )}
+          {comparison}
+        </span>
+      ) : null}
+      {typeof progress === "number" && (
+        <div
+          className="bb-progress"
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(Math.min(100, Math.max(0, progress)))}
+        >
+          <span style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+        </div>
+      )}
+    </>
+  );
+
+  return href ? (
+    <a href={href} className={rootClass}>
+      {body}
+    </a>
+  ) : (
+    <div className={rootClass}>{body}</div>
+  );
+}
