@@ -28,6 +28,8 @@ import type {
 import { dhakaDayKey, formatTaka } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
+import { uploadFile } from "../files";
+import { rememberBlob } from "../mock/blobs";
 import { FIXTURE_NOW, people, personRef, projectSeeds } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, requireLevel, viewer } from "../mock/transport";
 import { ApiError } from "../errors";
@@ -196,6 +198,12 @@ export function fundCsv(sheet: FundSheet): string {
 
 /** "Today" for the mock's rules, in Dhaka: Wed 18 Nov 2026. */
 const MOCK_TODAY: DayKey = dhakaDayKey(FIXTURE_NOW);
+
+/** The latest day a date may be: the fixture day, or the real Dhaka day once the clock passes it (forms default to the real today). */
+function latestAllowedDay(): DayKey {
+  const real = dhakaDayKey(Date.now());
+  return real > MOCK_TODAY ? real : MOCK_TODAY;
+}
 const CURRENT_MONTH: MonthKey = monthOfDay(MOCK_TODAY);
 /** The six months the overview covers, oldest first: Jun to Nov 2026. */
 const WINDOW: MonthKey[] = Array.from({ length: 6 }, (_, i) => shiftMonth(CURRENT_MONTH, i - 5));
@@ -333,8 +341,15 @@ function dayIn(month: MonthKey, day: number): DayKey {
 }
 
 /** UTC timestamp for a Dhaka day at a given hour. */
-function stamp(day: DayKey, hour = 11): string {
+export function stamp(day: DayKey, hour = 11): string {
   return new Date(Date.parse(`${day}T${String(hour).padStart(2, "0")}:00:00+06:00`)).toISOString();
+}
+
+/** Keeps a picked file's bytes in memory (mock mode) and drops the Blob from the stored record. */
+function mockReceipt(receipt: FinanceFile | null | undefined): FinanceFile | null {
+  if (!receipt) return null;
+  const { file, ...stored } = receipt;
+  return file ? { ...stored, fileId: rememberBlob(file) } : stored;
 }
 
 function receiptFor(description: string, i: number): FinanceFile {
@@ -344,11 +359,11 @@ function receiptFor(description: string, i: number): FinanceFile {
     : { name: `${slug}.jpg`, sizeBytes: 640_000 + i * 13_331, contentType: "image/jpeg" };
 }
 
-interface RequestRow extends ExpenseRequest {
+export interface RequestRow extends ExpenseRequest {
   withdrawnAt: string | null;
 }
 
-interface MonthRow {
+export interface MonthRow {
   month: MonthKey;
   status: "open" | "closed";
   closedAt: string | null;
@@ -358,14 +373,14 @@ interface MonthRow {
   reopenReason: string | null;
 }
 
-interface HeadRow {
+export interface HeadRow {
   id: string;
   fundId: string;
   name: BudgetHeadName;
   allocatedPoisha: number;
 }
 
-interface FinanceStore {
+export interface FinanceStore {
   funds: (Omit<FundSeed, "heads" | "total"> & { totalPoisha: number })[];
   heads: HeadRow[];
   transactions: FinanceTransaction[];
@@ -550,7 +565,7 @@ function seedMonths(): MonthRow[] {
   });
 }
 
-function createStore(): FinanceStore {
+export function createStore(): FinanceStore {
   const funds = FUND_SEEDS.map(({ heads: _heads, total, ...rest }) => ({ ...rest, totalPoisha: total }));
   const heads: HeadRow[] = FUND_SEEDS.flatMap((f) => f.heads.map(([name, allocated]) => ({ id: headId(f.id, name), fundId: f.id, name, allocatedPoisha: allocated })));
   const transactions = seedTransactions(heads);
@@ -615,7 +630,7 @@ function toMonth(row: MonthRow, fundIds: readonly string[]): FinanceMonth {
 function validateTransaction(fundId: string, input: TransactionInput): HeadRow | null {
   if (!Number.isSafeInteger(input.amountPoisha) || input.amountPoisha <= 0) invalid("Enter an amount above zero.", { amountPoisha: "positive" });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.occurredOn)) invalid("Pick the date of the transaction.", { occurredOn: "required" });
-  if (input.occurredOn > MOCK_TODAY) invalid("The date cannot be in the future.", { occurredOn: "future" });
+  if (input.occurredOn > latestAllowedDay()) invalid("The date cannot be in the future.", { occurredOn: "future" });
   if (!input.description.trim()) invalid("Write what the money was for.", { description: "required" });
   if (input.direction === "income") return null;
   const head = db().heads.find((h) => h.id === input.budgetHeadId && h.fundId === fundId);
@@ -632,7 +647,8 @@ function applyInput(t: FinanceTransaction, input: TransactionInput, head: HeadRo
   t.counterparty = input.counterparty?.trim() || null;
   t.amountPoisha = input.amountPoisha;
   t.project = projectRef(input.projectId);
-  t.receipt = input.receipt ?? null;
+  // Left out means "keep the receipt it has"; null removes it.
+  if (input.receipt !== undefined) t.receipt = mockReceipt(input.receipt);
 }
 
 function transactionRow(id: string): FinanceTransaction {
@@ -710,7 +726,7 @@ function formOptionsFor(): ExpenseRequestFormOptions {
 const MAX_REQUEST_POISHA = lakh(5);
 
 // Salary: invented fixed monthly amounts in taka, with the raise that applied from July 2026.
-const SALARY: Record<string, { before: number; from: number }> = {
+export const SALARY: Record<string, { before: number; from: number }> = {
   usr_monir: { before: 4_20_000, from: 4_50_000 },
   usr_tanvir: { before: 3_00_000, from: 3_20_000 },
   usr_farhan: { before: 1_70_000, from: 1_85_000 },
@@ -723,7 +739,7 @@ const SALARY: Record<string, { before: number; from: number }> = {
   usr_imran: { before: 60_000, from: 60_000 },
   usr_karim: { before: 65_000, from: 70_000 },
 };
-const RAISE_FROM: MonthKey = "2026-07";
+export const RAISE_FROM: MonthKey = "2026-07";
 const SALARY_SINCE: MonthKey = "2025-07";
 
 /** Gross split the usual Bangladeshi way. Integer poisha; the remainder stays in basic. */
@@ -745,7 +761,7 @@ function firstWorkingDayFrom(day: DayKey): DayKey {
   return weekday === 5 ? addDays(day, 2) : weekday === 6 ? addDays(day, 1) : day;
 }
 
-function salaryMonthsFor(personId: string): SalaryMonth[] {
+export function salaryMonthsFor(personId: string): SalaryMonth[] {
   const plan = SALARY[personId];
   const person = people.find((p) => p.id === personId);
   if (!plan || !person || person.status !== "active") return [];
@@ -956,7 +972,7 @@ export function mockFinanceApi(): FinanceApi {
         if (!Number.isSafeInteger(input.amountPoisha) || input.amountPoisha <= 0) invalid("Enter an amount above zero.", { amountPoisha: "positive" });
         if (input.amountPoisha > MAX_REQUEST_POISHA) invalid("Requests above ৳5,00,000 go through a fund expense, not a request.", { amountPoisha: "max" });
         if (!/^\d{4}-\d{2}-\d{2}$/.test(input.expenseDate)) invalid("Pick the day you spent the money.", { expenseDate: "required" });
-        if (input.expenseDate > MOCK_TODAY) invalid("The date cannot be in the future.", { expenseDate: "future" });
+        if (input.expenseDate > latestAllowedDay()) invalid("The date cannot be in the future.", { expenseDate: "future" });
         if (!input.receipt?.name) invalid("Attach the receipt.", { receipt: "required" });
         const options = formOptionsFor();
         const project = input.projectId ? options.projects.find((p) => p.id === input.projectId) : undefined;
@@ -974,7 +990,7 @@ export function mockFinanceApi(): FinanceApi {
           entityId: project?.entityId ?? who.entityIds[0] ?? "solutions",
           project: project ? { id: project.id, name: project.name } : null,
           suggestedHead: input.suggestedHead ?? null,
-          receipt: input.receipt,
+          receipt: mockReceipt(input.receipt) ?? input.receipt,
           status: "pending",
           decidedBy: null,
           decidedAt: null,
@@ -1081,13 +1097,22 @@ export function mockFinanceApi(): FinanceApi {
 
 const enc = encodeURIComponent;
 
+/** Uploads the receipt's bytes first (signed URL), then returns the input with the stored fileId and no Blob. */
+async function withUpload<T extends { receipt?: FinanceFile | null }>(http: Http, input: T, ownerModule: "expense" | "fund"): Promise<T> {
+  const receipt = input.receipt;
+  if (!receipt?.file) return input;
+  const { file, ...meta } = receipt;
+  const fileId = await uploadFile(http, file, { name: receipt.name, ownerModule });
+  return { ...input, receipt: { ...meta, fileId } };
+}
+
 export function httpFinanceApi(http: Http): FinanceApi {
   return {
     overview: (query = {}) => http.get(`/v1/finance/overview${qs({ entity: query.entity })}`),
     funds: (query = {}) => http.get(`/v1/funds${qs({ entity: query.entity })}`),
     fund: (id) => http.get(`/v1/funds/${enc(id)}`),
-    addTransaction: (fundId, input) => http.post(`/v1/funds/${enc(fundId)}/transactions`, input),
-    updateTransaction: (id, input) => http.patch(`/v1/transactions/${enc(id)}`, input),
+    addTransaction: async (fundId, input) => http.post(`/v1/funds/${enc(fundId)}/transactions`, await withUpload(http, input, "fund")),
+    updateTransaction: async (id, input) => http.patch(`/v1/transactions/${enc(id)}`, await withUpload(http, input, "fund")),
     voidTransaction: (id, reason) => http.post(`/v1/transactions/${enc(id)}/void`, { reason }),
     months: () => http.get("/v1/finance/months"),
     closeMonth: (month) => http.post(`/v1/finance/months/${enc(month)}/close`),
@@ -1097,7 +1122,7 @@ export function httpFinanceApi(http: Http): FinanceApi {
     allRequests: (query = {}) => http.get(`/v1/expense-requests${qs({ status: query.status, entity: query.entity, project: query.projectId })}`),
     getRequest: (id) => http.get(`/v1/expense-requests/${enc(id)}`),
     requestFormOptions: () => http.get("/v1/me/expense-requests/options"),
-    submitRequest: (input) => http.post("/v1/me/expense-requests", input),
+    submitRequest: async (input) => http.post("/v1/me/expense-requests", await withUpload(http, input, "expense")),
     approveRequest: (id) => http.post(`/v1/expense-requests/${enc(id)}/approve`),
     rejectRequest: (id, reason) => http.post(`/v1/expense-requests/${enc(id)}/reject`, { reason }),
     markPaid: (id, input) => http.post(`/v1/expense-requests/${enc(id)}/mark-paid`, input),

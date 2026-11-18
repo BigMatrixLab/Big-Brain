@@ -1,0 +1,20 @@
+import type { Hono } from "hono";
+import type { AppEnv } from "../env";
+import { routes as audit } from "./audit/routes";
+import { routes as auth } from "./auth/routes";
+import { routes as chat } from "./chat/routes";
+import { routes as dashboards } from "./dashboards/routes";
+import { routes as dev } from "./dev/routes";
+import { routes as documents } from "./documents/routes";
+import { routes as files } from "./files/routes";
+import { routes as jobs } from "./jobs/routes";
+import { routes as finance } from "./finance/routes";
+import { routes as logbook } from "./logbook/routes";
+import { routes as meetings } from "./meetings/routes";
+import { routes as notifications } from "./notifications/routes";
+import { routes as people } from "./people/routes";
+import { routes as projects } from "./projects/routes";
+import { routes as roles } from "./roles/routes";
+
+/** Every module's routes, mounted under /api. Paths inside start with /v1 or /auth. */
+export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, meetings, logbook, finance, documents, notifications, dashboards, audit, jobs, dev];

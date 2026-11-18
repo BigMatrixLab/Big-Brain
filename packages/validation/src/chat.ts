@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+// Validation schemas for the chat module. Messages say how to fix the problem.
+
+export const MESSAGE_MAX_CHARS = 4000;
+export const MAX_ATTACHMENTS = 10;
+
+const messageText = z.string().max(MESSAGE_MAX_CHARS, "Messages can be up to 4,000 characters. Split it into two.");
+
+export const chatAttachmentInput = z.object({
+  name: z.string().min(1, "Name the file.").max(200, "Use a shorter file name."),
+  sizeBytes: z.number().int().positive("The file is empty."),
+  mimeType: z.string().max(120),
+});
+
+export const sendMessageInput = z
+  .object({
+    text: messageText,
+    attachments: z.array(chatAttachmentInput).max(MAX_ATTACHMENTS, "Attach up to 10 files per message.").optional(),
+    threadRootId: z.string().min(1).max(200).optional(),
+    alsoInChannel: z.boolean().optional(),
+    clientId: z.string().min(1).max(100).optional(),
+  })
+  .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0, {
+    path: ["text"],
+    message: "Write a message or attach a file.",
+  });
+
+export const editMessageInput = z.object({ text: messageText });
+
+export const reactionInput = z.object({
+  emoji: z.string().min(1, "Pick an emoji.").max(16, "Pick an emoji."),
+});
+
+export const messagesQuery = z.object({ before: z.string().min(1).max(200).optional() });
+
+export const chatSearchQuery = z.object({ q: z.string().max(200).default("") });
+
+export const createConversationInput = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("dm"),
+    personIds: z.array(z.string().min(1).max(100)).min(1, "Pick at least one person.").max(8, "A group message can have up to 9 people. Make a channel for more."),
+  }),
+  z.object({
+    kind: z.literal("channel"),
+    name: z.string().max(80),
+    topic: z.string().max(200, "Keep the topic under 200 characters.").optional(),
+    private: z.boolean(),
+    memberIds: z.array(z.string().min(1).max(100)).max(500),
+  }),
+]);
+
+export const conversationMeInput = z
+  .object({ muted: z.boolean().optional(), clearClutter: z.boolean().optional() })
+  .refine((v) => v.muted !== undefined || v.clearClutter !== undefined, { message: "Send muted or clearClutter." });
+
+export type SendMessageBody = z.infer<typeof sendMessageInput>;
+export type CreateConversationBody = z.infer<typeof createConversationInput>;

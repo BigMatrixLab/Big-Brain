@@ -1,0 +1,242 @@
+import { chunk } from "../modules/chat/ids";
+
+/*
+ * SQL for one conversation's Durable Object storage (docs/08-database, "Chat").
+ * Nothing here knows about people or permissions: the Worker checked those.
+ */
+
+export type MessageRow = {
+  id: string;
+  author_id: string | null;
+  client_id: string | null;
+  kind: string;
+  system_event: string | null;
+  body: string;
+  mentions: string;
+  mentions_everyone: number;
+  is_bot: number;
+  media: string | null;
+  attachments: string;
+  thread_root_id: string | null;
+  also_in_channel: number;
+  edited_at: number | null;
+  deleted_at: number | null;
+  deleted_by: string | null;
+  created_at: number;
+};
+
+export type ReactionRow = { message_id: string; user_id: string; emoji: string; reacted_at: number };
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY, author_id TEXT, client_id TEXT, kind TEXT NOT NULL, system_event TEXT,
+  body TEXT NOT NULL, mentions TEXT NOT NULL DEFAULT '[]', mentions_everyone INTEGER NOT NULL DEFAULT 0,
+  is_emoji_only INTEGER NOT NULL DEFAULT 0, is_bot INTEGER NOT NULL DEFAULT 0, media TEXT,
+  attachments TEXT NOT NULL DEFAULT '[]', thread_root_id TEXT, also_in_channel INTEGER NOT NULL DEFAULT 0,
+  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_created_idx ON messages (created_at, id);
+CREATE INDEX IF NOT EXISTS messages_thread_idx ON messages (thread_root_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS messages_client_idx ON messages (author_id, client_id) WHERE client_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS message_edits (message_id TEXT NOT NULL, old_body TEXT NOT NULL, edited_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS reactions (
+  message_id TEXT NOT NULL, user_id TEXT NOT NULL, emoji TEXT NOT NULL, reacted_at INTEGER NOT NULL, removed_at INTEGER,
+  PRIMARY KEY (message_id, user_id, emoji)
+);
+CREATE TABLE IF NOT EXISTS pins (
+  message_id TEXT NOT NULL, pinned_by TEXT NOT NULL, pinned_at INTEGER NOT NULL, unpinned_by TEXT, unpinned_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS pins_message_idx ON pins (message_id);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+`;
+
+const COLUMNS =
+  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at";
+
+const IN_CHANNEL = "(thread_root_id IS NULL OR also_in_channel = 1)";
+
+function marks(n: number): string {
+  return new Array(n).fill("?").join(",");
+}
+
+export class ConversationStore {
+  constructor(private readonly sql: SqlStorage) {}
+
+  migrate(): void {
+    this.sql.exec(SCHEMA);
+  }
+
+  getMeta(key: string): string | null {
+    const row = this.sql.exec<{ value: string }>("SELECT value FROM meta WHERE key = ?", key).toArray()[0];
+    return row?.value ?? null;
+  }
+
+  setMeta(key: string, value: string): void {
+    this.sql.exec("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, value);
+  }
+
+  isEmpty(): boolean {
+    return this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM messages").one().n === 0;
+  }
+
+  get(id: string): MessageRow | undefined {
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE id = ?`, id).toArray()[0];
+  }
+
+  byClientId(authorId: string, clientId: string): MessageRow | undefined {
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE author_id = ? AND client_id = ?`, authorId, clientId).toArray()[0];
+  }
+
+  newestCreatedAt(): number {
+    return this.sql.exec<{ m: number | null }>("SELECT MAX(created_at) AS m FROM messages").one().m ?? 0;
+  }
+
+  insert(m: MessageRow, emojiOnly: boolean): void {
+    this.sql.exec(
+      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(18)})`,
+      m.id, m.author_id, m.client_id, m.kind, m.system_event, m.body, m.mentions, m.mentions_everyone, m.is_bot,
+      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at,
+      emojiOnly ? 1 : 0,
+    );
+  }
+
+  /** Newest first, `limit` rows of the channel list (roots and thread replies sent to the channel), older than the cursor row. */
+  page(limit: number, before: MessageRow | null): MessageRow[] {
+    if (before) {
+      return this.sql
+        .exec<MessageRow>(
+          `SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT ?`,
+          before.created_at, before.created_at, before.id, limit,
+        )
+        .toArray();
+    }
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} ORDER BY created_at DESC, id DESC LIMIT ?`, limit).toArray();
+  }
+
+  replies(rootId: string): MessageRow[] {
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE thread_root_id = ? ORDER BY created_at, id`, rootId).toArray();
+  }
+
+  /** Authors of a thread's replies (deleted ones included: they took part). */
+  replyAuthors(rootId: string): string[] {
+    return this.sql
+      .exec<{ author_id: string }>("SELECT DISTINCT author_id FROM messages WHERE thread_root_id = ? AND author_id IS NOT NULL", rootId)
+      .toArray()
+      .map((r) => r.author_id);
+  }
+
+  latestInChannel(): MessageRow | undefined {
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} ORDER BY created_at DESC, id DESC LIMIT 1`).toArray()[0];
+  }
+
+  /** Case-insensitive text search, newest first. Deleted messages and system lines never match. */
+  search(q: string, limit: number): MessageRow[] {
+    const like = `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+    return this.sql
+      .exec<MessageRow>(
+        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND kind != 'system' AND body LIKE ? ESCAPE '\\' ORDER BY created_at DESC, id DESC LIMIT ?`,
+        like, limit,
+      )
+      .toArray();
+  }
+
+  updateBody(id: string, body: string, mentions: string, everyone: boolean, emojiOnly: boolean, oldBody: string, at: number): void {
+    this.sql.exec("INSERT INTO message_edits (message_id, old_body, edited_at) VALUES (?, ?, ?)", id, oldBody, at);
+    this.sql.exec(
+      "UPDATE messages SET body = ?, mentions = ?, mentions_everyone = ?, is_emoji_only = ?, edited_at = ? WHERE id = ?",
+      body, mentions, everyone ? 1 : 0, emojiOnly ? 1 : 0, at, id,
+    );
+  }
+
+  setDeleted(id: string, deletedAt: number | null, by: string | null): void {
+    this.sql.exec("UPDATE messages SET deleted_at = ?, deleted_by = ? WHERE id = ?", deletedAt, by, id);
+  }
+
+  // --- Reactions ---
+
+  /** Adds the person's reaction, or removes it when it is already there. */
+  toggleReaction(messageId: string, userId: string, emoji: string, at: number): void {
+    const row = this.sql
+      .exec<{ removed_at: number | null }>("SELECT removed_at FROM reactions WHERE message_id = ? AND user_id = ? AND emoji = ?", messageId, userId, emoji)
+      .toArray()[0];
+    if (!row) {
+      this.sql.exec("INSERT INTO reactions (message_id, user_id, emoji, reacted_at) VALUES (?, ?, ?, ?)", messageId, userId, emoji, at);
+    } else if (row.removed_at === null) {
+      this.sql.exec("UPDATE reactions SET removed_at = ? WHERE message_id = ? AND user_id = ? AND emoji = ?", at, messageId, userId, emoji);
+    } else {
+      this.sql.exec("UPDATE reactions SET removed_at = NULL, reacted_at = ? WHERE message_id = ? AND user_id = ? AND emoji = ?", at, messageId, userId, emoji);
+    }
+  }
+
+  insertReaction(messageId: string, userId: string, emoji: string, at: number): void {
+    this.sql.exec("INSERT OR IGNORE INTO reactions (message_id, user_id, emoji, reacted_at) VALUES (?, ?, ?, ?)", messageId, userId, emoji, at);
+  }
+
+  reactionsFor(ids: string[]): ReactionRow[] {
+    const out: ReactionRow[] = [];
+    for (const part of chunk(ids)) {
+      out.push(
+        ...this.sql
+          .exec<ReactionRow>(
+            `SELECT message_id, user_id, emoji, reacted_at FROM reactions WHERE removed_at IS NULL AND message_id IN (${marks(part.length)}) ORDER BY reacted_at, rowid`,
+            ...part,
+          )
+          .toArray(),
+      );
+    }
+    return out;
+  }
+
+  // --- Pins ---
+
+  setPinned(messageId: string, pinned: boolean, by: string, at: number): void {
+    const active = this.isPinned(messageId);
+    if (pinned && !active) this.sql.exec("INSERT INTO pins (message_id, pinned_by, pinned_at) VALUES (?, ?, ?)", messageId, by, at);
+    if (!pinned && active) this.sql.exec("UPDATE pins SET unpinned_by = ?, unpinned_at = ? WHERE message_id = ? AND unpinned_at IS NULL", by, at, messageId);
+  }
+
+  isPinned(messageId: string): boolean {
+    return this.sql.exec("SELECT 1 FROM pins WHERE message_id = ? AND unpinned_at IS NULL", messageId).toArray().length > 0;
+  }
+
+  pinnedAmong(ids: string[]): Set<string> {
+    const out = new Set<string>();
+    for (const part of chunk(ids)) {
+      for (const r of this.sql
+        .exec<{ message_id: string }>(`SELECT message_id FROM pins WHERE unpinned_at IS NULL AND message_id IN (${marks(part.length)})`, ...part)
+        .toArray()) out.add(r.message_id);
+    }
+    return out;
+  }
+
+  /** Pinned, not deleted, newest message first. */
+  pinned(): MessageRow[] {
+    return this.sql
+      .exec<MessageRow>(
+        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND id IN (SELECT message_id FROM pins WHERE unpinned_at IS NULL) ORDER BY created_at DESC, id DESC`,
+      )
+      .toArray();
+  }
+
+  pinnedCount(): number {
+    return this.sql
+      .exec<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM messages WHERE deleted_at IS NULL AND id IN (SELECT message_id FROM pins WHERE unpinned_at IS NULL)",
+      )
+      .one().n;
+  }
+
+  /** Reply count and newest reply time of each thread root (deleted replies do not count). */
+  replyStats(rootIds: string[]): Map<string, { count: number; last: number }> {
+    const out = new Map<string, { count: number; last: number }>();
+    for (const part of chunk(rootIds)) {
+      for (const r of this.sql
+        .exec<{ root: string; n: number; last: number }>(
+          `SELECT thread_root_id AS root, COUNT(*) AS n, MAX(created_at) AS last FROM messages WHERE deleted_at IS NULL AND thread_root_id IN (${marks(part.length)}) GROUP BY thread_root_id`,
+          ...part,
+        )
+        .toArray()) out.set(r.root, { count: r.n, last: r.last });
+    }
+    return out;
+  }
+}

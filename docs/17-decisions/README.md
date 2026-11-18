@@ -13,5 +13,9 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0007](0007-no-offsite-backup-for-now.md) | No off-site backup for now | Accepted, revisit before finance goes live |
 | [0008](0008-two-themes-standard-and-fui.md) | Two themes: Standard (default) and FUI | Accepted |
 | [0009](0009-lucide-icons.md) | Lucide is the icon set | Accepted |
+| [0010](0010-components-use-theme-reference-css.md) | React components use each theme's reference CSS | Accepted |
+| [0011](0011-auth-built-in-house.md) | Authentication built in-house, not on Better Auth | Accepted, replaces part of 0001 |
+| [0012](0012-files-through-signed-worker-urls.md) | Files move through signed URLs on the Worker | Accepted |
+| [0013](0013-cron-worker-wakes-api-jobs.md) | Cron Worker wakes API jobs through a service binding | Accepted |
 
 Each file has: status, date, context, decision, consequences.

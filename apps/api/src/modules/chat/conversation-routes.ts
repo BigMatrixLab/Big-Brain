@@ -1,0 +1,223 @@
+import { schema } from "@big-brain/db";
+import type { ChannelSummary, ChatMessageRecord, ChatPerson, ChatSearchHit } from "@big-brain/types";
+import { channelNameProblem } from "./text";
+import { chatSearchQuery, conversationMeInput, createConversationInput } from "@big-brain/validation";
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { Hono, type Context } from "hono";
+import type { AppEnv } from "../../env";
+import { conflict, invalid } from "../../common/errors";
+import { apiOrigin } from "../../common/people";
+import { requireLevel, requireViewer, type Viewer } from "../../common/session";
+import { parseBody, parseQuery } from "../../common/validate";
+import { newId } from "../../lib/ids";
+import { canRead, findMember, requireAccess, type ConversationRow, type MemberRow } from "./access";
+import { callConversation, isDemo } from "./do-client";
+import type { DoLatestResult } from "./do-types";
+import { openDm } from "./dm";
+import { chunk } from "./ids";
+import { loadActiveChatPeople } from "./people";
+import { upsertReadRow } from "./read-state";
+import { buildSummaries, conversationMembers, groupChannels, toDetail, type ConvEntry } from "./views";
+
+/** Conversation-level routes (docs/07-api, "Chat"). Messages are in message-routes.ts. */
+export const conversationRoutes = new Hono<AppEnv>();
+
+const m = schema.conversationMembers;
+const SEARCH_CONVERSATIONS = 40;
+const SEARCH_HITS = 50;
+
+function defaultRow(conversationId: string, userId: string, now: number): typeof m.$inferInsert {
+  return { conversationId, userId, lastReadAt: now, unreadCount: 0, mentioned: false, muted: false, clearClutter: false, joinedAt: now };
+}
+
+/** Every conversation the viewer may read, with their own member row. */
+async function readableEntries(c: Context<AppEnv>, viewer: Viewer): Promise<ConvEntry[]> {
+  const db = c.var.db;
+  const rows = await db
+    .select({ conv: schema.conversations, member: m })
+    .from(schema.conversations)
+    .leftJoin(m, and(eq(m.conversationId, schema.conversations.id), eq(m.userId, viewer.id), isNull(m.leftAt)))
+    .where(or(inArray(schema.conversations.kind, ["company", "project"]), isNotNull(m.userId)))
+    .all();
+  const entries: ConvEntry[] = rows.filter((r) => canRead(r.conv, r.member, viewer));
+
+  // A company channel is open to everyone: the first time someone lists it, start tracking what they have read.
+  const missing = entries.filter((e) => e.conv.kind === "company" && !e.member);
+  if (missing.length > 0) {
+    const entityIds = (await db.select({ id: schema.userEntities.entityId }).from(schema.userEntities).where(eq(schema.userEntities.userId, viewer.id)).all()).map((r) => r.id);
+    const now = Date.now();
+    const joining = missing.filter((e) => !e.conv.entityId || entityIds.includes(e.conv.entityId));
+    for (const part of chunk(joining, 9)) {
+      const values = part.map((e) => defaultRow(e.conv.id, viewer.id, now));
+      await db.insert(m).values(values).onConflictDoNothing();
+      for (const [i, e] of part.entries()) e.member = { ...(values[i] as typeof m.$inferInsert), lastReadMessageId: null, leftAt: null } as MemberRow;
+    }
+  }
+  return entries;
+}
+
+conversationRoutes.get("/v1/conversations", async (c) => {
+  const viewer = requireViewer(c);
+  const summaries = await buildSummaries(c, viewer, await readableEntries(c, viewer));
+  return c.json(groupChannels(summaries, viewer));
+});
+
+conversationRoutes.get("/v1/conversations/unread-count", async (c) => {
+  const viewer = requireViewer(c);
+  const row = await c.var.db
+    .select({ n: sql<number>`coalesce(sum(${m.unreadCount}), 0)` })
+    .from(m)
+    .where(and(eq(m.userId, viewer.id), isNull(m.leftAt), eq(m.muted, false)))
+    .get();
+  return c.json({ count: Number(row?.n ?? 0) });
+});
+
+conversationRoutes.get("/v1/conversations/people", async (c) => {
+  const viewer = requireViewer(c);
+  const people = await loadActiveChatPeople(c.var.db, apiOrigin(c), isDemo(c.env));
+  return c.json(people.filter((p) => p.id !== viewer.id).sort((a, b) => a.name.localeCompare(b.name)));
+});
+
+function searchTerm(c: Context<AppEnv>): string {
+  const q = parseQuery(c, chatSearchQuery).q.trim();
+  if (q.length < 2) invalid("Type at least 2 characters to search.");
+  return q;
+}
+
+/** Asks each conversation's Durable Object, newest hits first. */
+async function searchIn(c: Context<AppEnv>, viewer: Viewer, entries: ConvEntry[], q: string): Promise<ChatSearchHit[]> {
+  const summaries = await buildSummaries(c, viewer, entries);
+  const lists = await Promise.all(
+    entries.map((e) => callConversation<ChatMessageRecord[]>(c, e.conv.id, viewer.id, { op: "search", q })),
+  );
+  const hits: ChatSearchHit[] = [];
+  lists.forEach((records, i) => {
+    const s = summaries[i] as ChannelSummary;
+    for (const message of records) hits.push({ message, channel: { id: s.id, kind: s.kind, name: s.name } });
+  });
+  return hits.sort((a, b) => b.message.createdAt.localeCompare(a.message.createdAt)).slice(0, SEARCH_HITS);
+}
+
+// Registered before /:id so "search" is not taken for a conversation id.
+conversationRoutes.get("/v1/conversations/search", async (c) => {
+  const viewer = requireViewer(c);
+  const q = searchTerm(c);
+  // Each conversation is one Durable Object call, and a request may make 50 subrequests.
+  const entries = (await readableEntries(c, viewer))
+    .sort((a, b) => (b.conv.lastMessageAt ?? 0) - (a.conv.lastMessageAt ?? 0))
+    .slice(0, SEARCH_CONVERSATIONS);
+  return c.json(await searchIn(c, viewer, entries, q));
+});
+
+conversationRoutes.get("/v1/conversations/:id/search", async (c) => {
+  const viewer = requireViewer(c);
+  const access = await requireAccess(c, viewer, c.req.param("id"));
+  return c.json(await searchIn(c, viewer, [{ conv: access.conv, member: access.member }], searchTerm(c)));
+});
+
+async function activeUserIds(c: Context<AppEnv>, ids: string[]): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (const part of chunk(ids)) {
+    const rows = await c.var.db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(and(inArray(schema.users.id, part), eq(schema.users.status, "active")))
+      .all();
+    for (const r of rows) found.add(r.id);
+  }
+  return found;
+}
+
+async function summaryOf(c: Context<AppEnv>, viewer: Viewer, conv: ConversationRow): Promise<ChannelSummary> {
+  const member = await findMember(c.var.db, conv.id, viewer.id);
+  return (await buildSummaries(c, viewer, [{ conv, member }]))[0] as ChannelSummary;
+}
+
+conversationRoutes.post("/v1/conversations", async (c) => {
+  const body = await parseBody(c, createConversationInput);
+  if (body.kind === "dm") {
+    const viewer = requireViewer(c);
+    const others = [...new Set(body.personIds)].filter((id) => id !== viewer.id);
+    if (others.length === 0) invalid("Pick at least one person.");
+    if (others.length > 8) invalid("A group message can have up to 9 people. Make a channel for more.");
+    const active = await activeUserIds(c, others);
+    if (others.some((id) => !active.has(id))) invalid("One of the people you picked cannot get messages.");
+    return c.json(await summaryOf(c, viewer, await openDm(c.var.db, viewer.id, others)));
+  }
+
+  const viewer = requireLevel(c, "admin", "Only Admins and Superadmins create channels.");
+  const db = c.var.db;
+  const name = body.name.trim().toLowerCase();
+  const problem = channelNameProblem(name);
+  if (problem) invalid(problem, { name: problem });
+  const taken = await db
+    .select({ id: schema.conversations.id })
+    .from(schema.conversations)
+    .where(and(eq(schema.conversations.name, name), ne(schema.conversations.kind, "dm")))
+    .get();
+  if (taken) conflict(`#${name} already exists. Pick another name.`, { name: "Pick another name." });
+  const memberIds = [...new Set([viewer.id, ...body.memberIds])];
+  const active = await activeUserIds(c, memberIds);
+  if (memberIds.some((id) => !active.has(id))) invalid("One of the people you picked cannot be added.", { memberIds: "Remove the person who cannot be added." });
+
+  const now = Date.now();
+  const id = newId("ch", now);
+  // A public channel is open to everyone, so only the creator gets a row now; the rest start tracking on first visit.
+  const rowIds = body.private ? memberIds : [viewer.id];
+  await db.batch([
+    db.insert(schema.conversations).values({
+      id,
+      kind: body.private ? "private" : "company",
+      projectId: null,
+      entityId: null,
+      name,
+      topic: body.topic?.trim() || null,
+      postLevel: "member",
+      dmKey: null,
+      lastMessageAt: now,
+      createdBy: viewer.id,
+      createdAt: now,
+    }),
+    ...chunk(rowIds, 9).map((part) => db.insert(m).values(part.map((userId) => defaultRow(id, userId, now)))),
+  ]);
+  await callConversation(c, id, viewer.id, { op: "system", event: "created", text: `${viewer.name} created #${name}` });
+  const conv = (await db.select().from(schema.conversations).where(eq(schema.conversations.id, id)).get()) as ConversationRow;
+  return c.json(await summaryOf(c, viewer, conv));
+});
+
+conversationRoutes.get("/v1/conversations/:id", async (c) => {
+  const viewer = requireViewer(c);
+  const { conv, member } = await requireAccess(c, viewer, c.req.param("id"));
+  const [summaries, members, latest] = await Promise.all([
+    buildSummaries(c, viewer, [{ conv, member }]),
+    conversationMembers(c, conv),
+    callConversation<DoLatestResult>(c, conv.id, viewer.id, { op: "latest" }),
+  ]);
+  return c.json(toDetail(summaries[0] as ChannelSummary, members as ChatPerson[], latest.pinnedCount, member));
+});
+
+conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
+  const viewer = requireViewer(c);
+  const { conv, member } = await requireAccess(c, viewer, c.req.param("id"));
+  const input = await parseBody(c, conversationMeInput);
+  const now = Date.now();
+  const changes: Partial<Pick<MemberRow, "muted" | "clearClutter">> = {};
+  if (input.muted !== undefined) changes.muted = input.muted;
+  if (input.clearClutter !== undefined) changes.clearClutter = input.clearClutter;
+  await c.var.db
+    .insert(m)
+    .values({ ...defaultRow(conv.id, viewer.id, now), ...changes })
+    .onConflictDoUpdate({ target: [m.conversationId, m.userId], set: { ...changes, leftAt: null } });
+  const updated: MemberRow = { ...(member ?? ({ ...defaultRow(conv.id, viewer.id, now), lastReadMessageId: null, leftAt: null } as MemberRow)), ...changes };
+  if (input.muted === undefined) return c.json({ clearClutter: updated.clearClutter });
+  return c.json((await buildSummaries(c, viewer, [{ conv, member: updated }]))[0]);
+});
+
+conversationRoutes.post("/v1/conversations/:id/read", async (c) => {
+  const viewer = requireViewer(c);
+  const { conv } = await requireAccess(c, viewer, c.req.param("id"));
+  const latest = await callConversation<DoLatestResult>(c, conv.id, viewer.id, { op: "latest" });
+  await c.var.db.batch([upsertReadRow(c.var.db, conv, viewer.id, Date.now(), latest.id)]);
+  return c.body(null, 204);
+});
+

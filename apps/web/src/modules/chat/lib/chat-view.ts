@@ -44,7 +44,7 @@ export function filterChannels<T extends Pick<ChannelGroups, "projects" | "compa
 export interface PendingMessage {
   clientId: string;
   text: string;
-  attachments: { id: string; name: string; sizeBytes: number; mimeType: string }[];
+  attachments: { id: string; name: string; sizeBytes: number; mimeType: string; file?: Blob }[];
   createdAt: string;
   status: "sending" | "failed";
 }

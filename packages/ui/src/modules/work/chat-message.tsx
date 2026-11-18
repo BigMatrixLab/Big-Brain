@@ -399,7 +399,13 @@ export function ChatMessage({
                 <FileIcon className="bb-ico" aria-hidden />
               </span>
               <span className="min-w-0 break-all">
-                {file.name}
+                {onDownload && settled ? (
+                  <button type="button" className="bb-link break-all text-left" onClick={() => onDownload(message.id, file)}>
+                    {file.name}
+                  </button>
+                ) : (
+                  file.name
+                )}
                 <br />
                 <small>
                   {[file.sizeBytes !== undefined ? formatFileSize(file.sizeBytes) : null, look.type]

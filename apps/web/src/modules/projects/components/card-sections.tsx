@@ -22,6 +22,7 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
+import { useOpenFile } from "@/shared/files/use-open-file";
 import { FileIcon } from "./bits";
 
 type SetCard = (card: CardDetail) => void;
@@ -215,46 +216,31 @@ export function CardChecklist({ card, setCard }: { card: CardDetail; setCard: Se
 
 const MAX_BYTES = 25 * 1024 * 1024;
 
-interface Upload extends FileDropItem {
-  timer?: number;
-}
+type Upload = FileDropItem;
 
 export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: SetCard }) {
-  const { toast } = useToast();
   const editable = card.permissions.canEdit && !card.archivedAt;
   const [uploads, setUploads] = useState<Upload[]>([]);
-  const timers = useRef(new Map<string, number>());
   const cardRef = useRef(card.id);
   cardRef.current = card.id;
-
-  useEffect(() => {
-    const map = timers.current;
-    return () => map.forEach((t) => window.clearInterval(t));
-  }, []);
+  const { open, opening } = useOpenFile();
 
   const patch = (id: string, change: Partial<Upload> | null) =>
     setUploads((list) => (change === null ? list.filter((u) => u.id !== id) : list.map((u) => (u.id === id ? { ...u, ...change } : u))));
 
-  // The real app asks the API for a signed R2 URL and uploads there. The mock shows progress, then records the file.
+  // The bytes go to a signed URL first, then the card records the file. Real progress is not
+  // available through fetch, so the row shows an indeterminate bar while it uploads.
   const upload = (item: Upload) => {
-    let progress = 0;
-    const timer = window.setInterval(() => {
-      progress = Math.min(100, progress + 14 + Math.round(Math.random() * 12));
-      patch(item.id, { progress });
-      if (progress < 100) return;
-      window.clearInterval(timer);
-      timers.current.delete(item.id);
-      api.projects
-        .addAttachment(cardRef.current, { name: item.name, sizeBytes: item.size, mimeType: item.type ?? "" })
-        .then((next) => {
-          patch(item.id, null);
-          setCard(next);
-        })
-        .catch((err: unknown) =>
-          patch(item.id, { status: "error", error: message(err, "Upload failed. Check your connection and retry."), retryable: true }),
-        );
-    }, 140);
-    timers.current.set(item.id, timer);
+    if (!item.file) return;
+    api.projects
+      .addAttachment(cardRef.current, { name: item.name, sizeBytes: item.size, mimeType: item.type ?? "", file: item.file })
+      .then((next) => {
+        patch(item.id, null);
+        setCard(next);
+      })
+      .catch((err: unknown) =>
+        patch(item.id, { status: "error", error: message(err, "Upload failed. Check your connection and retry."), retryable: true }),
+      );
   };
 
   const onFiles = (files: File[]) => {
@@ -265,7 +251,6 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
         size: file.size,
         type: file.type,
         status: "uploading",
-        progress: 0,
         file,
       };
       setUploads((list) => [...list, item]);
@@ -273,14 +258,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
     }
   };
 
-  const cancel = (id: string) => {
-    window.clearInterval(timers.current.get(id));
-    timers.current.delete(id);
-    patch(id, null);
-  };
-
-  const download = (name: string) =>
-    toast({ tone: "info", title: `Preparing ${name}`, description: "Files download through a short-lived link once the API is connected." });
+  const cancel = (id: string) => patch(id, null);
 
   return (
     <section aria-labelledby="card-files" className="flex flex-col gap-3">
@@ -293,7 +271,17 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
             <li key={a.id} className="flex items-center gap-3 rounded-control border border-separator p-2">
               <FileIcon mimeType={a.mimeType} name={a.name} />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[14px] font-medium">{a.name}</span>
+                {a.fileId ? (
+                  <button
+                    type="button"
+                    className="truncate rounded-control text-left text-[14px] font-medium text-accent-text hover:underline"
+                    onClick={() => void open(a.id, a.name, () => api.files.url(a.fileId as string))}
+                  >
+                    {a.name}
+                  </button>
+                ) : (
+                  <span className="truncate text-[14px] font-medium">{a.name}</span>
+                )}
                 <span className="type-meta truncate text-text-muted">
                   {formatFileSize(a.sizeBytes)} · {a.uploadedBy.name} ·{" "}
                   <time dateTime={a.uploadedAt} title={formatDateTime(a.uploadedAt)}>
@@ -301,7 +289,14 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
                   </time>
                 </span>
               </span>
-              <IconButton label={`Download ${a.name}`} tooltip="Download" icon={Download} size="sm" onClick={() => download(a.name)} />
+              <IconButton
+                label={a.fileId ? `Download ${a.name}` : `${a.name} has no stored file`}
+                tooltip={a.fileId ? "Download" : "No stored file"}
+                icon={Download}
+                size="sm"
+                disabled={!a.fileId || opening === a.id}
+                onClick={() => void open(a.id, a.name, () => api.files.url(a.fileId as string))}
+              />
             </li>
           ))}
         </ul>

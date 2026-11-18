@@ -1,10 +1,10 @@
 # API
 
-`apps/api` is a Hono app on Cloudflare Workers, served from the same domain as the web app. This page sets the conventions and lists the endpoints per module. It is the contract the API is built against, and it matches what `packages/api-client` calls (one file per module in `src/modules/*.ts`; each `http*Api` sets the method and path). Request and response shapes are the types in `packages/types`, validated with Zod schemas in `packages/validation` that the API and the web app share.
+`apps/api` is a Hono app on Cloudflare Workers, served from the same domain as the web app. **The API is implemented**: every route below not marked *Planned* exists in `apps/api/src/modules/*` and has tests in `apps/api/test`. This page sets the conventions and lists the endpoints per module, and it matches what `packages/api-client` calls (one file per module in `src/modules/*.ts`; each `http*Api` sets the method and path). Request and response shapes are the types in `packages/types`, validated with Zod schemas in `packages/validation` that the API and the web app share.
 
 ## Conventions
 
-- **Base paths:** `/api/v1/*` for Big Brain, `/api/auth/*` for sign-in, 2FA and password routes (built on Better Auth), `/ws/*` for WebSockets.
+- **Base paths:** `/api/v1/*` for Big Brain, `/api/auth/*` for sign-in, 2FA and password routes (built in-house, decision 0011), `/ws/*` for WebSockets. Two groups are not for the web app: `/api/internal/jobs/:name` (cron only) and `/api/dev/mail` (development only), listed under Shared.
 - **Client base URL:** `NEXT_PUBLIC_API_URL` is the app origin plus `/api`, for example `https://brain.example.com/api`. The client writes paths relative to it: `/v1/me` is `/api/v1/me` and `/auth/sign-in` is `/api/auth/sign-in`. WebSockets open at the origin, so `/ws/conversations/:id` stays `/ws/conversations/:id`. Paths in the tables below are full paths.
 - **Format:** JSON in and out. Field names in `camelCase`. Money as integer poisha (`amountPoisha`). Timestamps as UTC ISO 8601 strings (`2026-11-20T04:00:00.000Z`); the database stores Unix milliseconds. Calendar dates as `YYYY-MM-DD` (Dhaka day), months as `YYYY-MM`.
 - **Auth:** session cookie (`HttpOnly`, `Secure`, `SameSite=Lax`). State-changing requests must come from the app's own origin (checked with the `Origin` header).
@@ -13,8 +13,8 @@
 - **Soft delete:** nothing is hard-deleted. `DELETE` sets `deletedAt` and `deletedBy`. Restoring is `POST .../restore`. Finance records are voided instead (`POST .../void`), and issued documents are revoked (`POST .../revoke`).
 - **Audit:** rows marked *audited* write to `audit_log` in the same `db.batch()` as the change. Audited reads (finance records, someone else's documents) write one row per request.
 - **Tokens stay out of paths:** invite and reset tokens travel in the JSON body, never in the URL, so they never reach request logs.
-- **Files:** `POST /api/v1/files/upload-url` returns a signed R2 upload URL; `POST /api/v1/files/:id/confirm` records it; `GET /api/v1/files/:id/url` returns a short-lived download URL after an access check.
-- **Planned:** rows marked *planned* are part of the design but not called by `packages/api-client` yet.
+- **Files:** `POST /api/v1/files/upload-url` creates a file row and returns a signed upload URL on the Worker itself (valid 10 minutes); the client `PUT`s the bytes to it, and `POST /api/v1/files/:id/confirm` checks they arrived. `GET /api/v1/files/:id/url` returns a download URL (valid 5 minutes) after an access check by the module that owns the file. The signature is HMAC-SHA256 with `AUTH_SECRET` (decision 0012). Card attachments and expense and fund receipts take a `fileId` from this flow (or only a name, size and type, which records a file row with no bytes). Chat and My documents return the upload URL from their own route; see the notes on those routes.
+- **Planned:** rows marked *planned* are part of the design but are not built and not called by `packages/api-client` yet.
 
 ### Errors
 
@@ -39,7 +39,7 @@ Levels: **M** Member, **A** Admin, **S** Superadmin. **P** = project member (Adm
 
 ### Sign-in, password and 2FA
 
-Client module: `auth`. These routes own every password and 2FA write. The Worker implements them on Better Auth's server API (PBKDF2 hasher, decision 0003) and answers in the shapes of `packages/types/src/auth.ts`. Sign-in is rate limited per account and per IP.
+Client module: `auth`. These routes own every password and 2FA write. The Worker implements them itself with Web Crypto (PBKDF2 hasher, decision 0003; sessions, TOTP and recovery codes, decision 0011) and answers in the shapes of `packages/types/src/auth.ts`. Sign-in is rate limited per account and per IP.
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ Client module: `people`. `/api/v1/people` is the directory every signed-in perso
 | GET / PATCH / DELETE | `/api/v1/cards/:idOrRef` | P | Card detail (id or reference); edit title, description, dates, labels, assignees; archive (soft) |
 | POST | `/api/v1/cards/:id/move`, `/restore` | P | Move (`listId`, `position` counted without the card) and restore |
 | POST / DELETE | `/api/v1/cards/:id/watchers` | P | Watch and unwatch |
-| POST | `/api/v1/cards/:id/attachments` | P | Record an uploaded file on the card |
+| POST | `/api/v1/cards/:id/attachments` | P | Body `{ fileId }` of a file uploaded with `ownerModule` `card` (name, size and type come from the stored record), or `{ name, sizeBytes, mimeType }` alone. Returns the card detail |
 | POST | `/api/v1/cards/:id/checklists` | P | Add a checklist item |
 | PATCH / DELETE | `/api/v1/checklist-items/:id` | P | Edit, tick, reorder (`position`) or remove (soft) a checklist item |
 | GET / POST | `/api/v1/cards/:id/comments` | P | Comments; mentions are `@FirstName` of project members. `GET` is *planned*: comments come inside the card detail |
@@ -169,7 +169,7 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | PATCH | `/api/v1/conversations/:id/me` | Member of conversation | The viewer's own settings: `{ muted }` or `{ clearClutter }` |
 | POST / DELETE | `/api/v1/conversations/:id/members` | A, or self for company channels | Join, leave, add. *Planned* |
 | GET | `/api/v1/conversations/:id/messages?before=` | Member of conversation | *Paged* backwards: the newest page first; pass the page's `nextCursor` as `before` for older ones. Items are oldest first |
-| POST | `/api/v1/conversations/:id/messages` | Member of conversation, may post | Body `{ text, attachments?, threadRootId?, alsoInChannel?, clientId? }`. Up to 4,000 characters. A repeated `clientId` returns the first message instead of posting twice |
+| POST | `/api/v1/conversations/:id/messages` | Member of conversation, may post | Body `{ text, attachments?, threadRootId?, alsoInChannel?, clientId? }`. Up to 4,000 characters. A repeated `clientId` returns the first message instead of posting twice. When the message has attachments the response also carries `uploads`: `{ fileId, uploadUrl }[]` in the order sent, one signed URL per attachment to `PUT` the bytes to |
 | GET | `/api/v1/conversations/:id/search?q=` | Member of conversation | Search within one conversation |
 | GET | `/api/v1/conversations/:id/pins` | Member of conversation | Pinned messages, newest first |
 | POST | `/api/v1/conversations/:id/read` | Member of conversation | Mark read |
@@ -242,7 +242,8 @@ Client module: `documents`. Members see only their own issued documents and uplo
 | --- | --- | --- | --- |
 | GET | `/api/v1/document-types` | A | Types with their fields and which entity templates exist |
 | GET | `/api/v1/me/documents` | M | `{ documents, uploads }`: my issued and revoked documents and my uploaded files. Never drafts |
-| POST | `/api/v1/me/documents/uploads` | M | Body `{ title, kind, fileName, size, mimeType }`. Adds a file to my own folder (CV, NID scan, signed contract). Private. The R2 upload step (`/api/v1/files/*`) is not wired in the client yet |
+| POST | `/api/v1/me/documents/uploads` | M | Body `{ title, kind, fileName, size, mimeType }`. Adds a file to my own folder (CV, NID scan, signed contract). Private. The response also carries `fileId`, `uploadUrl` and `expiresAt`: `PUT` the bytes to `uploadUrl`, then `POST /api/v1/files/:fileId/confirm` |
+| GET | `/api/v1/documents/uploads/:id/url` | M (own), A (any) | Download URL for an uploaded file. *Audited* (`document.viewed`) when it is someone else's |
 | GET | `/api/v1/documents?entity=&type=&personId=&status=&q=` | A | Every document, drafts included, newest first |
 | GET | `/api/v1/documents/:id` | M (own issued), A (any) | One document. *Audited* when it is someone else's |
 | POST | `/api/v1/documents/prefill` | A | Body `{ typeId, entityId, personId }`. Field values from the person's profile and Finance records, the next reference number and the signatory. *Audited* (reads the person's records) |
@@ -292,8 +293,13 @@ Client module: `audit`. Append-only.
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/v1/files/upload-url` | M | Signed upload URL |
-| POST | `/api/v1/files/:id/confirm` | M | Record an uploaded file |
-| GET | `/api/v1/files/:id/url` | Depends on what the file is attached to | Signed download URL |
+| POST | `/api/v1/files/upload-url` | M | Body `{ fileName, contentType?, size, ownerModule }`; `ownerModule` is `card`, `chat`, `expense`, `fund`, `document` or `person_file`. Returns the file id and a signed upload URL (10 minutes) |
+| PUT | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Upload target: streams the body into R2 and marks the file confirmed. The signature is the permission; no session needed |
+| POST | `/api/v1/files/:id/confirm` | M (uploader) | Checks the bytes are in R2 and records the size |
+| GET | `/api/v1/files/:id/url` | Depends on what the file is attached to | Signed download URL (5 minutes) after the owning module's access check; `not_found` otherwise |
+| GET | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Download target: streams the file from R2 |
+| GET | `/api/v1/people/:id/avatar` | M | The person's profile photo (any signed-in person may read it) |
+| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
+| GET | `/api/dev/mail` | Development only | HTML list of the emails waiting in the outbox (invite links, reset links, sign-in codes). `not_found` unless `ENVIRONMENT` is `development` or `test` |
 | GET | `/api/v1/trash` | A | Soft-deleted items. *Planned* |
 | POST | `/api/v1/trash/:type/:id/restore` | A | Restore. *Audited*. *Planned* |

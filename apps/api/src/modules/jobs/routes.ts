@@ -1,0 +1,49 @@
+import { schema } from "@big-brain/db";
+import { and, isNotNull, lt } from "drizzle-orm";
+import { Hono, type Context } from "hono";
+import type { AppEnv } from "../../env";
+import { notFound } from "../../common/errors";
+import { safeEqual } from "../../lib/crypto";
+import { cardDue, logbookReminder, meetingReminders } from "./tasks";
+
+/*
+ * Scheduled jobs, woken by apps/worker through a service binding (docs/05-architecture,
+ * "Scheduled jobs"). Each job only finds work and queues it for the Dispatcher.
+ */
+export const routes = new Hono<AppEnv>();
+
+export type Job = (c: Context<AppEnv>) => Promise<Record<string, number>>;
+
+const jobs: Record<string, Job> = {
+  "logbook-reminder": logbookReminder,
+  "meeting-reminders": meetingReminders,
+  "card-due": cardDue,
+  /** Daily: remove expired sessions and push subscriptions marked gone more than 30 days ago. */
+  housekeeping: async (c) => {
+    const now = Date.now();
+    const db = c.var.db;
+    const sessions = await db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, now)).run();
+    const subs = await db
+      .delete(schema.pushSubscriptions)
+      .where(and(isNotNull(schema.pushSubscriptions.deletedAt), lt(schema.pushSubscriptions.deletedAt, now - 30 * 86_400_000)))
+      .run();
+    const outbox = await db
+      .delete(schema.outbox)
+      .where(and(isNotNull(schema.outbox.sentAt), lt(schema.outbox.sentAt, now - 30 * 86_400_000)))
+      .run();
+    return { sessions: sessions.meta.changes ?? 0, pushSubscriptions: subs.meta.changes ?? 0, outbox: outbox.meta.changes ?? 0 };
+  },
+};
+
+/** Registers a job implemented by a module (logbook-reminder, meeting-reminders, card-due). */
+export function registerJob(name: string, run: Job): void {
+  jobs[name] = run;
+}
+
+routes.post("/internal/jobs/:name", async (c) => {
+  const secret = c.req.header("x-cron-secret") ?? "";
+  if (!c.env.CRON_SECRET || !safeEqual(secret, c.env.CRON_SECRET)) notFound("That page");
+  const job = jobs[c.req.param("name")];
+  if (!job) notFound("That job");
+  return c.json({ job: c.req.param("name"), ...(await job(c)) });
+});

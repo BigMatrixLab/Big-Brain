@@ -10,9 +10,13 @@ import { EmojiPicker } from "./emoji-picker";
 /** Drafts kept per conversation while the page is open (Composer README: drafts survive switching). */
 const drafts = new Map<string, string>();
 
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+
 interface LocalFile extends ComposerAttachment {
   sizeBytes: number;
   mimeType: string;
+  /** The picked file. Its bytes upload right after the message is sent. */
+  file: File;
 }
 
 type Suggestion =
@@ -134,23 +138,17 @@ export function MessageComposer({
       name: file.name,
       sizeBytes: file.size,
       mimeType: file.type || "application/octet-stream",
-      status: "uploading",
+      // Files upload after the message is sent, so a chip is ready as soon as it is checked.
+      status: file.size > MAX_FILE_BYTES ? "failed" : "ready",
+      file,
     }));
     setFiles((current) => [...current, ...added]);
-    // Uploads go to R2 through a short-lived signed URL from the API; the mock just waits.
-    window.setTimeout(() => {
-      setFiles((current) =>
-        current.map((f) =>
-          added.some((a) => a.id === f.id) ? { ...f, status: f.sizeBytes > 25 * 1024 * 1024 ? "failed" : "ready" } : f,
-        ),
-      );
-    }, 700);
   };
 
   const send = (text: string, ids: string[]) => {
     const chosen = files
       .filter((f) => ids.includes(f.id))
-      .map(({ name, sizeBytes, mimeType }) => ({ name, sizeBytes, mimeType }));
+      .map(({ name, sizeBytes, mimeType, file }) => ({ name, sizeBytes, mimeType, file }));
     const result = onSend(text, chosen);
     const clear = () => {
       setRestoredFor(null);

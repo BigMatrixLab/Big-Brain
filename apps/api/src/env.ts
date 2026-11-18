@@ -1,0 +1,51 @@
+import type { Db } from "@big-brain/db";
+import type { SessionRecord, Viewer } from "./common/session";
+
+/** Worker bindings, vars (wrangler.jsonc) and secrets (.dev.vars / wrangler secret put). */
+export interface Env {
+  DB: D1Database;
+  FILES: R2Bucket;
+  CONVERSATIONS: DurableObjectNamespace;
+  DISPATCHER: DurableObjectNamespace;
+  ASSETS: Fetcher;
+
+  /** "development", "test" or "production". */
+  ENVIRONMENT: string;
+  /** Public origin of the app, such as https://brain.example.com. */
+  APP_URL: string;
+  /** Next dev server origin, allowed for CORS in development only. */
+  DEV_WEB_ORIGIN?: string;
+  MAIL_FROM?: string;
+  PBKDF2_ITERATIONS?: string;
+
+  // Secrets
+  AUTH_SECRET: string;
+  PASSWORD_PEPPER: string;
+  TOTP_ENCRYPTION_KEY: string;
+  BREVO_API_KEY?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
+  /** Shared with apps/worker: only the cron Worker may run /api/internal/jobs/*. */
+  CRON_SECRET?: string;
+
+  /** Development only: a second-step code that always works, for the seeded demo accounts. */
+  DEV_FIXED_2FA_CODE?: string;
+  /** "1" fills empty chat Durable Objects with the demo conversation history. */
+  SEED_DEMO?: string;
+
+  /** Tests only: CREATE statements for the full schema (vitest.config.ts). */
+  TEST_SCHEMA?: string[];
+}
+
+export interface AppVariables {
+  db: Db;
+  session: SessionRecord | null;
+  viewer: Viewer | null;
+}
+
+export type AppEnv = { Bindings: Env; Variables: AppVariables };
+
+export function isDev(env: Env): boolean {
+  return env.ENVIRONMENT === "development" || env.ENVIRONMENT === "test";
+}

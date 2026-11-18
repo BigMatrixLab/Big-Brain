@@ -9,6 +9,7 @@ import { Alert, Button, Checkbox, CodeInput, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
 import { AuthCard, AuthCardSkeleton, LinkButton, StatusTile, TextButton, TextLink } from "../components/auth-card";
+import { NEW_PASSWORD_ROUTE } from "../lib/auth-routes";
 import { recoveryCodeError, triesLeft } from "../lib/forms";
 import { safeNextPath, withNext } from "../lib/next-path";
 import { clearPendingSignIn, readPendingSignIn, type PendingSignIn } from "../lib/pending-sign-in";
@@ -121,10 +122,12 @@ function SecondStep({
     setBusy(true);
     setProblem(null);
     try {
-      await api.auth.verifyTwoFactor({ code, method, rememberDevice: remember });
+      const result = await api.auth.verifyTwoFactor({ code, method, rememberDevice: remember });
       setDone(true);
       clearPendingSignIn();
-      router.replace(safeNextPath(nextParam));
+      // A temporary password passed the second step: the person now chooses their own password.
+      if (result && result.next === "change_password") router.replace(withNext(NEW_PASSWORD_ROUTE, nextParam));
+      else router.replace(safeNextPath(nextParam));
     } catch (error) {
       const e = toApiError(error);
       if (e.code === "unauthenticated" || e.code === "rate_limited") {

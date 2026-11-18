@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { FileImage, FileText, Lock, Paperclip } from "lucide-react";
+import { useState } from "react";
+import { Download, FileImage, FileText, Lock, Paperclip } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
 import type { UploadedDocument, UploadKind } from "@big-brain/types";
-import { FileDrop, formatFileSize, Panel, Select, useToast, type FileDropItem } from "@big-brain/ui";
+import { FileDrop, formatFileSize, IconButton, Panel, Select, useToast, type FileDropItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { useOpenFile } from "@/shared/files/use-open-file";
 import { UPLOAD_KINDS, uploadTitle } from "../lib/uploads";
 
 const ACCEPT = [".pdf", ".jpg", ".jpeg", ".png"];
 const MAX_SIZE = 10 * 1024 * 1024;
-/** Mock progress: the real upload goes to a short-lived signed R2 URL from the API. */
-const TICK_MS = 140;
-const STEP = 18;
 
 interface Pending extends FileDropItem {
   kind: UploadKind;
@@ -25,18 +23,23 @@ export interface UploadsPanelProps {
 
 function UploadRow({ upload }: { upload: UploadedDocument }) {
   const Icon = upload.mimeType.startsWith("image/") ? FileImage : FileText;
+  const { open, opening } = useOpenFile();
+  const download = () => void open(upload.id, upload.fileName, () => api.documents.uploadFileUrl(upload.id));
   return (
     <li className="flex min-w-0 items-center gap-3 border-t border-separator py-2.5 first:border-t-0">
       <span className="bb-icon-tile" aria-hidden>
         <Icon className="bb-ico" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="type-ui truncate font-medium">{upload.title}</span>
+        <button type="button" className="type-ui bb-link truncate rounded-control text-left" onClick={download}>
+          {upload.title}
+        </button>
         <span className="bb-muted truncate type-meta">
           {upload.fileName} · {formatFileSize(upload.size)}
         </span>
         <span className="bb-muted type-meta">Added {formatDate(upload.uploadedAt)}</span>
       </span>
+      <IconButton label={`Download ${upload.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={opening === upload.id} onClick={download} />
     </li>
   );
 }
@@ -46,20 +49,9 @@ export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
   const { toast } = useToast();
   const [kind, setKind] = useState<UploadKind>("cv");
   const [pending, setPending] = useState<Pending[]>([]);
-  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
-
-  useEffect(() => {
-    const running = timers.current;
-    return () => running.forEach((timer) => clearInterval(timer));
-  }, []);
 
   const update = (id: string, patch: Partial<Pending>) => setPending((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-  const drop = (id: string) => {
-    const timer = timers.current.get(id);
-    if (timer) clearInterval(timer);
-    timers.current.delete(id);
-    setPending((rows) => rows.filter((r) => r.id !== id));
-  };
+  const drop = (id: string) => setPending((rows) => rows.filter((r) => r.id !== id));
 
   const finish = async (row: Pending) => {
     try {
@@ -69,6 +61,7 @@ export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
         fileName: row.name,
         size: row.size,
         mimeType: row.type ?? "application/octet-stream",
+        ...(row.file ? { file: row.file } : {}),
       });
       drop(row.id);
       onUploaded(saved);
@@ -83,19 +76,10 @@ export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
     }
   };
 
+  // The file's bytes go to a signed URL through the client. fetch gives no progress, so the bar is indeterminate.
   const start = (row: Pending) => {
-    update(row.id, { status: "uploading", progress: 0, error: undefined });
-    let progress = 0;
-    const timer = setInterval(() => {
-      progress = Math.min(100, progress + STEP);
-      update(row.id, { progress });
-      if (progress >= 100) {
-        clearInterval(timer);
-        timers.current.delete(row.id);
-        void finish(row);
-      }
-    }, TICK_MS);
-    timers.current.set(row.id, timer);
+    update(row.id, { status: "uploading", progress: undefined, error: undefined });
+    void finish(row);
   };
 
   const onFiles = (files: File[]) => {
@@ -105,7 +89,7 @@ export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
       size: file.size,
       type: file.type,
       status: "uploading",
-      progress: 0,
+      file,
       kind,
     }));
     setPending((current) => [...current, ...rows]);

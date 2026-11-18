@@ -27,6 +27,7 @@ export type AuditAction =
   // Finance
   | "finance.transaction_created"
   | "finance.transaction_edited"
+  | "finance.transaction_voided"
   | "finance.month_closed"
   | "finance.month_reopened"
   | "finance.expense_decided"
@@ -34,6 +35,7 @@ export type AuditAction =
   // Documents
   | "document.issued"
   | "document.revised"
+  | "document.revoked"
   | "document.viewed"
   // Other
   | "chat.exported"

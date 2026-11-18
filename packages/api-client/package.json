@@ -5,7 +5,9 @@
   "description": "Client used by apps/web to call apps/api, with a mock mode for building pages before the API exists",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./mock/*": "./src/mock/*.ts",
+    "./modules/*": "./src/modules/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

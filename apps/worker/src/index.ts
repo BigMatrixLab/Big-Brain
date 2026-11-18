@@ -1,0 +1,31 @@
+/**
+ * Cron schedule (UTC) to API jobs. Dhaka is UTC+6:
+ *   0 4 * * 5    Friday 10:00   Log Book reminder emails
+ *   *\/5 * * * *  every 5 min    meeting reminders, card due and overdue notices
+ *   0 18 * * *   daily 00:00    housekeeping (expired sessions, stale push subscriptions)
+ */
+interface Env {
+  API: Fetcher;
+  CRON_SECRET: string;
+}
+
+export const JOBS: Record<string, string[]> = {
+  "0 4 * * 5": ["logbook-reminder"],
+  "*/5 * * * *": ["meeting-reminders", "card-due"],
+  "0 18 * * *": ["housekeeping"],
+};
+
+export default {
+  async scheduled(event, env, ctx) {
+    for (const job of JOBS[event.cron] ?? []) {
+      ctx.waitUntil(
+        env.API.fetch(`https://big-brain.internal/api/internal/jobs/${job}`, {
+          method: "POST",
+          headers: { "x-cron-secret": env.CRON_SECRET },
+        }).then(async (res) => {
+          if (!res.ok) console.error(`job ${job} failed with ${res.status}: ${await res.text()}`);
+        }),
+      );
+    }
+  },
+} satisfies ExportedHandler<Env>;

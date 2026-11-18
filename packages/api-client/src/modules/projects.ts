@@ -24,6 +24,8 @@ import { dhakaDayKey, formatDate } from "@big-brain/shared";
 import { ApiError } from "../errors";
 import type { Http } from "../http";
 import { qs } from "../http";
+import { uploadFile } from "../files";
+import { rememberBlob } from "../mock/blobs";
 import { hoursFromNow, people, personRef, projectSeeds } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, notFound, nowIso, viewer } from "../mock/transport";
 import { NEW_PROJECT_LABELS, NEW_PROJECT_LANES, PROJECT_EXTRAS, type LabelSeed, type LaneSeed } from "./projects-seed";
@@ -164,6 +166,7 @@ interface AttachmentRow {
   mimeType: string;
   uploadedById: string;
   uploadedAt: string;
+  fileId?: string;
 }
 
 interface CommentRow {
@@ -538,6 +541,7 @@ function cardDetail(c: CardRow): CardDetail {
       mimeType: a.mimeType,
       uploadedBy: personRef(a.uploadedById),
       uploadedAt: a.uploadedAt,
+      ...(a.fileId ? { fileId: a.fileId } : {}),
     })),
     comments: c.comments.map((m) => ({
       id: m.id,
@@ -1094,6 +1098,7 @@ function addAttachment(cardId: string, input: AttachmentInput): CardDetail {
     mimeType: input.mimeType || "application/octet-stream",
     uploadedById: viewer().id,
     uploadedAt: nowIso(),
+    ...(input.file ? { fileId: rememberBlob(input.file) } : {}),
   });
   record(project, "attachment_added", `attached ${name}`, card);
   return cardDetail(card);
@@ -1160,6 +1165,7 @@ function projectFiles(projectId: string): ProjectFile[] {
         mimeType: a.mimeType,
         uploadedBy: personRef(a.uploadedById),
         uploadedAt: a.uploadedAt,
+        ...(a.fileId ? { fileId: a.fileId } : {}),
         card: { id: c.id, ref: c.ref, title: c.title, boardId: c.boardId },
       })),
     )
@@ -1256,7 +1262,12 @@ export function httpProjectsApi(http: Http): ProjectsApi {
     moveChecklistItem: (_cardId, itemId, index) => http.patch(`/v1/checklist-items/${enc(itemId)}`, { position: index }),
     removeChecklistItem: (_cardId, itemId) => http.delete(`/v1/checklist-items/${enc(itemId)}`),
 
-    addAttachment: (cardId, input) => http.post(`/v1/cards/${enc(cardId)}/attachments`, input),
+    addAttachment: async (cardId, input) => {
+      const { file, ...meta } = input;
+      // Bytes first (signed upload), then the attachment record points at the stored file.
+      const fileId = file ? await uploadFile(http, file, { name: input.name, ownerModule: "card" }) : undefined;
+      return http.post(`/v1/cards/${enc(cardId)}/attachments`, fileId ? { ...meta, fileId } : meta);
+    },
     addComment: (cardId, text) => http.post(`/v1/cards/${enc(cardId)}/comments`, { text }),
     editComment: (cardId, commentId, text) => http.patch(`/v1/cards/${enc(cardId)}/comments/${enc(commentId)}`, { text }),
 

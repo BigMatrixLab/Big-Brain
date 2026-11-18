@@ -25,7 +25,7 @@ export interface FileDropItem {
   /** MIME type, used for the row icon. */
   type?: string;
   status: FileDropStatus;
-  /** 0 to 100 while uploading. */
+  /** 0 to 100 while uploading. Leave it out for an indeterminate bar when the real progress is not known. */
   progress?: number;
   /** What went wrong and how to fix it. */
   error?: string;
@@ -364,6 +364,7 @@ function FileRow({
   onCancel: () => void;
   onRetry: () => void;
 }) {
+  const known = item.progress !== undefined;
   const progress = Math.max(0, Math.min(100, Math.round(item.progress ?? 0)));
   const size = formatFileSize(item.size);
   return (
@@ -375,17 +376,17 @@ function FileRow({
         {item.status === "uploading" && (
           <>
             <small className="block">
-              {size} · uploading {progress}%
+              {size} · uploading{known ? ` ${progress}%` : ""}
             </small>
             <span
               className="bb-progress mt-1.5 block"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={progress}
+              aria-valuenow={known ? progress : undefined}
               aria-label={`Uploading ${item.name}`}
             >
-              <span style={{ width: `${progress}%` }} />
+              <span className={known ? undefined : "motion-safe:animate-pulse"} style={{ width: known ? `${progress}%` : "100%" }} />
             </span>
           </>
         )}

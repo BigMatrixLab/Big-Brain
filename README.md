@@ -56,7 +56,7 @@ Modules (same names in `apps/web/src/modules` and `apps/api/src/modules`): `auth
 
 ## Tech stack
 
-TypeScript on Cloudflare's free plan: Next.js (static export) + Tailwind for the web app, Hono on Workers for the API, D1 with Drizzle, R2 for files, Durable Objects for live chat, Cron Triggers for scheduled jobs, Better Auth, Brevo for email and Web Push. Details and reasons: [decision 0001](docs/17-decisions/0001-tech-stack.md).
+TypeScript on Cloudflare's free plan: Next.js (static export) + Tailwind for the web app, Hono on Workers for the API, D1 with Drizzle, R2 for files, Durable Objects for live chat, Cron Triggers for scheduled jobs, in-house authentication ([decision 0011](docs/17-decisions/0011-auth-built-in-house.md)), Brevo for email and Web Push. Details and reasons: [decision 0001](docs/17-decisions/0001-tech-stack.md).
 
 ## Running it
 
@@ -64,14 +64,33 @@ Needs Node 22 and pnpm 10.
 
 ```sh
 pnpm install
-pnpm dev        # web app on http://localhost:3000, on mock data
-pnpm test       # unit tests (Vitest)
-pnpm typecheck
-pnpm build      # static export in apps/web/out
+pnpm dev          # API on http://localhost:8787 and web app on http://localhost:3000
+pnpm dev:reset    # rebuild the local database with demo data
+pnpm dev:mock     # web app only, on in-memory mock data
 ```
 
-Sign in with any mock person, for example `misbah@big-matrix.com` and `correct-horse-battery`. The Mock data panel (Help menu) switches theme, data scenario and who is signed in. More in [HANDOFF.md](HANDOFF.md).
+First `pnpm dev` creates `apps/api/.dev.vars` and a local database with demo data. Demo sign-in, the second-step code and the dev mail page are in [HANDOFF.md](HANDOFF.md).
+
+Tests:
+
+```sh
+pnpm test                          # every package (Vitest)
+cd apps/api && npx vitest run      # API tests only, in the Workers runtime
+pnpm typecheck
+pnpm e2e                           # Playwright, on mock data
+pnpm build                         # static export in apps/web/out
+```
+
+## Deploying
+
+Full steps in [docs/12-deployment](docs/12-deployment/README.md). In short:
+
+1. `wrangler login`, then create the D1 database `big-brain` and the R2 bucket `big-brain-files`.
+2. Put the D1 id in `apps/api/wrangler.jsonc` and run `wrangler d1 migrations apply DB --remote` from `apps/api`.
+3. Set the secrets with `wrangler secret put` (names in `.env.example`) and the `APP_URL` and `MAIL_FROM` vars.
+4. Build the web app with `NEXT_PUBLIC_API_URL=/api` and `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
+5. `wrangler deploy` in `apps/api` (it serves `apps/web/out`), then in `apps/worker`.
 
 ## Status
 
-The frontend is complete on mock data: every page in both themes, at desktop and phone widths. The API (`apps/api`) and scheduled jobs (`apps/worker`) are next. See [HANDOFF.md](HANDOFF.md).
+The frontend and the backend (`apps/api`, `apps/worker`) are built and work together on demo data. Not deployed yet. See [HANDOFF.md](HANDOFF.md).

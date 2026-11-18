@@ -27,7 +27,7 @@ export interface AuditRecordInput {
 const DEFAULT_PAGE = 25;
 
 /** Seed entries over the last month, relative to FIXTURE_NOW. */
-function seed(): AuditEntry[] {
+export function seed(): AuditEntry[] {
   const tanvir = personRef("usr_tanvir");
   const monir = personRef("usr_monir");
   const person = (id: string): AuditTarget => {

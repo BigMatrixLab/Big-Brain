@@ -36,8 +36,11 @@ export interface AuthApi {
   /** Whether this browser has a session. */
   session(): Promise<SessionState>;
   signIn(input: SignInInput): Promise<SignInResult>;
-  /** Second step. Wrong codes throw `invalid_input` with `details.attemptsLeft`. */
-  verifyTwoFactor(input: VerifyTwoFactorInput): Promise<void>;
+  /**
+   * Second step. Wrong codes throw `invalid_input` with `details.attemptsLeft`.
+   * Resolves with `next: "change_password"` after a temporary password (the API), or nothing (done).
+   */
+  verifyTwoFactor(input: VerifyTwoFactorInput): Promise<SignInResult | void>;
   /** Emails a code for the second step. */
   sendEmailCode(): Promise<EmailCodeSent>;
   signOut(): Promise<void>;
@@ -521,8 +524,9 @@ export function httpAuthApi(http: Http): AuthApi {
       return result;
     },
     verifyTwoFactor: async (input) => {
-      await http.post("/auth/two-factor/verify", input);
-      markFreshSignIn();
+      const result = await http.post<SignInResult | null>("/auth/two-factor/verify", input);
+      if (result?.next !== "change_password") markFreshSignIn();
+      return result ?? undefined;
     },
     sendEmailCode: () => http.post("/auth/two-factor/send-email-code"),
     signOut: async () => {

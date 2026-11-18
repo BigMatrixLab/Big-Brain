@@ -1,0 +1,11 @@
+import { Hono } from "hono";
+import type { AppEnv } from "../../env";
+import { conversationRoutes } from "./conversation-routes";
+import "./files";
+import { messageRoutes } from "./message-routes";
+
+// Routes for the chat module (docs/07-api/README.md). Paths start with /v1 or /auth; mounted under /api.
+export const routes = new Hono<AppEnv>();
+
+routes.route("/", conversationRoutes);
+routes.route("/", messageRoutes);

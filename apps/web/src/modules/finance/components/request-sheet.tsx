@@ -10,6 +10,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { Sheet } from "@/shell/sheet";
 import { requestPermissions } from "../lib/finance-view";
 import { MarkPaidModal } from "./mark-paid-modal";
+import { useOpenFile } from "@/shared/files/use-open-file";
 import { toRequestData } from "./request-data";
 
 export interface RequestSheetProps {
@@ -30,6 +31,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
   const [busy, setBusy] = useState<ExpenseBusyAction | undefined>();
   const [withdrawing, setWithdrawing] = useState(false);
   const [paying, setPaying] = useState<ExpenseRequestRecord | null>(null);
+  const { open: openFile } = useOpenFile();
   // The button that was pressed is gone once the status changes; keep focus (and Escape) inside the sheet.
   const bodyRef = useRef<HTMLDivElement>(null);
   const keepFocus = () => requestAnimationFrame(() => {
@@ -38,6 +40,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
 
   const data = request.status === "ready" ? request.data : null;
   const can = data ? requestPermissions(data, viewer) : null;
+  const receiptId = data?.receipt.fileId;
 
   const act = async (action: ExpenseBusyAction, run: () => Promise<ExpenseRequestRecord>, title: string, icon: typeof CircleCheck) => {
     setBusy(action);
@@ -99,6 +102,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
               onReject={(reason) => act("reject", () => api.finance.rejectRequest(data.id, reason), `${data.reference} rejected`, CircleX)}
               busy={busy}
               actions={actions}
+              onViewReceipt={() => void openFile(data.id, data.receipt.name, () => (receiptId ? api.files.url(receiptId) : Promise.reject(new Error("This receipt has no stored file."))))}
             />
           ) : null}
           {data?.paidFrom ? (

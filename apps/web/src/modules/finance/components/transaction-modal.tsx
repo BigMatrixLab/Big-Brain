@@ -53,7 +53,8 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
       counterparty: input.counterparty || null,
       amountPoisha: input.amountPoisha ?? 0,
       projectId: input.projectId || null,
-      receipt: receipt.file,
+      // A receipt that was saved earlier stays as it is: only a newly picked file (or a removal) is sent.
+      receipt: receipt.file?.file || !editing?.receipt ? receipt.file : receipt.item ? undefined : null,
     };
     return editing ? api.finance.updateTransaction(editing.id, body) : api.finance.addTransaction(fund.id, body);
   });

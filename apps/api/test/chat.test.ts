@@ -1,0 +1,439 @@
+import { env, SELF } from "cloudflare:test";
+import { schema } from "@big-brain/db";
+import type { ChannelDetail, ChannelGroups, ChannelSummary, ChatEvent, ChatMessagePage, ChatMessageRecord, ChatSearchHit, ChatThread } from "@big-brain/types";
+import { and, eq } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
+import { seed as chatSeed } from "../src/modules/chat/seed";
+import { projectConversationArchiveItem, projectConversationId, projectConversationItems, projectConversationMemberItems, sendDirectMessages } from "../src/modules/chat/service";
+import { SESSION_COOKIE } from "../src/common/session";
+import { call, db, json, seedModule, seedPeople, sessionFor } from "./helpers";
+
+/*
+ * Chat: access (who reads what), sending and editing, reactions, threads, read-only
+ * channels, unread counts, search, DMs and channel creation, the exported services,
+ * the demo history and the live WebSocket. Messages live in Durable Objects; every
+ * call here goes through the Worker and the CONVERSATIONS binding.
+ * Tests share one D1 and one set of Durable Objects, so each uses its own texts and
+ * compares counts before and after instead of assuming a starting number.
+ */
+
+beforeAll(async () => {
+  await seedPeople();
+  await seedModule(chatSeed);
+});
+
+const ids = (list: ChannelSummary[]) => list.map((c) => c.id).sort();
+const groups = (as: string) => json<ChannelGroups>("GET", "/api/v1/conversations", { as });
+const send = (as: string, channel: string, body: Record<string, unknown>, status = 200) =>
+  json<ChatMessageRecord>("POST", `/api/v1/conversations/${channel}/messages`, { as, body, status });
+const unreadOf = async (as: string, channel: string) => {
+  const g = await groups(as);
+  return [...g.projects, ...g.company, ...g.private, ...g.direct].find((c) => c.id === channel);
+};
+
+// First in the file: the demo history loads only into a conversation that is still empty.
+describe("demo history", () => {
+  const demoCall = async (body: Record<string, unknown>) => {
+    const stub = env.CONVERSATIONS.get(env.CONVERSATIONS.idFromName("ch_scriptor"));
+    const res = await stub.fetch("https://conversation/rpc", {
+      method: "POST",
+      body: JSON.stringify({ conversationId: "ch_scriptor", viewerId: "usr_misbah", origin: "https://brain.test", demo: true, ...body }),
+    });
+    return (await res.json()) as ChatMessagePage;
+  };
+
+  it("fills an empty conversation from the mock fixtures, with the mock's times, reactions and threads", async () => {
+    const page = await demoCall({ op: "messages" });
+    expect(page.items).toHaveLength(30);
+    expect(page.nextCursor).not.toBeNull();
+    const last = page.items.at(-1) as ChatMessageRecord;
+    expect(last.text).toContain("@everyone short sync at 4 pm today");
+    expect(last.mentionsEveryone).toBe(true);
+    expect(last.createdAt).toBe("2026-11-18T04:00:00.000Z");
+    const older = await demoCall({ op: "messages", before: page.nextCursor });
+    const all = [...older.items, ...page.items];
+    const mockups = all.find((m) => m.text.startsWith("Uploaded the export dialog mockups"));
+    expect(mockups).toMatchObject({ replyCount: 3, attachments: [{ name: "export-dialog-options.png" }] });
+    expect(mockups?.reactions[0]).toMatchObject({ emoji: "👀", count: 2, mine: false });
+    expect(all.filter((m) => m.pinned)).toHaveLength(2);
+    expect(all.find((m) => m.bot)?.clutter).toBe(true);
+    expect(all.some((m) => m.systemEvent === "joined")).toBe(true);
+  });
+});
+
+describe("sidebar groups", () => {
+  it("shows a Member their projects, company channels, private channels and DMs only", async () => {
+    const g = await groups("usr_misbah");
+    expect(ids(g.projects)).toEqual(["ch_ledger", "ch_scriptor"]);
+    expect(ids(g.company)).toEqual(["ch_announcements", "ch_general", "ch_lab_general", "ch_random"]);
+    expect(ids(g.private)).toEqual(["ch_devops"]);
+    expect(ids(g.direct)).toEqual(["dm_farhan_imran_misbah", "dm_farhan_misbah", "dm_misbah_nadia"]);
+    expect(g.canCreateChannel).toBe(false);
+  });
+
+  it("shows an Admin every project channel but only the private channels they are in", async () => {
+    const g = await groups("usr_farhan");
+    expect(g.projects).toHaveLength(5);
+    expect(g.projects.at(-1)?.archived).toBe(true);
+    expect(ids(g.private)).toEqual(["ch_devops", "ch_leads"]);
+    expect(g.canCreateChannel).toBe(true);
+  });
+
+  it("gives a Superadmin no extra view of private channels or DMs", async () => {
+    const g = await groups("usr_tanvir");
+    expect(ids(g.private)).toEqual(["ch_leads"]);
+    expect(ids(g.direct)).toEqual(["dm_farhan_tanvir", "dm_monir_tanvir"]);
+  });
+
+  it("names a DM after the other people and carries seeded unread, mute and posting rights", async () => {
+    const g = await groups("usr_misbah");
+    const group = g.direct.find((c) => c.id === "dm_farhan_imran_misbah");
+    expect(group?.name).toBe("Farhan Mahmud, Imran Hossain");
+    expect(group?.memberCount).toBe(3);
+    const scriptor = g.projects.find((c) => c.id === "ch_scriptor");
+    expect(scriptor?.unreadCount).toBe(5);
+    expect(scriptor?.mentioned).toBe(true);
+    expect(g.company.find((c) => c.id === "ch_announcements")).toMatchObject({ canPost: false, postRestriction: "Only Admins and Superadmins post in #announcements." });
+    expect((await groups("usr_farhan")).company.find((c) => c.id === "ch_random")?.muted).toBe(true);
+  });
+});
+
+describe("access", () => {
+  it("refuses a Member a private channel, a DM they are not in and a project they are outside", async () => {
+    for (const path of ["ch_lab_hiring", "dm_ayesha_nadia", "ch_monsoon"]) {
+      expect((await call("GET", `/api/v1/conversations/${path}`, { as: "usr_misbah" })).status).toBe(403);
+      expect((await call("GET", `/api/v1/conversations/${path}/messages`, { as: "usr_misbah" })).status).toBe(403);
+      expect((await call("POST", `/api/v1/conversations/${path}/messages`, { as: "usr_misbah", body: { text: "hi" } })).status).toBe(403);
+    }
+  });
+
+  it("refuses a Superadmin a DM or private channel they are not in", async () => {
+    for (const path of ["dm_ayesha_nadia", "dm_misbah_nadia", "ch_lab_hiring", "ch_devops"]) {
+      expect((await call("GET", `/api/v1/conversations/${path}`, { as: "usr_tanvir" })).status).toBe(403);
+      expect((await call("GET", `/api/v1/conversations/${path}/messages`, { as: "usr_tanvir" })).status).toBe(403);
+    }
+    // The CEO is a Superadmin too, and is in #lab-hiring, but not in this DM or #devops.
+    for (const path of ["dm_ayesha_nadia", "ch_devops"]) {
+      expect((await call("GET", `/api/v1/conversations/${path}/messages`, { as: "usr_monir" })).status).toBe(403);
+    }
+  });
+
+  it("lets an Admin read a project channel they are not a member of", async () => {
+    const detail = await json<ChannelDetail>("GET", "/api/v1/conversations/ch_monsoon", { as: "usr_farhan" });
+    expect(detail.kind).toBe("project");
+    expect(detail.members.map((m) => m.id).sort()).toEqual(["usr_ayesha", "usr_nadia", "usr_rafi", "usr_tahmina"]);
+  });
+
+  it("answers 404 for an unknown conversation and 401 without a session", async () => {
+    expect((await call("GET", "/api/v1/conversations/ch_nope", { as: "usr_misbah" })).status).toBe(404);
+    expect((await call("GET", "/api/v1/conversations")).status).toBe(401);
+  });
+
+  it("keeps a message of a private conversation out of reach by id", async () => {
+    const sent = await send("usr_ayesha", "dm_ayesha_nadia", { text: "private note" });
+    expect((await call("PATCH", `/api/v1/messages/${sent.id}`, { as: "usr_tanvir", body: { text: "x" } })).status).toBe(403);
+    expect((await call("GET", `/api/v1/messages/${sent.id}/thread`, { as: "usr_misbah" })).status).toBe(403);
+    expect((await call("GET", "/api/v1/messages/nodot/thread", { as: "usr_misbah" })).status).toBe(404);
+  });
+});
+
+describe("sending", () => {
+  it("posts a message, mentions people, notifies them and counts it unread for others only", async () => {
+    const before = (await unreadOf("usr_farhan", "ch_ledger"))?.unreadCount ?? 0;
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "ship it @Farhan", clientId: "c-send-1" });
+    expect(sent).toMatchObject({ channelId: "ch_scriptor", text: "ship it @Farhan", threadRootId: null, kind: "message", bot: false });
+    expect(sent.id.startsWith("ch_scriptor.")).toBe(true);
+    expect(sent.author?.id).toBe("usr_misbah");
+    expect(sent.mentions.map((m) => m.id)).toEqual(["usr_farhan"]);
+
+    const page = await json<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_farhan" });
+    expect(page.items.at(-1)?.id).toBe(sent.id);
+    const note = await db().select().from(schema.notifications).where(and(eq(schema.notifications.userId, "usr_farhan"), eq(schema.notifications.kind, "mention"))).all();
+    expect(note.some((n) => n.payload.link === "/chat/?c=ch_scriptor")).toBe(true);
+    expect((await unreadOf("usr_misbah", "ch_scriptor"))?.unreadCount).toBe(0);
+    expect((await unreadOf("usr_farhan", "ch_scriptor"))?.mentioned).toBe(true);
+    expect((await unreadOf("usr_farhan", "ch_ledger"))?.unreadCount ?? 0).toBe(before);
+  });
+
+  it("returns the first message for a repeated clientId", async () => {
+    const first = await send("usr_misbah", "ch_ledger", { text: "once only", clientId: "c-idem" });
+    const before = (await unreadOf("usr_rafi", "ch_ledger"))?.unreadCount ?? 0;
+    const again = await send("usr_misbah", "ch_ledger", { text: "once only", clientId: "c-idem" });
+    expect(again.id).toBe(first.id);
+    const page = await json<ChatMessagePage>("GET", "/api/v1/conversations/ch_ledger/messages", { as: "usr_rafi" });
+    expect(page.items.filter((m) => m.text === "once only")).toHaveLength(1);
+    expect((await unreadOf("usr_rafi", "ch_ledger"))?.unreadCount ?? 0).toBe(before);
+  });
+
+  it("checks the text: empty, over 4,000 characters", async () => {
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah", body: { text: "   " } })).status).toBe(400);
+    const res = await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah", body: { text: "x".repeat(4001) } });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { message: string } }).error.message).toContain("4,000");
+  });
+
+  it("refuses a Member in a read-only channel and lets an Admin post", async () => {
+    const res = await call("POST", "/api/v1/conversations/ch_announcements/messages", { as: "usr_misbah", body: { text: "hello" } });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: { message: string } }).error.message).toBe("Only Admins and Superadmins post in #announcements.");
+    const ok = await send("usr_farhan", "ch_announcements", { text: "Office notice" });
+    expect(ok.text).toBe("Office notice");
+  });
+
+  it("notifies the other people in a DM and marks emoji-only messages as clutter", async () => {
+    const sent = await send("usr_nadia", "dm_misbah_nadia", { text: "hey there" });
+    const dms = await db().select().from(schema.notifications).where(and(eq(schema.notifications.userId, "usr_misbah"), eq(schema.notifications.kind, "direct_message"))).all();
+    expect(dms.length).toBeGreaterThan(0);
+    expect(sent.clutter).toBe(false);
+    const emoji = await send("usr_nadia", "dm_misbah_nadia", { text: "☕" });
+    expect(emoji.clutter).toBe(true);
+  });
+
+  it("records attachments with an upload target and lets conversation members read the file", async () => {
+    const sent = await json<ChatMessageRecord & { uploads?: { fileId: string; uploadUrl: string }[] }>("POST", "/api/v1/conversations/ch_scriptor/messages", {
+      as: "usr_misbah",
+      body: { text: "", attachments: [{ name: "plan.pdf", sizeBytes: 1200, mimeType: "application/pdf" }] },
+    });
+    const fileId = sent.attachments[0]?.id as string;
+    expect(sent.attachments[0]).toMatchObject({ name: "plan.pdf", sizeBytes: 1200 });
+    expect(sent.uploads?.[0]?.fileId).toBe(fileId);
+    expect((await call("GET", `/api/v1/files/${fileId}/url`, { as: "usr_farhan" })).status).toBe(200);
+    expect((await call("GET", `/api/v1/files/${fileId}/url`, { as: "usr_nadia" })).status).toBe(404);
+  });
+});
+
+describe("editing, deleting and reacting", () => {
+  it("edits your own message, refuses someone else, deletes and restores", async () => {
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "first draft" });
+    const edited = await json<ChatMessageRecord>("PATCH", `/api/v1/messages/${sent.id}`, { as: "usr_misbah", body: { text: "second draft" } });
+    expect(edited.text).toBe("second draft");
+    expect(edited.editedAt).not.toBeNull();
+    expect((await call("PATCH", `/api/v1/messages/${sent.id}`, { as: "usr_farhan", body: { text: "mine now" } })).status).toBe(403);
+    expect((await call("DELETE", `/api/v1/messages/${sent.id}`, { as: "usr_farhan" })).status).toBe(403);
+
+    const gone = await json<ChatMessageRecord>("DELETE", `/api/v1/messages/${sent.id}`, { as: "usr_misbah" });
+    expect(gone.deletedAt).not.toBeNull();
+    expect(gone.text).toBe("");
+    expect((await call("PATCH", `/api/v1/messages/${sent.id}`, { as: "usr_misbah", body: { text: "late" } })).status).toBe(400);
+    const back = await json<ChatMessageRecord>("POST", `/api/v1/messages/${sent.id}/restore`, { as: "usr_misbah" });
+    expect(back.deletedAt).toBeNull();
+    expect(back.text).toBe("second draft");
+  });
+
+  it("moves other people's unread count when an unread message is deleted and restored", async () => {
+    await json("POST", "/api/v1/conversations/ch_ledger/read", { as: "usr_rafi", status: 204 });
+    const sent = await send("usr_misbah", "ch_ledger", { text: "unread then gone" });
+    expect((await unreadOf("usr_rafi", "ch_ledger"))?.unreadCount).toBe(1);
+    await json("DELETE", `/api/v1/messages/${sent.id}`, { as: "usr_misbah" });
+    expect((await unreadOf("usr_rafi", "ch_ledger"))?.unreadCount).toBe(0);
+    await json("POST", `/api/v1/messages/${sent.id}/restore`, { as: "usr_misbah" });
+    expect((await unreadOf("usr_rafi", "ch_ledger"))?.unreadCount).toBe(1);
+  });
+
+  it("toggles a reaction on and off and shows it per viewer", async () => {
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "react to me" });
+    const on = await json<ChatMessageRecord>("POST", `/api/v1/messages/${sent.id}/reactions`, { as: "usr_farhan", body: { emoji: "👍" } });
+    expect(on.reactions).toEqual([{ emoji: "👍", count: 1, mine: true, names: [] }]);
+    const second = await json<ChatMessageRecord>("POST", `/api/v1/messages/${sent.id}/reactions`, { as: "usr_rafi", body: { emoji: "👍" } });
+    expect(second.reactions[0]).toMatchObject({ count: 2, mine: true, names: ["Farhan Mahmud"] });
+    const off = await json<ChatMessageRecord>("POST", `/api/v1/messages/${sent.id}/reactions`, { as: "usr_farhan", body: { emoji: "👍" } });
+    expect(off.reactions[0]).toMatchObject({ count: 1, mine: false });
+    expect((await call("POST", `/api/v1/messages/${sent.id}/reactions`, { as: "usr_farhan", body: { emoji: "" } })).status).toBe(400);
+  });
+
+  it("pins and unpins, and lists pins newest first", async () => {
+    const a = await send("usr_misbah", "ch_scriptor", { text: "pin a" });
+    const b = await send("usr_misbah", "ch_scriptor", { text: "pin b" });
+    for (const m of [a, b]) expect((await json<ChatMessageRecord>("POST", `/api/v1/messages/${m.id}/pin`, { as: "usr_farhan" })).pinned).toBe(true);
+    const pins = await json<ChatMessageRecord[]>("GET", "/api/v1/conversations/ch_scriptor/pins", { as: "usr_misbah" });
+    expect(pins.map((p) => p.id).slice(0, 2)).toEqual([b.id, a.id]);
+    expect((await json<ChatMessageRecord>("DELETE", `/api/v1/messages/${a.id}/pin`, { as: "usr_farhan" })).pinned).toBe(false);
+    expect((await call("POST", `/api/v1/messages/${a.id}/pin`, { as: "usr_misbah" })).status).toBe(200);
+    const detail = await json<ChannelDetail>("GET", "/api/v1/conversations/ch_scriptor", { as: "usr_misbah" });
+    expect(detail.pinnedCount).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("threads", () => {
+  it("keeps a reply out of the channel unless it is also sent there, and counts replies on the root", async () => {
+    const root = await send("usr_misbah", "ch_ledger", { text: "thread root" });
+    const reply = await send("usr_rafi", "ch_ledger", { text: "quiet reply", threadRootId: root.id });
+    const both = await send("usr_karim", "ch_ledger", { text: "loud reply", threadRootId: root.id, alsoInChannel: true });
+    expect(reply).toMatchObject({ threadRootId: root.id, alsoInChannel: false });
+    expect(both.alsoInChannel).toBe(true);
+
+    const list = await json<ChatMessagePage>("GET", "/api/v1/conversations/ch_ledger/messages", { as: "usr_misbah" });
+    const texts = list.items.map((m) => m.text);
+    expect(texts).toContain("thread root");
+    expect(texts).toContain("loud reply");
+    expect(texts).not.toContain("quiet reply");
+    expect(list.items.find((m) => m.id === root.id)?.replyCount).toBe(2);
+
+    const thread = await json<ChatThread>("GET", `/api/v1/messages/${root.id}/thread`, { as: "usr_misbah" });
+    expect(thread.replies.map((r) => r.text)).toEqual(["quiet reply", "loud reply"]);
+    expect(thread.channel).toMatchObject({ id: "ch_ledger", canPost: true, archived: false });
+    const note = await db().select().from(schema.notifications).where(and(eq(schema.notifications.userId, "usr_misbah"), eq(schema.notifications.kind, "thread_reply"))).all();
+    expect(note.length).toBeGreaterThan(0);
+  });
+
+  it("refuses a reply to a reply", async () => {
+    const root = await send("usr_misbah", "ch_ledger", { text: "root two" });
+    const reply = await send("usr_rafi", "ch_ledger", { text: "reply two", threadRootId: root.id });
+    expect((await call("POST", "/api/v1/conversations/ch_ledger/messages", { as: "usr_misbah", body: { text: "deeper", threadRootId: reply.id } })).status).toBe(400);
+  });
+});
+
+describe("unread", () => {
+  it("counts for the nav badge, skips muted conversations, and clears on read", async () => {
+    await json("POST", "/api/v1/conversations/ch_scriptor/read", { as: "usr_rafi", status: 204 });
+    await json("POST", "/api/v1/conversations/ch_ledger/read", { as: "usr_rafi", status: 204 });
+    const base = (await json<{ count: number }>("GET", "/api/v1/conversations/unread-count", { as: "usr_rafi" })).count;
+    await send("usr_misbah", "ch_scriptor", { text: "badge one" });
+    await send("usr_misbah", "ch_scriptor", { text: "badge two" });
+    expect((await json<{ count: number }>("GET", "/api/v1/conversations/unread-count", { as: "usr_rafi" })).count).toBe(base + 2);
+    expect((await unreadOf("usr_rafi", "ch_scriptor"))?.unreadCount).toBe(2);
+
+    const muted = await json<ChannelSummary>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { muted: true } });
+    expect(muted.muted).toBe(true);
+    expect((await json<{ count: number }>("GET", "/api/v1/conversations/unread-count", { as: "usr_rafi" })).count).toBe(base);
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { muted: false } });
+
+    await json("POST", "/api/v1/conversations/ch_scriptor/read", { as: "usr_rafi", status: 204 });
+    expect((await unreadOf("usr_rafi", "ch_scriptor"))).toMatchObject({ unreadCount: 0, mentioned: false });
+    expect((await json<ChannelDetail>("GET", "/api/v1/conversations/ch_scriptor", { as: "usr_rafi" })).lastReadAt).not.toBeNull();
+  });
+
+  it("stores the Clear clutter toggle per person", async () => {
+    expect(await json("PATCH", "/api/v1/conversations/ch_general/me", { as: "usr_misbah", body: { clearClutter: true } })).toEqual({ clearClutter: true });
+    expect((await json<ChannelDetail>("GET", "/api/v1/conversations/ch_general", { as: "usr_misbah" })).clearClutter).toBe(true);
+    expect((await json<ChannelDetail>("GET", "/api/v1/conversations/ch_general", { as: "usr_nadia" })).clearClutter).toBe(false);
+    expect((await call("PATCH", "/api/v1/conversations/ch_general/me", { as: "usr_misbah", body: {} })).status).toBe(400);
+  });
+});
+
+describe("search", () => {
+  it("finds messages across the conversations the viewer can read, never others'", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "zebrafish deployment" });
+    await send("usr_ayesha", "dm_ayesha_nadia", { text: "zebrafish secret" });
+    const hits = await json<ChatSearchHit[]>("GET", "/api/v1/conversations/search?q=ZEBRAfish", { as: "usr_farhan" });
+    expect(hits.map((h) => h.message.text)).toEqual(["zebrafish deployment"]);
+    expect(hits[0]?.channel).toMatchObject({ id: "ch_scriptor", kind: "project", name: "scriptor" });
+    const own = await json<ChatSearchHit[]>("GET", "/api/v1/conversations/search?q=zebrafish", { as: "usr_nadia" });
+    expect(own.map((h) => h.channel.id)).toEqual(["dm_ayesha_nadia"]);
+    const inChannel = await json<ChatSearchHit[]>("GET", "/api/v1/conversations/ch_scriptor/search?q=zebrafish", { as: "usr_misbah" });
+    expect(inChannel).toHaveLength(1);
+  });
+
+  it("needs two characters and the right to read the conversation", async () => {
+    expect((await call("GET", "/api/v1/conversations/search?q=a", { as: "usr_misbah" })).status).toBe(400);
+    expect((await call("GET", "/api/v1/conversations/ch_lab_hiring/search?q=ab", { as: "usr_misbah" })).status).toBe(403);
+  });
+});
+
+describe("starting conversations", () => {
+  it("opens the existing DM, creates a new one once, and refuses bad picks", async () => {
+    const existing = await json<ChannelSummary>("POST", "/api/v1/conversations", { as: "usr_misbah", body: { kind: "dm", personIds: ["usr_nadia"] } });
+    expect(existing.id).toBe("dm_misbah_nadia");
+    const fresh = await json<ChannelSummary>("POST", "/api/v1/conversations", { as: "usr_ayesha", body: { kind: "dm", personIds: ["usr_misbah"] } });
+    expect(fresh).toMatchObject({ kind: "dm", name: "Misbah Khan" });
+    const again = await json<ChannelSummary>("POST", "/api/v1/conversations", { as: "usr_misbah", body: { kind: "dm", personIds: ["usr_ayesha"] } });
+    expect(again.id).toBe(fresh.id);
+    expect((await call("POST", "/api/v1/conversations", { as: "usr_misbah", body: { kind: "dm", personIds: ["usr_misbah"] } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations", { as: "usr_misbah", body: { kind: "dm", personIds: ["usr_jamal"] } })).status).toBe(400);
+  });
+
+  it("lets only Admins create channels, with a valid unique name", async () => {
+    const body = { kind: "channel", name: "lab-reading", topic: "Papers", private: true, memberIds: ["usr_nadia"] };
+    expect((await call("POST", "/api/v1/conversations", { as: "usr_misbah", body })).status).toBe(403);
+    const made = await json<ChannelSummary>("POST", "/api/v1/conversations", { as: "usr_farhan", body });
+    expect(made).toMatchObject({ kind: "private", name: "lab-reading", topic: "Papers", memberCount: 2 });
+    expect((await groups("usr_nadia")).private.map((c) => c.id)).toContain(made.id);
+    expect((await call("GET", `/api/v1/conversations/${made.id}`, { as: "usr_misbah" })).status).toBe(403);
+    const page = await json<ChatMessagePage>("GET", `/api/v1/conversations/${made.id}/messages`, { as: "usr_nadia" });
+    expect(page.items[0]).toMatchObject({ kind: "system", systemEvent: "created", text: "Farhan Mahmud created #lab-reading" });
+    expect((await call("POST", "/api/v1/conversations", { as: "usr_farhan", body })).status).toBe(409);
+    expect((await call("POST", "/api/v1/conversations", { as: "usr_farhan", body: { ...body, name: "Bad Name" } })).status).toBe(400);
+  });
+
+  it("lists the people a DM can start with, without the viewer", async () => {
+    const people = await json<{ id: string }[]>("GET", "/api/v1/conversations/people", { as: "usr_misbah" });
+    expect(people.some((p) => p.id === "usr_misbah")).toBe(false);
+    expect(people.some((p) => p.id === "usr_nadia")).toBe(true);
+    expect(people.some((p) => p.id === "usr_jamal")).toBe(false);
+  });
+});
+
+describe("services for other modules", () => {
+  it("creates a project channel, syncs its members, archives it and sends direct messages", async () => {
+    expect(projectConversationId("prj_testproj")).toBe("ch_testproj");
+    const d = db();
+    const now = Date.now();
+    await d.batch([
+      ...(projectConversationItems(d, { projectId: "prj_testproj", name: "Test Proj", entityId: "solutions", memberIds: ["usr_misbah", "usr_farhan"], createdBy: "usr_farhan", now }) as [never]),
+    ]);
+    expect((await json<ChannelDetail>("GET", "/api/v1/conversations/ch_testproj", { as: "usr_misbah" })).name).toBe("test-proj");
+    expect((await call("GET", "/api/v1/conversations/ch_testproj", { as: "usr_nadia" })).status).toBe(403);
+    expect((await call("GET", "/api/v1/conversations/ch_testproj", { as: "usr_rafi" })).status).toBe(200);
+
+    const sync = await projectConversationMemberItems(d, { projectId: "prj_testproj", memberIds: ["usr_farhan", "usr_nadia"], now });
+    await d.batch(sync as [never]);
+    expect((await call("GET", "/api/v1/conversations/ch_testproj", { as: "usr_misbah" })).status).toBe(403);
+    expect((await call("GET", "/api/v1/conversations/ch_testproj", { as: "usr_nadia" })).status).toBe(200);
+
+    await d.batch([projectConversationArchiveItem(d, { projectId: "prj_testproj", archived: true, by: "usr_farhan", now })]);
+    const archived = await json<ChannelDetail>("GET", "/api/v1/conversations/ch_testproj", { as: "usr_nadia" });
+    expect(archived).toMatchObject({ archived: true, canPost: false });
+    expect((await call("POST", "/api/v1/conversations/ch_testproj/messages", { as: "usr_nadia", body: { text: "hi" } })).status).toBe(403);
+    expect((await call("POST", `/api/v1/messages/${projectConversationId("x")}.y/reactions`, { as: "usr_nadia", body: { emoji: "x" } })).status).toBe(404);
+    await d.batch([projectConversationArchiveItem(d, { projectId: "prj_testproj", archived: false, by: "usr_farhan", now })]);
+    expect((await json<ChannelDetail>("GET", "/api/v1/conversations/ch_testproj", { as: "usr_nadia" })).archived).toBe(false);
+  });
+
+  it("sends a DM from one person to others, creating the DM and notifying them", async () => {
+    const cookie = await sessionFor("usr_farhan");
+    // sendDirectMessages needs a request context; the people route is not involved, so drive it through a tiny harness.
+    const { Hono } = await import("hono");
+    const { createDb } = await import("@big-brain/db");
+    const app = new Hono<{ Bindings: typeof env; Variables: { db: ReturnType<typeof createDb> } }>();
+    app.post("/send", async (c) => {
+      c.set("db", createDb(c.env.DB));
+      await sendDirectMessages(c as never, { fromId: "usr_farhan", toIds: ["usr_nadia", "usr_nadia", "usr_farhan"], text: "Meeting invite: Sprint review" });
+      return c.json({ ok: true });
+    });
+    const res = await app.fetch(new Request("https://brain.test/send", { method: "POST", headers: { cookie } }), env, { waitUntil() {}, passThroughOnException() {} } as never);
+    expect(res.status).toBe(200);
+    const page = await json<ChatMessagePage>("GET", `/api/v1/conversations/${(await groups("usr_nadia")).direct.find((c) => c.name === "Farhan Mahmud")?.id}/messages`, { as: "usr_nadia" });
+    expect(page.items.map((m) => m.text)).toContain("Meeting invite: Sprint review");
+    const dms = await db().select().from(schema.notifications).where(and(eq(schema.notifications.userId, "usr_nadia"), eq(schema.notifications.kind, "direct_message"))).all();
+    expect(dms.length).toBeGreaterThan(0);
+  });
+});
+
+describe("live events", () => {
+  it("pushes a new message to an open WebSocket, rendered for that viewer", async () => {
+    const cookie = await sessionFor("usr_farhan");
+    const res = await SELF.fetch("https://brain.test/ws/conversations/ch_ledger", { headers: { upgrade: "websocket", cookie } });
+    expect(res.status).toBe(101);
+    const ws = res.webSocket as WebSocket;
+    ws.accept();
+    const events: ChatEvent[] = [];
+    ws.addEventListener("message", (e) => events.push(JSON.parse(String(e.data)) as ChatEvent));
+    const sent = await send("usr_misbah", "ch_ledger", { text: "live hello" });
+    await json("POST", `/api/v1/messages/${sent.id}/reactions`, { as: "usr_farhan", body: { emoji: "🔥" } });
+    for (let i = 0; i < 50 && events.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(events[0]).toMatchObject({ type: "message", message: { id: sent.id, text: "live hello" } });
+    expect(events[1]).toMatchObject({ type: "message_updated", message: { id: sent.id, reactions: [{ emoji: "🔥", mine: true }] } });
+    ws.close();
+  });
+
+  it("refuses a socket without a session, outside the conversation, or from another origin", async () => {
+    const plain = await SELF.fetch("https://brain.test/ws/conversations/ch_ledger", { headers: { upgrade: "websocket" } });
+    expect(plain.status).toBe(401);
+    const stranger = await SELF.fetch("https://brain.test/ws/conversations/dm_ayesha_nadia", { headers: { upgrade: "websocket", cookie: await sessionFor("usr_tanvir") } });
+    expect(stranger.status).toBe(403);
+    const foreign = await SELF.fetch("https://brain.test/ws/conversations/ch_ledger", { headers: { upgrade: "websocket", origin: "https://evil.example", cookie: await sessionFor("usr_misbah") } });
+    expect(foreign.status).toBe(403);
+    const notSocket = await SELF.fetch("https://brain.test/ws/conversations/ch_ledger", { headers: { cookie: `${SESSION_COOKIE}=x` } });
+    expect(notSocket.status).toBe(426);
+  });
+});

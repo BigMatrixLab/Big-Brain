@@ -22,9 +22,14 @@ type Listener = (settings: MockSettings) => void;
 let current: MockSettings = { ...DEFAULTS, ...readStored() };
 const listeners = new Set<Listener>();
 
+/** localStorage when the runtime has one (browsers), typed so it also compiles for Workers. */
+function storage(): { getItem(key: string): string | null; setItem(key: string, value: string): void } | undefined {
+  return (globalThis as { localStorage?: { getItem(key: string): string | null; setItem(key: string, value: string): void } }).localStorage;
+}
+
 function readStored(): Partial<MockSettings> {
   try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+    const raw = storage()?.getItem(STORAGE_KEY);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return {};
@@ -46,7 +51,7 @@ export function getMockSettings(): MockSettings {
 export function setMockSettings(next: Partial<MockSettings>): MockSettings {
   current = { ...current, ...next };
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(current));
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(current));
   } catch {
     // Storage can be blocked (private windows). The setting still applies for this tab.
   }

@@ -1,0 +1,71 @@
+import type { ChatAttachment, ChatMessageRecord } from "@big-brain/types";
+
+/*
+ * What the Worker and a conversation's Durable Object say to each other.
+ * The Worker has already checked the session and access in D1; the Durable Object
+ * trusts `viewerId` (never the browser) and answers with records rendered for that viewer.
+ */
+
+export interface DoBase {
+  conversationId: string;
+  /** Verified by the Worker from the session. */
+  viewerId: string;
+  /** Origin of the API, for avatar URLs. */
+  origin: string;
+  /** SEED_DEMO: fill an empty conversation with the demo history, and use the demo presence. */
+  demo: boolean;
+}
+
+export type DoOp =
+  | { op: "messages"; before?: string }
+  | { op: "send"; text: string; attachments: ChatAttachment[]; threadRootId?: string; alsoInChannel?: boolean; clientId?: string }
+  | { op: "system"; event: "joined" | "left" | "renamed" | "created"; text: string }
+  | { op: "edit"; messageId: string; text: string }
+  | { op: "delete"; messageId: string }
+  | { op: "restore"; messageId: string }
+  | { op: "react"; messageId: string; emoji: string }
+  | { op: "pin"; messageId: string; pinned: boolean }
+  | { op: "thread"; messageId: string }
+  | { op: "pins" }
+  | { op: "search"; q: string }
+  | { op: "latest" };
+
+export type DoRequest = DoBase & DoOp;
+
+/** What the Worker needs to know about a write, to fix unread counts and notify people. */
+export interface WriteMeta {
+  createdAt: number;
+  /** Shows in the channel list (a root message, or a thread reply sent also to the channel). */
+  inChannel: boolean;
+  /** False when a repeated clientId returned the first message. */
+  created: boolean;
+  text: string;
+  mentionIds: string[];
+  mentionsEveryone: boolean;
+  /** Thread replies: the root's author and everyone who already replied. */
+  threadParticipantIds: string[];
+}
+
+export interface DoWriteResult {
+  record: ChatMessageRecord;
+  meta: WriteMeta;
+}
+
+export interface DoPageResult {
+  items: ChatMessageRecord[];
+  nextCursor: string | null;
+}
+
+export interface DoThreadResult {
+  root: ChatMessageRecord;
+  replies: ChatMessageRecord[];
+}
+
+export interface DoSearchHit {
+  message: ChatMessageRecord;
+}
+
+export interface DoLatestResult {
+  id: string | null;
+  pinnedCount: number;
+}

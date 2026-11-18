@@ -1,0 +1,13 @@
+// Cron Worker (docs/05-architecture, "Scheduled jobs"). Each run only wakes the
+// matching job in the main Worker through a service binding; the job finds the
+// work and queues email and push for the Dispatcher. CRON_SECRET must match the API's.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "big-brain-cron",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "triggers": {
+    "crons": ["0 4 * * 5", "*/5 * * * *", "0 18 * * *"]
+  },
+  "services": [{ "binding": "API", "service": "big-brain" }]
+}

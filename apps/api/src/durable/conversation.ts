@@ -1,0 +1,351 @@
+import { DurableObject } from "cloudflare:workers";
+import { createDb } from "@big-brain/db";
+import type { ChatEvent, ChatMessageRecord, ChatPerson } from "@big-brain/types";
+import { isEmojiOnly, parseMentions } from "../modules/chat/text";
+import { MESSAGE_MAX_CHARS } from "@big-brain/validation";
+import { HttpError, forbidden, invalid, notFound } from "../common/errors";
+import type { Env } from "../env";
+import { newMessageId } from "../modules/chat/ids";
+import { loadChatPeople, loadMentionCandidates } from "../modules/chat/people";
+import type { DoLatestResult, DoPageResult, DoRequest, DoThreadResult, DoWriteResult, WriteMeta } from "../modules/chat/do-types";
+import { loadRenderData, toRecord } from "./conversation-render";
+import { seedConversation } from "./conversation-seed";
+import { ConversationStore, type MessageRow } from "./conversation-store";
+
+/*
+ * One Durable Object per conversation (decision 0006): messages, threads,
+ * reactions and pins in its own SQLite storage, plus the live WebSockets.
+ *
+ * The Worker checks the session and access in D1 and then calls this object over
+ * fetch with a verified `viewerId`. Writes arrive that way; after each write this
+ * object pushes `message` / `message_updated` events to the open sockets, rendered
+ * for each socket's own viewer. WebSockets use the hibernation API.
+ */
+
+const PAGE_SIZE = 30;
+
+interface SocketInfo {
+  viewerId: string;
+  origin: string;
+  demo: boolean;
+  person: ChatPerson | null;
+}
+
+export class Conversation extends DurableObject<Env> {
+  private readonly store: ConversationStore;
+  private seeded = false;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.store = new ConversationStore(ctx.storage.sql);
+    ctx.blockConcurrencyWhile(async () => {
+      this.store.migrate();
+    });
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  override async fetch(request: Request): Promise<Response> {
+    if (request.headers.get("upgrade")?.toLowerCase() === "websocket") return this.accept(request);
+    const req = await request.json<DoRequest>();
+    try {
+      await this.ensureSeeded(req);
+      return Response.json(await this.handle(req));
+    } catch (e) {
+      if (e instanceof HttpError) return Response.json({ error: { code: e.code, message: e.message, details: e.details } }, { status: e.status });
+      throw e;
+    }
+  }
+
+  // ---------- Demo data ----------
+
+  private async ensureSeeded(req: DoRequest): Promise<void> {
+    if (this.seeded) return;
+    this.seeded = true;
+    if (!req.demo || this.store.getMeta("seeded")) return;
+    if (this.store.isEmpty()) await seedConversation(this.env, this.store, req.conversationId, (fn) => this.ctx.storage.transactionSync(fn));
+    this.store.setMeta("seeded", "1");
+  }
+
+  // ---------- Operations ----------
+
+  private async handle(req: DoRequest): Promise<unknown> {
+    switch (req.op) {
+      case "messages":
+        return this.messages(req, req.before);
+      case "send":
+        return this.send(req);
+      case "system":
+        return this.system(req);
+      case "edit":
+        return this.edit(req, req.messageId, req.text);
+      case "delete":
+        return this.setDeleted(req, req.messageId, true);
+      case "restore":
+        return this.setDeleted(req, req.messageId, false);
+      case "react":
+        return this.react(req, req.messageId, req.emoji);
+      case "pin":
+        return this.pin(req, req.messageId, req.pinned);
+      case "thread":
+        return this.thread(req, req.messageId);
+      case "pins":
+        return this.render(req, this.store.pinned(), true);
+      case "search":
+        return this.render(req, this.store.search(req.q, 50), false);
+      case "latest":
+        return { id: this.store.latestInChannel()?.id ?? null, pinnedCount: this.store.pinnedCount() } satisfies DoLatestResult;
+    }
+  }
+
+  private require(id: string): MessageRow {
+    const row = this.store.get(id);
+    if (!row) notFound("That message");
+    return row;
+  }
+
+  private own(id: string, viewerId: string): MessageRow {
+    const row = this.require(id);
+    if (row.author_id !== viewerId) forbidden("You can only change your own messages.");
+    return row;
+  }
+
+  private async render(req: DoRequest, rows: MessageRow[], needSeen: boolean): Promise<ChatMessageRecord[]> {
+    if (rows.length === 0) return [];
+    const needs = needSeen || rows.some((r) => r.author_id === req.viewerId);
+    const data = await loadRenderData(this.env, this.store, req.conversationId, rows, { origin: req.origin, demo: req.demo, needSeen: needs });
+    return rows.map((r) => toRecord(r, req.viewerId, data));
+  }
+
+  private async one(req: DoRequest, row: MessageRow): Promise<ChatMessageRecord> {
+    return (await this.render(req, [row], true))[0] as ChatMessageRecord;
+  }
+
+  private async messages(req: DoRequest, beforeId: string | undefined): Promise<DoPageResult> {
+    let before: MessageRow | null = null;
+    if (beforeId) {
+      before = this.store.get(beforeId) ?? null;
+      if (!before) invalid("That page of messages is no longer available. Reload the conversation.");
+    }
+    const rows = this.store.page(PAGE_SIZE + 1, before);
+    const page = rows.slice(0, PAGE_SIZE).reverse();
+    return { items: await this.render(req, page, false), nextCursor: rows.length > PAGE_SIZE ? ((page[0] as MessageRow).id) : null };
+  }
+
+  private meta(row: MessageRow, created: boolean, threadParticipantIds: string[] = []): WriteMeta {
+    return {
+      createdAt: row.created_at,
+      inChannel: row.thread_root_id === null || row.also_in_channel === 1,
+      created,
+      text: row.body,
+      mentionIds: JSON.parse(row.mentions) as string[],
+      mentionsEveryone: row.mentions_everyone === 1,
+      threadParticipantIds,
+    };
+  }
+
+  /** A time for a new message: now, but never before the newest one (demo history sits at fixed times). */
+  private stamp(): number {
+    return Math.max(Date.now(), this.store.newestCreatedAt() + 1);
+  }
+
+  private async send(req: Extract<DoRequest, { op: "send" }>): Promise<DoWriteResult> {
+    const text = req.text.trim();
+    if (!text && req.attachments.length === 0) invalid("Write a message or attach a file.");
+    if (text.length > MESSAGE_MAX_CHARS) invalid("Messages can be up to 4,000 characters. Split it into two.");
+    if (req.clientId) {
+      const existing = this.store.byClientId(req.viewerId, req.clientId);
+      if (existing) return { record: await this.one(req, existing), meta: this.meta(existing, false) };
+    }
+    let root: MessageRow | null = null;
+    if (req.threadRootId) {
+      root = this.require(req.threadRootId);
+      if (root.thread_root_id) invalid("Reply to a message in this conversation.");
+    }
+    const parsed = parseMentions(text, await loadMentionCandidates(createDb(this.env.DB)));
+    const createdAt = this.stamp();
+    const row: MessageRow = {
+      id: newMessageId(req.conversationId, createdAt),
+      author_id: req.viewerId,
+      client_id: req.clientId ?? null,
+      kind: "text",
+      system_event: null,
+      body: text,
+      mentions: JSON.stringify(parsed.ids.slice(0, 50)),
+      mentions_everyone: parsed.everyone ? 1 : 0,
+      is_bot: 0,
+      media: null,
+      attachments: JSON.stringify(req.attachments),
+      thread_root_id: root?.id ?? null,
+      also_in_channel: root && req.alsoInChannel ? 1 : 0,
+      edited_at: null,
+      deleted_at: null,
+      deleted_by: null,
+      created_at: createdAt,
+    };
+    this.store.insert(row, isEmojiOnly(text));
+    const participants = root
+      ? [...new Set([root.author_id, ...this.store.replyAuthors(root.id)].filter((id): id is string => !!id && id !== req.viewerId))]
+      : [];
+    const record = await this.one(req, row);
+    await this.broadcast(req, [row], "message");
+    if (root) await this.broadcast(req, [root], "message_updated");
+    return { record, meta: this.meta(row, true, participants) };
+  }
+
+  private async system(req: Extract<DoRequest, { op: "system" }>): Promise<DoWriteResult> {
+    const createdAt = this.stamp();
+    const row: MessageRow = {
+      id: newMessageId(req.conversationId, createdAt),
+      author_id: null,
+      client_id: null,
+      kind: "system",
+      system_event: req.event,
+      body: req.text,
+      mentions: "[]",
+      mentions_everyone: 0,
+      is_bot: 0,
+      media: null,
+      attachments: "[]",
+      thread_root_id: null,
+      also_in_channel: 0,
+      edited_at: null,
+      deleted_at: null,
+      deleted_by: null,
+      created_at: createdAt,
+    };
+    this.store.insert(row, false);
+    await this.broadcast(req, [row], "message");
+    return { record: await this.one(req, row), meta: this.meta(row, true) };
+  }
+
+  private async edit(req: DoRequest, id: string, text: string): Promise<DoWriteResult> {
+    const row = this.own(id, req.viewerId);
+    if (row.deleted_at) invalid("This message was deleted.");
+    const next = text.trim();
+    if (!next && row.attachments === "[]") invalid("Write something, or delete the message instead.");
+    if (next.length > MESSAGE_MAX_CHARS) invalid("Messages can be up to 4,000 characters. Split it into two.");
+    let changed = false;
+    if (next !== row.body) {
+      const parsed = parseMentions(next, await loadMentionCandidates(createDb(this.env.DB)));
+      this.store.updateBody(id, next, JSON.stringify(parsed.ids.slice(0, 50)), parsed.everyone, isEmojiOnly(next), row.body, Date.now());
+      changed = true;
+    }
+    const fresh = this.require(id);
+    await this.broadcast(req, [fresh], "message_updated");
+    return { record: await this.one(req, fresh), meta: this.meta(fresh, changed) };
+  }
+
+  private async setDeleted(req: DoRequest, id: string, deleted: boolean): Promise<DoWriteResult> {
+    const row = this.own(id, req.viewerId);
+    const changed = deleted ? row.deleted_at === null : row.deleted_at !== null;
+    if (changed) this.store.setDeleted(id, deleted ? Date.now() : null, deleted ? req.viewerId : null);
+    const fresh = this.require(id);
+    await this.broadcast(req, [fresh], "message_updated");
+    return { record: await this.one(req, fresh), meta: this.meta(fresh, changed) };
+  }
+
+  private async react(req: DoRequest, id: string, emoji: string): Promise<DoWriteResult> {
+    const row = this.require(id);
+    if (row.deleted_at) invalid("This message was deleted.");
+    this.store.toggleReaction(id, req.viewerId, emoji, Date.now());
+    await this.broadcast(req, [row], "message_updated");
+    return { record: await this.one(req, row), meta: this.meta(row, true) };
+  }
+
+  private async pin(req: DoRequest, id: string, pinned: boolean): Promise<DoWriteResult> {
+    const row = this.require(id);
+    if (row.deleted_at) invalid("This message was deleted.");
+    this.store.setPinned(id, pinned, req.viewerId, Date.now());
+    await this.broadcast(req, [row], "message_updated");
+    return { record: await this.one(req, row), meta: this.meta(row, true) };
+  }
+
+  private async thread(req: DoRequest, id: string): Promise<DoThreadResult> {
+    const root = this.require(id);
+    if (root.thread_root_id) notFound("That thread");
+    const records = await this.render(req, [root, ...this.store.replies(id)], true);
+    return { root: records[0] as ChatMessageRecord, replies: records.slice(1) };
+  }
+
+  // ---------- Live events ----------
+
+  private sockets(): { ws: WebSocket; info: SocketInfo }[] {
+    return this.ctx.getWebSockets().flatMap((ws) => {
+      const info = ws.deserializeAttachment() as SocketInfo | null;
+      return info ? [{ ws, info }] : [];
+    });
+  }
+
+  /** Sends each open socket the rows as its own viewer sees them. Never fails the write. */
+  private async broadcast(req: DoRequest, rows: MessageRow[], type: "message" | "message_updated"): Promise<void> {
+    const open = this.sockets();
+    if (open.length === 0) return;
+    try {
+      const data = await loadRenderData(this.env, this.store, req.conversationId, rows, { origin: req.origin, demo: req.demo, needSeen: true });
+      for (const { ws, info } of open) {
+        for (const row of rows) {
+          const event: ChatEvent = { type, message: toRecord(row, info.viewerId, data) };
+          try {
+            ws.send(JSON.stringify(event));
+          } catch {
+            // The socket is closing; the client reconnects.
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Chat broadcast failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+
+  private async accept(request: Request): Promise<Response> {
+    const viewerId = request.headers.get("x-viewer-id");
+    if (!viewerId) return new Response("Missing viewer", { status: 400 });
+    const origin = request.headers.get("x-origin") ?? new URL(request.url).origin;
+    const demo = request.headers.get("x-demo") === "1";
+    const person = (await loadChatPeople(createDb(this.env.DB), origin, [viewerId], demo)).get(viewerId) ?? null;
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ viewerId, origin, demo, person } satisfies SocketInfo);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** The only thing a browser sends: `{ "type": "typing", "typing": true }`. Writes go through REST. */
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (typeof message !== "string" || message.length > 200) return;
+    let parsed: { type?: unknown; typing?: unknown };
+    try {
+      parsed = JSON.parse(message) as { type?: unknown; typing?: unknown };
+    } catch {
+      return;
+    }
+    const me = ws.deserializeAttachment() as SocketInfo | null;
+    if (!me?.person || parsed.type !== "typing" || typeof parsed.typing !== "boolean") return;
+    const event: ChatEvent = { type: "typing", person: me.person, typing: parsed.typing };
+    for (const { ws: other, info } of this.sockets()) {
+      if (info.viewerId === me.viewerId) continue;
+      try {
+        other.send(JSON.stringify(event));
+      } catch {
+        // Closing socket.
+      }
+    }
+  }
+
+  override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    try {
+      ws.close(code === 1005 || code === 1006 || code < 1000 ? 1000 : code);
+    } catch {
+      // Already closed.
+    }
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    try {
+      ws.close(1011);
+    } catch {
+      // Already closed.
+    }
+  }
+}

@@ -9,7 +9,10 @@
   },
   "scripts": {
     "tokens": "node tools/design-system/build-tokens.mjs",
-    "dev": "pnpm --filter @big-brain/web dev",
+    "dev": "node scripts/development/dev.mjs",
+    "dev:reset": "node scripts/development/dev.mjs --reset",
+    "dev:mock": "pnpm --filter @big-brain/web dev",
+    "setup:local": "pnpm --filter @big-brain/api setup:local",
     "build": "pnpm --filter @big-brain/web build",
     "typecheck": "pnpm -r typecheck && tsc -p tests/e2e/tsconfig.json",
     "test": "pnpm -r test",

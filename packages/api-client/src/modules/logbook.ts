@@ -281,7 +281,7 @@ const OPERATIONS_CARDS = ["OPS-21 Payroll attendance", "OPS-19 Field trip transp
 
 // ---------- Mock: store ----------
 
-interface StoredVersion {
+export interface StoredVersion {
   id: string;
   kind: "submitted" | "edited";
   at: string;
@@ -289,7 +289,7 @@ interface StoredVersion {
   lines: string[];
 }
 
-interface StoredEntry {
+export interface StoredEntry {
   id: string;
   personId: string;
   weekId: string;
@@ -436,7 +436,7 @@ function seed(): Map<string, StoredEntry> {
   return map;
 }
 
-function entries(): Map<string, StoredEntry> {
+export function entries(): Map<string, StoredEntry> {
   store ??= seed();
   return store;
 }

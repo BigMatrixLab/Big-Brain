@@ -27,12 +27,14 @@ export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, p
   const doFetch = options.fetch ?? globalThis.fetch;
   let response: Response;
   try {
-    response = await doFetch(apiUrl(options.baseUrl, path), {
+    // Cast: Workers' RequestInit type has no `credentials`; browsers need it to send the session cookie.
+    const init = {
       method,
       credentials: "include",
       headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    } as RequestInit;
+    response = await doFetch(apiUrl(options.baseUrl, path), init);
   } catch {
     throw new ApiError("network_error", "Could not reach Big Brain. Check your connection.", 0);
   }
@@ -44,6 +46,22 @@ export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, p
   return data as T;
 }
 
+/** PUTs a Blob to a signed upload URL. No credentials: the URL's signature is the permission. */
+export async function putBlob(options: Pick<HttpOptions, "fetch">, uploadUrl: string, blob: Blob): Promise<void> {
+  const doFetch = options.fetch ?? globalThis.fetch;
+  const failed = () => new ApiError("network_error", "The file did not upload. Check your connection and try again.", 0);
+  let response: Response;
+  try {
+    response = await doFetch(uploadUrl, { method: "PUT", body: blob, headers: { "content-type": blob.type || "application/octet-stream" } });
+  } catch {
+    throw failed();
+  }
+  if (!response.ok) {
+    if (response.status === 404) throw new ApiError("not_found", "The upload link expired. Choose the file again.", 404);
+    throw failed();
+  }
+}
+
 /** A bound HTTP caller handed to each module's http implementation. */
 export interface Http {
   /** The API origin, for opening WebSockets (`/ws/*`). */
@@ -53,6 +71,11 @@ export interface Http {
   put<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
   delete<T>(path: string): Promise<T>;
+  /**
+   * PUTs raw bytes to a signed upload URL from the API. The signature is in the URL, so no
+   * cookie is sent. Throws ApiError when the file did not arrive.
+   */
+  putBlob(uploadUrl: string, blob: Blob): Promise<void>;
 }
 
 export function bindHttp(options: HttpOptions): Http {
@@ -63,6 +86,7 @@ export function bindHttp(options: HttpOptions): Http {
     put: (path, body) => httpRequest(options, "PUT", path, body),
     patch: (path, body) => httpRequest(options, "PATCH", path, body),
     delete: (path) => httpRequest(options, "DELETE", path),
+    putBlob: (uploadUrl, blob) => putBlob(options, uploadUrl, blob),
   };
 }
 

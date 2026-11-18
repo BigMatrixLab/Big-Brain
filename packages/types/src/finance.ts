@@ -21,6 +21,10 @@ export interface FinanceFile {
   sizeBytes: number;
   /** "image/jpeg", "application/pdf". */
   contentType: string;
+  /** The stored file, when its bytes were uploaded. Ask `files.url` for a download link. */
+  fileId?: string;
+  /** Input only: the file itself. Uploaded by the client, never sent in JSON. */
+  file?: Blob;
 }
 
 export interface FinanceBudgetHead {

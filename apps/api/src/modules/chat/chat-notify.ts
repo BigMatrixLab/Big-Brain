@@ -1,0 +1,65 @@
+import type { Db } from "@big-brain/db";
+import type { BatchItem } from "drizzle-orm/batch";
+import { schema } from "@big-brain/db";
+import { eq } from "drizzle-orm";
+import type { Env } from "../../env";
+import { notifyItems } from "../../common/notify";
+import type { ConversationRow } from "./access";
+import type { WriteMeta } from "./do-types";
+
+/*
+ * Notifications for a new message: mentions and @everyone, direct messages and
+ * thread replies. Muted members get none. A person gets one notification per
+ * message, the strongest first: mention, then thread reply, then direct message.
+ */
+
+export interface MemberLite {
+  userId: string;
+  muted: boolean;
+}
+
+function preview(text: string, hasFiles: boolean): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) return hasFiles ? "Sent a file" : "";
+  return t.length > 140 ? `${t.slice(0, 137)}...` : t;
+}
+
+export async function messageNotifications(
+  db: Db,
+  env: Env,
+  input: { conv: ConversationRow; author: { id: string; name: string }; meta: WriteMeta; members: MemberLite[]; hasFiles: boolean },
+): Promise<BatchItem<"sqlite">[]> {
+  const { conv, author, meta, members } = input;
+  const muted = new Set(members.filter((m) => m.muted).map((m) => m.userId));
+  const memberIds = new Set(members.map((m) => m.userId));
+  const link = `/chat/?c=${encodeURIComponent(conv.id)}`;
+  const body = preview(meta.text, input.hasFiles);
+  const where = conv.kind === "dm" ? "" : ` in #${conv.name}`;
+  const open = (ids: Iterable<string>) => [...new Set(ids)].filter((id) => id !== author.id && !muted.has(id));
+
+  let mentionAudience: string[] = [];
+  if (meta.mentionsEveryone) {
+    if (conv.kind === "company") {
+      const active = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.status, "active")).all();
+      mentionAudience = active.map((u) => u.id);
+    } else {
+      mentionAudience = [...memberIds];
+    }
+  } else {
+    mentionAudience = meta.mentionIds.filter((id) => conv.kind === "company" || memberIds.has(id));
+  }
+  const mentioned = new Set(open(mentionAudience));
+  const items: BatchItem<"sqlite">[] = [];
+  const send = async (kind: "mention" | "thread_reply" | "direct_message", recipients: string[], title: string) => {
+    if (recipients.length === 0) return;
+    items.push(...(await notifyItems(db, env, { recipientIds: recipients, kind, title, body, link, actorId: author.id, push: true })));
+  };
+
+  if (conv.kind === "dm") {
+    await send("direct_message", open(memberIds), `${author.name} sent you a message`);
+    return items;
+  }
+  await send("mention", [...mentioned], `${author.name} mentioned you${where}`);
+  await send("thread_reply", open(meta.threadParticipantIds).filter((id) => !mentioned.has(id)), `${author.name} replied in a thread${where}`);
+  return items;
+}

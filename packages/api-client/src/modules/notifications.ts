@@ -52,7 +52,7 @@ export const NOTIFICATION_PAGE_SIZE = 20;
 
 // ---------- Mock ----------
 
-type Draft = Omit<Notification, "id" | "readAt"> & { read?: boolean; minLevel?: Person["level"] };
+export type Draft = Omit<Notification, "id" | "readAt"> & { read?: boolean; minLevel?: Person["level"] };
 
 /** The Friday 10:00 reminder for the latest missing Log Book week, if any. */
 function missingLogDrafts(who: Person): Draft[] {
@@ -122,7 +122,7 @@ function olderDrafts(who: Person): Draft[] {
  * Card links point at real cards on the Projects mock's boards, and "assigned you" and "is due"
  * point at cards the fixture Member (Misbah) is assigned to (see notifications-page.test.ts).
  */
-function draftsFor(who: Person): Draft[] {
+export function draftsFor(who: Person): Draft[] {
   const drafts: Draft[] = [
     { kind: "mention", title: "Nadia Karim mentioned you in #lab-general", body: "Can you check the sensor data before the 3 pm call?", link: "/chat/?c=lab-general", actor: personRef("usr_nadia"), createdAt: hoursFromNow(-0.05) },
     { kind: "card_assigned", title: "Farhan Mahmud assigned you SCR-42 Export to PDF", link: "/projects/board/?id=prj_scriptor&card=SCR-42", actor: personRef("usr_farhan"), createdAt: hoursFromNow(-0.6) },

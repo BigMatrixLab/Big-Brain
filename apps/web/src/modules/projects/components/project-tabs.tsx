@@ -14,13 +14,13 @@ import {
   StatusTag,
   Table,
   formatFileSize,
-  useToast,
   type TableColumn,
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { daysUntil } from "../lib/board";
+import { useOpenFile } from "@/shared/files/use-open-file";
 import { fileTypeLabel, plural } from "../lib/project";
 import { ActivityFeed, ActivitySkeleton } from "./activity-feed";
 import { FileIcon, PersonName } from "./bits";
@@ -196,14 +196,12 @@ export function ChatTab({ project }: { project: Project }) {
 
 export function FilesTab({ project }: { project: Project }) {
   const files = useResource(() => api.projects.files(project.id), [project.id]);
-  const { toast } = useToast();
+  const { open, opening } = useOpenFile();
 
-  const download = (file: ProjectFile) =>
-    toast({
-      title: `Preparing ${file.name}`,
-      description: "Files download through a short-lived link once the API is connected.",
-      tone: "info",
-    });
+  const download = (file: ProjectFile) => {
+    const fileId = file.fileId;
+    if (fileId) void open(file.id, file.name, () => api.files.url(fileId));
+  };
 
   const columns: TableColumn<ProjectFile>[] = [
     {
@@ -214,7 +212,13 @@ export function FilesTab({ project }: { project: Project }) {
         <span className="flex min-w-0 items-center gap-3">
           <FileIcon mimeType={f.mimeType} name={f.name} />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-medium">{f.name}</span>
+            {f.fileId ? (
+              <button type="button" className="truncate rounded-control text-left font-medium text-accent-text hover:underline" onClick={() => download(f)}>
+                {f.name}
+              </button>
+            ) : (
+              <span className="truncate font-medium">{f.name}</span>
+            )}
             <span className="type-meta text-text-muted">
               {fileTypeLabel(f.name)}, {formatFileSize(f.sizeBytes)}
             </span>
@@ -255,7 +259,16 @@ export function FilesTab({ project }: { project: Project }) {
         getRowId={(f) => f.id}
         status={files.status}
         defaultSort={{ columnId: "date", direction: "descending" }}
-        rowActions={(f) => <IconButton label={`Download ${f.name}`} tooltip="Download" icon={Download} size="sm" onClick={() => download(f)} />}
+        rowActions={(f) => (
+          <IconButton
+            label={f.fileId ? `Download ${f.name}` : `${f.name} has no stored file`}
+            tooltip={f.fileId ? "Download" : "No stored file"}
+            icon={Download}
+            size="sm"
+            disabled={!f.fileId || opening === f.id}
+            onClick={() => download(f)}
+          />
+        )}
         empty={
           <EmptyState icon={FileText} title="No files yet" headingLevel={2} action={<OpenBoardLink project={project} />}>
             Files attached to cards appear here, newest first.

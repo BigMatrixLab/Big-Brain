@@ -22,6 +22,7 @@ import type {
 } from "@big-brain/types";
 import { ApiError } from "../errors";
 import { qs, type Http } from "../http";
+import { rememberBlob } from "../mock/blobs";
 import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixtures";
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
@@ -115,7 +116,7 @@ export function channelNameProblem(name: string): string | null {
 
 // ---------- Mock state ----------
 
-interface StoredChannel {
+export interface StoredChannel {
   id: string;
   kind: ChannelKind;
   name: string;
@@ -161,8 +162,8 @@ interface ChatState {
   simulated: Set<string>;
 }
 
-const BOT_ID = "bot_bigbrain";
-const BOT: ChatPerson = {
+export const BOT_ID = "bot_bigbrain";
+export const BOT: ChatPerson = {
   id: BOT_ID,
   name: "Big Brain",
   role: { id: "role_bot", name: "Bot", color: "#64748b", defaultLevel: "member" },
@@ -170,7 +171,7 @@ const BOT: ChatPerson = {
   presence: "online",
 };
 
-const PRESENCE: Record<string, ChatPresence> = {
+export const PRESENCE: Record<string, ChatPresence> = {
   usr_farhan: "online",
   usr_misbah: "online",
   usr_nadia: "online",
@@ -208,7 +209,7 @@ const activePeople = () => people.filter((p) => p.status === "active");
 
 // --- Seed ---
 
-interface SeedExtra {
+export interface SeedExtra {
   reactions?: Record<string, string[]>;
   replies?: [authorId: string, hours: number, text: string][];
   attachments?: Omit<ChatAttachment, "id">[];
@@ -218,9 +219,9 @@ interface SeedExtra {
   edited?: boolean;
 }
 
-type SeedRow = [authorId: string | null, hours: number, text: string, extra?: SeedExtra];
+export type SeedRow = [authorId: string | null, hours: number, text: string, extra?: SeedExtra];
 
-const CHANNEL_SEEDS: Omit<StoredChannel, "createdAt">[] = [
+export const CHANNEL_SEEDS: Omit<StoredChannel, "createdAt">[] = [
   ...projectSeeds.map((p) => ({
     id: p.channelId,
     kind: "project" as const,
@@ -256,7 +257,7 @@ const CHANNEL_SEEDS: Omit<StoredChannel, "createdAt">[] = [
 
 const png = (name: string, sizeBytes: number) => ({ name, sizeBytes, mimeType: "image/png" });
 
-const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
+export const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
   ch_scriptor: [
     [null, -73.2, "Imran Hossain joined #scriptor", { system: "joined" }],
     ["usr_rafi", -72.5, "Good morning all. Sprint 14 starts today and ends Thu 26 Nov. The board is updated, please pick your cards by lunch."],
@@ -443,7 +444,7 @@ const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
 };
 
 /** Where each test viewer last read, so some channels start unread. */
-const LAST_READ_SEEDS: [viewerId: string, channelId: string, hours: number][] = [
+export const LAST_READ_SEEDS: [viewerId: string, channelId: string, hours: number][] = [
   ["usr_misbah", "ch_scriptor", -1.9],
   ["usr_misbah", "ch_general", -3.5],
   ["usr_misbah", "dm_farhan_misbah", -45],
@@ -705,7 +706,7 @@ function byGroup(list: ChannelSummary[]): ChannelGroups {
 }
 
 function offline(): boolean {
-  return typeof navigator !== "undefined" && navigator.onLine === false;
+  return typeof navigator !== "undefined" && (navigator as { onLine?: boolean }).onLine === false;
 }
 
 // --- Simulated live events ---
@@ -807,7 +808,11 @@ export function mockChatApi(): ChatApi {
           systemEvent: null,
           authorId: who.id,
           text,
-          attachments: (input.attachments ?? []).map((a) => ({ ...a, id: newId("att") })),
+          attachments: (input.attachments ?? []).map(({ file, ...a }) => {
+            const id = newId("att");
+            if (file) rememberBlob(file, id);
+            return { ...a, id };
+          }),
           media: null,
           reactions: [],
           pinned: false,
@@ -1101,7 +1106,18 @@ export function httpChatApi(http: Http): ChatApi {
     channels: () => http.get<ChannelGroups>("/v1/conversations"),
     channel: (channelId) => http.get<ChannelDetail>(conv(channelId)),
     messages: (channelId, options = {}) => http.get<ChatMessagePage>(`${conv(channelId)}/messages${qs({ before: options.before })}`),
-    send: (channelId, input) => http.post<ChatMessageRecord>(`${conv(channelId)}/messages`, input),
+    send: async (channelId, input) => {
+      const files = (input.attachments ?? []).map((a) => a.file);
+      const attachments = input.attachments?.map(({ file: _file, ...a }) => a);
+      const body = attachments ? { ...input, attachments } : input;
+      const { uploads, ...record } = await http.post<ChatMessageRecord & { uploads?: { fileId: string; uploadUrl: string }[] }>(`${conv(channelId)}/messages`, body);
+      // The message is saved first; its bytes go to the signed URLs the server returned, in the order sent.
+      const results = await Promise.allSettled((uploads ?? []).map((u, i) => (files[i] ? http.putBlob(u.uploadUrl, files[i]) : Promise.resolve())));
+      if (results.some((r) => r.status === "rejected")) {
+        throw new ApiError("network_error", "Your message was sent, but a file did not upload. Send the file again.", 0);
+      }
+      return record;
+    },
     edit: (messageId, text) => http.patch<ChatMessageRecord>(msg(messageId), { text }),
     delete: (messageId) => http.delete<ChatMessageRecord>(msg(messageId)),
     restore: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/restore`),
@@ -1145,10 +1161,16 @@ export function openConversationSocket(
   const connect = () => {
     if (stopped || typeof WebSocket === "undefined") return;
     socket = createSocket(url.toString());
-    socket.onopen = () => {
+    // Handler properties typed locally: Workers type checks this file too, and its WebSocket has no on* fields.
+    const live = socket as unknown as {
+      onopen: (() => void) | null;
+      onmessage: ((message: { data: unknown }) => void) | null;
+      onclose: (() => void) | null;
+    };
+    live.onopen = () => {
       retryMs = 1000;
     };
-    socket.onmessage = (message) => {
+    live.onmessage = (message) => {
       try {
         const event = JSON.parse(String(message.data)) as ChatEvent;
         if (event && typeof event === "object" && "type" in event) onEvent(event);
@@ -1156,7 +1178,7 @@ export function openConversationSocket(
         // Not a chat event; ignore.
       }
     };
-    socket.onclose = () => {
+    live.onclose = () => {
       if (stopped) return;
       timer = setTimeout(connect, retryMs);
       retryMs = Math.min(retryMs * 2, 30_000);

@@ -101,6 +101,8 @@ export interface UploadedDocument {
   mimeType: string;
   uploadedAt: string;
   owner: PersonRef;
+  /** The stored file, when its bytes were uploaded. Download through `documents.uploadUrl(id)`. */
+  fileId?: string;
 }
 
 export interface MyDocuments {
@@ -156,6 +158,8 @@ export interface UploadDocumentInput {
   fileName: string;
   size: number;
   mimeType: string;
+  /** The file itself. Uploaded by the client, never sent in JSON. */
+  file?: Blob;
 }
 
 /**

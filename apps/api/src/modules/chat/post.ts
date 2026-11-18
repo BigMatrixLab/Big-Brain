@@ -1,0 +1,77 @@
+import { schema } from "@big-brain/db";
+import type { ChatAttachment, ChatAttachmentInput, ChatMessageRecord } from "@big-brain/types";
+import { and, eq, isNull } from "drizzle-orm";
+import type { Context } from "hono";
+import type { AppEnv } from "../../env";
+import { createUpload } from "../../common/files";
+import { kickDispatcher } from "../../common/notify";
+import type { Viewer } from "../../common/session";
+import type { ConversationRow } from "./access";
+import { messageNotifications, type MemberLite } from "./chat-notify";
+import { callConversation } from "./do-client";
+import type { DoWriteResult } from "./do-types";
+import { newMessageStatements, type Statements } from "./read-state";
+
+export interface PostInput {
+  text: string;
+  attachments?: ChatAttachmentInput[];
+  threadRootId?: string;
+  alsoInChannel?: boolean;
+  clientId?: string;
+}
+
+export interface PostResult {
+  record: ChatMessageRecord;
+  /** One upload target per attachment, in order: PUT the file's bytes to `uploadUrl`. */
+  uploads: { fileId: string; uploadUrl: string }[];
+}
+
+/**
+ * The one way a message gets posted (a person in the app, or the system sending a DM):
+ * writes it in the conversation's Durable Object, then updates unread state and
+ * queues notifications in one D1 batch. Access and post rights are checked by the caller.
+ */
+export async function postMessage(
+  c: Context<AppEnv>,
+  conv: ConversationRow,
+  author: Pick<Viewer, "id" | "name">,
+  input: PostInput,
+  /** Members already known to the caller (a DM's two people), to save a query. */
+  knownMembers?: MemberLite[],
+): Promise<PostResult> {
+  const db = c.var.db;
+  const attachments: ChatAttachment[] = [];
+  const uploads: PostResult["uploads"] = [];
+  if (input.attachments?.length) {
+    const uploader = { id: author.id } as Viewer;
+    for (const a of input.attachments) {
+      const up = await createUpload(c, uploader, { fileName: a.name, contentType: a.mimeType, size: a.sizeBytes, ownerModule: "chat" });
+      attachments.push({ id: up.fileId, name: a.name.slice(0, 200), sizeBytes: a.sizeBytes, mimeType: a.mimeType });
+      uploads.push({ fileId: up.fileId, uploadUrl: up.uploadUrl });
+    }
+  }
+
+  const result = await callConversation<DoWriteResult>(c, conv.id, author.id, {
+    op: "send",
+    text: input.text,
+    attachments,
+    ...(input.threadRootId ? { threadRootId: input.threadRootId } : {}),
+    ...(input.alsoInChannel ? { alsoInChannel: true } : {}),
+    ...(input.clientId ? { clientId: input.clientId } : {}),
+  });
+  if (!result.meta.created) return { record: result.record, uploads: [] };
+
+  const members =
+    knownMembers ??
+    (await db
+      .select({ userId: schema.conversationMembers.userId, muted: schema.conversationMembers.muted })
+      .from(schema.conversationMembers)
+      .where(and(eq(schema.conversationMembers.conversationId, conv.id), isNull(schema.conversationMembers.leftAt)))
+      .all());
+  const notifications = await messageNotifications(db, c.env, { conv, author, meta: result.meta, members, hasFiles: attachments.length > 0 });
+  const fileRows = attachments.map((a) => db.insert(schema.chatAttachments).values({ fileId: a.id, conversationId: conv.id, uploadedBy: author.id, createdAt: result.meta.createdAt }));
+  const statements = [...newMessageStatements(db, conv, author.id, result.meta, result.record.id), ...fileRows, ...notifications] as Statements;
+  await db.batch(statements);
+  if (notifications.length > 0) kickDispatcher(c.env, c.executionCtx);
+  return { record: result.record, uploads };
+}

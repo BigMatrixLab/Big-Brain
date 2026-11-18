@@ -1,0 +1,41 @@
+// Main Worker: JSON API (/api/*), WebSockets (/ws/*) and the web app's static
+// build (apps/web/out). Durable Objects for chat and the email/push dispatcher.
+// Local: `pnpm dev` from the repo root. Real ids are set by `wrangler d1 create`.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "big-brain",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../web/out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/ws/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "big-brain",
+      "database_id": "2c0810e2-9af2-494d-9bd6-6c1fcea531d3",
+      "migrations_dir": "../../database/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "big-brain-files" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "CONVERSATIONS", "class_name": "Conversation" },
+      { "name": "DISPATCHER", "class_name": "Dispatcher" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conversation", "Dispatcher"] }],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "APP_URL": "http://localhost:8787",
+    "DEV_WEB_ORIGIN": "http://localhost:3000",
+    "MAIL_FROM": "Big Brain <no-reply@big-matrix.com>",
+    "PBKDF2_ITERATIONS": "20000"
+  },
+  "observability": { "enabled": true }
+}

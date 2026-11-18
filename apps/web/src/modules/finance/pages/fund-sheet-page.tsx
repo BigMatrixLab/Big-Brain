@@ -9,7 +9,6 @@ import {
   Landmark,
   ListFilter,
   Lock,
-  Paperclip,
   Pencil,
   PiggyBank,
   Plus,
@@ -46,6 +45,7 @@ import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, PageSkeleton, RequireLevel } from "@/shell/states";
+import { ReceiptLink } from "../components/receipt-link";
 import { TransactionModal } from "../components/transaction-modal";
 import { VoidModal } from "../components/void-modal";
 import {
@@ -212,11 +212,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
           <span className="bb-muted type-meta flex flex-wrap items-center gap-x-2 gap-y-1">
             {[t.counterparty, t.project?.name].filter(Boolean).join(" · ")}
             {t.receipt ? (
-              <span className="inline-flex items-center gap-1">
-                <Paperclip className="bb-ico" aria-hidden />
-                <span className="bb-sr">Receipt </span>
-                {t.receipt.name.length > 22 ? `${t.receipt.name.slice(0, 20)}...` : t.receipt.name}
-              </span>
+              <ReceiptLink transaction={t} />
             ) : null}
             {t.expenseRequestId ? (
               <Link className="bb-link" href={routes.expenseRequest(t.expenseRequestId)}>

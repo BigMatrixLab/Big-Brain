@@ -141,6 +141,8 @@ export interface CardAttachment {
   mimeType: string;
   uploadedBy: PersonRef;
   uploadedAt: string;
+  /** The stored file, when its bytes were uploaded. Ask `files.url` for a download link. */
+  fileId?: string;
 }
 
 export interface CardCommentMention {
@@ -231,6 +233,8 @@ export interface AttachmentInput {
   name: string;
   sizeBytes: number;
   mimeType: string;
+  /** The file itself. Uploaded by the client, never sent in JSON. */
+  file?: Blob;
 }
 
 /** An attachment with the card it sits on, for the project's Files tab. */

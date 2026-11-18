@@ -74,6 +74,7 @@ export interface ChatReactionSummary {
 }
 
 export interface ChatAttachment {
+  /** The stored file's id too: pass it to `files.url` for a download link. */
   id: string;
   name: string;
   sizeBytes: number;
@@ -152,6 +153,8 @@ export interface ChatAttachmentInput {
   name: string;
   sizeBytes: number;
   mimeType: string;
+  /** The file itself. Uploaded by the client after the message is sent, never sent in JSON. */
+  file?: Blob;
 }
 
 export interface SendMessageInput {

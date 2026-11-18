@@ -1,0 +1,87 @@
+import { sql } from "drizzle-orm";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { id } from "./columns";
+
+// Tables for the chat module (docs/08-database/README.md, "Chat"). Owned by apps/api/src/modules/chat.
+// Messages, edits, reactions and pins are not here: they live in each conversation's Durable Object.
+
+export const conversations = sqliteTable(
+  "conversations",
+  {
+    id: id(),
+    kind: text("kind", { enum: ["project", "company", "private", "dm"] }).notNull(),
+    projectId: text("project_id"),
+    entityId: text("entity_id"),
+    /** Channel name ("scriptor", "lab-hiring"). Empty for a DM, whose name is the other people's names. */
+    name: text("name").notNull(),
+    topic: text("topic"),
+    /** Lowest permission level that may post. "admin" makes a channel such as #announcements read only for Members. */
+    postLevel: text("post_level", { enum: ["member", "admin"] }).notNull().default("member"),
+    /** DMs only: the sorted member ids joined with commas, so the same people always reach the same DM. */
+    dmKey: text("dm_key"),
+    lastMessageAt: integer("last_message_at"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull(),
+    archivedAt: integer("archived_at"),
+    archivedBy: text("archived_by"),
+  },
+  (t) => [
+    uniqueIndex("conversations_name_idx").on(t.name).where(sql`${t.kind} != 'dm'`),
+    uniqueIndex("conversations_dm_key_idx").on(t.dmKey),
+    index("conversations_project_idx").on(t.projectId),
+    index("conversations_last_message_idx").on(t.lastMessageAt),
+  ],
+);
+
+export const conversationMembers = sqliteTable(
+  "conversation_members",
+  {
+    conversationId: text("conversation_id").notNull(),
+    userId: text("user_id").notNull(),
+    lastReadMessageId: text("last_read_message_id"),
+    lastReadAt: integer("last_read_at"),
+    /** Messages from others since lastReadAt (thread-only replies and system lines do not count). */
+    unreadCount: integer("unread_count").notNull().default(0),
+    /** An unread message mentions the person or @everyone. */
+    mentioned: integer("mentioned", { mode: "boolean" }).notNull().default(false),
+    muted: integer("muted", { mode: "boolean" }).notNull().default(false),
+    clearClutter: integer("clear_clutter", { mode: "boolean" }).notNull().default(false),
+    joinedAt: integer("joined_at").notNull(),
+    leftAt: integer("left_at"),
+  },
+  (t) => [primaryKey({ columns: [t.conversationId, t.userId] }), index("conversation_members_user_idx").on(t.userId)],
+);
+
+/** Which conversation an uploaded chat file belongs to, so file access can follow conversation access. */
+export const chatAttachments = sqliteTable(
+  "chat_attachments",
+  {
+    fileId: text("file_id").primaryKey(),
+    conversationId: text("conversation_id").notNull(),
+    uploadedBy: text("uploaded_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("chat_attachments_conversation_idx").on(t.conversationId)],
+);
+
+export const savedMessages = sqliteTable(
+  "saved_messages",
+  {
+    userId: text("user_id").notNull(),
+    conversationId: text("conversation_id").notNull(),
+    messageId: text("message_id").notNull(),
+    savedAt: integer("saved_at").notNull(),
+    deletedAt: integer("deleted_at"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.messageId] })],
+);
+
+/** A Superadmin's export of a conversation. Written with an audit_log row in the same batch. */
+export const chatExports = sqliteTable("chat_exports", {
+  id: id(),
+  conversationId: text("conversation_id").notNull(),
+  requestedBy: text("requested_by").notNull(),
+  reason: text("reason").notNull(),
+  fileId: text("file_id"),
+  createdAt: integer("created_at").notNull(),
+});

@@ -198,12 +198,12 @@ const OCCURRENCE_ID = /^(.+)__(\d{4}-\d{2}-\d{2})$/;
 
 // ---------- Mock state ----------
 
-interface StoredInvitee {
+export interface StoredInvitee {
   personId: string;
   attended: boolean | null;
 }
 
-interface StoredActionItem {
+export interface StoredActionItem {
   id: string;
   text: string;
   assigneeId: string | null;
@@ -221,7 +221,7 @@ interface StoredActionItem {
  * are never listed; they expand into virtual occurrences, which become stored
  * meetings ("exceptions") the first time someone writes to them.
  */
-interface StoredMeeting {
+export interface StoredMeeting {
   id: string;
   title: string;
   start: string;
@@ -466,7 +466,7 @@ function fromSeed(seed: Seed): StoredMeeting {
 
 let store: StoredMeeting[] | null = null;
 
-function all(): StoredMeeting[] {
+export function all(): StoredMeeting[] {
   if (!store) {
     store = seeds().map(fromSeed);
     // Last week's Monsoon call has notes, an action item and attendance.

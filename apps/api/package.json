@@ -1,0 +1,35 @@
+{
+  "name": "@big-brain/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Big Brain API: Hono on Cloudflare Workers, D1, R2 and Durable Objects",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "db:generate": "drizzle-kit generate",
+    "db:reset": "tsx scripts/setup-local.ts",
+    "setup:local": "tsx scripts/setup-local.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@big-brain/db": "workspace:*",
+    "@big-brain/shared": "workspace:*",
+    "@big-brain/types": "workspace:*",
+    "@big-brain/validation": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.19",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@big-brain/api-client": "workspace:*",
+    "@cloudflare/vitest-plugin": "1.8.4",
+    "@cloudflare/workers-types": "5.20261118.1",
+    "@types/node": "22.20.5",
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.1",
+    "wrangler": "4.164.0"
+  }
+}

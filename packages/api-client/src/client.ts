@@ -1,4 +1,6 @@
 import { bindHttp, type HttpOptions } from "./http";
+import { httpFilesApi, type FilesApi } from "./files";
+import { mockFilesApi } from "./mock/blobs";
 import { httpAuthApi, mockAuthApi, type AuthApi } from "./modules/auth";
 import { httpPeopleApi, mockPeopleApi, type PeopleApi } from "./modules/people";
 import { httpProjectsApi, mockProjectsApi, type ProjectsApi } from "./modules/projects";
@@ -27,6 +29,8 @@ export interface ApiClient {
   notifications: NotificationsApi;
   dashboard: DashboardApi;
   audit: AuditApi;
+  /** Download links for stored files (card attachments, chat files, receipts). */
+  files: FilesApi;
 }
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
@@ -44,6 +48,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       notifications: mockNotificationsApi(),
       dashboard: mockDashboardApi(),
       audit: mockAuditApi(),
+      files: mockFilesApi(),
     };
   }
   const http = bindHttp(options);
@@ -60,5 +65,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     notifications: httpNotificationsApi(http),
     dashboard: httpDashboardApi(http),
     audit: httpAuditApi(http),
+    files: httpFilesApi(http),
   };
 }

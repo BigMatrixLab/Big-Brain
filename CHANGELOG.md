@@ -4,6 +4,11 @@ All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
 
+- Real backend: sign-in with two-step verification, recovery codes, invites and password resets now run against an API with a database. Every module (projects, chat, meetings, Log Book, finance, documents, notifications, audit log) is saved, not mock data.
+- Scheduled reminders: the Friday 10:00 (Dhaka) Log Book email, meeting reminders 15 minutes before the start, and card due and overdue notices.
+- Web Push notifications and email, sent from a queue that retries failures.
+- Local setup: `pnpm dev` runs the API and the web app together with demo data (see `HANDOFF.md`).
+- Files now upload and download for card attachments, chat, expense receipts, fund receipts and My documents. Names open the file in a new tab.
 - Feature plan agreed (`docs/01-product/feature-plan.md`).
 - Repository structure created.
 - Tech stack chosen: TypeScript on Cloudflare's free plan (decisions 0001 to 0007).

@@ -1,0 +1,16 @@
+import { Hono } from "hono";
+import type { AppEnv } from "../../env";
+import { routes as accounts } from "./accounts";
+import { routes as invites } from "./invites";
+import { routes as me } from "./me";
+import { routes as prefs } from "./prefs";
+import { routes as sessions } from "./sessions";
+
+// Routes for the people module (docs/07-api/README.md). Paths start with /v1 or /auth; mounted under /api.
+export const routes = new Hono<AppEnv>();
+
+routes.route("/", me);
+routes.route("/", prefs);
+routes.route("/", sessions);
+routes.route("/", invites);
+routes.route("/", accounts);

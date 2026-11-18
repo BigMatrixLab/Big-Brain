@@ -1,0 +1,20 @@
+{
+  "name": "@big-brain/validation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zod schemas shared by apps/api and apps/web",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

@@ -21,6 +21,7 @@ import { dhakaDayKey } from "@big-brain/shared";
 import { ApiError } from "../errors";
 import type { Http } from "../http";
 import { qs } from "../http";
+import { blobUrl, rememberBlob } from "../mock/blobs";
 import { entities, people, personRef } from "../mock/fixtures";
 import {
   hasLevel,
@@ -60,6 +61,8 @@ export interface DocumentsApi {
   revoke(id: string, reason: string): Promise<DocumentRecord>;
   /** Adds a file to my own folder (CV, NID scan, signed contract). Private. */
   upload(input: UploadDocumentInput): Promise<UploadedDocument>;
+  /** A short-lived download link for an uploaded file: the owner's, or an Admin's (audited). */
+  uploadFileUrl(uploadId: string): Promise<string>;
   /** Public. Null when no document has this reference number. */
   verify(referenceNumber: string): Promise<DocumentVerification | null>;
 }
@@ -68,7 +71,7 @@ export interface DocumentsApi {
 
 const ENTITY_PREFIX: Record<EntityId, string> = { solutions: "BMS", lab: "BML" };
 
-const SIGNATORIES: Record<EntityId, DocumentSignatory> = {
+export const SIGNATORIES: Record<EntityId, DocumentSignatory> = {
   solutions: { name: "Tanvir Hasan", title: "Chief Operating Officer" },
   lab: { name: "Dr Monir Uddin", title: "Chief Executive Officer" },
 };
@@ -79,7 +82,7 @@ const position = { id: "position", label: "Position", kind: "text", required: tr
 const joiningDate = { id: "joiningDate", label: "Joining date", kind: "date", required: true, prefilled: true } as const;
 
 /** Document types at launch. Vouchers, invoices, quotations and notices are not tied to a person and come later. */
-const DOCUMENT_TYPES: DocumentType[] = [
+export const DOCUMENT_TYPES: DocumentType[] = [
   {
     id: "offer-letter",
     name: "Offer letter",
@@ -240,13 +243,13 @@ function personOf(id: string): Person {
 }
 
 /** Splits a gross salary (poisha) into basic 60%, house rent 30% and the rest medical, in whole taka. Integer maths only. */
-function salarySplit(gross: number) {
+export function salarySplit(gross: number) {
   const basic = Math.floor((gross * 3) / 500) * 100;
   const houseRent = Math.floor((gross * 3) / 1000) * 100;
   return { basic, houseRent, medical: gross - basic - houseRent };
 }
 
-interface Seed {
+export interface Seed {
   id: string;
   typeId: DocumentTypeId;
   entityId: EntityId;
@@ -259,7 +262,7 @@ interface Seed {
   draft?: boolean;
 }
 
-const SEEDS: Seed[] = [
+export const SEEDS: Seed[] = [
   // Solutions
   { id: "doc_s01", typeId: "appointment-letter", entityId: "solutions", personId: "usr_misbah", ref: "BMS/HR/2025/0058", issued: "2025-03-02T05:10:00Z", issuedBy: "usr_tanvir", fields: { position: "Software Developer", joiningDate: "2025-03-02", monthlySalary: 65_000_00, workLocation: "Dhaka office", probationEnds: "2025-06-01" } },
   { id: "doc_s02", typeId: "payslip", entityId: "solutions", personId: "usr_misbah", ref: "BMS/FIN/2026/0112", issued: "2026-10-01T04:00:00Z", issuedBy: "usr_sadia", fields: { payMonth: "2026-09", position: "Software Developer", ...salarySplit(75_000_00), deductions: 2_500_00 } },
@@ -306,7 +309,7 @@ function fromSeed(seed: Seed): DocumentRecord {
   };
 }
 
-const UPLOAD_SEEDS: Array<Omit<UploadedDocument, "owner"> & { ownerId: string }> = [
+export const UPLOAD_SEEDS: Array<Omit<UploadedDocument, "owner"> & { ownerId: string }> = [
   { id: "upl_01", ownerId: "usr_misbah", title: "CV", kind: "cv", fileName: "misbah-khan-cv-2026.pdf", size: 248_000, mimeType: "application/pdf", uploadedAt: "2026-02-11T09:20:00Z" },
   { id: "upl_02", ownerId: "usr_misbah", title: "National ID, both sides", kind: "nid", fileName: "nid-front-back.jpg", size: 1_240_000, mimeType: "image/jpeg", uploadedAt: "2025-03-02T06:00:00Z" },
   { id: "upl_03", ownerId: "usr_misbah", title: "Signed NDA", kind: "contract", fileName: "nda-signed.pdf", size: 412_000, mimeType: "application/pdf", uploadedAt: "2025-03-03T05:15:00Z" },
@@ -619,7 +622,8 @@ export function mockDocumentsApi(): DocumentsApi {
         return strip(doc);
       }),
 
-    upload: (input) =>
+    uploadFileUrl: (uploadId) => mockRead(() => blobUrl(uploadId)),
+    upload: ({ file, ...input }) =>
       mockWrite(() => {
         const title = input.title.trim();
         if (!title) invalid("Give the file a name, such as CV or Signed contract.");
@@ -634,6 +638,7 @@ export function mockDocumentsApi(): DocumentsApi {
           uploadedAt: nowIso(),
           owner: personRef(viewer().id),
         };
+        if (file) rememberBlob(file, record.id);
         store.uploads.push(record);
         return record;
       }),
@@ -678,7 +683,12 @@ export function httpDocumentsApi(http: Http): DocumentsApi {
     discardDraft: (id) => http.delete(path(id)),
     restoreDraft: (id) => http.post(`${path(id)}/restore`),
     revoke: (id, reason) => http.post(`${path(id)}/revoke`, { reason }),
-    upload: (input) => http.post("/v1/me/documents/uploads", input),
+    upload: async ({ file, ...input }) => {
+      const { uploadUrl, expiresAt: _expiresAt, ...record } = await http.post<UploadedDocument & { uploadUrl: string; expiresAt: string }>("/v1/me/documents/uploads", input);
+      if (file) await http.putBlob(uploadUrl, file);
+      return record;
+    },
+    uploadFileUrl: async (uploadId) => (await http.get<{ url: string }>(`/v1/documents/uploads/${encodeURIComponent(uploadId)}/url`)).url,
     verify: async (ref) => {
       try {
         return await http.get<DocumentVerification>(`/v1/verify/${encodeURIComponent(ref)}`);
