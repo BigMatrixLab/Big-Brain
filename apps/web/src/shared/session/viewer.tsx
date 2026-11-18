@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import type { Level, Person } from "@big-brain/types";
 import { api } from "@/shared/api/client";
 import { useResource, type ResourceResult } from "@/shared/data/use-resource";
@@ -22,8 +22,9 @@ export function useViewerResource(): ResourceResult<Person> {
 }
 
 export function ViewerProvider({ viewer, reload, children }: { viewer: Person; reload: () => void; children: ReactNode }) {
-  const can = (level: Level) => RANK[viewer.level] >= RANK[level];
-  return <ViewerContext.Provider value={{ viewer, can, reload }}>{children}</ViewerContext.Provider>;
+  const can = useCallback((level: Level) => RANK[viewer.level] >= RANK[level], [viewer.level]);
+  const value = useMemo(() => ({ viewer, can, reload }), [viewer, can, reload]);
+  return <ViewerContext.Provider value={value}>{children}</ViewerContext.Provider>;
 }
 
 /** The signed-in person and a level check. Only inside the app shell. */

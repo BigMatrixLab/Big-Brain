@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { FlaskConical, X } from "lucide-react";
+import { FlaskConical, KeyRound, X } from "lucide-react";
 import {
   getMockSettings,
   mockPeople,
@@ -12,6 +12,7 @@ import {
 import { api } from "@/shared/api/client";
 import { useAppearance } from "@/shared/theme/theme-provider";
 import type { Mode, Theme } from "@/shared/theme/appearance";
+import { markFreshSignIn } from "@/shell/sign-in-prompts";
 
 const LEVEL: Record<string, string> = { member: "Member", admin: "Admin", superadmin: "Superadmin" };
 
@@ -94,6 +95,18 @@ export function MockPanel() {
             </select>
           </Field>
         </div>
+        <button
+          type="button"
+          className="bb-btn bb-btn--secondary bb-btn--sm justify-center"
+          onClick={() => {
+            markFreshSignIn();
+            window.location.reload();
+          }}
+        >
+          <KeyRound className="bb-ico" aria-hidden />
+          Simulate fresh sign-in
+        </button>
+        <p className="bb-muted m-0 text-[12px]">Reloads and shows the 2FA reminder and missing Log Book weeks, as after signing in.</p>
       </div>
     </section>
   );

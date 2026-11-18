@@ -1,2 +1,51 @@
-// Types for the notifications module. Add them here as the module's pages are built.
-export {};
+import type { PersonRef } from "./core";
+
+/**
+ * What a notification is about. Matches the events in the Notifications table
+ * of docs/01-product/feature-plan.md that show in the in-app centre.
+ */
+export type NotificationKind =
+  | "card_assigned"
+  | "card_due"
+  | "mention"
+  | "comment"
+  | "direct_message"
+  | "thread_reply"
+  | "meeting_invite"
+  | "meeting_changed"
+  | "meeting_soon"
+  | "logbook_missing"
+  | "expense_submitted"
+  | "expense_approved"
+  | "expense_rejected"
+  | "expense_paid"
+  | "document_issued"
+  | "role_changed"
+  | "password_reset_requested"
+  | "two_factor_reminder";
+
+/**
+ * One entry in a person's notification centre. Named after the product term;
+ * it shadows the browser's `Notification` type in files that import it.
+ */
+export interface Notification {
+  id: string;
+  kind: NotificationKind;
+  /** The event as one sentence, actor first: "Nadia Karim mentioned you in #lab-general". */
+  title: string;
+  /** Optional second line, such as a quote from the message. */
+  body?: string;
+  /** App path that opens the item, such as "/chat/?c=lab-general". Null when there is nothing to open. */
+  link: string | null;
+  /** Who caused it. Missing for system events (Log Book reminder, meeting starting). */
+  actor?: PersonRef;
+  /** UTC ISO timestamp. */
+  createdAt: string;
+  /** UTC ISO timestamp, or null while unread. */
+  readAt: string | null;
+}
+
+export interface NotificationListQuery {
+  /** Only unread notifications. */
+  unreadOnly?: boolean;
+}

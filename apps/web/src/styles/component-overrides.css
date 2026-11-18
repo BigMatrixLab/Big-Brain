@@ -8,3 +8,7 @@
 }
 .bb-menu { max-width: calc(100vw - 16px); }
 .bb-toast { max-width: calc(100vw - 32px); }
+
+/* Error states drawn with EmptyState (PageError, the shell and panel errors):
+   the icon tile turns red. EmptyState has no danger tone yet. */
+.bb-empty--danger .bb-empty__icon { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }

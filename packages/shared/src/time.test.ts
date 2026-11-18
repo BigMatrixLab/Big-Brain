@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dhakaDayKey, formatDate, formatRelative, formatTime } from "./time";
-import { isLate, logWeekDays, logWeekFor, shiftLogWeek } from "./log-book";
+import { isLate, logWeekDays, logWeekFor, logWeekNumber, shiftLogWeek } from "./log-book";
 
 describe("Dhaka formatting", () => {
   it("formats dates and times in Dhaka", () => {
@@ -42,5 +42,11 @@ describe("Log Book weeks (Sunday to Thursday, Asia/Dhaka)", () => {
     const week = logWeekFor("2026-11-17T06:00:00Z");
     expect(logWeekDays(week)).toEqual(["2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"]);
     expect(shiftLogWeek(week, -1).id).toBe("2026-11-08");
+  });
+  it("numbers weeks by the ISO week of their Thursday", () => {
+    expect(logWeekNumber("2026-11-15")).toBe(47);
+    expect(logWeekNumber(logWeekFor("2026-11-17T06:00:00Z").start)).toBe(47);
+    expect(logWeekNumber("2026-12-27")).toBe(53); // Thu 31 Dec 2026
+    expect(logWeekNumber("2027-01-03")).toBe(1);
   });
 });
