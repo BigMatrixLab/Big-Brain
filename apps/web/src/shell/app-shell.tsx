@@ -12,6 +12,7 @@ import { navFor, routes } from "@/shared/nav/routes";
 import { useViewer, useViewerResource, ViewerProvider } from "@/shared/session/viewer";
 import { CommandMenu } from "./command-menu";
 import { EntityFilterProvider } from "./entity-filter";
+import { useInAppLinks } from "./in-app-links";
 import { NotificationPanel } from "./notification-panel";
 import { PageTitleProvider } from "./page-header";
 import { ShellProvider } from "./shell-context";
@@ -30,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const session = useResource(() => api.auth.session(), []);
   const resource = useViewerResource();
   const router = useRouter();
+  useInAppLinks();
   const signedOut = session.status === "ready" && !session.data.signedIn;
   // Keep the last signed-in person while reloading (the mock panel switching
   // viewer or scenario), so the frame does not flash and pages keep their state.
