@@ -101,6 +101,7 @@ Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/v1/conversations` | M | Sidebar: channels and DMs with unread counts |
+| GET | `/api/v1/conversations/unread-count` | M | `{ count }`: unread messages across all conversations, for the nav badge |
 | POST | `/api/v1/conversations` | M (DM), A (channel) | Start a DM or create a channel |
 | PATCH | `/api/v1/conversations/:id` | A | Rename, change visibility, archive |
 | POST / DELETE | `/api/v1/conversations/:id/members` | A, or self for public channels | Join, leave, add |
@@ -116,6 +117,7 @@ Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/v1/me/logbook` | M | My weeks with status |
+| GET | `/api/v1/me/logbook/missing` | M | Past weeks not logged, oldest first (`{ weekId, start, end }[]`); empty for the CEO. Drives the sign-in modal |
 | PUT | `/api/v1/me/logbook/:weekStartOn` | M | Save draft or submit |
 | GET | `/api/v1/me/logbook/:weekStartOn/suggestions` | M | Bullets from cards moved to Done that week |
 | GET | `/api/v1/logbook/grid?from=&to=` | A | People by weeks: submitted, late, missing |
@@ -164,8 +166,9 @@ Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery 
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/me/notifications` | M | Notification center |
-| POST | `/api/v1/me/notifications/read` | M | Mark read |
+| GET | `/api/v1/me/notifications?unread=true` | M | Notification center, newest first (`unread` limits to unread) |
+| GET | `/api/v1/me/notifications/unread-count` | M | `{ count }` for the bell badge |
+| POST | `/api/v1/me/notifications/read` | M | Mark read: `{ ids: [...] }` or `{ all: true }` |
 | POST / DELETE | `/api/v1/me/push-subscriptions` | M | Register or remove a browser |
 | PUT | `/api/v1/me/notification-settings` | M | Quiet hours |
 | GET | `/api/v1/push/public-key` | M | VAPID public key |

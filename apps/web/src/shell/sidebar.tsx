@@ -1,0 +1,196 @@
+"use client";
+
+import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { PanelLeft } from "lucide-react";
+import { cx, IconButton } from "@big-brain/ui";
+import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
+import { ProfileMenu } from "./menus";
+import { useShell } from "./shell-context";
+import { SHELL_KEYS, useStoredValue } from "./storage";
+
+export type SidebarMode = "full" | "rail";
+
+function parseSidebarMode(raw: string | null): SidebarMode {
+  return raw === "rail" ? "rail" : "full";
+}
+
+/** The sidebar's full or rail state, remembered in this browser. */
+export function useSidebarMode(): [SidebarMode, (mode: SidebarMode) => void] {
+  return useStoredValue<SidebarMode>(SHELL_KEYS.sidebar, parseSidebarMode, "full");
+}
+
+/** Unread count for a nav item, if it has one. */
+export function useNavCount(item: NavItem): number | null {
+  const { unread } = useShell();
+  if (item.label === "Chat") return unread.chat;
+  if (item.label === "Notifications") return unread.notifications;
+  return null;
+}
+
+/** "Solutions", "Lab" or "Solutions and Lab", from the person's entities. */
+function entityLine(entityIds: string[]): string {
+  const names = entityIds.map((id) => (id === "lab" ? "Lab" : "Solutions"));
+  return names.length > 1 ? names.join(" and ") : (names[0] ?? "");
+}
+
+/** Brand mark from the Sidebar preview. */
+export function BrandMark() {
+  return (
+    <span className="bb-sidebar__mark" aria-hidden>
+      <span />
+    </span>
+  );
+}
+
+/** Main navigation for tablets and desktops (768px and up). Phones get the tab bar. */
+export function Sidebar({ nav }: { nav: NavItem[] }) {
+  const { viewer } = useViewer();
+  const pathname = usePathname() ?? "/";
+  const [mode, setMode] = useSidebarMode();
+  const rail = mode === "rail";
+  const toggleLabel = rail ? "Expand sidebar" : "Collapse sidebar";
+
+  return (
+    <nav
+      id="bb-sidebar"
+      aria-label="Main"
+      className={cx(
+        "bb-sidebar sticky top-0 z-40 hidden h-dvh min-h-0 shrink-0 md:flex",
+        rail && "bb-sidebar--rail",
+      )}
+    >
+      <div className={cx("flex items-center gap-2", rail ? "flex-col pb-3" : "pr-1 pb-3")}>
+        <Link
+          href="/"
+          className={cx(
+            "bb-sidebar__brand min-w-0 flex-1 rounded-control p-0 text-text no-underline focus-visible:shadow-focus",
+            rail ? "justify-center" : "pl-2.5",
+          )}
+          aria-label={rail ? "Big Brain, Home" : undefined}
+        >
+          <BrandMark />
+          {rail ? null : (
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span>Big Brain</span>
+              <span className="bb-muted truncate text-[12px] font-normal tracking-normal normal-case">{entityLine(viewer.entityIds)}</span>
+            </span>
+          )}
+        </Link>
+        <IconButton
+          label={toggleLabel}
+          icon={PanelLeft}
+          size="sm"
+          aria-controls="bb-sidebar"
+          aria-expanded={!rail}
+          onClick={() => setMode(rail ? "full" : "rail")}
+        />
+      </div>
+
+      <div className={cx("-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1", rail && "w-full items-center")}>
+        <ul className={cx("m-0 flex list-none flex-col gap-0.5 p-0", rail && "items-center")}>
+          {nav.map((item) => (
+            <li key={item.label}>
+              <SidebarLink item={item} rail={rail} current={isCurrent(item, pathname)} />
+            </li>
+          ))}
+        </ul>
+
+        <ul className={cx("m-0 mt-auto flex list-none flex-col gap-0.5 p-0 pt-4", rail && "items-center")}>
+          {secondaryNav.map((item) => (
+            <li key={item.label}>
+              <SidebarLink item={item} rail={rail} current={isCurrent(item, pathname)} />
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className={cx("pt-2", rail && "flex justify-center")}>
+        <ProfileMenu variant={rail ? "compact" : "full"} />
+      </div>
+    </nav>
+  );
+}
+
+function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; current: boolean }) {
+  const count = useNavCount(item);
+  const Icon = item.icon;
+  const countText = count ? (count > 99 ? "99+" : String(count)) : null;
+  const srCount = count ? `, ${count} unread` : "";
+
+  const link = (
+    <Link
+      href={item.href}
+      className={cx("bb-nav", current && "is-active", rail && "relative")}
+      aria-current={current ? "page" : undefined}
+      aria-label={rail ? `${item.label}${srCount}` : undefined}
+    >
+      <Icon className="bb-ico" aria-hidden />
+      {rail ? (
+        countText ? (
+          <span className="bb-badge-count top-0 right-0" aria-hidden>
+            {countText}
+          </span>
+        ) : null
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {countText ? (
+            <span className="bb-nav__count">
+              {countText}
+              <span className="bb-sr"> unread</span>
+            </span>
+          ) : null}
+        </>
+      )}
+    </Link>
+  );
+
+  return rail ? <RailTip label={item.label}>{link}</RailTip> : link;
+}
+
+/**
+ * Tooltip to the right of a rail item, on hover and on keyboard focus. Fixed
+ * positioning, so the scrolling nav list does not clip it.
+ */
+function RailTip({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const show = () => {
+    const rect = ref.current?.getBoundingClientRect();
+    if (rect) setAt({ top: rect.top + rect.height / 2, left: rect.right + 10 });
+  };
+  const hide = () => setAt(null);
+  return (
+    <span
+      ref={ref}
+      className="relative flex justify-center"
+      onPointerEnter={(e) => e.pointerType !== "touch" && show()}
+      onPointerLeave={hide}
+      onFocus={(e) => {
+        let keyboard = true;
+        try {
+          keyboard = (e.target as Element).matches(":focus-visible");
+        } catch {
+          // Older browsers: show on any focus.
+        }
+        if (keyboard) show();
+      }}
+      onBlur={hide}
+      onKeyDown={(e) => e.key === "Escape" && hide()}
+    >
+      {children}
+      {at ? (
+        <span
+          aria-hidden
+          className="bb-tooltip pointer-events-none fixed z-50 w-max -translate-y-1/2 before:hidden"
+          style={{ top: at.top, left: at.left }}
+        >
+          {label}
+        </span>
+      ) : null}
+    </span>
+  );
+}

@@ -1,0 +1,58 @@
+import type { CSSProperties } from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  AlarmClock,
+  AtSign,
+  Banknote,
+  Calendar,
+  CircleCheck,
+  CircleX,
+  Clock,
+  FolderKanban,
+  KeyRound,
+  MessageCircle,
+  MessageSquare,
+  ReceiptText,
+  Reply,
+  Shield,
+  ShieldCheck,
+  Stamp,
+  Timer,
+} from "lucide-react";
+import type { NotificationKind } from "@big-brain/types";
+
+type KindTone = "accent" | "success" | "attention" | "danger";
+
+const TONE_VAR: Record<KindTone, string> = {
+  accent: "var(--accent-text)",
+  success: "var(--success)",
+  attention: "var(--attention)",
+  danger: "var(--danger)",
+};
+
+/** Icon and tint for each kind, from the icon vocabulary (decision 0009). */
+export const NOTIFICATION_KINDS: Record<NotificationKind, { icon: LucideIcon; tone: KindTone; word: string }> = {
+  card_assigned: { icon: FolderKanban, tone: "accent", word: "Card" },
+  card_due: { icon: Clock, tone: "attention", word: "Due soon" },
+  mention: { icon: AtSign, tone: "accent", word: "Mention" },
+  comment: { icon: MessageCircle, tone: "accent", word: "Comment" },
+  direct_message: { icon: MessageSquare, tone: "accent", word: "Message" },
+  thread_reply: { icon: Reply, tone: "accent", word: "Reply" },
+  meeting_invite: { icon: Calendar, tone: "accent", word: "Meeting" },
+  meeting_changed: { icon: Calendar, tone: "attention", word: "Meeting changed" },
+  meeting_soon: { icon: Timer, tone: "attention", word: "Starting soon" },
+  logbook_missing: { icon: AlarmClock, tone: "danger", word: "Log Book" },
+  expense_submitted: { icon: ReceiptText, tone: "attention", word: "Needs approval" },
+  expense_approved: { icon: CircleCheck, tone: "success", word: "Approved" },
+  expense_rejected: { icon: CircleX, tone: "danger", word: "Rejected" },
+  expense_paid: { icon: Banknote, tone: "success", word: "Paid" },
+  document_issued: { icon: Stamp, tone: "success", word: "Document" },
+  role_changed: { icon: ShieldCheck, tone: "accent", word: "Role" },
+  password_reset_requested: { icon: KeyRound, tone: "attention", word: "Password reset" },
+  two_factor_reminder: { icon: Shield, tone: "attention", word: "Security" },
+};
+
+/** `--tone` for the round icon tile. */
+export function kindToneStyle(kind: NotificationKind): CSSProperties {
+  return { "--tone": TONE_VAR[NOTIFICATION_KINDS[kind].tone] } as CSSProperties;
+}

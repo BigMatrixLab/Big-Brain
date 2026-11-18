@@ -34,7 +34,8 @@ export const people: Person[] = [
   person({ id: "usr_tanvir", name: "Tanvir Hasan", email: "tanvir@big-matrix.com", role: roles.coo, level: "superadmin", entityIds: ["solutions", "lab"], title: "Chief Operating Officer", joinedAt: "2024-01-07T04:00:00Z" }),
   person({ id: "usr_farhan", name: "Farhan Mahmud", email: "farhan@big-matrix.com", role: roles.softwareDeveloper, level: "admin", entityIds: ["solutions"], title: "Lead Developer" }),
   person({ id: "usr_rafi", name: "Rafiul Islam", email: "rafi@big-matrix.com", role: roles.projectManager, level: "admin", entityIds: ["solutions", "lab"] }),
-  person({ id: "usr_sadia", name: "Sadia Chowdhury", email: "sadia@big-matrix.com", role: roles.officeManager, level: "admin", entityIds: ["solutions", "lab"] }),
+  // Admin without 2FA: shows the blocking "Set up 2FA" prompt in the app shell.
+  person({ id: "usr_sadia", name: "Sadia Chowdhury", email: "sadia@big-matrix.com", role: roles.officeManager, level: "admin", entityIds: ["solutions", "lab"], twoFactorEnabled: false }),
   person({ id: "usr_ayesha", name: "Ayesha Rahman", email: "ayesha@big-matrix.com", role: roles.researcher, level: "member", entityIds: ["lab"] }),
   person({ id: "usr_tahmina", name: "Tahmina Akter", email: "tahmina@big-matrix.com", role: roles.researcher, level: "member", entityIds: ["lab"], twoFactorEnabled: true }),
   person({ id: "usr_nadia", name: "Nadia Karim", email: "nadia@big-matrix.com", role: roles.researchAssistant, level: "member", entityIds: ["lab"] }),
