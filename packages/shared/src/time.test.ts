@@ -10,6 +10,9 @@ describe("Dhaka formatting", () => {
     expect(formatTime(at)).toBe("02:30");
     expect(dhakaDayKey(at)).toBe("2026-11-20");
   });
+  it("uses three-letter months", () => {
+    expect(formatDate("2026-09-10T06:00:00Z")).toBe("Thu 10 Sep 2026");
+  });
   it("says relative times", () => {
     const now = "2026-11-18T08:00:00Z";
     expect(formatRelative("2026-11-18T07:59:40Z", now)).toBe("Just now");

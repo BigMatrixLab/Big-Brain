@@ -35,6 +35,8 @@ const timeFmt = new Intl.DateTimeFormat("en-GB", {
 function parts(fmt: Intl.DateTimeFormat, input: DateInput): Record<string, string> {
   const out: Record<string, string> = {};
   for (const part of fmt.formatToParts(toDate(input))) out[part.type] = part.value;
+  // en-GB writes September as "Sept"; the house style is three letters.
+  if (out.month) out.month = out.month.slice(0, 3);
   return out;
 }
 
