@@ -17,15 +17,30 @@ import "./globals.css";
 
 import { DEFAULT_APPEARANCE, THEMES, THEME_STYLESHEETS, themeBootstrapScript } from "@/shared/theme/appearance";
 import { ThemeProvider } from "@/shared/theme/theme-provider";
+import { ServiceWorker } from "@/shared/pwa/service-worker";
 
 export const metadata: Metadata = {
   title: { default: "Big Brain", template: "%s · Big Brain" },
   description: "Company brain for Big-Matrix Solutions and Big-Matrix R&D Lab",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: { capable: true, title: "Big Brain", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0c" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -47,6 +62,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
+        <ServiceWorker />
       </body>
     </html>
   );
