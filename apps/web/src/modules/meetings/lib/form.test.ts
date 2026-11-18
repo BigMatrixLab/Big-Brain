@@ -54,6 +54,12 @@ describe("validating the meeting form", () => {
     expect(validateField("startTime", past, { ...rules, originalStart: "2026-11-18T03:00:00.000Z" })).toBeUndefined();
   });
 
+  it("checks the repeat fields only when they are shown", () => {
+    const custom = valid({ repeat: { repeat: "custom", every: "0", unit: "week", ends: "never", until: "", count: "" } });
+    expect(validateDraft(custom, rules)).toEqual({ repeatEvery: "Enter a number of weeks from 1 to 52.", repeatEnds: "Choose when a custom repeat ends." });
+    expect(validateDraft(custom, { ...rules, repeatEditable: false })).toEqual({});
+  });
+
   it("requires a project when the person may only call project meetings", () => {
     expect(validateField("projectId", valid({ projectId: "" }), { ...rules, projectRequired: true })).toBe("Choose the project this meeting is for.");
     expect(validateField("projectId", valid({ projectId: "" }), rules)).toBeUndefined();
@@ -73,7 +79,14 @@ describe("draftToInput", () => {
       inviteeIds: ["usr_misbah"],
       agenda: "",
       postToChannel: true,
+      recurrence: null,
     });
+  });
+
+  it("sends the repeat rule unless editing one meeting of a series", () => {
+    const weekly = valid({ repeat: { repeat: "weekly", every: "2", unit: "week", ends: "after", until: "", count: "4" } });
+    expect(draftToInput(weekly).recurrence).toEqual({ frequency: "weekly", interval: 1, until: null, count: 4 });
+    expect("recurrence" in draftToInput(weekly, false)).toBe(false);
   });
 
   it("never posts to a channel without a project", () => {

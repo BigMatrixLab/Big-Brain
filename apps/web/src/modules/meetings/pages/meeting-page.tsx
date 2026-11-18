@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Calendar, Download, ExternalLink, FileText, FolderKanban, List, ListChecks, MapPin, Pencil, Users, Video, X } from "lucide-react";
-import type { Meeting, MeetingActionItem, MeetingResponse, PersonRef } from "@big-brain/types";
+import { Calendar, Download, ExternalLink, FileText, FolderKanban, List, ListChecks, MapPin, Pencil, RefreshCw, Users, Video, X } from "lucide-react";
+import type { Meeting, MeetingActionItem, PersonRef } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
 import { dhakaDayKey, formatDate, formatDateTime } from "@big-brain/shared";
 import { Alert, Avatar, Button, LoadingRegion, Panel, RoleName, Skeleton, SkeletonText, StatusTag, useToast } from "@big-brain/ui";
@@ -16,13 +16,13 @@ import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
 import { ActionItems } from "../components/action-items";
 import { CancelDialog } from "../components/cancel-dialog";
-import { InviteeList, responseSummary } from "../components/invitee-list";
+import { InviteeList, peopleSummary } from "../components/invitee-list";
 import { MeetingFormSheet } from "../components/meeting-form-sheet";
 import { NotesEditor } from "../components/notes-editor";
-import { CancelledTag, QuickResponse, ResponseTag, TimingTag } from "../components/response-tag";
+import { CancelledTag, RepeatLabel, TimingTag } from "../components/meeting-tags";
 import { useNow } from "../components/use-debounced";
-import { useRespond } from "../components/use-respond";
 import { buildIcs, icsFileName } from "../lib/ics";
+import { describeRecurrence } from "../lib/recurrence";
 import { formatDuration, formatTimeRange } from "../lib/time";
 
 const MISSING_ID = new ApiError("not_found", "This link has no meeting in it. Open the meeting from your list.", 404);
@@ -81,18 +81,6 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
   const ended = Date.parse(meeting.end) <= now;
   const joinable = !cancelled && !ended && meeting.kind === "online" && meeting.link;
   const { permissions } = meeting;
-  const showAnswer = meeting.isInvited && !meeting.isOrganizer;
-
-  const applyResponse = useCallback(
-    (_id: string, response: MeetingResponse | null) =>
-      setMeeting((m) => ({
-        ...m,
-        myResponse: response,
-        invitees: m.invitees.map((i) => (i.person.id === viewer.id ? { ...i, response } : i)),
-      })),
-    [setMeeting, viewer.id],
-  );
-  const { respond, busyId } = useRespond(applyResponse);
 
   const setItems = useCallback(
     (update: (items: MeetingActionItem[]) => MeetingActionItem[]) =>
@@ -157,6 +145,7 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
               {formatDate(meeting.start)}, {formatTimeRange(meeting.start, meeting.end)} ({formatDuration(meeting.start, meeting.end)})
             </span>
             {cancelled ? <CancelledTag /> : ended ? <StatusTag status="done">Ended</StatusTag> : <TimingTag meeting={meeting} now={now} />}
+            <RepeatLabel series={meeting.series} />
           </span>
         }
         actions={actions}
@@ -169,34 +158,8 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
-        {showAnswer && (
-          <Panel title="Your answer" headingLevel={2} icon={Calendar} className="self-start lg:col-start-2 lg:row-start-1">
-            {permissions.canRespond ? (
-              <div className="flex flex-col gap-3">
-                <p className="m-0 flex items-center gap-2 type-ui">
-                  <span className="bb-muted">Now:</span>
-                  <ResponseTag response={meeting.myResponse} onPanel />
-                </p>
-                <QuickResponse
-                  size="md"
-                  value={meeting.myResponse}
-                  title={meeting.title}
-                  busy={busyId === meeting.id}
-                  onChange={(response) => void respond(meeting, response)}
-                />
-                <p className="bb-muted m-0 type-meta">The organiser sees your answer. You can change it until the meeting ends.</p>
-              </div>
-            ) : (
-              <p className="m-0 flex items-center gap-2 type-ui">
-                <span className="bb-muted">You answered</span>
-                <ResponseTag response={meeting.myResponse} onPanel />
-              </p>
-            )}
-          </Panel>
-        )}
-
-        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
           <Panel title="Details" headingLevel={2} icon={Calendar}>
             <dl className="bb-kv m-0 type-ui">
               <dt>
@@ -206,6 +169,15 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
               <dd>
                 {formatDate(meeting.start)}, {formatTimeRange(meeting.start, meeting.end)} Dhaka time
               </dd>
+              {meeting.series && (
+                <>
+                  <dt>
+                    <RefreshCw className="bb-ico" aria-hidden />
+                    Repeats
+                  </dt>
+                  <dd>{describeRecurrence(meeting.series.recurrence, meeting.series.start)}</dd>
+                </>
+              )}
               <dt>
                 {meeting.kind === "online" ? <Video className="bb-ico" aria-hidden /> : <MapPin className="bb-ico" aria-hidden />}
                 Where
@@ -273,18 +245,25 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
             icon={ListChecks}
             meta={meeting.actionItems.length > 0 ? `${meeting.openActionItems} open of ${meeting.actionItems.length}` : undefined}
           >
-            <ActionItems meetingId={meeting.id} items={meeting.actionItems} onChange={setItems} people={assignable} canManage={permissions.canManageActionItems} />
+            <ActionItems
+              meetingId={meeting.id}
+              items={meeting.actionItems}
+              onChange={setItems}
+              people={assignable}
+              canManage={permissions.canManageActionItems}
+              viewerId={viewer.id}
+            />
           </Panel>
         </div>
 
-        <div className={`flex min-w-0 flex-col gap-6 self-start lg:col-start-2 ${showAnswer ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1"}`}>
-          <Panel title="People" headingLevel={2} icon={Users} meta={responseSummary(meeting)}>
+        <div className="flex min-w-0 flex-col gap-6 self-start lg:col-start-2 lg:row-start-1">
+          <Panel title="People" headingLevel={2} icon={Users} meta={peopleSummary(meeting)}>
             <InviteeList meeting={meeting} onMeetingChange={(m) => setMeeting(m)} />
           </Panel>
 
           {!meeting.isInvited && (
             <p className="bb-muted m-0 type-meta">
-              You can see this meeting because {meeting.project ? `you are in ${meeting.project.name}` : "of your access level"}. Only invitees answer, write notes and add action items.
+              You can see this meeting because {meeting.project ? `you are in ${meeting.project.name}` : "of your access level"}. The organiser writes the notes and action items.
             </p>
           )}
         </div>
@@ -307,10 +286,13 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
         open={cancelling}
         meeting={meeting}
         onClose={() => setCancelling(false)}
-        onCancelled={(updated) => {
+        onCancelled={(updated, scope) => {
           setCancelling(false);
           setMeeting(updated);
-          toast({ title: "Meeting cancelled", description: "Invitees are told by email and message." });
+          toast({
+            title: scope === "following" ? "Meetings cancelled" : "Meeting cancelled",
+            description: "Invitees are told by email and a message from you.",
+          });
         }}
       />
     </>

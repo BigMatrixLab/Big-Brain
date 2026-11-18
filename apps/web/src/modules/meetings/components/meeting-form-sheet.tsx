@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link as LinkIcon, MapPin, TriangleAlert } from "lucide-react";
-import type { Meeting, MeetingConflict, MeetingPlanningOptions, PersonRef } from "@big-brain/types";
+import type { Meeting, MeetingConflict, MeetingPlanningOptions, MeetingScope, PersonRef } from "@big-brain/types";
 import { dhakaDayKey } from "@big-brain/shared";
 import { Alert, Button, Checkbox, DateField, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -23,6 +23,7 @@ import {
   type DraftField,
   type MeetingDraft,
 } from "../lib/form";
+import { dhakaWeekdayName, describeRecurrence, type RepeatChoice, type RepeatDraft } from "../lib/recurrence";
 import { addMinutesToTime, formatTimeRange, minutesBetween } from "../lib/time";
 import { PeoplePicker } from "./people-picker";
 import { useDebounced } from "./use-debounced";
@@ -48,6 +49,10 @@ const FIELD_IDS: Record<DraftField, string> = {
   place: "meeting-place",
   inviteeIds: "meeting-invitees",
   agenda: "meeting-agenda",
+  repeatEvery: "meeting-repeat-every",
+  repeatEnds: "meeting-repeat-ends",
+  repeatUntil: "meeting-repeat-until",
+  repeatCount: "meeting-repeat-count",
 };
 
 /** The "New meeting" and "Edit meeting" sheet. Mounted only while open, so each opening starts fresh. */
@@ -69,10 +74,13 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
   const [errors, setErrors] = useState<DraftErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const autoEnd = useRef(!editing);
+  const [scope, setScope] = useState<MeetingScope>("this");
+  const series = meeting?.series ?? null;
+  const repeatEditable = !series || scope === "following";
 
   const rules = useMemo(
-    () => ({ now: Date.now(), projectRequired: projectRequired && !editing, originalStart: meeting?.start }),
-    [projectRequired, editing, meeting?.start],
+    () => ({ now: Date.now(), projectRequired: projectRequired && !editing, originalStart: meeting?.start, repeatEditable }),
+    [projectRequired, editing, meeting?.start, repeatEditable],
   );
   const project = options.projects.find((p) => p.id === draft.projectId);
   const organizerId = meeting?.organizer.id ?? viewer.id;
@@ -108,6 +116,11 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
+  const setRepeat = (patch: Partial<RepeatDraft>) => {
+    setDraft((current) => ({ ...current, repeat: { ...current.repeat, ...patch } }));
+    if (patch.repeat !== undefined || patch.ends !== undefined) setErrors((current) => ({ ...current, repeatEnds: undefined }));
+  };
+
   const checkField = (field: DraftField, value = draft) => {
     const message = validateField(field, value, rules);
     setErrors((current) => ({ ...current, [field]: message }));
@@ -140,7 +153,9 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
   }, [busyKey, meeting?.id]);
 
   const [save, saving] = useAction(async (input: MeetingDraft) =>
-    meeting ? api.meetings.update(meeting.id, draftToInput(input)) : api.meetings.create(draftToInput(input)),
+    meeting
+      ? api.meetings.update(meeting.id, draftToInput(input, repeatEditable), series ? scope : "this")
+      : api.meetings.create(draftToInput(input)),
   );
 
   const submit = async (event: FormEvent) => {
@@ -204,6 +219,13 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
           </Alert>
         )}
 
+        {series && (
+          <RadioGroup legend="Change which meetings?" value={scope} onValueChange={(v) => setScope(v === "following" ? "following" : "this")}>
+            <Radio value="this" label="This meeting only" />
+            <Radio value="following" label="This and following meetings" />
+          </RadioGroup>
+        )}
+
         <TextField
           id={FIELD_IDS.title}
           label="Title"
@@ -263,6 +285,14 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
             />
           </div>
         </fieldset>
+
+        {repeatEditable ? (
+          <RepeatFields draft={draft} errors={errors} onChange={setRepeat} onCheck={checkField} />
+        ) : series ? (
+          <p className="bb-muted m-0 type-meta">
+            Repeats: {describeRecurrence(series.recurrence, series.start)}. Choose &quot;This and following meetings&quot; to change how it repeats.
+          </p>
+        ) : null}
 
         <RadioGroup legend="Where" orientation="horizontal" value={draft.kind} onValueChange={(v) => set("kind", v === "in-person" ? "in-person" : "online")}>
           <Radio value="online" label="Online" />
@@ -328,7 +358,7 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
             onCheckedChange={(checked) => set("postToChannel", checked)}
           />
         )}
-        {editing && <p className="bb-muted m-0 type-meta">Invitees are told about the change. A new time asks everyone to answer again.</p>}
+        {editing && <p className="bb-muted m-0 type-meta">Invitees are told about the change by email and a message from you.</p>}
       </form>
     </Sheet>
   );
@@ -336,7 +366,7 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
 
 function focusField(field: DraftField) {
   const el = document.getElementById(FIELD_IDS[field]);
-  const target = el instanceof HTMLFieldSetElement ? el.querySelector<HTMLElement>("button") : el;
+  const target = el instanceof HTMLFieldSetElement ? el.querySelector<HTMLElement>("input:not([disabled]), button") : el;
   target?.focus();
 }
 
@@ -354,5 +384,99 @@ function ConflictAlert({ conflicts, editing }: { conflicts: MeetingConflict[]; e
       </ul>
       <p className="m-0 mt-1">You can still {editing ? "save" : "create"} it, or pick another time.</p>
     </Alert>
+  );
+}
+
+const UNIT_ID = "meeting-repeat-unit";
+
+interface RepeatFieldsProps {
+  draft: MeetingDraft;
+  errors: DraftErrors;
+  onChange: (patch: Partial<RepeatDraft>) => void;
+  onCheck: (field: DraftField) => void;
+}
+
+/** Repeats: does not repeat, daily, weekly, monthly or custom, and when the series ends. */
+function RepeatFields({ draft, errors, onChange, onCheck }: RepeatFieldsProps) {
+  const { repeat } = draft;
+  const day = draft.date || "2026-01-01";
+  const options: Array<{ value: RepeatChoice; label: string }> = [
+    { value: "none", label: "Does not repeat" },
+    { value: "daily", label: "Daily" },
+    { value: "weekly", label: `Weekly on ${dhakaWeekdayName(`${day}T06:00:00Z`)}` },
+    { value: "monthly", label: `Monthly on day ${Number(day.slice(8, 10))}` },
+    { value: "custom", label: "Custom" },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <Select
+        label="Repeats"
+        value={repeat.repeat}
+        options={options}
+        onChange={(e) => onChange({ repeat: e.target.value as RepeatChoice, ...(e.target.value === "custom" && repeat.ends === "never" ? { ends: "after" as const } : {}) })}
+      />
+      {repeat.repeat === "custom" && (
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            id={FIELD_IDS.repeatEvery}
+            label="Every"
+            inputMode="numeric"
+            value={repeat.every}
+            error={errors.repeatEvery}
+            onValueChange={(v) => onChange({ every: v })}
+            onBlur={() => onCheck("repeatEvery")}
+          />
+          <Select
+            id={UNIT_ID}
+            label="Unit"
+            value={repeat.unit}
+            options={[
+              { value: "day", label: "days" },
+              { value: "week", label: "weeks" },
+            ]}
+            onChange={(e) => onChange({ unit: e.target.value === "day" ? "day" : "week" })}
+          />
+        </div>
+      )}
+      {repeat.repeat !== "none" && (
+        <>
+          <RadioGroup
+            id={FIELD_IDS.repeatEnds}
+            legend="Ends"
+            orientation="horizontal"
+            value={repeat.ends}
+            error={errors.repeatEnds}
+            onValueChange={(v) => onChange({ ends: v === "on" ? "on" : v === "after" ? "after" : "never" })}
+          >
+            <Radio value="never" label="Never" disabled={repeat.repeat === "custom"} />
+            <Radio value="on" label="On a date" />
+            <Radio value="after" label="After a number of meetings" />
+          </RadioGroup>
+          {repeat.ends === "on" && (
+            <DateField
+              id={FIELD_IDS.repeatUntil}
+              label="Last meeting on or before"
+              value={repeat.until}
+              min={draft.date || undefined}
+              error={errors.repeatUntil}
+              onValueChange={(v) => onChange({ until: v })}
+              onBlur={() => onCheck("repeatUntil")}
+            />
+          )}
+          {repeat.ends === "after" && (
+            <TextField
+              id={FIELD_IDS.repeatCount}
+              label="Number of meetings"
+              inputMode="numeric"
+              placeholder="6"
+              value={repeat.count}
+              error={errors.repeatCount}
+              onValueChange={(v) => onChange({ count: v })}
+              onBlur={() => onCheck("repeatCount")}
+            />
+          )}
+        </>
+      )}
+    </div>
   );
 }

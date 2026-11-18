@@ -85,14 +85,24 @@ Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery 
 
 ### Meetings
 
+No RSVP (feature plan): invitees are told by email and a message from the organizer, and the organizer records attendance. Repeating meetings store a rule (`frequency` daily, weekly or monthly, `interval`, and `until` or `count`); lists expand it into occurrences for up to 8 weeks either side of now. An occurrence id is `<series id>__YYYY-MM-DD` (Dhaka day); it is stored as its own meeting the first time it is changed or gets notes. `scope` is `this` (default) or `following`.
+
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/projects/:id/meetings` | P | Upcoming and past |
-| POST | `/api/v1/projects/:id/meetings` | Lead, Overseer, A | Create (with optional recurrence) |
-| PATCH | `/api/v1/meetings/:id` | Organizer, Lead, Overseer, A | Change (notifies invitees) |
-| POST | `/api/v1/meetings/:id/cancel` | Organizer, Lead, Overseer, A | Cancel (notifies invitees) |
-| PUT | `/api/v1/meetings/:id/notes` | Organizer | Meeting notes |
-| GET | `/api/v1/me/meetings` | M | My meetings |
+| GET | `/api/v1/me/meetings?range=&from=&to=&entity=` | M | Meetings I am invited to or organize. `range` is `upcoming` (default), `past` or `week`; `from` and `to` (ISO) override it |
+| GET | `/api/v1/projects/:id/meetings?range=&from=&to=` | P | Every meeting of the project, invited or not |
+| GET | `/api/v1/meetings/:id` | Invitee, P, A | One meeting or occurrence, with notes, action items and the viewer's permissions. A series id opens its next occurrence |
+| POST | `/api/v1/projects/:id/meetings` | Lead, Overseer, A | Create, with optional `recurrence` (notifies invitees) |
+| POST | `/api/v1/meetings` | A | Create a meeting outside any project (a town hall) |
+| PATCH | `/api/v1/meetings/:id?scope=` | Organizer, Lead, Overseer, A | Change this meeting, or this and following occurrences; a new `recurrence` (or `null` to stop repeating) applies with `following` (notifies invitees) |
+| POST | `/api/v1/meetings/:id/cancel` | Organizer, Lead, Overseer, A | Body `{ reason?, scope? }`. Cancel this meeting, or this and following (notifies invitees) |
+| PUT | `/api/v1/meetings/:id/notes` | Organizer, Lead, Overseer, A | Meeting notes; invitees and project members read them |
+| POST | `/api/v1/meetings/:id/action-items` | Organizer, Lead, Overseer, A | Add an action item (text, assignee from the invitees, due date) |
+| PATCH | `/api/v1/meetings/:id/action-items/:itemId` | Organizer, Lead, Overseer, A; assignee for `done` only | Change or check off an action item |
+| DELETE / POST | `/api/v1/meetings/:id/action-items/:itemId`, `.../restore` | Organizer, Lead, Overseer, A | Remove (soft delete) and restore |
+| PUT | `/api/v1/meetings/:id/attendance` | Organizer, Lead, Overseer, A | Body `{ attendedIds }`, once the meeting has started; others are marked absent |
+| GET | `/api/v1/me/meetings/options` | M | For the create form: projects the user may call meetings for, whether they may create outside a project, people who can be invited |
+| POST | `/api/v1/meetings/busy` | Lead, Overseer, A | Body `{ personIds, start, end, excludeMeetingId? }`. Invitees with a clashing meeting; the other meeting's title only when the caller may see it |
 
 ### Chat
 
