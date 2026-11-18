@@ -1,0 +1,22 @@
+<!-- @dsCard group="Forms" height=230 -->
+<!doctype html>
+<html lang="en" data-theme="fui">
+<head>
+<meta charset="utf-8">
+<title>TextField preview</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<div class="bb-row" style="align-items:flex-start;gap:24px">
+ <div class="bb-field"><label class="bb-label" for="f1">Full name</label><input id="f1" class="bb-input" value="Ayesha Rahman"><span class="bb-field__hint">As it should appear on documents.</span></div>
+ <div class="bb-field"><label class="bb-label" for="f2">Work email</label><input id="f2" class="bb-input" placeholder="name@big-matrix.com"></div>
+ <div class="bb-field"><label class="bb-label" for="f3">Password</label><input id="f3" type="password" class="bb-input bb-input--error" value="short" aria-invalid="true" aria-describedby="f3e"><span id="f3e" class="bb-field__error"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg> Use at least 12 characters.</span></div>
+</div>
+</div>
+
+</body>
+</html>

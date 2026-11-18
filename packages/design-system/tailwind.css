@@ -1,0 +1,72 @@
+/* Tailwind v4 bridge for Big Brain.
+   Import after tokens.css. Every utility points at a token, so the same markup
+   works in Standard (light and dark) and FUI. Names differ from the raw tokens
+   on purpose, to avoid clashing with Tailwind's own variable names.
+
+   Colours:  bg-bg bg-surface bg-surface-raised text-text text-text-muted
+             text-accent-text bg-accent text-on-accent bg-accent-soft
+             border-separator border-control-border text-success bg-success-soft ...
+   Radius:   rounded-chip rounded-control rounded-card rounded-sheet rounded-pill
+             (all fall back to 0 in FUI, which uses chamfers instead)
+   Shadow:   shadow-card shadow-menu shadow-sheet shadow-focus
+   Fonts:    font-heading font-sans font-code
+   Type:     type-hero type-page-title type-section type-panel-title type-body
+             type-ui type-meta type-label type-figure-lg type-figure
+             (font shorthand plus tracking from the active theme)             */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-separator: var(--separator);
+  --color-control-border: var(--control-border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-label: var(--text-label);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-attention: var(--attention);
+  --color-attention-soft: var(--attention-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-overlay: var(--overlay);
+  --color-role-superadmin: var(--role-superadmin);
+  --color-role-researcher: var(--role-researcher);
+  --color-role-research-assistant: var(--role-research-assistant);
+  --color-role-software-developer: var(--role-software-developer);
+
+  --radius-chip: var(--radius-sm, 0px);
+  --radius-control: var(--radius-md, 0px);
+  --radius-card: var(--radius-lg, 0px);
+  --radius-sheet: var(--radius-xl, 0px);
+  --radius-pill: var(--radius-pill, 0px);
+
+  --shadow-card: var(--elevation-1, none);
+  --shadow-menu: var(--elevation-2, none);
+  --shadow-sheet: var(--elevation-3, none);
+  --shadow-focus: var(--ring-focus);
+
+  --font-heading: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-code: var(--font-mono);
+}
+
+/* FUI-only variant: `fui:uppercase` applies only when <html data-theme="fui">. */
+@custom-variant fui (&:where([data-theme="fui"], [data-theme="fui"] *));
+@custom-variant standard (&:where([data-theme="standard"], [data-theme="standard"] *));
+
+/* Type styles. FUI labels are uppercase: add `fui:uppercase` where a label is used. */
+@utility type-hero { font: var(--type-hero); letter-spacing: var(--type-hero-tracking); }
+@utility type-page-title { font: var(--type-page-title); letter-spacing: var(--type-page-title-tracking); }
+@utility type-section { font: var(--type-section); letter-spacing: var(--type-section-tracking); }
+@utility type-panel-title { font: var(--type-panel-title); letter-spacing: var(--type-panel-title-tracking); }
+@utility type-body { font: var(--type-body); letter-spacing: var(--type-body-tracking); }
+@utility type-ui { font: var(--type-ui); letter-spacing: var(--type-ui-tracking); }
+@utility type-meta { font: var(--type-meta); letter-spacing: var(--type-meta-tracking); }
+@utility type-label { font: var(--type-label); letter-spacing: var(--type-label-tracking); }
+@utility type-figure-lg { font: var(--type-figure-lg); letter-spacing: var(--type-figure-lg-tracking); }
+@utility type-figure { font: var(--type-figure); letter-spacing: var(--type-figure-tracking); }

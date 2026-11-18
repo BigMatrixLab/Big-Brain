@@ -11,5 +11,7 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0005](0005-pdfs-generated-in-browser.md) | PDFs generated in the browser | Accepted |
 | [0006](0006-chat-storage-in-durable-objects.md) | Chat messages stored in Durable Objects | Accepted |
 | [0007](0007-no-offsite-backup-for-now.md) | No off-site backup for now | Accepted, revisit before finance goes live |
+| [0008](0008-two-themes-standard-and-fui.md) | Two themes: Standard (default) and FUI | Accepted |
+| [0009](0009-lucide-icons.md) | Lucide is the icon set | Accepted |
 
 Each file has: status, date, context, decision, consequences.

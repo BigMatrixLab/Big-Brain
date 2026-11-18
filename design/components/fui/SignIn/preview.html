@@ -1,0 +1,30 @@
+<!-- @dsCard group="System" height=560 width=680 -->
+<!doctype html>
+<html lang="en" data-theme="fui">
+<head>
+<meta charset="utf-8">
+<title>SignIn preview</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<div class="bb-gridbg bb-scanlines" style="width:620px;padding:40px 0;display:flex;justify-content:center">
+ <div class="bb-scan-overlay"></div>
+ <form class="bb-signin bb-cut" onsubmit="return false">
+  <div class="bb-panel__head" style="padding:12px 20px"><span class="bb-row" style="gap:10px"><span class="bb-sidebar__mark"><span></span></span><span class="bb-label" style="color:var(--text)">Big Brain</span></span><span class="bb-panel__meta">SECURE SIGN-IN</span></div>
+  <div class="bb-col" style="padding:20px;gap:16px">
+   <h1 class="bb-title" style="font-size:24px">Sign in</h1>
+   <div class="bb-field"><label class="bb-label" for="se">Email</label><input id="se" class="bb-input" placeholder="name@big-matrix.com"></div>
+   <div class="bb-field"><label class="bb-label" for="sp">Password</label><input id="sp" type="password" class="bb-input" value="passwordpass"></div>
+   <button class="bb-btn bb-btn--solid bb-btn--lg" style="--bb-bg:var(--surface)">Sign in</button>
+   <a class="bb-link" href="#" style="font-size:13px">Forgot password?</a>
+  </div>
+ </form>
+</div>
+</div>
+
+</body>
+</html>

@@ -7,11 +7,13 @@ Company brain for Big-Matrix Solutions and Big-Matrix R&D Lab: accounts, roles, 
 - Product: `docs/01-product/feature-plan.md`
 - Decisions: `docs/17-decisions/` (read before changing anything they cover)
 - Architecture: `docs/05-architecture/`, data model: `docs/08-database/`, API: `docs/07-api/`
+- Design: `docs/04-design/`, tokens in `packages/design-system/`, component guidelines and previews in `design/components/`
+- Current hand-off and build order: `HANDOFF.md`
 
 ## Stack (all on Cloudflare's free plan)
 
 - TypeScript everywhere, pnpm workspaces
-- `apps/web`: Next.js static export, Tailwind, custom components (no Material look)
+- `apps/web`: Next.js static export, Tailwind v4, custom components (no Material look), Lucide icons, two themes (Standard default, FUI optional)
 - `apps/api`: Cloudflare Worker with Hono, D1 via Drizzle, R2, Durable Objects for chat
 - `apps/worker`: Cron Triggers (Friday 10:00 Asia/Dhaka Log Book reminder and other jobs)
 - Auth: Better Auth with a custom PBKDF2 hasher; Email: Brevo; Push: Web Push

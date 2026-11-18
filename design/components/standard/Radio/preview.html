@@ -1,0 +1,25 @@
+<!-- @dsCard group="Forms" height=238 -->
+<!doctype html>
+<html lang="en" data-theme="standard">
+<head>
+<meta charset="utf-8">
+<title>Radio preview, Standard</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<fieldset class="bb-row" style="align-items:flex-start;gap:24px;border:0;padding:0;margin:0">
+ <legend class="bb-label" style="margin-bottom:10px">Second step for sign-in</legend>
+ <div class="bb-col" style="width:340px">
+  <label class="bb-choice"><span class="bb-check"><input type="radio" name="r" checked></span><span class="bb-icon-tile bb-icon-tile--sm" style="--tone:var(--accent)" aria-hidden="true"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" /></svg></span><span class="bb-choice__body"><span class="bb-choice__title">Authenticator app</span><br><span class="bb-choice__text">Recommended. Works offline, codes change every 30 seconds.</span></span></label>
+  <label class="bb-choice"><span class="bb-check"><input type="radio" name="r"></span><span class="bb-icon-tile bb-icon-tile--sm" style="--tone:var(--attention)" aria-hidden="true"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></svg></span><span class="bb-choice__body"><span class="bb-choice__title">Email code</span><br><span class="bb-choice__text">A 6-digit code sent to your work email.</span></span></label>
+ </div>
+ <div class="bb-col"><label class="bb-check"><input type="radio" name="r2" checked> Solutions</label><label class="bb-check"><input type="radio" name="r2"> Lab</label><label class="bb-check"><input type="radio" name="r2"> Both</label></div>
+</fieldset>
+</div>
+
+</body>
+</html>

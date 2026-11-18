@@ -105,6 +105,12 @@ Accounts are invite-only, like seats in a Google Workspace organization: a Super
 - People who leave are **deactivated, never deleted**. Their messages, cards, logs and documents stay, marked as from a deactivated user.
 - *Recommendation:* temporarily lock an account after repeated failed sign-ins, and email the person when their account is used from a new device.
 
+**Appearance and sounds**
+
+- Each person picks a theme in their profile: **Standard** (the default, calm and Apple-like) or **FUI** (futuristic, dark only). See decision 0008.
+- Standard follows the device's light or dark setting, or can be pinned to Light or Dark.
+- Interface sounds are off by default in Standard and can be switched on. FUI has its own sound set with a mute. Chat sound effects people send each other are separate and play only when tapped.
+
 ## Projects
 
 Projects work as a full Trello clone, with one addition: each project has its own chat channel. A project can hold several boards.

@@ -1,0 +1,12 @@
+{
+  "name": "@big-brain/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Big Brain design tokens, theme stylesheets and Tailwind bridge (Standard and FUI themes)",
+  "files": ["themes", "icons", "tailwind.css"],
+  "exports": {
+    "./tailwind.css": "./tailwind.css",
+    "./themes/*": "./themes/*",
+    "./icons/icons.json": "./icons/icons.json"
+  }
+}

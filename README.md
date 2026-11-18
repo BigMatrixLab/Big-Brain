@@ -17,7 +17,9 @@ The company brain for **Big-Matrix Solutions** and **Big-Matrix R&D Lab**: one i
 
 ## Documentation
 
+- [Hand-off](HANDOFF.md): start here if you are building the app.
 - [Feature plan](docs/01-product/feature-plan.md): every module, rule and decision agreed so far.
+- [Design](docs/04-design/README.md): the Standard and FUI themes, tokens and component guidelines.
 - [Docs index](docs/README.md)
 - [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 

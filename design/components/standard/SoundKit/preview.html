@@ -1,0 +1,31 @@
+<!-- @dsCard group="System" height=320 -->
+<!doctype html>
+<html lang="en" data-theme="standard">
+<head>
+<meta charset="utf-8">
+<title>SoundKit preview, Standard</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<div class="bb-col" style="gap:16px;width:640px">
+ <div class="bb-row" style="justify-content:space-between"><span class="bb-label">Soft sounds (off by default)</span><span class="bb-row" style="gap:10px"><span class="bb-label">Volume</span><input id="vol" class="bb-range" type="range" min="0" max="100" value="30" aria-label="Volume"></span></div>
+ <div id="sk" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div>
+ <span class="bb-muted" style="font-size:12px">Standard is silent unless the person turns these four on in Settings.</span>
+</div>
+</div>
+<script>var AC=null;function ctx(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}return AC;}
+function vol(){return (document.getElementById('vol').value/100);}
+function t(type,f1,f2,dur,gain,delay){var c=ctx(),o=c.createOscillator(),g=c.createGain(),s=c.currentTime+(delay||0);o.type=type;o.frequency.setValueAtTime(f1,s);if(f2&&f2!==f1){o.frequency.exponentialRampToValueAtTime(f2,s+dur);}g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,gain*vol()),s+0.008);g.gain.exponentialRampToValueAtTime(0.0001,s+dur);o.connect(g);g.connect(c.destination);o.start(s);o.stop(s+dur+0.02);}
+var S={
+ 'Success':function(){t('sine',660,660,0.12,0.12);t('sine',990,990,0.18,0.10,0.09);},
+ 'Notification':function(){t('sine',880,880,0.16,0.10);t('sine',1175,1175,0.22,0.08,0.12);},
+ 'Message sent':function(){t('sine',520,780,0.12,0.08);},
+ 'Error':function(){t('sine',330,294,0.2,0.12);}
+};
+var box=document.getElementById('sk');Object.keys(S).forEach(function(k){var b=document.createElement('button');b.className='bb-btn bb-btn--secondary bb-btn--sm';b.textContent=k;b.style.width='100%';b.addEventListener('click',function(){S[k]();});box.appendChild(b);});</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Chip
+
+Card labels and filter values: a colour dot or icon plus text, optionally removable.
+
+## Look
+
+Grey rounded chip, 24px. Removable chips have a 20px round remove button that turns red on hover. Filter chips show the field name in grey.
+
+## UX rules
+
+- Filter chips read "Field: value" so people know what is filtered; a Clear all link ends the row.
+- The remove target is at least 20px with spacing to reach 24px (WCAG 2.2 target size).
+
+## Accessibility
+
+- Remove buttons are named ("Remove filter Assignee: Nadia").
+
+Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).

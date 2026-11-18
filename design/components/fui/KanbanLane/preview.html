@@ -1,0 +1,25 @@
+<!-- @dsCard group="Projects" height=400 -->
+<!doctype html>
+<html lang="en" data-theme="fui">
+<head>
+<meta charset="utf-8">
+<title>KanbanLane preview</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<div class="bb-row" style="gap:16px;align-items:flex-start">
+ <section class="bb-lane" aria-label="In progress"><div class="bb-lane__head"><span class="bb-label" style="color:var(--text)">In progress</span><span class="bb-lane__count">2</span></div>
+  <article class="bb-kcard bb-cut"><span class="bb-kcard__id">BB-131</span><span class="bb-kcard__title">Kanban drag and drop</span><div class="bb-kcard__foot"><div class="bb-kcard__meta"><span><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>28 NOV</span></div><span class="bb-avatar bb-avatar--sm bb-cut bb-on-raised" style="--role:var(--role-software-developer)">FM</span></div></article>
+  <article class="bb-kcard bb-cut"><span class="bb-kcard__id">BB-127</span><span class="bb-kcard__title">Fund sheet export</span><div class="bb-kcard__foot"><div class="bb-kcard__meta"><span><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>4/4</span></div><span class="bb-avatar bb-avatar--sm bb-cut bb-on-raised" style="--role:var(--role-researcher)">AR</span></div></article>
+  <button class="bb-btn bb-btn--ghost bb-btn--sm" style="--bb-bg:var(--surface);justify-content:flex-start"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add card</button>
+ </section>
+ <section class="bb-lane bb-lane--drop" aria-label="In review, drop target"><div class="bb-lane__head"><span class="bb-label" style="color:var(--accent)">In review</span><span class="bb-lane__count">0</span></div><div style="height:80px;display:grid;place-content:center" class="bb-label">Drop here</div></section>
+</div>
+</div>
+
+</body>
+</html>

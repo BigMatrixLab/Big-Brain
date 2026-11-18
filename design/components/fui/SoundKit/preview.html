@@ -1,0 +1,41 @@
+<!-- @dsCard group="System" height=320 -->
+<!doctype html>
+<html lang="en" data-theme="fui">
+<head>
+<meta charset="utf-8">
+<title>SoundKit preview</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<div class="bb-col" style="gap:16px;width:640px">
+ <div class="bb-row" style="justify-content:space-between"><span class="bb-label">Interface sounds</span><span class="bb-row" style="gap:10px"><span class="bb-label">Volume</span><input id="vol" class="bb-range" type="range" min="0" max="100" value="40" aria-label="Volume"></span></div>
+ <div id="sk" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div>
+ <span class="bb-muted" style="font-size:12px">Hover and Typing are off by default in the app.</span>
+</div>
+</div>
+<script>var AC=null;function ctx(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}return AC;}
+function vol(){return (document.getElementById('vol').value/100);}
+function t(type,f1,f2,dur,gain,delay){var c=ctx(),o=c.createOscillator(),g=c.createGain(),s=c.currentTime+(delay||0);o.type=type;o.frequency.setValueAtTime(f1,s);if(f2&&f2!==f1){o.frequency.exponentialRampToValueAtTime(f2,s+dur);}g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,gain*vol()),s+0.008);g.gain.exponentialRampToValueAtTime(0.0001,s+dur);o.connect(g);g.connect(c.destination);o.start(s);o.stop(s+dur+0.02);}
+var S={
+ 'Boot':function(){t('sawtooth',110,880,1.1,0.05);t('triangle',220,1760,1.1,0.04,0.05);t('sine',1320,1320,0.35,0.12,1.1);t('sine',1980,1980,0.3,0.06,1.15);},
+ 'Click':function(){t('square',1800,1200,0.03,0.05);},
+ 'Navigate':function(){t('sine',520,880,0.09,0.12);},
+ 'Open':function(){t('triangle',520,520,0.07,0.14);t('triangle',780,780,0.08,0.14,0.06);},
+ 'Close':function(){t('triangle',780,780,0.07,0.14);t('triangle',520,520,0.08,0.14,0.06);},
+ 'Success':function(){t('triangle',880,880,0.08,0.16);t('triangle',1320,1320,0.12,0.16,0.07);},
+ 'Error':function(){t('square',150,140,0.09,0.08);t('square',150,140,0.09,0.08,0.12);},
+ 'Notification':function(){t('sine',1046,1046,0.09,0.16);t('sine',1568,1568,0.12,0.14,0.09);},
+ 'Message sent':function(){t('sine',700,1400,0.08,0.12);},
+ 'Alert':function(){t('triangle',880,440,0.28,0.18);},
+ 'Pick up':function(){t('square',2000,2000,0.02,0.05);},
+ 'Drop':function(){t('sine',240,180,0.07,0.2);},
+ 'Hover (off)':function(){t('sine',2400,2400,0.015,0.04);},
+ 'Typing (off)':function(){t('square',3000,3000,0.01,0.03);}
+};
+var box=document.getElementById('sk');Object.keys(S).forEach(function(k){var b=document.createElement('button');b.className='bb-btn bb-btn--secondary bb-btn--sm';b.textContent=k;b.style.width='100%';b.addEventListener('click',function(){S[k]();});box.appendChild(b);});</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!-- @dsCard group="Feedback" height=166 -->
+<!doctype html>
+<html lang="en" data-theme="standard">
+<head>
+<meta charset="utf-8">
+<title>Loader preview, Standard</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<div class="bb-row" style="align-items:flex-start;gap:24px">
+ <div class="bb-panel" style="width:300px;padding:16px;display:flex;flex-direction:column;gap:12px" aria-busy="true" aria-label="Loading cards">
+  <div style="display:flex;gap:10px;align-items:center"><span class="bb-skel" style="width:32px;height:32px;border-radius:9px"></span><span style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="bb-skel" style="width:70%"></span><span class="bb-skel" style="width:40%;height:10px"></span></span></div>
+  <span class="bb-skel" style="width:90%"></span><span class="bb-skel" style="width:60%"></span>
+ </div>
+ <div class="bb-panel" style="width:320px;padding:16px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;justify-content:space-between;font-size:13px"><span style="display:flex;gap:8px;align-items:center"><span class="bb-spin" style="color:var(--accent-text)"></span>Exporting chat history</span><span class="bb-mono bb-muted">62%</span></div>
+  <div class="bb-progress" role="progressbar" aria-valuenow="62" aria-label="Export progress"><span style="width:62%"></span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="bb-muted" style="font-size:12px">About 1 minute left. You can keep working.</span><button class="bb-btn bb-btn--ghost bb-btn--sm" >Cancel</button></div>
+ </div>
+</div>
+</div>
+
+</body>
+</html>

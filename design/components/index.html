@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Big Brain component gallery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; font: 14px/20px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; background: #f5f5f7; color: #1d1d1f; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; align-items: center; padding: 12px 24px; background: var(--hb, rgba(255,255,255,.85)); color: inherit; backdrop-filter: blur(20px); border-bottom: 1px solid var(--hl, #e5e5ea); }
+  header h1 { font-size: 17px; margin: 0 auto 0 0; }
+  select, input { font: inherit; height: 32px; border: 1px solid #c7c7cc; border-radius: 8px; padding: 0 8px; background: #fff; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px; }
+  h2 { font-size: 13px; color: #6e6e73; margin: 32px 0 8px; }
+  section { margin-bottom: 20px; }
+  section h3 { font-size: 15px; margin: 0 0 8px; display: flex; gap: 12px; align-items: baseline; }
+  section h3 a { font-size: 12px; font-weight: 400; color: #b45309; }
+  iframe { width: 960px; max-width: 100%; border: 1px solid #e5e5ea; border-radius: 12px; background: transparent; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Big Brain components</h1>
+  <label>Theme <select id="theme"><option value="standard">Standard</option><option value="fui">FUI</option></select></label>
+  <label>Mode <select id="mode"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <input id="q" type="search" placeholder="Filter components" aria-label="Filter components">
+</header>
+<main id="list"></main>
+<script>
+const DATA = {"standard": [["Foundations", "Icons", 996], ["Actions", "Button", 194], ["Actions", "IconButton", 178], ["Actions", "Link", 98], ["Actions", "SegmentedControl", 172], ["Forms", "Checkbox", 212], ["Forms", "CodeInput", 158], ["Forms", "DateField", 144], ["Forms", "FileDrop", 268], ["Forms", "MoneyField", 146], ["Forms", "Radio", 238], ["Forms", "SearchField", 138], ["Forms", "Select", 130], ["Forms", "Slider", 72], ["Forms", "Switch", 232], ["Forms", "TextArea", 196], ["Forms", "TextField", 230], ["Containers", "Frame", 248], ["Containers", "Modal", 304], ["Containers", "Panel", 213], ["Navigation", "Breadcrumbs", 68], ["Navigation", "Menu", 271], ["Navigation", "Pagination", 80], ["Navigation", "Sidebar", 624], ["Navigation", "StatusBar", 100], ["Navigation", "Stepper", 80], ["Navigation", "Tabs", 87], ["Feedback", "Alert", 362], ["Feedback", "EmptyState", 326], ["Feedback", "Loader", 166], ["Feedback", "Toast", 358], ["Feedback", "Tooltip", 124], ["Identity", "Avatar", 144], ["Identity", "Chip", 108], ["Identity", "Kbd", 70], ["Identity", "RoleBadge", 180], ["Identity", "StatusTag", 166], ["Data", "Matrix", 200], ["Data", "StatCard", 189], ["Data", "Table", 309], ["Data", "TimeRail", 109], ["Meters", "BarChart", 281], ["Meters", "Gauge", 232], ["Meters", "LineChart", 285], ["Meters", "SegmentBar", 202], ["Projects", "KanbanCard", 168], ["Projects", "KanbanLane", 404], ["Chat", "ChatMessage", 505], ["Chat", "Composer", 234], ["Log Book", "LogEntry", 290], ["Log Book", "WeekRail", 154], ["Finance", "ExpenseRequest", 373], ["Finance", "FundSummary", 350], ["Documents", "DocumentList", 291], ["Notifications", "NotificationFeed", 416], ["System", "SignIn", 543], ["System", "SoundKit", 320]], "fui": [["Actions", "Button", 190], ["Actions", "IconButton", 90], ["Actions", "Link", 80], ["Actions", "SegmentedControl", 80], ["Forms", "Checkbox", 100], ["Forms", "CodeInput", 120], ["Forms", "DateField", 130], ["Forms", "FileDrop", 190], ["Forms", "MoneyField", 130], ["Forms", "Radio", 100], ["Forms", "SearchField", 90], ["Forms", "Select", 130], ["Forms", "Slider", 90], ["Forms", "Switch", 110], ["Forms", "TextArea", 200], ["Forms", "TextField", 230], ["Containers", "Frame", 240], ["Containers", "Panel", 260], ["Navigation", "Breadcrumbs", 70], ["Navigation", "Menu", 300], ["Navigation", "Pagination", 80], ["Navigation", "Sidebar", 470], ["Navigation", "Stepper", 90], ["Navigation", "Tabs", 100], ["Feedback", "Alert", 220], ["Feedback", "EmptyState", 240], ["Feedback", "Loader", 150], ["Feedback", "Toast", 260], ["Feedback", "Tooltip", 90], ["Identity", "Avatar", 110], ["Identity", "Chip", 90], ["Identity", "Kbd", 70], ["Identity", "RoleBadge", 130], ["Identity", "StatusTag", 110], ["Data", "Matrix", 280], ["Data", "StatCard", 190], ["Meters", "BarChart", 250], ["Meters", "Gauge", 230], ["Meters", "LineChart", 250], ["Meters", "SegmentBar", 170], ["Projects", "KanbanCard", 290], ["Projects", "KanbanLane", 400], ["Chat", "Composer", 170], ["Log Book", "LogEntry", 320], ["Log Book", "WeekRail", 120], ["Finance", "ExpenseRequest", 250], ["Finance", "FundSummary", 440], ["Documents", "DocumentList", 280], ["Notifications", "NotificationFeed", 330], ["System", "SoundKit", 320], ["Other", "ChatMessage", 300], ["Other", "Modal", 300], ["Other", "SignIn", 300], ["Other", "StatusBar", 300], ["Other", "Table", 300], ["Other", "TimeRail", 300]]};
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+$("#theme").value = params.get("theme") || "standard";
+$("#mode").value = params.get("mode") || "light";
+function render() {
+  const theme = $("#theme").value, mode = theme === "fui" ? "dark" : $("#mode").value, q = $("#q").value.toLowerCase();
+  $("#mode").disabled = theme === "fui"; if (theme === "fui") $("#mode").value = "dark";
+  history.replaceState(null, "", "?theme=" + theme + "&mode=" + mode);
+  let html = "", group = "";
+  for (const [g, name, h] of DATA[theme]) {
+    if (q && !name.toLowerCase().includes(q)) continue;
+    if (g !== group) { html += "<h2>" + g + "</h2>"; group = g; }
+    const src = theme + "/" + name + "/preview.html?mode=" + mode;
+    html += '<section><h3>' + name + ' <a href="' + theme + '/' + name + '/README.md">Guidelines</a> <a href="' + src + '">Open</a></h3><iframe loading="lazy" title="' + name + ' preview" src="' + src + '" style="height:' + h + 'px"></iframe></section>';
+  }
+  $("#list").innerHTML = html;
+  document.body.style.background = mode === "dark" ? "#0b0b0c" : "#f5f5f7";
+  document.body.style.color = mode === "dark" ? "#f5f5f7" : "#1d1d1f";
+  document.body.style.setProperty("--hb", mode === "dark" ? "rgba(28,28,30,.85)" : "rgba(255,255,255,.85)");
+  document.body.style.setProperty("--hl", mode === "dark" ? "#38383a" : "#e5e5ea");
+}
+["#theme", "#mode", "#q"].forEach((s) => $(s).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>

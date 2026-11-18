@@ -1,0 +1,21 @@
+<!-- @dsCard group="Forms" height=110 -->
+<!doctype html>
+<html lang="en" data-theme="fui">
+<head>
+<meta charset="utf-8">
+<title>Switch preview</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/fui/components.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<div class="bb-stage">
+<div class="bb-col">
+ <label class="bb-switch"><input type="checkbox" role="switch" checked onchange="this.nextElementSibling.textContent=this.checked?'ON':'OFF'"><span class="bb-switch__state">ON</span> Clear Clutter</label>
+ <label class="bb-switch"><input type="checkbox" role="switch" onchange="this.nextElementSibling.textContent=this.checked?'ON':'OFF'"><span class="bb-switch__state">OFF</span> Focus mode</label>
+</div>
+</div>
+
+</body>
+</html>

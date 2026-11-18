@@ -1,0 +1,20 @@
+# Alert
+
+An inline message about the state of a page or form, with an icon, a title and a way forward.
+
+## Look
+
+Tinted rounded banner with no border: indigo for attention, red for problems, green for success, amber-soft for tips. A page-wide Banner variant sits under the toolbar.
+
+## UX rules
+
+- Answer three questions: what happened, why, and what to do next.
+- Always include the next action as a button or link when there is one.
+- Do not use alerts for routine success; use a Toast.
+- Dismissible only when ignoring it is safe.
+
+## Accessibility
+
+- `role="alert"` only for urgent, new problems; otherwise a plain region with a heading.
+
+Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).

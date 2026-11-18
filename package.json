@@ -3,5 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "Company brain for Big-Matrix Solutions and Big-Matrix R&D Lab",
-  "scripts": {}
+  "scripts": {
+    "tokens": "node tools/design-system/build-tokens.mjs"
+  }
 }

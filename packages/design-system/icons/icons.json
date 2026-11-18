@@ -1,0 +1,207 @@
+{
+  "library": "lucide",
+  "version": "1.66.0",
+  "license": "ISC",
+  "groups": {
+    "Navigation": [
+      {
+        "name": "house",
+        "meaning": "Home"
+      },
+      {
+        "name": "layout-dashboard",
+        "meaning": "Dashboard"
+      },
+      {
+        "name": "folder-kanban",
+        "meaning": "Projects"
+      },
+      {
+        "name": "message-square",
+        "meaning": "Chat"
+      },
+      {
+        "name": "book-open",
+        "meaning": "Log Book"
+      },
+      {
+        "name": "wallet",
+        "meaning": "Finance"
+      },
+      {
+        "name": "file-text",
+        "meaning": "Documents"
+      },
+      {
+        "name": "calendar",
+        "meaning": "Meetings"
+      },
+      {
+        "name": "users",
+        "meaning": "People"
+      },
+      {
+        "name": "settings",
+        "meaning": "Settings"
+      },
+      {
+        "name": "bell",
+        "meaning": "Notifications"
+      },
+      {
+        "name": "search",
+        "meaning": "Search"
+      }
+    ],
+    "Actions": [
+      {
+        "name": "plus",
+        "meaning": "Add"
+      },
+      {
+        "name": "pencil",
+        "meaning": "Edit"
+      },
+      {
+        "name": "copy",
+        "meaning": "Duplicate"
+      },
+      {
+        "name": "trash-2",
+        "meaning": "Delete or archive"
+      },
+      {
+        "name": "download",
+        "meaning": "Download"
+      },
+      {
+        "name": "upload",
+        "meaning": "Upload"
+      },
+      {
+        "name": "share-2",
+        "meaning": "Share"
+      },
+      {
+        "name": "send-horizontal",
+        "meaning": "Send"
+      },
+      {
+        "name": "undo-2",
+        "meaning": "Undo"
+      },
+      {
+        "name": "rotate-ccw",
+        "meaning": "Retry"
+      },
+      {
+        "name": "list-filter",
+        "meaning": "Filter"
+      },
+      {
+        "name": "ellipsis",
+        "meaning": "More"
+      }
+    ],
+    "Status": [
+      {
+        "name": "circle-check",
+        "meaning": "Done"
+      },
+      {
+        "name": "clock",
+        "meaning": "Due soon"
+      },
+      {
+        "name": "alarm-clock",
+        "meaning": "Late"
+      },
+      {
+        "name": "circle-alert",
+        "meaning": "Problem"
+      },
+      {
+        "name": "triangle-alert",
+        "meaning": "Warning"
+      },
+      {
+        "name": "info",
+        "meaning": "Info"
+      },
+      {
+        "name": "circle-dashed",
+        "meaning": "Pending"
+      },
+      {
+        "name": "stamp",
+        "meaning": "Issued"
+      },
+      {
+        "name": "shield-check",
+        "meaning": "Admin"
+      },
+      {
+        "name": "lock",
+        "meaning": "Private"
+      },
+      {
+        "name": "check-check",
+        "meaning": "Seen"
+      },
+      {
+        "name": "wifi-off",
+        "meaning": "Offline"
+      }
+    ],
+    "Content": [
+      {
+        "name": "paperclip",
+        "meaning": "Attachment"
+      },
+      {
+        "name": "at-sign",
+        "meaning": "Mention"
+      },
+      {
+        "name": "smile-plus",
+        "meaning": "React"
+      },
+      {
+        "name": "reply",
+        "meaning": "Reply"
+      },
+      {
+        "name": "receipt-text",
+        "meaning": "Receipt"
+      },
+      {
+        "name": "banknote",
+        "meaning": "Payment"
+      },
+      {
+        "name": "file-image",
+        "meaning": "Image file"
+      },
+      {
+        "name": "file-spreadsheet",
+        "meaning": "Spreadsheet"
+      },
+      {
+        "name": "flask-conical",
+        "meaning": "Lab"
+      },
+      {
+        "name": "building-2",
+        "meaning": "Solutions"
+      },
+      {
+        "name": "list-checks",
+        "meaning": "Checklist"
+      },
+      {
+        "name": "history",
+        "meaning": "History"
+      }
+    ]
+  }
+}
