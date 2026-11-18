@@ -1,96 +1,68 @@
 # Big Brain
 
-The company brain for **Big-Matrix Solutions** and **Big-Matrix R&D Lab**: one invite-only platform for people, projects, chat, weekly logs, finance and official documents.
+The company brain for **Big-Matrix Solutions** and **Big-Matrix R&D Lab**: people, projects, chat, weekly Log Book, finance and official documents in one invite-only app.
 
-## Modules
+## Run it on your computer
 
-1. Accounts & Security
-2. Roles & Permissions
-3. Projects (Trello-style)
-4. Meetings
-5. Chat (Slack-style)
-6. Log Book
-7. Finance
-8. Document Hub
-9. Entity Dashboards
-10. Notifications
+### 1. Install the tools (once)
 
-## Documentation
+- **Node.js 22 or newer**: download from [nodejs.org](https://nodejs.org). Check with `node -v`.
+- **pnpm**: run `npm install -g pnpm`. Check with `pnpm -v`.
+- **Git**: [git-scm.com](https://git-scm.com).
 
-- [Hand-off](HANDOFF.md): start here if you are building the app.
-- [Feature plan](docs/01-product/feature-plan.md): every module, rule and decision agreed so far.
-- [Design](docs/04-design/README.md): the Standard and FUI themes, tokens and component guidelines.
-- [Docs index](docs/README.md)
-- [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
-
-## Project structure
-
-```
-big-brain/
-├── apps/
-│   ├── web/              Frontend (browser app with push)
-│   │   └── src/          modules/, shared/, layouts/, styles/
-│   ├── api/              Backend
-│   │   └── src/          modules/, common/ (permissions, audit, errors), config/
-│   └── worker/           Scheduled and background jobs
-├── packages/             ui, design-system, config, types, utils, api-client,
-│                         validation, shared, document-templates
-├── database/             migrations, seeds, schemas, diagrams, scripts
-├── docs/                 00-project-overview ... 19-archive
-├── brand/                Big Brain's own brand assets
-├── design/               UI design work
-├── infrastructure/       docker, kubernetes, terraform, cloudflare, monitoring,
-│                         networking, environments
-├── tests/                unit, integration, e2e, performance, security,
-│                         accessibility, fixtures, test-data
-├── scripts/              development, build, deployment, database,
-│                         maintenance, utilities
-├── assets/               images, videos, fonts, documents, miscellaneous
-├── config/               development, staging, production, shared
-├── tools/                generators, cli, development, internal
-├── .claude/              CLAUDE.md, settings, rules, agents, skills, commands
-└── .github/              workflows, issue templates, PR template, CODEOWNERS
-```
-
-Modules (same names in `apps/web/src/modules` and `apps/api/src/modules`): `auth`, `roles`, `projects`, `meetings`, `chat`, `logbook`, `finance`, `documents`, `dashboards`, `notifications`.
-
-## Tech stack
-
-TypeScript on Cloudflare's free plan: Next.js (static export) + Tailwind for the web app, Hono on Workers for the API, D1 with Drizzle, R2 for files, Durable Objects for live chat, Cron Triggers for scheduled jobs, in-house authentication ([decision 0011](docs/17-decisions/0011-auth-built-in-house.md)), Brevo for email and Web Push. Details and reasons: [decision 0001](docs/17-decisions/0001-tech-stack.md).
-
-## Running it
-
-Needs Node 22 and pnpm 10.
+### 2. Get the code and install packages
 
 ```sh
+git clone https://github.com/BigMatrixLab/Big-Brain.git
+cd Big-Brain
 pnpm install
-pnpm dev          # API on http://localhost:8787 and web app on http://localhost:3000
-pnpm dev:reset    # rebuild the local database with demo data
-pnpm dev:mock     # web app only, on in-memory mock data
 ```
 
-First `pnpm dev` creates `apps/api/.dev.vars` and a local database with demo data. Demo sign-in, the second-step code and the dev mail page are in [HANDOFF.md](HANDOFF.md).
-
-Tests:
+### 3. Start the app
 
 ```sh
-pnpm test                          # every package (Vitest)
-cd apps/api && npx vitest run      # API tests only, in the Workers runtime
-pnpm typecheck
-pnpm e2e                           # Playwright, on mock data
-pnpm build                         # static export in apps/web/out
+pnpm dev
 ```
 
-## Deploying
+The first run takes a minute: it creates a local database and fills it with demo data. Wait until you see the web app say `Ready`.
 
-Full steps in [docs/12-deployment](docs/12-deployment/README.md). In short:
+### 4. Open it and sign in
 
-1. `wrangler login`, then create the D1 database `big-brain` and the R2 bucket `big-brain-files`.
-2. Put the D1 id in `apps/api/wrangler.jsonc` and run `wrangler d1 migrations apply DB --remote` from `apps/api`.
-3. Set the secrets with `wrangler secret put` (names in `.env.example`) and the `APP_URL` and `MAIL_FROM` vars.
-4. Build the web app with `NEXT_PUBLIC_API_URL=/api` and `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
-5. `wrangler deploy` in `apps/api` (it serves `apps/web/out`), then in `apps/worker`.
+1. Open [http://localhost:3000](http://localhost:3000) in your browser.
+2. Sign in with a demo account from [CREDENTIALS.md](CREDENTIALS.md). The quickest is `misbah@big-matrix.com`.
+3. If it asks for a 6-digit code, type `123456` (works on your computer only).
 
-## Status
+### Everyday commands
 
-The frontend and the backend (`apps/api`, `apps/worker`) are built and work together on demo data. Not deployed yet. See [HANDOFF.md](HANDOFF.md).
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Starts the app (API on port 8787, web on port 3000) |
+| `Ctrl + C` | Stops it |
+| `pnpm dev:reset` | Starts again with fresh demo data (undoes your changes) |
+| `pnpm test` | Runs the tests |
+
+Emails the app would send (invites, codes, reset links) show at [http://localhost:8787/api/dev/mail](http://localhost:8787/api/dev/mail).
+
+### If something goes wrong
+
+- **Port already in use**: another copy is still running. Close it, or restart your computer, then run `pnpm dev` again.
+- **`EBUSY` or "resource busy" on Windows**: stop every running `pnpm dev`, then run `pnpm dev:reset`.
+- **Sign-in says the code is wrong**: on your computer the code is `123456`. On the live site it is not (see below).
+
+## Use the live site
+
+A preview with the same demo data runs at **https://big-brain.mkhanmisbah007.workers.dev**.
+
+1. Open https://big-brain.mkhanmisbah007.workers.dev
+2. Enter `misbah@big-matrix.com` and the demo password from [CREDENTIALS.md](CREDENTIALS.md).
+3. Select **Sign in**. A Member account like this one has no second step, so you land on Home.
+4. To try an Admin or Superadmin account, follow "Accounts with a second step on the live site" in [CREDENTIALS.md](CREDENTIALS.md). The code `123456` does not work on the live site.
+
+The demo password is public in this repository, so do not put real data on the preview.
+
+## More
+
+- [CREDENTIALS.md](CREDENTIALS.md): every demo account
+- [HANDOFF.md](HANDOFF.md): what is built and what is still open
+- [docs/12-deployment](docs/12-deployment/README.md): how to deploy to Cloudflare
+- [Feature plan](docs/01-product/feature-plan.md) · [Docs index](docs/README.md) · [Changelog](CHANGELOG.md)
