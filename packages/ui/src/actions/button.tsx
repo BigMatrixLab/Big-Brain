@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown } from "lucide-react";
 import { cx } from "../lib/cx";
@@ -14,7 +14,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: LucideIcon;
   /** Shows a trailing chevron and sets aria-haspopup="menu". */
   menu?: boolean;
-  /** Busy: spinner plus `busyLabel` ("Submitting..."), blocks clicks, keeps focus. */
+  /** Busy: spinner plus `busyLabel` ("Submitting..."), blocks clicks, keeps focus and width. */
   busy?: boolean;
   busyLabel?: ReactNode;
 }
@@ -24,9 +24,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant = "default", size = "md", icon: Icon, menu, busy, busyLabel, className, children, type = "button", onClick, style, ...rest },
   ref,
 ) {
+  const innerRef = useRef<HTMLButtonElement>(null);
+  useImperativeHandle(ref, () => innerRef.current as HTMLButtonElement);
+  // Width before going busy, so "Submitting..." never makes the button jump.
+  const idleWidth = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!busy && innerRef.current) idleWidth.current = innerRef.current.offsetWidth;
+  });
+
   return (
     <button
-      ref={ref}
+      ref={innerRef}
       type={type}
       className={cx(
         "bb-btn",
@@ -38,7 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...rest}
       aria-busy={busy || undefined}
       aria-disabled={busy || rest["aria-disabled"] || undefined}
-      style={busy ? { cursor: "progress", ...style } : style}
+      style={busy ? { cursor: "progress", minWidth: idleWidth.current, ...style } : style}
       onClick={busy ? (event) => event.preventDefault() : onClick}
     >
       {busy ? <span className="bb-spin" aria-hidden /> : Icon ? <Icon className="bb-ico" aria-hidden /> : null}
