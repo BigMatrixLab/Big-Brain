@@ -11,7 +11,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { ENTITY_FILTER_OPTIONS, useEntityFilter } from "@/shell/entity-filter";
-import { PageHeader } from "@/shell/page-header";
+import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, RequireLevel } from "@/shell/states";
 import { MonthStatusPanel } from "../components/month-status-panel";
 import { monthLabel, monthOnly, monthShort, percentChange } from "../lib/finance-view";
@@ -44,13 +44,10 @@ export default function FinanceOverviewPage() {
   );
 }
 
+/** The no-access state is the page's only h1, so the header only sets the titles. */
 function FinanceNoAccess() {
-  return (
-    <>
-      <PageHeader title="Finance" />
-      <NotSuperadmin />
-    </>
-  );
+  usePageTitle("Finance");
+  return <NotSuperadmin />;
 }
 
 function HeaderLinks() {

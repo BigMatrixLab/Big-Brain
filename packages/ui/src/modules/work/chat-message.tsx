@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Check,
@@ -151,6 +151,7 @@ export function ChatMessage({
 }: ChatMessageProps) {
   const menu = useWorkMenu();
   const [toolIndex, setToolIndex] = useState(0);
+  const touch = useTouchReveal();
   const time = (
     <time className="bb-msg__time" dateTime={message.createdAt} title={formatDateTime(message.createdAt)}>
       {formatTime(message.createdAt)}
@@ -260,7 +261,9 @@ export function ChatMessage({
 
   return (
     <article
-      className={cx("bb-msg group", (hovered || menu.open) && "is-hovered", grouped && "py-0.5", className)}
+      ref={touch.ref}
+      onPointerUp={touch.onPointerUp}
+      className={cx("bb-msg group", (hovered || menu.open || touch.open) && "is-hovered", grouped && "py-0.5", className)}
       aria-busy={sending || undefined}
       aria-label={grouped && author ? `${author.name}, ${formatTime(message.createdAt)}` : undefined}
     >
@@ -572,4 +575,31 @@ export function ChatLog({ label, children, className }: ChatLogProps) {
       {children}
     </div>
   );
+}
+
+/**
+ * Touch screens have no hover, so a tap on a message shows its tools (React,
+ * Reply, Pin, More) until the next tap elsewhere. Taps on links and buttons
+ * inside the message keep doing their own thing.
+ */
+function useTouchReveal() {
+  const ref = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    if ((event.target as Element).closest("a, button, input, textarea, select, [role=menu]")) return;
+    setOpen((current) => !current);
+  };
+
+  return { ref, open, onPointerUp };
 }

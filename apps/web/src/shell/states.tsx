@@ -22,13 +22,15 @@ function HomeLink({ variant = "solid" }: { variant?: "solid" | "secondary" }) {
 export interface NoAccessProps {
   /** Replaces the default line under the title. */
   children?: ReactNode;
+  /** 1 when it is the whole page (the default); 2 under a page header that already has the h1. */
+  headingLevel?: 1 | 2;
 }
 
 /** A page the person may not open. The API refuses it too; this only explains. */
-export function NoAccess({ children }: NoAccessProps) {
+export function NoAccess({ children, headingLevel = 1 }: NoAccessProps) {
   return (
     <div className="flex justify-center py-10">
-      <EmptyState icon={Lock} title="You do not have access to this page" headingLevel={1} action={<HomeLink />} panel className="w-full max-w-lg">
+      <EmptyState icon={Lock} title="You do not have access to this page" headingLevel={headingLevel} action={<HomeLink />} panel className="w-full max-w-lg">
         {children ?? "It is limited to certain roles. Ask a Superadmin if you need it for your work."}
       </EmptyState>
     </div>
@@ -49,7 +51,8 @@ export interface PageErrorProps {
  * A `forbidden` error shows the no-access state instead; `not_found` says so plainly.
  */
 export function PageError({ error, onRetry, title }: PageErrorProps) {
-  if (error.code === "forbidden") return <NoAccess>{error.message}</NoAccess>;
+  // Like the other errors, it sits under the page header, which holds the page's one h1.
+  if (error.code === "forbidden") return <NoAccess headingLevel={2}>{error.message}</NoAccess>;
   const notFound = error.code === "not_found";
   const offline = error.code === "network_error";
   return (

@@ -103,8 +103,12 @@ function Person() {
 }
 
 function PersonError({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
-  usePageTitle("Person", { breadcrumbs: [{ label: "People", href: routes.people }] });
-  return <PageError error={error} onRetry={onRetry} title={error.code === "not_found" ? "We could not find that person" : "Could not load this person"} />;
+  return (
+    <>
+      <PageHeader title="Person" breadcrumbs={[{ label: "People", href: routes.people }]} />
+      <PageError error={error} onRetry={onRetry} title={error.code === "not_found" ? "We could not find that person" : "Could not load this person"} />
+    </>
+  );
 }
 
 function PersonSkeleton() {

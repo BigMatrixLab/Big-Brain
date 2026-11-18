@@ -9,6 +9,7 @@ Rows with rounded hover. On hover or focus a floating toolbar offers React, Repl
 ## UX rules
 
 - Hover actions are also in the More menu and reachable by keyboard; nothing lives only on hover.
+- On touch screens a tap on the message shows the toolbar; a tap elsewhere hides it.
 - Group consecutive messages from one person within 5 minutes under one name.
 - Failed messages stay in place with Retry and Delete, and keep their text.
 - "Clear clutter" hides join notices and bot posts behind one line that can be expanded.
