@@ -49,3 +49,17 @@ export interface NotificationListQuery {
   /** Only unread notifications. */
   unreadOnly?: boolean;
 }
+
+/**
+ * Filters on the Notifications page. Mentions: @mentions. Approvals: expense
+ * requests sent for approval and their outcomes. Log Book: missing-week reminders.
+ */
+export type NotificationFilter = "all" | "unread" | "mentions" | "approvals" | "logbook";
+
+export interface NotificationPageQuery {
+  filter?: NotificationFilter;
+  /** From the previous page's `nextCursor`. */
+  cursor?: string | null;
+  /** Default 20, at most 100. */
+  limit?: number;
+}
