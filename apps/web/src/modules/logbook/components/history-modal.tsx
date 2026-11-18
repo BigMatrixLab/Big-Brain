@@ -100,6 +100,7 @@ export function HistoryModal({ weekId, personId, onClose }: HistoryModalProps) {
       )}
       {history.status === "error" && (
         <EmptyState
+          alert
           icon={CircleAlert}
           title="Could not load the history"
           action={

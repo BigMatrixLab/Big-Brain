@@ -176,6 +176,7 @@ export function NotificationFeed({
   } else if (error) {
     body = (
       <EmptyState
+        alert
         icon={CircleAlert}
         title="Notifications did not load"
         headingLevel={headingLevel === 2 ? 3 : 4}

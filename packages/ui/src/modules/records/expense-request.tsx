@@ -292,6 +292,7 @@ export function ExpenseRequest({
     return (
       <section className={cx("bb-panel bb-cut", className)} aria-label="Expense request">
         <EmptyState
+          alert
           icon={CircleAlert}
           title="Could not load this request"
           action={

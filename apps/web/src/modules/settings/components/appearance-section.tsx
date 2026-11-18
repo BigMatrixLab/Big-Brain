@@ -114,8 +114,8 @@ export function AppearanceSection() {
             <SkeletonItem />
           </LoadingRegion>
         ) : profile.status === "error" ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
-            <span className="type-ui text-danger">Could not load your sound setting. {profile.error.message}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span role="alert" className="type-ui text-danger">Could not load your sound setting. {profile.error.message}</span>
             <Button size="sm" variant="secondary" icon={RotateCcw} onClick={profile.reload}>
               Retry
             </Button>
@@ -139,8 +139,8 @@ function SaveStatus({ busy, error, saved, onRetry }: { busy: boolean; error?: st
   if (busy) return <Spinner label="Saving to your profile" />;
   if (error) {
     return (
-      <span role="alert" className="inline-flex flex-wrap items-center gap-2 text-danger">
-        Not saved to your profile
+      <span className="inline-flex flex-wrap items-center gap-2 text-danger">
+        <span role="alert">Not saved to your profile</span>
         <Button size="sm" variant="ghost" icon={RotateCcw} onClick={onRetry}>
           Retry
         </Button>

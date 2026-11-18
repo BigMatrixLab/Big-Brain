@@ -22,6 +22,11 @@ export interface EmptyStateProps {
   headingLevel?: 1 | 2 | 3 | 4;
   /** Draws its own panel. Leave off when the empty state sits inside an existing panel or table. */
   panel?: boolean;
+  /**
+   * For error states: announces the title and the line of help with `role="alert"`.
+   * The icon and the actions (Retry) stay outside the alert, so only what happened is read out.
+   */
+  alert?: boolean;
   className?: string;
 }
 
@@ -36,6 +41,7 @@ export function EmptyState({
   code,
   headingLevel = 3,
   panel = false,
+  alert = false,
   className,
 }: EmptyStateProps) {
   const Heading = `h${headingLevel}` as const;
@@ -45,8 +51,11 @@ export function EmptyState({
         <Icon className="bb-ico" aria-hidden />
       </span>
       {code && <span className="bb-empty__code fui:uppercase">{code}</span>}
-      <Heading className="bb-empty__title bb-section m-0">{title}</Heading>
-      {children && <p className="bb-empty__text bb-muted m-0">{children}</p>}
+      {/* `contents` keeps the title and text as direct flex items of the empty state. */}
+      <div role={alert ? "alert" : undefined} className="contents">
+        <Heading className="bb-empty__title bb-section m-0">{title}</Heading>
+        {children && <p className="bb-empty__text bb-muted m-0">{children}</p>}
+      </div>
       {(action || secondaryAction) && (
         <div className="bb-empty__actions">
           {action}

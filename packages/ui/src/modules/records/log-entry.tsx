@@ -153,9 +153,9 @@ function SaveIndicator({
   }
   if (saveState === "error") {
     return (
-      <span className="bb-saved text-danger [&_.bb-ico]:text-danger" role="alert">
+      <span className="bb-saved text-danger [&_.bb-ico]:text-danger">
         <CircleAlert className="bb-ico" aria-hidden />
-        Not saved. Check your connection.
+        <span role="alert">Not saved. Check your connection.</span>
         {onRetrySave && (
           <button type="button" className="bb-link cursor-pointer" onClick={onRetrySave}>
             Retry
@@ -334,6 +334,7 @@ export function LogEntry({
       <section className={cx("bb-panel bb-cut", className)} aria-label={`Log Book, ${weekLabel}`}>
         {head}
         <EmptyState
+          alert
           icon={CircleAlert}
           title="Could not load this log"
           action={

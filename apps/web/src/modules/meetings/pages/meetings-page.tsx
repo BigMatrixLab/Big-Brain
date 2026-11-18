@@ -178,8 +178,8 @@ function TodaySection({ today, now }: { today: ListResource; now: number }) {
           <Skeleton width="40%" />
         </LoadingRegion>
       ) : today.status === "error" ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
-          <p className="m-0 type-ui text-danger">Could not load today&apos;s meetings. {today.error.message}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p role="alert" className="m-0 type-ui text-danger">Could not load today&apos;s meetings. {today.error.message}</p>
           <Button size="sm" icon={RotateCcw} onClick={today.reload}>
             Retry
           </Button>

@@ -137,21 +137,19 @@ function NotificationCentre({ filter }: { filter: NotificationFilter }) {
 
   return (
     <div className="flex flex-col gap-4" onClick={onClick}>
-      <div role={list.status === "error" ? "alert" : undefined}>
-        <NotificationFeed
-          items={items}
-          title={FEED_TITLE[filter]}
-          headingLevel={2}
-          now={now}
-          loading={list.status === "loading"}
-          error={list.status === "error" ? list.error.message : undefined}
-          onRetry={list.reload}
-          onOpen={(item) => void markRead(item.id)}
-          onAction={(id, action) => (action === MARK_READ_ACTION ? markRead(id) : undefined)}
-          onMarkAllRead={markAllRead}
-          onOpenSettings={() => router.push(routes.settings("notifications"))}
-        />
-      </div>
+      <NotificationFeed
+        items={items}
+        title={FEED_TITLE[filter]}
+        headingLevel={2}
+        now={now}
+        loading={list.status === "loading"}
+        error={list.status === "error" ? list.error.message : undefined}
+        onRetry={list.reload}
+        onOpen={(item) => void markRead(item.id)}
+        onAction={(id, action) => (action === MARK_READ_ACTION ? markRead(id) : undefined)}
+        onMarkAllRead={markAllRead}
+        onOpenSettings={() => router.push(routes.settings("notifications"))}
+      />
       {list.status === "ready" ? (
         <div className="flex flex-col items-center gap-3">
           {more.error ? (

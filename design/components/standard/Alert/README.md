@@ -16,5 +16,6 @@ Tinted rounded banner with no border: indigo for attention, red for problems, gr
 ## Accessibility
 
 - `role="alert"` only for urgent, new problems; otherwise a plain region with a heading.
+- The alert role covers the title and text only. Buttons and links (Retry, Dismiss) sit outside it, so a screen reader reads what happened, not the controls.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).

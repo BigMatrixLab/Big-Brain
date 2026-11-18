@@ -27,22 +27,21 @@ import { FileIcon, PersonName } from "./bits";
 
 function TabError({ message, onRetry, title }: { message: string; onRetry: () => void; title: string }) {
   return (
-    <div role="alert">
-      <EmptyState
-        icon={CircleAlert}
-        title={title}
-        panel
-        headingLevel={2}
-        className="bb-empty--danger"
-        action={
-          <Button icon={RotateCcw} onClick={onRetry}>
-            Retry
-          </Button>
-        }
-      >
-        {message}
-      </EmptyState>
-    </div>
+    <EmptyState
+      alert
+      icon={CircleAlert}
+      title={title}
+      panel
+      headingLevel={2}
+      className="bb-empty--danger"
+      action={
+        <Button icon={RotateCcw} onClick={onRetry}>
+          Retry
+        </Button>
+      }
+    >
+      {message}
+    </EmptyState>
   );
 }
 
@@ -265,6 +264,7 @@ export function FilesTab({ project }: { project: Project }) {
         error={
           files.status === "error" ? (
             <EmptyState
+              alert
               icon={CircleAlert}
               title="Could not load files"
               headingLevel={2}

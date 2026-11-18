@@ -16,5 +16,6 @@ Centred icon in an amber-soft rounded tile, a title, one line of help, and one m
 ## Accessibility
 
 - The title is a heading; the action is a real button.
+- Error states (could not load, with Retry) announce the title and the line of help with `role="alert"`. The icon and the Retry button stay outside the alert.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).

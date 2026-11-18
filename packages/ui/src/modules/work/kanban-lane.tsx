@@ -288,10 +288,10 @@ export function KanbanLane({
               ))}
             </LoadingRegion>
           ) : error ? (
-            <div role="alert" className="flex flex-col items-start gap-2 px-1 py-2 text-[13px]">
+            <div className="flex flex-col items-start gap-2 px-1 py-2 text-[13px]">
               <span className="flex items-start gap-1.5 text-danger">
                 <CircleAlert className="bb-ico mt-0.5" aria-hidden />
-                {error}
+                <span role="alert">{error}</span>
               </span>
               {onRetry && (
                 <Button variant="secondary" size="sm" icon={RotateCcw} onClick={onRetry}>

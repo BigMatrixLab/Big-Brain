@@ -88,22 +88,22 @@ function olderDrafts(who: Person): Draft[] {
         }));
   const daysAgo = (days: number, hours = 0) => hoursFromNow(-(days * 24 + hours));
   const history: Draft[] = [
-    { kind: "comment", title: "Farhan Mahmud commented on SCR-31 Search filters", body: "Looks good, merging after lunch.", link: "/projects/board/?id=prj_scriptor&card=SCR-31", actor: personRef("usr_farhan"), createdAt: daysAgo(7, 2) },
+    { kind: "comment", title: "Farhan Mahmud commented on SCR-37 Fix cursor jump after undo", body: "Looks good, merging after lunch.", link: "/projects/board/?id=prj_scriptor&card=SCR-37", actor: personRef("usr_farhan"), createdAt: daysAgo(7, 2) },
     { kind: "mention", title: "Rafiul Islam mentioned you in #ledger-mobile", body: "Can you take the release notes this time?", link: "/chat/?c=ch_ledger", actor: personRef("usr_rafi"), createdAt: daysAgo(7, 6) },
     { kind: "meeting_changed", title: "Rafiul Islam moved Ledger Mobile planning to 14:00", body: "Sun 8 Nov, Meeting room 2", link: "/meetings/view/?id=mtg_ledger_planning", actor: personRef("usr_rafi"), createdAt: daysAgo(8, 1) },
-    { kind: "card_assigned", title: "Rafiul Islam assigned you LDG-19 Offline sync", link: "/projects/board/?id=prj_ledger&card=LDG-19", actor: personRef("usr_rafi"), createdAt: daysAgo(8, 5) },
+    { kind: "card_assigned", title: "Rafiul Islam assigned you LGR-15 Sync conflicts when two people edit a voucher", link: "/projects/board/?id=prj_ledger&card=LGR-15", actor: personRef("usr_rafi"), createdAt: daysAgo(8, 5) },
     { kind: "expense_submitted", title: "Nadia Karim sent an expense request for ৳3,450.00", body: "Field visit to Sylhet, Monsoon Sensors", link: "/finance/requests/?id=exp_201", actor: personRef("usr_nadia"), createdAt: daysAgo(9, 3), minLevel: "superadmin" },
     { kind: "thread_reply", title: "Imran Hossain replied to your thread in #scriptor", link: "/chat/?c=ch_scriptor", actor: personRef("usr_imran"), createdAt: daysAgo(9, 7) },
     { kind: "document_issued", title: "Payslip for October 2026 issued to you", body: "Reference SOL-2026-109", link: "/documents/", actor: personRef("usr_tanvir"), createdAt: daysAgo(10, 2) },
     { kind: "expense_paid", title: "Your expense request for ৳2,750.00 was paid", link: "/finance/requests/?id=exp_169", actor: personRef("usr_tanvir"), createdAt: daysAgo(11, 4) },
-    { kind: "mention", title: "Abdul Karim mentioned you in a comment on LDG-14 App icon", body: "Which size does the store need?", link: "/projects/board/?id=prj_ledger&card=LDG-14", actor: personRef("usr_karim"), createdAt: daysAgo(12, 1) },
-    { kind: "card_due", title: "LDG-14 App icon is due tomorrow", link: "/projects/board/?id=prj_ledger&card=LDG-14", createdAt: daysAgo(13, 3) },
+    { kind: "mention", title: "Abdul Karim mentioned you in a comment on LGR-12 Scan receipts with the camera", body: "Can you share the receipt photos you tested with?", link: "/projects/board/?id=prj_ledger&card=LGR-12", actor: personRef("usr_karim"), createdAt: daysAgo(12, 1) },
+    { kind: "card_due", title: "LGR-9 Chart of accounts import is due tomorrow", link: "/projects/board/?id=prj_ledger&card=LGR-9", createdAt: daysAgo(13, 3) },
     { kind: "meeting_invite", title: "Farhan Mahmud invited you to Scriptor sprint review", body: "Thu 5 Nov, 15:00", link: "/meetings/view/?id=mtg_sprint_review", actor: personRef("usr_farhan"), createdAt: daysAgo(14, 2) },
     { kind: "direct_message", title: "Farhan Mahmud sent you a message", body: "Pairing on the export bug after standup?", link: "/chat/?c=dm_farhan", actor: personRef("usr_farhan"), createdAt: daysAgo(15, 5) },
     { kind: "expense_approved", title: "Tanvir Hasan approved your expense request for ৳2,750.00", link: "/finance/requests/?id=exp_169", actor: personRef("usr_tanvir"), createdAt: daysAgo(16, 2) },
-    { kind: "comment", title: "Ayesha Rahman commented on MON-8 Calibrate rain gauge", body: "Readings look stable since Tuesday.", link: "/projects/board/?id=prj_monsoon&card=MON-8", actor: personRef("usr_ayesha"), createdAt: daysAgo(17, 6), minLevel: "admin" },
+    { kind: "comment", title: "Ayesha Rahman commented on MON-5 Dashboard for live readings", body: "Readings look stable since Tuesday.", link: "/projects/board/?id=prj_monsoon&card=MON-5", actor: personRef("usr_ayesha"), createdAt: daysAgo(17, 6), minLevel: "admin" },
     { kind: "password_reset_requested", title: "Abdul Karim asked for a password reset", link: "/people/view/?id=usr_karim", actor: personRef("usr_karim"), createdAt: daysAgo(18, 1), minLevel: "superadmin" },
-    { kind: "card_assigned", title: "Farhan Mahmud assigned you SCR-31 Search filters", link: "/projects/board/?id=prj_scriptor&card=SCR-31", actor: personRef("usr_farhan"), createdAt: daysAgo(19, 3) },
+    { kind: "card_assigned", title: "Farhan Mahmud assigned you SCR-34 Page size and margins", link: "/projects/board/?id=prj_scriptor&card=SCR-34", actor: personRef("usr_farhan"), createdAt: daysAgo(19, 3) },
     { kind: "mention", title: "Tahmina Akter mentioned you in #bangla-nlp", body: "The tokenizer numbers are in the sheet.", link: "/chat/?c=ch_bangla_nlp", actor: personRef("usr_tahmina"), createdAt: daysAgo(20, 4) },
     { kind: "expense_submitted", title: "Imran Hossain sent an expense request for ৳8,900.00", body: "USB test devices, Scriptor", link: "/finance/requests/?id=exp_199", actor: personRef("usr_imran"), createdAt: daysAgo(21, 2), minLevel: "superadmin" },
     { kind: "meeting_invite", title: "Tanvir Hasan invited you to Town hall", body: "Sun 1 Nov, 11:00", link: "/meetings/view/?id=mtg_town_hall", actor: personRef("usr_tanvir"), createdAt: daysAgo(22, 5) },
@@ -112,12 +112,16 @@ function olderDrafts(who: Person): Draft[] {
     { kind: "document_issued", title: "Payslip for September 2026 issued to you", body: "Reference SOL-2026-087", link: "/documents/", actor: personRef("usr_tanvir"), createdAt: daysAgo(28, 2) },
     { kind: "role_changed", title: "Tanvir Hasan gave you Admin permission", link: "/settings/", actor: personRef("usr_tanvir"), createdAt: daysAgo(30, 4), minLevel: "admin" },
     { kind: "two_factor_reminder", title: "Turn on two-step sign-in to protect your account", link: "/settings/security/2fa/", createdAt: daysAgo(32, 1) },
-    { kind: "card_due", title: "SCR-27 Password rules is overdue", link: "/projects/board/?id=prj_scriptor&card=SCR-27", createdAt: daysAgo(34, 2) },
+    { kind: "card_due", title: "LGR-10 PIN lock on app open is overdue", link: "/projects/board/?id=prj_ledger&card=LGR-10", createdAt: daysAgo(7, 4) },
   ];
   return [...reminders, ...history].map((draft) => ({ ...draft, read: true }));
 }
 
-/** About 15 notifications over the last week, relative to FIXTURE_NOW. Links use the app's routes. */
+/**
+ * About 15 notifications over the last week, relative to FIXTURE_NOW. Links use the app's routes.
+ * Card links point at real cards on the Projects mock's boards, and "assigned you" and "is due"
+ * point at cards the fixture Member (Misbah) is assigned to (see notifications-page.test.ts).
+ */
 function draftsFor(who: Person): Draft[] {
   const drafts: Draft[] = [
     { kind: "mention", title: "Nadia Karim mentioned you in #lab-general", body: "Can you check the sensor data before the 3 pm call?", link: "/chat/?c=lab-general", actor: personRef("usr_nadia"), createdAt: hoursFromNow(-0.05) },

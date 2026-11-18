@@ -107,6 +107,7 @@ function Lookup({ reference }: { reference: string }) {
   if (check.status === "error") {
     return (
       <EmptyState
+        alert
         icon={CircleAlert}
         title="Could not check this document right now"
         headingLevel={2}

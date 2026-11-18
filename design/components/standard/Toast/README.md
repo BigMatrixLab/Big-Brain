@@ -4,7 +4,12 @@ Brief, non-blocking confirmation that something happened, with Undo where possib
 
 ## Look
 
-White rounded card with a coloured icon and a soft shadow; slides down from the top right. A thin bar shows the time left.
+White rounded card with a coloured icon and a soft shadow. A thin bar shows the time left.
+
+## Placement
+
+- Wider screens (768px and up): top right, just below the toolbar, so it never covers the toolbar's buttons (Notifications, Help). Slides down into place.
+- Phones (under 768px): above the bottom tab bar and the home indicator (`env(safe-area-inset-bottom)`), full width less the page gutter. Slides up into place.
 
 ## UX rules
 
@@ -15,6 +20,7 @@ White rounded card with a coloured icon and a soft shadow; slides down from the 
 
 ## Accessibility
 
-- Live region: `role="status"` for success, `role="alert"` for errors. Actions are reachable by keyboard before the toast leaves.
+- Live region: `role="status"` for success, `role="alert"` for errors, on the title and detail only. Undo, the action and Dismiss sit outside it, so only what happened is read out.
+- Actions are reachable by keyboard before the toast leaves.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).

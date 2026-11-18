@@ -145,8 +145,9 @@ function ShellError({ message, onRetry }: { message: string; onRetry: () => void
   return (
     <main className="flex min-h-dvh items-center justify-center bg-bg p-4">
       <h1 className="bb-sr">Big Brain</h1>
-      <div role="alert" className="w-full max-w-md">
+      <div className="w-full max-w-md">
         <EmptyState
+          alert
           icon={CircleAlert}
           title="Could not open Big Brain"
           className="bb-empty--danger"

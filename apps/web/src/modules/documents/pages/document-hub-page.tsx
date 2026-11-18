@@ -288,6 +288,7 @@ function DocumentHub() {
           rowActions={rowActions}
           error={
             <EmptyState
+              alert
               icon={CircleAlert}
               title="Could not load documents"
               className="bb-empty--danger"

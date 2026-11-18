@@ -387,7 +387,7 @@ function IssueFlow({ types, people, draft: savedDraft, header }: IssueFlowProps)
           )}
 
           {stepError && (
-            <Alert tone="danger" title={stepError} className="mt-4" role="alert">
+            <Alert tone="danger" title={stepError} className="mt-4" urgent>
               {null}
             </Alert>
           )}

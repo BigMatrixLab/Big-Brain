@@ -670,9 +670,9 @@ function ConversationReady({
                     {olderState === "busy" ? (
                       <Spinner label="Loading older messages" />
                     ) : olderState === "error" ? (
-                      <span className="flex flex-wrap items-center justify-center gap-2 text-[13px] text-danger" role="alert">
+                      <span className="flex flex-wrap items-center justify-center gap-2 text-[13px] text-danger">
                         <CircleAlert className="bb-ico" aria-hidden />
-                        Could not load older messages.
+                        <span role="alert">Could not load older messages.</span>
                         <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void loadOlder()}>
                           Retry
                         </Button>
@@ -838,7 +838,7 @@ function ConversationError({ code, message, onRetry }: { code: string; message: 
   const forbidden = code === "forbidden";
   const missing = code === "not_found";
   return (
-    <div role="alert" className="flex min-w-0 flex-1 flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex min-h-14 items-center border-b border-separator px-2 md:hidden">
         <Link href={chatHref(null)} className="bb-btn bb-btn--ghost bb-btn--sm">
           <ArrowLeft className="bb-ico" aria-hidden />
@@ -847,6 +847,7 @@ function ConversationError({ code, message, onRetry }: { code: string; message: 
       </div>
       <div className="flex flex-1 items-start justify-center p-4 pt-10">
         <EmptyState
+          alert
           icon={forbidden ? Lock : CircleAlert}
           title={
             forbidden

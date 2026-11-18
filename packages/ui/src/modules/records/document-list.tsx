@@ -241,6 +241,7 @@ export function DocumentList({
   if (error) {
     return shell(
       <EmptyState
+        alert
         icon={CircleAlert}
         title="Could not load documents"
         action={
