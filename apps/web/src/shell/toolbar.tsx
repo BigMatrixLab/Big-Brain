@@ -23,8 +23,8 @@ export function Toolbar() {
   const bellLabel = count > 0 ? `Notifications, ${count} unread` : "Notifications";
 
   return (
-    <header className="bb-statusbar sticky top-0 z-30 gap-2 px-2 sm:gap-3 sm:px-4 md:gap-4">
-      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
+    <header className="group/toolbar bb-statusbar sticky top-0 z-30 gap-2 px-2 sm:gap-3 sm:px-4 md:gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
         {parent ? (
           <Link
             href={parent.href}
@@ -54,13 +54,13 @@ export function Toolbar() {
         </span>
       </div>
 
-      <span className="bb-statusbar__sep hidden lg:block" aria-hidden />
-      <span className="hidden lg:contents">
+      <span className="bb-statusbar__sep hidden xl:block group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:hidden 2xl:group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:block" aria-hidden />
+      <span className="hidden xl:contents group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:hidden 2xl:group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:contents">
         <DhakaClock />
       </span>
       <span className="bb-statusbar__spacer hidden md:block" />
 
-      <div ref={setActionsSlot} className="hidden items-center gap-2 empty:hidden md:flex" />
+      <div ref={setActionsSlot} data-slot="toolbar-actions" className="hidden items-center gap-2 empty:hidden md:flex" />
 
       <EntityFilterControl />
 
@@ -69,10 +69,12 @@ export function Toolbar() {
         className="bb-btn bb-btn--secondary bb-btn--sm hidden gap-2 md:inline-flex"
         onClick={() => open("command")}
         aria-keyshortcuts="Control+K Meta+K /"
+        aria-label="Search"
+        title="Search (Ctrl K)"
       >
         <Search className="bb-ico" aria-hidden />
-        <span className="text-text-muted">Search</span>
-        <kbd className="ml-2 inline-flex items-center gap-0.5 font-[inherit]" aria-hidden>
+        <span className="hidden text-text-muted xl:inline">Search</span>
+        <kbd className="ml-2 hidden items-center gap-0.5 font-[inherit] xl:inline-flex" aria-hidden>
           <Kbd>Mod</Kbd>
           <Kbd>K</Kbd>
         </kbd>

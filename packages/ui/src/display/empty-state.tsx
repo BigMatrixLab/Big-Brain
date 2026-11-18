@@ -19,7 +19,7 @@ export interface EmptyStateProps {
   /** Short machine-style line above the title (FUI shows it, for example "Meetings · 0 scheduled"). */
   code?: ReactNode;
   /** Heading level for the title, to fit the page outline. */
-  headingLevel?: 2 | 3 | 4;
+  headingLevel?: 1 | 2 | 3 | 4;
   /** Draws its own panel. Leave off when the empty state sits inside an existing panel or table. */
   panel?: boolean;
   className?: string;

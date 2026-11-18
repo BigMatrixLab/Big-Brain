@@ -28,7 +28,7 @@ export interface NoAccessProps {
 export function NoAccess({ children }: NoAccessProps) {
   return (
     <div className="flex justify-center py-10">
-      <EmptyState icon={Lock} title="You do not have access to this page" headingLevel={2} action={<HomeLink />} panel className="w-full max-w-lg">
+      <EmptyState icon={Lock} title="You do not have access to this page" headingLevel={1} action={<HomeLink />} panel className="w-full max-w-lg">
         {children ?? "It is limited to certain roles. Ask a Superadmin if you need it for your work."}
       </EmptyState>
     </div>
