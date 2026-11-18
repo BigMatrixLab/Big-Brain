@@ -1,0 +1,271 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { Archive, Settings, Undo2, UserPlus, Users, X } from "lucide-react";
+import type { Project, ProjectRole } from "@big-brain/types";
+import { Alert, Avatar, Button, IconButton, Menu, Panel, RoleBadge, Select, TextArea, TextField, useToast } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import { useAction, useResource } from "@/shared/data/use-resource";
+import { useViewer } from "@/shared/session/viewer";
+import { ENTITY_OPTIONS, PROJECT_ROLE_LABEL, entityChoice, entityIdsFor, sortMembers, type EntityChoice } from "../lib/project";
+import { PersonName } from "./bits";
+
+export interface ProjectSettingsProps {
+  project: Project;
+  onChange: (project: Project) => void;
+}
+
+const nameError = (value: string) => (value.trim() ? undefined : "Type a name for the project.");
+
+/** Leads, the Overseer, Admins and Superadmins: details, members and project roles, archive. */
+export function ProjectSettings({ project, onChange }: ProjectSettingsProps) {
+  const archived = project.status === "archived";
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      {archived ? (
+        <Alert tone="attention" title="This project is archived" icon={Archive}>
+          Restore it below to change its details or members.
+        </Alert>
+      ) : null}
+      <DetailsPanel key={`${project.id}-${project.updatedAt}`} project={project} onChange={onChange} />
+      <MembersPanel project={project} onChange={onChange} />
+      <ArchivePanel project={project} onChange={onChange} />
+    </div>
+  );
+}
+
+function DetailsPanel({ project, onChange }: ProjectSettingsProps) {
+  const { toast } = useToast();
+  const [name, setName] = useState(project.name);
+  const [description, setDescription] = useState(project.description);
+  const [choice, setChoice] = useState<EntityChoice>(entityChoice(project.entityIds));
+  const [nameErr, setNameErr] = useState<string | undefined>();
+  const [save, { busy, error }] = useAction((input: Parameters<typeof api.projects.update>[1]) => api.projects.update(project.id, input));
+  const archived = project.status === "archived";
+  const dirty = name.trim() !== project.name || description.trim() !== project.description || choice !== entityChoice(project.entityIds);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const err = nameError(name);
+    setNameErr(err);
+    if (err) return;
+    const next = await save({ name: name.trim(), description: description.trim(), entityIds: entityIdsFor(choice) });
+    if (next) {
+      onChange(next);
+      toast({ title: "Settings saved" });
+    }
+  };
+
+  return (
+    <Panel title="Details" icon={Settings} headingLevel={2}>
+      <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        {error ? (
+          <Alert tone="danger" title="Settings not saved">
+            {error.message}
+          </Alert>
+        ) : null}
+        <TextField
+          label="Name"
+          value={name}
+          maxLength={80}
+          disabled={archived}
+          onValueChange={(v) => {
+            setName(v);
+            if (nameErr && v.trim()) setNameErr(undefined);
+          }}
+          validate={nameError}
+          error={nameErr}
+        />
+        <TextArea label="Description" optional value={description} onValueChange={setDescription} disabled={archived} limit={2000} maxRows={8} rows={3} />
+        <Select
+          label="Entity"
+          options={ENTITY_OPTIONS}
+          value={choice}
+          disabled={archived}
+          onChange={(e) => setChoice(e.target.value as EntityChoice)}
+        />
+        <div>
+          <Button type="submit" busy={busy} busyLabel="Saving..." disabled={archived || !dirty}>
+            Save changes
+          </Button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+function MembersPanel({ project, onChange }: ProjectSettingsProps) {
+  const { toast } = useToast();
+  const { viewer } = useViewer();
+  const people = useResource(() => api.people.list(), []);
+  const archived = project.status === "archived";
+  const [busy, setBusy] = useState(false);
+
+  const act = async (call: () => Promise<Project>, success?: (p: Project) => void) => {
+    setBusy(true);
+    try {
+      const next = await call();
+      onChange(next);
+      success?.(next);
+    } catch (err) {
+      toast({ tone: "danger", title: "Members not changed", description: err instanceof Error ? err.message : undefined });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = (personId: string, name: string, role: ProjectRole) =>
+    act(
+      () => api.projects.removeMember(project.id, personId),
+      () =>
+        toast({
+          title: `Removed ${name}`,
+          description: "Their cards and comments stay.",
+          onUndo: () => void act(() => api.projects.addMember(project.id, personId, role)),
+        }),
+    );
+
+  const candidates =
+    people.status === "ready"
+      ? people.data
+          .filter((p) => p.status === "active" && !project.members.some((m) => m.person.id === p.id))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      : [];
+
+  return (
+    <Panel
+      title="Members and project roles"
+      icon={Users}
+      headingLevel={2}
+      bodyClassName="p-0"
+      actions={
+        archived ? undefined : (
+          <Menu
+            label="Add member"
+            align="end"
+            searchPlaceholder="Search people"
+            emptyText={people.status === "loading" ? "Loading people..." : people.status === "error" ? "Could not load people" : "Everyone is already a member"}
+            items={candidates.map((p) => ({
+              id: p.id,
+              label: p.name,
+              description: p.role.name,
+              leading: <Avatar name={p.name} color={p.role.color} size="sm" />,
+              onSelect: () =>
+                void act(
+                  () => api.projects.addMember(project.id, p.id, "member"),
+                  () => toast({ title: `Added ${p.name}`, description: "They can now see the project and its channel." }),
+                ),
+            }))}
+            trigger={
+              <Button size="sm" variant="secondary" icon={UserPlus} busy={busy}>
+                Add member
+              </Button>
+            }
+          />
+        )
+      }
+    >
+      <p className="bb-muted m-0 border-b border-separator px-4 pb-3 text-[14px]">
+        {project.members.length} people. Leads and the Overseer manage the project; it has exactly one Overseer.
+      </p>
+      <ul className="m-0 list-none divide-y divide-separator p-0">
+        {sortMembers(project.members).map((m) => (
+          <li key={m.person.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <PersonName person={m.person} />
+              <RoleBadge role={m.person.role} />
+              {m.person.id === viewer.id ? <span className="type-meta text-text-muted">You</span> : null}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="bb-select w-36">
+                <select
+                  aria-label={`Project role for ${m.person.name}`}
+                  value={m.projectRole}
+                  disabled={archived}
+                  onChange={(e) => {
+                    const role = e.target.value as ProjectRole;
+                    void act(
+                      () => api.projects.setMemberRole(project.id, m.person.id, role),
+                      () => toast({ title: `${m.person.name} is now ${PROJECT_ROLE_LABEL[role]}` }),
+                    );
+                  }}
+                >
+                  {(["lead", "overseer", "member"] as const).map((r) => (
+                    <option key={r} value={r}>
+                      {PROJECT_ROLE_LABEL[r]}
+                    </option>
+                  ))}
+                </select>
+              </span>
+              {archived ? null : (
+                <IconButton
+                  label={`Remove ${m.person.name} from the project`}
+                  tooltip="Remove from project"
+                  icon={X}
+                  size="sm"
+                  onClick={() => void remove(m.person.id, m.person.name, m.projectRole)}
+                />
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function ArchivePanel({ project, onChange }: ProjectSettingsProps) {
+  const { toast } = useToast();
+  const archived = project.status === "archived";
+  const [archive, archiveState] = useAction(() => api.projects.archive(project.id));
+  const [restore, restoreState] = useAction(() => api.projects.restore(project.id));
+
+  const doArchive = async () => {
+    const next = await archive();
+    if (!next) return;
+    onChange(next);
+    toast({
+      title: "Project archived",
+      description: "Its board is read-only now. Nothing was deleted.",
+      onUndo: () =>
+        void api.projects
+          .restore(project.id)
+          .then(onChange)
+          .catch((err: unknown) => toast({ tone: "danger", title: "Project not restored", description: err instanceof Error ? err.message : undefined })),
+    });
+  };
+
+  const doRestore = async () => {
+    const next = await restore();
+    if (!next) return;
+    onChange(next);
+    toast({ title: "Project restored", description: "Members can work on its board again." });
+  };
+
+  const error = archiveState.error ?? restoreState.error;
+  return (
+    <Panel title={archived ? "Restore project" : "Archive project"} icon={archived ? Undo2 : Archive} headingLevel={2}>
+      <div className="flex flex-col items-start gap-3">
+        {error ? (
+          <Alert tone="danger" title={archived ? "Project not restored" : "Project not archived"}>
+            {error.message}
+          </Alert>
+        ) : null}
+        <p className="m-0 max-w-prose">
+          {archived
+            ? "Restoring brings the project back to the active list and lets members change its board again."
+            : "Archiving moves the project out of the active list and makes its board read-only. Nothing is deleted, and you can restore it at any time."}
+        </p>
+        {archived ? (
+          <Button icon={Undo2} onClick={() => void doRestore()} busy={restoreState.busy} busyLabel="Restoring...">
+            Restore project
+          </Button>
+        ) : (
+          <Button variant="secondary" icon={Archive} onClick={() => void doArchive()} busy={archiveState.busy} busyLabel="Archiving...">
+            Archive project
+          </Button>
+        )}
+      </div>
+    </Panel>
+  );
+}

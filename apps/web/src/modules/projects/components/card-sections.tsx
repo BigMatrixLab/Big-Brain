@@ -1,0 +1,441 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowDown, ArrowUp, Download, Ellipsis, ListChecks, MessageCircle, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
+import type { CardDetail, ChecklistItem } from "@big-brain/types";
+import { formatDateTime, formatRelative, formatShortDate } from "@big-brain/shared";
+import {
+  Avatar,
+  Button,
+  Checkbox,
+  Composer,
+  FileDrop,
+  IconButton,
+  Menu,
+  MessageText,
+  RoleName,
+  TextArea,
+  TextField,
+  formatFileSize,
+  useToast,
+  type FileDropItem,
+} from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import { useViewer } from "@/shared/session/viewer";
+import { FileIcon } from "./bits";
+
+type SetCard = (card: CardDetail) => void;
+
+function message(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+function SectionHeading({ icon: Icon, children, id }: { icon: typeof ListChecks; children: string; id: string }) {
+  return (
+    <h3 id={id} className="bb-label m-0 flex items-center gap-1.5">
+      <Icon className="bb-ico" aria-hidden />
+      {children}
+    </h3>
+  );
+}
+
+// ---------- Checklist ----------
+
+export function CardChecklist({ card, setCard }: { card: CardDetail; setCard: SetCard }) {
+  const { toast } = useToast();
+  const editable = card.permissions.canEdit && !card.archivedAt;
+  const [draft, setDraft] = useState("");
+  const [draftError, setDraftError] = useState<string | undefined>();
+  const [adding, setAdding] = useState(false);
+  const items = card.checklistItems;
+  const done = items.filter((i) => i.done).length;
+  const percent = items.length ? Math.round((done / items.length) * 100) : 0;
+  const rowRefs = useRef(new Map<string, HTMLInputElement>());
+  const [focusId, setFocusId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focusId) return;
+    rowRefs.current.get(focusId)?.focus();
+    setFocusId(null);
+  }, [card, focusId]);
+
+  const run = async (call: () => Promise<CardDetail>, failTitle: string) => {
+    try {
+      setCard(await call());
+      return true;
+    } catch (err) {
+      toast({ tone: "danger", title: failTitle, description: message(err, "Check your connection and try again.") });
+      return false;
+    }
+  };
+
+  const toggle = (item: ChecklistItem, next: boolean) => {
+    // Show the tick at once; the request follows.
+    setCard({
+      ...card,
+      checklistItems: items.map((i) => (i.id === item.id ? { ...i, done: next } : i)),
+      checklist: { done: done + (next ? 1 : -1), total: items.length },
+    });
+    void run(() => api.projects.updateChecklistItem(card.id, item.id, { done: next }), "Checklist not updated").then((ok) => {
+      if (!ok) setCard(card);
+    });
+  };
+
+  const move = (item: ChecklistItem, delta: number) => {
+    const from = items.indexOf(item);
+    const to = from + delta;
+    if (to < 0 || to >= items.length) return;
+    setFocusId(item.id);
+    void run(() => api.projects.moveChecklistItem(card.id, item.id, to), "Item not moved");
+  };
+
+  const remove = (item: ChecklistItem) => {
+    const index = items.indexOf(item);
+    void run(() => api.projects.removeChecklistItem(card.id, item.id), "Item not removed").then((ok) => {
+      if (!ok) return;
+      toast({
+        title: "Checklist item removed",
+        description: item.text,
+        onUndo: () =>
+          void run(async () => {
+            const added = await api.projects.addChecklistItem(card.id, item.text);
+            const restored = added.checklistItems[added.checklistItems.length - 1];
+            if (restored && item.done) await api.projects.updateChecklistItem(card.id, restored.id, { done: true });
+            return restored ? api.projects.moveChecklistItem(card.id, restored.id, index) : added;
+          }, "Item not restored"),
+      });
+    });
+  };
+
+  const add = async (event: FormEvent) => {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text) {
+      setDraftError("Type the item, then press Enter.");
+      return;
+    }
+    setAdding(true);
+    const ok = await run(() => api.projects.addChecklistItem(card.id, text), "Item not added");
+    setAdding(false);
+    if (ok) setDraft("");
+  };
+
+  const onItemKey = (item: ChecklistItem) => (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!editable || !event.altKey) return;
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      move(item, -1);
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      move(item, 1);
+    }
+  };
+
+  return (
+    <section aria-labelledby="card-checklist" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <SectionHeading id="card-checklist" icon={ListChecks}>
+          Checklist
+        </SectionHeading>
+        {items.length ? <span className="type-meta text-text-muted">{`${done} of ${items.length} done`}</span> : null}
+      </div>
+      {items.length ? (
+        <div
+          className="bb-progress"
+          role="progressbar"
+          aria-label="Checklist progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          aria-valuetext={`${done} of ${items.length} done`}
+        >
+          <span style={{ width: `${percent}%` }} />
+        </div>
+      ) : (
+        <p className="bb-muted m-0 text-[14px]">{editable ? "Break the card into steps. Each one ticks off as it is done." : "No checklist."}</p>
+      )}
+      {items.length ? (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {items.map((item, i) => (
+            <li key={item.id} className="flex items-center gap-2 rounded-control px-1 hover:bg-surface-raised">
+              <Checkbox
+                ref={(el) => {
+                  if (el) rowRefs.current.set(item.id, el);
+                  else rowRefs.current.delete(item.id);
+                }}
+                className="min-w-0 flex-1 py-1"
+                checked={item.done}
+                disabled={!editable}
+                onCheckedChange={(next) => toggle(item, next)}
+                onKeyDown={onItemKey(item)}
+                aria-keyshortcuts={editable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
+                label={<span className={item.done ? "text-text-muted line-through" : undefined}>{item.text}</span>}
+              />
+              {editable ? (
+                <Menu
+                  label={`Actions for ${item.text}`}
+                  align="end"
+                  items={[
+                    { id: "up", label: "Move up", icon: ArrowUp, shortcut: "Alt+↑", disabled: i === 0, onSelect: () => move(item, -1) },
+                    { id: "down", label: "Move down", icon: ArrowDown, shortcut: "Alt+↓", disabled: i === items.length - 1, onSelect: () => move(item, 1) },
+                    { id: "sep", kind: "separator" },
+                    { id: "remove", label: "Remove item", icon: Trash2, danger: true, onSelect: () => remove(item) },
+                  ]}
+                  trigger={<IconButton label={`Actions for ${item.text}`} tooltip="Item actions" icon={Ellipsis} size="sm" />}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {editable ? (
+        <form className="flex items-end gap-2" onSubmit={add} noValidate>
+          <TextField
+            label="Add an item"
+            className="min-w-0 flex-1"
+            value={draft}
+            maxLength={200}
+            error={draftError}
+            onValueChange={(v) => {
+              setDraft(v);
+              if (draftError && v.trim()) setDraftError(undefined);
+            }}
+            autoComplete="off"
+          />
+          <Button type="submit" icon={Plus} busy={adding} busyLabel="Adding...">
+            Add item
+          </Button>
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
+// ---------- Attachments ----------
+
+const MAX_BYTES = 25 * 1024 * 1024;
+
+interface Upload extends FileDropItem {
+  timer?: number;
+}
+
+export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: SetCard }) {
+  const { toast } = useToast();
+  const editable = card.permissions.canEdit && !card.archivedAt;
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const timers = useRef(new Map<string, number>());
+  const cardRef = useRef(card.id);
+  cardRef.current = card.id;
+
+  useEffect(() => {
+    const map = timers.current;
+    return () => map.forEach((t) => window.clearInterval(t));
+  }, []);
+
+  const patch = (id: string, change: Partial<Upload> | null) =>
+    setUploads((list) => (change === null ? list.filter((u) => u.id !== id) : list.map((u) => (u.id === id ? { ...u, ...change } : u))));
+
+  // The real app asks the API for a signed R2 URL and uploads there. The mock shows progress, then records the file.
+  const upload = (item: Upload) => {
+    let progress = 0;
+    const timer = window.setInterval(() => {
+      progress = Math.min(100, progress + 14 + Math.round(Math.random() * 12));
+      patch(item.id, { progress });
+      if (progress < 100) return;
+      window.clearInterval(timer);
+      timers.current.delete(item.id);
+      api.projects
+        .addAttachment(cardRef.current, { name: item.name, sizeBytes: item.size, mimeType: item.type ?? "" })
+        .then((next) => {
+          patch(item.id, null);
+          setCard(next);
+        })
+        .catch((err: unknown) =>
+          patch(item.id, { status: "error", error: message(err, "Upload failed. Check your connection and retry."), retryable: true }),
+        );
+    }, 140);
+    timers.current.set(item.id, timer);
+  };
+
+  const onFiles = (files: File[]) => {
+    for (const file of files) {
+      const item: Upload = {
+        id: `up_${Math.random().toString(36).slice(2, 9)}`,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        status: "uploading",
+        progress: 0,
+        file,
+      };
+      setUploads((list) => [...list, item]);
+      upload(item);
+    }
+  };
+
+  const cancel = (id: string) => {
+    window.clearInterval(timers.current.get(id));
+    timers.current.delete(id);
+    patch(id, null);
+  };
+
+  const download = (name: string) =>
+    toast({ tone: "info", title: `Preparing ${name}`, description: "Files download through a short-lived link once the API is connected." });
+
+  return (
+    <section aria-labelledby="card-files" className="flex flex-col gap-3">
+      <SectionHeading id="card-files" icon={Paperclip}>
+        Attachments
+      </SectionHeading>
+      {card.attachments.length ? (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {card.attachments.map((a) => (
+            <li key={a.id} className="flex items-center gap-3 rounded-control border border-separator p-2">
+              <FileIcon mimeType={a.mimeType} name={a.name} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[14px] font-medium">{a.name}</span>
+                <span className="type-meta truncate text-text-muted">
+                  {formatFileSize(a.sizeBytes)} · {a.uploadedBy.name} ·{" "}
+                  <time dateTime={a.uploadedAt} title={formatDateTime(a.uploadedAt)}>
+                    {formatShortDate(a.uploadedAt)}
+                  </time>
+                </span>
+              </span>
+              <IconButton label={`Download ${a.name}`} tooltip="Download" icon={Download} size="sm" onClick={() => download(a.name)} />
+            </li>
+          ))}
+        </ul>
+      ) : !editable ? (
+        <p className="bb-muted m-0 text-[14px]">No files.</p>
+      ) : null}
+      {editable ? (
+        <FileDrop
+          title="Drop files here to attach them"
+          multiple
+          maxSize={MAX_BYTES}
+          files={uploads}
+          onFiles={onFiles}
+          onCancel={cancel}
+          onRemove={(id) => patch(id, null)}
+          onRetry={(id) => {
+            const item = uploads.find((u) => u.id === id);
+            if (!item) return;
+            patch(id, { status: "uploading", progress: 0, error: undefined });
+            upload(item);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+// ---------- Comments ----------
+
+export function CardComments({ card, setCard }: { card: CardDetail; setCard: SetCard }) {
+  const { viewer } = useViewer();
+  const editable = card.permissions.canEdit && !card.archivedAt;
+  const [editing, setEditing] = useState<string | null>(null);
+
+  const send = async (text: string) => {
+    const next = await api.projects.addComment(card.id, text);
+    setCard(next);
+  };
+
+  return (
+    <section aria-labelledby="card-comments" className="flex flex-col gap-3">
+      <SectionHeading id="card-comments" icon={MessageCircle}>
+        {`Comments${card.comments.length ? ` (${card.comments.length})` : ""}`}
+      </SectionHeading>
+      {card.comments.length === 0 ? <p className="bb-muted m-0 text-[14px]">No comments yet.</p> : null}
+      <ol className="m-0 flex list-none flex-col gap-4 p-0">
+        {card.comments.map((c) => (
+          <li key={c.id} className="flex items-start gap-3">
+            <Avatar name={c.author.name} color={c.author.role.color} src={c.author.avatarUrl} size="sm" className="mt-0.5" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <RoleName name={c.author.name} color={c.author.role.color} />
+                <time dateTime={c.createdAt} title={formatDateTime(c.createdAt)} className="type-meta text-text-muted">
+                  {formatRelative(c.createdAt)}
+                </time>
+                {c.editedAt ? <span className="type-meta text-text-muted">(edited)</span> : null}
+              </span>
+              {editing === c.id ? (
+                <EditComment
+                  initial={c.text}
+                  onCancel={() => setEditing(null)}
+                  onSave={async (text) => {
+                    setCard(await api.projects.editComment(card.id, c.id, text));
+                    setEditing(null);
+                  }}
+                />
+              ) : (
+                <p className="m-0 whitespace-pre-line break-words text-[14px] leading-6">
+                  <MessageText text={c.text} mentions={c.mentions} currentUserId={viewer.id} />
+                </p>
+              )}
+              {editable && c.author.id === viewer.id && editing !== c.id ? (
+                <span>
+                  <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditing(c.id)} aria-label="Edit your comment">
+                    Edit
+                  </Button>
+                </span>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {editable ? (
+        <Composer
+          label="Write a comment"
+          placeholder="Write a comment. Type @ and a first name to mention someone."
+          formatBar="never"
+          maxRows={8}
+          onSend={(text) => send(text)}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function EditComment({ initial, onSave, onCancel }: { initial: string; onSave: (text: string) => Promise<void>; onCancel: () => void }) {
+  const [text, setText] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+
+  const save = async () => {
+    if (!text.trim()) {
+      setError("Write something, or cancel to keep the comment as it was.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await onSave(text);
+    } catch (err) {
+      setError(message(err, "Comment not saved. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className="flex flex-col gap-2"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onCancel();
+        }
+      }}
+    >
+      <TextArea label="Edit comment" value={text} onValueChange={setText} error={error} rows={3} maxRows={10} autoFocus />
+      <span className="flex gap-2">
+        <Button size="sm" onClick={() => void save()} busy={busy} busyLabel="Saving...">
+          Save comment
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      </span>
+    </div>
+  );
+}

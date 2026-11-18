@@ -1,2 +1,239 @@
-// Types for the projects module. Add them here as the module's pages are built.
-export {};
+import type { EntityId, PersonRef } from "./core";
+
+/** A person's role inside one project. Leads and the Overseer manage the project; there is exactly one Overseer. */
+export type ProjectRole = "lead" | "member" | "overseer";
+
+export type ProjectStatus = "active" | "archived";
+
+export interface ProjectMember {
+  person: PersonRef;
+  projectRole: ProjectRole;
+  addedAt: string;
+}
+
+/** What the signed-in person may do in a project. Computed by the API; the UI hides what is false. */
+export interface ProjectPermissions {
+  /** Add, edit and move cards and lanes. Members of the project, Admins and Superadmins; never in an archived project. */
+  canEdit: boolean;
+  /** Edit settings, members and project roles, archive. Leads, the Overseer, Admins and Superadmins. */
+  canManage: boolean;
+}
+
+export interface BoardSummary {
+  id: string;
+  projectId: string;
+  name: string;
+  /** Open (not archived) cards on the board. */
+  cardCount: number;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  /** Prefix of the card references: "SCR" in "SCR-42". */
+  key: string;
+  description: string;
+  /** Solutions, Lab or both. */
+  entityIds: EntityId[];
+  status: ProjectStatus;
+  members: ProjectMember[];
+  boards: BoardSummary[];
+  /** The project's chat channel, created with the project. */
+  chat: { channelId: string; recentMessageCount: number; lastMessageAt: string | null };
+  openCardCount: number;
+  overdueCardCount: number;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+  /** The signed-in person's role here, or null when they see it as an Admin or Superadmin. */
+  myRole: ProjectRole | null;
+  permissions: ProjectPermissions;
+}
+
+export interface ProjectListQuery {
+  /** "all" or one entity. Members see only their projects whatever the filter. */
+  entity?: EntityId | "all";
+  /** Default "active". */
+  status?: ProjectStatus | "all";
+  search?: string;
+}
+
+export interface ProjectCreateInput {
+  name: string;
+  description?: string;
+  entityIds: EntityId[];
+  leadId: string;
+  /** Other members. The lead is added as Lead; the creator becomes Overseer unless listed as the lead. */
+  memberIds: string[];
+}
+
+export interface ProjectUpdateInput {
+  name?: string;
+  description?: string;
+  entityIds?: EntityId[];
+}
+
+export interface Lane {
+  id: string;
+  boardId: string;
+  name: string;
+  /** Work-in-progress limit, or null for none. */
+  wipLimit: number | null;
+  /** Cards here count as finished (the Done lane). */
+  done: boolean;
+}
+
+export interface CardLabel {
+  id: string;
+  name: string;
+  /** Hex colour chosen for the board. The UI also shows the name, never colour alone. */
+  color: string;
+}
+
+export interface CardSummary {
+  id: string;
+  /** Human reference: "SCR-42". */
+  ref: string;
+  projectId: string;
+  boardId: string;
+  laneId: string;
+  title: string;
+  labels: CardLabel[];
+  assignees: PersonRef[];
+  /** Calendar dates in Dhaka, "YYYY-MM-DD". */
+  startOn: string | null;
+  dueOn: string | null;
+  /** In a Done lane. */
+  done: boolean;
+  checklist: { done: number; total: number };
+  commentCount: number;
+  attachmentCount: number;
+  /** The signed-in person watches the card. */
+  watching: boolean;
+  archivedAt: string | null;
+  updatedAt: string;
+}
+
+export interface Board {
+  id: string;
+  name: string;
+  project: Pick<Project, "id" | "name" | "key" | "entityIds" | "status" | "members" | "permissions">;
+  /** In order. */
+  lanes: Lane[];
+  /** Open cards, ordered by lane and position. */
+  cards: CardSummary[];
+  /** Labels defined for this board. */
+  labels: CardLabel[];
+}
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+  doneBy: PersonRef | null;
+  doneAt: string | null;
+}
+
+export interface CardAttachment {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+  uploadedBy: PersonRef;
+  uploadedAt: string;
+}
+
+export interface CardCommentMention {
+  id: string;
+  /** What follows the @ in the text: "Nadia". */
+  handle: string;
+  name: string;
+}
+
+export interface CardComment {
+  id: string;
+  author: PersonRef;
+  /** Plain text with line breaks; mentions are written as "@Handle". */
+  text: string;
+  mentions: CardCommentMention[];
+  createdAt: string;
+  editedAt: string | null;
+}
+
+export type ActivityKind =
+  | "project_created"
+  | "project_updated"
+  | "project_archived"
+  | "project_restored"
+  | "member_added"
+  | "member_removed"
+  | "member_role_changed"
+  | "lane_added"
+  | "lane_updated"
+  | "card_created"
+  | "card_moved"
+  | "card_updated"
+  | "card_assigned"
+  | "card_dates"
+  | "card_labels"
+  | "checklist"
+  | "attachment_added"
+  | "comment_added"
+  | "card_archived"
+  | "card_restored";
+
+/** One change: who, what, when. Card history and the project activity feed use the same shape. */
+export interface ActivityEvent {
+  id: string;
+  projectId: string;
+  kind: ActivityKind;
+  actor: PersonRef;
+  /** Sentence after the actor's name: "moved this card from To do to In progress". */
+  summary: string;
+  at: string;
+  card: { id: string; ref: string; title: string; boardId: string } | null;
+}
+
+export interface CardDetail extends CardSummary {
+  description: string;
+  checklistItems: ChecklistItem[];
+  attachments: CardAttachment[];
+  comments: CardComment[];
+  watchers: PersonRef[];
+  /** Newest first. */
+  history: ActivityEvent[];
+  createdBy: PersonRef;
+  createdAt: string;
+  permissions: ProjectPermissions;
+}
+
+export interface CardCreateInput {
+  laneId: string;
+  title: string;
+}
+
+export interface CardUpdateInput {
+  title?: string;
+  description?: string;
+  startOn?: string | null;
+  dueOn?: string | null;
+  labelIds?: string[];
+  assigneeIds?: string[];
+}
+
+export interface CardMoveInput {
+  laneId: string;
+  /** Position in the target lane, from 0, counted without the card itself. */
+  index: number;
+}
+
+export interface AttachmentInput {
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+}
+
+/** An attachment with the card it sits on, for the project's Files tab. */
+export interface ProjectFile extends CardAttachment {
+  card: { id: string; ref: string; title: string; boardId: string };
+}
