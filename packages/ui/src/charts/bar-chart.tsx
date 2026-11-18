@@ -1,0 +1,209 @@
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
+import { bands, fitLabel, linearScale } from "./chart-scale";
+
+export interface BarSeries {
+  id: string;
+  /** Legend and tooltip name, for example "Spent" or "Budget". */
+  label: string;
+}
+
+/** One category. Use `value` for a single series, or `values` (one per series, in order) for grouped bars. */
+export type BarDatum = { id: string; label: string } & ({ value: number; values?: never } | { values: readonly number[]; value?: never });
+
+export interface BarChartProps {
+  /** Title with units, for example "Spent by budget head, BDT thousands". */
+  title: string;
+  data: readonly BarDatum[];
+  /** Series names for grouped bars. Leave out for a single series. At most two read well. */
+  series?: readonly BarSeries[];
+  /** Formats values in tooltips, the table and the summary, for example `formatTaka`. Default: plain number. */
+  formatValue?: (value: number) => string;
+  /** Short form written on the bars, for example thousands of taka. Defaults to `formatValue`. */
+  formatBarLabel?: (value: number) => string;
+  /** Sort categories by value, largest first. Turn off when categories have a natural order (months). Default true. */
+  sortByValue?: boolean;
+  /** Accessible summary. Defaults to every category with its value. */
+  summary?: string;
+  /** Chart height in pixels, labels included. Default 170. */
+  height?: number;
+  status?: ChartStatus;
+  /** Shown when there are no categories. */
+  empty?: ReactNode;
+  error?: ReactNode;
+  className?: string;
+}
+
+const EXTRA_FILL: CSSProperties = { fill: "var(--text-muted)" };
+
+function valuesOf(datum: BarDatum): readonly number[] {
+  return datum.values ?? [datum.value ?? 0];
+}
+
+function barClass(index: number): string | undefined {
+  return index === 0 ? "bar" : index === 1 ? "bar-2" : undefined;
+}
+
+/**
+ * BarChart. Spec: design/components/standard/BarChart.
+ * Vertical rounded bars with the value above each bar and the category below.
+ * Grouped when `series` has more than one entry. Fills its container's width.
+ */
+export function BarChart({
+  title,
+  data,
+  series,
+  formatValue = String,
+  formatBarLabel,
+  sortByValue = true,
+  summary,
+  height = 170,
+  status = "ready",
+  empty,
+  error,
+  className,
+}: BarChartProps) {
+  const [wrapRef, width] = useElementWidth<HTMLDivElement>(508);
+  const [tableOpen, setTableOpen] = useState(false);
+  const seriesList: readonly BarSeries[] = series && series.length > 0 ? series : [{ id: "value", label: "Value" }];
+  const grouped = seriesList.length > 1;
+  const barLabel = formatBarLabel ?? formatValue;
+
+  const categories = useMemo(() => {
+    const list = data.map((d) => ({ id: d.id, label: d.label, values: valuesOf(d) }));
+    if (!sortByValue) return list;
+    const total = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0);
+    return list.slice().sort((a, b) => total(b.values) - total(a.values));
+  }, [data, sortByValue]);
+
+  const flat = categories.flatMap((c, ci) => seriesList.map((s, si) => ({ category: c, ci, series: s, si, value: c.values[si] ?? 0 })));
+  const marks = useRovingMarks(flat.length);
+  const max = Math.max(0, ...flat.map((b) => b.value));
+
+  const baseline = height - 20;
+  const top = 30;
+  const left = 20;
+  const right = width - 8;
+  const y = linearScale([0, max || 1], [baseline, top]);
+  const slots = bands(categories.length, left, right);
+  const bandWidth = slots[0]?.width ?? 0;
+  const groupWidth = Math.min(bandWidth * (grouped ? 0.8 : 0.62), grouped ? 64 * seriesList.length : 72);
+  const gap = grouped ? 4 : 0;
+  const barWidth = Math.max(4, (groupWidth - gap * (seriesList.length - 1)) / seriesList.length);
+  const maxChars = Math.max(3, Math.floor(bandWidth / 6.2));
+
+  const describe = (b: (typeof flat)[number]) => `${b.category.label}${grouped ? `, ${b.series.label}` : ""}: ${formatValue(b.value)}`;
+  const autoSummary = categories
+    .map((c) => `${c.label} ${seriesList.map((s, si) => `${grouped ? `${s.label} ` : ""}${formatValue(c.values[si] ?? 0)}`).join(", ")}`)
+    .join("; ");
+
+  const legend = grouped ? (
+    <span className="bb-legend">
+      {seriesList.map((s, i) => (
+        <span key={s.id}>
+          <svg width="10" height="10" aria-hidden className="block">
+            <rect width="10" height="10" rx="2" className={`${barClass(i) ?? ""} fui:[rx:0]`} style={i > 1 ? EXTRA_FILL : undefined} />
+          </svg>
+          {s.label}
+        </span>
+      ))}
+    </span>
+  ) : undefined;
+
+  const activeBar = marks.active !== null ? flat[marks.active] : undefined;
+  const xOf = (ci: number, si: number) => (slots[ci]?.center ?? 0) - groupWidth / 2 + si * (barWidth + gap);
+
+  return (
+    <ChartFrame
+      title={title}
+      legend={legend}
+      status={status}
+      isEmpty={categories.length === 0}
+      empty={empty}
+      error={error}
+      height={height}
+      tableToggle={{ open: tableOpen, onToggle: () => setTableOpen((o) => !o) }}
+      className={className}
+    >
+      <div ref={wrapRef} className="relative w-full">
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          role="group"
+          aria-label={summary ?? autoSummary}
+          className="block overflow-visible"
+        >
+          <line className="axis" x1={left} y1={baseline} x2={right} y2={baseline} aria-hidden />
+          {flat.map((b, index) => {
+            const x = xOf(b.ci, b.si);
+            const barTop = y(b.value);
+            const h = Math.max(0, baseline - barTop);
+            const on = marks.active === index;
+            return (
+              <g key={`${b.category.id}-${b.series.id}`}>
+                <rect
+                  aria-hidden
+                  className={`${barClass(b.si) ?? ""} fui:[rx:0]`}
+                  x={x}
+                  y={barTop}
+                  width={barWidth}
+                  height={h}
+                  rx={Math.min(6, h / 2, barWidth / 2)}
+                  style={{ ...(b.si > 1 ? EXTRA_FILL : {}), opacity: marks.active !== null && !on ? 0.55 : undefined }}
+                />
+                <text aria-hidden x={x + barWidth / 2} y={barTop - 6} textAnchor="middle" className={grouped ? undefined : "font-semibold"}>
+                  {barLabel(b.value)}
+                </text>
+                {on && marks.focused && (
+                  <rect
+                    aria-hidden
+                    x={x - 3}
+                    y={top - 18}
+                    width={barWidth + 6}
+                    height={baseline - top + 21}
+                    rx={4}
+                    className="fui:[rx:0]"
+                    style={{ fill: "none", stroke: "var(--accent-text)", strokeWidth: 1.5 }}
+                  />
+                )}
+                <rect
+                  {...marks.props(index)}
+                  x={x - gap / 2}
+                  y={top - 18}
+                  width={barWidth + gap}
+                  height={baseline - top + 18}
+                  role="img"
+                  aria-label={describe(b)}
+                  className="outline-none"
+                  style={{ fill: "transparent" }}
+                />
+              </g>
+            );
+          })}
+          {categories.map((c, ci) => (
+            <text key={c.id} aria-hidden x={slots[ci]?.center} y={height - 4} textAnchor="middle" className="fui:uppercase">
+              {fitLabel(c.label, maxChars)}
+            </text>
+          ))}
+        </svg>
+        {activeBar && (
+          <ChartTooltip x={xOf(activeBar.ci, activeBar.si) + barWidth / 2} y={baseline + 4} containerWidth={width}>
+            <span className="block font-semibold">{activeBar.category.label}</span>
+            <span className="block">
+              {grouped ? `${activeBar.series.label}: ` : ""}
+              <span className="font-code tabular-nums">{formatValue(activeBar.value)}</span>
+            </span>
+          </ChartTooltip>
+        )}
+      </div>
+      <ChartDataTable
+        caption={title}
+        rowHeader="Category"
+        columns={seriesList.map((s) => ({ key: s.id, header: grouped ? s.label : "Value" }))}
+        rows={categories.map((c) => ({ id: c.id, label: c.label, values: seriesList.map((_, si) => formatValue(c.values[si] ?? 0)) }))}
+        visible={tableOpen}
+      />
+    </ChartFrame>
+  );
+}
