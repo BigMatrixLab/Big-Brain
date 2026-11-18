@@ -283,6 +283,10 @@
       {
         "name": "refresh-cw",
         "meaning": "Refresh"
+      },
+      {
+        "name": "arrow-up-right",
+        "meaning": "External link"
       }
     ],
     "People and account": [
@@ -469,6 +473,10 @@
       {
         "name": "eye-closed",
         "meaning": "Hidden from you"
+      },
+      {
+        "name": "cloud-check",
+        "meaning": "Draft saved"
       }
     ]
   }
