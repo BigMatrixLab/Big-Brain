@@ -118,11 +118,15 @@ Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery 
 | --- | --- | --- | --- |
 | GET | `/api/v1/me/logbook` | M | My weeks with status |
 | GET | `/api/v1/me/logbook/missing` | M | Past weeks not logged, oldest first (`{ weekId, start, end }[]`); empty for the CEO. Drives the sign-in modal |
-| PUT | `/api/v1/me/logbook/:weekStartOn` | M | Save draft or submit |
+| GET | `/api/v1/me/logbook/:weekStartOn` | M | One week of my log: lines, status, submitted time, edit count |
+| PUT | `/api/v1/me/logbook/:weekStartOn` | M | Save draft or submit (a submission after Thursday 23:59 Dhaka is Late) |
 | GET | `/api/v1/me/logbook/:weekStartOn/suggestions` | M | Bullets from cards moved to Done that week |
-| GET | `/api/v1/logbook/grid?from=&to=` | A | People by weeks: submitted, late, missing |
+| GET | `/api/v1/me/logbook/:weekStartOn/history` | M | Versions of my entry for that week |
+| GET | `/api/v1/logbook/grid?entity=&weeks=` | A | People by weeks (6 or 10): submitted, late, missing, exempt |
+| POST | `/api/v1/logbook/reminders` | S | Email everyone in an entity who has missing weeks; returns the count |
 | GET | `/api/v1/users/:id/logbook` | A, or self | A person's Log Book |
-| GET | `/api/v1/logbook/entries/:id/history` | A, or writer | Edit history |
+| GET | `/api/v1/users/:id/logbook/:weekStartOn` | A, or self | One week of a person's log |
+| GET | `/api/v1/users/:id/logbook/:weekStartOn/history` | A, or writer | Edit history for that week |
 
 ### Finance
 
