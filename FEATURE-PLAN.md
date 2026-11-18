@@ -1,0 +1,403 @@
+# Big Brain: Feature Plan
+
+Nov 18, 2026 · Misbah Khan
+
+## Overview
+
+Big Brain is one invite-only internal platform for both Big-Matrix Solutions and Big-Matrix R&D Lab. It holds people, projects, chat, weekly logs, finance and official documents in one place, so it works as the company's shared memory.
+
+**Modules**
+
+1. Accounts & Security
+2. Roles & Permissions
+3. Projects (Trello-style)
+4. Meetings
+5. Chat (Slack-style)
+6. Log Book
+7. Finance
+8. Document Hub
+9. Entity Dashboards
+10. Notifications
+
+**Guiding principles**
+
+- **Invite only.** Nobody can sign up on their own; a Superadmin adds every account.
+- **Nothing is lost.** Soft delete, edit history and backups everywhere, because the data is critical.
+- **Least access.** People see only what their permission level and project membership allow.
+- **One platform, two entities.** Projects, finance and documents carry an entity tag (Solutions, Lab or both). Entities are only visible to Admins and Superadmins.
+
+## Roles & Permissions
+
+Every person has a **role** (their designation, shown as a colored badge) and a **permission level** (what they can do). The two are separate, so a Researcher can be given Admin permission and still show as Researcher.
+
+**Permission levels**
+
+- **Member**: the default for everyone.
+- **Admin**: can see and work in every project, read all Log Books and view entity dashboards.
+- **Superadmin**: full control, including Finance, user accounts and roles.
+
+**Roles at launch**
+
+| Role | Default permission | Badge color |
+| --- | --- | --- |
+| CEO | Superadmin | Shared Superadmin color |
+| COO | Superadmin | Shared Superadmin color |
+| CTO | Superadmin | Shared Superadmin color |
+| CHRO | Superadmin | Shared Superadmin color |
+| Researcher | Member | Own color |
+| Research Assistant | Member | Own color |
+| Software Developer | Member | Own color |
+
+**Rules**
+
+- Only Superadmins can create roles, rename them, change their colors and assign roles or permission levels to people.
+- Each person holds exactly one role. Roles and levels are global: the same everywhere, not per entity or per project.
+- The role color is applied to the person's name everywhere it appears (chat, cards, comments, profile), Discord-style. A person with Admin permission whose role is not a Superadmin role gets a small admin marker next to their badge.
+- The CEO is exempt from the Log Book; every other role must log weekly.
+- *Recommendation:* every role or permission change is written to an audit log (who, what, when).
+- *Recommendation:* the last remaining Superadmin cannot be demoted or deactivated, so the system can never be locked out.
+
+**What each level can do**
+
+| Capability | Member | Admin | Superadmin |
+| --- | --- | --- | --- |
+| Invite users, reset passwords, deactivate accounts | No | No | Yes |
+| Create roles, set colors, assign roles and levels | No | No | Yes |
+| Create projects | No | Yes | Yes |
+| See projects | Only ones they belong to | All | All |
+| Work in any project | No | Yes | Yes |
+| Read everyone's Log Book | No | Yes | Yes |
+| Entity dashboards | No | Yes | Yes |
+| Finance module | Own requests, salary and status only | Own requests, salary and status only | Full |
+| Document Hub | Own documents only | Full | Full |
+
+## Accounts & Security
+
+Accounts are invite-only, like seats in a Google Workspace organization: a Superadmin creates each one, and the person finishes setup from an email link.
+
+**Invite flow**
+
+1. A Superadmin enters the person's name, email, role and permission level.
+2. Big Brain sends an invite email with a one-time setup link.
+3. The person sets their password, fills their profile and (optionally) sets up 2FA.
+4. Public signup is disabled entirely.
+
+**Sign in and 2FA**
+
+- Sign in with email and password.
+- 2FA methods: authenticator app (recommended) and email code (fallback). A person can enable both.
+- 2FA is **mandatory** for Admin and Superadmin. Anyone promoted to those levels must set it up before continuing.
+- For everyone else 2FA is optional. If it is off, a dismissible reminder modal appears after every fresh email-and-password sign-in. It does not appear when an existing session is restored.
+
+**Account recovery**
+
+- **Recovery codes** are shown once when 2FA is set up, for use if the phone is lost.
+- **Password reset:** a self-service "forgot password" email link covers everyday cases. As a backup, the person asks a Superadmin, who generates a temporary password that is emailed to the person automatically (the Superadmin never sees it). The person signs in with it and must set a new password before doing anything else.
+- *Recommendation:* the temporary password works once and expires after 24 hours.
+- *Recommendation:* a Superadmin can also reset someone's 2FA if they lose both their phone and their recovery codes.
+
+**Sessions and accounts**
+
+- Each person sees their active sessions (device, browser, last active) and can log out other devices.
+- Superadmins can force-logout or deactivate any account.
+- People who leave are **deactivated, never deleted**. Their messages, cards, logs and documents stay, marked as from a deactivated user.
+- *Recommendation:* temporarily lock an account after repeated failed sign-ins, and email the person when their account is used from a new device.
+
+**Appearance and sounds**
+
+- Each person picks a theme in their profile: **Standard** (the default, calm and Apple-like) or **FUI** (futuristic, dark only).
+- Standard follows the device's light or dark setting, or can be pinned to Light or Dark.
+- Interface sounds are off by default in Standard and can be switched on. FUI has its own sound set with a mute. Chat sound effects people send each other are separate and play only when tapped.
+
+## Projects
+
+Projects work as a full Trello clone, with one addition: each project has its own chat channel. A project can hold several boards.
+
+**Project basics**
+
+- Only Admins and Superadmins can create projects.
+- Each project has a name, description, entity tag (Solutions, Lab or both), status, members, one or more **Leads** and exactly one **Overseer**.
+- Leads and the Overseer have the same permissions inside the project: manage members, create and archive boards, edit project settings and call meetings.
+- Each project gets a chat channel automatically, and its members are added to it.
+
+**Who sees what**
+
+- A project is visible only to its members. A person can belong to many projects and sees all of them.
+- Admins and Superadmins can see and work in every project.
+- All boards inside a project are visible to every project member.
+
+**Trello features to match**
+
+- Boards, lists and cards with drag and drop
+- Card details: description, assignees, start and due dates, labels, checklists, attachments, cover image, comments and activity history
+- Watching cards, filters, search, card and board templates
+- Archive and restore for cards, lists and boards
+
+**Recommendations**
+
+- A **Files** tab per project that collects everything shared on cards and in the project channel.
+- Link a card inside chat and see a live preview (title, status, assignees).
+- Notify assignees when a due date is close or passed.
+- Projects are archived, never deleted.
+
+## Meetings
+
+A project's Leads and Overseer can call a meeting. Each invitee gets an email and a personal message from the organizer.
+
+**Creating a meeting**
+
+- Title, agenda, date and time (Dhaka time), duration, and a meeting link or physical location.
+- Invitees: **everyone in the project** or **specific members**.
+- Optional recurrence: daily, weekly, monthly or custom.
+- No RSVP.
+
+**Notifications**
+
+- Every invitee gets an email and a direct message from the organizer in chat.
+- The project channel is not notified automatically. The organizer can choose to also post it there, with @everyone if they want.
+- Changing or cancelling a meeting notifies the same invitees the same way.
+
+**Recommendations**
+
+- Attach a calendar invite to the email so the meeting lands in Google Calendar or Outlook.
+- Send a browser push reminder 15 minutes before the meeting starts.
+- Add a meeting notes section the organizer fills after the meeting, visible to invitees.
+- Show upcoming meetings on the project page and in a personal "My meetings" list.
+
+## Chat
+
+Chat is a Slack clone: channels, direct messages and threads. Messages are encrypted in transit and at rest, Slack-style, rather than end-to-end, so history stays searchable and new members can read past project discussion. Superadmins cannot browse private channels or DMs; they can only run an audited export, which is logged, when there is a real need.
+
+**Conversations**
+
+- **Project channels:** created automatically with each project; only project members (plus Admins and Superadmins) can see them.
+- **General channels:** not tied to a project, for example "Lab General" or "Announcements". Created by Admins and Superadmins only; can be public (anyone can join) or private (invite only).
+- **Direct messages:** anyone can DM anyone, one to one or a small group.
+
+**Messaging features**
+
+- Threads, with an option to also post the reply to the channel
+- Reactions, edit and delete, pinned messages, saved messages
+- @mentions and @everyone (anyone can use @everyone)
+- Share photos, files and documents with previews; voice notes
+- Link previews and project card previews
+- GIFs, stickers and sound effects; a sound effect plays only when someone taps it
+- Unread markers, typing indicator, online or away status
+- Search across every message the person is allowed to see
+- Names shown in their role color
+- No voice or video calls
+
+**Clear Clutter**
+
+- A personal toggle, **off by default**, that changes only that person's view.
+- When on, it hides GIFs, stickers, sound effects and emoji-only messages.
+- *Recommendation:* hidden messages collapse into a thin line (for example "3 hidden") so replies to them still make sense, and a hidden message that starts a thread stays visible.
+
+**Recommendations**
+
+- Deleted messages are soft-deleted and kept in the backend history.
+- Channels are archived, never deleted, so old project talk stays findable.
+
+## Log Book
+
+Everyone except the CEO writes a weekly log of what they did, as bullet points, due by the end of Thursday (Dhaka time). A log week runs Sunday to Thursday.
+
+**Writing a log**
+
+- One entry per person per week, written as bullet points.
+- It can be written or submitted any time during the week, not only on Thursday.
+- Missed weeks can still be filled in later; they are marked **Late**.
+- Submitted logs can be edited. Every edit is kept in a history that the writer and Admins can view.
+
+**Reminders**
+
+- If a week is not logged by the end of Thursday, one reminder email goes out on Friday at 10:00 Dhaka time.
+- Until it is filled, a dismissible modal appears each time the person signs in, listing every missing week.
+- Nobody else is notified; missing weeks show in red on the Admin view instead.
+
+**Admin view**
+
+- Admins and Superadmins can read every member's Log Book.
+- A grid of people by weeks shows each week as submitted, late or missing (red).
+
+**Recommendations**
+
+- An "Import from my cards" button that suggests bullets from cards the person moved to Done that week.
+- Drafts save automatically, so nothing is lost if the tab closes.
+
+## Finance
+
+Finance tracks every taka coming in and going out, in BDT only. Superadmins have full access; everyone else sees only their own requests, salary and payment status.
+
+**Funds**
+
+- Any source of money is a fund: grants, investment, client payments, internal money.
+- Each fund has a name, type, funder or source, entity tag, total amount, start and end dates, linked projects and supporting files (agreement, award letter).
+- Each fund has approved **budget heads** (for example salary, equipment, travel) with an allocated amount.
+- Superadmins can add new funds at any time.
+
+**Fund sheet**
+
+- Each fund has its own sheet listing income received and expenses.
+- Each expense records date, amount, budget head, description, who was paid, receipt, linked project (optional) and who entered it.
+- Per budget head: allocated, spent and remaining, with a warning when spending goes over.
+
+**Overview page**
+
+- All funds combined: total received, total spent, remaining and monthly spending.
+- Breakdown by fund and by budget head.
+- Entity is a filter and badge for now; all spending is combined across both entities.
+
+**Salaries**
+
+- Each person has a fixed monthly salary (no bonuses, deductions or advances for now), recorded in Finance each month.
+- Each person sees only their own salary history and payment status.
+
+**Expense requests**
+
+1. Any member submits a request (for example travel) with amount, purpose, date, receipt and related project.
+2. A Superadmin approves or rejects it, with a comment.
+3. On approval, the Superadmin picks the fund and budget head, and it is recorded as an expense.
+4. The request moves to **Paid** once reimbursed. The member sees each status change.
+
+**Recommendations**
+
+- Amounts are never silently overwritten: every change keeps who changed it, the old value and the new value.
+- A month can be **closed** so its numbers can no longer change without a Superadmin reopening it.
+- Export any fund sheet or the overview to Excel or PDF for funder reports.
+- Recording a salary payment creates the person's payslip in the Document Hub automatically.
+
+## Document Hub
+
+The Document Hub generates and stores official documents, each on the issuing entity's own letterhead and design. Admins and Superadmins have the same full access to it.
+
+**Entity templates**
+
+- Solutions and Lab each have their own letterhead, logo, colors, footer, signatories and reference number format.
+- A document is issued by one entity, chosen when it is created.
+
+**Document types at launch**
+
+- Payslip
+- Offer letter and appointment letter
+- Payment voucher, invoice and quotation
+- Experience, salary and employment certificates
+- Release and no-objection letters
+- Notice or memo
+- *Admins and Superadmins can add new document types and templates later.*
+
+**How a document is issued**
+
+1. An Admin or Superadmin picks the type, entity and person.
+2. Fields fill in automatically from the person's profile and Finance records (name, designation, salary, dates); the rest are typed in.
+3. Preview, then issue as a PDF with a unique reference number and issue date.
+4. The person is notified and finds it under **My documents**.
+
+**Storage**
+
+- Each person has a document folder: generated documents plus uploaded files such as signed contracts or NDAs.
+- Members see only their own documents; Admins and Superadmins see everyone's.
+
+**Recommendations**
+
+- Issued documents are locked. A correction creates a new revision, and the old one stays on record.
+- A QR code on each document links to a verification page, so outside parties can confirm it is genuine.
+- Signatories' signature images are stored securely and placed only on documents an Admin or Superadmin issues.
+
+## Entity Dashboards
+
+One dashboard covers both entities, with an entity filter (All, Solutions, Lab) and entity badges on items. Only Admins and Superadmins can open it.
+
+**Shown to Admins and Superadmins**
+
+- Active projects with status, Leads and Overseer
+- Overdue cards per project
+- This week's Log Book status, with missing weeks in red
+- Upcoming meetings
+- Team members and their roles
+
+**Shown to Superadmins only**
+
+- Finance summary: received, spent and remaining across funds
+- Expense requests waiting for approval
+- Recently issued documents
+
+## Notifications
+
+Notifications arrive through three channels: the in-app notification center, email, and browser push on both desktop and mobile browsers.
+
+| Event | In-app | Email | Browser push |
+| --- | --- | --- | --- |
+| Account invite | | Yes | |
+| Direct message, @mention, @everyone, thread reply | Yes | | Yes |
+| Meeting invite, change or cancellation | Yes (DM from organizer) | Yes | Yes |
+| Meeting starting in 15 minutes | | | Yes |
+| Card assigned, due soon or overdue | Yes | | Yes |
+| Log Book missing (Friday 10:00) | Modal at sign-in | Yes | |
+| Expense request submitted (to Superadmins) | Yes | | Yes |
+| Expense request approved, rejected or paid | Yes | Yes | Yes |
+| Document issued to you | Yes | Yes | |
+| Password reset requested (to Superadmins) | Yes | | Yes |
+| Sign-in from a new device | | Yes | |
+
+**Recommendations**
+
+- Each person can mute a channel or DM and set quiet hours for push.
+- On iPhone, browser push only works after the person adds Big Brain to their home screen, so the app should guide them through that once.
+
+## Data Safety
+
+The two risks to design against are **losing data** and **data leaking**. Hosting and technical choices will be decided at the tech stack stage; these are the features the product needs either way.
+
+**Against losing data**
+
+- Soft delete everywhere, with a Trash that Admins and Superadmins can restore from.
+- Edit history on cards, Log Book entries, finance records and documents.
+- Automatic daily backups kept in a second location, with restores tested regularly.
+- Full export of the data by Superadmins.
+
+**Against leaks**
+
+- Invite-only accounts and mandatory 2FA for Admins and Superadmins.
+- People see only what their level and project membership allow.
+- Files open only for signed-in people with access; no public file links.
+- Deactivating an account ends all its sessions immediately.
+- Data encrypted in transit and at rest.
+- An audit log of sensitive actions: role changes, finance edits, documents issued, password resets, and who viewed finance records or someone else's documents.
+
+## Out of Scope and Later Ideas
+
+**Not included**
+
+- Leave and attendance
+- Onboarding and offboarding checklists
+- Voice and video calls
+- Meeting RSVP
+- End-to-end encryption in chat
+
+**Ideas for later**
+
+- Global search across projects, chat, logs and documents
+- Announcements board with "I've read this"
+- Wiki and knowledge base
+- People directory and org chart
+- Equipment and asset register
+- "Ask Big Brain": an AI assistant that answers questions from projects, logs and documents
+
+## Decisions
+
+All 11 open questions were answered on 18 Nov 2026 and are written into the sections above.
+
+| Question | Decision |
+| --- | --- |
+| Roles per person | One role only |
+| Admin marker | Small marker next to the badge for Admins whose role is not a Superadmin role |
+| Temporary password delivery | Emailed automatically; the Superadmin never sees it |
+| Forgot password | Self-service email link, with Superadmin reset as backup |
+| Who creates general channels | Admins and Superadmins only |
+| Superadmin access to private channels and DMs | Audited export only |
+| Log week | Sunday to Thursday |
+| Who approves expense requests | Superadmins only |
+| Payslips | Fixed monthly salary only |
+| Admin access to Document Hub | Same full access as Superadmins |
+| Extra document types at launch | Invoice and quotation |
