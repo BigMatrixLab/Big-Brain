@@ -287,6 +287,14 @@
       {
         "name": "arrow-up-right",
         "meaning": "External link"
+      },
+      {
+        "name": "bold",
+        "meaning": "Bold text"
+      },
+      {
+        "name": "italic",
+        "meaning": "Italic text"
       }
     ],
     "People and account": [
@@ -477,6 +485,14 @@
       {
         "name": "cloud-check",
         "meaning": "Draft saved"
+      },
+      {
+        "name": "mic",
+        "meaning": "Voice note"
+      },
+      {
+        "name": "image-play",
+        "meaning": "GIF"
       }
     ]
   }
