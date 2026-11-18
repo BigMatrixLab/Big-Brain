@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ChevronUp, CircleHelp, Command, LogOut, Mail, Smartphone, SunMoon, User } from "lucide-react";
 import { Avatar, IconButton, Menu, RoleBadge, cx, type MenuEntry } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { useShell } from "./shell-context";
@@ -19,8 +20,10 @@ function useSignOut(): () => void {
     } catch {
       // Nothing to clear.
     }
-    // TODO(auth): call api.auth.signOut() once the auth module exists.
-    router.push(routes.signIn);
+    api.auth
+      .signOut()
+      .catch(() => undefined)
+      .finally(() => router.push(routes.signIn));
   };
 }
 

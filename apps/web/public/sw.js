@@ -4,14 +4,23 @@
    - Web Push: shows notifications sent by apps/api and focuses or opens the
      app when one is clicked. Payload: { title, body, url, tag }. */
 
-const CACHE = "bb-shell-v1";
+const CACHE = "bb-shell-v2";
 const OFFLINE_URL = "/offline/";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll([OFFLINE_URL, "/icons/icon-192.png"]))
+      .then((cache) =>
+        cache.addAll([
+          OFFLINE_URL,
+          "/icons/icon-192.png",
+          "/themes/standard/tokens.css",
+          "/themes/standard/components.css",
+          "/themes/fui/tokens.css",
+          "/themes/fui/components.css",
+        ]),
+      )
       .catch(() => undefined)
       .then(() => self.skipWaiting()),
   );
@@ -28,7 +37,27 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET" || request.mode !== "navigate") return;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  // Static build assets are content-hashed: cache them as they load, so the
+  // offline page (and the app shell) still has its styles and scripts.
+  if (url.origin === self.location.origin && (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/themes/"))) {
+    event.respondWith(
+      caches.match(request).then(
+        (hit) =>
+          hit ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          }),
+      ),
+    );
+    return;
+  }
+  if (request.mode !== "navigate") return;
   event.respondWith(
     fetch(request).catch(() => caches.match(OFFLINE_URL).then((page) => page || Response.error())),
   );

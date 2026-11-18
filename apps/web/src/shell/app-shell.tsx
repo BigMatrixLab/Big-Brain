@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { CircleAlert, RotateCcw } from "lucide-react";
 import { Button, EmptyState, LoadingRegion, Skeleton, ToastProvider } from "@big-brain/ui";
 import { MockPanel } from "@/dev/mock-panel";
+import { api } from "@/shared/api/client";
+import { useResource } from "@/shared/data/use-resource";
 import { navFor, routes } from "@/shared/nav/routes";
 import { useViewer, useViewerResource, ViewerProvider } from "@/shared/session/viewer";
 import { CommandMenu } from "./command-menu";
@@ -25,17 +27,22 @@ import { Toolbar } from "./toolbar";
  * sidebar (tab bar on phones), toolbar, page content and the shell's overlays.
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const session = useResource(() => api.auth.session(), []);
   const resource = useViewerResource();
   const router = useRouter();
+  const signedOut = session.status === "ready" && !session.data.signedIn;
   // Keep the last signed-in person while reloading (the mock panel switching
   // viewer or scenario), so the frame does not flash and pages keep their state.
   const last = useRef<Person | null>(null);
   if (resource.status === "ready") last.current = resource.data;
   const viewer = resource.status === "ready" ? resource.data : last.current;
-  const unauthenticated = resource.status === "error" && resource.error.code === "unauthenticated";
+  const unauthenticated = signedOut || (resource.status === "error" && resource.error.code === "unauthenticated");
 
   useEffect(() => {
-    if (unauthenticated) router.replace(routes.signIn);
+    if (!unauthenticated) return;
+    const here = `${window.location.pathname}${window.location.search}`;
+    const next = here === "/" ? "" : `?next=${encodeURIComponent(here)}`;
+    router.replace(`${routes.signIn}${next}`);
   }, [unauthenticated, router]);
 
   if (unauthenticated || (!viewer && resource.status === "loading")) return <ShellSkeleton />;
