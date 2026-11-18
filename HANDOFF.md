@@ -9,9 +9,18 @@ Written 18 Nov 2026 for the next stage of work in Claude Code. Read this first, 
 | Product | Done. [Feature plan](docs/01-product/feature-plan.md) covers every module and rule. |
 | Tech stack and architecture | Done. Decisions 0001 to 0007, docs in `docs/05-architecture`, `07-api`, `08-database`, `09-security`. |
 | Design system | Done. Two themes, 56 components each, tokens, Tailwind bridge, icon vocabulary. Decisions 0008, 0009 and 0010. |
-| App code | **Steps 0 and 1 done.** Components in `packages/ui` (see `/dev/components`). `apps/web` scaffolded with themes and fonts; `packages/api-client` has mock mode; `packages/types` started. `apps/api`, `apps/worker` and the other packages hold placeholders only. |
+| Frontend | **Done on mock data (Steps 0 to 3).** All 29 pages, the app shell and every component, in Standard light, Standard dark and FUI, at desktop and phone widths. Decision 0010. |
+| API and cron worker | **Not started.** `apps/api` and `apps/worker` hold placeholders. The contract is `docs/07-api/README.md` and the HTTP side of each `packages/api-client/src/modules/*.ts`. |
 
-The next job is to turn the design system into the real frontend: scaffold `apps/web`, build the shared components in `packages/ui`, then build every page with mock data so the whole app can be clicked through before the API exists.
+The frontend can be clicked through end to end on mock data: run `pnpm install && pnpm dev` and open http://localhost:3000. The next job is the backend: build `apps/api` against `docs/07-api/README.md`, then point the web app at it with `NEXT_PUBLIC_API_URL` (the client switches from mock to HTTP by itself).
+
+## Trying the app
+
+- Every signed-in page has a **Mock data panel** (Help menu, or More on phones; a corner button on sign-in pages). It switches theme and mode, the data scenario (Normal, Empty lists, Server error), a delay for loading states, and who is signed in.
+- Mock sign-in: any active person's email (for example `misbah@big-matrix.com`) with password `correct-horse-battery`. Second-step code `123456`, recovery code `ABCD-EFGH`. Admins, Superadmins and Tahmina Akter have 2FA on.
+- Links: `/invite/?token=demo-invite` (Member invite), `/invite/?token=admin-invite` (Admin invite, 2FA required), `/reset-password/?token=demo-reset`, `/verify/?ref=BMS/HR/2026/0101`.
+- Mock data lives in memory: a full page reload resets it. Moving around inside the app keeps your changes.
+- `/dev/components` shows every component in every state.
 
 ## Read in this order
 
@@ -116,23 +125,39 @@ Use invented people, never real staff details. The previews use these, which you
 | Nadia Karim | Research Assistant | Member |
 | Farhan Mahmud | Software Developer | Admin |
 | Misbah Khan | Software Developer | Member |
+| Tanvir Hasan | COO | Superadmin (default mock viewer) |
+| Rafiul Islam | Project Manager | Admin |
+| Sadia Chowdhury | Office Manager | Admin (2FA off: shows the blocking 2FA prompt) |
+| Tahmina Akter | Researcher | Member |
+| Imran Hossain | Software Developer | Member |
+| Abdul Karim | Designer | Member |
+| Ruma Begum | Research Assistant | Invited |
+| Jamal Uddin | Software Developer | Deactivated |
+
+Projects (`projectSeeds` in `packages/api-client/src/mock/fixtures.ts`): Scriptor, Ledger Mobile, Monsoon Sensors, Bangla NLP Corpus, Website Refresh (archived).
 
 Entities: Big-Matrix Solutions ("Solutions") and Big-Matrix R&D Lab ("Lab"). Sample project: Scriptor. Emails: `name@big-matrix.com`.
 
 ## Still open
 
+Needs a person (accounts and decisions):
+
 - Production domain, the email "from" address for Brevo, and the real team list for seed data.
-- FUI previews still need the UX pass that Standard had (icons, states). Not blocking: build with Standard's structure.
-- Letterhead templates for the Document Hub (`packages/document-templates`) are not designed yet; the Big-Matrix Solutions and Lab brand files are the source.
-- Fonts: confirm self-hosting through `@fontsource` replaces the Google Fonts import everywhere.
+- Cloudflare account: create an API token ("Edit Cloudflare Workers") and add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets, then run the Deploy workflow to publish the web preview (`apps/web/wrangler.jsonc`).
+- GitHub Actions: the first CI run failed before any step ran and left no log, which usually means Actions minutes or a spending limit for private repositories, or Actions turned off for the organisation. Check the repository's Actions settings and billing.
+- Logo and app icons: `apps/web/public/icons` holds temporary "BB" monogram icons.
+- Letterheads for Solutions and Lab: `packages/document-templates/src/{solutions,lab}/letterhead.ts` are plain placeholders ("Registered address to be confirmed").
+- Confirm assumptions made while building: document signatories (Solutions: COO, Lab: CEO); one Overseer per project picked from members; Clear clutter saved per conversation (the plan describes one personal switch); a Log Book entry edited after an on-time submission stays Submitted with the edit marked "After the deadline"; an expense request names a suggested budget head and the Superadmin picks the fund and head when paying.
 
-## Prompts to start with
+Engineering follow-ups:
 
-Paste these into Claude Code one at a time, reviewing after each.
+- FUI previews still need the UX pass that Standard had. The app already uses the newer classes, which were ported to FUI's `components.css`.
+- Design-system gaps found while building (components work around them with token utilities): no styles for an indeterminate checkbox, disabled `bb-check`, `bb-switch`, `bb-range`, `bb-code` and `bb-drop`, a selected Kanban card, an over-limit lane, deleted and system chat messages, a "New messages" divider, a Revoked status, a responsive Table mode, a table totals row, vertical tabs, a sheet and a bottom tab bar. Fold them into both themes' `components.css`.
+- Role colours: one colour per role cannot pass 4.5:1 on both light and dark surfaces. The app lightens role text on dark surfaces in `apps/web/src/styles/component-overrides.css`; a real fix could store a dark-mode shade per role.
+- Not built yet: meeting reminders by push, GIFs, stickers and sounds in chat, voice notes, link previews, card and board templates, real file upload and download (needs signed R2 URLs), payment vouchers and other non-personal documents.
 
-1. "Read HANDOFF.md and the rules in .claude/rules. Then do Step 0: scaffold apps/web as described, wire the design-system theme bootstrap and the Tailwind bridge, add the mock mode to packages/api-client, and show me a blank page that switches between Standard light, Standard dark and FUI."
-2. "Do Step 1, group 1 and 2 (actions and forms) in packages/ui, following each component's README and preview. Add the /dev/components page and show me every state."
-3. "Finish Step 1, groups 3 to 6, then check /dev/components against design/components/index.html in all three looks and list any differences."
-4. "Do Step 2: the app shell with sidebar, toolbar, command menu, notification panel and the two sign-in modals."
-5. "Build pages 1 to 5 (sign-in and account setup) with mock data and every state, then pages 6 and 7."
-6. Continue page by page through the table, one module at a time, using the frontend-engineer agent.
+## Next stage
+
+1. Build `apps/api` (Hono, D1 via Drizzle, R2, chat Durable Objects) module by module against `docs/07-api/README.md` and `docs/08-database/`, with the permission tests in `.claude/rules/testing.md`. The mock in each `packages/api-client/src/modules/*.ts` shows the expected behaviour and permission rules.
+2. Build `apps/worker` (Friday 10:00 Dhaka Log Book reminder and other jobs).
+3. Point a staging build at the API with `NEXT_PUBLIC_API_URL` and run the end-to-end suite in `tests/e2e`.

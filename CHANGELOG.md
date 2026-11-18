@@ -18,3 +18,14 @@ All notable changes to Big Brain are recorded here, newest first.
 - FUI theme gained the newer interface classes Standard already had (spinner, icon tiles, trends, choice cards, setting rows and more).
 - The app can be installed on phones and desktops, works offline with an offline page, and is ready for Web Push.
 - Dates use three-letter months everywhere ("Thu 10 Sep 2026").
+- App shell: sidebar that folds to a rail, bottom tab bar on phones, toolbar with Dhaka time and entity filter, command menu (Ctrl K), notification panel, keyboard shortcuts, and the 2FA reminder and missing Log Book weeks prompts after sign-in.
+- Sign in with two-step verification and recovery codes, forgot and reset password, accept an invite, set up 2FA, plus 404, offline and install pages.
+- Home and the entity dashboard, and the Notifications page.
+- Projects: list, project page, Kanban board with keyboard moves and card detail.
+- Chat: channels, direct messages, threads, reactions, mentions, search, pins and Clear clutter.
+- Meetings: list, today's timeline, repeating meetings, notes and action items, calendar download.
+- Log Book: weekly entry with auto-save, late weeks and edit history, and the team grid.
+- Finance: overview, fund sheets with closed months, expense requests from submit to paid, and salary slips.
+- Documents: my documents, the Document Hub, issuing documents with a printable letterhead and a QR code, and public verification.
+- Settings (profile, appearance, notifications, sessions, security), People, Roles and the Audit log.
+- Role names stay readable in dark mode.
