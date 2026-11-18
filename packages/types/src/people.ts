@@ -1,3 +1,4 @@
+import type { TwoFactorMethod } from "./auth";
 import type { EntityId, Level, Person, PersonStatus, Role } from "./core";
 
 // Types for the people module: accounts, roles, sessions and personal settings.
@@ -122,7 +123,6 @@ export interface AppearancePrefs {
   sounds: boolean;
 }
 
-export type TwoFactorMethod = "app" | "email";
 
 /** The signed-in person's password and 2FA status. */
 export interface SecurityOverview {

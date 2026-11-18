@@ -12,3 +12,17 @@
 /* Error states drawn with EmptyState (PageError, the shell and panel errors):
    the icon tile turns red. EmptyState has no danger tone yet. */
 .bb-empty--danger .bb-empty__icon { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+
+/* Role colours come from the API as one hex value chosen against light
+   surfaces. On dark surfaces (Standard dark, FUI) the text would fall below
+   4.5:1, so names, badges and avatar initials mix the colour with white.
+   Light mode keeps the exact colour. Fills and borders stay as chosen. */
+:root[data-mode="dark"] :is(.bb-name, .bb-role, .bb-role__admin, .bb-avatar),
+[data-theme="fui"] :is(.bb-name, .bb-role, .bb-role__admin, .bb-avatar) {
+  color: color-mix(in oklab, var(--role, var(--text)) 50%, white);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]):not([data-mode="dark"]) :is(.bb-name, .bb-role, .bb-role__admin, .bb-avatar) {
+    color: color-mix(in oklab, var(--role, var(--text)) 50%, white);
+  }
+}

@@ -24,7 +24,7 @@ import type { Http } from "../http";
 import { qs } from "../http";
 import { entities, hoursFromNow, people as fixturePeople, roles as fixtureRoles } from "../mock/fixtures";
 import { getMockSettings } from "../mock/scenario";
-import { conflict, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, viewer as fixtureViewer } from "../mock/transport";
+import { conflict, invalid, mockList, mockRead, mockShellRead, mockWrite, newId, notFound, nowIso, viewer as fixtureViewer } from "../mock/transport";
 import { ApiError } from "../errors";
 import { recordAudit } from "./audit";
 
@@ -364,7 +364,7 @@ function objectUrl(file: Blob): string {
 
 export function mockPeopleApi(): PeopleApi {
   return {
-    me: () => mockRead(() => toPerson(me())),
+    me: () => mockShellRead(() => toPerson(me())),
     list: () => mockList(() => live().map(toPerson), () => []),
     get: (id) => mockRead(() => toPerson(find(id))),
     entities: () => mockList(() => entities, () => []),
