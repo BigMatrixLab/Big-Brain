@@ -23,11 +23,14 @@ import type { Http } from "../http";
 import { entities, people, roles } from "../mock/fixtures";
 import { setMockSettings } from "../mock/scenario";
 import { invalid, mockRead, mockShellRead, mockWrite, viewer } from "../mock/transport";
+import { MOCK_WRONG_PASSWORD, mockOwnPasswordChanged, mockRegenerateRecoveryCodes } from "./people";
 
 /**
- * Accounts and security: sign in, the second step, password reset, invites
- * and two-step sign-in setup. The http version calls apps/api, which wraps
- * Better Auth's /api/auth/* routes and answers in these shapes.
+ * Accounts and security: sign in, the second step, password reset, invites,
+ * password change and two-step sign-in (2FA) with its recovery codes.
+ * This module owns every password and 2FA write; `people.security()` only
+ * reads the summary for Settings. The http version calls apps/api, which
+ * wraps Better Auth under /api/auth/* and answers in these shapes.
  */
 export interface AuthApi {
   /** Whether this browser has a session. */
@@ -49,7 +52,14 @@ export interface AuthApi {
   acceptInvite(input: AcceptInviteInput): Promise<void>;
   startTwoFactorSetup(): Promise<TwoFactorSetup>;
   confirmTwoFactor(input: ConfirmTwoFactorInput): Promise<ConfirmTwoFactorResult>;
+  /**
+   * Without `current`: finishes a sign-in with a temporary password.
+   * With it: the signed-in person changes their own password (Settings).
+   * Field problems come back as `invalid_input` with `details.current` or `details.next`.
+   */
   changePassword(input: ChangePasswordInput): Promise<void>;
+  /** Ten new recovery codes, shown once. The old ones stop working. Needs 2FA on (`conflict` otherwise). */
+  regenerateRecoveryCodes(): Promise<string[]>;
 }
 
 /* ---------- Browser-side flags shared by both modes ---------- */
@@ -154,6 +164,8 @@ function write(kind: "localStorage" | "sessionStorage", key: string, value: stri
 
 const failures = new Map<string, Failures>();
 const passwords = new Map<string, string>();
+/** Refused when changing a password from Settings. */
+const COMMON_PASSWORDS = ["password1234", "123456789012", "qwertyuiop12", "bigbrain1234", "bigmatrix123"];
 let setupSecret: string | null = null;
 
 function freshInvites(): Record<string, MockInvite> {
@@ -471,15 +483,29 @@ export function mockAuthApi(): AuthApi {
         const forced = pending?.kind === "change_password";
         if (!forced && !isSignedIn()) unauthenticated("Sign in to change your password.");
         const personId = forced ? pending.personId : viewer().id;
-        if (!forced && current !== passwordFor(personId)) {
-          invalid("Your current password is not right.", { current: "Your current password is not right." });
+        if (!forced) {
+          // Settings: in the mock any current password works except MOCK_WRONG_PASSWORD.
+          if (!current) invalid("Enter your current password.", { current: "Enter your current password." });
+          if (current === MOCK_WRONG_PASSWORD) {
+            invalid("That is not your current password. Check it and try again.", { current: "That is not your current password. Check it and try again." });
+          }
         }
         checkPassword(next, "next");
         if (next === MOCK_AUTH.temporaryPassword || next === current) {
           invalid("Choose a password you have not used here before.", { next: "Choose a password you have not used here before." });
         }
+        if (!forced && COMMON_PASSWORDS.includes(next.toLowerCase())) {
+          invalid("That password is too common. Try a short sentence instead.", { next: "That password is too common. Try a short sentence instead." });
+        }
         passwords.set(personId, next);
         if (forced) completeSignIn(personId);
+        else mockOwnPasswordChanged();
+      }),
+
+    regenerateRecoveryCodes: () =>
+      mockWrite(() => {
+        if (!isSignedIn()) unauthenticated("Sign in to manage your recovery codes.");
+        return mockRegenerateRecoveryCodes();
       }),
   };
 }
@@ -504,9 +530,10 @@ export function httpAuthApi(http: Http): AuthApi {
       clearFreshSignIn();
     },
     forgotPassword: (input) => http.post("/auth/forgot-password", input),
-    checkResetToken: (token) => http.get(`/auth/reset-password/${encodeURIComponent(token)}`),
+    checkResetToken: (token) => http.post("/auth/reset-password/check", { token }),
     resetPassword: (input) => http.post("/auth/reset-password", input),
-    getInvite: (token) => http.get(`/v1/invites/${encodeURIComponent(token)}`),
+    // Tokens travel in the body, never in a path, so they stay out of request logs.
+    getInvite: (token) => http.post("/v1/invites/check", { token }),
     acceptInvite: async (input) => {
       await http.post("/v1/invites/accept", input);
       markFreshSignIn();
@@ -518,5 +545,6 @@ export function httpAuthApi(http: Http): AuthApi {
       // Without `current`, this finished a sign-in with a temporary password.
       if (input.current === undefined) markFreshSignIn();
     },
+    regenerateRecoveryCodes: async () => (await http.post<{ codes: string[] }>("/auth/two-factor/recovery-codes")).codes,
   };
 }

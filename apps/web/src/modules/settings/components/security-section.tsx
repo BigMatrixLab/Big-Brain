@@ -54,7 +54,7 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
   const [draft, setDraft] = useState<PasswordDraft>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof PasswordDraft, string>>>({});
   const [change, changing] = useAction(async (d: PasswordDraft) => {
-    await api.people.changePassword({ currentPassword: d.current, newPassword: d.next });
+    await api.auth.changePassword({ current: d.current, next: d.next });
     return true as const;
   });
 
@@ -90,9 +90,12 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
     toast({ title: "Password changed", description: "Your other devices stay signed in. Sign them out in Sessions if you are worried." });
   };
 
-  const serverField = changing.error?.details.field as string | undefined;
+  // invalid_input names the field in `details`: { current: "..." } or { next: "..." }.
+  const serverCurrent = fieldMessage(changing.error?.details.current);
+  const serverNext = fieldMessage(changing.error?.details.next);
+  const serverField = serverCurrent ?? serverNext;
   const strength = passwordStrength(draft.next);
-  const nextError = errors.next ?? (serverField === "newPassword" ? changing.error?.message : undefined);
+  const nextError = errors.next ?? serverNext;
 
   return (
     <Panel title="Password" icon={KeyRound} headingLevel={3} meta={changedAt ? `Changed ${formatDate(changedAt)}` : undefined}>
@@ -109,7 +112,7 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
           value={draft.current}
           onValueChange={(v) => update("current", v)}
           onBlur={() => blur("current")}
-          error={errors.current ?? (serverField === "currentPassword" ? changing.error?.message : undefined)}
+          error={errors.current ?? serverCurrent}
         />
         <TextField
           label="New password"
@@ -139,6 +142,10 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
       </form>
     </Panel>
   );
+}
+
+function fieldMessage(value: unknown): string | undefined {
+  return typeof value === "string" && value ? value : undefined;
 }
 
 // ---------- 2FA ----------
@@ -184,7 +191,7 @@ function RecoveryCodesPanel({ security, onChanged }: { security: SecurityOvervie
   const { toast } = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [regenerate, regenerating] = useAction(() => api.people.regenerateRecoveryCodes());
+  const [regenerate, regenerating] = useAction(() => api.auth.regenerateRecoveryCodes());
 
   if (!security.twoFactorEnabled) {
     return (

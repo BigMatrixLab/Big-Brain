@@ -8,7 +8,6 @@ import type {
   NotificationChannel,
   NotificationPrefChange,
   NotificationPrefRow,
-  PasswordChangeInput,
   PeopleQuery,
   Person,
   PersonAccount,
@@ -49,10 +48,11 @@ export interface PeopleApi {
   setNotificationPrefs(changes: NotificationPrefChange[]): Promise<NotificationPrefRow[]>;
   /** Registers this browser for Web Push. */
   registerPushSubscription(subscription: PushSubscriptionInput): Promise<void>;
+  /**
+   * Password and 2FA status for Settings. Read only: password changes, 2FA setup
+   * and recovery codes go through `auth` (Better Auth, /api/auth/*).
+   */
   security(): Promise<SecurityOverview>;
-  changePassword(input: PasswordChangeInput): Promise<void>;
-  /** New recovery codes, shown once. The old ones stop working. */
-  regenerateRecoveryCodes(): Promise<string[]>;
 
   // ----- Sessions -----
   /** Own sessions, or someone else's (Superadmin). Current session first. */
@@ -120,8 +120,7 @@ const ENTITY_IDS: EntityId[] = ["solutions", "lab"];
 const HEX = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
-const COMMON_PASSWORDS = ["password1234", "123456789012", "qwertyuiop12", "bigbrain1234", "bigmatrix123"];
-/** The mock's way to show a wrong current password. Any other current password is accepted. */
+/** The mock's way to show a wrong current password in Settings (auth.changePassword). Any other current password is accepted. */
 export const MOCK_WRONG_PASSWORD = "wrong-password";
 
 type SessionSeed = [device: AccountSession["device"], deviceName: string, browser: string, city: string, ip: string, lastActiveHours: number, signedInHours: number];
@@ -362,6 +361,23 @@ function objectUrl(file: Blob): string {
 
 // ---------- Mock API ----------
 
+/** Mock side of auth.changePassword from Settings: the security summary shows the new date. */
+export function mockOwnPasswordChanged(): void {
+  const who = me();
+  securityFor(who).passwordChangedAt = nowIso();
+  audit(who, "account.password_changed", "Changed their own password");
+}
+
+/** Mock side of auth.regenerateRecoveryCodes: the security summary counts the new codes. */
+export function mockRegenerateRecoveryCodes(): string[] {
+  const who = me();
+  if (!who.twoFactorEnabled) conflict("Set up 2FA first. Recovery codes come with it.");
+  const codes = Array.from({ length: 10 }, recoveryCode);
+  securityFor(who).recoveryCodesLeft = codes.length;
+  audit(who, "account.recovery_codes_regenerated", "Old codes stopped working");
+  return codes;
+}
+
 export function mockPeopleApi(): PeopleApi {
   return {
     me: () => mockShellRead(() => toPerson(me())),
@@ -449,28 +465,6 @@ export function mockPeopleApi(): PeopleApi {
           recoveryCodesLeft: who.twoFactorEnabled ? sec.recoveryCodesLeft : 0,
           passwordChangedAt: sec.passwordChangedAt,
         };
-      }),
-
-    changePassword: (input) =>
-      mockWrite(() => {
-        const who = me();
-        if (!input.currentPassword) invalid("Enter your current password.", { field: "currentPassword" });
-        if (input.currentPassword === MOCK_WRONG_PASSWORD) invalid("That is not your current password. Check it and try again.", { field: "currentPassword" });
-        if (input.newPassword.length < 12) invalid("Use at least 12 characters. A short sentence works well.", { field: "newPassword" });
-        if (input.newPassword === input.currentPassword) invalid("Choose a password you have not used here before.", { field: "newPassword" });
-        if (COMMON_PASSWORDS.includes(input.newPassword.toLowerCase())) invalid("That password is too common. Try a short sentence instead.", { field: "newPassword" });
-        securityFor(who).passwordChangedAt = nowIso();
-        audit(who, "account.password_changed", "Changed their own password");
-      }),
-
-    regenerateRecoveryCodes: () =>
-      mockWrite(() => {
-        const who = me();
-        if (!who.twoFactorEnabled) conflict("Set up 2FA first. Recovery codes come with it.");
-        const codes = Array.from({ length: 10 }, recoveryCode);
-        securityFor(who).recoveryCodesLeft = codes.length;
-        audit(who, "account.recovery_codes_regenerated", "Old codes stopped working");
-        return codes;
       }),
 
     sessions: (personId) =>
@@ -741,8 +735,6 @@ export function httpPeopleApi(http: Http): PeopleApi {
     setNotificationPrefs: (changes) => http.patch("/v1/me/notification-preferences", { changes }),
     registerPushSubscription: (subscription) => http.post("/v1/me/push-subscriptions", subscription),
     security: () => http.get("/v1/me/security"),
-    changePassword: (input) => http.post("/v1/me/password", input),
-    regenerateRecoveryCodes: async () => (await http.post<{ codes: string[] }>("/v1/me/recovery-codes")).codes,
 
     sessions: (personId) => http.get(personId ? `${user(personId)}/sessions` : "/v1/me/sessions"),
     revokeSession: (id) => http.delete(`/v1/sessions/${encodeURIComponent(id)}`),

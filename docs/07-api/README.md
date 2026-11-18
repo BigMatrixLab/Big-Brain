@@ -1,16 +1,20 @@
 # API
 
-`apps/api` is a Hono app on Cloudflare Workers, served from the same domain as the web app. This page sets the conventions and lists the planned endpoints per module. Request and response shapes are Zod schemas in `packages/validation`, shared with the web app.
+`apps/api` is a Hono app on Cloudflare Workers, served from the same domain as the web app. This page sets the conventions and lists the endpoints per module. It is the contract the API is built against, and it matches what `packages/api-client` calls (one file per module in `src/modules/*.ts`; each `http*Api` sets the method and path). Request and response shapes are the types in `packages/types`, validated with Zod schemas in `packages/validation` that the API and the web app share.
 
 ## Conventions
 
-- **Base paths:** `/api/v1/*` for Big Brain, `/api/auth/*` for Better Auth (sign-in, 2FA, sessions), `/ws/*` for WebSockets.
-- **Format:** JSON in and out. Field names in `camelCase`. Money as integer poisha (`amountPoisha`), timestamps as Unix milliseconds, calendar dates as `YYYY-MM-DD`.
+- **Base paths:** `/api/v1/*` for Big Brain, `/api/auth/*` for sign-in, 2FA and password routes (built on Better Auth), `/ws/*` for WebSockets.
+- **Client base URL:** `NEXT_PUBLIC_API_URL` is the app origin plus `/api`, for example `https://brain.example.com/api`. The client writes paths relative to it: `/v1/me` is `/api/v1/me` and `/auth/sign-in` is `/api/auth/sign-in`. WebSockets open at the origin, so `/ws/conversations/:id` stays `/ws/conversations/:id`. Paths in the tables below are full paths.
+- **Format:** JSON in and out. Field names in `camelCase`. Money as integer poisha (`amountPoisha`). Timestamps as UTC ISO 8601 strings (`2026-11-20T04:00:00.000Z`); the database stores Unix milliseconds. Calendar dates as `YYYY-MM-DD` (Dhaka day), months as `YYYY-MM`.
 - **Auth:** session cookie (`HttpOnly`, `Secure`, `SameSite=Lax`). State-changing requests must come from the app's own origin (checked with the `Origin` header).
 - **Permissions:** checked on the server for every request. A route lists its minimum level (Member, Admin, Superadmin) and whether project membership is required.
-- **Lists:** cursor pagination with `?cursor=` and `?limit=` (default 50, max 100). Responses return `{ items, nextCursor }`.
-- **Soft delete:** `DELETE` sets `deletedAt`. Restoring is `POST .../restore`.
+- **Lists:** routes marked *paged* take `?cursor=` and `?limit=` (default 50, max 100) and return `{ items, nextCursor }`. Other lists are short and bounded (roles, a person's sessions, a project's lanes) and return a plain JSON array.
+- **Soft delete:** nothing is hard-deleted. `DELETE` sets `deletedAt` and `deletedBy`. Restoring is `POST .../restore`. Finance records are voided instead (`POST .../void`), and issued documents are revoked (`POST .../revoke`).
+- **Audit:** rows marked *audited* write to `audit_log` in the same `db.batch()` as the change. Audited reads (finance records, someone else's documents) write one row per request.
+- **Tokens stay out of paths:** invite and reset tokens travel in the JSON body, never in the URL, so they never reach request logs.
 - **Files:** `POST /api/v1/files/upload-url` returns a signed R2 upload URL; `POST /api/v1/files/:id/confirm` records it; `GET /api/v1/files/:id/url` returns a short-lived download URL after an access check.
+- **Planned:** rows marked *planned* are part of the design but not called by `packages/api-client` yet.
 
 ### Errors
 
@@ -20,7 +24,7 @@
 
 | HTTP | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_input` | Validation failed; `details` lists the fields |
+| 400 | `invalid_input` | Validation failed; `details` maps each field to its message, for example `{ "next": "Use at least 12 characters." }` |
 | 401 | `unauthenticated` | No valid session |
 | 403 | `forbidden` | Signed in but not allowed |
 | 403 | `two_factor_required` | Admin or Superadmin without 2FA set up |
@@ -31,64 +35,100 @@
 
 ## Endpoints
 
-Levels: **M** Member, **A** Admin, **S** Superadmin. **P** = project member (Admins and Superadmins always pass).
+Levels: **M** Member, **A** Admin, **S** Superadmin. **P** = project member (Admins and Superadmins always pass). **public** = no session needed.
+
+### Sign-in, password and 2FA
+
+Client module: `auth`. These routes own every password and 2FA write. The Worker implements them on Better Auth's server API (PBKDF2 hasher, decision 0003) and answers in the shapes of `packages/types/src/auth.ts`. Sign-in is rate limited per account and per IP.
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/auth/session` | public | `{ signedIn }` for this browser |
+| POST | `/api/auth/sign-in` | public | Body `{ email, password }`. Returns `{ next, methods? }`: `done`, `two_factor` (with the person's methods, authenticator first) or `change_password` (temporary password). Wrong passwords give `invalid_input` with `details.attemptsLeft`; five in a row lock the account for 15 minutes (`rate_limited`) |
+| POST | `/api/auth/two-factor/verify` | Pending sign-in | Body `{ code, method, rememberDevice? }`; `method` is `app`, `email` or `recovery`. Finishes the sign-in. Wrong codes give `details.attemptsLeft` |
+| POST | `/api/auth/two-factor/send-email-code` | Pending sign-in | Emails a code. Returns `{ sentTo, resendInSeconds }` (masked address) |
+| POST | `/api/auth/sign-out` | M | Ends this session |
+| POST | `/api/auth/forgot-password` | public | Body `{ email }`. Same answer whether or not the account exists |
+| POST | `/api/auth/reset-password/check` | public | Body `{ token }`. `{ email }` (masked) when the link still works, `not_found` otherwise |
+| POST | `/api/auth/reset-password` | public | Body `{ token, password }`. Sets the new password and ends every session. *Audited* |
+| POST | `/api/auth/change-password` | M, or pending temporary-password sign-in | Body `{ current?, next }`. Without `current`: finishes a temporary-password sign-in. With it: changes your own password from Settings. Field problems come back in `details.current` or `details.next`. *Audited* |
+| POST | `/api/auth/two-factor/setup` | M | Starts authenticator setup: `{ secret, otpauthUrl }` |
+| POST | `/api/auth/two-factor/confirm` | M | Body `{ code }`. Turns 2FA on and returns `{ recoveryCodes }` (ten, shown once) |
+| POST | `/api/auth/two-factor/recovery-codes` | M, 2FA on | Ten new recovery codes as `{ codes }`; the old ones stop working. `conflict` without 2FA. *Audited* |
 
 ### Accounts & Security
+
+Client module: `people` (own profile, settings and sessions; Superadmin account work) and `auth` (invites). The app's own settings live under `/api/v1/me/*`. They never change a password or 2FA; `GET /api/v1/me/security` only reads the summary.
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/v1/me` | M | Current user, role, level, 2FA status, pending prompts (2FA reminder, missing Log Book weeks) |
-| PATCH | `/api/v1/me` | M | Update own profile |
-| GET | `/api/v1/me/sessions` | M | Active sessions |
-| DELETE | `/api/v1/me/sessions/:id` | M | Log out a device |
-| POST | `/api/v1/invites` | S | Invite a person |
-| GET | `/api/v1/invites` | S | Pending invites |
-| DELETE | `/api/v1/invites/:id` | S | Revoke an invite |
-| POST | `/api/v1/invites/accept` | public | Finish setup from the email link |
-| POST | `/api/v1/password-reset-requests` | public | Ask a Superadmin for a reset |
-| POST | `/api/v1/password-reset-requests/:id/issue` | S | Generate and email a temporary password |
-| POST | `/api/v1/users/:id/reset-2fa` | S | Clear someone's 2FA |
-| POST | `/api/v1/users/:id/deactivate` | S | Deactivate and revoke all sessions |
-| POST | `/api/v1/users/:id/sessions/revoke` | S | Force logout |
-
-Sign-in, sign-out, forgot-password email, TOTP and email-code 2FA, and recovery codes use Better Auth's routes under `/api/auth/*`.
+| PATCH | `/api/v1/me` | M | Update own profile: `name`, `phone`, `title`. Email, role and level are not editable here |
+| POST | `/api/v1/me/avatar/upload-url` | M | Body `{ type, size }` (PNG, JPG or WebP up to 2 MB). Returns `{ uploadUrl, fileId }`, a short-lived signed R2 URL |
+| PUT / DELETE | `/api/v1/me/avatar` | M | Body `{ fileId }` points the profile at the uploaded photo; `DELETE` removes the photo from the profile (the file row is kept) |
+| GET / PUT | `/api/v1/me/appearance` | M | `{ theme, mode, sounds }` (decision 0008) |
+| GET | `/api/v1/me/security` | M | Read only: `{ twoFactorEnabled, twoFactorRequired, methods, recoveryCodesLeft, passwordChangedAt }` for Settings |
+| GET | `/api/v1/me/sessions` | M | Own active sessions, this one first |
+| POST | `/api/v1/me/sessions/revoke-others` | M | Signs out every own session except this one. Returns `{ ended }` |
+| DELETE | `/api/v1/sessions/:id` | M (own), S (anyone's) | Signs out one session. *Audited* when it is someone else's |
+| GET | `/api/v1/users/:id/sessions` | S | Someone's active sessions |
+| POST | `/api/v1/users/:id/sessions/revoke` | S | Force logout: ends every session of that person. Returns `{ ended }`. *Audited* |
+| POST | `/api/v1/invites` | S | Body `{ name, email, roleId, level, entityIds }`. Creates the account as Invited and emails a one-time setup link. Returns the account. *Audited* |
+| GET | `/api/v1/invites` | S | Pending invites. *Planned*: the client lists them with `GET /api/v1/users?status=invited` |
+| POST | `/api/v1/invites/:id/resend` | S | Sends a fresh link; the old one stops working. *Audited* |
+| DELETE | `/api/v1/invites/:id` | S | Withdraws an invite that was not accepted yet (Undo after inviting). Soft: sets `revokedAt`. *Audited* |
+| POST | `/api/v1/invites/check` | public | Body `{ token }`. The invite (name, email, role, entities, level, expiry), or `not_found` with `details.reason` `unknown`, `expired` or `used` |
+| POST | `/api/v1/invites/accept` | public | Body `{ token, password, profile }`. Sets the password and profile and signs the person in |
+| POST | `/api/v1/password-reset-requests` | public | Ask a Superadmin for a reset. *Planned* |
+| POST | `/api/v1/password-reset-requests/:id/issue` | S | Generate and email a temporary password for a request. *Planned*; the client uses `POST /api/v1/users/:id/reset-password`. *Audited* |
+| POST | `/api/v1/users/:id/reset-password` | S | Emails a one-time temporary password that works once and expires after 24 hours. The Superadmin never sees it. Returns `{ emailedTo }`. *Audited* |
+| POST | `/api/v1/users/:id/reset-2fa` | S | Clears someone's 2FA and recovery codes. *Audited* |
+| POST | `/api/v1/users/:id/deactivate` | S | Deactivates (never deletes) and revokes all sessions. The last active Superadmin cannot be deactivated. *Audited* |
+| POST | `/api/v1/users/:id/reactivate` | S | Reactivates; the person returns to Active, or to Invited if they never signed in. *Audited* |
 
 ### Roles & People
 
+Client module: `people`. `/api/v1/people` is the directory every signed-in person reads; `/api/v1/users` is the account view with email, status and sessions.
+
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/users` | M | People directory (name, role, colour) |
-| GET | `/api/v1/users/:id` | M | Profile |
-| PATCH | `/api/v1/users/:id/role` | S | Change role and permission level |
-| GET | `/api/v1/roles` | M | Roles with colours |
-| POST | `/api/v1/roles` | S | Create a role |
-| PATCH | `/api/v1/roles/:id` | S | Rename or recolour |
+| GET | `/api/v1/people` | M | People directory (name, role, colour, entities) for pickers and profiles |
+| GET | `/api/v1/people/:id` | M | One person's profile |
+| GET | `/api/v1/entities` | M | Solutions and Lab |
+| GET | `/api/v1/users?q=&roleId=&level=&entityId=&status=` | A | Accounts with email, level, status and 2FA state |
+| GET | `/api/v1/users/:id` | A | One account |
+| PATCH | `/api/v1/users/:id/role` | S | Body `{ roleId }` or `{ level }`. Change role or permission level. The last active Superadmin cannot lose that level. *Audited* |
+| PATCH | `/api/v1/users/:id/entities` | S | Body `{ entityIds }`. Which entities the person belongs to. *Audited* |
+| GET | `/api/v1/roles` | M | Roles with colours and how many people hold each |
+| POST | `/api/v1/roles` | S | Body `{ name, color, defaultLevel }`. Create a role. *Audited* |
+| PATCH | `/api/v1/roles/:id` | S | Rename, recolour or change the default level. *Audited* |
 
 ### Projects
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/projects?entity=&status=&q=` | M | Projects the user can see (Members: their own). `status` is `active` (default), `archived` or `all` |
+| GET | `/api/v1/projects?entity=&status=&q=` | M | *Paged.* Projects the user can see (Members: their own). `status` is `active` (default), `archived` or `all` |
 | POST | `/api/v1/projects` | A | Create (also creates its chat channel and first board). The creator becomes Overseer unless they are the Lead |
 | GET / PATCH | `/api/v1/projects/:id` | P / Lead, Overseer, A | Read / edit name, description, entities. A Member outside the project gets `forbidden` |
 | POST | `/api/v1/projects/:id/archive`, `/restore` | Lead, Overseer, A | Archive (board becomes read-only) and restore |
-| GET / POST | `/api/v1/projects/:id/members` | P / Lead, Overseer, A | Members and project roles (`lead`, `member`, `overseer`) |
+| GET / POST | `/api/v1/projects/:id/members` | P / Lead, Overseer, A | Members and project roles (`lead`, `member`, `overseer`). `POST` body `{ personId, role }` |
 | PATCH / DELETE | `/api/v1/projects/:id/members/:personId` | Lead, Overseer, A | Change project role or remove. Exactly one Overseer and at least one Lead |
-| GET | `/api/v1/projects/:id/activity` | P | Project activity feed, newest first |
-| GET / POST | `/api/v1/projects/:id/boards` | P | Boards |
+| GET | `/api/v1/projects/:id/activity` | P | *Paged.* Project activity feed, newest first |
+| GET / POST | `/api/v1/projects/:id/boards` | P | Boards. *Planned* |
 | GET | `/api/v1/boards/:id` | P | Board with lists (lanes), open cards and labels |
 | POST / PATCH | `/api/v1/boards/:id/lists`, `/api/v1/lists/:id` | P | Add a list; rename or set its card limit (`wipLimit`) |
-| POST | `/api/v1/lists/:id/move` | P | Reorder lists (`index`) |
-| POST | `/api/v1/lists/:id/cards` | P | Add a card (gets the next reference, such as `SCR-46`) |
-| GET / PATCH / DELETE | `/api/v1/cards/:idOrRef` | P | Card detail (id or reference); edit title, description, dates, labels, assignees; archive |
+| POST | `/api/v1/lists/:id/move` | P | Reorder lists (`index`). Returns the board's lists in order as `{ items }` |
+| POST | `/api/v1/lists/:id/cards` | P | Body `{ boardId, title }`. Add a card (gets the next reference, such as `SCR-46`) |
+| GET / PATCH / DELETE | `/api/v1/cards/:idOrRef` | P | Card detail (id or reference); edit title, description, dates, labels, assignees; archive (soft) |
 | POST | `/api/v1/cards/:id/move`, `/restore` | P | Move (`listId`, `position` counted without the card) and restore |
-| POST / DELETE | `/api/v1/cards/:id/watchers`, `/attachments` | P | Watch and unwatch; record an uploaded file |
+| POST / DELETE | `/api/v1/cards/:id/watchers` | P | Watch and unwatch |
+| POST | `/api/v1/cards/:id/attachments` | P | Record an uploaded file on the card |
 | POST | `/api/v1/cards/:id/checklists` | P | Add a checklist item |
-| PATCH / DELETE | `/api/v1/checklist-items/:id` | P | Edit, tick, reorder (`position`) or remove a checklist item |
-| GET / POST | `/api/v1/cards/:id/comments` | P | Comments; mentions are `@FirstName` of project members |
+| PATCH / DELETE | `/api/v1/checklist-items/:id` | P | Edit, tick, reorder (`position`) or remove (soft) a checklist item |
+| GET / POST | `/api/v1/cards/:id/comments` | P | Comments; mentions are `@FirstName` of project members. `GET` is *planned*: comments come inside the card detail |
 | PATCH | `/api/v1/cards/:id/comments/:commentId` | Author | Edit own comment |
-| GET | `/api/v1/cards/:id/activity` | P | Card history (also returned inside the card detail) |
-| GET | `/api/v1/projects/:id/files` | P | Everything shared on cards and in the project channel |
+| GET | `/api/v1/cards/:id/activity` | P | Card history. *Planned*: also returned inside the card detail |
+| GET | `/api/v1/projects/:id/files` | P | *Paged.* Everything shared on cards and in the project channel |
 
 ### Meetings
 
@@ -102,8 +142,8 @@ No RSVP (feature plan): invitees are told by email and a message from the organi
 | POST | `/api/v1/projects/:id/meetings` | Lead, Overseer, A | Create, with optional `recurrence` (notifies invitees) |
 | POST | `/api/v1/meetings` | A | Create a meeting outside any project (a town hall) |
 | PATCH | `/api/v1/meetings/:id?scope=` | Organizer, Lead, Overseer, A | Change this meeting, or this and following occurrences; a new `recurrence` (or `null` to stop repeating) applies with `following` (notifies invitees) |
-| POST | `/api/v1/meetings/:id/cancel` | Organizer, Lead, Overseer, A | Body `{ reason?, scope? }`. Cancel this meeting, or this and following (notifies invitees) |
-| PUT | `/api/v1/meetings/:id/notes` | Organizer, Lead, Overseer, A | Meeting notes; invitees and project members read them |
+| POST | `/api/v1/meetings/:id/cancel` | Organizer, Lead, Overseer, A | Body `{ reason?, scope? }`. Cancel this meeting, or this and following (notifies invitees). It stays on record |
+| PUT | `/api/v1/meetings/:id/notes` | Organizer, Lead, Overseer, A | Body `{ text }`. Meeting notes; invitees and project members read them |
 | POST | `/api/v1/meetings/:id/action-items` | Organizer, Lead, Overseer, A | Add an action item (text, assignee from the invitees, due date) |
 | PATCH | `/api/v1/meetings/:id/action-items/:itemId` | Organizer, Lead, Overseer, A; assignee for `done` only | Change or check off an action item |
 | DELETE / POST | `/api/v1/meetings/:id/action-items/:itemId`, `.../restore` | Organizer, Lead, Overseer, A | Remove (soft delete) and restore |
@@ -113,69 +153,107 @@ No RSVP (feature plan): invitees are told by email and a message from the organi
 
 ### Chat
 
-"Member of conversation" includes Admins and Superadmins for project channels and public channels. Private channels and DMs are open only to their members; Superadmins reach them only through the audited export.
+Client module: `chat`. "Member of conversation" includes Admins and Superadmins for project channels and company (public) channels. Private channels and DMs are open only to their members; Superadmins reach them only through the audited export. Conversation kinds are `project`, `company`, `private` and `dm` (a DM has 2 to 9 people).
+
+Messages live in each conversation's Durable Object (decision 0006). Writes go through the REST routes below; the Worker checks access in D1, forwards the write to the conversation's Durable Object, and the Durable Object broadcasts the change to open sockets. A message id starts with its conversation id (`<conversationId>.<ulid>`), so the `/api/v1/messages/:id` routes reach the right Durable Object without a lookup.
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/conversations` | M | Sidebar: channels and DMs with unread counts |
-| GET | `/api/v1/conversations/unread-count` | M | `{ count }`: unread messages across all conversations, for the nav badge |
-| POST | `/api/v1/conversations` | M (DM), A (channel) | Start a DM or create a channel |
-| PATCH | `/api/v1/conversations/:id` | A | Rename, change visibility, archive |
-| POST / DELETE | `/api/v1/conversations/:id/members` | A, or self for public channels | Join, leave, add |
-| GET | `/api/v1/conversations/:id/messages` | Member of conversation | History (paged), threads |
-| GET | `/api/v1/conversations/:id/search?q=` | Member of conversation | Search within a conversation |
+| GET | `/api/v1/conversations` | M | Sidebar: conversations grouped as projects, company, private and direct, with unread counts, and whether the viewer may create channels |
+| GET | `/api/v1/conversations/unread-count` | M | `{ count }`: unread messages across all conversations, for the nav badge. Muted ones do not count |
+| GET | `/api/v1/conversations/people` | M | People the viewer can start a DM with, with presence |
+| GET | `/api/v1/conversations/search?q=` | M | Search every conversation the viewer may read, newest first, up to 50 hits. At least 2 characters. The Worker asks each conversation's Durable Object, so it searches the 40 most recently active conversations to stay under 50 subrequests |
+| POST | `/api/v1/conversations` | M (DM), A (channel) | Body `{ kind: "dm", personIds }` opens the DM with these people, creating it when it does not exist. Body `{ kind: "channel", name, topic?, private, memberIds }` creates a channel |
+| GET | `/api/v1/conversations/:id` | Member of conversation | One conversation with its members, pinned count, last-read time and the viewer's settings |
+| PATCH | `/api/v1/conversations/:id` | A | Rename, change topic, archive. *Planned* |
+| PATCH | `/api/v1/conversations/:id/me` | Member of conversation | The viewer's own settings: `{ muted }` or `{ clearClutter }` |
+| POST / DELETE | `/api/v1/conversations/:id/members` | A, or self for company channels | Join, leave, add. *Planned* |
+| GET | `/api/v1/conversations/:id/messages?before=` | Member of conversation | *Paged* backwards: the newest page first; pass the page's `nextCursor` as `before` for older ones. Items are oldest first |
+| POST | `/api/v1/conversations/:id/messages` | Member of conversation, may post | Body `{ text, attachments?, threadRootId?, alsoInChannel?, clientId? }`. Up to 4,000 characters. A repeated `clientId` returns the first message instead of posting twice |
+| GET | `/api/v1/conversations/:id/search?q=` | Member of conversation | Search within one conversation |
+| GET | `/api/v1/conversations/:id/pins` | Member of conversation | Pinned messages, newest first |
 | POST | `/api/v1/conversations/:id/read` | Member of conversation | Mark read |
-| GET / POST / DELETE | `/api/v1/me/saved-messages` | M | Saved messages |
-| POST | `/api/v1/conversations/:id/export` | S | Audited export |
-| GET (upgrade) | `/ws/conversations/:id` | Member of conversation | Live send, edit, delete, react, pin, typing |
+| PATCH | `/api/v1/messages/:id` | Author | Body `{ text }`. Edit own message; the old text goes to `message_edits` |
+| DELETE / POST | `/api/v1/messages/:id`, `.../restore` | Author | Soft delete (shows as "Message deleted", kept in history) and Undo |
+| POST | `/api/v1/messages/:id/reactions` | Member of conversation | Body `{ emoji }`. Adds the viewer's reaction, or removes it when it is already there |
+| GET | `/api/v1/messages/:id/thread` | Member of conversation | Thread root, replies and the conversation summary |
+| POST / DELETE | `/api/v1/messages/:id/pin` | Member of conversation, may post | Pin and unpin |
+| GET / POST / DELETE | `/api/v1/me/saved-messages` | M | Saved messages. *Planned* |
+| POST | `/api/v1/conversations/:id/export` | S | Export of any conversation, private ones included. *Audited*. *Planned* |
+| GET (upgrade) | `/ws/conversations/:id` | Member of conversation | Live events: `message`, `message_updated` (edit, delete, reaction, pin) and `typing`. The client reconnects with backoff from 1 to 30 seconds |
 
 ### Log Book
 
+`:weekStartOn` is the week's Sunday (Dhaka) as `YYYY-MM-DD`, or `current` for this week.
+
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/me/logbook` | M | My weeks with status |
+| GET | `/api/v1/me/logbook?count=` | M | My weeks with status, newest first, this week included; `count` weeks back |
 | GET | `/api/v1/me/logbook/missing` | M | Past weeks not logged, oldest first (`{ weekId, start, end }[]`); empty for the CEO. Drives the sign-in modal |
 | GET | `/api/v1/me/logbook/:weekStartOn` | M | One week of my log: lines, status, submitted time, edit count |
-| PUT | `/api/v1/me/logbook/:weekStartOn` | M | Save draft or submit (a submission after Thursday 23:59 Dhaka is Late) |
+| PUT | `/api/v1/me/logbook/:weekStartOn` | M | Body `{ lines, submit }`. Save draft (`submit: false`) or submit (a submission after Thursday 23:59 Dhaka is Late). After submission a save is kept as an edit in the history |
 | GET | `/api/v1/me/logbook/:weekStartOn/suggestions` | M | Bullets from cards moved to Done that week |
 | GET | `/api/v1/me/logbook/:weekStartOn/history` | M | Versions of my entry for that week |
 | GET | `/api/v1/logbook/grid?entity=&weeks=` | A | People by weeks (6 or 10): submitted, late, missing, exempt |
-| POST | `/api/v1/logbook/reminders` | S | Email everyone in an entity who has missing weeks; returns the count |
-| GET | `/api/v1/users/:id/logbook` | A, or self | A person's Log Book |
+| POST | `/api/v1/logbook/reminders` | S | Body `{ entity? }`. Email everyone in an entity who has missing weeks; returns `{ sent }` |
+| GET | `/api/v1/users/:id/logbook?count=` | A, or self | A person's Log Book |
 | GET | `/api/v1/users/:id/logbook/:weekStartOn` | A, or self | One week of a person's log |
 | GET | `/api/v1/users/:id/logbook/:weekStartOn/history` | A, or writer | Edit history for that week |
 
 ### Finance
 
+Client module: `finance`. Finance records are never deleted or silently overwritten: an edit keeps the old and new values in `transaction_history`, and a mistaken transaction is voided. Every Superadmin read of fund or request data is *audited* (`finance.record_viewed`). Salaries are never written to logs.
+
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/finance/overview` | S | All funds combined, by month, by fund, by budget head |
-| GET / POST | `/api/v1/funds` | S | List and create funds |
-| GET / PATCH | `/api/v1/funds/:id` | S | Fund sheet and settings |
-| POST / PATCH | `/api/v1/funds/:id/budget-heads`, `/api/v1/budget-heads/:id` | S | Budget heads |
-| POST / PATCH / DELETE | `/api/v1/funds/:id/transactions`, `/api/v1/transactions/:id` | S | Income and expenses |
-| GET | `/api/v1/transactions/:id/history` | S | Change history |
-| POST | `/api/v1/finance/months/:month/close`, `/reopen` | S | Close or reopen a month |
-| GET | `/api/v1/funds/:id/export?format=xlsx` | S | Data for Excel or PDF export (file built in the browser) |
-| GET / POST | `/api/v1/me/expense-requests` | M | My requests |
-| GET | `/api/v1/expense-requests?status=` | S | All requests |
-| POST | `/api/v1/expense-requests/:id/approve`, `/reject`, `/mark-paid` | S | Decide and pay |
-| GET | `/api/v1/me/salary` | M | My salary history and payment status |
-| GET / POST | `/api/v1/users/:id/salaries` | S | Set salary |
-| POST | `/api/v1/salary-payments` | S | Record payments (creates payslip drafts) |
+| GET | `/api/v1/finance/overview?entity=` | S | All funds combined for `all`, `solutions` or `lab`: received, spent, balance, this and last month, pending requests, funds, and the last six months with their status. *Audited* |
+| GET | `/api/v1/funds?entity=` | S | Funds with their budget heads and totals. *Audited* |
+| POST | `/api/v1/funds` | S | Create a fund. *Audited*. *Planned* |
+| GET | `/api/v1/funds/:id` | S | Fund sheet: totals, heads and every transaction, voided ones included. *Audited* |
+| PATCH | `/api/v1/funds/:id` | S | Fund settings. *Audited*. *Planned* |
+| POST / PATCH | `/api/v1/funds/:id/budget-heads`, `/api/v1/budget-heads/:id` | S | Budget heads. *Audited*. *Planned* |
+| POST | `/api/v1/funds/:id/transactions` | S | Add income or an expense (expenses need a budget head). `conflict` in a closed month. *Audited* |
+| PATCH | `/api/v1/transactions/:id` | S | Change a transaction; history keeps the old values. `conflict` when the old or new date is in a closed month. *Audited* |
+| POST | `/api/v1/transactions/:id/void` | S | Body `{ reason }`. Voids a transaction: it stays on the sheet and counts for nothing. `conflict` in a closed month. *Audited* |
+| GET | `/api/v1/transactions/:id/history` | S | Change history. *Audited*. *Planned* |
+| GET | `/api/v1/finance/months` | S | The last six months, oldest first, with income, expense and status |
+| POST | `/api/v1/finance/months/:month/close` | S | Close an ended month (`YYYY-MM`). Earlier months must be closed first. *Audited* |
+| POST | `/api/v1/finance/months/:month/reopen` | S | Body `{ reason }`. Reopen a closed month; the reason is kept. *Audited* |
+| GET | `/api/v1/funds/:id/export?format=csv` | S | `{ fileName, csv }`: the fund sheet as CSV for funders, amounts in taka with two decimals. The page downloads it; Excel and PDF are built in the browser. *Audited* |
+| GET | `/api/v1/me/expense-requests` | M | My requests, newest first |
+| GET | `/api/v1/me/expense-requests/options` | M | Projects and budget heads the request form may offer me |
+| POST | `/api/v1/me/expense-requests` | M | Body `{ purpose, amountPoisha, expenseDate, projectId?, suggestedHead?, receipt }`. Submit a request (notifies Superadmins) |
+| DELETE / POST | `/api/v1/me/expense-requests/:id`, `.../restore` | M (requester) | Withdraw a pending request (soft delete) and Undo |
+| GET | `/api/v1/expense-requests?status=&entity=&project=` | S | All requests, pending first, then newest. *Audited* |
+| GET | `/api/v1/expense-requests/:id` | M (own), S (any) | One request. Others get `not_found`. *Audited* when a Superadmin opens someone else's |
+| POST | `/api/v1/expense-requests/:id/approve` | S, not the requester | Approve a pending request. *Audited* |
+| POST | `/api/v1/expense-requests/:id/reject` | S | Body `{ reason }`, shown to the requester. Pending only. *Audited* |
+| POST | `/api/v1/expense-requests/:id/mark-paid` | S | Body `{ fundId, budgetHeadId }`. Approved only. Records the expense in that fund and head, dated today (Dhaka), in the same batch. *Audited* |
+| GET | `/api/v1/me/salary` | M | My salary months, newest first, with payment status |
+| GET | `/api/v1/me/salary/:id` | M | One of my payslips with its lines |
+| GET / POST | `/api/v1/users/:id/salaries` | S | Set salary. *Audited*. *Planned* |
+| POST | `/api/v1/salary-payments` | S | Record payments (creates payslip drafts). *Audited*. *Planned* |
 
 ### Document Hub
 
+Client module: `documents`. Members see only their own issued documents and uploads; Admins and Superadmins see everyone's. An Admin or Superadmin opening someone else's document is *audited* (`document.viewed`), and the response says so with `viewAudited: true`. PDFs are rendered in the browser from the issued data (decision 0005).
+
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/document-types` | A | Types and templates |
-| POST | `/api/v1/documents` | A | Create a draft with prefilled data |
-| GET | `/api/v1/documents?userId=&type=` | A | All documents |
-| GET | `/api/v1/me/documents` | M | My documents |
-| POST | `/api/v1/documents/:id/issue` | A | Confirm uploaded PDF, store hash, assign reference number, lock |
-| POST | `/api/v1/documents/:id/revise` | A | Start a corrected revision |
-| GET | `/api/v1/verify/:token` | public | Verification page data for the QR code |
-| GET / POST | `/api/v1/users/:id/files` | A, or self to read | Uploaded personal files |
+| GET | `/api/v1/document-types` | A | Types with their fields and which entity templates exist |
+| GET | `/api/v1/me/documents` | M | `{ documents, uploads }`: my issued and revoked documents and my uploaded files. Never drafts |
+| POST | `/api/v1/me/documents/uploads` | M | Body `{ title, kind, fileName, size, mimeType }`. Adds a file to my own folder (CV, NID scan, signed contract). Private. The R2 upload step (`/api/v1/files/*`) is not wired in the client yet |
+| GET | `/api/v1/documents?entity=&type=&personId=&status=&q=` | A | Every document, drafts included, newest first |
+| GET | `/api/v1/documents/:id` | M (own issued), A (any) | One document. *Audited* when it is someone else's |
+| POST | `/api/v1/documents/prefill` | A | Body `{ typeId, entityId, personId }`. Field values from the person's profile and Finance records, the next reference number and the signatory. *Audited* (reads the person's records) |
+| POST | `/api/v1/documents` | A | Body `{ typeId, entityId?, personId?, fields }`. Create a draft |
+| PATCH | `/api/v1/documents/:id` | A | Update a draft. `conflict` once issued |
+| DELETE / POST | `/api/v1/documents/:id`, `.../restore` | A | Discard a draft (soft delete) and Undo. Issued documents cannot be discarded |
+| POST | `/api/v1/documents/:id/issue` | A | Body `{ fields }`. Assigns the next reference number for the entity and year (counter and document in one batch), stores a SHA-256 hash of the issued data, locks it and notifies the person. *Audited* |
+| POST | `/api/v1/documents/:id/revoke` | A | Body `{ reason }`. Revokes an issued document; it stays on record and the verify page shows it as revoked. Cannot be undone. *Audited* |
+| POST | `/api/v1/documents/:id/revise` | A | Start a corrected revision; the old one stays on record. *Audited*. *Planned* |
+| GET | `/api/v1/verify/:referenceNumber` | public | Data for the QR verify page: type, entity, issue date, holder initials, status. Never the content. The reference is URL-encoded, so `BMS/HR/2026/0142` arrives as one segment (`BMS%2FHR%2F2026%2F0142`). `not_found` for an unknown reference. Rate limited per IP |
+| GET / POST | `/api/v1/users/:id/files` | A, or self to read | Someone's uploaded personal files. *Planned* |
 
 ### Dashboards
 
@@ -186,15 +264,29 @@ No RSVP (feature plan): invitees are told by email and a message from the organi
 
 ### Notifications
 
+Client modules: `notifications` (the notification center) and `people` (preferences and push).
+
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/v1/me/notifications?filter=&cursor=&limit=` | M | Notification center, newest first, as `{ items, nextCursor, total }`. `filter`: `unread`, `mentions` (@mentions), `approvals` (expense request submitted, approved, rejected, paid), `logbook` (missing-week reminders); none means all. `limit` 1 to 100, default 20 |
 | GET | `/api/v1/me/notifications/unread-count` | M | `{ count }` for the bell badge |
 | POST | `/api/v1/me/notifications/read` | M | Mark read: `{ ids: [...] }` or `{ all: true }` |
 | POST | `/api/v1/me/notifications/unread` | M | Mark unread again (Undo after Mark all read): `{ ids: [...] }` |
-| POST / DELETE | `/api/v1/me/push-subscriptions` | M | Register or remove a browser |
-| PUT | `/api/v1/me/notification-settings` | M | Quiet hours |
-| GET | `/api/v1/push/public-key` | M | VAPID public key |
+| GET | `/api/v1/me/notification-preferences` | M | One row per event with an `inApp`, `email` and `push` cell: `on`, `off`, `always` (sent by rule) or `unavailable` |
+| PATCH | `/api/v1/me/notification-preferences` | M | Body `{ changes: [{ event, channel, enabled }] }`. Returns all rows. Changing an `always` or `unavailable` cell is `invalid_input` |
+| POST | `/api/v1/me/push-subscriptions` | M | Register this browser (`PushSubscription.toJSON()`) |
+| DELETE | `/api/v1/me/push-subscriptions/:id` | M | Remove a browser (soft delete). *Planned* |
+| PUT | `/api/v1/me/notification-settings` | M | Quiet hours for push. *Planned* |
+| GET | `/api/v1/push/public-key` | M | VAPID public key. *Planned*: the web app reads it from `NEXT_PUBLIC_VAPID_PUBLIC_KEY` |
+
+### Audit log
+
+Client module: `audit`. Append-only.
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/audit-log?actorId=&action=&from=&to=&q=&personId=&cursor=&limit=` | S | *Paged.* The audit log, newest first. `from` and `to` are Dhaka days, inclusive; `personId` matches the actor or the target |
+| GET | `/api/v1/audit-log/export?actorId=&action=&from=&to=&q=&personId=` | S | `{ csv }`: every matching entry, no paging. The export itself is *audited* |
 
 ### Shared
 
@@ -203,6 +295,5 @@ No RSVP (feature plan): invitees are told by email and a message from the organi
 | POST | `/api/v1/files/upload-url` | M | Signed upload URL |
 | POST | `/api/v1/files/:id/confirm` | M | Record an uploaded file |
 | GET | `/api/v1/files/:id/url` | Depends on what the file is attached to | Signed download URL |
-| GET | `/api/v1/trash` | A | Soft-deleted items |
-| POST | `/api/v1/trash/:type/:id/restore` | A | Restore |
-| GET | `/api/v1/audit-log` | S | Audit log |
+| GET | `/api/v1/trash` | A | Soft-deleted items. *Planned* |
+| POST | `/api/v1/trash/:type/:id/restore` | A | Restore. *Audited*. *Planned* |

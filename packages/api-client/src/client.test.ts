@@ -61,3 +61,36 @@ describe("http mode", () => {
     await expect(http.people.list()).rejects.toMatchObject({ code: "network_error" });
   });
 });
+
+describe("http base URL", () => {
+  function recorder() {
+    const seen: string[] = [];
+    const fakeFetch = (async (url: URL, init?: RequestInit) => {
+      seen.push(`${init?.method ?? "GET"} ${url.toString()}`);
+      return new Response(JSON.stringify({ items: [], codes: [] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    return { seen, fakeFetch };
+  }
+
+  it("keeps the /api prefix of the base URL for /v1 and /auth paths", async () => {
+    const { seen, fakeFetch } = recorder();
+    const http = createApiClient({ mode: "http", baseUrl: "https://brain.example.test/api", fetch: fakeFetch });
+    await http.projects.list();
+    await http.auth.regenerateRecoveryCodes();
+    await http.chat.pin("msg_1", false);
+    await http.auth.getInvite("secret-token");
+    expect(seen).toEqual([
+      "GET https://brain.example.test/api/v1/projects",
+      "POST https://brain.example.test/api/auth/two-factor/recovery-codes",
+      "DELETE https://brain.example.test/api/v1/messages/msg_1/pin",
+      "POST https://brain.example.test/api/v1/invites/check",
+    ]);
+  });
+
+  it("accepts a trailing slash on the base URL", async () => {
+    const { seen, fakeFetch } = recorder();
+    const http = createApiClient({ mode: "http", baseUrl: "https://brain.example.test/api/", fetch: fakeFetch });
+    await http.auth.checkResetToken("t");
+    expect(seen).toEqual(["POST https://brain.example.test/api/auth/reset-password/check"]);
+  });
+});

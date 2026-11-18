@@ -1113,7 +1113,8 @@ export function httpChatApi(http: Http): ChatApi {
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
     startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),
     mute: (channelId, muted) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { muted }),
-    pin: (messageId, pinned) => http.post<ChatMessageRecord>(`${msg(messageId)}/pin`, { pinned }),
+    pin: (messageId, pinned) =>
+      pinned ? http.post<ChatMessageRecord>(`${msg(messageId)}/pin`) : http.delete<ChatMessageRecord>(`${msg(messageId)}/pin`),
     pinned: (channelId) => http.get<ChatMessageRecord[]>(`${conv(channelId)}/pins`),
     clearClutter: (channelId, on) => http.patch<{ clearClutter: boolean }>(`${conv(channelId)}/me`, { clearClutter: on }),
     people: () => http.get<ChatPerson[]>("/v1/conversations/people"),
@@ -1133,7 +1134,8 @@ export function openConversationSocket(
   onEvent: (event: ChatEvent) => void,
   createSocket: (url: string) => WebSocket = (url) => new WebSocket(url),
 ): () => void {
-  const url = new URL(`/ws/conversations/${encodeURIComponent(channelId)}`, baseUrl);
+  // WebSockets live at the origin's /ws/*, beside the base URL's /api (docs/07-api).
+  const url = new URL(`/ws/conversations/${encodeURIComponent(channelId)}`, new URL(baseUrl).origin);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   let socket: WebSocket | null = null;
   let stopped = false;

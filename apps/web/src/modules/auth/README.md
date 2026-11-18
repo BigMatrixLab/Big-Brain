@@ -31,5 +31,6 @@ The mock API (`packages/api-client/src/modules/auth.ts`, `MOCK_AUTH`) behaves li
 | Recovery code | `ABCD-EFGH` |
 | Invite links | `/invite/?token=demo-invite` (Ruma Begum, Member), `admin-invite` (Admin, 2FA required), `expired-invite` |
 | Reset link | `/reset-password/?token=demo-reset` |
+| Wrong current password in Settings | `wrong-password` (any other current password is accepted) |
 
 Five wrong passwords pause the account for 15 minutes; five wrong codes end the second step. The session lives in `localStorage` `bb.mock.session` and is signed in by default, so the app can be clicked through. A successful sign-in sets `sessionStorage` `bb.freshSignIn = "1"` for the shell's sign-in prompts and switches the mock viewer to that person.

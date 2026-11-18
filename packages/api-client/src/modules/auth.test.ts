@@ -3,6 +3,7 @@ import { ApiError } from "../errors";
 import { people } from "../mock/fixtures";
 import { getMockSettings, resetMockSettings, setMockSettings } from "../mock/scenario";
 import { MOCK_AUTH, maskEmail, mockAuthApi, resetMockAuth } from "./auth";
+import { MOCK_WRONG_PASSWORD } from "./people";
 
 const auth = mockAuthApi();
 
@@ -252,7 +253,8 @@ describe("changePassword", () => {
 
   it("checks the current password when signed in normally", async () => {
     setMockSettings({ viewerId: "usr_nadia" });
-    expect((await failure(auth.changePassword({ current: "wrong", next: "my-new-long-password" }))).code).toBe("invalid_input");
+    expect((await failure(auth.changePassword({ current: MOCK_WRONG_PASSWORD, next: "my-new-long-password" }))).code).toBe("invalid_input");
+    expect((await failure(auth.changePassword({ next: "my-new-long-password" }))).details).toHaveProperty("current");
     await expect(auth.changePassword({ current: MOCK_AUTH.password, next: "my-new-long-password" })).resolves.toBeUndefined();
   });
 });
