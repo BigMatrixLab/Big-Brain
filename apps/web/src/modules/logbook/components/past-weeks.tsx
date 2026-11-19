@@ -31,7 +31,7 @@ function detail(week: LogBookWeekSummary): string {
 /** The last ten weeks with their status. Each opens that week in the editor. */
 export function PastWeeks({ weeks, selectedWeekId, hrefFor, title, emptyText }: PastWeeksProps) {
   return (
-    <Panel title={title} icon={CalendarCheck} meta="Last 10 weeks" bodyClassName="p-2">
+    <Panel title={title} icon={CalendarCheck} meta="Last 10 weeks" bodyClassName="standard:p-2">
       {weeks.status === "loading" && (
         <LoadingRegion label="Loading weeks" className="flex flex-col gap-4 p-2">
           {[0, 1, 2, 3, 4].map((i) => (

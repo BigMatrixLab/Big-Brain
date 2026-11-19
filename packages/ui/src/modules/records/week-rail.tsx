@@ -56,7 +56,7 @@ function dayIcon(day: LogDay): LucideIcon {
 
 function daySummary(day: LogDay): string {
   const words = [DAY_WORD[day.state]];
-  if (day.isDeadline) words.push("due 23:59 Dhaka time");
+  if (day.isDeadline) words.push("due 11:59 PM Dhaka time");
   return `, ${words.join(", ")}`;
 }
 
@@ -95,7 +95,7 @@ export function WeekRail({
     ? "Submitted · Dhaka time"
     : weekOver
       ? "Not submitted · You can still fill it in; it will be marked Late"
-      : "Due Thu 23:59, Dhaka · Reminder email Friday 10:00 if not submitted";
+      : "Due Thu 11:59 PM, Dhaka · Reminder email Friday 10 AM if not submitted";
 
   return (
     <div className={cx("flex min-w-0 flex-col gap-2.5", className)}>
@@ -141,13 +141,13 @@ export function WeekRail({
               day.isToday && "is-today",
               day.isDeadline && "is-deadline",
               // Theme gap: no missing state on the rail yet; the icon and word carry it.
-              day.state === "missing" && "[&_.bb-ico]:text-danger",
+              day.state === "missing" && "is-missing [&_.bb-ico]:text-danger",
             );
             const content = (
               <>
                 <Icon className="bb-ico" aria-hidden />
                 {day.weekday}
-                <small>{day.isDeadline ? "Due 23:59" : day.date}</small>
+                <small>{day.isDeadline ? "Due 11:59 PM" : day.date}</small>
                 <span className="bb-sr">
                   {day.isDeadline ? ` ${day.date}` : ""}
                   {daySummary(day)}
@@ -176,7 +176,7 @@ export function WeekRail({
         </ol>
       )}
       {showNote && !loading && (
-        <span className="bb-muted type-meta">
+        <span className="bb-weekrail__note bb-muted type-meta">
           Week {logWeekNumber(week)} · {note}
         </span>
       )}

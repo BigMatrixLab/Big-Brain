@@ -535,7 +535,7 @@ body { counter-reset: bb-card; }
 .bb-tablewrap.is-overflowing .bb-table th { background: var(--bb-cover, #0c0e11); }
 .bb-cardscroll__arrow {
   position: relative; display: block; flex: none;
-  width: calc(100% - 2 * var(--space-3)); height: 36px; margin: 6px var(--space-3) 4px; padding: 0;
+  width: calc(100% - 2 * var(--bb-inset)); height: 36px; margin: 6px var(--bb-inset) 4px; padding: 0;
   border: 0; cursor: pointer;
   background: rgba(170, 190, 190, 0.08);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 11px 100%, 0 calc(100% - 11px));
@@ -555,8 +555,10 @@ body { counter-reset: bb-card; }
 
 /* ---------- Panel body and foot ---------- */
 .bb-panel { min-width: 0; }
-.bb-panel__body { padding: var(--space-4); }
-.bb-panel__foot { display: flex; justify-content: flex-end; gap: 6px; padding: var(--space-3) var(--space-4) var(--space-2); border-top: 2px solid var(--hud-hair); }
+/* One side inset for everything inside a card: bodies, rows, lists, tables, feet. */
+:root { --bb-inset: 6px; } /* the tight inset App04 had: rows run close to the frame */
+.bb-panel__body { padding: var(--bb-inset); }
+.bb-panel__foot { display: flex; justify-content: flex-end; gap: 6px; padding: var(--space-3) var(--bb-inset) var(--space-2); border-top: 2px solid var(--hud-hair); }
 .bb-panel__meta { font-family: var(--font-display); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-label); }
 .bb-divider { height: 2px; background: var(--hud-hair); border: 0; margin: var(--space-3) 0; }
 
@@ -581,7 +583,7 @@ body { counter-reset: bb-card; }
 .bb-tablecard > .bb-panel__head { margin-bottom: 4px; }
 .bb-panel .bb-tablecard { counter-increment: none; padding-bottom: 0; }
 .bb-panel .bb-tablecard > .bb-panel__head, .bb-panel .bb-tablecard::before, .bb-panel .bb-tablecard::after { display: none; }
-.bb-tablewrap { overflow-x: auto; padding: 0 var(--space-2) var(--space-1); }
+.bb-tablewrap { overflow-x: auto; padding: 0 var(--bb-inset) var(--space-1); }
 :not(.bb-tablecard) > .bb-tablewrap { background: var(--hud-glass-dense); box-shadow: inset 0 0 0 1px var(--hud-line); }
 .bb-table { width: 100%; border-collapse: collapse; }
 .bb-table th { position: sticky; top: 0; z-index: 1; background: transparent; text-align: left; padding: 10px var(--space-3) 8px; border-bottom: 2px solid var(--hud-hair-strong); font-family: var(--font-display); font-size: 11px; font-weight: 500; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); white-space: nowrap; }
@@ -607,8 +609,25 @@ body { counter-reset: bb-card; }
 .bb-bulkbar__spacer { flex: 1; }
 
 /* ---------- Identity ---------- */
-.bb-avatar.bb-cut { --bb-c: var(--chamfer-sm); --bb-line: var(--role, var(--control-border)); --bb-fill: var(--hud-panel-raised); isolation: isolate; }
-.bb-avatar { position: relative; display: inline-grid; place-content: center; width: 32px; height: 32px; flex: none; background: var(--hud-panel-raised); color: var(--role, var(--text)); font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+/* HUD markers: as in the concept, pieces are grey and colour is a small,
+   full-strength marker (the green bar under "R1", the ■ on an info bar).
+   Avatars are grey tiles with light initials and a short bar in the role
+   colour; names are plain text; role badges keep a bar on the left; icon
+   tiles are bracketed squares with a light icon and a lit corner square;
+   tags are grey chips with the icon and a left bar in their tone. Role
+   colours come from the API for light surfaces, so marks lift them a little. */
+:root { --mark-ink: #c9d1d0; }
+.bb-avatar, .bb-role, .bb-name { --role-lit: color-mix(in oklab, var(--role, var(--hud-frame)) 78%, white); }
+.bb-avatar.bb-cut {
+  --bb-c: var(--chamfer-sm);
+  --bb-line: var(--hud-frame-soft);
+  --bb-fill: var(--hud-panel-raised);
+  isolation: isolate;
+}
+.bb-avatar { position: relative; display: inline-grid; place-content: center; width: 32px; height: 32px; flex: none; padding-bottom: 2px; background: var(--hud-panel-raised); color: var(--mark-ink); font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+.bb-avatar::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 40%; height: 2px; transform: translateX(-50%); background: var(--role-lit); pointer-events: none; z-index: 1; }
+.bb-avatar--sm::after { bottom: 3px; height: 2px; }
+.bb-avatar:has(img)::after { left: 0; bottom: 0; width: 100%; transform: none; }
 .bb-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .bb-avatar--sm { width: 24px; height: 24px; font-size: 10px; }
 .bb-avatar--lg { width: 48px; height: 48px; font-size: 16px; }
@@ -616,18 +635,24 @@ body { counter-reset: bb-card; }
 .bb-avatar__presence.is-away { background: var(--attention); }
 .bb-avatar__presence.is-off { background: var(--hud-mark); }
 .bb-avatars { display: inline-flex; gap: 3px; }
-.bb-name { color: var(--role, var(--text)); font-weight: 600; }
-.bb-role { display: inline-flex; align-items: center; height: 20px; padding: 0 7px 0 6px; background: var(--hud-chip); box-shadow: inset 3px 0 0 var(--role, var(--control-border)); color: var(--role, var(--text)); font-family: var(--font-display); font-size: 10px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
-.bb-role__admin { margin-left: 4px; display: inline-flex; color: var(--role, var(--text)); }
+.bb-name { color: var(--hud-text); font-weight: 600; }
+.bb-role { display: inline-flex; align-items: center; height: 20px; padding: 0 7px 0 8px; background: var(--hud-chip); box-shadow: inset 3px 0 0 var(--role-lit); color: var(--mark-ink); font-family: var(--font-display); font-size: 10px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.bb-role__admin { margin-left: 4px; display: inline-flex; color: var(--role-lit); }
 .bb-role__admin .bb-ico { width: 11px; height: 11px; }
 
 /* ---------- Tags, chips, kbd (.mini, .badge) ---------- */
 .bb-tag { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px 0 7px; border: 0; font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
 .bb-tag.bb-cut { --bb-c: 6px; --bb-line: transparent; isolation: isolate; }
 .bb-tag .bb-ico { width: 12px; height: 12px; }
-.bb-tag--done { color: var(--success); --bb-fill: rgba(44, 224, 160, 0.16); }
-.bb-tag--amber { color: var(--attention); --bb-fill: rgba(244, 86, 39, 0.18); }
-.bb-tag--red { color: #ff9fae; --bb-fill: rgba(150, 20, 40, 0.5); }
+/* Status tags: a grey mini chip, the tone as a left bar and on the icon. */
+.bb-tag:is(.bb-tag--done, .bb-tag--amber, .bb-tag--red) {
+  padding-left: 9px; color: var(--mark-ink);
+  --bb-fill: linear-gradient(var(--tag-tone), var(--tag-tone)) left top / 3px 100% no-repeat, var(--hud-chip);
+}
+.bb-tag:is(.bb-tag--done, .bb-tag--amber, .bb-tag--red) .bb-ico { color: var(--tag-tone); }
+.bb-tag--done { --tag-tone: var(--success); }
+.bb-tag--amber { --tag-tone: var(--attention); }
+.bb-tag--red { --tag-tone: var(--danger); }
 .bb-tag--signal { color: var(--accent-text); --bb-fill: var(--accent-soft); }
 .bb-tag--neutral { color: var(--hud-chip-text); --bb-fill: var(--hud-chip); }
 .bb-tag:not(.bb-cut) { background: var(--bb-fill); }
@@ -637,8 +662,22 @@ body { counter-reset: bb-card; }
 .bb-chip button:hover { color: var(--danger); }
 .bb-kbd { display: inline-flex; align-items: center; height: 20px; min-width: 20px; justify-content: center; padding: 0 5px; background: var(--hud-tab-dim); color: #8d9897; border: 0; font-family: var(--font-display); font-size: 11px; font-weight: 600; }
 
-/* ---------- Icon tiles: square outlines in their tone ---------- */
-.bb-icon-tile { display: inline-grid; place-content: center; flex: none; width: 32px; height: 32px; background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--accent)) 55%, transparent); color: var(--tone, var(--accent-text)); }
+/* ---------- Icon tiles: a bracketed square, a light icon, a lit corner ---------- */
+.bb-icon-tile {
+  --tb: var(--hud-frame);
+  position: relative; display: inline-grid; place-content: center; flex: none; width: 32px; height: 32px;
+  color: var(--mark-ink);
+  background:
+    linear-gradient(var(--tb), var(--tb)) left top / 7px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left top / 1.5px 7px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left bottom / 7px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left bottom / 1.5px 7px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right bottom / 7px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right bottom / 1.5px 7px no-repeat,
+    rgba(170, 190, 190, 0.06);
+}
+/* The lit corner: the tone as a square in the top-right, like a status light. */
+.bb-icon-tile::after { content: ""; position: absolute; right: 0; top: 0; width: 5px; height: 5px; background: var(--tone, var(--accent)); box-shadow: 0 0 6px color-mix(in srgb, var(--tone, var(--accent)) 45%, transparent); }
 .bb-icon-tile .bb-ico { width: 16px; height: 16px; }
 .bb-icon-tile--sm { width: 24px; height: 24px; }
 .bb-icon-tile--sm .bb-ico { width: 14px; height: 14px; }
@@ -647,7 +686,8 @@ body { counter-reset: bb-card; }
 
 /* ---------- Overlays ---------- */
 .bb-tooltip { position: relative; display: inline-block; max-width: 260px; padding: 5px 9px; background: var(--hud-panel-raised); box-shadow: inset 0 0 0 1px var(--hud-frame-soft); color: var(--text); font-size: 12px; line-height: 17px; font-weight: 500; }
-.bb-tooltip::before { content: ""; position: absolute; left: 14px; top: -5px; width: 10px; height: 5px; background: var(--hud-frame-soft); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.bb-tooltip::before { content: ""; position: absolute; left: calc(var(--arrow-x, 19px) - 5px); top: -5px; width: 10px; height: 5px; background: var(--hud-frame-soft); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.bb-tooltip.is-above::before { top: auto; bottom: -5px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .bb-tooltip .bb-kbd { height: 16px; margin-left: 6px; }
 .bb-tipgroup { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 
@@ -855,7 +895,11 @@ body { counter-reset: bb-card; }
   --chart-5: #4b5958;
   --chart-6: #34413f;
   --chart-muted: #4b5958;
-  --chart-glow: color-mix(in srgb, var(--hud-green) 55%, transparent);
+  --chart-glow: color-mix(in srgb, var(--hud-green) 30%, transparent);
+  /* Status parts in charts: the status colours, a shade deeper. */
+  --chart-success: color-mix(in oklab, var(--success) 85%, #0c0e11);
+  --chart-attention: color-mix(in oklab, var(--attention) 85%, #0c0e11);
+  --chart-danger: color-mix(in oklab, var(--danger) 85%, #0c0e11);
 }
 .bb-chart {
   --bk: var(--hud-frame-bright);
@@ -932,7 +976,7 @@ body { counter-reset: bb-card; }
 .bb-donut__swatch { width: 12px; height: 12px; background: var(--part); clip-path: polygon(3px 0, 100% 0, 100% 100%, 0 100%, 0 3px); }
 .bb-donut__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bb-donut__value { font-size: 12px; color: var(--text-muted); text-transform: none; }
-.bb-donut__share { text-align: right; font-variant-numeric: tabular-nums; color: var(--hud-green-text); }
+.bb-donut__share { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 
 /* Stacked bar: a segmented bar graph per row, with a scale under it. */
 .bb-stack__row { display: flex; flex-direction: column; gap: 6px; }
@@ -947,27 +991,147 @@ body { counter-reset: bb-card; }
 .bb-stack__scale { display: flex; justify-content: space-between; padding-top: 3px; border-top: 1px dashed var(--hud-hair-strong); font-family: var(--font-mono); font-size: 10px; color: var(--text-label); text-transform: uppercase; }
 .bb-stack__swatch { display: inline-block; width: 10px; height: 10px; background: var(--part); }
 
-/* ---------- Matrix (people by weeks): tiles ---------- */
-.bb-matrix { display: grid; grid-template-columns: 180px repeat(var(--cols, 6), 36px); gap: 3px; align-items: center; }
-.bb-matrix__head { font-family: var(--font-display); font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-label); text-align: center; }
-.bb-matrix__name { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
-.bb-cell { height: 26px; display: grid; place-content: center; background: var(--hud-tab-dim); }
-.bb-cell .bb-ico { width: 12px; height: 12px; }
-.bb-cell--done { background: var(--success-soft); color: var(--success); }
-.bb-cell--late { background: var(--attention-soft); color: var(--attention); }
-.bb-cell--missing { background: rgba(150, 20, 40, 0.5); color: #ff9fae; }
-.bb-cell--open { background: transparent; box-shadow: inset 0 0 0 1px var(--hud-hair-strong); color: var(--text-label); }
-.bb-legend { display: flex; gap: var(--space-4); flex-wrap: wrap; font-family: var(--font-display); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
-.bb-legend span { display: inline-flex; gap: 6px; align-items: center; }
-.bb-legend .bb-cell { width: 26px; height: 22px; }
+/* ---------- Matrix (people by weeks): a quiet status field ----------
+   Modern HUD: no boxes or hatching. Slots are near-invisible glass; a week
+   logged on time is a small glowing diamond, so a full row reads as a calm
+   line of lights and only exceptions stand out: late is an amber clock on
+   an amber haze, missing a red cross on a red glow. This week waits as a
+   hollow accent diamond that breathes. Week heads carry a thin meter of how
+   many logged; the current week is lit. */
+.bb-matrix { --bb-cell-w: 40px; display: grid; column-gap: 6px; row-gap: 6px; align-items: center; }
+.bb-matrix__head {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding-bottom: 6px;
+  font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-label); text-align: center;
+}
+.bb-matrix__head.is-current { color: var(--accent-text); }
+.bb-matrix__meter { position: relative; display: block; width: 70%; height: 2px; background: rgba(170, 190, 190, 0.1); }
+.bb-matrix__meter::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--pct, 0%); background: rgba(200, 215, 214, 0.5); }
+.bb-matrix__head.is-current .bb-matrix__meter::before { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.bb-matrix__name { display: flex; align-items: center; gap: 10px; height: 28px; padding-right: 10px; font-size: 13px; font-weight: 600; }
+.bb-matrix__name .bb-name { color: var(--hud-text); }
+.bb-cell {
+  --cell-tone: transparent;
+  position: relative; height: 28px; display: grid; place-content: center;
+  background: rgba(170, 190, 190, 0.035);
+  color: var(--text-label);
+  transition: background 160ms, box-shadow 160ms;
+}
+.bb-cell .bb-ico { width: 14px; height: 14px; }
+/* Submitted: the diamond, no icon. */
+.bb-cell--done { background: color-mix(in srgb, var(--success) 5%, transparent); }
+.bb-cell--done .bb-ico { display: none; }
+.bb-cell--done::before {
+  content: ""; width: 7px; height: 7px; transform: rotate(45deg);
+  background: var(--success); box-shadow: 0 0 6px color-mix(in srgb, var(--success) 70%, transparent), 0 0 14px color-mix(in srgb, var(--success) 30%, transparent);
+}
+.bb-cell--late { color: var(--attention); background: color-mix(in srgb, var(--attention) 11%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--attention) 70%, transparent); }
+.bb-cell--late .bb-ico { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--attention) 60%, transparent)); }
+.bb-cell--missing { color: var(--danger); background: color-mix(in srgb, var(--danger) 13%, transparent); box-shadow: inset 0 -2px 0 var(--danger), inset 0 0 14px color-mix(in srgb, var(--danger) 22%, transparent); }
+.bb-cell--missing .bb-ico { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--danger) 60%, transparent)); }
+/* This week: a hollow diamond that breathes. Not due yet: an empty slot. */
+.bb-cell--open { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.bb-cell--open::before { content: ""; width: 7px; height: 7px; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px var(--accent); animation: bb-breathe 2.4s ease-in-out infinite; }
+.bb-cell--open.opacity-50 { background: rgba(170, 190, 190, 0.02); }
+.bb-cell--open.opacity-50::before { box-shadow: inset 0 0 0 1px var(--hud-mark); animation: none; }
+@keyframes bb-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; filter: drop-shadow(0 0 4px var(--accent)); } }
+@media (prefers-reduced-motion: reduce) { .bb-cell--open::before { animation: none; } }
+.bb-matrix [role="gridcell"]:hover { background-color: rgba(170, 190, 190, 0.1); }
+.bb-matrix [role="gridcell"]:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent); }
+/* Legend: the same marks, small, on one quiet line. */
+.bb-legend { display: flex; gap: 18px; flex-wrap: wrap; padding-top: 4px; font-family: var(--font-display); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-label); }
+.bb-legend span { display: inline-flex; gap: 8px; align-items: center; }
+.bb-legend .bb-cell { width: 22px; height: 18px; }
+.bb-legend .bb-cell .bb-ico { width: 11px; height: 11px; }
+.bb-legend .bb-cell::before { width: 6px; height: 6px; }
 
 /* ---------- Time rail ---------- */
-.bb-timerail { position: relative; min-width: 620px; padding: var(--space-6) 0 var(--space-2); }
-.bb-timerail__axis { position: relative; height: 2px; background: var(--hud-hair-strong); }
-.bb-timerail__hours { display: flex; justify-content: space-between; margin-top: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--text-label); }
-.bb-timerail__now { position: absolute; top: 4px; bottom: 18px; width: 2px; background: var(--hud-green); }
-.bb-timerail__now::before { content: "NOW"; position: absolute; top: -2px; left: 5px; font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; color: var(--hud-green-text); }
-.bb-timerail__event { position: absolute; top: 14px; height: 22px; padding: 0 8px; display: flex; align-items: center; background: var(--hud-chip); box-shadow: inset 3px 0 0 var(--tone, var(--hud-fill)); color: var(--text); font-size: 12px; white-space: nowrap; overflow: hidden; }
+/* The day is a scanner track: a fine hour grid with taller marks at the
+   labelled hours, time already gone hatched, meetings as list-button blocks
+   (start time over the title, a bar on the left: accent for next or on now,
+   grey once ended), and Now as a lit line with its time on a chip. */
+.bb-timerail { position: relative; min-width: 560px; padding: 24px 0 0; }
+.bb-timerail__track {
+  position: relative; height: 50px;
+  background: rgba(170, 190, 190, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(100, 120, 117, 0.3);
+}
+/* The cut bottom-right corner, drawn so the Now chip above is not clipped. */
+.bb-timerail__track::after { content: ""; position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; background: linear-gradient(135deg, transparent calc(50% - 0.5px), rgba(100, 120, 117, 0.3) calc(50% - 0.5px) calc(50% + 0.5px), var(--bb-cover, #0c0e11) calc(50% + 0.5px)); pointer-events: none; }
+.bb-timerail__tick { position: absolute; bottom: 0; height: 6px; width: 1px; margin-left: -1px; background: rgba(110, 130, 128, 0.35); }
+.bb-timerail__tick.is-major { top: 0; height: auto; background: rgba(110, 130, 128, 0.16); }
+.bb-timerail__tick.is-major::after { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 10px; background: var(--hud-frame); }
+.bb-timerail__past { position: absolute; left: 0; top: 0; bottom: 0; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(160, 185, 180, 0.07) 0 2px, transparent 2px 7px); }
+.bb-timerail__empty { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 14px; font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
+.bb-timerail__empty::before { content: ""; width: 6px; height: 6px; margin-right: 8px; background: rgba(190, 200, 200, 0.7); }
+.bb-timerail__event {
+  --tone: var(--hud-frame);
+  position: absolute; top: 6px; bottom: 6px; z-index: 1; min-width: 84px;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 8px 0 11px;
+  background: rgba(150, 175, 175, 0.13); box-shadow: inset 3px 0 0 var(--tone);
+  white-space: nowrap; overflow: hidden; color: var(--hud-text);
+  font-family: var(--font-display); font-size: 12px; line-height: 15px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.02em; text-transform: uppercase;
+  transition: background 140ms;
+}
+.bb-timerail__event:hover, .bb-timerail__event:focus-visible { background: rgba(170, 190, 190, 0.2); }
+.bb-timerail__event.is-next { --tone: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.bb-timerail__event.is-live { box-shadow: inset 3px 0 0 var(--tone), 0 0 10px color-mix(in srgb, var(--accent) 30%, transparent); }
+.bb-timerail__event.is-past { --tone: #3c4746; background: rgba(150, 175, 175, 0.06); color: var(--text-label); }
+.bb-timerail__when { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; color: var(--text-label); }
+.bb-timerail__event.is-next .bb-timerail__when { color: var(--accent-text); }
+.bb-timerail__when .bb-ico { width: 11px; height: 11px; }
+.bb-timerail__title { display: block; min-width: 0; }
+.bb-timerail__now { position: absolute; top: -20px; bottom: -6px; width: 2px; margin-left: -1px; z-index: 2; pointer-events: none; background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent); }
+.bb-timerail__nowlabel { position: absolute; top: 0; left: 2px; padding: 2px 6px; white-space: nowrap; background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-size: 10px; line-height: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.bb-timerail__now.is-flip .bb-timerail__nowlabel { left: auto; right: 2px; }
+.bb-timerail__hours { position: relative; height: 16px; line-height: 16px; margin-top: 6px; font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; color: var(--text-label); }
+.bb-timerail__hours span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.bb-timerail__hours span.is-start { transform: none; }
+.bb-timerail__hours span.is-end { transform: translateX(-100%); }
+/* A whole-day rail wider than its card scrolls sideways; room under it for the scrollbar. */
+.bb-timerail-scroll { padding-bottom: 8px; overscroll-behavior-x: contain; }
+
+/* ---------- Panel rows: list buttons (.btn) with a status bar ----------
+   Rows in Home and Dashboard panels (cards, meetings, approvals). Each row
+   is a dim list button: a 3px bar on the left in its status (red overdue,
+   amber due soon, green done, grey otherwise; the accent on hover), the
+   title in white, the meta as a small uppercase label with the reference
+   in the accent, and the concept's tick at the bottom right. Named
+   bb-listrow: bb-row is the generic flex row. */
+.bb-listrow {
+  --row-tone: var(--hud-mark);
+  position: relative; margin-bottom: 4px; padding: 10px 14px 10px 16px;
+  background: var(--hud-btn);
+  box-shadow: inset 3px 0 0 var(--row-tone);
+  transition: background 140ms, box-shadow 140ms;
+}
+.bb-listrow::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 1px; background: var(--hud-btn-mark); pointer-events: none; }
+.bb-listrow:hover { --row-tone: var(--accent); background: rgba(170, 190, 190, 0.1); }
+.bb-listrow:hover::after { background: var(--accent); }
+.bb-listrow.is-overdue { --row-tone: var(--danger); }
+.bb-listrow.is-due-soon { --row-tone: var(--attention); }
+.bb-listrow.is-done { --row-tone: var(--success); }
+.bb-row__title { font-size: 15px; line-height: 20px; color: var(--hud-text); }
+.bb-row__meta { font-family: var(--font-display); font-size: 11px; line-height: 16px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label) !important; }
+.bb-row__meta .bb-name { color: #aab4b3; }
+.bb-row__ref { font-family: var(--font-display); color: var(--accent-text); letter-spacing: 0.04em; }
+.bb-row__amount { font-family: var(--font-display); font-size: 17px; line-height: 20px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.02em; color: var(--hud-text); }
+.bb-row__amount .font-semibold { font-weight: 500; }
+/* Meetings: the start time is a readout; ended meetings dim to the label grey. */
+.bb-listrow--meeting { align-items: center; padding-top: 12px; padding-bottom: 12px; }
+.bb-row__time { font-family: var(--font-display); font-size: 22px; line-height: 24px; font-weight: 300; font-stretch: 80%; color: #e9eeed; white-space: nowrap; }
+.bb-row__time small { font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; color: var(--text-label); }
+.bb-listrow.is-ended { --row-tone: transparent; background: rgba(40, 60, 60, 0.12); }
+.bb-listrow.is-ended :is(.bb-row__time, .bb-row__title) { color: var(--text-label); }
+.bb-listrow.is-ended .bb-row__meta { color: #4f5b5a !important; }
+/* Day headings over a group of rows: an info bar with a count on the right. */
+.bb-row-group { display: flex; align-items: center; gap: 8px; height: 24px; margin: 6px 0 6px !important; padding: 0 10px; background: var(--hud-panel-raised); }
+.bb-row-group::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
+.bb-row-group__count { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--accent-text); }
+/* The total under a list: a readout bar. */
+.bb-rowtotal { align-items: center; margin: 4px 0 0; padding: 8px 14px 8px 16px; background: var(--hud-panel-raised); box-shadow: inset 3px 0 0 var(--accent); font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label) !important; }
+.bb-rowtotal .bb-mono { font-family: var(--font-display); font-size: 17px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.02em; color: var(--accent-text); }
+/* Lists under a card header start clear of the header bar. */
+.bb-list__scroll { padding-top: 6px; }
 
 /* ---------- Empty state: a tile with the icon ---------- */
 .bb-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-6); text-align: center; min-width: 0; }
@@ -1047,15 +1211,62 @@ body { counter-reset: bb-card; }
 .bb-composer__hint { font-family: var(--font-display); font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-label); margin-right: var(--space-2); }
 .bb-composer__send { width: 32px; height: 32px; padding: 0; }
 
-/* ---------- Log Book: the week rail is a row of vertical tabs ---------- */
-.bb-weekrail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; min-width: 0; }
-.bb-weekrail__day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; background: var(--hud-tab-dim); color: #8d9897; text-align: center; font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-.bb-weekrail__day small { display: block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--text-label); }
-.bb-weekrail__day .bb-ico { width: 14px; height: 14px; }
+/* ---------- Log Book: the week rail is a row of readout tiles ----------
+   Each day is a dim tile (.tile): the weekday as a small label with its
+   state icon on the right, the date as a light readout (.pct), and a status
+   light along the bottom: green logged, red missing, accent today, a dim
+   track otherwise. Today is bracketed in the accent instead of filled. */
+.bb-weekrail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.bb-weekrail__day {
+  --day-light: var(--hud-track);
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 6px;
+  padding: 10px 12px 14px;
+  background: rgba(170, 190, 190, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(100, 120, 117, 0.28);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  color: var(--text-label); text-align: left;
+  font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.bb-weekrail__day::after { content: ""; position: absolute; left: 12px; right: 20px; bottom: 6px; height: 3px; background: var(--day-light); }
+.bb-weekrail__day .bb-ico { order: 1; width: 14px; height: 14px; color: var(--hud-mark); }
+.bb-weekrail__day small {
+  order: 2; grid-column: 1 / -1; display: block; white-space: nowrap;
+  font-family: var(--font-display); font-size: 22px; line-height: 24px; font-weight: 300; font-stretch: 80%; letter-spacing: 0.01em;
+  color: #c3cbca;
+}
+.bb-weekrail__day.is-logged { --day-light: var(--success); }
+.bb-weekrail__day.is-logged::after { box-shadow: 0 0 8px color-mix(in srgb, var(--success) 45%, transparent); }
 .bb-weekrail__day.is-logged .bb-ico { color: var(--success); }
-.bb-weekrail__day.is-today { background: var(--hud-tab); color: var(--hud-on-tab); clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
-.bb-weekrail__day.is-today :is(small, .bb-ico) { color: var(--hud-on-tab); }
+.bb-weekrail__day.is-missing { --day-light: var(--danger); }
+.bb-weekrail__day.is-today {
+  --day-light: var(--accent);
+  --tb: var(--accent);
+  background:
+    linear-gradient(var(--tb), var(--tb)) left top / 10px 2px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left top / 2px 10px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right top / 10px 2px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right top / 2px 10px no-repeat,
+    color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--hud-text);
+}
+.bb-weekrail__day.is-today small { color: #f2f6f5; font-weight: 400; }
 .bb-weekrail__day.is-deadline small { color: var(--attention); }
+.bb-weekrail__day.is-logged.is-deadline small { color: #c3cbca; }
+button.bb-weekrail__day:hover { background-color: rgba(170, 190, 190, 0.09); }
+/* The note under the rail is an info line with the square marker. */
+.bb-weekrail__note { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label) !important; }
+.bb-weekrail__note::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
+
+/* Home "This week's log": the rail, then a status readout behind a rule. */
+.bb-logsum__readout { position: relative; justify-content: center; padding: 4px 0 4px 20px; }
+.bb-logsum__readout::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--hud-hair-strong); }
+.bb-logsum__readout::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 14px; background: var(--accent); }
+.bb-logsum__label { font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-label); }
+.bb-logsum__detail { font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 400; font-stretch: 88%; letter-spacing: 0.02em; text-transform: uppercase; color: var(--hud-text); }
+.bb-logsum__readout .bb-btn { width: 100%; justify-content: center; margin-top: 4px; }
+@media (max-width: 767px) { .bb-logsum__readout { padding-left: 0; padding-top: 16px; } .bb-logsum__readout::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 2px; } .bb-logsum__readout::after { width: 14px; height: 2px; } }
 .bb-bullets { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .bb-bullets li { display: flex; gap: var(--space-2); font-size: 14px; line-height: 22px; }
 .bb-bullets li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 8px; background: rgba(190, 200, 200, 0.7); }
@@ -1066,10 +1277,10 @@ body { counter-reset: bb-card; }
 
 /* ---------- Finance: figures are readouts on dim tiles ---------- */
 .bb-fund { width: 100%; }
-.bb-fund__figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px var(--space-3) var(--space-2); }
+.bb-fund__figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px var(--bb-inset) var(--space-2); }
 .bb-fund__figure { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: var(--hud-tab-dim); border: 0; }
 .bb-fund__figure b { font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: 420; font-stretch: 88%; color: #dde4e2; }
-.bb-fund__heads { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3) var(--space-4) var(--space-4); }
+.bb-fund__heads { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3) var(--bb-inset) var(--space-4); }
 .bb-fund__head { display: flex; flex-direction: column; gap: 6px; }
 .bb-fund__headrow { display: flex; align-items: center; gap: 10px; }
 .bb-fund__headrow .bb-name { flex: 1; font-weight: 500; color: var(--text); }
@@ -1087,19 +1298,20 @@ body { counter-reset: bb-card; }
 
 /* ---------- Lists: notifications and documents are list buttons ---------- */
 .bb-list { width: 100%; }
-.bb-notif__group { display: flex; align-items: center; gap: 8px; height: 24px; margin: 4px var(--space-3) 6px; padding: 0 8px; background: var(--hud-panel-raised); font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); }
+.bb-notif__group { display: flex !important; align-items: center; line-height: 24px; gap: 8px; height: 24px; margin: 4px var(--bb-inset) 6px; padding: 0 10px; background: var(--hud-panel-raised); font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); }
 .bb-notif__group::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
-.bb-notif { position: relative; display: flex; gap: var(--space-3); margin: 0 var(--space-3) 3px; padding: 10px 12px; background: var(--hud-btn); }
+.bb-notif { position: relative; display: flex; gap: var(--space-3); margin: 0 var(--bb-inset) 4px; padding: 10px 14px 10px 16px; background: var(--hud-btn); transition: background 140ms; }
 .bb-notif::before { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 1px; background: var(--hud-btn-mark); }
-.bb-notif:hover { background: var(--hud-chip); }
-.bb-notif.is-unread { background: rgba(170, 190, 190, 0.12); }
+.bb-notif:hover { background: rgba(170, 190, 190, 0.1); }
+/* Unread: same fill as other panel rows, marked by a bar on the left in its tone. */
+.bb-notif.is-unread { background: var(--hud-btn); box-shadow: inset 3px 0 0 var(--tone, var(--accent)); }
 .bb-notif.is-unread::before { right: 0; bottom: 0; height: 2px; background: var(--tone, var(--accent)); }
 .bb-notif .bb-icon-tile { width: 28px; height: 28px; margin-top: 1px; }
 .bb-notif > .bb-ico { color: var(--tone, var(--text-muted)); margin-top: 2px; }
 .bb-notif__text { font-size: 14px; line-height: 20px; }
 .bb-notif__time { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); }
 .bb-notif__actions { display: flex; gap: 6px; margin-top: 6px; }
-.bb-doc { position: relative; display: grid; grid-template-columns: 32px 1fr auto auto; gap: var(--space-3); align-items: center; margin: 0 var(--space-3) 3px; padding: 8px 12px; background: var(--hud-btn); }
+.bb-doc { position: relative; display: grid; grid-template-columns: 32px 1fr auto auto; gap: var(--space-3); align-items: center; margin: 0 var(--bb-inset) 4px; padding: 8px 14px 8px 16px; background: var(--hud-btn); }
 .bb-doc::before { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 1px; background: var(--hud-btn-mark); }
 .bb-doc:hover { background: var(--hud-chip); }
 .bb-doc__icon { width: 30px; height: 34px; display: grid; place-content: center; box-shadow: inset 0 0 0 1px var(--control-border); color: var(--accent-text); }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { dhakaDayKey, formatShortDate } from "@big-brain/shared";
+import { dhakaDayKey, formatShortDate, formatShortDayKey } from "@big-brain/shared";
 import type { LogBookEntry, LogBookLine } from "@big-brain/types";
 import { LogEntry, WeekRail, useToast, type LogSaveState } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -165,7 +165,7 @@ export function WeekEditor({ entry, onEntryChange, onPreviousWeek, onNextWeek, o
       setAnnouncement("");
       return;
     }
-    setAnnouncement(`No lines from ${formatShortDate(`${dayKey}T12:00:00+06:00`)} yet.`);
+    setAnnouncement(`No lines from ${formatShortDayKey(dayKey)} yet.`);
   };
 
   return (

@@ -1,6 +1,6 @@
 import type { ChannelGroups, ChannelSummary, ChatMessageRecord } from "@big-brain/types";
 import type { ChatMessageData, ChatMessageStatus } from "@big-brain/ui";
-import { dhakaDayKey } from "@big-brain/shared";
+import { displayDayKey } from "@big-brain/shared";
 
 /* Pure helpers for the Chat page: turning API records into what the UI draws. */
 
@@ -158,7 +158,7 @@ export function buildTimeline(messages: ViewMessage[], options: TimelineOptions)
   };
 
   for (const message of messages) {
-    const d = dhakaDayKey(message.data.createdAt);
+    const d = displayDayKey(message.data.createdAt);
     if (d !== day) {
       flushRun();
       day = d;

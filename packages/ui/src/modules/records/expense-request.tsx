@@ -18,7 +18,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { formatDate, formatShortDate, formatTaka } from "@big-brain/shared";
+import { formatDate, formatDayKey, formatShortDate, formatTaka } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
 
 /** HUD code for FUI ("EXP01"); Standard ignores it. */
@@ -328,7 +328,7 @@ export function ExpenseRequest({
             <Calendar className="bb-ico" aria-hidden />
             Spent on
           </dt>
-          <dd>{formatDate(r.expenseDate)}</dd>
+          <dd>{typeof r.expenseDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.expenseDate) ? formatDayKey(r.expenseDate) : formatDate(r.expenseDate)}</dd>
         </>
       )}
       {r.project && (

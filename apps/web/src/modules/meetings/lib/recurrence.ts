@@ -1,5 +1,5 @@
 import type { MeetingRecurrence } from "@big-brain/types";
-import { formatShortDate } from "@big-brain/shared";
+import { formatShortDate, formatShortDayKey } from "@big-brain/shared";
 
 /*
  * Repeating meetings in the form and in words. The API stores a rule
@@ -47,7 +47,7 @@ export function describeRecurrence(rule: MeetingRecurrence, start: string | numb
   if (rule.frequency === "daily") base = n === 1 ? "Daily" : `Every ${n} days`;
   else if (rule.frequency === "weekly") base = `${n === 1 ? "Weekly" : `Every ${n} weeks`} on ${dhakaWeekdayName(start)}`;
   else base = `${n === 1 ? "Monthly" : `Every ${n} months`} on day ${dayFmt.format(new Date(start))}`;
-  if (rule.until) return `${base}, until ${formatShortDate(`${rule.until}T06:00:00Z`)}`;
+  if (rule.until) return `${base}, until ${formatShortDayKey(rule.until)}`;
   if (rule.count) return `${base}, ${plural(rule.count, "time")}`;
   return base;
 }

@@ -384,7 +384,7 @@ function TableMatrixTimeRailSpecimens() {
       </Specimen>
 
       <Specimen name="TimeRail" note="design/components/standard/TimeRail">
-        <States label="Today, now at 11:45 (hover or Tab to an event)">
+        <States label="Today, now at 11:45 AM (hover or Tab to an event)">
           <TimeRail
             className="w-full"
             label="Meetings"

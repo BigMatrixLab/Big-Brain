@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { AlarmClock, CircleAlert, CircleCheck, ListFilter, Mail, UserPlus, Users } from "lucide-react";
-import { formatShortDate, logWeekFor, recentLogWeeks } from "@big-brain/shared";
+import { formatShortDhakaDate, logWeekFor, recentLogWeeks } from "@big-brain/shared";
 import type { LogBookGridRow, LogBookTeam } from "@big-brain/types";
 import {
   Avatar,
@@ -63,7 +63,7 @@ function MissingList({ rows, status }: { rows: LogBookGridRow[]; status: "loadin
     .filter((r) => r.missingCount > 0)
     .sort((a, b) => b.missingCount - a.missingCount || a.person.name.localeCompare(b.person.name));
   return (
-    <Panel title="Missing weeks" icon={CircleAlert} iconTone="danger" bodyClassName="p-2">
+    <Panel title="Missing weeks" icon={CircleAlert} iconTone="danger" bodyClassName="standard:p-2">
       {status === "loading" ? (
         <LoadingRegion label="Loading missing weeks" className="flex flex-col gap-4 p-2">
           {[0, 1, 2].map((i) => (
@@ -142,7 +142,7 @@ function RemindDialog({ team, entityLabel, onClose }: RemindDialogProps) {
     >
       <p className="m-0">
         Everyone {entityLabel ? `in ${entityLabel} ` : ""}with a missing week gets one email listing those weeks. The automatic
-        reminder already goes out every Friday at 10:00, Dhaka time.
+        reminder already goes out every Friday at 10 AM, Dhaka time.
       </p>
       <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
         {people.map((row) => (
@@ -242,7 +242,7 @@ function TeamLogBook() {
           value={summary?.submittedThisWeek ?? 0}
           of={`/ ${summary?.people ?? 0}`}
           progress={summary && summary.people ? (summary.submittedThisWeek / summary.people) * 100 : 0}
-          comparison={current ? `Due ${formatShortDate(current.end)}, 23:59` : undefined}
+          comparison={current ? `Due ${formatShortDhakaDate(current.end)}, 11:59 PM Dhaka` : undefined}
         />
         <StatCard
           label="Filled in late"

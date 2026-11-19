@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { MapPin, Video } from "lucide-react";
-import { dhakaDayKey, dhakaToUtc, formatShortDate, formatTime } from "@big-brain/shared";
+import { displayDayKey, displayToUtc, formatHour, formatShortDate, formatTime, formatTimeRange } from "@big-brain/shared";
 import { cx } from "../lib/cx";
+import { FloatingTip } from "../overlays/floating-tip";
+import { useIsClient } from "../overlays/dom";
 
 type Instant = Date | string | number;
 
@@ -37,6 +39,11 @@ export interface TimeRailProps {
   hourStep?: number;
   /** Opens the event's detail sheet. Without it events are focusable for their tooltip only. */
   onEventSelect?: (event: TimeRailEvent) => void;
+  /**
+   * Pixels per hour. Set it for a rail wider than its card that scrolls sideways,
+   * for example the whole day at 80px an hour. It opens at Now, or the first meeting.
+   */
+  hourWidth?: number;
   /** Shown on the rail when there are no events. Default "No meetings". */
   empty?: ReactNode;
   className?: string;
@@ -84,7 +91,7 @@ export function layoutTimeRail(
 
 /**
  * TimeRail. Spec: design/components/standard/TimeRail.
- * A day of meetings on a horizontal axis with a Now line. Times are Dhaka time.
+ * A day of meetings on a horizontal axis with a Now line. Times are in the display time zone.
  * The events are also a list, so screen readers get title, time and place in order.
  */
 export function TimeRail({
@@ -97,75 +104,95 @@ export function TimeRail({
   hourStep = 2,
   onEventSelect,
   empty = "No meetings",
+  hourWidth,
   className,
 }: TimeRailProps) {
   const now = useClock(nowProp);
-  const [tip, setTip] = useState<{ id: string; text: string; x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<{ id: string; text: string; el: HTMLElement } | null>(null);
   const outerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(false);
+
+  // A scrolling rail opens at its focus point (Now, else the first meeting), a third in from the left. Once.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const rail = scroller?.firstElementChild as HTMLElement | null | undefined;
+    if (!hourWidth || !scroller || !rail || scrolled.current) return;
+    const focus = Number(rail.dataset.focus);
+    if (Number.isNaN(focus)) return;
+    scroller.scrollLeft = Math.max(0, (focus / 100) * rail.scrollWidth - scroller.clientWidth / 3);
+    scrolled.current = true;
+  });
 
   const showTip = (id: string, text: string, target: HTMLElement) => {
-    const outer = outerRef.current;
-    if (!outer) return;
-    const box = target.getBoundingClientRect();
-    const origin = outer.getBoundingClientRect();
-    setTip({ id, text, x: Math.max(0, box.left - origin.left), y: box.bottom - origin.top + 8 });
+    setTip({ id, text, el: target });
   };
   const hideTip = (id: string) => setTip((t) => (t?.id === id ? null : t));
 
-  const anchor = day ?? now ?? events[0]?.start ?? null;
+  // Times depend on the viewer's time zone, which the static HTML cannot know: draw after mount.
+  const isClient = useIsClient();
+  const anchor = isClient ? (day ?? now ?? events[0]?.start ?? null) : null;
   if (anchor === null) return <div className={cx("bb-timerail", className)} aria-busy="true" aria-label={label} />;
 
-  const [y, m, d] = dhakaDayKey(anchor).split("-").map(Number) as [number, number, number];
-  const railStart = dhakaToUtc(y, m, d, startHour).getTime();
-  const railEnd = dhakaToUtc(y, m, d, endHour).getTime();
-  const hours: string[] = [];
-  for (let h = startHour; h <= endHour; h += hourStep) hours.push(`${String(h).padStart(2, "0")}:00`);
+  const [y, m, d] = displayDayKey(anchor).split("-").map(Number) as [number, number, number];
+  const railStart = displayToUtc(y, m, d, startHour).getTime();
+  const railEnd = displayToUtc(y, m, d, endHour).getTime();
+  const span = endHour - startHour;
+  // A tick every hour; a label every `hourStep` hours, from the first hour.
+  const ticks = Array.from({ length: span + 1 }, (_, i) => ({ hour: startHour + i, pct: (i / span) * 100, major: i % hourStep === 0 }));
 
   const visible = events.filter((e) => ms(e.end) > railStart && ms(e.start) < railEnd);
   const placed = layoutTimeRail(visible, railStart, railEnd, now);
   const nowPct = now !== null && now >= railStart && now <= railEnd ? ((now - railStart) / (railEnd - railStart)) * 100 : null;
+  const pastPct = now === null ? 0 : now >= railEnd ? 100 : (nowPct ?? 0);
+  const focusPct = nowPct ?? placed.find((p) => !p.past)?.left ?? placed[0]?.left ?? (now === null ? undefined : 0);
 
   const describe = (event: TimeRailEvent, past: boolean, next: boolean) =>
     [
-      `${formatTime(event.start)} to ${formatTime(event.end)}`,
+      formatTimeRange(event.start, event.end),
       event.kind === "online" ? "online" : event.kind === "in-person" ? "in person" : null,
       event.place,
-      past ? "ended" : next ? "next" : null,
+      past ? "ended" : next ? (now !== null && ms(event.start) <= now ? "on now" : "next") : null,
     ]
       .filter(Boolean)
       .join(", ");
 
   return (
     <div ref={outerRef} className={cx("relative min-w-0", className)}>
-      <div className="relative max-w-full overflow-x-auto">
-        <div className="bb-timerail" role="group" aria-label={`${label}, ${formatShortDate(railStart)}`}>
-          <div className="bb-timerail__axis" />
-          {nowPct !== null && now !== null && (
-            <div className="bb-timerail__now" style={{ left: `${nowPct}%` }}>
-              <span className="bb-sr">Now, {formatTime(now)}</span>
-            </div>
-          )}
-          {placed.length === 0 ? (
-            <span className="bb-muted absolute top-0 left-0 text-[12px]">{empty}</span>
-          ) : (
-            <ul className="m-0 list-none p-0">
-              {placed.map(({ event, left, width, past, next }) => {
-                const Icon = event.icon ?? (event.kind === "online" ? Video : event.kind === "in-person" ? MapPin : undefined);
-                const details = describe(event, past, next);
-                const style = {
-                  left: `${left}%`,
-                  width: `${width}%`,
-                  gap: 4,
-                  opacity: past ? 0.6 : undefined,
-                  "--tone": event.tone ?? (past ? "var(--text-label)" : next ? "var(--attention)" : undefined),
-                } as CSSProperties;
-                const content = (
-                  <>
-                    {Icon && <Icon className="bb-ico" aria-hidden />}
-                    <span className="truncate">{event.title}</span>
-                    <span className="bb-sr">, {details}</span>
-                  </>
-                );
+      <div ref={scrollerRef} className={cx("relative max-w-full overflow-x-auto overflow-y-hidden", hourWidth ? "bb-timerail-scroll" : null)}>
+        <div
+          className="bb-timerail"
+          role="group"
+          aria-label={`${label}, ${formatShortDate(railStart)}`}
+          data-focus={focusPct}
+          style={hourWidth ? { width: span * hourWidth, minWidth: span * hourWidth } : undefined}
+        >
+          <div className="bb-timerail__track">
+            {ticks.map((t) => (
+              <i key={t.hour} className={cx("bb-timerail__tick", t.major && "is-major")} style={{ left: `${t.pct}%` }} aria-hidden />
+            ))}
+            {pastPct > 0 && <div className="bb-timerail__past" style={{ width: `${pastPct}%` }} aria-hidden />}
+            {placed.length === 0 ? (
+              <span className="bb-timerail__empty">{empty}</span>
+            ) : (
+              <ul className="m-0 list-none p-0">
+                {placed.map(({ event, left, width, past, next }) => {
+                  const Icon = event.icon ?? (event.kind === "online" ? Video : event.kind === "in-person" ? MapPin : undefined);
+                  const details = describe(event, past, next);
+                  const live = !past && now !== null && ms(event.start) <= now;
+                  // Keep short blocks near the end of the day inside the rail (blocks are at least 84px wide).
+                  const style = { left: `min(${left}%, calc(100% - 84px))`, width: `max(${width}%, 84px)`, ...(event.tone ? { "--tone": event.tone } : {}) } as CSSProperties;
+                  const content = (
+                    <>
+                      <span className="bb-timerail__when">
+                        {Icon && <Icon className="bb-ico" aria-hidden />}
+                        {formatTime(event.start)}
+                      </span>
+                      <span className="bb-timerail__title truncate">{event.title}</span>
+                      <span className="bb-sr">, {details}</span>
+                    </>
+                  );
+                  const eventClass = cx("bb-timerail__event", past && "is-past", next && "is-next", live && "is-live");
                 const tipText = `${event.title}: ${details}`;
                 const handlers = {
                   onMouseEnter: (e: { currentTarget: HTMLElement }) => showTip(event.id, tipText, e.currentTarget),
@@ -176,43 +203,52 @@ export function TimeRail({
                     if (e.key === "Escape") setTip(null);
                   },
                 };
-                return (
-                  <li key={event.id}>
-                    {onEventSelect ? (
-                      <button
-                        type="button"
-                        className="bb-timerail__event cursor-pointer border-0 text-left"
-                        style={style}
-                        onClick={() => onEventSelect(event)}
-                        {...handlers}
-                      >
-                        {content}
-                      </button>
-                    ) : (
-                      <span className="bb-timerail__event" style={style} tabIndex={0} {...handlers}>
-                        {content}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                  return (
+                    <li key={event.id}>
+                      {onEventSelect ? (
+                        <button
+                          type="button"
+                          className={cx(eventClass, "cursor-pointer border-0 text-left")}
+                          style={style}
+                          onClick={() => onEventSelect(event)}
+                          {...handlers}
+                        >
+                          {content}
+                        </button>
+                      ) : (
+                        <span className={eventClass} style={style} tabIndex={0} {...handlers}>
+                          {content}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {nowPct !== null && now !== null && (
+              <div className={cx("bb-timerail__now", nowPct > 82 && "is-flip")} style={{ left: `${nowPct}%` }}>
+                <span className="bb-timerail__nowlabel" aria-hidden>
+                  Now {formatTime(now)}
+                </span>
+                <span className="bb-sr">Now, {formatTime(now)}</span>
+              </div>
+            )}
+          </div>
           <div className="bb-timerail__hours" aria-hidden>
-            {hours.map((h) => (
-              <span key={h}>{h}</span>
-            ))}
+            {ticks
+              .filter((t) => t.major)
+              .map((t) => (
+                <span key={t.hour} className={cx(t.pct === 0 && "is-start", t.pct === 100 && "is-end")} style={{ left: `${t.pct}%` }}>
+                  {formatHour(t.hour)}
+                </span>
+              ))}
           </div>
         </div>
       </div>
       {tip && (
-        <span
-          className="bb-tooltip pointer-events-none z-10 whitespace-nowrap"
-          aria-hidden
-          style={{ position: "absolute", top: tip.y, left: tip.x, maxWidth: "none" }}
-        >
+        <FloatingTip anchor={tip.el} ariaHidden className="pointer-events-none">
           {tip.text}
-        </span>
+        </FloatingTip>
       )}
     </div>
   );

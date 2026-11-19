@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Banknote, CircleAlert, CircleDashed, Lock, RotateCcw, Wallet } from "lucide-react";
 import type { SalaryMonth } from "@big-brain/types";
-import { formatDate, formatTaka } from "@big-brain/shared";
+import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
 import { Button, EmptyState, SegmentedControl, StatCard, StatusTag, Table, formatTakaExact, type TableColumn } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -25,7 +25,7 @@ const columns: TableColumn<SalaryMonth>[] = [
       m.status === "paid" ? (
         <span className="flex flex-col items-start gap-1">
           <StatusTag status="paid" />
-          {m.paidOn ? <span className="bb-muted type-meta whitespace-nowrap">{formatDate(`${m.paidOn}T12:00:00+06:00`)}</span> : null}
+          {m.paidOn ? <span className="bb-muted type-meta whitespace-nowrap">{formatDayKey(m.paidOn)}</span> : null}
         </span>
       ) : (
         <span className="flex flex-col items-start gap-1">
@@ -88,7 +88,7 @@ export default function SalaryPage() {
               tabular
               footer={
                 <span className="bb-muted">
-                  {latestPaid?.paidOn ? `${monthLabel(latestPaid.month)}, paid ${formatDate(`${latestPaid.paidOn}T12:00:00+06:00`)}` : "Your first salary shows here once it is paid."}
+                  {latestPaid?.paidOn ? `${monthLabel(latestPaid.month)}, paid ${formatDayKey(latestPaid.paidOn)}` : "Your first salary shows here once it is paid."}
                 </span>
               }
             />

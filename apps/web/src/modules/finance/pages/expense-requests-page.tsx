@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Check, CircleCheck, CircleX, Plus, ReceiptText, RotateCcw, SearchX, SendHorizontal, Undo2, X } from "lucide-react";
 import type { ExpenseRequest, ExpenseRequestStatus } from "@big-brain/types";
-import { formatDate, formatShortDate, formatTaka } from "@big-brain/shared";
+import { formatDate, formatDayKey, formatShortDate, formatTaka } from "@big-brain/shared";
 import { Button, EmptyState, ExpenseRequest as ExpenseRequestCard, RoleName, Select, StatusTag, Table, Tabs, useToast, type TableColumn } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource, type ResourceResult } from "@/shared/data/use-resource";
@@ -20,7 +20,7 @@ import { approvable, sortForApprovals } from "../lib/finance-view";
 type Tab = "mine" | "approvals";
 
 function day(key: string): string {
-  return formatDate(`${key}T12:00:00+06:00`);
+  return formatDayKey(key);
 }
 
 function StatusCell({ r }: { r: ExpenseRequest }) {

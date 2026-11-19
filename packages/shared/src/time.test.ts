@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { dhakaDayKey, formatDate, formatRelative, formatTime } from "./time";
+import {
+  dhakaDayKey,
+  displayDayKey,
+  displayTimeZone,
+  displayToUtc,
+  formatClock,
+  formatDate,
+  formatDayKey,
+  formatHour,
+  formatRelative,
+  formatShortDhakaDate,
+  formatTime,
+  formatTime24,
+  formatTimeRange,
+  setDisplayTimeZone,
+  timeZoneLabel,
+} from "./time";
 import { isLate, logWeekDays, logWeekFor, logWeekNumber, shiftLogWeek } from "./log-book";
 
 describe("Dhaka formatting", () => {
@@ -7,8 +23,46 @@ describe("Dhaka formatting", () => {
     // 2026-11-19 20:30 UTC is Fri 20 Nov 02:30 in Dhaka.
     const at = "2026-11-19T20:30:00Z";
     expect(formatDate(at)).toBe("Fri 20 Nov 2026");
-    expect(formatTime(at)).toBe("02:30");
+    expect(formatTime(at)).toBe("2:30 AM");
+    expect(formatTime24(at)).toBe("02:30");
     expect(dhakaDayKey(at)).toBe("2026-11-20");
+  });
+  it("shows people 12-hour times", () => {
+    expect(formatClock("00:05")).toBe("12:05 AM");
+    expect(formatClock("12:00")).toBe("12:00 PM");
+    expect(formatClock("23:59")).toBe("11:59 PM");
+    expect(formatHour(9)).toBe("9 AM");
+    expect(formatHour(12)).toBe("12 PM");
+    expect(formatHour(18)).toBe("6 PM");
+    // 08:00 to 09:30 UTC is 2:00 to 3:30 PM Dhaka; 05:30 to 06:30 UTC is 11:30 AM to 12:30 PM.
+    expect(formatTimeRange("2026-11-18T08:00:00Z", "2026-11-18T09:30:00Z")).toBe("2:00 to 3:30 PM");
+    expect(formatTimeRange("2026-11-18T05:30:00Z", "2026-11-18T06:30:00Z")).toBe("11:30 AM to 12:30 PM");
+  });
+  it("shows times in the display time zone and keeps rules in Dhaka", () => {
+    // 2026-11-19 20:30 UTC: Fri 02:30 in Dhaka, Thu 3:30 PM in New York (EST, UTC-5).
+    const at = "2026-11-19T20:30:00Z";
+    setDisplayTimeZone("America/New_York");
+    try {
+      expect(formatTime(at)).toBe("3:30 PM");
+      expect(formatDate(at)).toBe("Thu 19 Nov 2026");
+      expect(displayDayKey(at)).toBe("2026-11-19");
+      expect(timeZoneLabel(at)).toBe("GMT-5");
+      expect(displayToUtc(2026, 11, 19, 9).toISOString()).toBe("2026-11-19T14:00:00.000Z");
+      // Rules and form values stay in Dhaka.
+      expect(dhakaDayKey(at)).toBe("2026-11-20");
+      expect(formatTime24(at)).toBe("02:30");
+      // Calendar days never shift.
+      expect(formatDayKey("2026-11-20")).toBe("Fri 20 Nov 2026");
+      expect(formatShortDhakaDate(at)).toBe("Fri 20 Nov");
+    } finally {
+      setDisplayTimeZone(undefined);
+    }
+    expect(formatTime(at)).toBe("2:30 AM");
+    expect(timeZoneLabel(at)).toBe("Dhaka");
+  });
+  it("ignores unknown time zones", () => {
+    setDisplayTimeZone("Not/AZone");
+    expect(displayTimeZone()).toBe("Asia/Dhaka");
   });
   it("uses three-letter months", () => {
     expect(formatDate("2026-09-10T06:00:00Z")).toBe("Thu 10 Sep 2026");

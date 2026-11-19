@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ActivityEvent } from "@big-brain/types";
-import { formatDate, formatDateTime, formatRelative, formatTime } from "@big-brain/shared";
+import { formatDate, formatDateTime, formatDayKey, formatRelative, formatTime } from "@big-brain/shared";
 import { Avatar, LoadingRegion, RoleName, Skeleton, cx } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { groupByDay } from "../lib/project";
@@ -68,8 +68,8 @@ export function ActivityFeed({ events, projectId, variant = "project", className
   return (
     <div className={cx("flex flex-col gap-4", className)}>
       {groupByDay(events).map((group) => (
-        <section key={group.day} aria-label={formatDate(`${group.day}T06:00:00Z`)}>
-          <h3 className="bb-label m-0 border-b border-separator pb-1.5">{formatDate(`${group.day}T06:00:00Z`)}</h3>
+        <section key={group.day} aria-label={formatDayKey(group.day)}>
+          <h3 className="bb-label m-0 border-b border-separator pb-1.5">{formatDayKey(group.day)}</h3>
           <ol className="m-0 list-none p-0">
             {group.items.map((e) => (
               <EventRow key={e.id} event={e} projectId={projectId} showCard relative={false} />

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { MeetingActionItem, PersonRef } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
-import { dhakaDayKey, formatShortDate } from "@big-brain/shared";
+import { dhakaDayKey, formatShortDate, formatShortDayKey } from "@big-brain/shared";
 import { Avatar, Button, Checkbox, DateField, IconButton, Select, StatusTag, TextField, cx, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { isOverdueDay } from "../lib/time";
@@ -23,7 +23,7 @@ export interface ActionItemsProps {
 }
 
 function dayLabel(day: string): string {
-  return formatShortDate(`${day}T06:00:00Z`);
+  return formatShortDayKey(day);
 }
 
 function DueTag({ item, today }: { item: MeetingActionItem; today: string }) {

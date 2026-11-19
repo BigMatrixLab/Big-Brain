@@ -5,7 +5,7 @@ import type {
   HomeLogBookState,
   LogBookWeek,
 } from "@big-brain/types";
-import { dhakaDayKey, formatShortDate, formatTime, logWeekNumber } from "@big-brain/shared";
+import { displayDayKey, formatShortDate, formatTimeRange, logWeekNumber } from "@big-brain/shared";
 
 const DAY_MS = 86_400_000;
 
@@ -26,11 +26,11 @@ export interface DayGroup<T> {
 
 /** Meetings (already in time order) grouped by their Dhaka day. */
 export function groupMeetingsByDay<T extends Pick<DashboardMeeting, "start">>(meetings: readonly T[], now: Date | number = Date.now()): DayGroup<T>[] {
-  const today = dhakaDayKey(now);
-  const tomorrow = dhakaDayKey(new Date(now).getTime() + DAY_MS);
+  const today = displayDayKey(now);
+  const tomorrow = displayDayKey(new Date(now).getTime() + DAY_MS);
   const groups: DayGroup<T>[] = [];
   for (const meeting of meetings) {
-    const key = dhakaDayKey(meeting.start);
+    const key = displayDayKey(meeting.start);
     let group = groups[groups.length - 1];
     if (!group || group.key !== key) {
       const label = key === today ? "Today" : key === tomorrow ? "Tomorrow" : formatShortDate(meeting.start);
@@ -42,9 +42,9 @@ export function groupMeetingsByDay<T extends Pick<DashboardMeeting, "start">>(me
   return groups;
 }
 
-/** "11:00 to 11:45", Dhaka time. */
+/** "11:00 to 11:45 AM", Dhaka time. */
 export function meetingTimeRange(meeting: Pick<DashboardMeeting, "start" | "end">): string {
-  return `${formatTime(meeting.start)} to ${formatTime(meeting.end)}`;
+  return formatTimeRange(meeting.start, meeting.end);
 }
 
 /** True once the meeting has ended. */

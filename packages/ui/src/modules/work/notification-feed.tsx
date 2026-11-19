@@ -18,7 +18,7 @@ import {
   Settings,
   Stamp,
 } from "lucide-react";
-import { dhakaDayKey, formatRelative, formatShortDate, formatTime, formatDateTime } from "@big-brain/shared";
+import { displayDayKey, formatDateTime, formatRelative, formatShortDate, formatTime } from "@big-brain/shared";
 import { cardCodeStyle } from "../../lib/card-code";
 import { CardScroll } from "../../lib/card-scroll";
 import { cx } from "../../lib/cx";
@@ -107,8 +107,8 @@ export interface NotificationFeedProps {
 type Group = { key: string; label: string; items: NotificationItem[] };
 
 function groupByDay(items: NotificationItem[], now: DateInput): Group[] {
-  const today = dhakaDayKey(now);
-  const yesterday = dhakaDayKey(new Date(now).getTime() - 86_400_000);
+  const today = displayDayKey(now);
+  const yesterday = displayDayKey(new Date(now).getTime() - 86_400_000);
   const groups: Group[] = [
     { key: "today", label: "Today", items: [] },
     { key: "yesterday", label: "Yesterday", items: [] },
@@ -116,7 +116,7 @@ function groupByDay(items: NotificationItem[], now: DateInput): Group[] {
   ];
   const sorted = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   for (const item of sorted) {
-    const day = dhakaDayKey(item.createdAt);
+    const day = displayDayKey(item.createdAt);
     const group = day === today ? groups[0] : day === yesterday ? groups[1] : groups[2];
     group?.items.push(item);
   }
@@ -124,9 +124,9 @@ function groupByDay(items: NotificationItem[], now: DateInput): Group[] {
 }
 
 function whenText(createdAt: string, now: DateInput): string {
-  const day = dhakaDayKey(createdAt);
-  if (day === dhakaDayKey(now)) return formatRelative(createdAt, now);
-  if (day === dhakaDayKey(new Date(now).getTime() - 86_400_000)) return `Yesterday ${formatTime(createdAt)}`;
+  const day = displayDayKey(createdAt);
+  if (day === displayDayKey(now)) return formatRelative(createdAt, now);
+  if (day === displayDayKey(new Date(now).getTime() - 86_400_000)) return `Yesterday ${formatTime(createdAt)}`;
   return `${formatShortDate(createdAt)}, ${formatTime(createdAt)}`;
 }
 

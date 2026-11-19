@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Calendar, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
 import type { MeetingPlanningOptions, MeetingSummary } from "@big-brain/types";
-import { dhakaDayKey, formatShortDate, formatTime } from "@big-brain/shared";
+import { displayDayKey, displayHour, formatShortDate } from "@big-brain/shared";
 import {
   Button,
   EmptyState,
@@ -28,7 +28,7 @@ import { PageError } from "@/shell/states";
 import { MeetingFormSheet } from "../components/meeting-form-sheet";
 import { MeetingPlace, MeetingRow } from "../components/meeting-row";
 import { useNow } from "../components/use-debounced";
-import { dhakaDayBounds, formatTimeRange, groupByDhakaDay } from "../lib/time";
+import { displayDayBounds, formatTimeRange, groupByDhakaDay } from "../lib/time";
 
 type View = "upcoming" | "past";
 
@@ -64,8 +64,8 @@ export default function MeetingsPage() {
   };
 
   const options = useResource(() => api.meetings.options(), []);
-  const todayKey = dhakaDayKey(now);
-  const today = useResource(() => api.meetings.list({ ...dhakaDayBounds(todayKey), entity }), [todayKey, entity]);
+  const todayKey = displayDayKey(now);
+  const today = useResource(() => api.meetings.list({ ...displayDayBounds(todayKey), entity }), [todayKey, entity]);
   const list = useResource(
     () => api.meetings.list({ range: view, projectId: projectId || undefined, entity }),
     [view, projectId, entity],
@@ -160,8 +160,8 @@ function TodaySection({ today, now }: { today: ListResource; now: number }) {
   );
   const live = today.status === "ready" ? today.data.filter((m) => m.status === "scheduled") : [];
   const next = live.find((m) => Date.parse(m.end) > now);
-  const startHour = Math.min(9, ...live.map((m) => Number(formatTime(m.start).slice(0, 2))));
-  const endHour = Math.max(17, ...live.map((m) => Math.min(24, Number(formatTime(m.end).slice(0, 2)) + 1)));
+  const startHour = Math.min(9, ...live.map((m) => displayHour(m.start)));
+  const endHour = Math.max(17, ...live.map((m) => Math.min(24, (displayDayKey(m.end) !== displayDayKey(m.start) ? 23 : displayHour(m.end)) + 1)));
 
   return (
     <Panel

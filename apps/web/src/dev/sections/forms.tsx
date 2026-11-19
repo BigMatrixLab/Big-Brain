@@ -117,7 +117,7 @@ export default function FormsSection() {
               label="Card description"
               limit={500}
               defaultValue="Summarise the FF Foundation MoU for the board: scope, payment terms and the NDA timeline."
-              saved="Saved 10:41"
+              saved="Saved 10:41 AM"
             />
             <TextArea className="w-full sm:w-[320px]" label="Reason" limit={200} defaultValue={LONG_REASON} />
             <TextArea

@@ -210,7 +210,8 @@ html { scrollbar-gutter: stable; }
 
 /* ---------- Overlays ---------- */
 .bb-tooltip { position: relative; display: inline-block; max-width: 240px; padding: 6px 10px; border-radius: 8px; background: var(--text); color: var(--surface); font-size: 12px; line-height: 16px; font-weight: 500; box-shadow: var(--elevation-2); }
-.bb-tooltip::before { content: ""; position: absolute; left: 16px; top: -4px; width: 8px; height: 8px; background: var(--text); transform: rotate(45deg); }
+.bb-tooltip::before { content: ""; position: absolute; left: calc(var(--arrow-x, 20px) - 4px); top: -4px; width: 8px; height: 8px; background: var(--text); transform: rotate(45deg); }
+.bb-tooltip.is-above::before { top: auto; bottom: -4px; }
 .bb-menu { min-width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--separator); border-radius: 12px; box-shadow: var(--elevation-2); }
 .bb-menu__item { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; background: transparent; border: 0; color: var(--text); font-family: var(--font-body); font-size: 14px; text-align: left; cursor: pointer; }
 .bb-menu__item .bb-ico { color: var(--text-muted); }
@@ -391,6 +392,7 @@ html { scrollbar-gutter: stable; }
 /* ---------- Matrix ---------- */
 .bb-matrix { display: grid; grid-template-columns: 180px repeat(var(--cols, 6), 36px); gap: 6px; align-items: center; }
 .bb-matrix__head { font-size: 11px; font-weight: 500; color: var(--text-muted); text-align: center; }
+.bb-matrix__meter { display: none; } /* FUI's per-week meter */
 .bb-matrix__name { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
 .bb-cell { height: 26px; border-radius: 7px; display: grid; place-content: center; background: var(--surface-raised); }
 .bb-cell .bb-ico { width: 13px; height: 13px; }
@@ -401,13 +403,30 @@ html { scrollbar-gutter: stable; }
 .bb-legend { display: flex; gap: var(--space-4); flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
 .bb-legend span { display: inline-flex; gap: 6px; align-items: center; }
 
-/* ---------- Time rail ---------- */
-.bb-timerail { position: relative; min-width: 620px; padding: var(--space-6) 0 var(--space-2); }
-.bb-timerail__axis { position: relative; height: 1px; background: var(--separator); }
-.bb-timerail__hours { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text-muted); }
-.bb-timerail__now { position: absolute; top: 6px; bottom: 20px; width: 2px; border-radius: 1px; background: var(--danger); }
-.bb-timerail__now::before { content: "Now"; position: absolute; top: -4px; left: 6px; font-size: 11px; font-weight: 600; color: var(--danger); }
-.bb-timerail__event { position: absolute; top: 14px; height: 22px; padding: 0 8px; display: flex; align-items: center; border-radius: 6px; background: color-mix(in srgb, var(--tone, var(--accent)) 18%, var(--surface)); color: var(--text); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+/* ---------- Time rail ----------
+   The day as a track with an hour grid; meetings are blocks with their start
+   time and title; time already gone is shaded; Now is a red line with the time. */
+.bb-timerail { position: relative; min-width: 560px; padding: 24px 0 0; }
+.bb-timerail__track { position: relative; height: 48px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--separator); }
+.bb-timerail__tick { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -1px; background: color-mix(in srgb, var(--separator) 55%, transparent); }
+.bb-timerail__tick.is-major { background: var(--separator); }
+.bb-timerail__past { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 10px 0 0 10px; background: color-mix(in srgb, var(--text-muted) 9%, transparent); pointer-events: none; }
+.bb-timerail__empty { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 14px; font-size: 13px; color: var(--text-muted); }
+.bb-timerail__event { position: absolute; top: 6px; bottom: 6px; min-width: 84px; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 8px 0 10px; border-radius: 6px; background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface)); box-shadow: inset 3px 0 0 var(--tone, var(--accent)); color: var(--text); font-size: 12px; line-height: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; z-index: 1; }
+.bb-timerail__event:hover { background: color-mix(in srgb, var(--tone, var(--accent)) 26%, var(--surface)); }
+.bb-timerail__event.is-past { --tone: var(--text-muted); color: var(--text-muted); background: var(--surface); }
+.bb-timerail__when { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.bb-timerail__when .bb-ico { width: 12px; height: 12px; }
+.bb-timerail__title { display: block; min-width: 0; }
+.bb-timerail__now { position: absolute; top: -20px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--danger); z-index: 2; pointer-events: none; }
+.bb-timerail__nowlabel { position: absolute; top: 0; left: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--danger); }
+.bb-timerail__now.is-flip .bb-timerail__nowlabel { left: auto; right: 6px; }
+.bb-timerail__hours { position: relative; height: 16px; line-height: 16px; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+.bb-timerail__hours span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.bb-timerail__hours span.is-start { transform: none; }
+.bb-timerail__hours span.is-end { transform: translateX(-100%); }
+/* A whole-day rail wider than its card scrolls sideways; room under it for the scrollbar. */
+.bb-timerail-scroll { padding-bottom: 8px; overscroll-behavior-x: contain; }
 
 .bb-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-6); text-align: center; min-width: 360px; }
 .bb-empty__code { font-size: 12px; color: var(--text-muted); }

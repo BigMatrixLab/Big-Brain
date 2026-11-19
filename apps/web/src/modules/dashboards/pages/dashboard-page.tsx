@@ -251,7 +251,7 @@ function Stats({ data }: { data: EntityDashboard }) {
               </span>
             </>
           ) : (
-            <span className="bb-muted">Submitted, due Thu 23:59</span>
+            <span className="bb-muted">Submitted, due Thu 11:59 PM</span>
           )
         }
       />
@@ -438,7 +438,7 @@ function TeamPanel({ team, scope }: { team: DashboardTeamMember[]; scope: string
       icon={Users}
       meta={team.length > 0 ? plural(team.length, "person", "people") : undefined}
       actions={<ViewAllLink href={routes.people} label="View all people" />}
-      bodyClassName="px-1.5 py-1.5"
+      bodyClassName="standard:px-1.5 standard:py-1.5"
     >
       {team.length === 0 ? (
         <EmptyState icon={Users} title="Nobody here yet">

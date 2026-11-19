@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import type { FinanceTransaction, FundSheet, TransactionDirection } from "@big-brain/types";
-import { formatDate, formatTaka } from "@big-brain/shared";
+import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
 import {
   Alert,
   Button,
@@ -181,7 +181,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
       firstSortDirection: "descending",
       cell: (t) => (
         <span className="flex flex-col gap-1 whitespace-nowrap">
-          <span>{formatDate(`${t.occurredOn}T12:00:00+06:00`)}</span>
+          <span>{formatDayKey(t.occurredOn)}</span>
           {isLocked(t.occurredOn, closedMonths) ? (
             <span className="bb-muted type-meta inline-flex items-center gap-1">
               <Lock className="bb-ico" aria-hidden />
@@ -266,7 +266,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
       <PageHeader
         title={fund.name}
         breadcrumbs={[{ label: "Finance", href: routes.finance }]}
-        description={`${fund.entityId === "lab" ? "Lab" : "Solutions"} · ${FUND_TYPE[fund.type] ?? fund.type} · ${fund.source} · ${formatDate(`${fund.startsOn}T12:00:00+06:00`)} to ${formatDate(`${fund.endsOn}T12:00:00+06:00`)}`}
+        description={`${fund.entityId === "lab" ? "Lab" : "Solutions"} · ${FUND_TYPE[fund.type] ?? fund.type} · ${fund.source} · ${formatDayKey(fund.startsOn)} to ${formatDayKey(fund.endsOn)}`}
         actions={
           <>
             <Button variant="secondary" icon={Download} onClick={download} busy={exportState.busy} busyLabel="Exporting...">

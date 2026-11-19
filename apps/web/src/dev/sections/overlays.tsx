@@ -116,7 +116,7 @@ function PanelSpecimen() {
             </Button>
           }
         >
-          <span className="text-[14px]">12 of 15 logs submitted. Due Thursday 23:59.</span>
+          <span className="text-[14px]">12 of 15 logs submitted. Due Thursday 11:59 PM.</span>
         </Panel>
       </States>
       <States label="Selected, alert and collapsible">

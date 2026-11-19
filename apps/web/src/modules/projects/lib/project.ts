@@ -1,5 +1,5 @@
 import type { ActivityEvent, EntityId, Project, ProjectMember, ProjectRole } from "@big-brain/types";
-import { dhakaDayKey } from "@big-brain/shared";
+import { displayDayKey } from "@big-brain/shared";
 
 const ENTITY_NAMES: Record<EntityId, string> = { solutions: "Solutions", lab: "Lab" };
 
@@ -56,7 +56,7 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 export function groupByDay<T extends Pick<ActivityEvent, "at">>(events: readonly T[]): { day: string; items: T[] }[] {
   const groups: { day: string; items: T[] }[] = [];
   for (const event of events) {
-    const day = dhakaDayKey(event.at);
+    const day = displayDayKey(event.at);
     const last = groups[groups.length - 1];
     if (last && last.day === day) last.items.push(event);
     else groups.push({ day, items: [event] });

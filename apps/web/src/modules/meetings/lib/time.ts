@@ -1,4 +1,4 @@
-import { dhakaDayKey, dhakaToUtc, formatShortDate, formatTime } from "@big-brain/shared";
+import { dhakaDayKey, dhakaToUtc, displayDayKey, displayToUtc, formatShortDate, formatTime24, formatTimeRange as sharedTimeRange } from "@big-brain/shared";
 
 type Instant = string | number | Date;
 
@@ -26,7 +26,7 @@ export function dhakaInputToIso(date: string, time: string): string | null {
 
 /** The Dhaka date ("YYYY-MM-DD") and time ("HH:MM") of an instant, for form fields. */
 export function isoToDhakaInputs(input: Instant): { date: string; time: string } {
-  return { date: dhakaDayKey(input), time: formatTime(input) };
+  return { date: dhakaDayKey(input), time: formatTime24(input) };
 }
 
 /** UTC bounds of a Dhaka calendar day: [00:00, next day 00:00). */
@@ -36,9 +36,21 @@ export function dhakaDayBounds(dayKey: string): { from: string; to: string } {
   return { from, to: new Date(Date.parse(from) + DAY_MS).toISOString() };
 }
 
-/** "11:00 to 12:30". */
+/** UTC bounds of a calendar day in the zone people read times in: [00:00, next day 00:00). */
+export function displayDayBounds(dayKey: string): { from: string; to: string } {
+  const d = DAY.exec(dayKey);
+  if (!d) throw new Error(`Not a day: ${dayKey}`);
+  const [year, month, day] = [Number(d[1]), Number(d[2]), Number(d[3])];
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  return {
+    from: displayToUtc(year, month, day).toISOString(),
+    to: displayToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()).toISOString(),
+  };
+}
+
+/** "11:00 AM to 12:30 PM", "2:00 to 3:30 PM". */
 export function formatTimeRange(start: Instant, end: Instant): string {
-  return `${formatTime(start)} to ${formatTime(end)}`;
+  return sharedTimeRange(start, end);
 }
 
 /** "15 min", "1 h", "1 h 30 min". */
@@ -77,12 +89,12 @@ export interface DayGroup<T> {
 
 /** Groups meetings by their Dhaka start day, keeping the order they came in. */
 export function groupByDhakaDay<T extends { start: string }>(items: readonly T[], now: Instant): DayGroup<T>[] {
-  const today = dhakaDayKey(now);
-  const tomorrow = dhakaDayKey(ms(now) + DAY_MS);
-  const yesterday = dhakaDayKey(ms(now) - DAY_MS);
+  const today = displayDayKey(now);
+  const tomorrow = displayDayKey(ms(now) + DAY_MS);
+  const yesterday = displayDayKey(ms(now) - DAY_MS);
   const groups: DayGroup<T>[] = [];
   for (const item of items) {
-    const key = dhakaDayKey(item.start);
+    const key = displayDayKey(item.start);
     let group = groups.find((g) => g.dayKey === key);
     if (!group) {
       const relative = key === today ? "Today" : key === tomorrow ? "Tomorrow" : key === yesterday ? "Yesterday" : null;

@@ -10,7 +10,10 @@ import ModulesRecordsSection from "@/dev/sections/modules-records";
 import ModulesWorkSection from "@/dev/sections/modules-work";
 import OverlaysSection from "@/dev/sections/overlays";
 import { MockPanel } from "@/dev/mock-panel";
+import { useSyncExternalStore } from "react";
 import { useAppearance } from "@/shared/theme/theme-provider";
+
+const noop = () => () => {};
 
 const GROUPS = [
   { id: "actions", title: "Actions", Section: ActionsSection },
@@ -27,6 +30,12 @@ const GROUPS = [
 /** Every packages/ui component in every state. Check it against design/components/index.html. */
 export default function ComponentsPage() {
   const { theme, mode } = useAppearance();
+  // Specimens print fixed dates and times in the viewer's time zone, which the static HTML cannot know.
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6">
       <header className="flex flex-col gap-2">
@@ -46,7 +55,7 @@ export default function ComponentsPage() {
       {GROUPS.map(({ id, title, Section }) => (
         <section key={id} id={`group-${id}`} className="flex scroll-mt-6 flex-col gap-6">
           <h2 className="bb-title">{title}</h2>
-          <Section />
+          {mounted ? <Section /> : null}
         </section>
       ))}
       <MockPanel />

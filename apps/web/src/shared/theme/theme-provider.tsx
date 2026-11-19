@@ -12,6 +12,8 @@ import {
 } from "./appearance";
 import type { AccentPrefs } from "@big-brain/types";
 import { AccentFavicon } from "./accent-favicon";
+// Side effect: show times in this device's time zone.
+import "../time/display-zone";
 
 // A tiny external store, so the first client render matches the static HTML
 // (server snapshot = defaults) and then picks up the stored choice.

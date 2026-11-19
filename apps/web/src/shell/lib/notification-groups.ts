@@ -1,4 +1,4 @@
-import { dhakaDayKey, formatDate, formatShortDate } from "@big-brain/shared";
+import { displayDayKey, formatDate, formatShortDate } from "@big-brain/shared";
 
 const DAY_MS = 86_400_000;
 
@@ -11,12 +11,12 @@ export interface DayGroup<T> {
 
 /** Groups items (already newest first) by their Dhaka calendar day. */
 export function groupByDay<T extends { createdAt: string }>(items: T[], now: Date | number = Date.now()): DayGroup<T>[] {
-  const today = dhakaDayKey(now);
-  const yesterday = dhakaDayKey(new Date(now).getTime() - DAY_MS);
+  const today = displayDayKey(now);
+  const yesterday = displayDayKey(new Date(now).getTime() - DAY_MS);
   const thisYear = today.slice(0, 4);
   const groups: DayGroup<T>[] = [];
   for (const item of items) {
-    const key = dhakaDayKey(item.createdAt);
+    const key = displayDayKey(item.createdAt);
     let group = groups[groups.length - 1];
     if (!group || group.key !== key) {
       const label =

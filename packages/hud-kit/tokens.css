@@ -86,6 +86,16 @@
   --hud-orange-ink: #1f0802;
   --hud-orange-soft: rgba(244, 86, 39, 0.14);
 
+  /* ---------- Status: traffic lights ----------
+     Done, waiting, stopped. Used for status (tags, lights, cells, due
+     dates, chart parts), always with an icon and a word. */
+  --hud-go: #3ed46e;                                  /* done, on track, submitted, online. 9.5:1 on panel */
+  --hud-go-soft: rgba(62, 212, 110, 0.13);
+  --hud-wait: #f5b81c;                                /* at risk, due soon, late, pending, draft. 10.3:1 */
+  --hud-wait-soft: rgba(245, 184, 28, 0.14);
+  --hud-stop: #f04545;                                /* behind, missing, overdue, overspend, errors. 5.0:1 */
+  --hud-stop-soft: rgba(240, 69, 69, 0.16);
+
   /* ---------- Meters ---------- */
   --hud-track: #1a2a2a;                               /* bar graph track */
   --hud-track-2: #485957;

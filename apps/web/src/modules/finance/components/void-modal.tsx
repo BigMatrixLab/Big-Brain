@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { FinanceTransaction } from "@big-brain/types";
-import { formatDate, formatTaka } from "@big-brain/shared";
+import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
 import { Alert, Button, Modal, TextArea } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
@@ -62,7 +62,7 @@ export function VoidModal({ transaction, onClose, onVoided }: VoidModalProps) {
       {transaction ? (
         <div className="flex flex-col gap-3">
           <p className="m-0">
-            <span className="font-semibold">{transaction.description}</span>, {formatTaka(transaction.amountPoisha)} on {formatDate(`${transaction.occurredOn}T12:00:00+06:00`)}.
+            <span className="font-semibold">{transaction.description}</span>, {formatTaka(transaction.amountPoisha)} on {formatDayKey(transaction.occurredOn)}.
           </p>
           <p className="m-0">It stays on the sheet, struck through, and stops counting in every total. This cannot be undone; add a new entry if it was right after all.</p>
           <TextArea

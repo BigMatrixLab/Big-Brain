@@ -148,7 +148,7 @@ export default function MyLogBookPage() {
   ) : (
     <PageHeader
       title="Log Book"
-      description="What you did each week, in a few short lines. Due by Thursday 23:59, Dhaka time."
+      description="What you did each week, in a few short lines. Due by Thursday 11:59 PM, Dhaka time."
       actions={
         can("admin") ? (
           <ButtonLink href={routes.logBookTeam}>

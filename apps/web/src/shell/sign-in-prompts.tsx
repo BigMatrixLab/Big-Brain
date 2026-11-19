@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, Shield, ShieldCheck } from "lucide-react";
 import type { LogBookWeek } from "@big-brain/types";
-import { formatShortDate, logWeekNumber } from "@big-brain/shared";
+import { formatShortDhakaDate, logWeekNumber } from "@big-brain/shared";
 import { Button, Modal, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
@@ -43,7 +43,7 @@ type Prompt = "two-factor" | "log-book";
 
 /** "Week 44 · Sun 25 Oct to Thu 29 Oct". */
 export function describeLogWeek(week: LogBookWeek): string {
-  return `Week ${logWeekNumber(week.weekId)} · ${formatShortDate(week.start)} to ${formatShortDate(week.end)}`;
+  return `Week ${logWeekNumber(week.weekId)} · ${formatShortDhakaDate(week.start)} to ${formatShortDhakaDate(week.end)}`;
 }
 
 /**

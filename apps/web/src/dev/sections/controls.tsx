@@ -88,7 +88,7 @@ function CheckboxSpecimen() {
             icon={Bell}
             defaultChecked
           />
-          <Checkbox label="Daily email digest" description="One summary at 18:00 Dhaka time." icon={AtSign} tone="attention" />
+          <Checkbox label="Daily email digest" description="One summary at 6 PM Dhaka time." icon={AtSign} tone="attention" />
           <Checkbox
             label="Weekly finance summary"
             description="Superadmin only."

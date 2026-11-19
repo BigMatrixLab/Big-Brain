@@ -39,7 +39,7 @@ describe("groupMeetingsByDay", () => {
 describe("meetings", () => {
   it("formats the time range in Dhaka time and knows when one has ended", () => {
     const m = { start: "2026-11-18T05:00:00Z", end: "2026-11-18T05:45:00Z" };
-    expect(meetingTimeRange(m)).toBe("11:00 to 11:45");
+    expect(meetingTimeRange(m)).toBe("11:00 to 11:45 AM");
     expect(meetingEnded(m, NOW)).toBe(false);
     expect(meetingEnded({ end: "2026-11-18T03:45:00Z" }, NOW)).toBe(true);
   });

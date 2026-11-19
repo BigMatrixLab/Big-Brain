@@ -304,7 +304,7 @@ export const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
     ["usr_imran", -20, "Row splitting works 🎉 Pushing to staging."],
     ["usr_rafi", -19.9, "Great work Imran!", { reactions: { "🎉": ["usr_farhan", "usr_karim", "usr_misbah"], "👏": ["usr_karim"] } }],
     ["usr_farhan", -18, "Heads up: I'll be at the Lab on Wednesday morning for the sensor review, reachable on chat."],
-    [BOT_ID, -2, "Reminder: demo with the District Court team tomorrow at 15:00."],
+    [BOT_ID, -2, "Reminder: demo with the District Court team tomorrow at 3 PM."],
     ["usr_karim", -1.8, "The letterhead arrived. I added it to the export template, preview attached.", {
       attachments: [png("court-letterhead-preview.png", 640_000)],
       reactions: { "🔥": ["usr_rafi"] },

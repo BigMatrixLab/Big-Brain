@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { MeetingNotes } from "@big-brain/types";
-import { formatShortDate, formatTime, dhakaDayKey } from "@big-brain/shared";
+import { displayDayKey, formatShortDate, formatTime } from "@big-brain/shared";
 import { Button, TextArea } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 
@@ -14,7 +14,7 @@ type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; at: st
 
 function editedLine(notes: MeetingNotes): string | null {
   if (!notes.updatedAt) return null;
-  const day = dhakaDayKey(notes.updatedAt) === dhakaDayKey(Date.now()) ? "today" : formatShortDate(notes.updatedAt);
+  const day = displayDayKey(notes.updatedAt) === displayDayKey(Date.now()) ? "today" : formatShortDate(notes.updatedAt);
   const who = notes.updatedBy ? ` by ${notes.updatedBy.name}` : "";
   return `Last edited ${day} at ${formatTime(notes.updatedAt)}${who}.`;
 }

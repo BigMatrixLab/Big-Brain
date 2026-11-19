@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { cx } from "../lib/cx";
-
-// useLayoutEffect warns during the static export render; fall back to useEffect there.
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+import { FloatingTip } from "../overlays/floating-tip";
 
 /**
  * Width of an element, kept current with a ResizeObserver. `fallback` is used
@@ -34,22 +32,16 @@ export function useElementWidth<T extends HTMLElement>(fallback: number): [(el: 
  * look. Sits below the anchor with its arrow pointing up, kept inside the chart.
  * Hidden from screen readers: the focused point or bar already carries the same text.
  */
-export function ChartTooltip({ x, y, containerWidth, children }: { x: number; y: number; containerWidth: number; children: ReactNode }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [left, setLeft] = useState(x - 20);
-  useIsoLayoutEffect(() => {
-    const width = ref.current?.offsetWidth ?? 0;
-    setLeft(Math.max(0, Math.min(x - 20, containerWidth - width)));
-  }, [x, containerWidth, children]);
+export function ChartTooltip({ x, y, children }: { x: number; y: number; containerWidth?: number; children: ReactNode }) {
+  // A zero-size anchor at the point; the tooltip itself is drawn on the top layer so cards never clip it.
+  const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
   return (
-    <span
-      ref={ref}
-      className="bb-tooltip pointer-events-none z-10 whitespace-nowrap"
-      aria-hidden
-      style={{ position: "absolute", left, top: y, maxWidth: "none" }}
-    >
-      {children}
-    </span>
+    <>
+      <span ref={setAnchor} aria-hidden className="pointer-events-none" style={{ position: "absolute", left: x, top: y - 8, width: 0, height: 0 }} />
+      <FloatingTip anchor={anchor} ariaHidden className="pointer-events-none whitespace-nowrap">
+        {children}
+      </FloatingTip>
+    </>
   );
 }
 

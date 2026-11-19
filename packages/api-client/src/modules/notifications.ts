@@ -127,7 +127,7 @@ export function draftsFor(who: Person): Draft[] {
     { kind: "mention", title: "Nadia Karim mentioned you in #lab-general", body: "Can you check the sensor data before the 3 pm call?", link: "/chat/?c=lab-general", actor: personRef("usr_nadia"), createdAt: hoursFromNow(-0.05) },
     { kind: "card_assigned", title: "Farhan Mahmud assigned you SCR-42 Export to PDF", link: "/projects/board/?id=prj_scriptor&card=SCR-42", actor: personRef("usr_farhan"), createdAt: hoursFromNow(-0.6) },
     { kind: "expense_submitted", title: "Ayesha Rahman sent an expense request for ৳12,500.00", body: "Lab reagents, Lab general fund", link: "/finance/requests/?id=exp_204", actor: personRef("usr_ayesha"), createdAt: hoursFromNow(-1.2), minLevel: "superadmin" },
-    { kind: "meeting_soon", title: "Scriptor weekly sync starts at 11:00", link: "/meetings/view/?id=mtg_sync", createdAt: hoursFromNow(-1.5) },
+    { kind: "meeting_soon", title: "Scriptor weekly sync starts at 11:00 AM", link: "/meetings/view/?id=mtg_sync", createdAt: hoursFromNow(-1.5) },
     { kind: "comment", title: "Imran Hossain commented on SCR-38 Login rate limit", body: "Pushed a fix, ready for review.", link: "/projects/board/?id=prj_scriptor&card=SCR-38", actor: personRef("usr_imran"), createdAt: hoursFromNow(-3) },
     { kind: "direct_message", title: "Tanvir Hasan sent you a message", body: "Thanks for the update this morning.", link: "/chat/?c=dm_tanvir", actor: personRef("usr_tanvir"), createdAt: hoursFromNow(-5), read: true },
     ...missingLogDrafts(who),

@@ -2,10 +2,11 @@
 export type ChartTone = "accent" | "success" | "attention" | "danger" | "muted";
 
 const TONE: Record<ChartTone, string> = {
-  accent: "var(--accent)",
-  success: "var(--success)",
-  attention: "var(--attention)",
-  danger: "var(--danger)",
+  // A theme can set --chart-<tone> for calmer chart shades; otherwise the status token is used.
+  accent: "var(--chart-accent, var(--accent))",
+  success: "var(--chart-success, var(--success))",
+  attention: "var(--chart-attention, var(--attention))",
+  danger: "var(--chart-danger, var(--danger))",
   muted: "var(--chart-muted)",
 };
 

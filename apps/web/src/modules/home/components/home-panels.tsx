@@ -28,6 +28,7 @@ function ButtonLink({ href, variant, icon: Icon, children }: { href: string; var
 export function LogBookPanel({ log }: { log: HomeLogBook }) {
   const action = logBookAction(log.state);
   const missing = log.missingWeeks.length;
+  const logged = new Set(log.loggedDays).size;
   const firstMissing = log.missingWeeks[0];
   const status =
     log.state === "submitted" ? (
@@ -41,20 +42,23 @@ export function LogBookPanel({ log }: { log: HomeLogBook }) {
     );
   const detail =
     log.state === "submitted" && log.submittedAt
-      ? `Submitted ${formatDateTime(log.submittedAt)}`
+      ? formatDateTime(log.submittedAt)
       : log.state === "draft"
         ? `${plural(log.lineCount, "line")} so far, not submitted`
         : "Nothing written yet";
 
   return (
-    <Panel title="This week's log" headingLevel={2} icon={BookOpen}>
+    <Panel title="This week's log" headingLevel={2} icon={BookOpen} meta={`${logged} / 5 days`}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
+        <div className="bb-logsum flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
           <WeekRail week={log.week.weekId} loggedDays={log.loggedDays} submitted={log.state === "submitted"} className="min-w-0 flex-1" />
-          <div className="flex shrink-0 flex-col gap-2 md:w-60 md:items-end md:text-right">
-            <span className="flex flex-wrap items-center gap-2 md:justify-end">
+          <div className="bb-logsum__readout flex shrink-0 flex-col gap-2 md:w-60 standard:md:items-end standard:md:text-right">
+            <span className="bb-logsum__label standard:hidden" aria-hidden>
+              Status
+            </span>
+            <span className="flex flex-wrap items-center gap-2 standard:md:justify-end fui:flex-col fui:items-start fui:gap-1.5">
               {status}
-              <span className="bb-muted type-meta">{detail}</span>
+              <span className="bb-logsum__detail bb-muted type-meta">{detail}</span>
             </span>
             <ButtonLink href={routes.logBook} variant={action.solid ? "solid" : "secondary"} icon={Pencil}>
               {action.label}
@@ -90,7 +94,7 @@ export function MyCardsPanel({ cards, now }: { cards: DashboardCard[]; now: numb
       icon={FolderKanban}
       meta={cards.length > 0 ? (overdue > 0 ? `${overdue} overdue` : "Next 7 days") : undefined}
       actions={<ViewAllLink href={routes.projects} label="View all projects" />}
-      bodyClassName="px-1.5 py-1.5"
+      bodyClassName="standard:px-1.5 standard:py-1.5"
     >
       {cards.length === 0 ? (
         <EmptyState
@@ -151,7 +155,7 @@ export function ApprovalsPanel({ approvals }: { approvals: HomeApprovals }) {
       iconTone="attention"
       meta={approvals.count > 0 ? `${approvals.count} waiting` : undefined}
       actions={<ViewAllLink href={routes.expenseRequests} label="View all expense requests" />}
-      bodyClassName="px-1.5 py-1.5"
+      bodyClassName="standard:px-1.5 standard:py-1.5"
     >
       {approvals.count === 0 ? (
         <EmptyState icon={CircleCheck} tone="success" title="No requests waiting">
@@ -166,15 +170,15 @@ export function ApprovalsPanel({ approvals }: { approvals: HomeApprovals }) {
                   <Avatar name={request.requester.name} color={request.requester.role.color} src={request.requester.avatarUrl} size="sm" />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex min-w-0 items-baseline justify-between gap-3">
-                      <span className="type-ui truncate">
+                      <span className="bb-row__title type-ui truncate">
                         <span className="font-semibold">{request.purpose}</span>
                       </span>
-                      <span className="bb-mono type-ui shrink-0 tabular-nums">
+                      <span className="bb-row__amount bb-mono shrink-0 tabular-nums standard:type-ui">
                         <span className="bb-sr">, </span>
                         <span className="font-semibold">{formatTaka(request.amountPoisha)}</span>
                       </span>
                     </span>
-                    <span className="bb-muted type-meta truncate">
+                    <span className="bb-row__meta bb-muted type-meta truncate">
                       <span className="bb-sr">, from </span>
                       <RoleName name={request.requester.name} color={request.requester.role.color} />
                       <span aria-hidden> · </span>
@@ -186,7 +190,7 @@ export function ApprovalsPanel({ approvals }: { approvals: HomeApprovals }) {
               </li>
             ))}
           </ul>
-          <p className="bb-muted type-meta m-0 flex flex-wrap justify-between gap-2 px-3 pt-1 pb-2">
+          <p className="bb-rowtotal bb-muted m-0 flex flex-wrap justify-between gap-2 standard:type-meta standard:px-3 standard:pt-1 standard:pb-2">
             <span>{plural(approvals.count, "request")} in all</span>
             <span className="bb-mono tabular-nums">{formatTaka(approvals.totalPoisha)}</span>
           </p>

@@ -13,7 +13,7 @@ import {
   type MouseEvent,
 } from "react";
 import { Calendar, Clock, X } from "lucide-react";
-import { dhakaDayKey, formatDate } from "@big-brain/shared";
+import { dhakaDayKey, formatDate, formatDayKey } from "@big-brain/shared";
 import { cx } from "../lib/cx";
 import { useFieldId } from "../lib/use-id";
 import { Field, fieldDescribedBy, fieldTone, inputToneClass, type FieldBaseProps } from "./field";
@@ -64,7 +64,7 @@ function defaultPicks(today: string): DateQuickPick[] {
 
 /** "Thu 20 Nov 2026" for a "YYYY-MM-DD" calendar day. */
 function displayDay(day: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? formatDate(`${day}T00:00:00Z`) : day;
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? formatDayKey(day) : day;
 }
 
 const noSubscribe = () => () => {};

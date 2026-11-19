@@ -1,5 +1,5 @@
 import type { Meeting, MeetingInput, MeetingKind } from "@big-brain/types";
-import { dhakaDayKey, formatTime } from "@big-brain/shared";
+import { dhakaDayKey, formatTime24 } from "@big-brain/shared";
 import { NO_REPEAT, repeatDraftFrom, repeatDraftToRule, repeatEndProblem, validateRepeatField, type RepeatDraft } from "./recurrence";
 import { addMinutesToTime, dhakaInputToIso, isoToDhakaInputs, minutesBetween } from "./time";
 
@@ -56,7 +56,7 @@ export const AGENDA_LIMIT = 4000;
 /** A fresh draft: the next full hour today, or 10:00 tomorrow after 17:00 Dhaka. */
 export function emptyDraft(now: string | number | Date, projectId = ""): MeetingDraft {
   const at = new Date(now).getTime();
-  const nextHour = Number(formatTime(at).slice(0, 2)) + 1;
+  const nextHour = Number(formatTime24(at).slice(0, 2)) + 1;
   const late = nextHour > 17;
   const date = dhakaDayKey(late ? at + 86_400_000 : at);
   const startTime = late ? "10:00" : `${String(Math.max(nextHour, 9)).padStart(2, "0")}:00`;

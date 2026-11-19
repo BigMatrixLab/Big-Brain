@@ -1,4 +1,4 @@
-import { dhakaDayKey, formatShortDate, formatTaka, logWeekDays, type LogWeek } from "@big-brain/shared";
+import { dhakaDayKey, formatShortDayKey, formatTaka, logWeekDays, type LogWeek } from "@big-brain/shared";
 
 /**
  * Pure helpers for the Log Book, Finance and Document Hub pieces.
@@ -16,7 +16,7 @@ function dayKeyInstant(dayKey: string): Date {
 
 /** "Sun" and "16 Nov" for a Dhaka day key such as "2026-11-16". */
 export function dayParts(dayKey: string): { weekday: string; date: string } {
-  const [weekday = "", day = "", month = ""] = formatShortDate(dayKeyInstant(dayKey)).split(" ");
+  const [weekday = "", day = "", month = ""] = formatShortDayKey(dayKey).split(" ");
   return { weekday, date: `${day} ${month}` };
 }
 
@@ -32,7 +32,8 @@ export function logWeekNumber(week: LogWeek): number {
 
 /** "Sun 15 Nov to Thu 19 Nov". */
 export function logWeekLabel(week: LogWeek): string {
-  return `${formatShortDate(week.start)} to ${formatShortDate(week.end)}`;
+  const days = logWeekDays(week);
+  return `${formatShortDayKey(days[0] ?? week.id)} to ${formatShortDayKey(days[4] ?? week.id)}`;
 }
 
 /** "15 to 19 Nov", or "29 Nov to 3 Dec" when the week spans two months. */

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Banknote, CircleDashed, FileText, Lock } from "lucide-react";
-import { formatDate, formatTaka } from "@big-brain/shared";
+import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
 import { LoadingRegion, Skeleton, SkeletonText, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -54,7 +54,7 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
                 </span>
               </div>
               {data.status === "paid" ? (
-                <StatusTag status="paid">{data.paidOn ? `Paid ${formatDate(`${data.paidOn}T12:00:00+06:00`)}` : "Paid"}</StatusTag>
+                <StatusTag status="paid">{data.paidOn ? `Paid ${formatDayKey(data.paidOn)}` : "Paid"}</StatusTag>
               ) : (
                 <StatusTag status="pending" icon={CircleDashed}>
                   Pending

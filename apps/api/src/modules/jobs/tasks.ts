@@ -1,5 +1,5 @@
 import { schema } from "@big-brain/db";
-import { dhakaDayKey, formatDate, formatTime, logWeekNumber } from "@big-brain/shared";
+import { dhakaDayKey, formatDate, formatTime, formatTime24, logWeekNumber } from "@big-brain/shared";
 import { inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
@@ -102,7 +102,7 @@ export async function meetingReminders(c: Context<AppEnv>): Promise<Record<strin
 /** Once a day at 09:00 Dhaka (first 5-minute run): cards due tomorrow and cards that became overdue today. */
 export async function cardDue(c: Context<AppEnv>): Promise<Record<string, number>> {
   const now = Date.now();
-  const hhmm = formatTime(now);
+  const hhmm = formatTime24(now);
   const force = c.req.query("force") === "1";
   if (!force && !(hhmm >= "09:00" && hhmm < "09:05")) return { cards: 0 };
   const db = c.var.db;

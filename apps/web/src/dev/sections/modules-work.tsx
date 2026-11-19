@@ -452,7 +452,7 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     id: "n6",
     kind: "meeting",
     actor: { id: monir.id, name: "Dr Monir Uddin" },
-    text: "moved the Scriptor review to Sun 23 Nov, 11:00",
+    text: "moved the Scriptor review to Sun 23 Nov, 11:00 AM",
     createdAt: at(-80),
     read: true,
   },

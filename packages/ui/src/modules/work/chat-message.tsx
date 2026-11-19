@@ -20,7 +20,7 @@ import {
   SmilePlus,
   Trash2,
 } from "lucide-react";
-import { dhakaDayKey, formatDate, formatDateTime, formatTime } from "@big-brain/shared";
+import { displayDayKey, formatDate, formatDateTime, formatTime } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
 import { Avatar, type AvatarPresence } from "../../display/avatar";
 import { RoleBadge, RoleName } from "../../display/role-badge";
@@ -79,7 +79,7 @@ export function shouldGroupMessages(
   if (!prev.author || prev.author.id !== next.author?.id) return false;
   if (prev.status === "failed") return false;
   const gap = Date.parse(next.createdAt) - Date.parse(prev.createdAt);
-  return gap >= 0 && gap <= windowMs && dhakaDayKey(prev.createdAt) === dhakaDayKey(next.createdAt);
+  return gap >= 0 && gap <= windowMs && displayDayKey(prev.createdAt) === displayDayKey(next.createdAt);
 }
 
 function fileLook(file: WorkAttachment): { icon: LucideIcon; tone: string; type: string } {
@@ -506,9 +506,9 @@ export interface ChatDayDividerProps {
 
 /** Day line between messages. */
 export function ChatDayDivider({ date, now = Date.now(), className }: ChatDayDividerProps) {
-  const day = dhakaDayKey(date);
-  const today = dhakaDayKey(now);
-  const yesterday = dhakaDayKey(new Date(now).getTime() - 86_400_000);
+  const day = displayDayKey(date);
+  const today = displayDayKey(now);
+  const yesterday = displayDayKey(new Date(now).getTime() - 86_400_000);
   const label = day === today ? "Today" : day === yesterday ? "Yesterday" : formatDate(date);
   return (
     <div className={cx("bb-daydivider", className)}>

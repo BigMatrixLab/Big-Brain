@@ -16,6 +16,7 @@ import {
   Video,
 } from "lucide-react";
 import type { DashboardCard, DashboardMeeting, DashboardProjectStatus, EntityId } from "@big-brain/types";
+import { formatTime } from "@big-brain/shared";
 import { cx, dueStatus, StatusTag, TimeRail, type StatusTone, type TimeRailEvent } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { ENTITY_NAME, entityNames, groupMeetingsByDay, meetingEnded, meetingTimeRange } from "../lib/dashboard-format";
@@ -88,21 +89,24 @@ export function ViewAllLink({ href, label }: { href: string; label: string }) {
 }
 
 /** A whole-row link in a panel list: at least 44px tall, hover tint and focus ring. */
+// `bb-listrow` is FUI's list button (a tone bar on the left, a tick at the bottom right);
+// Standard keeps the rounded hover row, so its spacing sits behind `standard:`.
 const ROW_BASE =
-  "flex min-h-11 gap-3 rounded-control px-3 py-2.5 text-text no-underline hover:bg-surface-raised focus-visible:shadow-focus focus-visible:outline-none";
+  "bb-listrow flex min-h-11 gap-3 text-text no-underline focus-visible:shadow-focus focus-visible:outline-none standard:rounded-control standard:px-3 standard:py-2.5 standard:hover:bg-surface-raised";
 export const ROW_LINK = `${ROW_BASE} items-center`;
 
 /** A card in a list: title, reference, project and lane, with its due state. Opens the card on its board. */
 export function CardRow({ card, now, showEntity = false }: { card: DashboardCard; now?: number; showEntity?: boolean }) {
+  const state = card.dueAt ? dueStatus(card.dueAt, { now }).state : undefined;
   return (
     <Link
       href={routes.board(card.project.id, card.ref)}
-      className={cx(ROW_BASE, "flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3")}
+      className={cx(ROW_BASE, state && `is-${state}`, "flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3")}
     >
       <span className="flex w-full min-w-0 flex-1 flex-col gap-0.5">
-        <span className="type-ui truncate"><span className="font-semibold">{card.title}</span></span>
-        <span className="bb-muted type-meta truncate">
-          <span className="bb-mono">{card.ref}</span>
+        <span className="bb-row__title type-ui truncate"><span className="font-semibold">{card.title}</span></span>
+        <span className="bb-row__meta bb-muted type-meta truncate">
+          <span className="bb-row__ref bb-mono">{card.ref}</span>
           <span aria-hidden> · </span>
           <span className="bb-sr">, </span>
           {card.project.name}
@@ -135,7 +139,9 @@ export interface MeetingScheduleProps {
 export function MeetingSchedule({ meetings, showEntity = false, headingLevel = 3, now = Date.now() }: MeetingScheduleProps) {
   const router = useRouter();
   const groups = groupMeetingsByDay(meetings, now);
-  const today = groups[0]?.label === "Today" ? groups[0].items : [];
+  // Earlier meetings can come first, so find today's group rather than assume it leads.
+  const todayIndex = groups.findIndex((g) => g.label === "Today");
+  const today = todayIndex >= 0 ? (groups[todayIndex]?.items ?? []) : [];
   const Heading = `h${headingLevel}` as const;
 
   return (
@@ -145,27 +151,40 @@ export function MeetingSchedule({ meetings, showEntity = false, headingLevel = 3
         <TimeRail
           events={today.map(toRailEvent)}
           label="Meetings today"
-          startHour={9}
-          endHour={18}
-          hourStep={3}
+          // The whole day, in the person's own time zone; it scrolls sideways and opens at Now.
+          startHour={0}
+          endHour={24}
+          hourStep={1}
+          hourWidth={84}
           empty="No meetings today"
           onEventSelect={(event) => router.push(routes.meeting(event.id))}
         />
       </div>
-      {groups.map((group) => (
+      {groups.map((group, index) => (
         <section key={group.key} aria-label={group.label === "Today" ? "Today's meetings" : `Meetings ${group.label}`} className="min-w-0">
-          {group.label === "Today" ? null : <Heading className="bb-label m-0 mb-1">{group.label}</Heading>}
+          {/* The rail above is headed "Today"; repeat it only when an earlier day sits in between. */}
+          {group.label === "Today" && index === 0 ? null : (
+            <Heading className="bb-label bb-row-group m-0 mb-1">
+              {group.label}
+              <span className="bb-row-group__count standard:hidden" aria-hidden>
+                {String(group.items.length).padStart(2, "0")}
+              </span>
+            </Heading>
+          )}
           <ul className="m-0 flex list-none flex-col p-0">
             {group.items.map((meeting) => {
               const ended = meetingEnded(meeting, now);
               const Icon = meeting.kind === "online" ? Video : MapPin;
               return (
                 <li key={meeting.id}>
-                  <Link href={routes.meeting(meeting.id)} className={cx(ROW_BASE, "items-start", ended && "opacity-60")}>
-                    <span className="bb-mono type-meta w-11 shrink-0 pt-0.5 text-text-muted tabular-nums">{meetingTimeRange(meeting).slice(0, 5)}</span>
+                  <Link href={routes.meeting(meeting.id)} className={cx(ROW_BASE, "bb-listrow--meeting items-start", ended && "is-ended standard:opacity-60")}>
+                    <span className="bb-row__time bb-mono w-16 shrink-0 tabular-nums fui:w-[76px] standard:type-meta standard:pt-0.5 standard:text-text-muted">
+                      {formatTime(meeting.start).slice(0, -3)}
+                      <small> {formatTime(meeting.start).slice(-2)}</small>
+                    </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="type-ui truncate"><span className="font-semibold">{meeting.title}</span></span>
-                      <span className="bb-muted type-meta flex min-w-0 items-center gap-1">
+                      <span className="bb-row__title type-ui truncate"><span className="font-semibold">{meeting.title}</span></span>
+                      <span className="bb-row__meta bb-muted type-meta flex min-w-0 items-center gap-1">
                         <Icon className="bb-ico size-3.5 shrink-0" aria-hidden />
                         <span className="truncate">
                           {meetingTimeRange(meeting)}

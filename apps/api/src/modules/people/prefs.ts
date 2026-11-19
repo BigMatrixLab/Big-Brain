@@ -29,7 +29,7 @@ const ROWS: PrefMeta[] = [
   { event: "meeting_changes", label: "Meeting invites and changes", description: "Invites, changes and cancellations" },
   { event: "meeting_soon", label: "Meeting starting soon", description: "15 minutes before a meeting you are invited to" },
   { event: "cards", label: "Cards", description: "Assigned to you, due soon or overdue" },
-  { event: "logbook_missing", label: "Log Book missing", description: "Friday 10:00 reminder when a week is not logged", notes: { inApp: "Shown at sign-in" } },
+  { event: "logbook_missing", label: "Log Book missing", description: "Friday 10 AM reminder when a week is not logged", notes: { inApp: "Shown at sign-in" } },
   { event: "expense_submitted", label: "Expense requests to review", description: "When someone submits a request" },
   { event: "expense_decided", label: "Your expense requests", description: "Approved, rejected or paid" },
   { event: "document_issued", label: "Documents issued to you", description: "Letters and certificates from the Document Hub" },

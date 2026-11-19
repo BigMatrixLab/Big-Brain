@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Calendar, Download, ExternalLink, FileText, FolderKanban, List, ListChecks, MapPin, Pencil, Repeat, Users, Video, X } from "lucide-react";
 import type { Meeting, MeetingActionItem, PersonRef } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
-import { dhakaDayKey, formatDate, formatDateTime } from "@big-brain/shared";
+import { dhakaDayKey, formatDate, formatDateTime, timeZoneLabel } from "@big-brain/shared";
 import { Alert, Avatar, Button, LoadingRegion, Panel, RoleName, Skeleton, SkeletonText, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -167,7 +167,7 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
                 When
               </dt>
               <dd>
-                {formatDate(meeting.start)}, {formatTimeRange(meeting.start, meeting.end)} Dhaka time
+                {formatDate(meeting.start)}, {formatTimeRange(meeting.start, meeting.end)} {timeZoneLabel(meeting.start)} time
               </dd>
               {meeting.series && (
                 <>

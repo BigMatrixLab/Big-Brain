@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { AlarmClock, Check, Minus, X } from "lucide-react";
-import { formatShortDate } from "@big-brain/shared";
+import { formatShortDhakaDate } from "@big-brain/shared";
 import { cx } from "../lib/cx";
+import { FloatingTip } from "../overlays/floating-tip";
 
 /** One person's Log Book state for one week. */
 export type MatrixState = "submitted" | "late" | "missing" | "open" | "exempt" | "future";
@@ -78,7 +79,7 @@ function initialsOf(name: string): string {
 
 /** "Ayesha Rahman, week of Sun 15 Nov: late". */
 export function matrixCellLabel(personName: string, weekStart: MatrixWeek["start"], state: MatrixState): string {
-  return `${personName}, week of ${formatShortDate(weekStart)}: ${MATRIX_STATES[state].spoken}`;
+  return `${personName}, week of ${formatShortDhakaDate(weekStart)}: ${MATRIX_STATES[state].spoken}`;
 }
 
 /** The coloured cell with its icon; also used by the legend. */
@@ -111,16 +112,12 @@ export function Matrix({
   className,
 }: MatrixProps) {
   const [active, setActive] = useState<{ row: number; col: number }>({ row: 0, col: 0 });
-  const [tip, setTip] = useState<{ row: number; col: number; x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<{ row: number; col: number; el: HTMLElement } | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const showTip = (row: number, col: number, cell: HTMLElement) => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const box = cell.getBoundingClientRect();
-    const origin = wrap.getBoundingClientRect();
-    setTip({ row, col, x: box.left - origin.left, y: box.bottom - origin.top + 6 });
+    setTip({ row, col, el: cell });
   };
 
   const legendStates = useMemo(() => {
@@ -133,7 +130,8 @@ export function Matrix({
 
   const gridStyle = {
     "--cols": weeks.length,
-    gridTemplateColumns: `${nameWidth} repeat(${weeks.length}, 36px)`,
+    // The theme sets the cell width (--bb-cell-w); 36px when it does not.
+    gridTemplateColumns: `${nameWidth} repeat(${weeks.length}, var(--bb-cell-w, 36px))`,
   } as CSSProperties;
 
   const focusCell = (row: number, col: number) => {
@@ -197,12 +195,28 @@ export function Matrix({
               <span role="columnheader">
                 <span className="bb-sr">Person</span>
               </span>
-              {weeks.map((week) => (
-                <span key={week.id} role="columnheader" className="bb-matrix__head" title={`Week of ${formatShortDate(week.start)}`}>
-                  <span aria-hidden>{week.label}</span>
-                  <span className="bb-sr">Week of {formatShortDate(week.start)}</span>
-                </span>
-              ))}
+              {weeks.map((week) => {
+                // Share of people who logged the week (on time or late). FUI draws it as a meter under the label.
+                const states = people.map((p) => p.weeks[week.id] ?? "future");
+                const counted = states.filter((s) => s !== "exempt" && s !== "future");
+                const logged = counted.filter((s) => s === "submitted" || s === "late").length;
+                const pct = counted.length > 0 ? Math.round((logged / counted.length) * 100) : 0;
+                const current = states.includes("open");
+                return (
+                  <span
+                    key={week.id}
+                    role="columnheader"
+                    className={cx("bb-matrix__head", current && "is-current")}
+                    title={`Week of ${formatShortDhakaDate(week.start)}`}
+                  >
+                    <span aria-hidden>{week.label}</span>
+                    <span className="bb-sr">Week of {formatShortDhakaDate(week.start)}</span>
+                    {status === "ready" && counted.length > 0 ? (
+                      <span className="bb-matrix__meter" style={{ "--pct": `${pct}%` } as CSSProperties} aria-hidden />
+                    ) : null}
+                  </span>
+                );
+              })}
             </div>
 
             {status === "loading"
@@ -258,18 +272,9 @@ export function Matrix({
           </div>
         </div>
         {tip && tipPerson && tipWeek && tipState && (
-          <span
-            className="bb-tooltip pointer-events-none z-10 whitespace-nowrap"
-            aria-hidden
-            style={{
-              position: "absolute",
-              maxWidth: "none",
-              top: tip.y,
-              left: tip.x - 2,
-            }}
-          >
-            Week of {formatShortDate(tipWeek.start)}: {MATRIX_STATES[tipState].word}
-          </span>
+          <FloatingTip anchor={tip.el} ariaHidden className="pointer-events-none whitespace-nowrap">
+            Week of {formatShortDhakaDate(tipWeek.start)}: {MATRIX_STATES[tipState].word}
+          </FloatingTip>
         )}
       </div>
       {legendStates.length > 0 && (

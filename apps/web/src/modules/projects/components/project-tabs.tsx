@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AlarmClock, Calendar, CircleAlert, Clock, Columns3, Download, FileText, History, MessageSquare, RotateCcw } from "lucide-react";
 import type { CardSummary, Project, ProjectFile } from "@big-brain/types";
-import { formatDateTime, formatRelative, formatShortDate } from "@big-brain/shared";
+import { formatDateTime, formatRelative, formatShortDate, formatShortDayKey } from "@big-brain/shared";
 import {
   Button,
   EmptyState,
@@ -59,7 +59,7 @@ function dueWords(card: CardSummary): { text: string; overdue: boolean } {
   if (days < 0) return { text: `Overdue ${plural(-days, "day")}`, overdue: true };
   if (days === 0) return { text: "Due today", overdue: false };
   if (days === 1) return { text: "Due tomorrow", overdue: false };
-  return { text: `Due ${formatShortDate(`${card.dueOn}T06:00:00Z`)}`, overdue: false };
+  return { text: `Due ${formatShortDayKey(card.dueOn ?? "")}`, overdue: false };
 }
 
 // ---------- Board ----------

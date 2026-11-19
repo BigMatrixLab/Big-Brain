@@ -3,7 +3,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -12,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { cx } from "../lib/cx";
+import { FloatingTip } from "../overlays/floating-tip";
 import { Kbd } from "./kbd";
 
 type TriggerProps = { "aria-describedby"?: string };
@@ -36,19 +36,18 @@ export interface TooltipProps {
   className?: string;
 }
 
-const EDGE = 8;
 const HIDE_GRACE = 120;
 
 /**
  * Short label shown under a control on hover (after `delay`) and at once on
  * keyboard focus. Escape hides it; the pointer can move onto it without it closing.
+ * It is drawn on the page's top layer, so a card or scroll area never clips it.
  * Spec: design/components/standard/Tooltip.
  */
 export function Tooltip({ content, shortcut, delay = 500, describe = true, open: forced, children, className }: TooltipProps) {
   const tipId = `bbtip${useId().replace(/:/g, "")}`;
   const [shown, setShown] = useState(false);
-  const [shift, setShift] = useState(0);
-  const tipRef = useRef<HTMLSpanElement>(null);
+  const [wrap, setWrap] = useState<HTMLSpanElement | null>(null);
   const showTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const open = forced ?? shown;
@@ -82,19 +81,6 @@ export function Tooltip({ content, shortcut, delay = 500, describe = true, open:
     return () => document.removeEventListener("keydown", onKey, true);
   }, [shown, hide]);
 
-  // Keep it inside the viewport on narrow screens.
-  useLayoutEffect(() => {
-    if (!open) {
-      setShift(0);
-      return;
-    }
-    const rect = tipRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const width = document.documentElement.clientWidth;
-    if (rect.right > width - EDGE) setShift(Math.round(width - EDGE - rect.right));
-    else if (rect.left < EDGE) setShift(Math.round(EDGE - rect.left));
-  }, [open]);
-
   const onPointerEnter = (event: PointerEvent) => {
     if (event.pointerType === "touch") return;
     clearTimeout(hideTimer.current);
@@ -126,6 +112,7 @@ export function Tooltip({ content, shortcut, delay = 500, describe = true, open:
 
   return (
     <span
+      ref={setWrap}
       className={cx("relative inline-flex", className)}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
@@ -133,18 +120,19 @@ export function Tooltip({ content, shortcut, delay = 500, describe = true, open:
       onBlur={hide}
     >
       {trigger}
-      <span
-        ref={tipRef}
+      <FloatingTip
+        anchor={wrap}
         id={tipId}
         role="tooltip"
-        className={cx("bb-tooltip absolute top-full left-0 z-50 mt-2.5 w-max", !open && "hidden")}
-        style={shift ? { translate: `${shift}px 0` } : undefined}
+        hidden={!open}
+        onPointerEnter={() => clearTimeout(hideTimer.current)}
+        onPointerLeave={onPointerLeave}
       >
         {content}
         {keys.map((key, index) => (
           <Kbd key={`${key}-${index}`}>{key}</Kbd>
         ))}
-      </span>
+      </FloatingTip>
     </span>
   );
 }
