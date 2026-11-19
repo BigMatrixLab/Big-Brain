@@ -93,7 +93,11 @@ async function seed(): Promise<void> {
 function deploy(): void {
   const v = read();
   if (!v.APP_URL) throw new Error("Add APP_URL=https://<your domain> to apps/api/.prod.vars first.");
-  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${v.APP_URL}`]);
+  // MAIL_FROM: a plain address verified as a sender in Brevo (the name "Big Brain" is added).
+  const from = v.MAIL_FROM ? ["--var", `MAIL_FROM:${v.MAIL_FROM}`] : [];
+  // MAIL_ALLOWLIST: comma-separated addresses or @domains; only these get email (for previews with demo people).
+  const allow = v.MAIL_ALLOWLIST ? ["--var", `MAIL_ALLOWLIST:${v.MAIL_ALLOWLIST}`] : [];
+  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${v.APP_URL}`, ...from, ...allow]);
 }
 
 const command = process.argv[2];

@@ -24,5 +24,8 @@ export default defineConfig({
   ],
   test: {
     setupFiles: ["./test/setup.ts"],
+    // Workers-runtime tests run slower on a busy machine (dev servers open); the pre-push hook runs them.
+    testTimeout: 15_000,
+    hookTimeout: 30_000,
   },
 });

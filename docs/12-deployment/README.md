@@ -18,7 +18,7 @@ Run the `wrangler` commands from `apps/api` unless noted. Needs Node 22 and pnpm
    - `CRON_SECRET`: a long random string. Put the **same value** in `apps/worker` too: `cd ../worker && wrangler secret put CRON_SECRET`.
    - `BREVO_API_KEY`.
    - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (for example `mailto:admin@your-domain`).
-9. **Vars** in `apps/api/wrangler.jsonc`: set `ENVIRONMENT` to `production`, `APP_URL` to the public origin (for example `https://brain.example.com`) and `MAIL_FROM` to the verified sender. Remove `DEV_WEB_ORIGIN`.
+9. **Vars** in `apps/api/wrangler.jsonc`: set `ENVIRONMENT` to `production`, `APP_URL` to the public origin (for example `https://brain.example.com`) and `MAIL_FROM` to the verified sender. Remove `DEV_WEB_ORIGIN`. For a preview with demo people, set `MAIL_ALLOWLIST` (comma-separated addresses or `@domain` entries) so only those recipients get email; others are marked `skipped` in the outbox. `scripts/prod-setup.ts deploy` passes `APP_URL`, `MAIL_FROM` and `MAIL_ALLOWLIST` from `.prod.vars`.
 10. **Build the web app** from the repo root, with the API on the same origin:
     `NEXT_PUBLIC_API_URL=/api NEXT_PUBLIC_VAPID_PUBLIC_KEY=<the VAPID public key> pnpm build`
     This writes `apps/web/out`, which `apps/api` serves as static assets.

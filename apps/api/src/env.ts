@@ -16,6 +16,8 @@ export interface Env {
   /** Next dev server origin, allowed for CORS in development only. */
   DEV_WEB_ORIGIN?: string;
   MAIL_FROM?: string;
+  /** Optional: comma-separated addresses or "@domain" entries; when set, only these get email (previews). */
+  MAIL_ALLOWLIST?: string;
   PBKDF2_ITERATIONS?: string;
 
   // Secrets

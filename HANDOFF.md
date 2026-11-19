@@ -14,7 +14,7 @@ First written 18 Nov 2026 for building the pages; updated 19 Nov 2026 when the b
 | Tests | **Done.** Unit tests (Vitest): API 176 (`cd apps/api && npx vitest run`, Workers runtime via `@cloudflare/vitest-plugin`), api-client 278, web 160, ui 58. Plus 115 end-to-end tests (`pnpm e2e`, Playwright, on mock data) covering the critical flows in `.claude/rules/testing.md`. |
 | Backend: API (`apps/api`) | **Done.** Hono Worker with every module, chat Durable Objects, the email and push Dispatcher, file upload and download through R2, and seeded demo data. Contract: `docs/07-api/README.md`, `docs/08-database/`. Decisions 0011 and 0012. |
 | Backend: cron worker (`apps/worker`) | **Done.** Three Cron Triggers that wake jobs in the API through a service binding (decision 0013). |
-| Hosting | **Deployed as a preview with demo data** on a workers.dev address (19 Nov 2026): D1 `big-brain`, R2 `big-brain-files`, Workers `big-brain` and `big-brain-cron`. Production secrets are in `apps/api/.prod.vars` (gitignored, never commit); redeploy with `tsx scripts/prod-setup.ts deploy` from `apps/api` after building the web app with `NEXT_PUBLIC_API_URL=/api`. Cron schedules are **not active**: the Cloudflare account already uses the free limit of 5 cron triggers. Email is off until `BREVO_API_KEY` is set. |
+| Hosting | **Deployed as a preview with demo data** on a workers.dev address (19 Nov 2026): D1 `big-brain`, R2 `big-brain-files`, Workers `big-brain` and `big-brain-cron`. Production secrets are in `apps/api/.prod.vars` (gitignored, never commit); redeploy with `tsx scripts/prod-setup.ts deploy` from `apps/api` after building the web app with `NEXT_PUBLIC_API_URL=/api`. Cron schedules are **not active**: the Cloudflare account already uses the free limit of 5 cron triggers. Email goes through Brevo (sender: a verified Gmail until the big-matrix.com DNS records exist) and only to addresses in `MAIL_ALLOWLIST` (set in `.prod.vars`), so demo people are never emailed; other emails are marked `skipped`. |
 
 ### What exists in code
 
@@ -177,7 +177,7 @@ Needs a person (accounts and decisions):
 - The real team list, to replace the demo people in the seed.
 - The live preview runs with the demo people and the public demo password. Before real use: wipe the remote D1, create the real team, remove the `SEED_DEMO` secret, and set a production domain.
 - Cron triggers: free 3 of the account's 5 cron slots (they are used by other Workers) or move to Workers Paid, then redeploy `apps/worker`. Until then the Friday Log Book email, meeting reminders and card due notices do not run.
-- Brevo: `wrangler secret put BREVO_API_KEY` in `apps/api` (and set `MAIL_FROM` to a verified sender).
+- Brevo: add the big-matrix.com DNS records (DKIM, DMARC) in Brevo, then set `MAIL_FROM` to an address on that domain in `.prod.vars`. Remove `MAIL_ALLOWLIST` when real people use the site.
 - Off-site backup (decision 0007 says none for now). Decide when to add one.
 - GitHub Actions: the first CI run failed before any step ran and left no log, which usually means Actions minutes or a spending limit for private repositories, or Actions turned off for the organisation. Check the repository's Actions settings and billing.
 - Logo and app icons: `apps/web/public/icons` holds temporary "BB" monogram icons.

@@ -94,7 +94,8 @@ export const outbox = sqliteTable(
     recipient: text("recipient").notNull(),
     /** Email: { subject, text, html? }. Push: { title, body, url }. */
     payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
-    status: text("status", { enum: ["pending", "sent", "failed"] }).notNull(),
+    /** skipped: not sent on purpose (recipient not on MAIL_ALLOWLIST); last_error says why. */
+    status: text("status", { enum: ["pending", "sent", "failed", "skipped"] }).notNull(),
     attempts: integer("attempts").notNull().default(0),
     nextAttemptAt: integer("next_attempt_at").notNull(),
     lastError: text("last_error"),

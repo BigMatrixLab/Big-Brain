@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createDb, schema } from "@big-brain/db";
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
-import type { Env } from "../env";
+import { isDev, type Env } from "../env";
 import { sendPush, type PushTarget } from "../lib/web-push";
 
 /*
@@ -36,6 +36,13 @@ export class Dispatcher extends DurableObject<Env> {
       if (budget <= 0) break;
       try {
         if (row.channel === "email") {
+          if (!mailAllowed(this.env.MAIL_ALLOWLIST, row.recipient)) {
+            await db
+              .update(schema.outbox)
+              .set({ status: "skipped", lastError: "Not on MAIL_ALLOWLIST: this environment only emails listed addresses." })
+              .where(eq(schema.outbox.id, row.id));
+            continue;
+          }
           budget -= 1;
           await this.sendEmail(row.recipient, row.payload as { subject: string; text: string });
         } else {
@@ -78,11 +85,18 @@ export class Dispatcher extends DurableObject<Env> {
     if (next) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, next.at));
   }
 
-  /** Brevo transactional email. Without a key (local development) the email stays in the outbox for /api/dev/mail. */
+  /**
+   * Brevo transactional email. In development without a key the email only goes to
+   * /api/dev/mail. In production a missing key is an error, so the row stays unsent
+   * with a reason instead of being marked sent.
+   */
   private async sendEmail(to: string, payload: { subject: string; text: string }): Promise<void> {
     if (!this.env.BREVO_API_KEY) {
-      console.log(`[mail] to=${to} subject=${payload.subject}`);
-      return;
+      if (isDev(this.env)) {
+        console.log(`[mail] to=${to} subject=${payload.subject}`);
+        return;
+      }
+      throw new Error("BREVO_API_KEY is not set, so email cannot be sent. Run `wrangler secret put BREVO_API_KEY` in apps/api.");
     }
     const from = parseFrom(this.env.MAIL_FROM ?? "Big Brain <no-reply@example.com>");
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -90,8 +104,21 @@ export class Dispatcher extends DurableObject<Env> {
       headers: { "api-key": this.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ sender: from, to: [{ email: to }], subject: payload.subject, textContent: payload.text }),
     });
-    if (!res.ok) throw new Error(`Brevo answered ${res.status}`);
+    // Brevo explains rejections (unverified sender, bad key, no credits) in the body; keep it for lastError.
+    if (!res.ok) throw new Error(`Brevo answered ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
   }
+}
+
+/**
+ * MAIL_ALLOWLIST (optional): comma-separated addresses or "@domain" entries. When set,
+ * only matching recipients get email, so a preview with demo people never mails
+ * made-up or real outside addresses. Unset or empty: everyone gets email.
+ */
+export function mailAllowed(allowlist: string | undefined, to: string): boolean {
+  const entries = (allowlist ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (entries.length === 0) return true;
+  const address = to.trim().toLowerCase();
+  return entries.some((e) => (e.startsWith("@") ? address.endsWith(e) : address === e));
 }
 
 function parseFrom(value: string): { name: string; email: string } {
