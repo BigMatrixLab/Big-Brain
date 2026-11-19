@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs the CI checks on this machine before every push, because GitHub Actions
+# is unavailable for this repository. Takes a few minutes.
+# Full suite with the browser tests: pnpm check
+
+echo "Before pushing: typecheck and tests (pnpm check:fast)..."
+if ! pnpm check:fast; then
+  echo ""
+  echo "Push stopped: checks failed. Fix the errors above, then push again."
+  exit 1
+fi
+echo "All checks passed. Pushing."

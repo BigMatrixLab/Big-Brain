@@ -40,6 +40,15 @@ The first run takes a minute: it creates a local database and fills it with demo
 | `Ctrl + C` | Stops it |
 | `pnpm dev:reset` | Starts again with fresh demo data (undoes your changes) |
 | `pnpm test` | Runs the tests |
+| `pnpm check` | Everything CI would run: typecheck, tests and the browser tests (about 4 minutes) |
+
+### Before you push
+
+GitHub Actions is switched off for this repository, so the checks run on your computer instead.
+
+- After `pnpm install`, every `git push` first runs `pnpm check:fast` (typecheck and tests, about 2 minutes). If anything fails, the push stops and the errors show above.
+- Before a bigger change, also run `pnpm check` to include the browser tests.
+- After `git pull`, run `pnpm install` again: new packages from teammates are not linked until you do.
 
 Emails the app would send (invites, codes, reset links) show at [http://localhost:8787/api/dev/mail](http://localhost:8787/api/dev/mail).
 

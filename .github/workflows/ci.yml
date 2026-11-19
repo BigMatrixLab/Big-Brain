@@ -1,9 +1,11 @@
 name: CI
 
+# Manual only while GitHub Actions billing is unavailable. The same checks run on
+# every developer machine before a push: `pnpm check:fast` (pre-push hook) and
+# `pnpm check` (adds the end-to-end suite). Restore push and pull_request triggers
+# once Actions minutes work again.
 on:
-  push:
-    branches: ["**"]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

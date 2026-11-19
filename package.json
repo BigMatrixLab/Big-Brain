@@ -17,7 +17,10 @@
     "typecheck": "pnpm -r typecheck && tsc -p tests/e2e/tsconfig.json",
     "test": "pnpm -r test",
     "e2e": "pnpm build && playwright test -c tests/e2e/playwright.config.ts",
-    "e2e:only": "playwright test -c tests/e2e/playwright.config.ts"
+    "e2e:only": "playwright test -c tests/e2e/playwright.config.ts",
+    "check": "pnpm typecheck && pnpm test && pnpm e2e",
+    "check:fast": "pnpm typecheck && pnpm test",
+    "prepare": "node scripts/development/install-hooks.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
