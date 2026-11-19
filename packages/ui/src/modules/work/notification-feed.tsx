@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { dhakaDayKey, formatRelative, formatShortDate, formatTime, formatDateTime } from "@big-brain/shared";
 import { cardCodeStyle } from "../../lib/card-code";
+import { CardScroll } from "../../lib/card-scroll";
 import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
@@ -249,7 +250,7 @@ export function NotificationFeed({
           )}
         </span>
       </div>
-      {body}
+      <CardScroll className="bb-list__scroll">{body}</CardScroll>
     </section>
   );
 }

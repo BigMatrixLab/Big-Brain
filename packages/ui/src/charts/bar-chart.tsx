@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
 import { bands, fitLabel, linearScale } from "./chart-scale";
 
@@ -68,6 +68,7 @@ export function BarChart({
   const seriesList: readonly BarSeries[] = series && series.length > 0 ? series : [{ id: "value", label: "Value" }];
   const grouped = seriesList.length > 1;
   const barLabel = formatBarLabel ?? formatValue;
+  const patternId = `bbbc${useId().replace(/:/g, "")}`;
 
   const categories = useMemo(() => {
     const list = data.map((d) => ({ id: d.id, label: d.label, values: valuesOf(d) }));
@@ -134,6 +135,12 @@ export function BarChart({
           aria-label={summary ?? autoSummary}
           className="block overflow-visible"
         >
+          {/* FUI: bars are cut into segments by a gap pattern laid over them. */}
+          <defs>
+            <pattern id={patternId} width="4" height="5" patternUnits="userSpaceOnUse">
+              <rect className="seg-gap" x="0" y="4" width="4" height="1" />
+            </pattern>
+          </defs>
           <line className="axis" x1={left} y1={baseline} x2={right} y2={baseline} aria-hidden />
           {flat.map((b, index) => {
             const x = xOf(b.ci, b.si);
@@ -142,6 +149,7 @@ export function BarChart({
             const on = marks.active === index;
             return (
               <g key={`${b.category.id}-${b.series.id}`}>
+                <rect aria-hidden className="bar-track" x={x} y={top} width={barWidth} height={Math.max(0, baseline - top)} />
                 <rect
                   aria-hidden
                   className={`${barClass(b.si) ?? ""} fui:[rx:0]`}
@@ -152,6 +160,12 @@ export function BarChart({
                   rx={Math.min(6, h / 2, barWidth / 2)}
                   style={{ ...(b.si > 1 ? EXTRA_FILL : {}), opacity: marks.active !== null && !on ? 0.55 : undefined }}
                 />
+                {h > 0 && (
+                  <>
+                    <rect aria-hidden className="bar-seg" x={x} y={barTop} width={barWidth} height={h} fill={`url(#${patternId})`} />
+                    <rect aria-hidden className={b.si === 0 ? "bar-cap" : "bar-cap bar-cap--2"} x={x} y={barTop} width={barWidth} height={Math.min(3, h)} />
+                  </>
+                )}
                 <text aria-hidden x={x + barWidth / 2} y={barTop - 6} textAnchor="middle" className={grouped ? undefined : "font-semibold"}>
                   {barLabel(b.value)}
                 </text>

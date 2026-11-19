@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useId, useState, type HTMLAttributes, type React
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown, TriangleAlert } from "lucide-react";
 import { cardCodeStyle } from "../lib/card-code";
+import { CardScroll } from "../lib/card-scroll";
 import { cx } from "../lib/cx";
 import { tileStyle, type TileTone } from "./tone";
 
@@ -153,7 +154,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
         ) : null}
       </div>
       <div id={bodyId} hidden={collapsed}>
-        <div className={cx("bb-panel__body", bodyClassName)}>{children}</div>
+        <CardScroll className={cx("bb-panel__body", bodyClassName)}>{children}</CardScroll>
         {footer ? <div className="bb-panel__foot">{footer}</div> : null}
       </div>
     </section>

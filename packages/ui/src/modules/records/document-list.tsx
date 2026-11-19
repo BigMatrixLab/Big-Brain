@@ -15,6 +15,7 @@ import {
   Share2,
 } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
+import { CardScroll } from "../../lib/card-scroll";
 import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
@@ -165,7 +166,7 @@ function ListShell({
           </span>
         )}
       </div>
-      {children}
+      <CardScroll className="bb-list__scroll">{children}</CardScroll>
     </section>
   );
 }

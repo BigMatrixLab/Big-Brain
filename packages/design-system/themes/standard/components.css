@@ -156,6 +156,8 @@ html { scrollbar-gutter: stable; }
 .bb-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 14px var(--space-4) 6px; }
 /* FUI's top bar for tables. Standard shows the table as before. */
 .bb-tablecard__head { display: none !important; }
+/* FUI caps long cards and adds an arrow bar; Standard lets them grow. */
+.bb-cardscroll__arrow { display: none; }
 .bb-panel__head .bb-label { font-family: var(--font-display); font-size: 15px; line-height: 20px; color: var(--text); }
 .bb-panel__meta { font-size: 12px; color: var(--text-muted); }
 .bb-panel__body { padding: var(--space-2) var(--space-4) var(--space-4); }
@@ -352,6 +354,39 @@ html { scrollbar-gutter: stable; }
 .bb-chart .bar { fill: var(--accent); }
 .bb-chart .bar-2 { fill: var(--attention); }
 .bb-chart text { font-family: var(--font-body); font-size: 10px; fill: var(--text-muted); }
+/* FUI-only chart layers (plot grid, area, pulse, bar segments, gauge segments). */
+.bb-chart__plot, .bb-chart .vgrid, .bb-chart .area, .bb-chart .pulse, .bb-chart .bar-track, .bb-chart .bar-seg, .bb-chart .bar-cap,
+.bb-gauge .inner, .bb-gauge .gaps, .bb-donut .tick, .bb-donut .inner, .bb-donut .gaps { display: none; }
+/* Palette for parts without a meaning: the accent first, then calm neutrals. */
+:root { --chart-1: var(--accent); --chart-2: color-mix(in srgb, var(--accent) 55%, var(--surface)); --chart-3: var(--text-muted); --chart-4: color-mix(in srgb, var(--text-muted) 55%, var(--surface)); --chart-5: color-mix(in srgb, var(--accent) 28%, var(--surface)); --chart-6: var(--control-border); --chart-muted: color-mix(in srgb, var(--text-muted) 45%, var(--surface)); }
+
+/* Donut: a ring with small gaps, the total in the centre, a legend beside it. */
+.bb-donut__body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+.bb-donut__ring { flex: none; }
+.bb-donut .track { fill: none; stroke: var(--surface-raised); stroke-width: 18; }
+.bb-donut .seg { fill: none; stroke-width: 18; cursor: default; transition: opacity 160ms var(--ease), stroke-width 160ms var(--ease); }
+.bb-donut .seg.is-on { stroke-width: 22; }
+.bb-donut .seg.is-dim { opacity: 0.4; }
+.bb-donut .seg:focus-visible { stroke-width: 22; }
+.bb-donut .bb-donut__total { font-family: var(--font-display); font-size: 15px; font-weight: 700; fill: var(--text); }
+.bb-donut .bb-donut__unit { font-size: 11px; font-weight: 500; fill: var(--text-muted); }
+.bb-donut__legend { display: flex; flex: 1; min-width: 200px; flex-direction: column; gap: 6px; }
+.bb-donut__item { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 40px; align-items: center; gap: 10px; font-size: 13px; transition: opacity 160ms var(--ease); }
+.bb-donut__item.is-dim { opacity: 0.45; }
+.bb-donut__swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--part); }
+.bb-donut__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-donut__share { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+
+/* Stacked bar: rounded bars split into parts. */
+.bb-stack__row { display: flex; flex-direction: column; gap: 6px; }
+.bb-stack__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.bb-stack__label { font-size: 13px; font-weight: 600; }
+.bb-stack__counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-muted); }
+.bb-stack__counts span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--part); }
+.bb-stack__bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 5px; background: var(--surface-raised); }
+.bb-stack__bar i { display: block; height: 100%; background: var(--part); }
+.bb-stack__scale { display: none; }
+.bb-stack__swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--part); }
 
 /* ---------- Matrix ---------- */
 .bb-matrix { display: grid; grid-template-columns: 180px repeat(var(--cols, 6), 36px); gap: 6px; align-items: center; }

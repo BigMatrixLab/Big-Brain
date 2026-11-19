@@ -47,6 +47,7 @@ export function Gauge({ value, label, unit, tone = "accent", className }: GaugeP
           />
         ))}
         <path className="sweep bb-ambient" d="M80 80 L80 22 A58 58 0 0 1 130 51 Z" />
+        <circle className="inner" cx="80" cy="80" r="52" />
         <circle className="track" cx="80" cy="80" r="64" />
         {fill > 0 && (
           <circle
@@ -59,6 +60,8 @@ export function Gauge({ value, label, unit, tone = "accent", className }: GaugeP
             transform="rotate(-90 80 80)"
           />
         )}
+        {/* FUI: cuts the ring into 40 segments. */}
+        <circle className="gaps" cx="80" cy="80" r="64" pathLength={100} transform="rotate(-90 80 80)" />
         <text className="bb-gauge__value" x="80" y={unit ? 84 : 89} textAnchor="middle">
           {shown}%
         </text>

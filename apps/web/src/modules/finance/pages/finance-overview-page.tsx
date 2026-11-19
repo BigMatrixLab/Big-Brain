@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Banknote, CircleAlert, Landmark, ReceiptText, RotateCcw, Wallet } from "lucide-react";
 import type { FinanceOverview } from "@big-brain/types";
 import { formatTaka, formatTakaCompact } from "@big-brain/shared";
-import { BarChart, Button, EmptyState, FundSummary, LineChart, LoadingRegion, Skeleton, StatCard } from "@big-brain/ui";
+import { BarChart, Button, DonutChart, EmptyState, FundSummary, Gauge, LineChart, LoadingRegion, Skeleton, StatCard } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -277,6 +277,49 @@ function Charts({ data, onRetry }: { data: FinanceOverview | null; onRetry: () =
           error={<ChartError onRetry={onRetry} />}
         />
       </div>
+      <div className="min-w-0">
+        <DonutChart
+          className="w-full"
+          title="Share of spending by budget head"
+          data={[...heads]
+            .sort((a, b) => b.spentPoisha - a.spentPoisha)
+            .map((h) => ({ id: h.name, label: h.name, value: h.spentPoisha }))}
+          formatValue={formatTakaCompact}
+          centerLabel="spent"
+          empty={<ChartEmpty text="Spending by budget head appears here." />}
+          error={<ChartError onRetry={onRetry} />}
+        />
+      </div>
+      <FundGauges funds={data.funds} />
     </div>
+  );
+}
+
+/** One ring per fund: how much of the agreed amount is spent. Red over 100%, amber from 90%. */
+function FundGauges({ funds }: { funds: FinanceOverview["funds"] }) {
+  return (
+    <figure className="bb-chart m-0 min-w-0">
+      <figcaption className="mb-2">
+        <span className="bb-label standard:text-[14px] standard:text-text">Budget used by fund</span>
+      </figcaption>
+      {funds.length === 0 ? (
+        <ChartEmpty text="Each fund's budget used appears here." />
+      ) : (
+        <div className="flex flex-wrap justify-around gap-6">
+          {funds.map((fund) => {
+            const pct = fund.totalPoisha > 0 ? (fund.spentPoisha / fund.totalPoisha) * 100 : 0;
+            return (
+              <Gauge
+                key={fund.id}
+                value={pct}
+                label={fund.name}
+                unit="used"
+                tone={pct > 100 ? "danger" : pct >= 90 ? "attention" : "accent"}
+              />
+            );
+          })}
+        </div>
+      )}
+    </figure>
   );
 }

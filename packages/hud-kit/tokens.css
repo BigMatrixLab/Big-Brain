@@ -17,7 +17,7 @@
   --hud-panel-raised: #1f2628;                        /* info bar fill: rgba(60,80,80,.30) on panel, made opaque */
   --hud-panel-hover: #192022;                         /* between panel and raised: hover rows */
   --hud-glass: rgba(255, 255, 255, 0.025);            /* the concept's panel fill: clear glass over the striped void */
-  --hud-glass-dense: rgba(18, 20, 23, 0.7);           /* panel colour at 70%: the stripes show through at 30%, calmer for apps */
+  --hud-glass-dense: rgba(12, 14, 17, 0.7);           /* #0c0e11 at 70%: the stripes show through at 30%, calmer for apps */
   --hud-glass-raised: rgba(150, 175, 175, 0.07);      /* cards and tiles on a glass panel */
   --hud-glass-band: rgba(170, 195, 190, 0.14);        /* same as --hud-band, for fills */
 

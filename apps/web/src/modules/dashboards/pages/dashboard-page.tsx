@@ -28,6 +28,7 @@ import {
   Avatar,
   AvatarStack,
   DocumentList,
+  DonutChart,
   EmptyState,
   ExpenseRequest,
   FundSummary,
@@ -38,6 +39,7 @@ import {
   RoleName,
   Skeleton,
   SkeletonItem,
+  StackedBar,
   StatCard,
   StatusTag,
   Table,
@@ -112,6 +114,7 @@ function DashboardBody({ data, now }: { data: EntityDashboard; now: number }) {
   return (
     <div className="flex flex-col gap-8">
       <Stats data={data} />
+      <Glance data={data} />
       <Section id="projects" title="Active projects" actions={<ViewAllLink href={routes.projects} label="View all projects" />}>
         <ProjectsTable projects={data.projects} scope={scope} />
       </Section>
@@ -145,6 +148,46 @@ function DashboardBody({ data, now }: { data: EntityDashboard; now: number }) {
       </div>
       {data.finance ? <FinanceSection data={data} /> : null}
     </div>
+  );
+}
+
+const LOG_SERIES = [
+  { id: "submitted", label: "Submitted", tone: "success" },
+  { id: "late", label: "Late", tone: "attention" },
+  { id: "missing", label: "Missing", tone: "danger" },
+  { id: "open", label: "Open", tone: "muted" },
+] as const;
+
+/** Two charts under the numbers: projects by health, and the Log Book this week against last week. */
+function Glance({ data }: { data: EntityDashboard }) {
+  const { stats } = data;
+  const count = (status: DashboardProject["status"]) => data.projects.filter((p) => p.status === status).length;
+  const logRow = (id: string, label: string, c: EntityDashboard["stats"]["logBook"]) => ({
+    id,
+    label,
+    values: [c.submitted, c.late, c.missing, c.open],
+    total: c.expected,
+  });
+  return (
+    <section aria-label="At a glance" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+      <DonutChart
+        title="Projects by status"
+        data={[
+          { id: "on_track", label: "On track", value: count("on_track"), tone: "success" },
+          { id: "at_risk", label: "At risk", value: count("at_risk"), tone: "attention" },
+          { id: "behind", label: "Behind", value: count("behind"), tone: "danger" },
+        ]}
+        centerLabel="projects"
+        size={150}
+        empty={<span className="bb-muted">No active projects yet.</span>}
+      />
+      <StackedBar
+        title="Log Book, people"
+        series={LOG_SERIES}
+        rows={[logRow("this", "This week", stats.logBook), logRow("last", "Last week", stats.logBookLastWeek)]}
+        empty={<span className="bb-muted">Nobody has to log yet.</span>}
+      />
+    </section>
   );
 }
 
@@ -281,6 +324,7 @@ function ProjectsTable({ projects, scope }: { projects: DashboardProject[]; scop
       caption={`Active projects in ${scope}`}
       columns={columns}
       rows={projects}
+      meta={`${projects.length} ${projects.length === 1 ? "project" : "projects"} · ${scope}`}
       getRowId={(p) => p.id}
       onRowClick={(p) => router.push(routes.project(p.id))}
       empty={
@@ -341,6 +385,7 @@ function OverdueTable({ cards, scope, now }: { cards: DashboardCard[]; scope: st
       caption={`Overdue cards in ${scope}, most overdue first`}
       columns={columns}
       rows={cards}
+      meta={`${cards.length} ${cards.length === 1 ? "card" : "cards"} overdue · ${scope}`}
       getRowId={(c) => c.id}
       defaultSort={{ columnId: "due", direction: "ascending" }}
       onRowClick={(c) => router.push(routes.board(c.project.id, c.ref))}

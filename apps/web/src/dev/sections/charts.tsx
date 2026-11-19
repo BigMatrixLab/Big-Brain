@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { CircleAlert, RotateCcw, Wallet } from "lucide-react";
 import { formatTaka, formatTakaCompact } from "@big-brain/shared";
-import { BarChart, Button, LineChart } from "@big-brain/ui";
+import { BarChart, Button, DonutChart, LineChart, StackedBar } from "@big-brain/ui";
 import { Specimen, States } from "../specimen";
 
 const thousands = (poisha: number) => String(Math.round(poisha / 100_000));
@@ -170,6 +170,51 @@ export default function ChartsSection() {
             />
           </States>
         </div>
+      </Specimen>
+
+      <Specimen name="DonutChart" note="packages/ui/src/charts/donut-chart.tsx">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <States label="Plain parts (Tab in, then arrow keys)">
+            <DonutChart
+              className="w-full"
+              title="Share of spending by budget head"
+              data={HEADS}
+              formatValue={formatTakaCompact}
+              centerLabel="spent"
+            />
+          </States>
+          <States label="Parts with a meaning">
+            <DonutChart
+              className="w-full"
+              title="Projects by status"
+              centerLabel="projects"
+              data={[
+                { id: "on", label: "On track", value: 6, tone: "success" },
+                { id: "risk", label: "At risk", value: 2, tone: "attention" },
+                { id: "behind", label: "Behind", value: 1, tone: "danger" },
+              ]}
+            />
+          </States>
+        </div>
+      </Specimen>
+
+      <Specimen name="StackedBar" note="packages/ui/src/charts/stacked-bar.tsx">
+        <States label="Log Book, this week against last week">
+          <StackedBar
+            className="w-full"
+            title="Log Book, people"
+            series={[
+              { id: "submitted", label: "Submitted", tone: "success" },
+              { id: "late", label: "Late", tone: "attention" },
+              { id: "missing", label: "Missing", tone: "danger" },
+              { id: "open", label: "Open", tone: "muted" },
+            ]}
+            rows={[
+              { id: "this", label: "This week", values: [4, 0, 0, 6], total: 10 },
+              { id: "last", label: "Last week", values: [7, 1, 2, 0], total: 10 },
+            ]}
+          />
+        </States>
       </Specimen>
     </>
   );

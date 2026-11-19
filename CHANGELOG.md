@@ -3,6 +3,8 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- FUI: table cards now have the same header as other cards (code and title on the hatched band, then an info bar with the row count or a page-given line). Long cards (panels, tables, notification and document lists) stop at about 640px and scroll, with the concept's arrow bar under them: press it to scroll down a page, and at the end to go back to the top. Standard is unchanged.
+- New charts: a donut for how a total splits into parts and a stacked bar for status breakdowns. Finance now shows the share of spending by budget head and a gauge per fund; the dashboard shows projects by status and Log Book submissions this week against last week. In FUI every chart gets HUD styling: corner brackets, a plot grid with a scan line, segmented bars and rings, glowing lines and a pulse on the latest point.
 
 - Choose a primary colour in Settings > Appearance: six for Standard, nine for FUI. Each theme keeps its own, it is saved to your profile, and the logo takes the colour too.
 - FUI redesigned from scratch on the HUD concept: broken chamfered frames, hatched header bands with card codes, info-bar sub headers, list buttons, vertical tabs, bar graphs and the R4 table, in the concept's colours and the Saira and Rubik fonts. It comes from the new HUD kit (`packages/hud-kit`), a reusable template library of tokens, fonts and `hud-` classes with a gallery in `templates/index.html`.

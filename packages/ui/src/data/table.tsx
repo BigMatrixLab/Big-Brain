@@ -12,6 +12,7 @@ import {
 import { ArrowDown, ArrowUp, Check, ChevronsUpDown, X } from "lucide-react";
 import { Button } from "../actions/button";
 import { cardCodeStyle } from "../lib/card-code";
+import { CardScroll } from "../lib/card-scroll";
 import { cx } from "../lib/cx";
 import {
   nextSort,
@@ -98,6 +99,8 @@ export interface TableProps<Row> {
   compact?: boolean;
   /** Limits the height; the header then sticks while the body scrolls. For example "420px". */
   maxHeight?: string;
+  /** FUI's sub header line under the caption: "4 projects". Defaults to the row count and the sort. Standard hides it. */
+  meta?: ReactNode;
   className?: string;
 }
 
@@ -184,6 +187,7 @@ export function Table<Row>({
   error,
   compact = false,
   maxHeight,
+  meta,
   className,
 }: TableProps<Row>) {
   const [sort, setSort] = useControllable<SortState | null>(
@@ -228,6 +232,16 @@ export function Table<Row>({
 
   const showBulkBar = selectable && ready && selectedRows.length > 0;
 
+  // FUI's sub header line: the count and the sort, unless the page names it.
+  const sortedBy = sort ? columns.find((c) => c.id === sort.columnId)?.header : undefined;
+  const headMeta =
+    meta ??
+    (ready
+      ? [`${rows.length} ${rows.length === 1 ? "row" : "rows"}`, typeof sortedBy === "string" ? `sorted by ${sortedBy}` : null]
+          .filter(Boolean)
+          .join(" · ")
+      : null);
+
   return (
     <div className={cx("flex min-w-0 flex-col", className)}>
       {showBulkBar && (
@@ -250,9 +264,16 @@ export function Table<Row>({
       {/* FUI draws a card round the table, with a top bar showing its caption. Standard hides the bar. */}
       <div className="bb-tablecard bb-cut" style={cardCodeStyle(caption)}>
         <div className="bb-panel__head bb-tablecard__head" aria-hidden>
-          <span className="bb-label">{caption}</span>
+          <span>
+            <span className="bb-label block">{caption}</span>
+          </span>
+          {headMeta ? (
+            <span>
+              <span className="bb-panel__meta">{headMeta}</span>
+            </span>
+          ) : null}
         </div>
-        <div className="bb-tablewrap" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
+        <CardScroll className="bb-tablewrap" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
         <table className={cx("bb-table", compact && "bb-table--compact")} aria-busy={status === "loading" || undefined}>
           <caption className="bb-sr">{caption}</caption>
           <thead>
@@ -375,7 +396,7 @@ export function Table<Row>({
         {/* Outside the table so the message fits the visible width even when columns scroll. */}
         {status === "error" && <div className="sticky left-0 p-4">{error}</div>}
         {ready && sortedRows.length === 0 && <div className="sticky left-0">{empty}</div>}
-        </div>
+        </CardScroll>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
 import { labelInterval, linearScale, niceTicks, pointPositions, segments } from "./chart-scale";
 
@@ -87,6 +87,7 @@ export function LineChart({
   const count = labels.length;
   const marks = useRovingMarks(count);
   const tick = formatTick ?? formatValue;
+  const gradientId = `bblc${useId().replace(/:/g, "")}`;
 
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   const isEmpty = count === 0 || all.length === 0;
@@ -123,6 +124,12 @@ export function LineChart({
   const activeX = active !== null ? xs[active] : undefined;
   const primary = series[0];
   const activeValue = active !== null ? primary?.values[active] : undefined;
+  // The area under the first series (FUI only), one polygon per unbroken run.
+  const areaRuns = primary
+    ? segments(primary.values.map((v, i) => (v === null ? null : { x: xs[i] ?? 0, y: y(v) })))
+    : [];
+  const lastIndex = primary ? primary.values.reduce<number>((at, v, i) => (v === null ? at : i), -1) : -1;
+  const lastValue = lastIndex >= 0 ? primary?.values[lastIndex] : null;
 
   return (
     <ChartFrame
@@ -137,15 +144,36 @@ export function LineChart({
       className={className}
     >
       <div ref={wrapRef} className="relative w-full">
+        {/* FUI: a fine grid and scan behind the plot. */}
+        <span className="bb-chart__plot" aria-hidden style={{ left, top: plotTop - 10, width: Math.max(0, right - left), height: plotBottom - plotTop + 10 }} />
         <svg
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="group"
           aria-label={summary}
-          className="block overflow-visible"
+          className="relative block overflow-visible"
         >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="area-top" />
+              <stop offset="1" className="area-bottom" />
+            </linearGradient>
+          </defs>
           <g aria-hidden>
+            {xs.map((x, i) => (
+              <line key={`v${i}`} className="vgrid" x1={x} y1={plotTop - 10} x2={x} y2={plotBottom} />
+            ))}
+            {areaRuns.map((run, r) =>
+              run.length > 1 ? (
+                <polygon
+                  key={`area-${r}`}
+                  className="area"
+                  fill={`url(#${gradientId})`}
+                  points={[...run.map((p) => `${p.x},${p.y}`), `${run[run.length - 1]?.x},${y(0)}`, `${run[0]?.x},${y(0)}`].join(" ")}
+                />
+              ) : null,
+            )}
             {ticks.map((t) => (t === 0 ? null : <line key={t} className="gridline" x1={left} y1={y(t)} x2={right} y2={y(t)} />))}
             <line className="axis" x1={left} y1={y(0)} x2={right} y2={y(0)} />
             <line className="axis standard:hidden" x1={left} y1={plotTop - 10} x2={left} y2={plotBottom} />
@@ -161,7 +189,7 @@ export function LineChart({
                 </text>
               ) : null,
             )}
-            {activeX !== undefined && <line className="gridline" x1={activeX} y1={plotTop - 10} x2={activeX} y2={plotBottom} />}
+            {activeX !== undefined && <line className="gridline crosshair" x1={activeX} y1={plotTop - 10} x2={activeX} y2={plotBottom} />}
             {series
               .map((s, index) => ({ s, index }))
               .reverse()
@@ -190,6 +218,7 @@ export function LineChart({
                 />
               );
             })}
+            {highlightLast && lastValue != null && <circle className="pulse" cx={xs[lastIndex]} cy={y(lastValue)} r={4} />}
           </g>
           {xs.map((x, i) => {
             const focusRing = marks.focused && active === i;
