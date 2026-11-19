@@ -1,6 +1,6 @@
 # Big Brain FUI
 
-The design system for **Big Brain**, the internal platform of Big-Matrix Solutions and Big-Matrix R&D Lab. The look is a full cinematic FUI (the sci-fi interfaces from films and games): a green-black void, hairline frames, chamfered corners, corner brackets, tick marks and phosphor green signal light. Dark only.
+The design system for **Big Brain**, the internal platform of Big-Matrix Solutions and Big-Matrix R&D Lab. The look is a HUD (the sci-fi interfaces from films and games), taken from the HUD kit in [`packages/hud-kit`](../../../packages/hud-kit): a near-black void with faint diagonal stripes, grey-teal panels with segmented outlines (dashed top-right edge, bright bottom-left bracket), chamfered corners, hatched header bands, pale grey selection, signal green and alert red. Dark only. Open `packages/hud-kit/templates/index.html` to see every piece.
 
 **The one rule: cinematic frame, readable core.** Chrome around content can be as futuristic as we like. Content people read and type (chat, Log Book bullets, money, tables) stays plain, high-contrast and calm.
 
@@ -10,7 +10,7 @@ The design system for **Big Brain**, the internal platform of Big-Matrix Solutio
 2. **Real data is the decoration.** No fake hex streams or invented readouts. Every ID, time, tick and gauge shows something true.
 3. **Alive, but never in the way.** Ambient motion (grid, scanlines, radar sweeps) stays slow and at the edges; anything near what you are reading holds still. Focus mode switches the ambient layer off.
 4. **One HUD layer.** One frame of chrome around content. Never a panel inside a panel.
-5. **Signal colours mean something.** Green is interactive, cyan is done, amber is attention, red is alert. Never decorative, never the only cue.
+5. **Signal colours mean something.** Green is interactive and live, bright green is done, orange is attention, red is alert, pale grey is the current selection. Never decorative, never the only cue.
 
 ## Voice
 
@@ -22,26 +22,27 @@ The design system for **Big Brain**, the internal platform of Big-Matrix Solutio
 
 ## Colour
 
-All colours are tokens; never type hex values in components.
+All colours are tokens; never type hex values in components. FUI's values point at the HUD kit's `--hud-*` palette, so edit `packages/hud-kit/tokens.css` and run `pnpm tokens`.
 
 | Role | Tokens |
 | --- | --- |
 | Surfaces | `bg` (app background), `surface` (panels, sidebar), `surface-raised` (hover, selected, menus) |
-| Lines | `grid` (background grid only), `separator` (decorative frames, 1.4:1), `control-border` (control borders, 4.4:1) |
-| Text | `text` 16.7:1, `text-muted` 8.4:1, `text-label` 6.1:1 (micro labels) |
-| Signal | `accent` phosphor green for everything interactive; `accent-soft` for its fills; `on-accent` for text on a solid green button |
-| Status | `success` cyan, `attention`, `danger`, each with a `-soft` fill |
+| Lines | `grid` (background stripes only), `separator` (decorative frames), `control-border` (control borders, 4.0:1) |
+| Text | `text` 14.6:1, `text-muted` 6.3:1, `text-label` 5.2:1 (micro labels) |
+| Signal | `accent` signal green (#17d18e) for primary actions, focus, links and live markers; `accent-soft` for its fills; `on-accent` for text on a solid green button |
+| Selection | `--hud-select` pale grey with `--hud-on-select` text: the current nav item, pressed toggles, the selected tab and page |
+| Status | `success` bright green, `attention` orange, `danger` red (4.7:1), each with a `-soft` fill |
 | Roles | `role-superadmin`, `role-researcher`, `role-research-assistant`, `role-software-developer` (defaults; Superadmins can add roles) |
 
 Ratios are against `surface`. Text must be 4.5:1, control borders 3:1. The role colour picker refuses any colour below 4.5:1, and no default role is green, so names never look like links.
 
 ## Type
 
-Three families, each with one job, all from Google Fonts (self-hosted in the app):
+Two families from the HUD kit, self-hosted in `packages/hud-kit/fonts`:
 
-- **Chakra Petch** (`--font-display`): titles, panel headers, nav labels, buttons, micro labels, hero numbers.
-- **Inter** (`--font-body`): everything people read in full: chat, Log Book bullets, descriptions, forms.
-- **JetBrains Mono** (`--font-mono`): money, IDs, timestamps, dates, counts, table numbers, with tabular figures.
+- **Saira** (`--font-display`), variable weight and width, always a little condensed: titles, panel headers, nav labels, buttons, micro labels, hero numbers (light, 380).
+- **Rubik** (`--font-body`): everything people read in full: chat, Log Book bullets, descriptions, forms.
+- **Saira** again for data (`--font-mono`): money, IDs, timestamps, dates, counts, table numbers. Its figures are proportional by default, so FUI's CSS turns tabular figures on for every data style.
 - **Noto Sans Bengali** is the fallback in every stack for Bangla names and the taka sign.
 
 Body never below 14px (chat 15px); micro labels never below 11px.
@@ -50,11 +51,19 @@ Body never below 14px (chat 15px); micro labels never below 11px.
 
 | Element | Rule |
 | --- | --- |
-| Chamfers | `chamfer-md` (10px) on panels and cards, top-left and bottom-right; `chamfer-sm` (6px) bottom-right on buttons, tags, avatars; `chamfer-lg` (16px) on modals and sign-in. Use `.bb-cut`; set `--bb-bg` to the colour behind. |
-| Corner brackets | `bracket-size` arms in `accent`, only on the focused or selected panel and the dragged card (`.bb-bracketed`). |
-| Lines | 1px hairlines. No drop shadows anywhere. |
-| Glow | `ring-focus` on focus and the active item; `ring-danger` on errors; `glow-success` and `glow-attention` on live states. Never on body text. |
-| Background | 24px `grid` on `bg` only (`.bb-gridbg`), with a 3% scanline overlay (`opacity-scanline`). |
+| Source | Every rule in `packages/design-system/themes/fui/components.css` is taken from the HUD concept (`packages/hud-kit/reference/screen-2.html`) at twice its 1005px artboard: 1.4px lines become 3px, 3px gaps 6px, the 17px header band 36px. Nothing is kept from the earlier FUI. |
+| Frame | Cards (panels, stat cards, lanes, lists, tables, dialogs, sign-in) keep the top-left corner square and cut the other three (`.bb-cut`, `chamfer-md` 10px). The 3px frame is broken as the concept's `.cframe` polylines: a hatched line (`#hatchLine`: "/" stripes, #8e9ea3 and #2f3a3d, 6px apart) along the top, round the corner and a third of the way down the right; a 6px gap; a soft line round the bottom-right and along the bottom; a bright bracket round the bottom-left; a dim left side below the header. |
+| Fill | Cards are the panel colour at 70% (`--hud-glass-dense`) over the dim striped void. Menus, toasts and dialogs are solid. The sidebar is solid; the top bar is smoked glass with a blur. |
+| Card header | Top bar (`.hdrband`): the code in white and the title muted, on band hatching, as wide as the title needs; the rest is the flat band with a short number in green ("02-05") or a status on the right; red band on alert cards. Sub header (`.infobar`): the info line on the left ("■ LAB · INTERNAL"), links and buttons as mini chips (`.mini`) on the right. No icons in FUI headers. |
+| Card codes | A running code per card from `cardCode()` in `packages/ui`, `--bb-code`, or the card's kind (PNL, STA, LNE, LST, FND, TBL). Bottom-left: "REF" on the end of the bright bracket, a 6px gap, the code on a green line exactly its width, a 6px gap, then the soft line. Hidden from screen readers. |
+| Buttons | The concept's list buttons (`.btn`): square fills in Saira, sentence case, a short tick at the bottom-right. Solid is the green RUN chip; secondary has a faint outline; danger is red hatched; pressed is the pale grey selection. |
+| Selection | Pale grey (`--hud-select`, `--hud-tab`) for the current nav item, tab, page, step, menu item, segmented option, pressed toggle and today in the week rail; the selected tab and nav item cut their top-left corner (`.vtab`). |
+| Fields | Info bars: the bar's fill with a faint outline; focus draws a green line under the field. Checkboxes and radios are squares; the switch and slider are bar graphs. |
+| Tables | A card round the table with its caption in the top bar; heads in small Saira over a 2px rule; no row lines; condensed uppercase rows; the hovered or selected row on the pale band (`.rowhi`). Inside a panel the panel is the card. |
+| Lists | Notifications and documents are list buttons 3px apart, each with a tick; unread rows are lit, their tick in the row's tone. Day labels are info bars. |
+| Meters | Bar graphs: dark track, light or green fill, markers. Skeletons and loaders are tracks with a pale scan. |
+| Background | Very dim 135deg stripes (`--hud-stripe-dim`) on `bg` across the whole screen, fixed while the page scrolls. The app shell is transparent in FUI so they show. |
+| Focus | `ring-focus` (a 1px green ring) on everything focusable. No drop shadows except under menus. |
 | Radii | None. `radius-none` everywhere; corners are cut, not rounded. |
 
 Not used: rounded corners, glass blur, neumorphism, gradient fills, Material elevation, emoji.

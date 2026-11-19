@@ -39,15 +39,28 @@ const STANDARD_DARK: Palette = {
   accentSoft: "rgba(255,179,64,0.18)",
 };
 
+/** FUI's colours come from packages/hud-kit/tokens.css. */
 const FUI: Palette = {
-  bg: "#040805",
-  surface: "#08110c",
-  separator: "#1b3626",
-  text: "#ddf5e6",
-  muted: "#8db59c",
-  accent: "#39ff88",
-  accentSoft: "rgba(57,255,136,0.12)",
-  grid: "#10241a",
+  bg: "#0c0e11",
+  surface: "#121417",
+  separator: "#2b3135",
+  text: "#dfe6ec",
+  muted: "#8b98a4",
+  accent: "#17d18e",
+  accentSoft: "rgba(23,209,142,0.14)",
+  grid: "rgba(26,58,42,0.22)",
+};
+
+/** HUD kit extras used only in the FUI picture. */
+const HUD = {
+  select: "#9da3a4",
+  onSelect: "#2f3737",
+  frame: "#4f5a5c",
+  frameBright: "#8e9a9c",
+  hatchInk: "#8e9ea3",
+  band: "rgba(170,195,190,0.14)",
+  bandHatch: "rgba(160,185,180,0.22)",
+  id: "rgba(140,172,166,0.55)",
 };
 
 /** Standard: rounded panels, soft lines, amber accent. */
@@ -71,30 +84,41 @@ function standardScene(p: Palette): string {
 <rect x="58" y="97" width="48" height="14" rx="7" fill="${p.accent}"/>`;
 }
 
-/** FUI: grid, chamfered panels, corner brackets, signal green. */
+/**
+ * FUI (the HUD kit look): faint diagonal stripes, a panel with a hatched
+ * header band and a segmented outline (dashed top-right, bright bottom-left
+ * bracket), the current nav item in pale grey, a signal green button.
+ */
 function fuiScene(p: Palette): string {
-  const grid = Array.from({ length: 20 }, (_, i) => `<line x1="${i * 10}" y1="0" x2="${i * 10}" y2="120" stroke="${p.grid ?? p.separator}"/>`).join("") +
-    Array.from({ length: 12 }, (_, i) => `<line x1="0" y1="${i * 10}" x2="200" y2="${i * 10}" stroke="${p.grid ?? p.separator}"/>`).join("");
+  const stripes = Array.from({ length: 14 }, (_, i) => `<line x1="${i * 22 - 60}" y1="0" x2="${i * 22 + 60}" y2="120" stroke="${p.grid ?? p.separator}" stroke-width="7"/>`).join("");
   return `
+<defs><pattern id="h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="4" fill="${HUD.bandHatch}"/></pattern></defs>
 <rect width="200" height="120" fill="${p.bg}"/>
-${grid}
+${stripes}
 <rect width="46" height="120" fill="${p.surface}"/>
 <line x1="46.5" y1="0" x2="46.5" y2="120" stroke="${p.separator}"/>
-<polygon points="8,10 19,10 19,18 16,21 8,21" fill="none" stroke="${p.accent}"/>
-<rect x="6" y="30" width="34" height="10" fill="${p.accentSoft}"/>
-<rect x="6" y="30" width="2" height="10" fill="${p.accent}"/>
-<rect x="12" y="33.5" width="20" height="3" fill="${p.accent}"/>
-<rect x="12" y="48" width="22" height="3" fill="${p.muted}" opacity="0.7"/>
-<rect x="12" y="58" width="26" height="3" fill="${p.muted}" opacity="0.7"/>
-<rect x="12" y="68" width="18" height="3" fill="${p.muted}" opacity="0.7"/>
+<polygon points="9,10 20,10 20,21 6,21 6,13" fill="${HUD.id}"/>
+<rect x="11" y="13.5" width="4" height="4" fill="${p.accent}"/>
+<rect x="4" y="30" width="38" height="10" fill="${HUD.select}"/>
+<rect x="38" y="39" width="4" height="1" fill="#e8ecec"/>
+<rect x="9" y="33.5" width="20" height="3" fill="${HUD.onSelect}"/>
+<rect x="9" y="48" width="22" height="3" fill="${p.muted}" opacity="0.7"/>
+<rect x="9" y="58" width="26" height="3" fill="${p.muted}" opacity="0.7"/>
+<rect x="9" y="68" width="18" height="3" fill="${p.muted}" opacity="0.7"/>
 <rect x="58" y="12" width="64" height="6" fill="${p.text}"/>
-<polygon points="58,28 182,28 190,36 190,88 66,88 58,80" fill="${p.surface}" stroke="${p.separator}"/>
-<path d="M58 34 V28 H64 M184 88 H190 V82" fill="none" stroke="${p.accent}" stroke-width="1.5"/>
-<rect x="68" y="40" width="64" height="4" fill="${p.text}" opacity="0.9"/>
+<polygon points="58,28 185,28 190,33 190,87 185,92 63,92 58,87" fill="${p.surface}" stroke="${HUD.frame}"/>
+<rect x="58.5" y="28.5" width="54" height="12" fill="url(#h)"/>
+<polygon points="112.5,28.5 185,28.5 189.5,33 189.5,40.5 112.5,40.5" fill="${HUD.band}"/>
+<path d="M112 28 H185 L190 33 V56" fill="none" stroke="${HUD.hatchInk}" stroke-dasharray="1.5 1.5"/>
+<path d="M58 72 V87 L63 92 H74" fill="none" stroke="${HUD.frameBright}"/>
+<rect x="63" y="31" width="7" height="7" fill="${HUD.id}"/>
+<rect x="74" y="32.5" width="30" height="4" fill="${p.text}" opacity="0.9"/>
 <rect x="68" y="53" width="104" height="3" fill="${p.muted}" opacity="0.6"/>
 <rect x="68" y="62" width="86" height="3" fill="${p.muted}" opacity="0.6"/>
 <rect x="68" y="71" width="94" height="3" fill="${p.muted}" opacity="0.6"/>
-<polygon points="58,97 100,97 106,103 106,111 64,111 58,105" fill="${p.accentSoft}" stroke="${p.accent}"/>`;
+<rect x="58" y="99" width="46" height="13" fill="${p.accent}"/>
+<rect x="66" y="104" width="24" height="3" fill="${p.bg}" opacity="0.85"/>
+<rect x="99" y="111" width="5" height="1" fill="${p.bg}"/>`;
 }
 
 function svg(body: string): string {

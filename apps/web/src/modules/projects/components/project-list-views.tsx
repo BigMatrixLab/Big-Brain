@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import { AlarmClock, ListChecks, MessageSquare } from "lucide-react";
 import type { Project } from "@big-brain/types";
 import { formatShortDate } from "@big-brain/shared";
@@ -28,7 +29,11 @@ function Overdue({ count }: { count: number }) {
 /** One project as a card. The whole card opens the project; the name is the link. */
 export function ProjectCard({ project }: { project: Project }) {
   return (
-    <article className="bb-panel bb-cut relative flex h-full flex-col gap-3 p-4 transition-colors focus-within:shadow-focus hover:bg-surface-raised">
+    <article
+      className="bb-panel bb-cut relative flex h-full flex-col gap-3 p-4 transition-colors focus-within:shadow-focus hover:bg-surface-raised"
+      // The project's card prefix is its HUD code in FUI ("SCR01").
+      style={{ "--bb-code": JSON.stringify(project.key) } as CSSProperties}
+    >
       <div className="flex items-start justify-between gap-3">
         <h2 className="bb-section m-0 min-w-0">
           <Link

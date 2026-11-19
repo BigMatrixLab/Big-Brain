@@ -36,13 +36,9 @@ function entityLine(entityIds: string[]): string {
   return names.length > 1 ? names.join(" and ") : (names[0] ?? "");
 }
 
-/** Brand mark from the Sidebar preview. */
+/** The Big Brain logo (brand/logo/big-brain-logo.png, exported to public/brand/logo.png). */
 export function BrandMark() {
-  return (
-    <span className="bb-sidebar__mark" aria-hidden>
-      <span />
-    </span>
-  );
+  return <img src="/brand/logo.png" alt="" aria-hidden width={24} height={26} className="block h-[26px] w-6 shrink-0 object-contain" />;
 }
 
 /** Main navigation for tablets and desktops (768px and up). Phones get the tab bar. */

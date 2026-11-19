@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { cardCodeStyle } from "../lib/card-code";
 import { cx } from "../lib/cx";
 import { Skeleton } from "../display/loader";
 
@@ -80,6 +81,7 @@ export function StatCard({
   loading,
   className,
 }: StatCardProps) {
+  const codeStyle = cardCodeStyle(label);
   const rootClass = cx(
     "bb-stat bb-cut min-w-0",
     href && "text-inherit no-underline focus-visible:shadow-focus",
@@ -88,7 +90,7 @@ export function StatCard({
 
   if (loading) {
     return (
-      <div className={rootClass} aria-busy="true" role="status">
+      <div className={rootClass} style={codeStyle} aria-busy="true" role="status">
         <span className="bb-sr">Loading {label}</span>
         <div className="bb-stat__head flex items-center gap-2.5" aria-hidden>
           {Icon && <Skeleton shape="tile" width={24} />}
@@ -149,10 +151,12 @@ export function StatCard({
   );
 
   return href ? (
-    <a href={href} className={rootClass}>
+    <a href={href} className={rootClass} style={codeStyle}>
       {body}
     </a>
   ) : (
-    <div className={rootClass}>{body}</div>
+    <div className={rootClass} style={codeStyle}>
+      {body}
+    </div>
   );
 }

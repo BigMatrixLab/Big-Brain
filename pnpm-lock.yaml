@@ -81,6 +81,9 @@ importers:
       '@big-brain/document-templates':
         specifier: workspace:*
         version: link:../../packages/document-templates
+      '@big-brain/hud-kit':
+        specifier: workspace:*
+        version: link:../../packages/hud-kit
       '@big-brain/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -90,9 +93,6 @@ importers:
       '@big-brain/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@fontsource/chakra-petch':
-        specifier: 5.3.0
-        version: 5.3.0
       '@fontsource/inter':
         specifier: 5.3.0
         version: 5.3.0
@@ -219,6 +219,8 @@ importers:
       vitest:
         specifier: 5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/hud-kit: {}
 
   packages/shared:
     devDependencies:
@@ -800,9 +802,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@fontsource/chakra-petch@5.3.0':
-    resolution: {integrity: sha512-QZvbM/q2R6n1pg2x+TJPftZmBNS+ADU37L4Z4L/6UJIz+JZ/SRaEf8usPFRiP7Ht28sIideMu/Bm1SnGlSrwNw==}
 
   '@fontsource/inter@5.3.0':
     resolution: {integrity: sha512-RofMylZmjlJEfELXeNHFWBRcSs75rGU/6bV2S2jfnvv/3rPXPGe0LgUJTklcHZ9lM4OZmAVFhcJPnACfb91A3g==}
@@ -2417,8 +2416,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@fontsource/chakra-petch@5.3.0': {}
 
   '@fontsource/inter@5.3.0': {}
 

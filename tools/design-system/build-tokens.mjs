@@ -39,7 +39,9 @@ function typeVars(tokens, theme) {
   for (const g of tokens.type.groups) {
     for (const s of g.styles) {
       styles[s.name] = s;
-      out.push(`  --type-${s.name}: ${s.fontWeight} ${s.fontSize}/${s.lineHeight} var(--font-${g.family});`);
+      // fontStretch must be a keyword (semi-condensed ...) to be valid in the font shorthand.
+      const stretch = s.fontStretch ? `${s.fontStretch} ` : "";
+      out.push(`  --type-${s.name}: ${s.fontWeight} ${stretch}${s.fontSize}/${s.lineHeight} var(--font-${g.family});`);
       if (s.letterSpacing) out.push(`  --type-${s.name}-tracking: ${s.letterSpacing};`);
     }
   }
@@ -69,9 +71,20 @@ function tokensCss(theme, tokens) {
   );
 }
 
+// FUI takes its palette from the HUD kit: the kit's --hud-* tokens go first in
+// fui/tokens.css, and FUI's tokens.json points at them with {hud-...}.
+const PREPEND = {
+  fui: join(root, "packages", "hud-kit", "tokens.css"),
+};
+
 for (const theme of Object.keys(NAME)) {
   const dir = join(themesDir, theme);
   const tokens = JSON.parse(readFileSync(join(dir, "tokens.json"), "utf8"));
-  writeFileSync(join(dir, "tokens.css"), tokensCss(theme, tokens));
+  const prefix = PREPEND[theme]
+    ? `/* Copied from packages/hud-kit/tokens.css. Edit it there. */\n${readFileSync(PREPEND[theme], "utf8").trim()}\n\n`
+    : "";
+  const css = tokensCss(theme, tokens);
+  const headEnd = css.indexOf("\n") + 1;
+  writeFileSync(join(dir, "tokens.css"), css.slice(0, headEnd) + prefix + css.slice(headEnd));
   console.log(`wrote ${theme}/tokens.css`);
 }

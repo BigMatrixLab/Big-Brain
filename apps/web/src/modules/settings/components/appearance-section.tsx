@@ -12,7 +12,7 @@ import { themePreviewSrc } from "../lib/theme-previews";
 
 const THEMES: Array<{ value: Theme; label: string; text: string }> = [
   { value: "standard", label: "Standard", text: "Calm and rounded, with an amber accent. Light, dark or follows your device." },
-  { value: "fui", label: "FUI", text: "Futuristic, with chamfered panels and signal green. Dark only." },
+  { value: "fui", label: "FUI", text: "Futuristic HUD, with chamfered grey panels and signal green. Dark only." },
 ];
 
 const MODES: Array<{ value: Mode; label: string; icon: typeof Sun }> = [

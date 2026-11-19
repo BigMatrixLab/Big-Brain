@@ -1,0 +1,109 @@
+/* =====================================================================
+   HUD kit tokens. The exact palette and measures of the HUD concept
+   (grey-teal frames, signal green, alert red, orange) as --hud-* custom
+   properties. Prefixed so they never clash with an app's own tokens.
+
+   Source of truth for the FUI theme: tools/design-system/build-tokens.mjs
+   copies this block into packages/design-system/themes/fui/tokens.css, and
+   FUI's tokens.json points at these names with {hud-...}.
+   ===================================================================== */
+:root {
+  /* ---------- Page ---------- */
+  --hud-void: #0c0e11;                                /* page background */
+  --hud-stripe: rgba(26, 58, 42, 0.1);                /* 135deg background stripes, as faint as the concept */
+  --hud-stripe-dim: rgba(26, 58, 42, 0.05);           /* half as strong, for full-screen app backgrounds */
+
+  --hud-panel: #121417;                               /* panel fill: rgba(255,255,255,.025) on void, made opaque */
+  --hud-panel-raised: #1f2628;                        /* info bar fill: rgba(60,80,80,.30) on panel, made opaque */
+  --hud-panel-hover: #192022;                         /* between panel and raised: hover rows */
+  --hud-glass: rgba(255, 255, 255, 0.025);            /* the concept's panel fill: clear glass over the striped void */
+  --hud-glass-dense: rgba(18, 20, 23, 0.7);           /* panel colour at 70%: the stripes show through at 30%, calmer for apps */
+  --hud-glass-raised: rgba(150, 175, 175, 0.07);      /* cards and tiles on a glass panel */
+  --hud-glass-band: rgba(170, 195, 190, 0.14);        /* same as --hud-band, for fills */
+
+  /* ---------- Text ---------- */
+  --hud-text: #dfe6ec;                                /* main text, 14.6:1 on panel */
+  --hud-text-title: #d9dfde;                          /* panel titles */
+  --hud-text-2: #8b98a4;                              /* secondary text, 6.3:1 on panel */
+  --hud-text-3: #7d8995;                              /* micro labels and table heads, 5.2:1 on panel */
+  --hud-text-dim: #6b7877;                            /* second word of a title ("FN03 GEO"), 4.0:1, large text only */
+  --hud-text-faint: #475856;                          /* decorative copy, rows that are off. Never for real content */
+
+  /* ---------- Lines and frames ---------- */
+  --hud-line: #2b3135;                                /* dividers, frame sides */
+  --hud-hair: rgba(140, 160, 180, 0.14);              /* hairlines inside panels */
+  --hud-hair-strong: rgba(160, 180, 200, 0.4);        /* stronger hairline */
+  --hud-frame: #6b7877;                               /* control borders, 4.0:1 on panel (passes 3:1) */
+  --hud-frame-soft: #4f5a5c;                          /* frame bottom and right: rgba(110,125,128,.55) on void */
+  --hud-frame-bright: #8e9a9c;                        /* frame bottom-left bracket */
+  --hud-hatch-ink: #8e9ea3;                           /* dashed (hatched) top frame line */
+  --hud-hatch-gap: #2f3a3d;
+
+  /* ---------- Header band ---------- */
+  --hud-band: rgba(170, 195, 190, 0.14);              /* right part of a panel header */
+  --hud-band-hatch: rgba(160, 185, 180, 0.13);        /* left part: 135deg hatching */
+  --hud-band-hatch-gap: rgba(160, 185, 180, 0.03);
+  --hud-band-alert: rgba(212, 20, 47, 0.3);           /* red header band */
+  --hud-band-alert-text: #f0ccd2;
+  --hud-id: rgba(140, 172, 166, 0.55);                /* id box ("H4") behind a title */
+  --hud-id-text: #1c2827;
+  --hud-cross: #74827f;                               /* close cross in a header */
+
+  /* ---------- Selection (pale grey fill) ---------- */
+  --hud-select: #9da3a4;                              /* selected button or row */
+  --hud-on-select: #2f3737;                           /* text on --hud-select, 4.8:1 */
+  --hud-select-mark: #e8ecec;                         /* the tick at a selected button's bottom-right */
+  --hud-tab: #aeb2b1;                                 /* active vertical tab */
+  --hud-on-tab: #2a3332;
+  --hud-tab-dim: rgba(50, 65, 65, 0.3);               /* idle vertical tab */
+  --hud-tab-mid: #313e3e;
+  --hud-btn: rgba(40, 60, 60, 0.25);                  /* idle list button ("Preset 01") */
+  --hud-btn-text: #7e8b8a;
+  --hud-btn-mark: #66716f;
+  --hud-btn-step: #1b2929;                            /* arrow step buttons */
+  --hud-btn-arrow: #59686a;
+  --hud-chip: rgba(60, 85, 85, 0.32);                 /* idle mini chip ("CAN", "HRC") */
+  --hud-chip-text: #8d9998;
+  --hud-row-hi: rgba(170, 190, 190, 0.2);             /* highlighted table row */
+  --hud-hatch-grey: #6b7473;                          /* grey hatched button ("SETTINGS") */
+  --hud-hatch-grey-2: #626b6a;
+  --hud-on-hatch-grey: #f4f7f7;
+
+  /* ---------- Signal colours ---------- */
+  --hud-green: #17d18e;                               /* signal green: run, live, primary, focus. 9.3:1 on panel */
+  --hud-green-bright: #2ce0a0;
+  --hud-green-text: #22d496;                          /* green figures ("TP", "02-05") */
+  --hud-green-ink: #06402b;                           /* text on a green fill: the concept's dark green, deepened to 5.9:1 */
+  --hud-green-soft: rgba(23, 209, 142, 0.12);
+  --hud-red: #d4142f;                                 /* alert fills */
+  --hud-red-text: #e64261;                            /* alert text and lines, 4.7:1 on panel */
+  --hud-red-ink: #fff1f3;                             /* text on a red fill */
+  --hud-red-deep: #3a0610;
+  --hud-red-soft: rgba(212, 20, 47, 0.18);
+  --hud-red-hatch: rgba(200, 25, 50, 0.24);           /* red hatched button ("Preset 02") */
+  --hud-red-hatch-gap: rgba(30, 6, 10, 0.22);
+  --hud-orange: #f45627;                              /* attention, 5.4:1 on panel */
+  --hud-orange-ink: #1f0802;
+  --hud-orange-soft: rgba(244, 86, 39, 0.14);
+
+  /* ---------- Meters ---------- */
+  --hud-track: #1a2a2a;                               /* bar graph track */
+  --hud-track-2: #485957;
+  --hud-mark: #475757;                                /* marker on a track */
+  --hud-fill: #adaeb3;                                /* light fill */
+  --hud-bar-dark: #34413f;
+
+  /* ---------- Type ---------- */
+  --hud-font-display: "Saira", "Noto Sans Bengali", system-ui, sans-serif;
+  --hud-font-body: "Rubik", "Saira", "Noto Sans Bengali", system-ui, sans-serif;
+  --hud-font-body-concept: "Rubik Concept", "Rubik", "Saira", sans-serif; /* with the flat 1: decoration only */
+  --hud-font-data: "Saira", "Noto Sans Bengali", ui-monospace, monospace;
+  --hud-stretch: 88%;                                 /* Saira is always a little condensed */
+
+  /* ---------- Shape ---------- */
+  --hud-c-sm: 4px;                                    /* chamfer on buttons, tabs, tags */
+  --hud-c: 8px;                                       /* chamfer on panels and cards */
+  --hud-c-lg: 12px;                                   /* chamfer on dialogs */
+  --hud-head-h: 44px;                                 /* panel header band height */
+  --hud-head-split: min(42%, 220px);                  /* where the header hatching ends */
+}

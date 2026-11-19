@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useId, useState, type HTMLAttributes, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown, TriangleAlert } from "lucide-react";
+import { cardCodeStyle } from "../lib/card-code";
 import { cx } from "../lib/cx";
 import { tileStyle, type TileTone } from "./tone";
 
@@ -37,6 +38,15 @@ export interface PanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
 }
 
 const STORE_PREFIX = "bb.panel.";
+
+/**
+ * A short count or figure ("4 waiting", "12 people", "16 / 35"). FUI shows it
+ * in the header's top bar; anything else goes to the sub header.
+ */
+function isMetric(meta: ReactNode): boolean {
+  if (typeof meta === "number") return true;
+  return typeof meta === "string" && meta.length <= 16 && /^\s*[\d৳]/.test(meta);
+}
 
 function readStored(key: string | undefined): boolean | null {
   if (!key) return null;
@@ -109,6 +119,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
       aria-labelledby={titleId}
       className={cx("bb-panel bb-cut", variant === "alert" && "bb-panel--alert", className)}
       {...rest}
+      style={cardCodeStyle(title, rest.style)}
     >
       <div className="bb-panel__head">
         <span className="flex min-w-0 items-center gap-2.5">
@@ -123,8 +134,8 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
         </span>
         {meta || actions || collapsible ? (
           <span className="flex shrink-0 items-center gap-0.5">
-            {meta ? <span className="bb-panel__meta">{meta}</span> : null}
-            {actions}
+            {meta ? <span className={cx("bb-panel__meta", isMetric(meta) && "bb-panel__meta--metric")}>{meta}</span> : null}
+            {actions ? <span className="bb-panel__actions flex items-center gap-0.5">{actions}</span> : null}
             {collapsible ? (
               <button
                 type="button"

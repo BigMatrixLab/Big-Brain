@@ -79,7 +79,7 @@ Open `design/components/index.html` in a browser to see every component in Stand
 
 - `apps/web`: Next.js App Router with `output: "export"`, TypeScript strict, Tailwind v4, no Server Actions or server data fetching (decision 0004).
 - Pin every dependency to an exact version. Use `pnpm`.
-- Load fonts from `@fontsource` packages (Inter, JetBrains Mono, Noto Sans Bengali, and Chakra Petch for FUI) instead of the Google Fonts import in `fonts.css`, so the app works offline as a PWA.
+- Load fonts from `@fontsource` packages (Inter, JetBrains Mono, Noto Sans Bengali) and, for FUI, Saira and Rubik from `@big-brain/hud-kit/fonts.css`, instead of the Google Fonts import in `fonts.css`, so the app works offline as a PWA.
 - Theme bootstrap: an inline script in `<head>` reads the saved `theme` and `mode` from `localStorage` and sets the attributes before paint; a `ThemeProvider` swaps the theme stylesheet when the person changes it.
 - `packages/api-client` with a mock mode (in-memory fixtures, about 300ms delay, a switch to simulate errors and empty results) so every page can show loading, empty and error states.
 

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD Replica - 360 Wave Dev Tool</title>
+<meta name="viewport" content="width=1005">
+<style>
+/* =====================================================================
+   HUD replica (screen 2, green/red palette) - fixed 1005 x 565 artboard
+   ===================================================================== */
+@font-face { font-family: 'Saira'; src: url('assets/fonts/saira-var.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 125%; }
+@font-face { font-family: 'Rubik'; src: url('assets/fonts/rubik-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Rubik'; src: url('assets/fonts/rubik-500.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Rubik'; src: url('assets/fonts/rubik-500-one.woff2') format('woff2'); font-weight: 500; unicode-range: U+0031; }
+html, body { margin: 0; padding: 0; min-height: 100%; background: #0C0E11; }
+#hud { position: relative; margin: 0 auto; width: 1005px; height: 565px; overflow: hidden; font-family: 'Saira', sans-serif; }
+#hud div, #hud i, #hud svg { position: absolute; }
+#hud i { display: block; }
+.t { white-space: nowrap; line-height: 1; font-weight: 600; font-stretch: 86%; }
+.t span { position: static; }
+/* ---------------- page background ---------------- */
+.bg-out > div { left: 0; top: 0; width: 100%; height: 100%; isolation: isolate; }
+.S { mix-blend-mode: plus-lighter; }
+.bg-out .S { background: repeating-linear-gradient(135deg,rgba(26,58,42,0.100) 0.00px,rgba(26,58,42,0.100) 18.60px,rgba(26,58,42,0.000) 19.50px,rgba(26,58,42,0.000) 43.00px,rgba(26,58,42,0.100) 44.60px,rgba(26,58,42,0.100) 44.97px); opacity: 1.000; -webkit-mask-image: linear-gradient(to bottom,rgba(0,0,0,1.000) 0.0px,rgba(0,0,0,1.000) 30.0px,rgba(0,0,0,0.480) 42.0px,rgba(0,0,0,0.450) 200.0px,rgba(0,0,0,0.250) 280.0px,rgba(0,0,0,0.200) 330.0px,rgba(0,0,0,0.080) 400.0px,rgba(0,0,0,0.000) 430.0px,rgba(0,0,0,0.000) 565.0px); mask-image: linear-gradient(to bottom,rgba(0,0,0,1.000) 0.0px,rgba(0,0,0,1.000) 30.0px,rgba(0,0,0,0.480) 42.0px,rgba(0,0,0,0.450) 200.0px,rgba(0,0,0,0.250) 280.0px,rgba(0,0,0,0.200) 330.0px,rgba(0,0,0,0.080) 400.0px,rgba(0,0,0,0.000) 430.0px,rgba(0,0,0,0.000) 565.0px); }
+/* page background color */
+.bg-out { left: 0; top: 0; width: 1005px; height: 565px; isolation: isolate; background: #0C0E11; }
+/* cards: each .card keeps its own coordinates; the translate places it in the 3x2 grid */
+.card.h9 { transform: translate(-101.8px, 11.8px); }
+.card.geo { transform: translate(-11.8px, 2.9px); }
+.card.r4 { transform: translate(29.5px, -16.1px); }
+.card.timer { transform: translate(-116px, 369.1px); }
+.card.h4 { transform: translate(48px, -94.2px); }
+/* card frame: one outline per card, shared edges with panel + header */
+.cframe { overflow: visible; pointer-events: none; }
+.cframe polyline { fill: none; stroke: rgba(160, 182, 178, .55); stroke-width: 1.4; stroke-linejoin: miter; }
+.card .panel { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px)); }
+.cframe polyline.top { stroke: url(#hatchLine); stroke-width: 1.4; stroke-linecap: butt; }
+.cframe polyline.bl { stroke: #8e9a9c; }
+.cframe polyline.side { stroke: #2b3135; }
+.cframe polyline.br { stroke: rgba(110, 125, 128, .55); }
+/* ---------------- palette + shared primitives (rails, ticks, dashes, text styles) ---------------- */
+:root { --or: #f45627; --txt: #dfe6ec; --txt2: #8b98a4; --red: #d4142f; --gn: #17d18e; }
+.g { color: var(--txt2); }
+.w { color: var(--txt); }
+.dot { background: rgba(170, 190, 205, .45); }
+.vl { background: rgba(140, 165, 195, .30); }
+.hl { background: rgba(140, 160, 180, .14); }
+.hl.lt { background: rgba(160, 180, 200, .40); }
+.vbar.gr { background: #2c3a3a; }
+.vbar.gr2 { background: #535b5a; }
+.bar.lt { background: #929c9b; }
+.bar.dk { background: rgba(120, 130, 140, .26); }
+.tiny { font-size: 4.7px; font-weight: 600; font-stretch: 92%; color: #7d8995; }
+.tiny.w { color: #9aa3a2; }
+.tiny.g { color: #687472; }
+.tiny.g.tpp { color: #4b5655; }
+.vl.frb { background: #d9a4ad; }
+.fr-t { font-stretch: 80%; font-weight: 600; font-size: 11px; color: #f0ccd2; }
+/* ---------------- panels ---------------- */
+.panel { background: rgba(255,255,255,.025); }
+.sep { background: rgba(150, 170, 190, .08); }
+.ttl { letter-spacing: 0; font-weight: 640; font-size: 9.2px; font-stretch: 93%; color: #d9dfde; }
+.h4t { font-stretch: 88%; }
+.ttl .tw { color: #6b7877; }
+.ttl.tn { color: #2cc491; }
+.sub { font-size: 6.1px; font-weight: 600; font-stretch: 86%; color: #a8999e; }
+.ico-sq { background: rgba(190, 200, 200, .7); }
+.ico-hollow { box-sizing: border-box; border: 1px solid #7f8e9b; border-color: #6d5b62; }
+.corner-tri { width: 3px; height: 3px; background: linear-gradient(to bottom right, transparent 50%, #8e9a99 51%); }
+.infobar { background: rgba(60, 80, 80, .30); }
+.vtab { width: 15px; height: 15px; font-size: 6px; font-weight: 600; font-stretch: 90%; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; box-sizing: border-box; }
+.vtab.dk { background: rgba(50, 65, 65, .30); box-shadow: inset 0 0 0 1px rgba(100,115,115,.18); color: #8d9897; }
+
+.vtab.sm { height: 9px; font-size: 4.4px; }
+.cut-tl4 { clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%, 0 4px); }
+.cut-tl { clip-path: polygon(3px 0, 100% 0, 100% 100%, 0 100%, 0 3px); }
+/* buttons */
+.btn { box-sizing: border-box; font-size: 6.1px; font-weight: 600; font-stretch: 92%; line-height: 1; }
+.btn span { position: absolute; left: 4.6px; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; }
+.btn.sel { font-weight: 500; letter-spacing: 0; background: #9da3a4; color: #3c4444; }
+.btn.sel::after, .btn.ol::after, .btn.hatch::after { content: ''; position: absolute; right: 1px; bottom: 1px; width: 4px; height: 1px; background: #e0eaf2; }
+.btn.ol::after { right: .5px; bottom: .5px; background: #66716f; }
+.btn.sel::after { right: 0; bottom: 0; height: 1.5px; background: #e8ecec; }
+.btn.ol { border: none; background: rgba(40, 60, 60, .25); color: #7e8b8a; }
+.btn.hatch::after { right: .5px; bottom: .5px; background: #d3243e; }
+.btn.arrow { background: #4b5e73; }
+.btn.arrow::before { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 3px; margin-left: -5px; margin-top: -1.5px; background: #59686a; }
+.btn.arrow.up::before { height: 4px; margin-top: -2px; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: #59686a; }
+.btn.arrow.dn::before { clip-path: polygon(0 0, 100% 0, 65% 100%, 35% 100%); }
+.btn.big { background: rgba(170,190,190,.08); }
+.btn.big::before { width: 10px; height: 4px; margin-left: -5px; margin-top: -2px; background: #4e5c5d; }
+.btn.gm { background: #1b2929; }
+.btn.nn::after { display: none; }
+.btn.gm.up::before { width: 10px; margin-left: -5px; }
+.btn.gm.dn::before { width: 12px; margin-left: -6px; }
+.cut-tr3 { clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%); }
+.cut-br3 { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%); }
+.cut-bl { clip-path: polygon(0 0, 100% 0, 100% 100%, 5px 100%, 0 calc(100% - 5px)); }
+.btn.settings { font-weight: 500; background: repeating-linear-gradient(-45deg, #6b7473 0 3px, #626b6a 3px 6px); color: #c9d0cf; border: none; }
+.imgbox { box-sizing: border-box; border: 1.3px solid rgba(100, 120, 118, .55); background: transparent; }
+.pager { clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 100%, 0 calc(100% - 4px)); background: rgba(60, 85, 80, .28); }
+.pager span { position: absolute; font-weight: 600; font-stretch: 100%; line-height: 1; font-size: 10.8px; letter-spacing: 0; left: 17px; top: 4px; color: #b0b8b7; }
+.pager .pa { top: 7px; width: 2.5px; height: 5px; background: #6c7a79; }
+.pager .pa.l { left: 7px; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.pager .pa.r { left: 41px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.pdot { background: #2f3e3d; }
+.pdot.gr { background: #474e52; }
+.lorem { font-family: 'Rubik', 'Saira', sans-serif; font-size: 5.09px; font-weight: 600; line-height: 6.25px; white-space: nowrap; color: #475856; }
+.lorem p { margin: 0; height: 6.25px; }
+.lorem p.in { padding-left: 15px; }
+.sbtn { box-sizing: border-box; font-weight: 600; font-stretch: 92%; line-height: 1; font-size: 4px; }
+.sbtn span { position: absolute; right: 4px; top: 3px; }
+.sbtn.ol { border: 1px solid rgba(100, 120, 118, .35); color: #4f5d5b; }
+.sbtn.fill { background: var(--or); color: #ffc9b5; }
+.errsq { background: var(--red); box-shadow: none; }
+.errsq::after { content: ''; position: absolute; left: 2px; top: 2px; width: 2px; height: 3px; background: #9b1428; }
+/* R4 table */
+.th { left: 0; font-size: 4.9px; font-weight: 500; font-stretch: 92%; color: #566463; }
+.tr { left: 0; font-family: 'Rubik', 'Saira', sans-serif; font-size: 4.2px; font-weight: 500; width: 1005px; color: #2e3d3c; }
+.tr span { position: absolute; top: 0; }
+.tr .c1 { left: 470px; }
+.tr .c2 { left: 489.8px; }
+.tr .c3 { left: 527px; }
+.tr .c4 { left: 556.6px; }
+.tr.on { color: #a5aeae; }
+.tr .bdg { color: #c3233b; left: 527px; }
+.tr.hl { color: #a9b1b1; }
+.rowhi { background: rgba(170,190,190,.20); }
+.badge { background: rgba(150, 20, 40, .5); }
+/* GEO meters / timer (shared kit styles) */
+.mini { width: 19px; height: 8px; font-size: 4.2px; font-weight: 600; line-height: 8px; text-align: center; box-sizing: border-box; }
+.mini.ol { width: 13px; border: none; background: rgba(60, 85, 85, .32); color: #8d9998; line-height: 8px; }
+.geo-noise { width: 28px; height: 119px; }
+.geo-noise i { position: absolute; top: 0; width: 7px; height: 119px; }
+/* generated (work/noise.py): FN03 GEO noisy bar block, one hard-stop gradient per 7px column */
+.geo-noise .nc0 { left:0px;background:linear-gradient(#182828 0px 2px, transparent 2px 3px, #1a2a2a 3px 4px, #263636 4px 7px, #172a28 7px 8px, transparent 8px 10px, #1e2828 10px 11px, transparent 11px 12px, #354844 12px 13px, #657c77 13px 15px, #365047 15px 16px, transparent 16px 21px, #5e6867 21px 22px, #697a76 22px 23px, #5a716d 23px 24px, #122728 24px 25px, transparent 25px 27px, #1c2426 27px 28px, #0a1413 28px 29px, #585f5b 29px 30px, #e6eae4 30px 31px, #fadbdb 31px 32px, #dc8190 32px 33px, #8c142b 33px 34px, #8d2639 34px 35px, #7b3543 35px 36px, #57484b 36px 37px, #425955 37px 38px, #17302c 38px 39px, #0d2120 39px 40px, transparent 40px 41px, #425352 41px 44px, #324443 44px 46px, #3f5251 46px 47px, #667a78 47px 49px, #425654 49px 50px, transparent 50px 51px, #162827 51px 55px, #253534 55px 58px, #182b29 58px 59px, transparent 59px 60px, #1c2f2e 60px 61px, #415453 61px 64px, #263837 64px 67px, #3d4b4a 67px 68px, #2b3534 68px 69px, #949899 69px 70px, #e6e7ea 70px 72px, #586567 72px 73px, #041819 73px 74px, #162b25 74px 79px, transparent 79px 81px, #1a2829 81px 82px, transparent 82px 83px, #303f40 83px 84px, #627c79 84px 86px, #43524e 86px 87px, #111e1a 87px 89px, #555f5c 89px 90px, #7c8584 90px 92px, #333c3b 92px 93px, transparent 93px 97px, #1c2c2b 97px 98px, #465554 98px 100px, #3e4b49 100px 101px, transparent 101px 103px, #122823 103px 104px, transparent 104px 114px, #1a2b28 114px 115px, #2c3f3b 115px 118px, #152924 118px 119px); }
+.geo-noise .nc1 { left:7px;background:linear-gradient(transparent 0px 6px, #1e2c2c 6px 7px, #445755 7px 9px, #3a4a49 9px 10px, transparent 10px 11px, #101c17 11px 12px, #364340 12px 13px, #6b7d7d 13px 14px, #617879 14px 15px, #4e6566 15px 16px, #445254 16px 18px, #242e2d 18px 19px, #131d17 19px 20px, transparent 20px 31px, #201419 31px 32px, #6d1a2a 32px 33px, #9a273c 33px 34px, #8e2332 34px 35px, #7c333c 35px 36px, #534d4a 36px 37px, #415952 37px 38px, #192b2d 38px 39px, transparent 39px 44px, #324442 44px 46px, #3e5250 46px 47px, #667a78 47px 49px, #435755 49px 50px, #122422 50px 52px, transparent 52px 55px, #263434 55px 58px, transparent 58px 63px, #182a27 63px 64px, #273432 64px 66px, #323738 66px 67px, #424647 67px 68px, #2e3032 68px 69px, #95999a 69px 70px, #deeae9 70px 72px, #53625e 72px 73px, #081717 73px 74px, #1c2622 74px 75px, transparent 75px 82px, #0d1918 82px 83px, #2c3d3a 83px 84px, #658279 84px 85px, #567066 85px 86px, #9ba39f 86px 87px, #e3e5e5 87px 89px, #9ba4a3 89px 90px, #6a7476 90px 91px, #7d8989 91px 92px, #2d3a3a 92px 93px, transparent 93px 103px, #2c3737 103px 104px, #485656 104px 106px, #2c3c3b 106px 107px, transparent 107px 115px, #2b3e3c 115px 118px, transparent 118px 119px); }
+.geo-noise .nc2 { left:14px;background:linear-gradient(transparent 0px 1px, #324142 1px 4px, transparent 4px 7px, #324042 7px 9px, #464e52 9px 10px, #7b7d7e 10px 12px, #5f706c 12px 13px, #374c49 13px 14px, #48595d 14px 15px, #25363a 15px 16px, #091e1b 16px 17px, #291013 17px 18px, #851b2c 18px 19px, #a22033 19px 20px, #82252f 20px 21px, #855559 21px 22px, #767576 22px 23px, #597374 23px 24px, #304448 24px 26px, #2f3a3c 26px 27px, transparent 27px 29px, #0c1e1e 29px 30px, transparent 30px 31px, #0b191a 31px 32px, #253936 32px 33px, #485454 33px 35px, #272e31 35px 36px, #111a1e 36px 38px, #556861 38px 39px, #627872 39px 41px, #415453 41px 44px, transparent 44px 46px, #1b2d2c 46px 47px, #324442 47px 49px, #475957 49px 50px, #687a78 50px 52px, #384846 52px 53px, #0a1a19 53px 54px, transparent 54px 55px, #3a4a48 55px 56px, #445453 56px 61px, transparent 61px 63px, #1c302a 63px 64px, #475855 64px 65px, #3d4845 65px 66px, #818686 66px 67px, #e2e6e9 67px 69px, #97a2a1 69px 70px, #556e68 70px 71px, #7e7272 71px 72px, #983946 72px 73px, #97182b 73px 74px, #8d2437 74px 75px, #743540 75px 76px, #4f4f4d 76px 77px, #3b5650 77px 78px, #647678 78px 80px, #57696a 80px 81px, transparent 81px 83px, #1c2b2a 83px 84px, #384445 84px 87px, #445355 87px 89px, #223636 89px 90px, #091d1b 90px 91px, transparent 91px 95px, #435351 95px 98px, #647876 98px 100px, #516563 100px 101px, #0a1d1b 101px 102px, transparent 102px 106px, #253534 106px 107px, #354644 107px 109px, #1d2e2d 109px 110px, transparent 110px 119px); }
+.geo-noise .nc3 { left:21px;background:linear-gradient(#0f1a1c 0px 1px, transparent 1px 3px, #0f1a1c 3px 4px, transparent 4px 5px, #0d191b 5px 6px, transparent 6px 7px, #324042 7px 9px, #293635 9px 10px, #0e1818 10px 12px, #1f322e 12px 13px, #445855 13px 14px, #3b4d4d 14px 15px, #546866 15px 16px, #617b73 16px 17px, #7d706b 17px 18px, #963c48 18px 19px, #8f192d 19px 20px, #822432 20px 21px, #8b565c 21px 22px, #717670 22px 23px, #58746d 23px 24px, #0c1e1d 24px 26px, transparent 26px 27px, #0f171a 27px 28px, transparent 28px 29px, #121a1c 29px 30px, transparent 30px 31px, #0a1c1b 31px 32px, #283a38 32px 33px, #4b5a59 33px 34px, #3e4345 34px 35px, #aaaeb2 35px 36px, #e6ebec 36px 37px, #d8e3e5 37px 38px, #788b86 38px 39px, #607670 39px 41px, #102422 41px 43px, transparent 43px 46px, #1a2929 46px 47px, #354746 47px 48px, #2c3e3c 48px 49px, #475b58 49px 50px, #657a77 50px 52px, #445b57 52px 53px, #2e4442 53px 55px, #405352 55px 61px, transparent 61px 62px, #0b1b1a 62px 63px, #172928 63px 64px, #445454 64px 66px, #2e3e3f 66px 67px, #0b1e1e 67px 68px, #001414 68px 69px, #3b514e 69px 70px, #667d7a 70px 71px, #7d6e70 71px 72px, #983a4a 72px 73px, #911a2c 73px 74px, #892a3a 74px 75px, #460b17 75px 76px, #1b1311 76px 77px, transparent 77px 78px, #5b6e6b 78px 79px, #677d79 79px 80px, #566967 80px 81px, transparent 81px 82px, #0b1b18 82px 83px, #192925 83px 84px, #314742 84px 87px, #445554 87px 89px, #233332 89px 90px, #0c1a1a 90px 91px, transparent 91px 96px, #0b1e1c 96px 97px, #192c2a 97px 98px, #637876 98px 100px, #556a68 100px 101px, #304340 101px 103px, #253736 103px 104px, transparent 104px 112px, #2a3a39 112px 115px, transparent 115px 119px); }
+.tickmark { background: #6a7680; }
+.lab { font-size: 6.3px; font-weight: 600; font-stretch: 88%; color: #c0c6c5; }
+.lab.sm { font-size: 5.4px; color: #7c8886; }
+.lab .dim { color: #6b747c; }
+.lab.tm { letter-spacing: .34px; }
+.bargraph { width: 100px; height: 4px; box-shadow: 0 0 0 1px rgba(0, 8, 8, .45); }
+.bargraph i { position: absolute; top: 0; height: 4px; }
+.bargraph .trk { background: #1a2a2a; }
+.bargraph .mk { background: #475757; }
+.bargraph .fill { background: #adaeb3; }
+.bargraph .mtrk { background: #1b2f2b; }
+.bargraph.mus { width: 134px; }
+.tp { font-stretch: 100%; font-size: 15.9px; font-weight: 560; color: #22d496; }
+.timer { font-weight: 300; letter-spacing: 0; font-size: 16.6px; font-stretch: 95%; }
+.timer .d { color: #687271; }
+.timer .b { font-stretch: 93%; color: #dde4e2; font-weight: 380; }
+/* H9 tiles / readout (shared kit styles) */
+.arrbox { background: repeating-linear-gradient(-45deg, rgba(170,200,190,.13) 0 3px, rgba(170,200,190,.09) 3px 6px); box-shadow: none; }
+.arrbox.l { clip-path: polygon(0 0, 100% 0, 100% 100%, 5px 100%, 0 calc(100% - 5px)); }
+.arrbox.r { clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%); }
+.arrbox.l i { left: 8px; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.arrbox.r i { left: 9px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.tile { width: 71px; height: 56px; box-sizing: border-box; background: transparent; border: 1.5px solid rgba(100, 120, 117, .40); }
+.tile span { position: absolute; right: 2.5px; bottom: 2.2px; font-size: 5.5px; font-weight: 600; font-stretch: 92%; line-height: 1; color: #5b6967; }
+.pct { font-stretch: 84.5%; color: #e6e9e8; font-weight: 420; font-size: 16.1px; }
+.pct .l { font-size: 16px; font-weight: 300; font-stretch: 76%; color: #b6bcbb; }
+/* ---------------- crosshairs, panel outlines / header bands, frame + rails + widgets ---------------- */
+.hdrband { clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%); background: linear-gradient(to right, transparent 0 107px, rgba(170,195,190,.14) 107px); }
+.hdrband .hatch { top: 0; height: 100%; background: repeating-linear-gradient(135deg, rgba(160,185,180,.13) 0 2.6px, rgba(160,185,180,.03) 2.6px 5.66px); }
+.xg { width: 7px; height: 7px; }
+.xg::before, .xg::after { content: ''; position: absolute; left: -1px; top: 3px; width: 9px; height: 1.3px; transform: rotate(45deg); background: #74827f; }
+.xg::after { transform: rotate(-45deg); }
+.vbar.gn, .bar.gn { background: var(--gn); }
+.vbar.dk { background: #24353a; }
+.bar.dk2 { background: #34413f; }
+.vtab.dk2 { background: rgba(70, 85, 85, .45); box-shadow: inset 0 0 0 1px rgba(110,125,125,.25); color: #aab3b2; }
+.mini.cn { height: 9px; line-height: 9px; margin-top: 0; background: #505f5f; color: #758281; }
+.mini.gn { height: 9px; line-height: 9px; margin-top: 0; background: var(--gn); color: #0b6a47; }
+.lab.d { color: #4c5a59; }
+.bargraph .trk3 { background: #485957; }
+.bargraph .hi { background: #9f9fa1; }
+.bargraph .mk2 { background: #94a7a5; }
+.bargraph .mk3 { background: #6f7d7e; }
+.bargraph .fill2 { background: #bac0c2; }
+.tiny.gn { color: #18a070; }
+.sbtn.fill.gy { background: #3f504f; color: #93a19f; }
+/* PANEL R4 LIST */
+.hdrband.r4h { clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%); background: linear-gradient(to right, transparent 0 68px, rgba(170,195,190,.10) 68px); }
+.vbar.gy { background: #59696a; }
+/* PANEL H4 REPORT */
+.panel.h4p { background: rgba(255,255,255,.025); }
+.hdrdark { background: repeating-linear-gradient(135deg, rgba(160,185,180,.13) 0 2.6px, rgba(160,185,180,.03) 2.6px 5.66px); }
+.idbox { background: rgba(140, 172, 166, .55); }
+.ttl.idt { color: #1c2827; }
+.hdrred { border-radius: 0; background: rgba(212,20,47,.30); }
+.xg.wp::before, .xg.wp::after { background: #e6b9bd; }
+.btn.ol.ed { background: rgba(60,85,80,.25); }
+.imgbox.diag { background: linear-gradient(to bottom right, transparent calc(50% - .6px), rgba(100,120,118,.6) 50%, transparent calc(50% + .6px)); }
+.sbtn.fill.rd { background: var(--red); color: #8d1527; }
+.tiny.rd { color: #9c1d31; }
+/* PANEL H9 STATISTICS */
+.panel.h9p { background: rgba(255,255,255,.025); }
+.tile.diag { border-color: rgba(110, 130, 127, .5); background: linear-gradient(to bottom right, transparent calc(50% - .6px), rgba(100,120,118,.6) 50%, transparent calc(50% + .6px)); }
+.tile.lt { background: rgba(150, 190, 180, .07); border-color: rgba(100, 120, 117, .40); }
+.bargraph .rfill { background: #e64261; }
+.bargraph .lfill { background: #b7bdbb; }
+.sq.gn { background: var(--gn); }
+.fr-t .d { color: #84061a; font-weight: 600; }
+.frsq { background: #3a0610; }
+.tiny.tm2 { font-size: 4.9px; font-weight: 600; color: #59625f; }
+.lab.m { color: #959d9c; }
+.lab.sm.tm { color: #5a6563; }
+.tiny.pnr { color: #8a9695; }
+.vbar.gnb { background: #2ce0a0; }
+.bar.gn { background: #15b07a; }
+/* ---------------- PANEL FN03 GEO: panel-scoped overrides ---------------- */
+.geo .btn.sel { background: #9ca0a1; color: #3c4444; }
+.geo .btn { font-size: 5.8px; }
+.geo .btn span { left: 6.8px; }
+.geo .btn.hatch { background-position: -3px 0; color: #a01d33; }
+.geo .btn.settings span { left: 5.3px; }
+.geo .btn.ol { box-shadow: inset 0 0 0 1px rgba(110, 130, 128, .22); color: #5f6b6a; background: rgba(40, 60, 60, .2); }
+/* ---------------- PANEL H4 REPORT: panel-scoped overrides ---------------- */
+.h4 .btn { font-size: 5.3px; }
+.h4 .btn span { left: 2.9px; }
+.h4 .btn.ol { color: #67736f; }
+.h4 .vtab.dk { color: #6d7877; }
+/* ---------------- PANEL H9 STATISTICS: panel-scoped overrides ---------------- */
+.h9 .sbtn.fill.gy { background: #4b605b; color: #8d9c98; }
+.h9 .vtab.dk2 { color: #c8d0cf; background: rgba(80, 98, 98, .5); }
+/* ---------------- QA iteration 1 fixes ---------------- */
+.vtab.lt { background: #aeb2b1; color: #2a3332; font-weight: 600; }
+.vtab.rd { background: var(--red); color: #5a0c18; border-radius: 0; }
+.vtab.g9 { background: rgba(50, 65, 65, .28); color: #636e6c; }
+.frun { box-shadow: inset 0 0 0 1px rgba(120, 0, 20, .5); background: #dc0f2d; clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%, 0 4px); }
+.tiny.frt { font-size: 4.2px; font-stretch: 80%; color: #7a0817; }
+.arrbox i { top: 22px; width: 5px; height: 10px; background: #56625f; }
+.btn.hatch { border: none; color: #d3243e; background: repeating-linear-gradient(-45deg, rgba(200,25,50,.24) 0 3.2px, rgba(30,6,10,.22) 3.2px 6.4px); }
+.tr .off { color: #b5263c; }
+.panel.lg { background: rgba(255,255,255,.025); }
+.vtab.g4 { background: #313e3e; color: #9ea8a8; }
+.vtab.dk, .vtab.dk2, .h9 .vtab.dk2 { box-shadow: none; }
+.btn.hatch, .geo .btn.hatch { color: #b3263a; }
+</style>
+</head>
+<body>
+<div id="hud">
+<svg class="defs" width="0" height="0" aria-hidden="true"><defs><pattern id="hatchLine" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect width="3" height="3" fill="#2f3a3d"/><rect width="1.5" height="3" fill="#8e9ea3"/></pattern></defs></svg>
+<div class="bg-out"><div class="S"></div></div>
+
+<!-- ============ CARD: TIMER ============ -->
+<div class="grp card timer">
+<div class="frun" style="left:627px;top:47px;width:82px;height:19.5px"></div>
+<div class="vl frb" style="left:636px;top:51px;width:1.6px;height:11.6px;"></div>
+<div class="t tiny frt" style="left:642.1px;top:51.3px;">FUNCTION RUN</div>
+<div class="t fr-t" style="left:642.4px;top:54.2px;">00:11:32<span class="d">:016</span></div>
+<div class="frsq" style="left:703px;top:62px;width:3px;height:3px;"></div>
+</div>
+<!-- ============ PANEL: FN03 GEO ============ -->
+<div class="grp card geo">
+<div class="panel" style="left:113px;top:95px;width:270px;height:197.5px"></div>
+<svg class="cframe" style="left:111px;top:76px" width="274" height="218.5"><polyline class="side" points="2.7,33 2.7,170.5"/><polyline class="top" points="109,2.7 266.71,2.7 271.3,7.29 271.3,66"/><polyline class="bl" points="2.7,173.5 2.7,211.21 7.29,215.8 32,215.8"/><polyline class="br" points="50,215.8 266.71,215.8 271.3,211.21 271.3,69"/></svg>
+<div class="hdrband" style="left:113px;top:78px;width:270px;height:17px"><i class="hatch" style="left:0;width:107px"></i></div>
+<div class="t ttl" style="left:121.0px;top:83.4px;">FN03 <span class="tw">GEO</span></div>
+<div class="xg" style="left:371px;top:83px"></div>
+<div class="vtab rd sm cut-tl" style="left:91.5px;top:97.4px;height:9.2px">001</div>
+<div class="vtab lt cut-tl" style="left:91.5px;top:115px">H2</div>
+<div class="vtab g4" style="left:91.5px;top:132px">G4</div>
+<div class="vtab g9" style="left:91.5px;top:149px">09</div>
+<div class="vtab g9" style="left:91.5px;top:166px">N7</div>
+<div class="infobar" style="left:113px;top:97px;width:208px;height:9px;"></div>
+<div class="ico-sq" style="left:115px;top:100px;width:3px;height:3px;"></div>
+<div class="t tiny g" style="left:121.2px;top:99.2px;">RES / HOST : 1-1-0-2</div>
+<div class="mini cn" style="left:326px;top:97px">CAN</div>
+<div class="mini gn" style="left:348px;top:97px">RUN</div>
+<div class="hl lt" style="left:310px;top:116px;width:41px;height:1px;"></div>
+<div class="mini ol" style="left:126px;top:122px">HRC</div>
+<div class="mini ol" style="left:141px;top:122px">END</div>
+<div class="hl" style="left:160px;top:129.5px;width:128px;height:1px;"></div>
+<div class="dot" style="left:288px;top:129px;width:2px;height:2px;"></div>
+<div class="t tiny tm2" style="left:260.2px;top:122.8px;">00:34:16:011</div>
+<div class="geo-noise" style="left:126px;top:136px"><i class="nc0"></i><i class="nc1"></i><i class="nc2"></i><i class="nc3"></i></div>
+<div class="t lab d" style="left:165.6px;top:138.4px;">CNR</div>
+<div class="bargraph" style="left:187.2px;top:138.5px"><i class="trk" style="left:0px;width:100px"></i><i class="mk" style="left:15px;width:2px"></i></div>
+<div class="tickmark" style="left:162px;top:147.5px;width:1px;height:4px;"></div>
+<div class="t lab m" style="left:165.6px;top:146.4px;">TGH</div>
+<div class="bargraph" style="left:187.2px;top:146.5px"><i class="trk3" style="left:0px;width:100px"></i><i class="hi" style="left:31px;width:6px"></i><i class="mk2" style="left:50px;width:2px"></i></div>
+<div class="t lab " style="left:165.6px;top:154.4px;">GDR</div>
+<div class="bargraph" style="left:187.2px;top:154.5px"><i class="fill" style="left:0px;width:26px"></i><i class="trk" style="left:26px;width:74px"></i></div>
+<div class="t lab d" style="left:165.6px;top:171.4px;">MEM</div>
+<div class="bargraph" style="left:187.2px;top:171.5px"><i class="trk" style="left:0px;width:100px"></i><i class="mk" style="left:46px;width:2px"></i></div>
+<div class="t lab d" style="left:165.6px;top:178.8px;">LIS</div>
+<div class="bargraph" style="left:187.2px;top:178.9px"><i class="trk" style="left:0px;width:100px"></i><i class="mk" style="left:59px;width:2px"></i><i class="mk" style="left:65px;width:3px"></i></div>
+<div class="tickmark" style="left:162px;top:187.9px;width:1px;height:4px;"></div>
+<div class="t lab m" style="left:165.6px;top:186.8px;">STS</div>
+<div class="bargraph" style="left:187.2px;top:186.9px"><i class="fill2" style="left:0px;width:33px"></i><i class="trk3" style="left:33px;width:67px"></i><i class="mk3" style="left:52px;width:1px"></i></div>
+<div class="pdot gr" style="left:229px;top:202px;width:3px;height:3px;"></div>
+<div class="pdot gr" style="left:235px;top:202px;width:3px;height:3px;"></div>
+<div class="pdot gr" style="left:241px;top:202px;width:3px;height:3px;"></div>
+<div class="t tp" style="left:166.1px;top:218.9px;">TP</div>
+<div class="t tiny g tpp" style="left:272.5px;top:213.4px;">/64.5%</div>
+<div class="t timer" style="left:196.7px;top:218.9px;"><span class="d">00:</span><span class="b">28:17</span><span class="d">:012</span></div>
+<div class="vbar dk" style="left:301px;top:229px;width:2px;height:6px;"></div>
+<div class="vbar gn" style="left:301px;top:236px;width:2px;height:6px;"></div>
+<div class="hl" style="left:160px;top:240.5px;width:128px;height:1px;"></div>
+<div class="dot" style="left:288px;top:240px;width:2px;height:2px;"></div>
+<div class="bar dk2" style="left:160px;top:266px;width:32px;height:2px;"></div>
+<div class="bar lt" style="left:195px;top:266px;width:33px;height:2px;"></div>
+<div class="bar dk" style="left:230px;top:266px;width:33px;height:2px;"></div>
+<div class="btn arrow up cut-tr3 gm" style="left:309px;top:131px;width:57px;height:16px"></div>
+<div class="btn sel" style="left:309px;top:150px;width:57px;height:13px"><span>Default</span></div>
+<div class="vbar gr2" style="left:372px;top:150px;width:2px;height:13px;"></div>
+<div class="btn ol" style="left:309px;top:164.5px;width:57px;height:13px"><span>Preset 01</span></div>
+<div class="btn hatch" style="left:309px;top:179px;width:57px;height:13px"><span>Preset 02</span></div>
+<div class="btn ol" style="left:309px;top:193.5px;width:57px;height:13px"><span>Custom</span></div>
+<div class="btn ol" style="left:309px;top:208px;width:57px;height:13px"><span>More</span></div>
+<div class="btn arrow dn cut-br3 gm" style="left:309px;top:224px;width:57px;height:14px"></div>
+<div class="btn settings" style="left:309px;top:249px;width:57px;height:14px"><span>SETTINGS</span></div>
+<div class="vbar gr2" style="left:372px;top:249px;width:2px;height:13px;"></div>
+<div class="t tiny w" style="left:134.6px;top:284.7px;">WIN</div>
+<div class="t tiny gn" style="left:148.6px;top:284.8px;">H2</div>
+<div class="bar gn mk" style="left:146px;top:290.5px;width:12px;height:2px;"></div>
+<div class="sbtn ol" style="left:234px;top:277px;width:43px;height:10px"><span>SPOT 01</span></div>
+<div class="sbtn ol" style="left:279px;top:277px;width:43px;height:10px"><span>SPOT 02</span></div>
+<div class="sbtn fill gy" style="left:324px;top:277px;width:43px;height:10px"><span>SPOT 03</span></div>
+</div>
+<!-- ============ PANEL: R4 LIST ============ -->
+<div class="grp card r4">
+<div class="panel lg" style="left:460px;top:115px;width:124px;height:195px"></div>
+<svg class="cframe" style="left:458px;top:96px" width="128" height="216"><polyline class="side" points="2.7,33 2.7,171"/><polyline class="top" points="70,2.7 120.71,2.7 125.3,7.29 125.3,62"/><polyline class="bl" points="2.7,174 2.7,208.71 7.29,213.3 27,213.3"/><polyline class="br" points="45,213.3 120.71,213.3 125.3,208.71 125.3,65"/></svg>
+<div class="hdrband r4h" style="left:460px;top:98px;width:124px;height:17px"><i class="hatch" style="left:0;width:68px"></i></div>
+<div class="t ttl" style="left:468.6px;top:103.4px;">R4 <span class="tw">LIST</span></div>
+<div class="t ttl tn" style="left:535.4px;top:103.4px;">02-05</div>
+
+<div class="xg" style="left:572px;top:103px"></div>
+
+<div class="infobar" style="left:460px;top:117px;width:101px;height:9px;"></div>
+<div class="ico-sq" style="left:463px;top:120px;width:3px;height:3px;"></div>
+<div class="t tiny g" style="left:467.9px;top:119.2px;">GATE / 192.168.90.90</div>
+<div class="vbar gnb" style="left:577px;top:117px;width:4px;height:9px;"></div>
+<div class="t th" style="left:470.0px;top:150.7px;">SC</div>
+<div class="t th" style="left:488.3px;top:150.7px;">STATION</div>
+<div class="t th" style="left:527.0px;top:150.7px;">STATUS</div>
+<div class="t th" style="left:559.8px;top:150.7px;">TIME</div>
+<div class="hl" style="left:465px;top:160px;width:115px;height:1px;"></div>
+<div class="t tr on" style="top:165.8px"><span class="c1">01</span><span class="c2">LINE 11</span><span class="c3 ">ONLINE</span><span class="c4">00:12:47</span></div>
+<div class="t tr on" style="top:173.6px"><span class="c1">02</span><span class="c2">LINE 14</span><span class="c3 ">ONLINE</span><span class="c4">00:11:41</span></div>
+<div class="badge" style="left:522px;top:179.5px;width:27px;height:7.5px;"></div>
+<div class="t tr" style="top:181.4px"><span class="c1">03</span><span class="c2">LINE 02</span><span class="c3 bdg">OFFLINE</span><span class="c4">00:34:12</span></div>
+<div class="t tr on" style="top:189.2px"><span class="c1">04</span><span class="c2">LINE 08</span><span class="c3 ">ONLINE</span><span class="c4">00:41:53</span></div>
+<div class="t tr" style="top:197.0px"><span class="c1">05</span><span class="c2">LINE 07</span><span class="c3 off">OFFLINE</span><span class="c4">00:31:15</span></div>
+<div class="t tr" style="top:204.8px"><span class="c1">06</span><span class="c2">LINE 16</span><span class="c3 off">OFFLINE</span><span class="c4">00:18:08</span></div>
+<div class="t tr" style="top:212.6px"><span class="c1">07</span><span class="c2">LINE 18</span><span class="c3 ">&mdash;</span><span class="c4">00:08:38</span></div>
+<div class="t tr" style="top:220.4px"><span class="c1">08</span><span class="c2">LINE 05</span><span class="c3 off">OFFLINE</span><span class="c4">00:16:04</span></div>
+<div class="rowhi" style="left:465px;top:226.2px;width:115px;height:8.4px;"></div>
+<div class="t tr hl" style="top:228.2px"><span class="c1">09</span><span class="c2">LINE 09</span><span class="c3 ">ONLINE</span><span class="c4">00:51:08</span></div>
+<div class="t tr" style="top:236.0px"><span class="c1">10</span><span class="c2">LINE 31</span><span class="c3 ">&mdash;</span><span class="c4">00:48:51</span></div>
+<div class="t tr" style="top:243.8px"><span class="c1">11</span><span class="c2">LINE 22</span><span class="c3 off">OFFLINE</span><span class="c4">00:01:14</span></div>
+<div class="t tr on" style="top:251.6px"><span class="c1">12</span><span class="c2">LINE 31</span><span class="c3 ">ONLINE</span><span class="c4">00:18:23</span></div>
+<div class="bar dk" style="left:557px;top:270px;width:15px;height:2px;"></div>
+<div class="btn big arrow dn cut-bl" style="left:463.2px;top:284.5px;width:115px;height:16.5px"></div>
+<div class="t tiny w" style="left:477.8px;top:302.2px;">WIN</div>
+<div class="t tiny gn" style="left:491.4px;top:302.2px;">R1</div>
+<div class="bar gn mk" style="left:488px;top:308px;width:12px;height:2px;"></div>
+</div>
+<!-- ============ PANEL: H4 REPORT ============ -->
+<div class="grp card h4">
+<div class="panel h4p" style="left:633px;top:182px;width:261px;height:217.9px"></div>
+<svg class="cframe" style="left:631px;top:163px" width="265" height="238.9"><polyline class="side" points="2.7,22 2.7,185.9"/><polyline class="top" points="171,2.7 257.71,2.7 262.3,7.29 262.3,72"/><polyline class="bl" points="2.7,188.9 2.7,231.61 7.29,236.2 33,236.2"/><polyline class="br" points="51,236.2 257.71,236.2 262.3,231.61 262.3,75"/></svg>
+<div class="vtab dk cut-tl" style="left:613px;top:189px">M1</div>
+<div class="vtab dk2 cut-tl" style="left:613px;top:206px">K2</div>
+<div class="vtab lt cut-tl" style="left:613px;top:223px">H4</div>
+<div class="vtab dk" style="left:613px;top:240px">B7</div>
+<div class="sep" style="left:681px;top:189px;width:204px;height:1px;"></div>
+<div class="hdrdark" style="left:633px;top:165px;width:169px;height:17px"></div>
+<div class="idbox" style="left:641px;top:168px;width:18px;height:12px;"></div>
+<div class="t ttl h4t idt" style="left:645.6px;top:169.6px;">H4</div>
+<div class="t ttl h4t" style="left:665.0px;top:169.6px;">REPORT</div>
+<div class="hdrred" style="left:802px;top:165px;width:92px;height:17px;clip-path:polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,0 100%)"></div>
+<div class="ico-sq" style="left:819px;top:172.8px;width:3px;height:3px;"></div>
+<div class="t sub" style="left:824.65px;top:171.6px;">04 / 21</div>
+<div class="xg wp" style="left:880px;top:171px"></div>
+<div class="hl" style="left:641px;top:208px;width:33px;height:1px;"></div>
+<div class="btn arrow up cut-tr3 gm" style="left:641px;top:210px;width:33px;height:15px"></div>
+<div class="btn sel" style="left:641px;top:230px;width:33px;height:13px"><span>Profile</span></div>
+<div class="btn ol" style="left:641px;top:244.4px;width:33px;height:13px"><span>Data</span></div>
+<div class="btn ol" style="left:641px;top:258.8px;width:33px;height:13px"><span>Records</span></div>
+<div class="btn ol" style="left:641px;top:273.2px;width:33px;height:13px"><span>Web</span></div>
+<div class="btn ol" style="left:641px;top:287.6px;width:33px;height:13px"><span>More</span></div>
+<div class="btn hatch" style="left:641px;top:302px;width:33px;height:13px"><span>Preset</span></div>
+<div class="btn arrow dn cut-br3 gm" style="left:641px;top:320px;width:33px;height:15px"></div>
+<div class="hl" style="left:641px;top:337px;width:33px;height:1px;"></div>
+<div class="btn ol nn ed" style="left:640.9px;top:360.7px;width:33px;height:14px"><span>Edit</span></div>
+<div class="t tiny pnr" style="left:679.6px;top:201.8px;">PNR</div>
+<div class="imgbox diag" style="left:679px;top:207.6px;width:51.8px;height:67.8px"></div>
+<div class="pager" style="left:679px;top:283px;width:51px;height:18px"><i class="pa l"></i><span>3/8</span><i class="pa r"></i></div>
+<div class="pdot" style="left:695px;top:309px;width:4px;height:4px;"></div>
+<div class="pdot" style="left:703px;top:309px;width:4px;height:4px;"></div>
+<div class="pdot" style="left:711px;top:309px;width:4px;height:4px;"></div>
+<div class="lorem" style="left:736.6px;top:207.6px"><p class="in">Lorem ipsum dolor sit amet, consectetuer adipisc-</p><p>ing elit, sed diam nonummy nibh euismod tincidunt ut</p><p>laoreet dolore magna aliquam erat volutpat. Ut wisi enim</p><p>ad minim veniam, quis nostrud exerci tation ullamcorper</p><p>suscipit lobortis nisl ut aliquip ex ea commodo conse-</p><p>quat. Duis autem vel eum iriure dolor in hendrerit in vul-</p><p>putate velit esse molestie consequat, vel illum dolore eu</p><p>feugiat nulla facilisis at vero eros et accumsan et iusto</p><p>odio dignissim qui blandit praesent luptatum zzril delenit</p><p>augue duis dolore te feugait nulla facilisi.</p><p class="in">Lorem ipsum dolor sit amet, cons ectetuer adipi-</p><p>scing elit, sed diam nonummy nibh euismod tincidunt ut</p><p>laoreet dolore magna aliquam erat volutpat. Ut wisi enim</p><p>ad minim veniam, quis nostrud exerci tation ullamcorper</p><p>suscipit lobortis nisl ut aliquip ex ea commodo conse-</p><p>quat.</p><p class="in">Ut wisi enim ad minim veniam, quis nostrud exerci</p><p>tation ullamcorper suscipit lobortis nisl ut aliquip ex ea</p><p>commodo consequat. Duis autem vel eum iriure dolor in</p><p>hendrerit in vulputate velit esse molestie consequat, vel</p><p>illum dolore eu feugiat nulla facilisis at vero eros et ac-</p><p>cumsan et iusto odio dignissim qui blandit praesent</p><p>luptatum zzril delenit augue duis dolore te feugait nulla</p><p>facilisi.</p><p class="in">Lorem ipsum dolor sit amet, cons ectetuer adipi-</p></div>
+<div class="bar lt" style="left:808px;top:371px;width:33px;height:2px;"></div>
+<div class="bar dk2" style="left:844px;top:371px;width:32px;height:2px;"></div>
+<div class="hl" style="left:680px;top:379px;width:205px;height:1px;"></div>
+<div class="t tiny w" style="left:654.6px;top:392.1px;">WIN</div>
+<div class="t tiny gn" style="left:669.4px;top:392.1px;">P2</div>
+<div class="bar gn mk" style="left:667px;top:397.9px;width:12px;height:2px;"></div>
+<div class="sbtn ol" style="left:709px;top:384px;width:43px;height:10.5px"><span>SPOT 01</span></div>
+<div class="sbtn fill rd" style="left:755px;top:384px;width:42px;height:10px"><span>SPOT 02</span></div>
+<div class="sbtn ol" style="left:800px;top:384px;width:43px;height:10.5px"><span>SPOT 03</span></div>
+<div class="t tiny rd" style="left:857.9px;top:387.6px;">ERROR</div>
+<div class="errsq" style="left:877.5px;top:386px;width:6px;height:7px;"></div>
+</div>
+<!-- ============ PANEL: H9 STATISTICS ============ -->
+<div class="grp card h9">
+<div class="panel h9p" style="left:160px;top:362px;width:364px;height:118.8px"></div>
+<svg class="cframe" style="left:158px;top:342px" width="368" height="140.8"><polyline class="side" points="2.7,23 2.7,109.8"/><polyline class="top" points="177,2.7 360.71,2.7 365.3,7.29 365.3,43"/><polyline class="bl" points="2.7,112.8 2.7,133.51 7.29,138.1 31,138.1"/><polyline class="br" points="49,138.1 360.71,138.1 365.3,133.51 365.3,46"/></svg>
+<div class="vtab lt cut-tl" style="left:138.6px;top:369px">01</div>
+<div class="vtab rd cut-tl4" style="left:138.6px;top:386px">02</div>
+<div class="vtab dk2" style="left:138.6px;top:403px">03</div>
+<div class="hdrdark" style="left:160px;top:344px;width:175px;height:18px"></div>
+<div class="idbox" style="left:168px;top:347.5px;width:18px;height:12px;"></div>
+<div class="t ttl idt" style="left:170.8px;top:349.9px;">H9</div>
+<div class="t ttl" style="left:191.3px;top:349.9px;">STATISTICS</div>
+<div class="hdrred t2" style="left:335px;top:344px;width:189px;height:18px;clip-path:polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,0 100%)"></div>
+<div class="ico-sq" style="left:352px;top:352.6px;width:3px;height:3px;"></div>
+<div class="t sub" style="left:357.9px;top:351.2px;">16 / 35</div>
+<div class="xg wp" style="left:510.5px;top:350.5px"></div>
+<div class="arrbox l" style="left:175.9px;top:374px;width:21px;height:53px"><i></i></div>
+<div class="tile diag" style="left:200px;top:373px"><span>002</span></div>
+<div class="tile" style="left:273px;top:373px"><span>003</span></div>
+<div class="tile" style="left:347px;top:373px"><span>004</span></div>
+<div class="tile lt" style="left:420px;top:373px"><span>005</span></div>
+<div class="arrbox r" style="left:493px;top:374px;width:21px;height:53px"><i></i></div>
+<div class="corner-tri" style="left:511px;top:449px"></div>
+<div class="bargraph mus" style="left:205px;top:432.7px"><i class="rfill" style="left:0;width:8px"></i><i class="lfill" style="left:8px;width:54px"></i><i class="mtrk" style="left:62px;width:72px"></i></div>
+<div class="t lab sm" style="left:207.0px;top:440.0px;"><span class="dim">|</span> MUS LVL:</div>
+<div class="vbar gn" style="left:290px;top:442px;width:2px;height:5px;"></div>
+<div class="vbar gr" style="left:290px;top:448px;width:2px;height:5px;"></div>
+<div class="t pct" style="left:300.5px;top:439.2px;">47.8<span class="l">%</span></div>
+<div class="bar lt" style="left:445px;top:433px;width:13px;height:2px;"></div>
+<div class="bar dk2" style="left:460px;top:433px;width:13px;height:2px;"></div>
+<div class="bar dk2" style="left:475px;top:433px;width:13px;height:2px;"></div>
+<div class="t lab sm tm" style="left:444.6px;top:440.2px;"><span class="dim">|</span> [ TEST MODE ]</div>
+<div class="sq gn" style="left:485.5px;top:441.6px;width:3.4px;height:3.4px;"></div>
+<div class="hl" style="left:205px;top:458px;width:317px;height:1px;"></div>
+<div class="bar dk" style="left:205px;top:465px;width:47px;height:2px;"></div>
+<div class="bar dk" style="left:493px;top:465px;width:21px;height:2px;"></div>
+<div class="t tiny w" style="left:180.4px;top:473.0px;">WIN</div>
+<div class="t tiny gn" style="left:195.3px;top:472.7px;">R4</div>
+<div class="bar gn mk" style="left:192px;top:478.8px;width:12px;height:2px;"></div>
+<div class="sbtn fill gy" style="left:344px;top:465px;width:42px;height:10px"><span>SPOT 01</span></div>
+<div class="sbtn ol" style="left:388px;top:465px;width:43px;height:10px"><span>SPOT 02</span></div>
+<div class="sbtn ol" style="left:433px;top:465px;width:43px;height:10px"><span>SPOT 03</span></div>
+</div>
+</div>
+
+</body>
+</html>

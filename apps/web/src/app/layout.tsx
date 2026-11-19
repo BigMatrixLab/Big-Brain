@@ -11,8 +11,8 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/noto-sans-bengali/400.css";
 import "@fontsource/noto-sans-bengali/600.css";
-import "@fontsource/chakra-petch/500.css";
-import "@fontsource/chakra-petch/600.css";
+// FUI: Saira and Rubik from the HUD kit.
+import "@big-brain/hud-kit/fonts.css";
 import "./globals.css";
 
 import { DEFAULT_APPEARANCE, THEMES, THEME_STYLESHEETS, themeBootstrapScript } from "@/shared/theme/appearance";
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/icons/icon.svg", type: "image/svg+xml" },
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     apple: "/icons/apple-touch-icon.png",
   },

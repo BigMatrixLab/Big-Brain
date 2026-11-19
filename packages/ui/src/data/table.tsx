@@ -11,6 +11,7 @@ import {
 } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronsUpDown, X } from "lucide-react";
 import { Button } from "../actions/button";
+import { cardCodeStyle } from "../lib/card-code";
 import { cx } from "../lib/cx";
 import {
   nextSort,
@@ -246,7 +247,12 @@ export function Table<Row>({
           />
         </div>
       )}
-      <div className="bb-tablewrap" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
+      {/* FUI draws a card round the table, with a top bar showing its caption. Standard hides the bar. */}
+      <div className="bb-tablecard bb-cut" style={cardCodeStyle(caption)}>
+        <div className="bb-panel__head bb-tablecard__head" aria-hidden>
+          <span className="bb-label">{caption}</span>
+        </div>
+        <div className="bb-tablewrap" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
         <table className={cx("bb-table", compact && "bb-table--compact")} aria-busy={status === "loading" || undefined}>
           <caption className="bb-sr">{caption}</caption>
           <thead>
@@ -369,6 +375,7 @@ export function Table<Row>({
         {/* Outside the table so the message fits the visible width even when columns scroll. */}
         {status === "error" && <div className="sticky left-0 p-4">{error}</div>}
         {ready && sortedRows.length === 0 && <div className="sticky left-0">{empty}</div>}
+        </div>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ Design tokens and theme stylesheets for Big Brain. Two themes share one vocabula
 | Theme | Modes | Feel | Default |
 | --- | --- | --- | --- |
 | **Standard** | Light, Dark, Auto (follows the device) | Calm, rounded, Apple-like, amber accent | Yes, for everyone |
-| **FUI** | Dark only | Futuristic HUD: chamfered corners, grid, signal green, optional sounds | Chosen per person in their profile |
+| **FUI** | Dark only | Futuristic HUD from [`@big-brain/hud-kit`](../hud-kit): grey-teal segmented frames, chamfered corners, hatched header bands, signal green, optional sounds | Chosen per person in their profile |
 
 Decision record: [0008](../../docs/17-decisions/0008-two-themes-standard-and-fui.md). Icons: [0009](../../docs/17-decisions/0009-lucide-icons.md).
 
@@ -24,6 +24,8 @@ icons/icons.json      the icon vocabulary (Lucide names and meanings)
 ```
 
 `tokens.json` is the source of truth. After editing it, run `pnpm tokens` (or `node tools/design-system/build-tokens.mjs`) to rebuild `tokens.css`. Never edit `tokens.css` by hand.
+
+FUI's palette, fonts and chamfer sizes live in the HUD kit (`packages/hud-kit/tokens.css`). The build copies the kit's `--hud-*` tokens into the top of `fui/tokens.css`, and FUI's `tokens.json` points at them (`"accent": "{hud-green}"`). Edit the kit, then run `pnpm tokens`.
 
 The design reference lives in [`design/`](../../design): brand books in `design/foundations/<theme>/`, every component's guidelines and live preview in `design/components/<theme>/<Component>/`, and a local gallery at `design/components/index.html`.
 

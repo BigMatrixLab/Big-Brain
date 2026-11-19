@@ -1,0 +1,13 @@
+{
+  "name": "@big-brain/hud-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HUD template library: palette tokens, self-hosted fonts and framework-free hud- primitives. The source of the FUI theme's look.",
+  "files": ["fonts", "fonts.css", "tokens.css", "hud.css", "templates", "reference"],
+  "exports": {
+    "./fonts.css": "./fonts.css",
+    "./tokens.css": "./tokens.css",
+    "./hud.css": "./hud.css",
+    "./fonts/*": "./fonts/*"
+  }
+}

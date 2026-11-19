@@ -159,9 +159,10 @@ export function LinkTabs({ items, current, label, linkAs: LinkTag = "a", classNa
             aria-current={selected ? "page" : undefined}
             className={cx(
               "bb-tab inline-flex shrink-0 items-center gap-1.5 no-underline",
-              // The theme CSS styles [aria-selected="true"] only; mirror it for the current link.
+              // Standard's CSS styles [aria-selected="true"] only; mirror it for the current link.
+              // FUI's CSS styles [aria-current="page"] itself (the pale grey selected tab).
               selected &&
-                "font-semibold text-text after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill after:bg-accent fui:text-accent [&_.bb-ico]:text-accent-text",
+                "standard:font-semibold standard:text-text standard:after:absolute standard:after:inset-x-0 standard:after:-bottom-px standard:after:h-0.5 standard:after:rounded-pill standard:after:bg-accent standard:[&_.bb-ico]:text-accent-text",
             )}
           >
             <TabInner {...item} />

@@ -1,0 +1,31 @@
+/* HUD kit fonts. Self-hosted, Latin subsets only (Bengali falls back to Noto Sans Bengali).
+   Saira: variable, weight 100 to 900 and width 50% to 125%. Titles, labels, buttons and figures.
+   Rubik: 500 and 600. Body copy and table rows.
+   "Rubik Concept" holds only the concept's flat-footed digit 1, which reads like a capital I.
+   It is opt-in (--hud-font-body-concept) for decorative screens; real data uses plain Rubik. */
+@font-face {
+  font-family: "Saira";
+  src: url("./fonts/saira-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Rubik";
+  src: url("./fonts/rubik-500.woff2") format("woff2");
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Rubik Concept";
+  src: url("./fonts/rubik-500-one.woff2") format("woff2");
+  font-weight: 400 500;
+  font-display: swap;
+  unicode-range: U+0031;
+}
+@font-face {
+  font-family: "Rubik";
+  src: url("./fonts/rubik-600.woff2") format("woff2");
+  font-weight: 600 700;
+  font-display: swap;
+}

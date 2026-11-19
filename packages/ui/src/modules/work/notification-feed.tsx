@@ -19,6 +19,7 @@ import {
   Stamp,
 } from "lucide-react";
 import { dhakaDayKey, formatRelative, formatShortDate, formatTime, formatDateTime } from "@big-brain/shared";
+import { cardCodeStyle } from "../../lib/card-code";
 import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
@@ -225,13 +226,13 @@ export function NotificationFeed({
   }
 
   return (
-    <section className={cx("bb-list bb-cut w-full", className)} aria-labelledby={headingId}>
+    <section className={cx("bb-list bb-cut w-full", className)} style={cardCodeStyle(title)} aria-labelledby={headingId}>
       <div className="bb-list__head">
-        <Heading id={headingId} className="bb-section m-0 text-[15px]">
+        <Heading id={headingId} className="bb-section m-0 standard:text-[15px]">
           {title}
           {unread > 0 && <span className="bb-sr">, {unread} unread</span>}
         </Heading>
-        <span className="flex gap-0.5">
+        <span className="bb-panel__actions flex gap-0.5">
           {onMarkAllRead && (
             <Button
               variant="ghost"

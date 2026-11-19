@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUD kit templates</title>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../hud.css">
+<style>
+  /* Gallery layout only. Not part of the kit. */
+  html, body { margin: 0; background: var(--hud-void); }
+  .page { min-height: 100vh; padding: 48px 40px 80px; }
+  .intro { max-width: 760px; margin-bottom: 40px; }
+  .intro h1 { font-size: 26px; line-height: 30px; }
+  .intro p { margin: 10px 0 0; }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 48px 56px; align-items: start; }
+  .with-rail { display: flex; gap: 10px; align-items: flex-start; }
+  .with-rail > .hud-rail { margin-top: 40px; }
+  .with-rail > .hud-frame { flex: 1; min-width: 0; }
+  .split { display: grid; grid-template-columns: 52px 1fr 128px; gap: 16px; align-items: start; }
+  .report { display: grid; grid-template-columns: 88px 120px 1fr; gap: 14px; align-items: start; }
+  .tiles { display: flex; gap: 6px; align-items: stretch; }
+  .tiles .hud-tile { flex: 1; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  h2.section { margin: 72px 0 20px; }
+  .catalogue { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 20px; }
+  .demo { padding: 18px; }
+  pre { margin: 0; padding: 12px 16px; overflow-x: auto; border-top: 1px solid var(--hud-hair); font: 500 11px/16px ui-monospace, monospace; color: var(--hud-text-3); white-space: pre-wrap; }
+  .geo-noise { width: 52px; height: 220px; background:
+    repeating-linear-gradient(180deg, #182828 0 3px, transparent 3px 6px, #3d4b4a 6px 8px, transparent 8px 13px, #657c77 13px 15px, transparent 15px 22px),
+    repeating-linear-gradient(90deg, transparent 0 12px, rgba(12,14,17,.9) 12px 13px); }
+  .geo-noise.red { background: repeating-linear-gradient(180deg, transparent 0 58px, #8c142b 58px 64px, transparent 64px 136px, #e6eae4 136px 140px, transparent 140px 160px); }
+</style>
+</head>
+<body class="hud">
+<div class="page hud-bg">
+
+<header class="intro">
+  <h1 class="hud-title">HUD <span class="hud-dim">kit</span></h1>
+  <p class="hud-copy">Reusable templates for the HUD look: chamfered frames with segmented outlines, hatched header bands, tab rails, list buttons, meters, tables and readouts. Load <code>fonts.css</code>, <code>tokens.css</code> and <code>hud.css</code>, then copy the markup below. The original concept screen is kept in <a class="hud-label hud-label--go" href="../reference/screen-2.html">reference/screen-2.html</a>.</p>
+</header>
+
+<!-- ================= Composed panels (the concept screen, rebuilt) ================= -->
+<section class="board" aria-label="Composed panels">
+
+  <!-- FN03 GEO -->
+  <div class="with-rail">
+    <div class="hud-rail" role="tablist" aria-label="Channel">
+      <button class="hud-vtab hud-vtab--sm is-alert" role="tab" aria-selected="false">001</button>
+      <button class="hud-vtab" role="tab" aria-selected="true">H2</button>
+      <button class="hud-vtab" role="tab" aria-selected="false">G4</button>
+      <button class="hud-vtab" role="tab" aria-selected="false">09</button>
+      <button class="hud-vtab" role="tab" aria-selected="false">N7</button>
+    </div>
+    <section class="hud-frame" aria-labelledby="geo-t">
+      <div class="hud-head">
+        <h3 class="hud-title" id="geo-t">FN03 <span class="hud-dim">GEO</span></h3>
+        <span class="hud-head__spacer"></span>
+        <button class="hud-x" aria-label="Close"></button>
+      </div>
+      <div class="hud-body stack">
+        <div class="row">
+          <div class="hud-info" style="flex:1"><span class="hud-sq"></span>RES / HOST : 1-1-0-2</div>
+          <span class="hud-chip hud-chip--mute">CAN</span>
+          <span class="hud-chip hud-chip--go">RUN</span>
+        </div>
+        <div class="split">
+          <div class="stack">
+            <div class="row"><span class="hud-chip">HRC</span></div>
+            <div class="geo-noise"></div>
+          </div>
+          <div class="stack">
+            <div class="row" style="justify-content:space-between"><span class="hud-chip">END</span><span class="hud-label hud-data">00:34:16:011</span></div>
+            <hr class="hud-hair">
+            <div class="hud-bars">
+              <span class="off">CNR</span><div class="hud-meter"><i style="--at:15%"></i></div>
+              <span class="mid">TGH</span><div class="hud-meter hud-meter--soft"><i class="hi" style="--at:31%;--w:6%"></i><i class="lt" style="--at:50%"></i></div>
+              <span>GDR</span><div class="hud-meter"><i class="fill" style="--w:26%"></i></div>
+              <span class="off">MEM</span><div class="hud-meter"><i style="--at:46%"></i></div>
+              <span class="off">LIS</span><div class="hud-meter"><i style="--at:59%"></i><i style="--at:65%;--w:3px"></i></div>
+              <span class="mid">STS</span><div class="hud-meter hud-meter--soft"><i class="fill" style="--w:33%"></i></div>
+            </div>
+            <div class="between" style="margin-top:14px">
+              <span class="row" style="gap:16px"><span class="hud-sign">TP</span><span class="hud-readout">00:<b>28:17</b>:012</span></span>
+              <span class="hud-ticks"><i></i><i class="on"></i></span>
+            </div>
+            <hr class="hud-hair">
+            <div class="hud-segs"><i class="mid"></i><i class="on"></i><i></i></div>
+          </div>
+          <div class="hud-btnlist">
+            <button class="hud-btn hud-btn--up" aria-label="Previous"></button>
+            <button class="hud-btn" aria-pressed="true">Default</button>
+            <button class="hud-btn" aria-pressed="false">Preset 01</button>
+            <button class="hud-btn hud-btn--hatch" aria-pressed="false">Preset 02</button>
+            <button class="hud-btn" aria-pressed="false">Custom</button>
+            <button class="hud-btn" aria-pressed="false">More</button>
+            <button class="hud-btn hud-btn--down" aria-label="Next"></button>
+            <button class="hud-btn hud-btn--settings" style="margin-top:14px">Settings</button>
+          </div>
+        </div>
+      </div>
+      <div class="hud-foot">
+        <span class="hud-win">WIN <b>H2</b></span>
+        <span class="hud-foot__spacer"></span>
+        <button class="hud-spot">Spot 01</button>
+        <button class="hud-spot">Spot 02</button>
+        <button class="hud-spot hud-spot--fill">Spot 03</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- R4 LIST -->
+  <section class="hud-frame" aria-labelledby="list-t" style="max-width:420px">
+    <div class="hud-head">
+      <h3 class="hud-title" id="list-t">R4 <span class="hud-dim">LIST</span></h3>
+      <span class="hud-head__spacer"></span>
+      <span class="hud-title hud-title--go">02-05</span>
+      <button class="hud-x" aria-label="Close"></button>
+    </div>
+    <div class="hud-body stack">
+      <div class="row"><div class="hud-info" style="flex:1"><span class="hud-sq"></span>GATE / 192.168.90.90</div><span class="hud-ticks"><i class="on" style="height:18px;width:6px"></i></span></div>
+      <table class="hud-table">
+        <thead><tr><th>SC</th><th>Station</th><th>Status</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>01</td><td>Line 11</td><td>Online</td><td>00:12:47</td></tr>
+          <tr><td>02</td><td>Line 14</td><td>Online</td><td>00:11:41</td></tr>
+          <tr class="is-off"><td>03</td><td>Line 02</td><td><span class="hud-badge">Offline</span></td><td>00:34:12</td></tr>
+          <tr><td>04</td><td>Line 08</td><td>Online</td><td>00:41:53</td></tr>
+          <tr class="is-off"><td>05</td><td>Line 07</td><td class="off">Offline</td><td>00:31:15</td></tr>
+          <tr class="is-off"><td>06</td><td>Line 16</td><td class="off">Offline</td><td>00:18:08</td></tr>
+          <tr class="is-off"><td>07</td><td>Line 18</td><td>-</td><td>00:08:38</td></tr>
+          <tr class="is-hl"><td>09</td><td>Line 09</td><td>Online</td><td>00:51:08</td></tr>
+          <tr class="is-off"><td>11</td><td>Line 22</td><td class="off">Offline</td><td>00:01:14</td></tr>
+          <tr><td>12</td><td>Line 31</td><td>Online</td><td>00:18:23</td></tr>
+        </tbody>
+      </table>
+      <button class="hud-btn hud-btn--down hud-btn--wide" aria-label="More rows" style="background:rgba(170,190,190,.08)"></button>
+    </div>
+    <div class="hud-foot"><span class="hud-win">WIN <b>R1</b></span></div>
+  </section>
+
+  <!-- H4 REPORT -->
+  <div class="with-rail">
+    <div class="hud-rail" role="tablist" aria-label="Report">
+      <button class="hud-vtab" role="tab" aria-selected="false">M1</button>
+      <button class="hud-vtab" role="tab" aria-selected="false" style="background:rgba(70,85,85,.45);color:#aab3b2">K2</button>
+      <button class="hud-vtab" role="tab" aria-selected="true">H4</button>
+      <button class="hud-vtab" role="tab" aria-selected="false">B7</button>
+    </div>
+    <section class="hud-frame" aria-labelledby="rep-t">
+      <div class="hud-head hud-head--alert">
+        <h3 class="hud-title" id="rep-t"><span class="hud-id">H4</span> Report</h3>
+        <span class="hud-head__spacer"></span>
+        <span class="hud-head__meta"><span class="hud-sq"></span>04 / 21</span>
+        <button class="hud-x" aria-label="Close"></button>
+      </div>
+      <div class="hud-body report">
+        <div class="hud-btnlist">
+          <button class="hud-btn hud-btn--up" aria-label="Previous"></button>
+          <button class="hud-btn" aria-pressed="true">Profile</button>
+          <button class="hud-btn" aria-pressed="false">Data</button>
+          <button class="hud-btn" aria-pressed="false">Records</button>
+          <button class="hud-btn" aria-pressed="false">Web</button>
+          <button class="hud-btn" aria-pressed="false">More</button>
+          <button class="hud-btn hud-btn--hatch" aria-pressed="false">Preset</button>
+          <button class="hud-btn hud-btn--down" aria-label="Next"></button>
+          <button class="hud-btn hud-btn--plain" style="margin-top:24px">Edit</button>
+        </div>
+        <div class="stack">
+          <span class="hud-label">PNR</span>
+          <div class="hud-tile hud-tile--x" style="aspect-ratio:52/68"></div>
+          <div class="hud-pager"><button aria-label="Previous page"></button><span>3/8</span><button aria-label="Next page"></button></div>
+          <div class="hud-dots" style="justify-content:center"><i></i><i></i><i></i></div>
+        </div>
+        <div class="hud-copy">
+          <p class="in">Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat.</p>
+          <p>Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.</p>
+          <p class="in">Duis autem vel eum iriure dolor in hendrerit in vulputate velit esse molestie consequat, vel illum dolore eu feugiat nulla facilisis.</p>
+          <div class="hud-segs" style="justify-content:flex-end;margin-top:12px"><i class="on"></i><i class="mid"></i></div>
+        </div>
+      </div>
+      <div class="hud-foot">
+        <span class="hud-win">WIN <b>P2</b></span>
+        <span class="hud-foot__spacer"></span>
+        <button class="hud-spot">Spot 01</button>
+        <button class="hud-spot hud-spot--alert">Spot 02</button>
+        <button class="hud-spot">Spot 03</button>
+        <span class="hud-label hud-label--alert">Error</span><span class="hud-sq hud-sq--alert" style="width:10px;height:12px"></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- H9 STATISTICS -->
+  <div class="with-rail">
+    <div class="hud-rail" role="tablist" aria-label="Set">
+      <button class="hud-vtab" role="tab" aria-selected="true">01</button>
+      <button class="hud-vtab is-alert" role="tab" aria-selected="false">02</button>
+      <button class="hud-vtab" role="tab" aria-selected="false" style="background:rgba(80,98,98,.5);color:#c8d0cf">03</button>
+    </div>
+    <section class="hud-frame" aria-labelledby="stat-t">
+      <div class="hud-head hud-head--alert">
+        <h3 class="hud-title" id="stat-t"><span class="hud-id">H9</span> Statistics</h3>
+        <span class="hud-head__spacer"></span>
+        <span class="hud-head__meta"><span class="hud-sq"></span>16 / 35</span>
+        <button class="hud-x" aria-label="Close"></button>
+      </div>
+      <div class="hud-body stack">
+        <div class="tiles">
+          <button class="hud-arrbox hud-arrbox--left" aria-label="Previous"></button>
+          <div class="hud-tile hud-tile--x"><span>002</span></div>
+          <div class="hud-tile"><span>003</span></div>
+          <div class="hud-tile"><span>004</span></div>
+          <div class="hud-tile hud-tile--lit"><span>005</span></div>
+          <button class="hud-arrbox hud-arrbox--right" aria-label="Next"></button>
+        </div>
+        <div class="between">
+          <div class="stack" style="gap:8px;flex:1;max-width:280px">
+            <div class="hud-meter" style="background:#1b2f2b"><i class="alert" style="--w:6%"></i><i class="fill" style="--at:6%;--w:40%;background:#b7bdbb"></i></div>
+            <div class="row"><span class="hud-label hud-label--bright">| MUS LVL:</span><span class="hud-ticks"><i class="on"></i><i></i></span><span class="hud-pct">47.8<small>%</small></span></div>
+          </div>
+          <div class="stack" style="gap:8px;align-items:flex-end">
+            <div class="hud-segs"><i class="on" style="width:26px"></i><i class="mid" style="width:26px"></i><i class="mid" style="width:26px"></i></div>
+            <span class="row" style="gap:6px"><span class="hud-label">| [ Test mode ]</span><span class="hud-sq hud-sq--go"></span></span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-foot">
+        <span class="hud-win">WIN <b>R4</b></span>
+        <span class="hud-foot__spacer"></span>
+        <button class="hud-spot hud-spot--fill">Spot 01</button>
+        <button class="hud-spot">Spot 02</button>
+        <button class="hud-spot">Spot 03</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="row"><div class="hud-timer"><span><small>Function run</small><b>00:11:32<span>:016</span></b></span></div></div>
+</section>
+
+<!-- ================= Catalogue: one primitive per card, with its markup ================= -->
+<h2 class="hud-title section">Primitives <span class="hud-dim">catalogue</span></h2>
+<section class="catalogue" aria-label="Primitives">
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Frame">
+<section class="hud-frame" style="height:120px">
+  <div class="hud-head"><h3 class="hud-title">FN03 <span class="hud-dim">GEO</span></h3><span class="hud-head__spacer"></span><button class="hud-x" aria-label="Close"></button></div>
+  <div class="hud-body hud-copy">Panel body</div>
+</section>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Header, alert">
+<div class="hud-head hud-head--alert">
+  <h3 class="hud-title"><span class="hud-id">H4</span> Report</h3>
+  <span class="hud-head__spacer"></span>
+  <span class="hud-head__meta"><span class="hud-sq"></span>04 / 21</span>
+  <button class="hud-x" aria-label="Close"></button>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Frame variants">
+<div class="row">
+  <div class="hud-frame hud-frame--plain hud-on-panel hud-body hud-copy">Plain</div>
+  <div class="hud-frame hud-frame--go hud-on-panel hud-body hud-copy">Go</div>
+  <div class="hud-frame hud-frame--alert hud-frame--sm hud-on-panel hud-body hud-copy">Alert</div>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Vertical tabs">
+<div class="hud-rail" role="tablist" aria-label="Channel">
+  <button class="hud-vtab" role="tab" aria-selected="true">H2</button>
+  <button class="hud-vtab" role="tab" aria-selected="false">G4</button>
+  <button class="hud-vtab is-alert" role="tab" aria-selected="false">02</button>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="List buttons">
+<div class="hud-btnlist" style="width:140px">
+  <button class="hud-btn hud-btn--up" aria-label="Previous"></button>
+  <button class="hud-btn" aria-pressed="true">Default</button>
+  <button class="hud-btn" aria-pressed="false">Preset 01</button>
+  <button class="hud-btn hud-btn--hatch">Preset 02</button>
+  <button class="hud-btn hud-btn--down" aria-label="Next"></button>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Action buttons">
+<div class="row">
+  <button class="hud-btn hud-btn--go">Run</button>
+  <button class="hud-btn hud-btn--alert">Stop</button>
+  <button class="hud-btn hud-btn--warn">Hold</button>
+  <button class="hud-btn hud-btn--settings">Settings</button>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Chips and spots">
+<div class="row">
+  <span class="hud-chip">HRC</span>
+  <span class="hud-chip hud-chip--mute">CAN</span>
+  <span class="hud-chip hud-chip--go">RUN</span>
+  <button class="hud-spot">Spot 01</button>
+  <button class="hud-spot hud-spot--alert">Spot 02</button>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Info bar and markers">
+<div class="stack">
+  <div class="hud-info"><span class="hud-sq"></span>GATE / 192.168.90.90</div>
+  <div class="row"><span class="hud-win">WIN <b>H2</b></span><span class="hud-ticks"><i></i><i class="on"></i></span><div class="hud-segs"><i class="mid"></i><i class="on"></i><i></i></div></div>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Bar graphs">
+<div class="hud-bars">
+  <span class="off">CNR</span><div class="hud-meter"><i style="--at:15%"></i></div>
+  <span>GDR</span><div class="hud-meter"><i class="fill" style="--w:26%"></i></div>
+  <span class="mid">RUN</span><div class="hud-meter"><i class="go" style="--w:64%"></i></div>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Readouts">
+<div class="stack">
+  <span class="row" style="gap:16px"><span class="hud-sign">TP</span><span class="hud-readout">00:<b>28:17</b>:012</span></span>
+  <span class="hud-pct">47.8<small>%</small></span>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Pager and tiles">
+<div class="row">
+  <div class="hud-pager"><button aria-label="Previous page"></button><span>3/8</span><button aria-label="Next page"></button></div>
+  <div class="hud-tile hud-tile--x" style="width:90px"><span>002</span></div>
+</div>
+  </div></div>
+
+  <div class="hud-frame hud-frame--plain"><div class="demo" data-name="Timer badge">
+<div class="hud-timer"><span><small>Function run</small><b>00:11:32<span>:016</span></b></span></div>
+  </div></div>
+</section>
+
+</div>
+<script>
+  // Show each catalogue sample's markup under it, so it can be copied.
+  for (const demo of document.querySelectorAll(".demo")) {
+    const pre = document.createElement("pre");
+    pre.textContent = demo.innerHTML.trim();
+    const label = document.createElement("div");
+    label.className = "hud-label";
+    label.style.padding = "10px 16px 0";
+    label.textContent = demo.dataset.name;
+    demo.parentElement.prepend(label);
+    demo.parentElement.append(pre);
+  }
+</script>
+</body>
+</html>

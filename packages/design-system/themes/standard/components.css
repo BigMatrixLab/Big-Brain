@@ -141,6 +141,8 @@ body {
 /* ---------- Panel ---------- */
 .bb-panel { background: var(--surface); border: 1px solid var(--separator); border-radius: var(--radius-lg); box-shadow: var(--elevation-1); min-width: 0; overflow: hidden; }
 .bb-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 14px var(--space-4) 6px; }
+/* FUI's top bar for tables. Standard shows the table as before. */
+.bb-tablecard__head { display: none !important; }
 .bb-panel__head .bb-label { font-family: var(--font-display); font-size: 15px; line-height: 20px; color: var(--text); }
 .bb-panel__meta { font-size: 12px; color: var(--text-muted); }
 .bb-panel__body { padding: var(--space-2) var(--space-4) var(--space-4); }

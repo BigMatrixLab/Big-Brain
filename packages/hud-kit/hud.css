@@ -1,0 +1,295 @@
+/* =====================================================================
+   HUD kit primitives. Framework-free classes (prefix hud-) that rebuild the
+   HUD concept: chamfered frames with segmented outlines, hatched header
+   bands, vertical tab rails, stacked list buttons, mini chips, bar graphs,
+   data tables, readouts and footer markers.
+
+   Load order: fonts.css, tokens.css, hud.css. Every value comes from a
+   --hud-* token. Sizes are the concept scaled for real screens.
+   Catalogue with copy-paste markup: templates/index.html.
+   ===================================================================== */
+
+/* ---------- Scope and page ---------- */
+.hud {
+  color: var(--hud-text);
+  font-family: var(--hud-font-body);
+  font-weight: 500;
+  font-stretch: var(--hud-stretch);
+  -webkit-font-smoothing: antialiased;
+}
+.hud *, .hud *::before, .hud *::after { box-sizing: border-box; }
+
+/* Void with faint diagonal stripes that fade out down the page. */
+.hud-bg { position: relative; isolation: isolate; background-color: var(--hud-void); }
+.hud-bg::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(135deg, var(--hud-stripe) 0 18.6px, transparent 19.5px 43px, var(--hud-stripe) 44.6px 44.97px);
+  mix-blend-mode: plus-lighter;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 30px, rgba(0, 0, 0, 0.48) 42px, rgba(0, 0, 0, 0.45) 200px, rgba(0, 0, 0, 0.25) 280px, rgba(0, 0, 0, 0.2) 330px, rgba(0, 0, 0, 0.08) 400px, transparent 430px);
+  mask-image: linear-gradient(to bottom, #000 0 30px, rgba(0, 0, 0, 0.48) 42px, rgba(0, 0, 0, 0.45) 200px, rgba(0, 0, 0, 0.25) 280px, rgba(0, 0, 0, 0.2) 330px, rgba(0, 0, 0, 0.08) 400px, transparent 430px);
+}
+
+/* Full screen: the stripes cover the whole box at even strength. Put it on
+   <body> (or a full-height wrapper) for app screens. */
+.hud-bg--full::before { position: fixed; -webkit-mask-image: none; mask-image: none; }
+
+/* ---------- Type ---------- */
+.hud-title { margin: 0; font-family: var(--hud-font-display); font-size: 17px; line-height: 22px; font-weight: 640; font-stretch: 93%; letter-spacing: 0.01em; text-transform: uppercase; color: var(--hud-text-title); white-space: nowrap; }
+.hud-title--go { color: var(--hud-green-text); }
+.hud-dim { color: var(--hud-text-dim); }
+.hud-label { font-family: var(--hud-font-display); font-size: 10px; line-height: 12px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.02em; text-transform: uppercase; color: var(--hud-text-3); }
+.hud-label--bright { color: var(--hud-text-2); }
+.hud-label--go { color: var(--hud-green-text); }
+.hud-label--alert { color: var(--hud-red-text); }
+.hud-copy { font-family: var(--hud-font-body); font-size: 13px; line-height: 18px; font-weight: 500; color: var(--hud-text-2); }
+.hud-copy p { margin: 0 0 6px; }
+.hud-copy p.in { text-indent: 2.5em; }
+.hud-data { font-family: var(--hud-font-data); font-variant-numeric: tabular-nums; }
+
+/* Big readouts: "00:28:17:012", "47.8%", "TP" */
+.hud-readout { font-family: var(--hud-font-data); font-size: 34px; line-height: 1; font-weight: 300; font-stretch: 95%; font-variant-numeric: tabular-nums; color: var(--hud-text-dim); white-space: nowrap; }
+.hud-readout b { font-weight: 380; font-stretch: 93%; color: var(--hud-text); }
+.hud-pct { font-family: var(--hud-font-data); font-size: 32px; line-height: 1; font-weight: 420; font-stretch: 84.5%; color: var(--hud-text); white-space: nowrap; }
+.hud-pct small { font-size: 1em; font-weight: 300; font-stretch: 76%; color: #b6bcbb; }
+.hud-sign { font-family: var(--hud-font-display); font-size: 32px; line-height: 1; font-weight: 560; font-stretch: 100%; color: var(--hud-green-text); }
+
+/* ---------- Chamfer helpers for small solid shapes ---------- */
+.hud-cut-tl { clip-path: polygon(var(--hud-c-sm) 0, 100% 0, 100% 100%, 0 100%, 0 var(--hud-c-sm)); }
+.hud-cut-tr { clip-path: polygon(0 0, calc(100% - var(--hud-c-sm)) 0, 100% var(--hud-c-sm), 100% 100%, 0 100%); }
+.hud-cut-br { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hud-c-sm)), calc(100% - var(--hud-c-sm)) 100%, 0 100%); }
+.hud-cut-bl { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--hud-c-sm) 100%, 0 calc(100% - var(--hud-c-sm))); }
+
+/* ---------- Frame ----------
+   A glass card with the concept's broken outline: square top-left; chamfers
+   top-right, bottom-right and bottom-left. The top-right edge is dashed and
+   runs a third of the way down the right side; after a gap a soft line
+   carries on round the bottom-right corner and along the bottom to a short
+   green mark; after another gap a bright bracket turns the bottom-left
+   corner; a dim line runs up the left side to just under the header.
+   The element paints nothing itself:
+   ::before is the glass fill (--hud-fill), clipped to the chamfered shape;
+   ::after  is the outline, a ring --hud-t thick cut with clip-path and
+            painted with the layers in --hud-edges (gaps are where no layer
+            reaches).
+   Children are never clipped, so menus and tooltips inside a frame show. */
+.hud-frame {
+  --hud-cc: 10px;
+  --hud-t: 2px;
+  --hud-ci: calc(var(--hud-cc) - var(--hud-t) * 0.586);
+  --hud-fill: var(--hud-glass);
+  --hud-edge: var(--hud-frame-soft);
+  --hud-top: var(--hud-head-h);
+  --hud-hatch: repeating-linear-gradient(135deg, var(--hud-hatch-ink) 0 3px, var(--hud-hatch-gap) 3px 6px);
+  --hud-edges:
+    var(--hud-hatch) right top / calc(100% - var(--hud-head-split)) 14px no-repeat,
+    var(--hud-hatch) right top / 14px min(34%, 110px) no-repeat,
+    linear-gradient(var(--hud-edge), var(--hud-edge)) right bottom / 14px calc(100% - min(34%, 110px) - 6px) no-repeat,
+    linear-gradient(var(--hud-edge), var(--hud-edge)) right bottom / calc(100% - 86px) 14px no-repeat,
+    linear-gradient(var(--hud-green), var(--hud-green)) left 54px bottom / 26px 14px no-repeat,
+    linear-gradient(var(--hud-frame-bright), var(--hud-frame-bright)) left bottom / 48px 14px no-repeat,
+    linear-gradient(var(--hud-frame-bright), var(--hud-frame-bright)) left bottom / 14px min(30%, 64px) no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) left 0 top var(--hud-top) / 14px calc(100% - var(--hud-top) - min(30%, 64px) - 6px) no-repeat;
+  position: relative;
+  background: transparent;
+  border: 1px solid transparent;
+}
+.hud-frame::before, .hud-frame::after { content: ""; position: absolute; inset: -1px; pointer-events: none; }
+.hud-frame::before {
+  z-index: -1;
+  background: var(--hud-fill);
+  clip-path: polygon(0 0, calc(100% - var(--hud-cc)) 0, 100% var(--hud-cc), 100% calc(100% - var(--hud-cc)), calc(100% - var(--hud-cc)) 100%, var(--hud-cc) 100%, 0 calc(100% - var(--hud-cc)));
+}
+.hud-frame::after {
+  z-index: 1;
+  background: var(--hud-edges);
+  clip-path: polygon(evenodd,
+    0 0, calc(100% - var(--hud-cc)) 0, 100% var(--hud-cc), 100% calc(100% - var(--hud-cc)), calc(100% - var(--hud-cc)) 100%, var(--hud-cc) 100%, 0 calc(100% - var(--hud-cc)), 0 0,
+    var(--hud-t) var(--hud-t), var(--hud-t) calc(100% - var(--hud-t) - var(--hud-ci)), calc(var(--hud-t) + var(--hud-ci)) calc(100% - var(--hud-t)), calc(100% - var(--hud-t) - var(--hud-ci)) calc(100% - var(--hud-t)), calc(100% - var(--hud-t)) calc(100% - var(--hud-t) - var(--hud-ci)), calc(100% - var(--hud-t)) calc(var(--hud-t) + var(--hud-ci)), calc(100% - var(--hud-t) - var(--hud-ci)) var(--hud-t), var(--hud-t) var(--hud-t));
+}
+/* A frame without a .hud-head closes its top-left corner with a dim edge. */
+.hud-frame:not(:has(> .hud-head)) { --hud-top: 0px; }
+.hud-frame:not(:has(> .hud-head))::after { background: var(--hud-edges), linear-gradient(var(--hud-line), var(--hud-line)) left top / calc(var(--hud-head-split) - 6px) 14px no-repeat; }
+/* One colour all round, 1px (small cards, inputs, tags) */
+.hud-frame--plain { --hud-t: 1px; --hud-edges: linear-gradient(var(--hud-edge), var(--hud-edge)); }
+.hud-frame--alert { --hud-edge: var(--hud-red-text); --hud-edges: linear-gradient(var(--hud-edge), var(--hud-edge)); }
+.hud-frame--go { --hud-edge: var(--hud-green); --hud-edges: linear-gradient(var(--hud-edge), var(--hud-edge)); }
+.hud-frame--solid { --hud-fill: var(--hud-panel); }
+.hud-frame--sm { --hud-cc: var(--hud-c-sm); }
+.hud-frame--lg { --hud-cc: var(--hud-c-lg); }
+.hud-on-panel { --hud-fill: var(--hud-glass-raised); }
+
+.hud-body { padding: 14px 16px; }
+.hud-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid var(--hud-hair); }
+.hud-foot__spacer { flex: 1; }
+
+/* ---------- Header band ----------
+   Hatched on the left (the title sits on it), tinted on the right. */
+.hud-head {
+  --hud-bandc: var(--hud-band);
+  --hud-hc: calc(var(--hud-cc, 10px) - 1px);
+  display: flex; align-items: center; gap: 10px; min-height: var(--hud-head-h); padding: 0 12px 0 16px;
+  background:
+    repeating-linear-gradient(135deg, var(--hud-band-hatch) 0 5px, var(--hud-band-hatch-gap) 5px 11px) left top / var(--hud-head-split) 100% no-repeat,
+    linear-gradient(225deg, transparent calc(var(--hud-hc) * 0.7071), var(--hud-bandc) calc(var(--hud-hc) * 0.7071)) right top / calc(100% - var(--hud-head-split)) 100% no-repeat;
+}
+.hud-head__spacer { flex: 1; }
+.hud-head__meta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--hud-font-display); font-size: 12px; font-weight: 600; font-stretch: 86%; color: var(--hud-text-2); }
+/* Red right half: something needs attention. */
+.hud-head--alert { --hud-bandc: var(--hud-band-alert); --hud-head-split: min(62%, 320px); }
+.hud-head--alert .hud-head__meta { color: var(--hud-band-alert-text); }
+/* Id box before a title: "H4" */
+.hud-id { display: inline-flex; align-items: center; height: 22px; padding: 0 6px; background: var(--hud-id); color: var(--hud-id-text); font: inherit; }
+
+/* Close cross */
+.hud-x { position: relative; flex: none; width: 18px; height: 18px; padding: 0; border: 0; background: transparent; color: var(--hud-cross); cursor: pointer; }
+.hud-x::before, .hud-x::after { content: ""; position: absolute; left: 0; top: 8px; width: 18px; height: 2px; background: currentColor; transform: rotate(45deg); }
+.hud-x::after { transform: rotate(-45deg); }
+.hud-x:hover { color: var(--hud-text); }
+.hud-head--alert .hud-x { color: #e6b9bd; }
+
+/* Square bullet */
+.hud-sq { display: inline-block; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
+.hud-sq--go { background: var(--hud-green); }
+.hud-sq--alert { background: var(--hud-red); }
+
+/* Info bar: "RES / HOST : 1-1-0-2" */
+.hud-info { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 0 6px; background: var(--hud-panel-raised); font-family: var(--hud-font-display); font-size: 10px; font-weight: 600; font-stretch: 92%; text-transform: uppercase; color: var(--hud-text-3); }
+
+/* Hairlines */
+.hud-hair { height: 1px; border: 0; margin: 0; background: var(--hud-hair); }
+.hud-hair--strong { background: var(--hud-hair-strong); }
+
+/* ---------- Vertical tab rail ---------- */
+.hud-rail { display: flex; flex-direction: column; gap: 6px; }
+.hud-vtab { display: grid; place-content: center; width: 30px; height: 30px; padding: 0; border: 0; background: var(--hud-tab-dim); color: #8d9897; font-family: var(--hud-font-display); font-size: 12px; font-weight: 600; font-stretch: 90%; cursor: pointer; }
+.hud-vtab:hover { background: var(--hud-tab-mid); color: #9ea8a8; }
+.hud-vtab.is-active, .hud-vtab[aria-selected="true"] { background: var(--hud-tab); color: var(--hud-on-tab); clip-path: polygon(var(--hud-c-sm) 0, 100% 0, 100% 100%, 0 100%, 0 var(--hud-c-sm)); }
+.hud-vtab.is-alert { background: var(--hud-red); color: var(--hud-red-ink); clip-path: polygon(var(--hud-c-sm) 0, 100% 0, 100% 100%, 0 100%, 0 var(--hud-c-sm)); }
+.hud-vtab--sm { height: 18px; font-size: 9px; }
+
+/* ---------- Buttons ---------- */
+.hud-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 0;
+  background: var(--hud-btn); color: var(--hud-btn-text);
+  font-family: var(--hud-font-display); font-size: 12px; font-weight: 600; font-stretch: 92%; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer;
+}
+.hud-btn::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 8px; height: 1px; background: var(--hud-btn-mark); }
+.hud-btn:hover { background: rgba(60, 85, 85, 0.4); color: var(--hud-text-2); }
+.hud-btn:focus-visible { outline: 1px solid var(--hud-green); outline-offset: 1px; }
+.hud-btn.is-selected, .hud-btn[aria-pressed="true"], .hud-btn--sel { background: var(--hud-select); color: var(--hud-on-select); font-weight: 500; }
+.hud-btn.is-selected::after, .hud-btn[aria-pressed="true"]::after, .hud-btn--sel::after { right: 0; bottom: 0; height: 2px; background: var(--hud-select-mark); }
+.hud-btn--hatch { background: repeating-linear-gradient(-45deg, var(--hud-red-hatch) 0 5px, var(--hud-red-hatch-gap) 5px 10px); color: var(--hud-red-text); }
+.hud-btn--hatch::after { background: #d3243e; }
+.hud-btn--settings { background: repeating-linear-gradient(-45deg, var(--hud-hatch-grey) 0 5px, var(--hud-hatch-grey-2) 5px 10px); color: var(--hud-on-hatch-grey); font-weight: 500; text-transform: uppercase; }
+.hud-btn--settings::after { display: none; }
+.hud-btn--go { background: var(--hud-green); color: var(--hud-green-ink); }
+.hud-btn--go::after { background: var(--hud-green-ink); }
+.hud-btn--alert { background: var(--hud-red); color: var(--hud-red-ink); }
+.hud-btn--alert::after { background: var(--hud-red-ink); }
+.hud-btn--warn { background: var(--hud-orange); color: var(--hud-orange-ink); }
+.hud-btn--plain::after { display: none; }
+/* Step buttons with an arrow, cut top-right (up) or bottom-right (down) */
+.hud-btn--up, .hud-btn--down { justify-content: center; height: 30px; padding: 0; background: var(--hud-btn-step); }
+.hud-btn--up::after, .hud-btn--down::after { display: none; }
+.hud-btn--up::before, .hud-btn--down::before { content: ""; width: 20px; height: 8px; background: var(--hud-btn-arrow); }
+.hud-btn--up { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+.hud-btn--up::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hud-btn--down { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+.hud-btn--down::before { height: 6px; clip-path: polygon(0 0, 100% 0, 65% 100%, 35% 100%); }
+.hud-btn--wide { width: 100%; }
+/* A column of list buttons with a scrollbar mark beside the selected one */
+.hud-btnlist { display: flex; flex-direction: column; gap: 3px; }
+.hud-btnlist .hud-btn { width: 100%; }
+
+/* Mini chips: "CAN", "RUN", "HRC" */
+.hud-chip { display: inline-grid; place-content: center; min-width: 26px; height: 18px; padding: 0 7px; border: 0; background: var(--hud-chip); color: var(--hud-chip-text); font-family: var(--hud-font-display); font-size: 9px; font-weight: 600; font-stretch: 92%; text-transform: uppercase; }
+.hud-chip--go { background: var(--hud-green); color: var(--hud-green-ink); }
+.hud-chip--mute { background: #505f5f; color: #a2adac; }
+.hud-chip--alert { background: var(--hud-red); color: var(--hud-red-ink); }
+
+/* Footer spot buttons: "SPOT 01" (label sits right) */
+.hud-spot { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 86px; height: 20px; padding: 0 8px; border: 1px solid rgba(100, 120, 118, 0.35); background: transparent; color: #73817f; font-family: var(--hud-font-display); font-size: 9px; font-weight: 600; font-stretch: 92%; text-transform: uppercase; cursor: pointer; }
+.hud-spot:hover { color: var(--hud-text-2); border-color: var(--hud-frame); }
+.hud-spot--fill { border-color: transparent; background: #3f504f; color: #a7b3b1; }
+.hud-spot--alert { border-color: transparent; background: var(--hud-red); color: var(--hud-red-ink); }
+.hud-spot--warn { border-color: transparent; background: var(--hud-orange); color: var(--hud-orange-ink); }
+
+/* Pager: "◂ 3/8 ▸" with dots */
+.hud-pager { display: inline-flex; align-items: center; gap: 12px; height: 36px; padding: 0 14px; background: rgba(60, 85, 80, 0.28); clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px)); font-family: var(--hud-font-display); font-size: 22px; font-weight: 600; font-stretch: 100%; color: #b0b8b7; }
+.hud-pager button { width: 14px; height: 18px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.hud-pager button::before { content: ""; display: block; width: 5px; height: 10px; margin: auto; background: #6c7a79; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.hud-pager button + span + button::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.hud-pager button:hover::before { background: var(--hud-text-2); }
+.hud-dots { display: inline-flex; gap: 8px; }
+.hud-dots i { width: 8px; height: 8px; background: #2f3e3d; }
+.hud-dots i.on { background: #474e52; }
+
+/* Big hatched arrow boxes beside a strip of tiles */
+.hud-arrbox { display: grid; place-content: center; width: 40px; min-height: 100px; padding: 0; border: 0; background: repeating-linear-gradient(-45deg, rgba(170, 200, 190, 0.13) 0 5px, rgba(170, 200, 190, 0.09) 5px 10px); cursor: pointer; }
+.hud-arrbox::before { content: ""; width: 9px; height: 18px; background: #56625f; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.hud-arrbox--left { clip-path: polygon(0 0, 100% 0, 100% 100%, 9px 100%, 0 calc(100% - 9px)); }
+.hud-arrbox--right { clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+.hud-arrbox--right::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.hud-arrbox:hover::before { background: var(--hud-text-2); }
+
+/* ---------- Data ---------- */
+/* Bar graph. Children are <i> with --at (left) and --w (width) */
+.hud-meter { position: relative; height: 7px; background: var(--hud-track); box-shadow: 0 0 0 1px rgba(0, 8, 8, 0.45); }
+.hud-meter > i { position: absolute; top: 0; bottom: 0; left: var(--at, 0); width: var(--w, 2px); background: var(--hud-mark); }
+.hud-meter > i.fill { background: var(--hud-fill); }
+.hud-meter > i.hi { background: #9f9fa1; }
+.hud-meter > i.go { background: var(--hud-green); }
+.hud-meter > i.alert { background: var(--hud-red-text); }
+.hud-meter > i.lt { background: #94a7a5; }
+.hud-meter--soft { background: var(--hud-track-2); }
+
+/* Labelled bar rows: "CNR ━━━━" */
+.hud-bars { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 7px 12px; }
+.hud-bars > span { font-family: var(--hud-font-display); font-size: 12px; font-weight: 600; font-stretch: 88%; color: #c0c6c5; }
+.hud-bars > span.off { color: #6a7776; }
+.hud-bars > span.mid { color: #959d9c; }
+
+/* Data table */
+.hud-table { width: 100%; border-collapse: collapse; }
+.hud-table th { padding: 0 8px 8px; border-bottom: 1px solid var(--hud-hair); text-align: left; font-family: var(--hud-font-display); font-size: 10px; font-weight: 500; font-stretch: 92%; text-transform: uppercase; color: var(--hud-text-3); white-space: nowrap; }
+.hud-table td { padding: 4px 8px; font-family: var(--hud-font-body); font-size: 11px; line-height: 14px; font-weight: 500; font-variant-numeric: tabular-nums; text-transform: uppercase; color: #a5aeae; white-space: nowrap; }
+.hud-table tr:first-child td { padding-top: 10px; }
+.hud-table tr.is-off td { color: var(--hud-text-faint); }
+.hud-table tr.is-hl td { background: var(--hud-row-hi); color: #dfe4e4; }
+.hud-table .off { color: var(--hud-red-text); }
+.hud-table .go { color: var(--hud-green-text); }
+.hud-badge { display: inline-block; padding: 0 5px; background: rgba(150, 20, 40, 0.5); color: #ff9fae; }
+
+/* Image tiles: "002" */
+.hud-tile { position: relative; min-width: 80px; aspect-ratio: 71 / 56; border: 1.5px solid rgba(100, 120, 117, 0.4); background: transparent; }
+.hud-tile > span { position: absolute; right: 5px; bottom: 4px; font-family: var(--hud-font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; color: #6b7978; }
+.hud-tile--x { border-color: rgba(110, 130, 127, 0.5); background: linear-gradient(to bottom right, transparent calc(50% - 0.7px), rgba(100, 120, 118, 0.6) 50%, transparent calc(50% + 0.7px)); }
+.hud-tile--lit { background: rgba(150, 190, 180, 0.07); }
+
+/* Footer marker: "WIN H2" with a green underline */
+.hud-win { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--hud-font-display); font-size: 10px; font-weight: 600; font-stretch: 92%; text-transform: uppercase; color: #9aa3a2; }
+.hud-win b { position: relative; font-weight: 600; color: var(--hud-green-text); }
+.hud-win b::after { content: ""; position: absolute; left: -4px; right: -10px; bottom: -6px; height: 3px; background: var(--hud-green); }
+
+/* Status ticks: a stack of two short bars, the live one green */
+.hud-ticks { display: inline-flex; flex-direction: column; gap: 2px; }
+.hud-ticks i { width: 3px; height: 9px; background: #24353a; }
+.hud-ticks i.on { background: var(--hud-green); }
+
+/* A row of short bars: progress through sections */
+.hud-segs { display: flex; gap: 5px; }
+.hud-segs i { width: 52px; height: 3px; background: rgba(120, 130, 140, 0.26); }
+.hud-segs i.on { background: #929c9b; }
+.hud-segs i.mid { background: var(--hud-bar-dark); }
+
+/* Timer badge: "FUNCTION RUN 00:11:32:016" */
+.hud-timer { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 6px 22px 6px 12px; background: #dc0f2d; box-shadow: inset 0 0 0 1px rgba(120, 0, 20, 0.5); clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+.hud-timer::before { content: ""; align-self: stretch; width: 3px; background: #d9a4ad; }
+.hud-timer::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 5px; height: 5px; background: var(--hud-red-deep); }
+.hud-timer small { display: block; font-family: var(--hud-font-display); font-size: 8px; line-height: 9px; font-weight: 600; font-stretch: 80%; text-transform: uppercase; color: #7a0817; }
+.hud-timer b { display: block; font-family: var(--hud-font-data); font-size: 22px; line-height: 22px; font-weight: 600; font-stretch: 80%; font-variant-numeric: tabular-nums; color: #f0ccd2; }
+.hud-timer b span { color: #84061a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud *, .hud *::before, .hud *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

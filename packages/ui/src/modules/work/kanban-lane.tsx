@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Plus, RotateCcw, CircleAlert } from "lucide-react";
+import { cardCodeStyle } from "../../lib/card-code";
 import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
@@ -218,6 +219,7 @@ export function KanbanLane({
         collapsed && "w-auto min-w-[180px]",
         className,
       )}
+      style={cardCodeStyle(lane.name)}
       onKeyDown={onLaneKeyDown}
       onDragOver={onDragOver}
       onDragEnter={onDragOver}
