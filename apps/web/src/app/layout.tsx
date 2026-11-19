@@ -49,6 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-theme={DEFAULT_APPEARANCE.theme}
       data-mode={DEFAULT_APPEARANCE.mode}
+      data-accent={DEFAULT_APPEARANCE.accent[DEFAULT_APPEARANCE.theme]}
       // The bootstrap script changes these attributes before React hydrates.
       suppressHydrationWarning
     >

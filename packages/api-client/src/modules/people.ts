@@ -1,5 +1,7 @@
+import { DEFAULT_ACCENTS, FUI_ACCENTS, STANDARD_ACCENTS } from "@big-brain/types";
 import type {
   AccountSession,
+  AppearanceInput,
   AppearancePrefs,
   Entity,
   EntityId,
@@ -43,7 +45,7 @@ export interface PeopleApi {
   /** Sets or removes (null) the profile photo. PNG, JPG or WebP up to 2 MB. */
   setAvatar(file: Blob | null): Promise<Person>;
   appearance(): Promise<AppearancePrefs>;
-  saveAppearance(prefs: AppearancePrefs): Promise<AppearancePrefs>;
+  saveAppearance(prefs: AppearanceInput): Promise<AppearancePrefs>;
   notificationPrefs(): Promise<NotificationPrefRow[]>;
   setNotificationPrefs(changes: NotificationPrefChange[]): Promise<NotificationPrefRow[]>;
   /** Registers this browser for Web Push. */
@@ -421,13 +423,18 @@ export function mockPeopleApi(): PeopleApi {
         return toPerson(who);
       }),
 
-    appearance: () => mockRead(() => state.appearance.get(me().id) ?? { theme: "standard", mode: "auto", sounds: false }),
+    appearance: () =>
+      mockRead(() => state.appearance.get(me().id) ?? { theme: "standard", mode: "auto", accent: { ...DEFAULT_ACCENTS }, sounds: false }),
 
     saveAppearance: (prefs) =>
       mockWrite(() => {
         if (prefs.theme !== "standard" && prefs.theme !== "fui") invalid("Choose Standard or FUI.", { field: "theme" });
         if (!["auto", "light", "dark"].includes(prefs.mode)) invalid("Choose Auto, Light or Dark.", { field: "mode" });
-        const saved: AppearancePrefs = { theme: prefs.theme, mode: prefs.mode, sounds: Boolean(prefs.sounds) };
+        const before = state.appearance.get(me().id)?.accent ?? DEFAULT_ACCENTS;
+        const accent = prefs.accent ?? before;
+        if (!(STANDARD_ACCENTS as readonly string[]).includes(accent.standard)) invalid("Choose one of the Standard colours.", { field: "accent" });
+        if (!(FUI_ACCENTS as readonly string[]).includes(accent.fui)) invalid("Choose one of the FUI colours.", { field: "accent" });
+        const saved: AppearancePrefs = { theme: prefs.theme, mode: prefs.mode, accent: { standard: accent.standard, fui: accent.fui }, sounds: Boolean(prefs.sounds) };
         state.appearance.set(me().id, saved);
         return saved;
       }),

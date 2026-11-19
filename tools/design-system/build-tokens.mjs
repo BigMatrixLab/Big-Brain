@@ -53,12 +53,38 @@ function typeVars(tokens, theme) {
   return out;
 }
 
+// Accent colours the person can pick (Settings > Appearance). Each option
+// overrides a few tokens under :root[data-accent="id"]. A value is a plain
+// string, or { light, dark } in a theme with two modes. The default option
+// has no overrides.
+function accentCss(tokens, modes) {
+  const options = tokens.accents?.options ?? [];
+  const block = (selector, vars) => (vars.length ? `${selector} {\n${vars.join("\n")}\n}\n` : "");
+  const vars = (opt, mode) =>
+    Object.entries(opt.tokens ?? {}).map(([name, v]) => `  --${name}: ${typeof v === "object" ? v[mode] : v};`);
+  let css = "";
+  for (const opt of options) {
+    const sel = `:root[data-accent="${opt.id}"]`;
+    if (modes.length === 1) {
+      css += block(sel, vars(opt, modes[0]));
+      continue;
+    }
+    css += block(sel, vars(opt, "light"));
+    const dark = vars(opt, "dark");
+    if (dark.length) {
+      css += `@media (prefers-color-scheme: dark) {\n  ${sel}:not([data-mode="light"]) {\n${dark.map((l) => "  " + l).join("\n")}\n  }\n}\n`;
+      css += block(`${sel}[data-mode="dark"]`, dark);
+    }
+  }
+  return css ? `\n/* Accent colours (Settings > Appearance), set with data-accent on <html>. */\n${css}` : "";
+}
+
 function tokensCss(theme, tokens) {
   const head = `/* ${NAME[theme]} tokens, generated from tokens.json by tools/design-system/build-tokens.mjs. Do not edit by hand. */\n`;
   const ids = tokens.color.themes.map((t) => t.id);
   const tv = typeVars(tokens, theme).join("\n");
   if (ids.length === 1) {
-    return `${head}:root,\n[data-theme="${theme}"] {\n${varsFor(tokens, ids[0]).join("\n")}\n${tv}\n  color-scheme: dark;\n}\n`;
+    return `${head}:root,\n[data-theme="${theme}"] {\n${varsFor(tokens, ids[0]).join("\n")}\n${tv}\n  color-scheme: dark;\n}\n${accentCss(tokens, ids)}`;
   }
   const light = varsFor(tokens, "light").join("\n");
   const dark = varsFor(tokens, "dark").join("\n");
@@ -67,7 +93,8 @@ function tokensCss(theme, tokens) {
     `/* Light is the default. data-mode="auto" (or no data-mode) follows the device; "light" or "dark" pins it. */\n` +
     `:root {\n${light}\n${tv}\n  color-scheme: light;\n}\n\n` +
     `@media (prefers-color-scheme: dark) {\n  :root:not([data-mode="light"]) {\n${dark}\n    color-scheme: dark;\n  }\n}\n\n` +
-    `:root[data-mode="dark"] {\n${dark}\n  color-scheme: dark;\n}\n`
+    `:root[data-mode="dark"] {\n${dark}\n  color-scheme: dark;\n}\n` +
+    accentCss(tokens, ids)
   );
 }
 

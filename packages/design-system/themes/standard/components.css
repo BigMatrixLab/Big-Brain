@@ -32,6 +32,19 @@ body {
 .bb-ico { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .bb-ico--lg { width: 20px; height: 20px; }
 
+/* ---------- Scrollbars: slim, rounded, light or dark through tokens ---------- */
+html { scrollbar-gutter: stable; }
+@supports (-moz-appearance: none) {
+  * { scrollbar-width: thin; scrollbar-color: var(--control-border) transparent; }
+}
+::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 6px; background: color-mix(in srgb, var(--text-muted) 45%, transparent) padding-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-muted) 70%, transparent) padding-box; }
+::-webkit-scrollbar-thumb:active { background: var(--accent) padding-box; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: transparent; }
+
 /* ---------- FUI-only helpers become neutral ---------- */
 .bb-cut { position: relative; }
 .bb-cut::before, .bb-cut::after { content: none; }
@@ -229,6 +242,25 @@ body {
 /* ---------- Navigation ---------- */
 .bb-sidebar { width: 232px; background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(var(--blur-chrome)); border-right: 1px solid var(--separator); display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-2); min-height: 420px; }
 .bb-sidebar__brand { display: flex; align-items: center; gap: var(--space-2); padding: 4px 10px var(--space-4); font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+/* Colour picker (Settings > Appearance): round swatches with their names;
+   the chosen one gets a ring in its own colour and a tick. The radio is
+   invisible but keeps the keyboard and screen readers working. */
+.bb-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 80px)); gap: 6px; }
+.bb-swatch { --swatch: var(--swatch-l); --swatch-ink: var(--swatch-ink-l); position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 10px 4px 8px; border-radius: var(--radius-md); cursor: pointer; }
+/* Dark mode shows each colour's dark shade, the one the app will use. */
+:root[data-mode="dark"] .bb-swatch { --swatch: var(--swatch-d); --swatch-ink: var(--swatch-ink-d); }
+@media (prefers-color-scheme: dark) { :root:not([data-mode="light"]) .bb-swatch { --swatch: var(--swatch-d); --swatch-ink: var(--swatch-ink-d); } }
+.bb-swatch:hover { background: var(--surface-raised); }
+.bb-swatch input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.bb-swatch__chip { display: grid; place-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--swatch); color: var(--swatch-ink); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); transition: box-shadow 160ms var(--ease); }
+.bb-swatch__chip .bb-ico { width: 16px; height: 16px; stroke-width: 2.75; opacity: 0; }
+.bb-swatch__name { font-size: 12px; line-height: 16px; text-align: center; color: var(--text-muted); }
+.bb-swatch:has(input:checked) .bb-swatch__chip { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--swatch); }
+.bb-swatch:has(input:checked) .bb-ico { opacity: 1; }
+.bb-swatch:has(input:checked) .bb-swatch__name { color: var(--text); font-weight: 600; }
+.bb-swatch:has(input:focus-visible) { box-shadow: var(--ring-focus); }
+/* The logo, in the accent colour: the PNG is used as a mask. */
+.bb-logo { display: block; flex: none; background: var(--accent); -webkit-mask: url("/brand/logo.png") center / contain no-repeat; mask: url("/brand/logo.png") center / contain no-repeat; }
 .bb-sidebar__mark { width: 24px; height: 24px; border-radius: 7px; background: var(--accent); display: grid; place-content: center; border: 0; }
 .bb-sidebar__mark span { width: 8px; height: 8px; border-radius: 50%; background: var(--on-accent); box-shadow: none; }
 .bb-sidebar__group { padding: var(--space-4) 10px 4px; }
@@ -256,8 +288,8 @@ body {
 .bb-tabs { display: flex; gap: var(--space-4); border-bottom: 1px solid var(--separator); }
 .bb-tab { position: relative; height: 38px; padding: 0 2px; background: transparent; border: 0; color: var(--text-muted); font-family: var(--font-body); font-size: 14px; font-weight: 500; cursor: pointer; }
 .bb-tab:hover { color: var(--text); }
-.bb-tab[aria-selected="true"] { color: var(--text); font-weight: 600; }
-.bb-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.bb-tab[aria-selected="true"], .bb-tab[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+:is(.bb-tab[aria-selected="true"], .bb-tab[aria-pressed="true"])::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
 .bb-tab:focus-visible { outline: none; box-shadow: var(--ring-focus); border-radius: 6px; }
 .bb-tab__count { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: var(--surface-raised); font-size: 11px; color: var(--text-muted); }
 
@@ -546,6 +578,14 @@ body {
 .bb-sidebar__foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; }
 .bb-sidebar__foot:hover { background: var(--surface-raised); }
 .bb-sidebar__foot small { display: block; font-size: 12px; color: var(--text-muted); }
+/* Date and Dhaka time above the profile. */
+.bb-sidebar__clock { display: flex; flex-direction: column; gap: 2px; min-height: 50px; margin: 0 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-raised); }
+.bb-sidebar__clock-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.bb-sidebar__clock-row .bb-ico { width: 14px; height: 14px; }
+.bb-sidebar__clock-row b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-sidebar__clock--compact { min-height: 0; width: 44px; margin: 0 auto; padding: 6px 0; align-items: center; }
+.bb-sidebar__clock--compact .bb-ico { display: none; }
+.bb-sidebar__clock--compact b { font-size: 12px; }
 .bb-nav__dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
 .bb-crumbs .bb-ico { width: 14px; height: 14px; color: var(--control-border); }
 .bb-crumbs a { display: inline-flex; align-items: center; gap: 4px; }

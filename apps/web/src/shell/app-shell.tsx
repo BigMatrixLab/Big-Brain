@@ -94,7 +94,7 @@ function Frame({ children }: { children: ReactNode }) {
       <Sidebar nav={nav} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Toolbar />
-        <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-10">
+        <main id="content" tabIndex={-1} className="w-full min-w-0 flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-10">
           <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
         </main>
       </div>
@@ -132,7 +132,7 @@ function ShellSkeleton() {
           <Skeleton shape="avatar" width={28} />
           <Skeleton shape="avatar" width={28} />
         </div>
-        <div className="mx-auto w-full max-w-[1280px] px-4 pt-6 sm:px-6 md:px-8 md:pt-8">
+        <div className="w-full min-w-0 px-4 pt-6 sm:px-6 md:px-8 md:pt-8">
           <PageSkeleton label="Loading Big Brain" />
         </div>
       </div>

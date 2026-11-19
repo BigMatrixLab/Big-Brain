@@ -176,3 +176,120 @@
   --blur-chrome: 20px;
   color-scheme: dark;
 }
+
+/* Accent colours (Settings > Appearance), set with data-accent on <html>. */
+:root[data-accent="blue"] {
+  --accent: #0a72e8;
+  --accent-text: #0058c4;
+  --accent-soft: rgba(10, 114, 232, 0.14);
+  --on-accent: #ffffff;
+  --ring-focus: 0 0 0 3px rgba(10, 114, 232, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="blue"]:not([data-mode="light"]) {
+    --accent: #4aa3ff;
+    --accent-text: #6eb4ff;
+    --accent-soft: rgba(74, 163, 255, 0.18);
+    --on-accent: #04203f;
+    --ring-focus: 0 0 0 3px rgba(74, 163, 255, 0.55);
+  }
+}
+:root[data-accent="blue"][data-mode="dark"] {
+  --accent: #4aa3ff;
+  --accent-text: #6eb4ff;
+  --accent-soft: rgba(74, 163, 255, 0.18);
+  --on-accent: #04203f;
+  --ring-focus: 0 0 0 3px rgba(74, 163, 255, 0.55);
+}
+:root[data-accent="violet"] {
+  --accent: #7c3aed;
+  --accent-text: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, 0.14);
+  --on-accent: #ffffff;
+  --ring-focus: 0 0 0 3px rgba(124, 58, 237, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="violet"]:not([data-mode="light"]) {
+    --accent: #a78bfa;
+    --accent-text: #b9a3ff;
+    --accent-soft: rgba(167, 139, 250, 0.18);
+    --on-accent: #1b1036;
+    --ring-focus: 0 0 0 3px rgba(167, 139, 250, 0.55);
+  }
+}
+:root[data-accent="violet"][data-mode="dark"] {
+  --accent: #a78bfa;
+  --accent-text: #b9a3ff;
+  --accent-soft: rgba(167, 139, 250, 0.18);
+  --on-accent: #1b1036;
+  --ring-focus: 0 0 0 3px rgba(167, 139, 250, 0.55);
+}
+:root[data-accent="pink"] {
+  --accent: #db2777;
+  --accent-text: #be185d;
+  --accent-soft: rgba(219, 39, 119, 0.14);
+  --on-accent: #ffffff;
+  --ring-focus: 0 0 0 3px rgba(219, 39, 119, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="pink"]:not([data-mode="light"]) {
+    --accent: #f472b6;
+    --accent-text: #f78fc7;
+    --accent-soft: rgba(244, 114, 182, 0.18);
+    --on-accent: #3b0a22;
+    --ring-focus: 0 0 0 3px rgba(244, 114, 182, 0.55);
+  }
+}
+:root[data-accent="pink"][data-mode="dark"] {
+  --accent: #f472b6;
+  --accent-text: #f78fc7;
+  --accent-soft: rgba(244, 114, 182, 0.18);
+  --on-accent: #3b0a22;
+  --ring-focus: 0 0 0 3px rgba(244, 114, 182, 0.55);
+}
+:root[data-accent="teal"] {
+  --accent: #0f766e;
+  --accent-text: #0f766e;
+  --accent-soft: rgba(15, 118, 110, 0.14);
+  --on-accent: #ffffff;
+  --ring-focus: 0 0 0 3px rgba(15, 118, 110, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="teal"]:not([data-mode="light"]) {
+    --accent: #2dd4bf;
+    --accent-text: #5eead4;
+    --accent-soft: rgba(45, 212, 191, 0.18);
+    --on-accent: #042f2a;
+    --ring-focus: 0 0 0 3px rgba(45, 212, 191, 0.55);
+  }
+}
+:root[data-accent="teal"][data-mode="dark"] {
+  --accent: #2dd4bf;
+  --accent-text: #5eead4;
+  --accent-soft: rgba(45, 212, 191, 0.18);
+  --on-accent: #042f2a;
+  --ring-focus: 0 0 0 3px rgba(45, 212, 191, 0.55);
+}
+:root[data-accent="graphite"] {
+  --accent: #3a3a3c;
+  --accent-text: #3a3a3c;
+  --accent-soft: rgba(58, 58, 60, 0.14);
+  --on-accent: #ffffff;
+  --ring-focus: 0 0 0 3px rgba(58, 58, 60, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="graphite"]:not([data-mode="light"]) {
+    --accent: #d1d1d6;
+    --accent-text: #d1d1d6;
+    --accent-soft: rgba(209, 209, 214, 0.18);
+    --on-accent: #1c1c1e;
+    --ring-focus: 0 0 0 3px rgba(209, 209, 214, 0.55);
+  }
+}
+:root[data-accent="graphite"][data-mode="dark"] {
+  --accent: #d1d1d6;
+  --accent-text: #d1d1d6;
+  --accent-soft: rgba(209, 209, 214, 0.18);
+  --on-accent: #1c1c1e;
+  --ring-focus: 0 0 0 3px rgba(209, 209, 214, 0.55);
+}

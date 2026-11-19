@@ -5,9 +5,9 @@ import { useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } 
 import type { LucideIcon } from "lucide-react";
 import { cx, LoadingRegion, Skeleton } from "@big-brain/ui";
 
-/** The Big Brain logo at sign-in size (brand/logo/big-brain-logo.png, exported to public/brand/logo.png). */
+/** The Big Brain logo at sign-in size, in the accent colour (.bb-logo in the theme CSS). */
 export function BrandMark() {
-  return <img src="/brand/logo.png" alt="" aria-hidden width={52} height={56} className="block h-14 w-[52px] object-contain" />;
+  return <span aria-hidden className="bb-logo h-14 w-[52px]" />;
 }
 
 export type TileTone = "accent" | "success" | "attention" | "danger";

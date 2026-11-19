@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { FUI_ACCENTS, STANDARD_ACCENTS } from "@big-brain/types";
+import { ACCENT_OPTIONS } from "./accents";
 import { DEFAULT_APPEARANCE, parseAppearance, readStoredAppearance, themeBootstrapScript } from "./appearance";
 
 function fakeDocument() {
@@ -29,12 +31,17 @@ function runBootstrap(stored: Record<string, string>, throwOnRead = false) {
 
 describe("parseAppearance", () => {
   it("accepts known values", () => {
-    expect(parseAppearance("fui", "dark")).toEqual({ theme: "fui", mode: "dark" });
+    expect(parseAppearance("fui", "dark", "teal", "cyan")).toEqual({ theme: "fui", mode: "dark", accent: { standard: "teal", fui: "cyan" } });
   });
 
   it("falls back to Standard and auto for anything else", () => {
     expect(parseAppearance("material", 3)).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance(null, undefined)).toEqual(DEFAULT_APPEARANCE);
+  });
+
+  it("keeps each theme to its own colours", () => {
+    // Cyan is an FUI colour only; graphite is Standard only.
+    expect(parseAppearance("standard", "auto", "cyan", "graphite").accent).toEqual(DEFAULT_APPEARANCE.accent);
   });
 });
 
@@ -52,7 +59,7 @@ describe("readStoredAppearance", () => {
 describe("themeBootstrapScript", () => {
   it("defaults to Standard, auto, with only the Standard stylesheet enabled", () => {
     const doc = runBootstrap({});
-    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto" });
+    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "amber" });
     expect(doc.links.map((l) => l.disabled)).toEqual([false, true]);
   });
 
@@ -60,15 +67,31 @@ describe("themeBootstrapScript", () => {
     const doc = runBootstrap({ "bb.theme": "fui", "bb.mode": "light" });
     expect(doc.attributes["data-theme"]).toBe("fui");
     expect(doc.links.map((l) => l.disabled)).toEqual([true, false]);
+    expect(doc.attributes["data-accent"]).toBe("green");
+  });
+
+  it("applies the stored colour of the active theme", () => {
+    const stored = { "bb.theme": "fui", "bb.accent.fui": "magenta", "bb.accent.standard": "blue" };
+    expect(runBootstrap(stored).attributes["data-accent"]).toBe("magenta");
+    expect(runBootstrap({ ...stored, "bb.theme": "standard" }).attributes["data-accent"]).toBe("blue");
+    expect(runBootstrap({ "bb.theme": "fui", "bb.accent.fui": "neon" }).attributes["data-accent"]).toBe("green");
   });
 
   it("ignores unknown stored values", () => {
     const doc = runBootstrap({ "bb.theme": "neon", "bb.mode": "sepia" });
-    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto" });
+    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "amber" });
   });
 
   it("still sets defaults when storage throws", () => {
     const doc = runBootstrap({}, true);
     expect(doc.attributes["data-theme"]).toBe("standard");
+  });
+});
+
+describe("accent palettes", () => {
+  it("offer exactly the colours the profile accepts, defaults first", () => {
+    expect(ACCENT_OPTIONS.standard.map((o) => o.id)).toEqual([...STANDARD_ACCENTS]);
+    expect(ACCENT_OPTIONS.fui.map((o) => o.id)).toEqual([...FUI_ACCENTS]);
+    for (const option of [...ACCENT_OPTIONS.standard, ...ACCENT_OPTIONS.fui]) expect(option.swatch).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

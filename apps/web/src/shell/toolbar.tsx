@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { ArrowLeft, Bell, ChevronRight, Search } from "lucide-react";
 import { IconButton, Kbd } from "@big-brain/ui";
-import { DhakaClock } from "./dhaka-clock";
 import { EntityFilterControl } from "./entity-filter";
 import { HelpMenu, ProfileMenu } from "./menus";
 import { usePageTitleState } from "./page-header";
 import { useShell } from "./shell-context";
+import { SidebarToggle } from "./sidebar";
 
 /**
- * The top bar (StatusBar): page title, Dhaka time, entity filter, search,
- * notifications, help and, on phones, the profile.
+ * The top bar (StatusBar): sidebar toggle, page title, entity filter tabs,
+ * search, notifications, help and, on phones, the profile. The date and
+ * Dhaka time are in the sidebar.
  */
 export function Toolbar() {
   const { page, setActionsSlot } = usePageTitleState();
@@ -25,6 +26,9 @@ export function Toolbar() {
   return (
     <header className="group/toolbar bb-statusbar sticky top-0 z-30 gap-2 px-2 sm:gap-3 sm:px-4 md:gap-4">
       <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
+        <span className="hidden md:inline-flex">
+          <SidebarToggle />
+        </span>
         {parent ? (
           <Link
             href={parent.href}
@@ -54,10 +58,6 @@ export function Toolbar() {
         </span>
       </div>
 
-      <span className="bb-statusbar__sep hidden xl:block group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:hidden 2xl:group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:block" aria-hidden />
-      <span className="hidden xl:contents group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:hidden 2xl:group-has-[[data-slot=toolbar-actions]:not(:empty)]/toolbar:contents">
-        <DhakaClock />
-      </span>
       <span className="bb-statusbar__spacer hidden md:block" />
 
       <div ref={setActionsSlot} data-slot="toolbar-actions" className="hidden items-center gap-2 empty:hidden md:flex" />
@@ -66,15 +66,15 @@ export function Toolbar() {
 
       <button
         type="button"
-        className="bb-btn bb-btn--secondary bb-btn--sm hidden gap-2 md:inline-flex"
+        className="bb-btn bb-btn--secondary bb-btn--sm hidden h-8 min-h-8 justify-start gap-2 md:inline-flex md:w-44 lg:w-64 xl:w-72"
         onClick={() => open("command")}
         aria-keyshortcuts="Control+K Meta+K /"
         aria-label="Search"
         title="Search (Ctrl K)"
       >
         <Search className="bb-ico" aria-hidden />
-        <span className="hidden text-text-muted xl:inline">Search</span>
-        <kbd className="ml-2 hidden items-center gap-0.5 font-[inherit] xl:inline-flex" aria-hidden>
+        <span className="text-text-muted">Search</span>
+        <kbd className="ml-auto hidden items-center gap-0.5 font-[inherit] lg:inline-flex" aria-hidden>
           <Kbd>Mod</Kbd>
           <Kbd>K</Kbd>
         </kbd>

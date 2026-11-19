@@ -85,14 +85,37 @@ routes.get("/v1/me/appearance", async (c) => {
   const viewer = requireViewer(c, own);
   const user = await c.var.db.select().from(schema.users).where(eq(schema.users.id, viewer.id)).get();
   if (!user) unauthenticated();
-  return c.json<AppearancePrefs>({ theme: user.theme, mode: user.colorMode, sounds: user.soundsOn });
+  return c.json<AppearancePrefs>({
+    theme: user.theme,
+    mode: user.colorMode,
+    accent: { standard: user.accentStandard, fui: user.accentFui },
+    sounds: user.soundsOn,
+  });
 });
 
 routes.put("/v1/me/appearance", async (c) => {
   const viewer = requireViewer(c, own);
   const input = await parseFieldBody(c, appearanceBody);
-  await c.var.db.update(schema.users).set({ theme: input.theme, colorMode: input.mode, soundsOn: input.sounds, updatedAt: Date.now() }).where(eq(schema.users.id, viewer.id));
-  return c.json<AppearancePrefs>({ theme: input.theme, mode: input.mode, sounds: input.sounds });
+  // One statement; the accent is left as it is when an older client leaves it out.
+  const saved = await c.var.db
+    .update(schema.users)
+    .set({
+      theme: input.theme,
+      colorMode: input.mode,
+      soundsOn: input.sounds,
+      ...(input.accent ? { accentStandard: input.accent.standard, accentFui: input.accent.fui } : {}),
+      updatedAt: Date.now(),
+    })
+    .where(eq(schema.users.id, viewer.id))
+    .returning({ accentStandard: schema.users.accentStandard, accentFui: schema.users.accentFui })
+    .get();
+  if (!saved) unauthenticated();
+  return c.json<AppearancePrefs>({
+    theme: input.theme,
+    mode: input.mode,
+    accent: { standard: saved.accentStandard, fui: saved.accentFui },
+    sounds: input.sounds,
+  });
 });
 
 routes.get("/v1/me/security", async (c) => {

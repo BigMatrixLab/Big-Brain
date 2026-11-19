@@ -7,6 +7,9 @@ const config: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,
+  // No floating "N" dev indicator over the sidebar while developing. Build
+  // errors still show in the error overlay.
+  devIndicators: false,
   transpilePackages: ["@big-brain/api-client", "@big-brain/document-templates", "@big-brain/shared", "@big-brain/types", "@big-brain/ui"],
 };
 

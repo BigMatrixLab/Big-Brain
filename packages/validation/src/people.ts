@@ -25,6 +25,13 @@ export const avatarSetBody = z.object({ fileId: z.string().min(1).max(100) });
 export const appearanceBody = z.object({
   theme: z.enum(["standard", "fui"], { error: "Choose Standard or FUI." }),
   mode: z.enum(["auto", "light", "dark"], { error: "Choose Auto, Light or Dark." }),
+  // Same lists as STANDARD_ACCENTS and FUI_ACCENTS in @big-brain/types. Optional, so older clients keep working.
+  accent: z
+    .object({
+      standard: z.enum(["amber", "blue", "violet", "pink", "teal", "graphite"], { error: "Choose one of the Standard colours." }),
+      fui: z.enum(["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta"], { error: "Choose one of the FUI colours." }),
+    })
+    .optional(),
   sounds: z.boolean({ error: "Choose whether sounds are on." }),
 });
 

@@ -39,11 +39,16 @@ describe("own profile and settings", () => {
 
   it("saves appearance", async () => {
     const cookie = await sessionFor("usr_karim");
-    expect(await body(await call("GET", "/api/v1/me/appearance", { cookie }))).toEqual({ theme: "standard", mode: "auto", sounds: false });
+    const defaults = { standard: "amber", fui: "green" };
+    expect(await body(await call("GET", "/api/v1/me/appearance", { cookie }))).toEqual({ theme: "standard", mode: "auto", accent: defaults, sounds: false });
+    // An older client without the accent keeps the saved one.
     const saved = await body(await call("PUT", "/api/v1/me/appearance", { cookie, body: { theme: "fui", mode: "dark", sounds: true } }));
-    expect(saved).toEqual({ theme: "fui", mode: "dark", sounds: true });
-    expect(await body(await call("GET", "/api/v1/me/appearance", { cookie }))).toEqual({ theme: "fui", mode: "dark", sounds: true });
+    expect(saved).toEqual({ theme: "fui", mode: "dark", accent: defaults, sounds: true });
+    const accent = { standard: "violet", fui: "cyan" };
+    expect(await body(await call("PUT", "/api/v1/me/appearance", { cookie, body: { theme: "fui", mode: "dark", accent, sounds: true } }))).toEqual({ theme: "fui", mode: "dark", accent, sounds: true });
+    expect(await body(await call("GET", "/api/v1/me/appearance", { cookie }))).toEqual({ theme: "fui", mode: "dark", accent, sounds: true });
     expect((await call("PUT", "/api/v1/me/appearance", { cookie, body: { theme: "neon", mode: "dark", sounds: true } })).status).toBe(400);
+    expect((await call("PUT", "/api/v1/me/appearance", { cookie, body: { theme: "fui", mode: "dark", accent: { standard: "amber", fui: "neon" }, sounds: true } })).status).toBe(400);
   });
 
   it("summarises security", async () => {

@@ -166,7 +166,9 @@ describe("own settings", () => {
   it("saves appearance to the profile", async () => {
     as(MEMBER);
     await api.people.saveAppearance({ theme: "fui", mode: "dark", sounds: true });
-    await expect(api.people.appearance()).resolves.toEqual({ theme: "fui", mode: "dark", sounds: true });
+    await expect(api.people.appearance()).resolves.toEqual({ theme: "fui", mode: "dark", accent: { standard: "amber", fui: "green" }, sounds: true });
+    await api.people.saveAppearance({ theme: "fui", mode: "dark", accent: { standard: "teal", fui: "magenta" }, sounds: true });
+    await expect(api.people.appearance()).resolves.toMatchObject({ accent: { standard: "teal", fui: "magenta" } });
   });
 
   it("checks password changes made through auth and shows them in the security summary", async () => {

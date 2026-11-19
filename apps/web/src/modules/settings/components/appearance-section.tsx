@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CloudCheck, Moon, RotateCcw, Sun, SunMoon, Volume2, VolumeX } from "lucide-react";
-import type { AppearancePrefs } from "@big-brain/types";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { Check, CloudCheck, Moon, RotateCcw, Sun, SunMoon, Volume2, VolumeX } from "lucide-react";
+import type { AccentPrefs, AppearanceInput } from "@big-brain/types";
 import { Button, LoadingRegion, Panel, Radio, RadioGroup, SegmentedControl, SettingRow, SkeletonItem, Spinner } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useAppearance } from "@/shared/theme/theme-provider";
+import { ACCENT_OPTIONS } from "@/shared/theme/accents";
 import type { Mode, Theme } from "@/shared/theme/appearance";
 import { themePreviewSrc } from "../lib/theme-previews";
 
 const THEMES: Array<{ value: Theme; label: string; text: string }> = [
-  { value: "standard", label: "Standard", text: "Calm and rounded, with an amber accent. Light, dark or follows your device." },
-  { value: "fui", label: "FUI", text: "Futuristic HUD, with chamfered grey panels and signal green. Dark only." },
+  { value: "standard", label: "Standard", text: "Calm and rounded. Light, dark or follows your device." },
+  { value: "fui", label: "FUI", text: "Futuristic HUD, with chamfered grey panels. Dark only." },
 ];
 
 const MODES: Array<{ value: Mode; label: string; icon: typeof Sun }> = [
@@ -22,22 +23,22 @@ const MODES: Array<{ value: Mode; label: string; icon: typeof Sun }> = [
 ];
 
 /**
- * Theme, mode and sounds. Each change applies at once on this device (through
+ * Theme, mode, colour and sounds. Each change applies at once on this device (through
  * useAppearance) and is saved to the profile, so other devices pick it up.
  */
 export function AppearanceSection() {
-  const { theme, mode, setTheme, setMode } = useAppearance();
+  const { theme, mode, accent, setTheme, setMode, setAccent } = useAppearance();
   const profile = useResource(() => api.people.appearance(), []);
-  const [save, saving] = useAction((prefs: AppearancePrefs) => api.people.saveAppearance(prefs));
+  const [save, saving] = useAction((prefs: AppearanceInput) => api.people.saveAppearance(prefs));
   const [sounds, setSounds] = useState<boolean | null>(null);
   const [savedOnce, setSavedOnce] = useState(false);
-  const last = useRef<AppearancePrefs | null>(null);
+  const last = useRef<AppearanceInput | null>(null);
 
   useEffect(() => {
     if (profile.status === "ready") setSounds(profile.data.sounds);
   }, [profile.status, profile.data]);
 
-  const persist = async (prefs: AppearancePrefs) => {
+  const persist = async (prefs: AppearanceInput) => {
     last.current = prefs;
     const saved = await save(prefs);
     if (saved) setSavedOnce(true);
@@ -45,16 +46,24 @@ export function AppearanceSection() {
 
   const chooseTheme = (next: Theme) => {
     setTheme(next);
-    void persist({ theme: next, mode, sounds: sounds ?? false });
+    void persist({ theme: next, mode, accent, sounds: sounds ?? false });
   };
   const chooseMode = (next: Mode) => {
     setMode(next);
-    void persist({ theme, mode: next, sounds: sounds ?? false });
+    void persist({ theme, mode: next, accent, sounds: sounds ?? false });
   };
   const chooseSounds = (next: boolean) => {
     setSounds(next);
-    void persist({ theme, mode, sounds: next });
+    void persist({ theme, mode, accent, sounds: next });
   };
+  const chooseAccent = (next: string) => {
+    const nextAccent = { ...accent, [theme]: next } as AccentPrefs;
+    setAccent(theme, nextAccent[theme]);
+    void persist({ theme, mode, accent: nextAccent, sounds: sounds ?? false });
+  };
+  const themeName = theme === "fui" ? "FUI" : "Standard";
+  const accentOptions = ACCENT_OPTIONS[theme];
+  const colourId = `bbcolour${useId().replace(/:/g, "")}`;
 
   const isFui = theme === "fui";
 
@@ -105,6 +114,36 @@ export function AppearanceSection() {
                   : `Always ${mode}, whatever your device is set to.`}
             </p>
           </div>
+
+          {/* Colour tiles: native radios (one tab stop, arrow keys), drawn by .bb-swatch in the theme CSS. */}
+          <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={`${colourId}-hint`}>
+            <legend className="bb-label mb-2.5 p-0">Colour in {themeName}</legend>
+            <div className="bb-swatches">
+              {accentOptions.map((option) => (
+                <label
+                  key={option.id}
+                  className="bb-swatch"
+                  // The swatch is a picture of the colour, from tokens.json (shared/theme/accents.ts).
+                  style={{ "--swatch-l": option.swatch, "--swatch-d": option.swatchDark, "--swatch-ink-l": option.ink, "--swatch-ink-d": option.inkDark } as CSSProperties}
+                >
+                  <input
+                    type="radio"
+                    name={colourId}
+                    value={option.id}
+                    checked={accent[theme] === option.id}
+                    onChange={() => chooseAccent(option.id)}
+                  />
+                  <span className="bb-swatch__chip" aria-hidden>
+                    <Check className="bb-ico" aria-hidden />
+                  </span>
+                  <span className="bb-swatch__name">{option.name}</span>
+                </label>
+              ))}
+            </div>
+            <p id={`${colourId}-hint`} className="bb-muted type-meta m-0 mt-2.5">
+              Colours buttons, links, focus, the logo and the tab icon. Each theme keeps its own colour.
+            </p>
+          </fieldset>
         </div>
       </Panel>
 

@@ -52,7 +52,7 @@ export function useEntityFilter(): EntityFilterValue {
   return value;
 }
 
-/** Segmented control on wide screens, a menu button on narrow ones. Admin and Superadmin only. */
+/** Tabs on wide screens, a menu button on narrow ones. Admin and Superadmin only. */
 export function EntityFilterControl() {
   const { entity, setEntity, available } = useEntityFilter();
   if (!available) return null;
@@ -60,7 +60,10 @@ export function EntityFilterControl() {
   return (
     <>
       <SegmentedControl<EntityFilter>
-        className="hidden xl:inline-flex"
+        look="tabs"
+        className="hidden standard:border-0 xl:inline-flex"
+        // The whole tab track is 32px tall in FUI (2px padding), matching search.
+        optionClassName="h-8 fui:h-7"
         label="Entity"
         value={entity}
         onValueChange={setEntity}

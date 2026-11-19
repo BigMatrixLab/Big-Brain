@@ -10,6 +10,8 @@ import {
   type Mode,
   type Theme,
 } from "./appearance";
+import type { AccentPrefs } from "@big-brain/types";
+import { AccentFavicon } from "./accent-favicon";
 
 // A tiny external store, so the first client render matches the static HTML
 // (server snapshot = defaults) and then picks up the stored choice.
@@ -49,6 +51,8 @@ function update(next: Appearance): void {
 interface ThemeContextValue extends Appearance {
   setTheme: (theme: Theme) => void;
   setMode: (mode: Mode) => void;
+  /** Sets one theme's accent colour (each theme keeps its own). */
+  setAccent: <T extends Theme>(theme: T, accent: AccentPrefs[T]) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -57,8 +61,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const appearance = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const setTheme = useCallback((theme: Theme) => update({ ...getSnapshot(), theme }), []);
   const setMode = useCallback((mode: Mode) => update({ ...getSnapshot(), mode }), []);
-  const value = useMemo(() => ({ ...appearance, setTheme, setMode }), [appearance, setTheme, setMode]);
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  const setAccent = useCallback(<T extends Theme>(theme: T, accent: AccentPrefs[T]) => {
+    const now = getSnapshot();
+    update({ ...now, accent: { ...now.accent, [theme]: accent } });
+  }, []);
+  const value = useMemo(() => ({ ...appearance, setTheme, setMode, setAccent }), [appearance, setTheme, setMode, setAccent]);
+  return (
+    <ThemeContext.Provider value={value}>
+      {children}
+      <AccentFavicon appearance={appearance} />
+    </ThemeContext.Provider>
+  );
 }
 
 export function useAppearance(): ThemeContextValue {

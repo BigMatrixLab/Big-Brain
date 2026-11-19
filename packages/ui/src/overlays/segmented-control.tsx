@@ -21,7 +21,11 @@ export interface SegmentedControlProps<V extends string = string> {
   onValueChange: (value: V) => void;
   /** Accessible name, such as "Board view". */
   label: string;
+  /** "tabs" draws the options as tabs (same behaviour: pressed buttons, one tab stop). */
+  look?: "segmented" | "tabs";
   className?: string;
+  /** Extra classes for each option button, for example a fixed height. */
+  optionClassName?: string;
 }
 
 /**
@@ -33,8 +37,11 @@ export function SegmentedControl<V extends string = string>({
   value,
   onValueChange,
   label,
+  look = "segmented",
   className,
+  optionClassName,
 }: SegmentedControlProps<V>) {
+  const tabs = look === "tabs";
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedIndex = options.findIndex((option) => option.value === value);
   const tabStop = selectedIndex >= 0 ? selectedIndex : options.findIndex((option) => !option.disabled);
@@ -55,7 +62,7 @@ export function SegmentedControl<V extends string = string>({
   };
 
   return (
-    <div role="group" aria-label={label} className={cx("bb-segctrl max-w-full", className)} onKeyDown={onKeyDown}>
+    <div role="group" aria-label={label} className={cx(tabs ? "bb-tabs" : "bb-segctrl", "max-w-full", className)} onKeyDown={onKeyDown}>
       {options.map(({ value: optionValue, label: optionLabel, icon: Icon, disabled }, i) => (
         <button
           key={optionValue}
@@ -66,7 +73,11 @@ export function SegmentedControl<V extends string = string>({
           aria-pressed={optionValue === value}
           tabIndex={i === tabStop ? 0 : -1}
           disabled={disabled}
-          className="inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-[var(--opacity-disabled)]"
+          className={cx(
+            tabs && "bb-tab",
+            "inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-[var(--opacity-disabled)]",
+            optionClassName,
+          )}
           onClick={() => onValueChange(optionValue)}
         >
           {Icon ? <Icon className="bb-ico" aria-hidden /> : null}

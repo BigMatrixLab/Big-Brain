@@ -116,12 +116,32 @@ export interface NotificationPrefChange {
   enabled: boolean;
 }
 
-/** Theme, mode and sounds, stored on the profile (decision 0008). */
+/** Accent colours offered in Standard. Amber is the default. Values live in themes/standard/tokens.json. */
+export const STANDARD_ACCENTS = ["amber", "blue", "violet", "pink", "teal", "graphite"] as const;
+export type StandardAccent = (typeof STANDARD_ACCENTS)[number];
+
+/** Accent colours offered in FUI. Signal green is the default. Values live in themes/fui/tokens.json. */
+export const FUI_ACCENTS = ["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta"] as const;
+export type FuiAccent = (typeof FUI_ACCENTS)[number];
+
+/** Each theme remembers its own accent, so switching theme keeps both choices. */
+export interface AccentPrefs {
+  standard: StandardAccent;
+  fui: FuiAccent;
+}
+
+export const DEFAULT_ACCENTS: AccentPrefs = { standard: "amber", fui: "green" };
+
+/** Theme, mode, accent colours and sounds, stored on the profile (decision 0008). */
 export interface AppearancePrefs {
   theme: "standard" | "fui";
   mode: "auto" | "light" | "dark";
+  accent: AccentPrefs;
   sounds: boolean;
 }
+
+/** What a client sends to save appearance. Leaving out the accent keeps the saved one. */
+export type AppearanceInput = Omit<AppearancePrefs, "accent"> & { accent?: AccentPrefs };
 
 
 /** The signed-in person's password and 2FA status. */

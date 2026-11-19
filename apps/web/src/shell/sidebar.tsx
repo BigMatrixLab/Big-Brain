@@ -7,6 +7,7 @@ import { PanelLeft } from "lucide-react";
 import { cx, IconButton } from "@big-brain/ui";
 import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
+import { SidebarClock } from "./dhaka-clock";
 import { ProfileMenu } from "./menus";
 import { useShell } from "./shell-context";
 import { SHELL_KEYS, useStoredValue } from "./storage";
@@ -36,18 +37,37 @@ function entityLine(entityIds: string[]): string {
   return names.length > 1 ? names.join(" and ") : (names[0] ?? "");
 }
 
-/** The Big Brain logo (brand/logo/big-brain-logo.png, exported to public/brand/logo.png). */
+/**
+ * The Big Brain logo (brand/logo/big-brain-logo.png, exported to
+ * public/brand/logo.png), drawn in the person's accent colour by the theme
+ * CSS (.bb-logo).
+ */
 export function BrandMark() {
-  return <img src="/brand/logo.png" alt="" aria-hidden width={24} height={26} className="block h-[26px] w-6 shrink-0 object-contain" />;
+  return <span aria-hidden className="bb-logo h-[26px] w-6 shrink-0" />;
+}
+
+/** Folds the sidebar to a rail and back. Lives at the start of the toolbar. */
+export function SidebarToggle() {
+  const [mode, setMode] = useSidebarMode();
+  const rail = mode === "rail";
+  return (
+    <IconButton
+      label={rail ? "Expand sidebar" : "Collapse sidebar"}
+      icon={PanelLeft}
+      size="sm"
+      aria-controls="bb-sidebar"
+      aria-expanded={!rail}
+      onClick={() => setMode(rail ? "full" : "rail")}
+    />
+  );
 }
 
 /** Main navigation for tablets and desktops (768px and up). Phones get the tab bar. */
 export function Sidebar({ nav }: { nav: NavItem[] }) {
   const { viewer } = useViewer();
   const pathname = usePathname() ?? "/";
-  const [mode, setMode] = useSidebarMode();
+  const [mode] = useSidebarMode();
   const rail = mode === "rail";
-  const toggleLabel = rail ? "Expand sidebar" : "Collapse sidebar";
 
   return (
     <nav
@@ -75,33 +95,20 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
             </span>
           )}
         </Link>
-        <IconButton
-          label={toggleLabel}
-          icon={PanelLeft}
-          size="sm"
-          aria-controls="bb-sidebar"
-          aria-expanded={!rail}
-          onClick={() => setMode(rail ? "full" : "rail")}
-        />
       </div>
 
       <div className={cx("-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1", rail && "w-full items-center")}>
+        {/* Notifications and Settings follow straight after the main items. */}
         <ul className={cx("m-0 flex list-none flex-col gap-0.5 p-0", rail && "items-center")}>
-          {nav.map((item) => (
-            <li key={item.label}>
-              <SidebarLink item={item} rail={rail} current={isCurrent(item, pathname)} />
-            </li>
-          ))}
-        </ul>
-
-        <ul className={cx("m-0 mt-auto flex list-none flex-col gap-0.5 p-0 pt-4", rail && "items-center")}>
-          {secondaryNav.map((item) => (
+          {[...nav, ...secondaryNav].map((item) => (
             <li key={item.label}>
               <SidebarLink item={item} rail={rail} current={isCurrent(item, pathname)} />
             </li>
           ))}
         </ul>
       </div>
+
+      <SidebarClock compact={rail} className="mt-2" />
 
       <div className={cx("pt-2", rail && "flex justify-center")}>
         <ProfileMenu variant={rail ? "compact" : "full"} />

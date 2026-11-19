@@ -40,6 +40,23 @@ body::before {
   mix-blend-mode: plus-lighter;
 }
 .bb-gridbg { background-color: var(--bg); background-image: repeating-linear-gradient(135deg, var(--grid) 0 18.6px, transparent 19.5px 43px, var(--grid) 44.6px 44.97px); }
+/* ---------- Scrollbars ----------
+   A dim rail (.vl) with a pale grey thumb, like the concept's scroll mark
+   beside the selected list button; hatched on hover, signal green while
+   dragged. Chrome, Edge and Safari read the ::-webkit-scrollbar parts;
+   Firefox only takes colours and width. */
+html { scrollbar-gutter: stable; }
+@supports (-moz-appearance: none) {
+  * { scrollbar-width: thin; scrollbar-color: var(--hud-select) transparent; }
+}
+::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+::-webkit-scrollbar-track { background: linear-gradient(90deg, transparent 5px, var(--hud-line) 5px 7px, transparent 7px); }
+::-webkit-scrollbar-track:horizontal { background: linear-gradient(180deg, transparent 5px, var(--hud-line) 5px 7px, transparent 7px); }
+::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; background: var(--hud-select) padding-box; }
+::-webkit-scrollbar-thumb:hover { background: repeating-linear-gradient(135deg, var(--hud-select) 0 3px, var(--hud-mark) 3px 6px) padding-box; }
+::-webkit-scrollbar-thumb:active { background: var(--hud-green) padding-box; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: transparent; }
 .bb-scanlines { position: relative; }
 .bb-scan-overlay, .bb-ambient { display: none !important; }
 .bb-stage { padding: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
@@ -145,7 +162,10 @@ body::before {
   --bb-fill: var(--hud-glass-dense);
   --bb-cover: #101215; /* --bb-fill as it looks over the void */
   --bb-top: calc(var(--bb-bar) + var(--bb-gap));
-  --bb-h1: min(34%, 110px);
+  --bb-p: 8.4853px;
+  --bb-yb: calc((4 * var(--bb-p) + var(--bb-t)) / 2);
+  --bb-h1: calc(var(--bb-yb) + 10 * var(--bb-p));
+  --bb-hatch-r: repeating-linear-gradient(315deg, var(--hud-hatch-ink) 0 3px, var(--hud-hatch-gap) 3px 6px);
   --bb-b1: min(30%, 64px);
   --bb-lb: 24px;
   --bb-ref-w: 27.3px;
@@ -163,15 +183,22 @@ body::before {
     linear-gradient(var(--bb-line), var(--bb-line)) right calc(var(--bb-c) - var(--bb-t)) bottom 0 / calc(100% - var(--bb-xb) - var(--bb-c) + var(--bb-t)) var(--bb-t) no-repeat,
     linear-gradient(315deg, transparent calc(var(--bb-c) * 0.7071 - 1px), var(--bb-line) 0 calc(var(--bb-c) * 0.7071 + var(--bb-t)), transparent 0) right bottom / var(--bb-s) var(--bb-s) no-repeat,
     linear-gradient(var(--bb-line), var(--bb-line)) right 0 bottom calc(var(--bb-c) - var(--bb-t)) / var(--bb-t) calc(100% - var(--bb-h1) - var(--bb-gap) - var(--bb-c) + var(--bb-t)) no-repeat,
-    /* Covers: they overlap each other and run 1px past the block, so a
-       fractional size never leaves a hatched sliver. */
-    linear-gradient(225deg, transparent calc(var(--bb-c) * 0.7071 - var(--bb-t) * 0.4142), var(--bb-cover) 0) right var(--bb-t) top var(--bb-t) / calc(var(--bb-s) - var(--bb-t)) calc(var(--bb-s) - var(--bb-t)) no-repeat,
-    linear-gradient(var(--bb-cover), var(--bb-cover)) left 0 top var(--bb-t) / calc(100% - var(--bb-s) + 1px) calc(var(--bb-h1) - var(--bb-t) + 1px) no-repeat,
-    linear-gradient(var(--bb-cover), var(--bb-cover)) right var(--bb-t) top calc(var(--bb-s) - 1px) / calc(var(--bb-s) - var(--bb-t)) calc(var(--bb-h1) - var(--bb-s) + 2px) no-repeat,
-    var(--bb-hatch) left 0 top 0 / 100% var(--bb-h1) no-repeat;
+    /* Cover: only the inside of the hatched corner square (under the top
+       bar on cards with a header). 1px larger, so no hatched sliver shows. */
+    linear-gradient(225deg, transparent calc(var(--bb-c) * 0.7071 - var(--bb-t) * 0.4142), var(--bb-cover) 0) right var(--bb-t) top var(--bb-t) / calc(var(--bb-yb) - var(--bb-t) + 1px) calc(var(--bb-yb) - var(--bb-t) + 1px) no-repeat,
+    /* The hatched line: along the top (the title covers it), the corner
+       square, then down the right side. */
+    var(--bb-hatch-r) right var(--bb-yb) top 0 / calc(100% - var(--bb-yb)) var(--bb-t) no-repeat,
+    var(--bb-hatch-r) right 0 top 0 / var(--bb-yb) var(--bb-yb) no-repeat,
+    var(--bb-hatch-r) right 0 top var(--bb-yb) / var(--bb-t) calc(var(--bb-h1) - var(--bb-yb)) no-repeat;
+}
+@supports (width: round(down, 10px, 3px)) {
+  :is(.bb-panel, .bb-stat, .bb-lane, .bb-list, .bb-modal, .bb-signin, .bb-fund, .bb-tablecard).bb-cut {
+    --bb-h1: calc(var(--bb-yb) + max(var(--bb-p), round(down, min(34%, 110px) - var(--bb-yb), var(--bb-p))));
+  }
 }
 /* A card with a sub header bar: the side line starts 6px below that bar. */
-:is(.bb-panel, .bb-list, .bb-modal, .bb-fund, .bb-tablecard).bb-cut:has(> :is(.bb-panel__head, .bb-list__head) :is(.bb-panel__meta:not(.bb-panel__meta--metric), .type-ui, .bb-panel__actions:not(:empty)), > :is(.bb-panel__head, .bb-list__head) > :is(button, a):not([aria-expanded])) {
+:is(.bb-panel, .bb-list, .bb-modal, .bb-fund, .bb-tablecard).bb-cut:has(> :is(.bb-panel__head, .bb-list__head) :is(.bb-panel__meta:not(.bb-panel__meta--metric, :empty), .type-ui, .bb-panel__actions:not(:empty)), > :is(.bb-panel__head, .bb-list__head) > :is(button, a):not([aria-expanded])) {
   --bb-top: calc(var(--bb-bar) + 28px + var(--bb-gap));
 }
 /* Without a header band the top-left corner gets the dim edge, then a gap. */
@@ -259,7 +286,7 @@ body { counter-reset: bb-card; }
    place. The head overlaps the frame by one line, so the band reaches the
    frame and the title covers the hatched top edge under it. */
 :is(.bb-panel__head, .bb-list__head, .bb-modal__head) {
-  --bb-band: var(--hud-band);
+  --bb-band: var(--hud-panel-raised);
   --bb-ht: var(--bb-t, 3px);
   --bb-hb: var(--bb-bar, 36px);
   position: relative;
@@ -273,7 +300,7 @@ body { counter-reset: bb-card; }
   margin: calc(-1 * var(--bb-ht)) calc(-1 * var(--bb-ht)) 0;
   padding: 0;
   border: 0;
-  background: linear-gradient(225deg, transparent calc(var(--bb-c, 10px) * 0.7071 + var(--bb-ht)), var(--bb-band) 0) right top / 100% var(--bb-hb) no-repeat;
+  background: linear-gradient(225deg, transparent calc(var(--bb-c, 10px) * 0.7071 - var(--bb-ht) * 0.4142), var(--bb-band) 0) right var(--bb-ht) top var(--bb-ht) / calc(100% - var(--bb-ht)) calc(var(--bb-hb) - var(--bb-ht)) no-repeat;
 }
 :is(.bb-panel__head, .bb-list__head, .bb-modal__head) > span:not(.bb-panel__meta, .bb-panel__actions, .bb-tag) { display: contents !important; }
 /* Title: opaque, so the band and the hatched edge stop at it. */
@@ -291,19 +318,19 @@ body { counter-reset: bb-card; }
 /* Short numbers: the rest of the top bar, never cut. */
 :is(.bb-panel__head, .bb-list__head) .bb-panel__meta--metric {
   grid-area: end; justify-self: end; margin-right: var(--space-3);
-  font-family: var(--font-display); font-size: 18px; line-height: 22px; font-weight: 640; font-stretch: 93%; font-variant-numeric: tabular-nums; color: #2cc491; white-space: nowrap;
+  font-family: var(--font-display); font-size: 18px; line-height: 22px; font-weight: 640; font-stretch: 93%; font-variant-numeric: tabular-nums; color: var(--hud-green-text); white-space: nowrap;
 }
 .bb-panel--alert .bb-panel__meta--metric { color: var(--hud-band-alert-text); }
 :is(.bb-panel__head, .bb-list__head) .bb-tag { grid-area: end; margin-right: var(--space-3); }
 :is(.bb-panel__head, .bb-list__head, .bb-modal__head) [aria-expanded], .bb-modal__head > :is(button, .bb-btn):last-child { grid-area: end; margin-right: var(--space-2); }
 /* Sub header: the info bar. */
-:is(.bb-panel__head, .bb-list__head) :is(.bb-panel__meta:not(.bb-panel__meta--metric), .type-ui) {
+:is(.bb-panel__head, .bb-list__head) :is(.bb-panel__meta:not(.bb-panel__meta--metric, :empty), .type-ui) {
   grid-area: sub; justify-self: stretch; align-self: start;
   display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; margin: 4px calc(var(--bb-ht) + 6px) 2px 0; padding: 0 8px 0 11px;
   background: var(--hud-panel-raised);
   font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); white-space: nowrap; overflow: hidden;
 }
-:is(.bb-panel__head, .bb-list__head) .bb-panel__meta:not(.bb-panel__meta--metric)::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
+:is(.bb-panel__head, .bb-list__head) .bb-panel__meta:not(.bb-panel__meta--metric, :empty)::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
 :is(.bb-panel__head, .bb-list__head) :is(.bb-panel__actions, :is(button, a):not([aria-expanded]):not(.bb-panel__actions *)) {
   grid-area: sub; justify-self: end; align-self: start; z-index: 1;
   display: flex; align-items: center; gap: 4px; height: 24px; margin: 4px calc(var(--bb-ht) + 6px) 2px 0; padding-left: 6px;
@@ -311,13 +338,13 @@ body { counter-reset: bb-card; }
 }
 /* An empty info bar when there are only actions, as the concept's bar
    next to its CAN and RUN chips. */
-:is(.bb-panel__head, .bb-list__head):has(.bb-panel__actions:not(:empty)):not(:has(:is(.bb-panel__meta:not(.bb-panel__meta--metric), .type-ui))) {
+:is(.bb-panel__head, .bb-list__head):has(.bb-panel__actions:not(:empty)):not(:has(:is(.bb-panel__meta:not(.bb-panel__meta--metric, :empty), .type-ui))) {
   background:
-    linear-gradient(225deg, transparent calc(var(--bb-c, 10px) * 0.7071 + var(--bb-ht)), var(--bb-band) 0) right top / 100% var(--bb-hb) no-repeat,
+    linear-gradient(225deg, transparent calc(var(--bb-c, 10px) * 0.7071 - var(--bb-ht) * 0.4142), var(--bb-band) 0) right var(--bb-ht) top var(--bb-ht) / calc(100% - var(--bb-ht)) calc(var(--bb-hb) - var(--bb-ht)) no-repeat,
     linear-gradient(var(--hud-panel-raised), var(--hud-panel-raised)) left 0 top calc(var(--bb-hb) + 4px) / calc(100% - var(--bb-ht) - 6px) 24px no-repeat;
 }
 :is(.bb-panel__head, .bb-list__head):has(.bb-panel__actions:not(:empty)) { grid-template-rows: var(--bb-hb) 30px; }
-.bb-panel__actions:empty { display: none !important; }
+.bb-panel__actions:empty, .bb-panel__meta:empty { display: none !important; }
 /* Header buttons and links are mini chips (.mini.ol); hover lights them green (.mini.gn). */
 :is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]) {
   height: 24px; min-height: 24px; padding: 0 10px; gap: 4px;
@@ -527,7 +554,8 @@ body { counter-reset: bb-card; }
 .bb-tablewrap { overflow-x: auto; padding: 0 var(--space-2) var(--space-1); }
 :not(.bb-tablecard) > .bb-tablewrap { background: var(--hud-glass-dense); box-shadow: inset 0 0 0 1px var(--hud-line); }
 .bb-table { width: 100%; border-collapse: collapse; }
-.bb-table th { position: sticky; top: 0; z-index: 1; background: var(--bb-cover, #101215); text-align: left; padding: 10px var(--space-3) 8px; border-bottom: 2px solid var(--hud-hair-strong); font-family: var(--font-display); font-size: 11px; font-weight: 500; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); white-space: nowrap; }
+.bb-table th { position: sticky; top: 0; z-index: 1; background: transparent; text-align: left; padding: 10px var(--space-3) 8px; border-bottom: 2px solid var(--hud-hair-strong); font-family: var(--font-display); font-size: 11px; font-weight: 500; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); white-space: nowrap; }
+.bb-tablewrap[style*="max-height"] .bb-table th { background: var(--surface); }
 .bb-table td { padding: 8px var(--space-3); border: 0; vertical-align: middle; font-family: var(--font-display); font-size: 14px; line-height: 18px; font-weight: 600; font-stretch: 88%; letter-spacing: 0.02em; text-transform: uppercase; color: #a5aeae; }
 .bb-table tbody tr:first-child td { padding-top: 12px; }
 .bb-table tr:hover td { background: rgba(170, 190, 190, 0.1); color: var(--hud-text); }
@@ -656,6 +684,25 @@ body { counter-reset: bb-card; }
     repeating-linear-gradient(135deg, var(--hud-hatch-ink) 0 3px, var(--hud-hatch-gap) 3px 6px) right top / 3px 120px no-repeat,
     linear-gradient(var(--hud-line), var(--hud-line)) right bottom / 3px calc(100% - 126px) no-repeat,
     var(--surface); }
+/* Colour picker (Settings > Appearance): a row of list-button tiles, each
+   holding a colour chip cut at the top-left and the colour's name. The
+   chosen tile is lit, ringed in pale grey with the selection tick, and its
+   chip shows a tick in the colour's ink. The radio itself is invisible but
+   keeps the keyboard and screen readers working. */
+.bb-swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 4px; max-width: 900px; }
+.bb-swatch { --swatch: var(--swatch-l); --swatch-ink: var(--swatch-ink-l); position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 12px 4px 10px; background: var(--hud-btn); cursor: pointer; }
+.bb-swatch:hover { background: var(--hud-chip); }
+.bb-swatch input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.bb-swatch__chip { display: grid; place-content: center; width: 36px; height: 36px; background: var(--swatch); color: var(--swatch-ink); clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px); }
+.bb-swatch__chip .bb-ico { width: 18px; height: 18px; stroke-width: 2.5; opacity: 0; }
+.bb-swatch__name { font-family: var(--font-display); font-size: 11px; line-height: 13px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; color: var(--text-label); }
+.bb-swatch:has(input:checked) { background: rgba(170, 190, 190, 0.12); box-shadow: inset 0 0 0 2px var(--hud-select); }
+.bb-swatch:has(input:checked)::after { content: ""; position: absolute; right: 0; bottom: 0; width: 10px; height: 2px; background: var(--hud-select-mark); }
+.bb-swatch:has(input:checked) .bb-ico { opacity: 1; }
+.bb-swatch:has(input:checked) .bb-swatch__name { color: var(--hud-text); }
+.bb-swatch:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--hud-select), var(--ring-focus); }
+/* The logo, in the accent colour: the PNG is used as a mask. */
+.bb-logo { display: block; flex: none; background: var(--hud-green); -webkit-mask: url("/brand/logo.png") center / contain no-repeat; mask: url("/brand/logo.png") center / contain no-repeat; }
 .bb-sidebar__brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4) var(--space-4); font-family: var(--font-display); font-size: 16px; font-weight: 640; font-stretch: 93%; letter-spacing: 0.02em; text-transform: uppercase; color: var(--hud-text-title); }
 .bb-sidebar__mark { flex: none; width: 24px; height: 24px; background: var(--hud-id); display: grid; place-content: center; }
 .bb-sidebar__mark span { width: 8px; height: 8px; background: var(--accent); }
@@ -665,6 +712,15 @@ body { counter-reset: bb-card; }
 .bb-sidebar__search .bb-input { height: 30px; font-size: 13px; }
 .bb-sidebar__search .bb-ico { top: 7px; }
 .bb-sidebar__foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; }
+/* Date and Dhaka time above the profile: an info bar with a readout. */
+.bb-sidebar__clock { display: flex; flex-direction: column; gap: 3px; min-height: 52px; margin: 0 10px 0 8px; padding: 7px 10px; background: var(--hud-panel-raised); }
+.bb-sidebar__clock-row { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); white-space: nowrap; }
+.bb-sidebar__clock-row .bb-ico { width: 13px; height: 13px; color: var(--hud-text-dim); }
+.bb-sidebar__clock-row b { font-family: var(--font-mono); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: var(--hud-text); }
+.bb-sidebar__clock-row small { font-size: 11px; color: var(--text-label); }
+.bb-sidebar__clock--compact { min-height: 0; width: 44px; margin: 0 auto; padding: 6px 0; align-items: center; }
+.bb-sidebar__clock--compact .bb-ico { display: none; }
+.bb-sidebar__clock--compact b { font-size: 12px; }
 .bb-sidebar__foot:hover { background: var(--hud-btn); }
 .bb-sidebar__foot small { display: block; font-size: 12px; color: var(--text-muted); }
 .bb-nav { position: relative; display: flex; align-items: center; gap: var(--space-3); height: 36px; margin: 0 10px 3px 8px; padding: 0 var(--space-3); background: var(--hud-tab-dim); color: #8d9897; text-decoration: none; font-family: var(--font-display); font-size: 14px; font-weight: 600; font-stretch: 90%; letter-spacing: 0.03em; text-transform: uppercase; }
@@ -693,15 +749,20 @@ body { counter-reset: bb-card; }
 .bb-readout b { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--text); }
 .bb-badge-count { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; background: var(--hud-green); color: var(--hud-green-ink); font-family: var(--font-display); font-size: 10px; font-weight: 640; display: grid; place-content: center; }
 
-/* Tabs (.vtab laid flat). */
-.bb-tabs { display: flex; gap: 4px; padding-bottom: 4px; border-bottom: 2px solid var(--hud-hair); }
-.bb-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--space-3); background: var(--hud-tab-dim); border: 0; color: #8d9897; text-decoration: none; font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 90%; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; }
-.bb-tab:hover { color: var(--text); background: var(--hud-tab-mid); }
-.bb-tab[aria-selected="true"], .bb-tab[aria-current="page"] { color: var(--hud-on-tab); background: var(--hud-tab); clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+/* Tabs: one dim track holding the options as plain labels; the chosen tab
+   is a pale grey piece on the track. Track and chosen tab both cut the
+   top-left corner, like the concept's selected vertical tab (.vtab.lt). */
+.bb-tabs { display: flex; width: fit-content; max-width: 100%; gap: 0; padding: 2px; background: var(--hud-tab-dim); border: 0; overflow-x: auto; scrollbar-width: none;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+.bb-tabs::-webkit-scrollbar { display: none; }
+.bb-tab { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 var(--space-4); background: transparent; border: 0; color: #8d9897; text-decoration: none; font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 90%; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; }
+.bb-tab:hover { color: var(--hud-text); background: rgba(170, 190, 190, 0.07); }
+.bb-tab[aria-selected="true"], .bb-tab[aria-current="page"], .bb-tab[aria-pressed="true"] { color: var(--hud-on-tab); background: var(--hud-tab);
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
 .bb-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); clip-path: none; }
 .bb-tab .bb-ico { width: 14px; height: 14px; color: inherit; }
 .bb-tab__count { margin-left: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--text-label); }
-:is(.bb-tab[aria-selected="true"], .bb-tab[aria-current="page"]) .bb-tab__count { color: var(--hud-on-tab); }
+:is(.bb-tab[aria-selected="true"], .bb-tab[aria-current="page"], .bb-tab[aria-pressed="true"]) .bb-tab__count { color: var(--hud-on-tab); }
 .bb-tab__count.is-alert { padding: 0 5px; background: var(--hud-red); color: var(--hud-red-ink); }
 
 .bb-crumbs { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); }

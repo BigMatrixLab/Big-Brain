@@ -4,6 +4,7 @@ All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
 
+- Choose a primary colour in Settings > Appearance: six for Standard, nine for FUI. Each theme keeps its own, it is saved to your profile, and the logo takes the colour too.
 - FUI redesigned from scratch on the HUD concept: broken chamfered frames, hatched header bands with card codes, info-bar sub headers, list buttons, vertical tabs, bar graphs and the R4 table, in the concept's colours and the Saira and Rubik fonts. It comes from the new HUD kit (`packages/hud-kit`), a reusable template library of tokens, fonts and `hud-` classes with a gallery in `templates/index.html`.
 - Real backend: sign-in with two-step verification, recovery codes, invites and password resets now run against an API with a database. Every module (projects, chat, meetings, Log Book, finance, documents, notifications, audit log) is saved, not mock data.
 - Scheduled reminders: the Friday 10:00 (Dhaka) Log Book email, meeting reminders 15 minutes before the start, and card due and overdue notices.
