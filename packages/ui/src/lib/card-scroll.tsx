@@ -26,7 +26,7 @@ function useViewportFit(viewRef: { current: HTMLDivElement | null }, active: boo
   useEffect(() => {
     const view = viewRef.current;
     if (!active || !view || typeof ResizeObserver === "undefined") return;
-    const card = view.closest<HTMLElement>(".bb-panel, .bb-tablecard") ?? view.parentElement ?? view;
+    const card = view.closest<HTMLElement>(".bb-panel, .bb-tablecard, .bb-list") ?? view.parentElement ?? view;
     const page = view.closest<HTMLElement>("main") ?? document.body;
     let frame = 0;
     const fit = () => {

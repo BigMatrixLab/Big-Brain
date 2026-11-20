@@ -461,7 +461,7 @@ html { scrollbar-gutter: stable; }
 .bb-kcard--dragging { transform: rotate(-2deg) scale(1.02); box-shadow: var(--elevation-3); }
 
 /* ---------- Chat ---------- */
-.bb-msg { display: flex; gap: var(--space-3); padding: 8px 12px; margin: 0 8px; border-radius: 10px; max-width: 640px; }
+.bb-msg { display: flex; gap: var(--space-3); padding: 8px 12px; margin: 0 8px; border-radius: 10px; }
 .bb-msg:hover { background: var(--surface-raised); }
 .bb-msg__main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .bb-msg__head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
@@ -475,10 +475,10 @@ html { scrollbar-gutter: stable; }
 .bb-reaction.is-mine { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .bb-msg__thread { display: inline-flex; gap: 6px; align-items: center; color: var(--accent-text); font-size: 13px; font-weight: 600; text-decoration: none; }
 .bb-msg__thread:hover { text-decoration: underline; }
-.bb-hidden-line { display: flex; align-items: center; gap: var(--space-3); padding: 4px 20px; color: var(--text-muted); font-size: 12px; max-width: 640px; }
+.bb-hidden-line { display: flex; align-items: center; gap: var(--space-3); padding: 4px 20px; color: var(--text-muted); font-size: 12px; }
 .bb-hidden-line::before, .bb-hidden-line::after { content: ""; flex: 1; height: 1px; background: var(--separator); }
 .bb-hidden-line button { background: transparent; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
-.bb-daydivider { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 20px; max-width: 640px; }
+.bb-daydivider { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 20px; }
 .bb-daydivider::before, .bb-daydivider::after { content: ""; flex: 1; height: 1px; background: var(--separator); }
 .bb-composer { width: 600px; border: 1px solid var(--separator); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--elevation-1); overflow: hidden; }
 .bb-composer:focus-within { border-color: var(--accent); box-shadow: var(--ring-focus); }
@@ -991,3 +991,45 @@ a.bb-fund__reopen .bb-ico { width: 14px; height: 14px; }
 .bb-agenda__item { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 22px; border-top: 1px solid var(--separator); }
 .bb-agenda__item:first-child { border-top: 0; padding-top: 0; }
 .bb-agenda__num { flex: none; min-width: 28px; height: 22px; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Page header readout: the parts in one muted line, joined with "·". */
+.bb-pagehd__readout { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; color: var(--text-muted); }
+.bb-pagehd__readout > li + li::before { content: "·"; margin: 0 6px; }
+.bb-pagehd__summary { margin-top: -6px !important; color: var(--text); }
+
+/* Chat list: the Show archived / Hide archived row under the sections. */
+.bb-chatlist__archived { width: 100%; border: 0; cursor: pointer; text-align: left; background: transparent; font-family: inherit; }
+.bb-chatlist__archived:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+
+/* ---------- Sidebar clock (SidebarClock) ---------- */
+.bb-sidebar__clock { gap: 3px; min-height: 0; }
+.bb-clock__main { display: flex; align-items: baseline; gap: 4px; }
+.bb-clock__face { font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-clock__period { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.bb-clock__zone { margin-left: auto; align-self: center; padding: 0 7px; border-radius: 999px; background: var(--surface); font-size: 11px; line-height: 18px; color: var(--text-muted); }
+.bb-clock__date { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.bb-clock__date .bb-ico { width: 13px; height: 13px; }
+/* Standard draws the day as one thin bar; FUI uses the 24 cells. */
+.bb-clock__day { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) left / var(--bb-day, 0%) 100% no-repeat, var(--separator); }
+.bb-clock__day i { display: none; }
+.bb-sidebar__clock--compact { width: 48px; gap: 0; }
+.bb-sidebar__clock--compact .bb-clock__face { font-size: 13px; line-height: 16px; }
+.bb-sidebar__clock--compact .bb-clock__period { font-size: 10px; }
+.bb-clock__bar { width: 28px; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) left / var(--bb-day, 0%) 100% no-repeat, var(--separator); }
+
+/* ---------- Account (ProfileMenu) ---------- */
+.bb-usercard__chev { display: grid; place-items: center; color: var(--text-muted); }
+.bb-usercard__chev .bb-ico { transition: transform 160ms; }
+.bb-usercard[aria-expanded="true"] { background: var(--surface-raised); }
+.bb-usercard[aria-expanded="true"] .bb-usercard__chev .bb-ico { transform: rotate(180deg); }
+.bb-menu--account { width: 280px; }
+.bb-menu__header { margin: 0 0 6px; padding: 4px 6px 10px; border-bottom: 1px solid var(--separator); }
+.bb-acct__who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bb-acct__name { font-size: 14px; font-weight: 600; color: var(--text); }
+.bb-acct__title, .bb-acct__email { font-size: 12px; color: var(--text-muted); }
+.bb-acct__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.bb-acct__chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--surface-raised); font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+.bb-acct__chip .bb-ico { width: 12px; height: 12px; }
+.bb-acct__chip.is-lit { background: var(--accent-soft); color: var(--accent-text); }
+.bb-acct__chip.is-ok .bb-ico { color: var(--success); }
+.bb-acct__chip.is-warn { background: var(--danger-soft); color: var(--danger); }

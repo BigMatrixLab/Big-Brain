@@ -6,7 +6,7 @@ import type { AppEnv } from "../../env";
 import { apiOrigin } from "../../common/people";
 import { isAdmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
-import { postRestrictionFor, type ConversationRow, type MemberRow } from "./access";
+import { canArchiveConversation, postRestrictionFor, type ConversationRow, type MemberRow } from "./access";
 import { isDemo } from "./do-client";
 import { chunk } from "./ids";
 import { loadChatPeople } from "./people";
@@ -90,6 +90,7 @@ export async function buildSummaries(c: Context<AppEnv>, viewer: Viewer, entries
       mentioned: member?.mentioned ?? false,
       muted: member?.muted ?? false,
       archived: conv.archivedAt !== null,
+      canArchive: canArchiveConversation(conv, viewer),
       canPost: restriction === null,
       postRestriction: restriction,
       lastMessageAt: iso(conv.lastMessageAt),
@@ -135,11 +136,15 @@ export function toDetail(summary: ChannelSummary, members: ChatPerson[], pinnedC
 /** The sidebar's four groups, sorted as the mock does. */
 export function groupChannels(list: ChannelSummary[], viewer: Pick<Viewer, "level">): ChannelGroups {
   const byRecent = (a: ChannelSummary, b: ChannelSummary) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "");
-  const projects = list.filter((s) => s.kind === "project");
+  // Archived channels go last in their group; the sidebar hides them until "Show archived".
+  const activeFirst = (kind: ChannelSummary["kind"]) => {
+    const group = list.filter((s) => s.kind === kind);
+    return [...group.filter((s) => !s.archived).sort(byName), ...group.filter((s) => s.archived).sort(byName)];
+  };
   return {
-    projects: [...projects.filter((s) => !s.archived).sort(byName), ...projects.filter((s) => s.archived).sort(byName)],
-    company: list.filter((s) => s.kind === "company").sort(byName),
-    private: list.filter((s) => s.kind === "private").sort(byName),
+    projects: activeFirst("project"),
+    company: activeFirst("company"),
+    private: activeFirst("private"),
     direct: list.filter((s) => s.kind === "dm").sort(byRecent),
     canCreateChannel: isAdmin(viewer),
   };

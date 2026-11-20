@@ -5,6 +5,7 @@ import { chatSearchQuery, conversationMeInput, createConversationInput } from "@
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
+import { auditInsert } from "../../common/audit";
 import { conflict, invalid } from "../../common/errors";
 import { apiOrigin } from "../../common/people";
 import { requireLevel, requireViewer, type Viewer } from "../../common/session";
@@ -212,6 +213,45 @@ conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
   if (input.muted === undefined) return c.json({ clearClutter: updated.clearClutter });
   return c.json((await buildSummaries(c, viewer, [{ conv, member: updated }]))[0]);
 });
+
+/**
+ * Superadmins archive or restore a company or private channel they can read.
+ * Archived channels are read-only and stay findable; nothing is deleted. The
+ * change is audited and leaves a system line in the conversation. Doing it
+ * twice is harmless: the second call returns the channel as it is.
+ */
+async function setChannelArchived(c: Context<AppEnv>, archived: boolean) {
+  const viewer = requireLevel(c, "superadmin", "Only Superadmins archive and restore channels.");
+  const { conv, member } = await requireAccess(c, viewer, c.req.param("id") ?? "");
+  if (conv.kind === "project") invalid("A project channel is archived with its project. Archive the project in its Settings instead.");
+  if (conv.kind === "dm") invalid("Direct messages cannot be archived.");
+  if ((conv.archivedAt !== null) === archived) return c.json(await summaryOf(c, viewer, conv));
+
+  const db = c.var.db;
+  const now = Date.now();
+  await db.batch([
+    db
+      .update(schema.conversations)
+      .set(archived ? { archivedAt: now, archivedBy: viewer.id } : { archivedAt: null, archivedBy: null })
+      .where(eq(schema.conversations.id, conv.id)),
+    auditInsert(db, c, {
+      actorId: viewer.id,
+      action: archived ? "chat.channel_archived" : "chat.channel_restored",
+      target: { type: "conversation", id: conv.id, label: `#${conv.name}` },
+      details: archived ? "Read-only now. Nothing was deleted." : "Members can post again.",
+    }),
+  ]);
+  await callConversation(c, conv.id, viewer.id, {
+    op: "system",
+    event: archived ? "archived" : "restored",
+    text: archived ? `${viewer.name} archived #${conv.name}. It is read-only now.` : `${viewer.name} restored #${conv.name}`,
+  });
+  const updated: ConversationRow = { ...conv, archivedAt: archived ? now : null, archivedBy: archived ? viewer.id : null };
+  return c.json((await buildSummaries(c, viewer, [{ conv: updated, member }]))[0]);
+}
+
+conversationRoutes.post("/v1/conversations/:id/archive", (c) => setChannelArchived(c, true));
+conversationRoutes.post("/v1/conversations/:id/restore", (c) => setChannelArchived(c, false));
 
 conversationRoutes.post("/v1/conversations/:id/read", async (c) => {
   const viewer = requireViewer(c);

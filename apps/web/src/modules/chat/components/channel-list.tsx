@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Archive, BellOff, Hash, Lock, MessageSquare, Plus, SearchX, Users } from "lucide-react";
 import type { ChannelGroups, ChannelSummary } from "@big-brain/types";
@@ -14,7 +14,19 @@ export interface ChannelListProps {
   onNewMessage: () => void;
 }
 
-const SECTIONS: { key: keyof Omit<ChannelGroups, "canCreateChannel">; title: string }[] = [
+type SectionKey = keyof Omit<ChannelGroups, "canCreateChannel">;
+
+const SHOW_ARCHIVED_KEY = "bb.chat.showArchived";
+
+function readShowArchived(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(SHOW_ARCHIVED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+const SECTIONS: { key: SectionKey; title: string }[] = [
   { key: "projects", title: "Projects" },
   { key: "company", title: "Channels" },
   { key: "private", title: "Private channels" },
@@ -24,12 +36,29 @@ const SECTIONS: { key: keyof Omit<ChannelGroups, "canCreateChannel">; title: str
 /** The left column: find a conversation, start one, and every conversation in sections. */
 export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: ChannelListProps) {
   const [query, setQuery] = useState("");
-  const shown = filterChannels(groups, query);
+  const [showArchived, setShowArchived] = useState(false);
+  useEffect(() => setShowArchived(readShowArchived()), []);
+  const toggleArchived = () => {
+    const next = !showArchived;
+    setShowArchived(next);
+    try {
+      globalThis.localStorage?.setItem(SHOW_ARCHIVED_KEY, next ? "1" : "0");
+    } catch {
+      // Remembering the choice is a convenience; private windows may block it.
+    }
+  };
+
+  const searching = query.trim() !== "";
+  const found = filterChannels(groups, query);
+  // Archived channels stay out of the way until asked for. A search still finds them, and the open one always shows.
+  const keep = (c: ChannelSummary) => !c.archived || showArchived || searching || c.id === activeId;
+  const shown = Object.fromEntries(SECTIONS.map(({ key }) => [key, found[key].filter(keep)])) as Record<SectionKey, ChannelSummary[]>;
+  const archivedCount = SECTIONS.reduce((n, s) => n + groups[s.key].filter((c) => c.archived).length, 0);
   const total = SECTIONS.reduce((n, s) => n + groups[s.key].length, 0);
   const matches = SECTIONS.reduce((n, s) => n + shown[s.key].length, 0);
 
   return (
-    <nav aria-label="Conversations" className="flex h-full min-h-0 flex-col">
+    <nav aria-label="Conversations" className="bb-chatlist flex h-full min-h-0 flex-col">
       <div className="flex flex-col gap-2 border-b border-separator p-3">
         <SearchField
           label="Find a conversation"
@@ -50,7 +79,8 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      {/* Same 12px side inset as the search and the buttons above, so the rows line up with them. */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         {total === 0 ? (
           <EmptyState
             icon={MessageSquare}
@@ -87,6 +117,13 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
             ),
           )
         )}
+        {archivedCount > 0 && !searching ? (
+          <button type="button" className="bb-nav bb-chatlist__archived mt-3 text-text-muted" aria-pressed={showArchived} onClick={toggleArchived}>
+            <Archive className="bb-ico" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{showArchived ? "Hide archived" : "Show archived"}</span>
+            <span className="bb-nav__count">{archivedCount}</span>
+          </button>
+        ) : null}
       </div>
     </nav>
   );

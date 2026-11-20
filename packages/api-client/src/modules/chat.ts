@@ -26,6 +26,7 @@ import { rememberBlob } from "../mock/blobs";
 import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixtures";
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
+import { recordAudit } from "./audit";
 
 /*
  * Chat: channels, DMs, threads, reactions, pins, search and live events.
@@ -63,6 +64,11 @@ export interface ChatApi {
   /** Opens the DM with these people, creating it when it does not exist yet. */
   startDm(personIds: string[]): Promise<ChannelSummary>;
   mute(channelId: string, muted: boolean): Promise<ChannelSummary>;
+  /**
+   * Superadmins only: archives (read-only, kept and findable) or restores a
+   * company or private channel. Project channels follow their project; DMs never archive.
+   */
+  setArchived(channelId: string, archived: boolean): Promise<ChannelSummary>;
   pin(messageId: string, pinned: boolean): Promise<ChatMessageRecord>;
   pinned(channelId: string): Promise<ChatMessageRecord[]>;
   /** The viewer's Clear clutter toggle for this conversation. */
@@ -664,6 +670,7 @@ function summary(channel: StoredChannel, who: Person): ChannelSummary {
     mentioned: unread.mentioned,
     muted: state.muted.has(key(who.id, channel.id)),
     archived: channel.archived,
+    canArchive: who.level === "superadmin" && (channel.kind === "company" || channel.kind === "private"),
     canPost: restriction === null,
     postRestriction: restriction,
     lastMessageAt: last?.createdAt ?? null,
@@ -695,11 +702,15 @@ function stamp(): string {
 function byGroup(list: ChannelSummary[]): ChannelGroups {
   const byName = (a: ChannelSummary, b: ChannelSummary) => a.name.localeCompare(b.name);
   const byRecent = (a: ChannelSummary, b: ChannelSummary) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "");
-  const projects = list.filter((c) => c.kind === "project");
+  // Archived channels go last in their group; the sidebar hides them until "Show archived".
+  const activeFirst = (kind: ChannelKind) => {
+    const group = list.filter((c) => c.kind === kind);
+    return [...group.filter((c) => !c.archived).sort(byName), ...group.filter((c) => c.archived).sort(byName)];
+  };
   return {
-    projects: [...projects.filter((c) => !c.archived).sort(byName), ...projects.filter((c) => c.archived).sort(byName)],
-    company: list.filter((c) => c.kind === "company").sort(byName),
-    private: list.filter((c) => c.kind === "private").sort(byName),
+    projects: activeFirst("project"),
+    company: activeFirst("company"),
+    private: activeFirst("private"),
     direct: list.filter((c) => c.kind === "dm").sort(byRecent),
     canCreateChannel: hasLevel("admin"),
   };
@@ -1004,6 +1015,41 @@ export function mockChatApi(): ChatApi {
         return summary(channel, who);
       }),
 
+    setArchived: (channelId, archived) =>
+      mockWrite(() => {
+        const who = viewer();
+        if (who.level !== "superadmin") throw new ApiError("forbidden", "Only Superadmins archive and restore channels.", 403);
+        const channel = readableChannel(channelId, who);
+        if (channel.kind === "project") invalid("A project channel is archived with its project. Archive the project in its Settings instead.");
+        if (channel.kind === "dm") invalid("Direct messages cannot be archived.");
+        if (channel.archived === archived) return summary(channel, who);
+        channel.archived = archived;
+        recordAudit({
+          actor: { id: who.id, name: who.name, role: who.role, avatarUrl: who.avatarUrl },
+          action: archived ? "chat.channel_archived" : "chat.channel_restored",
+          target: { type: "conversation", id: channel.id, label: `#${channel.name}` },
+          details: archived ? "Read-only now. Nothing was deleted." : "Members can post again.",
+        });
+        state.messages.push({
+          id: newId("msg"),
+          channelId: channel.id,
+          threadRootId: null,
+          alsoInChannel: false,
+          kind: "system",
+          systemEvent: archived ? "archived" : "restored",
+          authorId: null,
+          text: archived ? `${who.name} archived #${channel.name}. It is read-only now.` : `${who.name} restored #${channel.name}`,
+          attachments: [],
+          media: null,
+          reactions: [],
+          pinned: false,
+          createdAt: stamp(),
+          editedAt: null,
+          deletedAt: null,
+        });
+        return summary(channel, who);
+      }),
+
     pin: (messageId, pinned) =>
       mockWrite(() => {
         const who = viewer();
@@ -1064,9 +1110,18 @@ export function mockChatApi(): ChatApi {
       if (!sender) return () => undefined;
       const [person, text] = sender;
       const typist = chatPerson(person);
-      timers.push(setTimeout(() => onEvent({ type: "typing", person: typist, typing: true }), 2500));
       timers.push(
         setTimeout(() => {
+          if (!channel.archived) onEvent({ type: "typing", person: typist, typing: true });
+        }, 2500),
+      );
+      timers.push(
+        setTimeout(() => {
+          // Archived while it was open: nobody can post, so the simulated reply does not arrive.
+          if (channel.archived) {
+            onEvent({ type: "typing", person: typist, typing: false });
+            return;
+          }
           state.simulated.add(simKey);
           const message: StoredMessage = {
             id: newId("msg"),
@@ -1129,6 +1184,7 @@ export function httpChatApi(http: Http): ChatApi {
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
     startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),
     mute: (channelId, muted) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { muted }),
+    setArchived: (channelId, archived) => http.post<ChannelSummary>(`${conv(channelId)}/${archived ? "archive" : "restore"}`),
     pin: (messageId, pinned) =>
       pinned ? http.post<ChatMessageRecord>(`${msg(messageId)}/pin`) : http.delete<ChatMessageRecord>(`${msg(messageId)}/pin`),
     pinned: (channelId) => http.get<ChatMessageRecord[]>(`${conv(channelId)}/pins`),

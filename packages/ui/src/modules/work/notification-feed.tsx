@@ -104,6 +104,8 @@ export interface NotificationFeedProps {
   /** Inside the card, under the list: usually a "View all notifications" link. */
   footer?: ReactNode;
   className?: string;
+  /** "viewport": in FUI the list stops at the bottom of the window and scrolls inside the card. See CardScroll. */
+  fit?: "viewport";
 }
 
 type Group = { key: string; label: string; items: NotificationItem[] };
@@ -147,6 +149,7 @@ export function NotificationFeed({
   headingLevel = 2,
   footer,
   className,
+  fit,
 }: NotificationFeedProps) {
   const headingId = `bbnf${useId().replace(/:/g, "")}`;
   const [busy, setBusy] = useState<Record<string, string>>({});
@@ -253,7 +256,9 @@ export function NotificationFeed({
           )}
         </span>
       </div>
-      <CardScroll className="bb-list__scroll">{body}</CardScroll>
+      <CardScroll className="bb-list__scroll" fit={fit}>
+        {body}
+      </CardScroll>
       {footer ? <div className="bb-list__foot">{footer}</div> : null}
     </section>
   );

@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
 import { forbidden, notFound } from "../../common/errors";
-import { isAdmin } from "../../common/permissions";
+import { isAdmin, isSuperadmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
 import { conversationOfMessage } from "./ids";
 
@@ -51,6 +51,15 @@ export function postRestrictionFor(conv: Pick<ConversationRow, "archivedAt" | "p
   if (conv.archivedAt !== null) return "This channel is archived. You can read it, but not post.";
   if (conv.postLevel === "admin" && !isAdmin(viewer)) return `Only Admins and Superadmins post in #${conv.name}.`;
   return null;
+}
+
+/**
+ * Superadmins archive and restore company and private channels (for private
+ * ones, only those they can read: they get no extra view of them). Project
+ * channels follow their project; DMs are never archived.
+ */
+export function canArchiveConversation(conv: Pick<ConversationRow, "kind">, viewer: Pick<Viewer, "level">): boolean {
+  return isSuperadmin(viewer) && (conv.kind === "company" || conv.kind === "private");
 }
 
 export function describeAccess(conv: ConversationRow, member: MemberRow | null, viewer: Viewer): ConversationAccess {

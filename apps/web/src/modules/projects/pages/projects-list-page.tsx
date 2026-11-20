@@ -68,7 +68,10 @@ export default function ProjectsListPage() {
     <>
       <PageHeader
         title="Projects"
-        description={canCreate ? "Every project in Solutions and Lab." : "Projects you belong to."}
+        description={[
+          entity === "all" ? "Solutions and Lab" : entity === "solutions" ? "Solutions" : "Lab",
+          canCreate ? "Every project" : "Projects you belong to",
+        ]}
         actions={
           canCreate ? (
             <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>

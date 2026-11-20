@@ -27,12 +27,17 @@ export function projectSectionHref(project: Pick<Project, "id">, section: Projec
 
 const ROLE_WORDS: Record<NonNullable<Project["myRole"]>, string | null> = { lead: "You lead it", overseer: "You oversee it", member: null };
 
+/** ["Lab", "Led by Ayesha Rahman", "You oversee it"]: the header's readout. */
+export function projectSubtitleParts(project: Project): string[] {
+  const leads = leadsOf(project).map((m) => m.person.name);
+  return [entityLabel(project.entityIds), leads.length ? `Led by ${joinNames(leads)}` : "No lead yet", project.myRole ? ROLE_WORDS[project.myRole] : null].filter(
+    (part): part is string => Boolean(part),
+  );
+}
+
 /** "Lab · Led by Ayesha Rahman · You oversee it". */
 export function projectSubtitle(project: Project): string {
-  const leads = leadsOf(project).map((m) => m.person.name);
-  return [entityLabel(project.entityIds), leads.length ? `Led by ${joinNames(leads)}` : "No lead yet", project.myRole ? ROLE_WORDS[project.myRole] : null]
-    .filter(Boolean)
-    .join(" · ");
+  return projectSubtitleParts(project).join(" · ");
 }
 
 const CRUMBS: PageCrumb[] = [{ label: "Projects", href: routes.projects }];
@@ -61,9 +66,9 @@ export function ProjectHeader({ project, current }: { project: Project; current:
         title={project.name}
         navTitle={onBoard ? "Board" : undefined}
         breadcrumbs={onBoard ? [...CRUMBS, { label: project.name, href: routes.project(project.id) }] : CRUMBS}
-        description={projectSubtitle(project)}
+        description={projectSubtitleParts(project)}
+        summary={project.description || undefined}
       />
-      {project.description ? <p className="bb-projheader__desc -mt-4 mb-6 block w-full">{project.description}</p> : null}
       <LinkTabs items={tabs} current={current} label="Project sections" linkAs={TabLink} className="mb-5" />
     </>
   );

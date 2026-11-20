@@ -97,7 +97,7 @@ function EntityDashboardView() {
     <div onClick={onClick}>
       <PageHeader
         title="Dashboard"
-        description={`${scopeName(entity)} · ${week ? `Week ${week}, ` : ""}${formatDate(now)}`}
+        description={[scopeName(entity), week ? `Week ${week}` : null, formatDate(now)]}
       />
       {dashboard.status === "loading" ? (
         <DashboardSkeleton />

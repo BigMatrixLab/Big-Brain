@@ -22,7 +22,7 @@ export default function HomePage() {
 
   return (
     <>
-      <PageHeader title={`${greeting(now)}, ${firstName(viewer.name)}`} navTitle="Home" description={formatDate(now)} />
+      <PageHeader title={`${greeting(now)}, ${firstName(viewer.name)}`} navTitle="Home" description={[formatDate(now)]} />
       {home.status === "loading" ? (
         <HomeSkeleton withLog={!viewer.logBookExempt} />
       ) : home.status === "error" ? (

@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowLeft,
   Archive,
+  ArchiveRestore,
   BellOff,
   CircleAlert,
   Ellipsis,
@@ -38,6 +40,7 @@ import {
   IconButton,
   LoadingRegion,
   Menu,
+  Modal,
   SearchField,
   SegmentedControl,
   Skeleton,
@@ -49,6 +52,8 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
 import {
   buildTimeline,
   channelTitle,
@@ -146,6 +151,10 @@ function ConversationReady({
   setPage,
 }: ReadyProps) {
   const { toast } = useToast();
+  const router = useRouter();
+  const { can } = useViewer();
+  // Admins and Superadmins manage every project (the project page still checks).
+  const canManageProjects = can("admin");
   const title = channelTitle(detail);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [typing, setTyping] = useState<ChatPerson[]>([]);
@@ -158,7 +167,8 @@ function ConversationReady({
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const [scope, setScope] = useState<"here" | "all">("here");
-  const [dialog, setDialog] = useState<"members" | "pinned" | null>(null);
+  const [dialog, setDialog] = useState<"members" | "pinned" | "archive" | null>(null);
+  const [archiving, setArchiving] = useState(false);
   const [lastReadAt] = useState(detail.lastReadAt);
   const [jumpSeq, setJumpSeq] = useState(0);
 
@@ -496,6 +506,40 @@ function ConversationReady({
       .catch((e: unknown) => toast({ tone: "danger", title: "Could not change Clear clutter", description: e instanceof Error ? e.message : undefined }));
   };
 
+  /** Superadmins: archive (read-only, nothing deleted) or restore a company or private channel. */
+  const applyArchived = (summary: ChannelSummary) => {
+    const update = { archived: summary.archived, canPost: summary.canPost, postRestriction: summary.postRestriction };
+    setDetail((d) => ({ ...d, ...update }));
+    onSummary({ id: channelId, ...update });
+    // The change leaves a system line ("Tanvir Hasan archived #random") as the newest message.
+    api.chat
+      .messages(channelId)
+      .then((latest) => setPage((p) => ({ ...p, items: mergeRecords(p.items, latest.items) })))
+      .catch(() => undefined);
+  };
+
+  const changeArchived = async (archived: boolean) => {
+    setArchiving(true);
+    try {
+      applyArchived(await api.chat.setArchived(channelId, archived));
+      setDialog(null);
+      toast({
+        title: archived ? `${title} archived` : `${title} restored`,
+        description: archived ? "It is read-only now. Nothing was deleted, and it stays in search." : "Members can post here again.",
+        onUndo: () => {
+          api.chat
+            .setArchived(channelId, !archived)
+            .then(applyArchived)
+            .catch((e: unknown) => toast({ tone: "danger", title: "Could not undo", description: e instanceof Error ? e.message : undefined }));
+        },
+      });
+    } catch (e) {
+      toast({ tone: "danger", title: archived ? "Channel not archived" : "Channel not restored", description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setArchiving(false);
+    }
+  };
+
   // ---------- Layout ----------
 
   const author = useMemo(() => ({ ...viewer }), [viewer]);
@@ -535,6 +579,27 @@ function ConversationReady({
       checked: detail.clearClutter,
       onSelect: toggleClutter,
     },
+    // A project channel archives with its project: point people who can do that to the project's Settings.
+    ...(detail.kind === "project" && detail.projectId && canManageProjects && !detail.archived
+      ? [
+          { kind: "separator" as const, id: "sep-archive" },
+          {
+            id: "archive-project",
+            label: "Archive with the project",
+            description: "Opens the project's Settings",
+            icon: Archive,
+            onSelect: () => router.push(`${routes.project(detail.projectId as string)}&tab=settings`),
+          },
+        ]
+      : []),
+    ...(detail.canArchive
+      ? [
+          { kind: "separator" as const, id: "sep-archive" },
+          detail.archived
+            ? { id: "restore", label: "Restore channel", description: "Members can post again", icon: ArchiveRestore, onSelect: () => void changeArchived(false) }
+            : { id: "archive", label: "Archive channel", description: "Read-only; nothing is deleted", icon: Archive, danger: true, onSelect: () => setDialog("archive") },
+        ]
+      : []),
   ];
 
   return (
@@ -788,6 +853,28 @@ function ConversationReady({
 
       {actions.pickerElement}
       <MembersDialog open={dialog === "members"} onClose={() => setDialog(null)} title={title} members={detail.members} />
+      <Modal
+        open={dialog === "archive"}
+        onClose={() => setDialog(null)}
+        title={`Archive ${title}?`}
+        icon={Archive}
+        iconTone="danger"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDialog(null)}>
+              Cancel
+            </Button>
+            <Button variant="danger" icon={Archive} busy={archiving} busyLabel="Archiving..." onClick={() => void changeArchived(true)}>
+              Archive channel
+            </Button>
+          </>
+        }
+      >
+        <p className="m-0">
+          Nobody can post, react or pin in {title} after this. Its {detail.memberCount} members can still read it, and its messages stay in search. Nothing is
+          deleted, and you can restore it from this menu at any time.
+        </p>
+      </Modal>
       <PinnedDialog
         open={dialog === "pinned"}
         onClose={() => setDialog(null)}

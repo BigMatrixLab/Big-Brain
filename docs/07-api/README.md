@@ -165,7 +165,8 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | GET | `/api/v1/conversations/search?q=` | M | Search every conversation the viewer may read, newest first, up to 50 hits. At least 2 characters. The Worker asks each conversation's Durable Object, so it searches the 40 most recently active conversations to stay under 50 subrequests |
 | POST | `/api/v1/conversations` | M (DM), A (channel) | Body `{ kind: "dm", personIds }` opens the DM with these people, creating it when it does not exist. Body `{ kind: "channel", name, topic?, private, memberIds }` creates a channel |
 | GET | `/api/v1/conversations/:id` | Member of conversation | One conversation with its members, pinned count, last-read time and the viewer's settings |
-| PATCH | `/api/v1/conversations/:id` | A | Rename, change topic, archive. *Planned* |
+| PATCH | `/api/v1/conversations/:id` | A | Rename, change topic. *Planned* |
+| POST | `/api/v1/conversations/:id/archive`, `.../restore` | S, who can read it | Company and private channels only: archived ones are read-only (no posts, reactions or pins) and stay readable and searchable; nothing is deleted. Project channels follow their project (400); DMs never archive (400). Audited (`chat.channel_archived`, `chat.channel_restored`) and leaves a system line. Repeating it returns the channel unchanged. `ChannelSummary.canArchive` says whether the viewer may |
 | PATCH | `/api/v1/conversations/:id/me` | Member of conversation | The viewer's own settings: `{ muted }` or `{ clearClutter }` |
 | POST / DELETE | `/api/v1/conversations/:id/members` | A, or self for company channels | Join, leave, add. *Planned* |
 | GET | `/api/v1/conversations/:id/messages?before=` | Member of conversation | *Paged* backwards: the newest page first; pass the page's `nextCursor` as `before` for older ones. Items are oldest first |
