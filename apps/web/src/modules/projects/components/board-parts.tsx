@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Calendar, Plus, Tag, Users } from "lucide-react";
 import type { Board, Lane } from "@big-brain/types";
 import { Avatar, Button, FilterChips, Menu, Modal, SearchField, TextField, type ActiveFilter } from "@big-brain/ui";
@@ -23,6 +23,7 @@ export function BoardFilterBar({
   viewerId,
   shown,
   total,
+  actions,
 }: {
   board: Board;
   filters: BoardFilters;
@@ -30,6 +31,8 @@ export function BoardFilterBar({
   viewerId: string;
   shown: number;
   total: number;
+  /** Board-level buttons, at the right end of the filter row. */
+  actions?: ReactNode;
 }) {
   const members = [...board.project.members].sort((a, b) =>
     a.person.id === viewerId ? -1 : b.person.id === viewerId ? 1 : a.person.name.localeCompare(b.person.name),
@@ -128,6 +131,7 @@ export function BoardFilterBar({
             Showing {shown} of {total} cards
           </span>
         ) : null}
+        {actions ? <span className="ml-auto flex items-center gap-2">{actions}</span> : null}
       </div>
       <FilterChips
         filters={active}
@@ -139,7 +143,7 @@ export function BoardFilterBar({
   );
 }
 
-/** The "Add lane" column at the end of the board. */
+/** The "Add lane" button and its dialog. */
 export function AddLane({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -171,47 +175,46 @@ export function AddLane({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
     }
   };
 
-  if (!open) {
-    return (
-      <button ref={button} type="button" className="bb-lane bb-cut bb-lane__add flex-none snap-start justify-center" onClick={() => setOpen(true)}>
-        <Plus className="bb-ico" aria-hidden />
-        Add lane
-      </button>
-    );
-  }
   return (
-    <form
-      className="bb-lane bb-cut flex flex-none snap-start flex-col gap-2"
-      onSubmit={submit}
-      noValidate
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          close();
-        }
-      }}
-    >
-      <TextField
-        label="Lane name"
-        value={name}
-        maxLength={40}
-        error={error}
-        onValueChange={(v) => {
-          setName(v);
-          if (error && v.trim()) setError(undefined);
-        }}
-        autoFocus
-        autoComplete="off"
-      />
-      <span className="flex gap-2">
-        <Button type="submit" size="sm" icon={Plus} busy={busy} busyLabel="Adding...">
-          Add lane
-        </Button>
-        <Button size="sm" variant="ghost" onClick={close}>
-          Cancel
-        </Button>
-      </span>
-    </form>
+    <>
+      {/* A button at the right end of the filter row; the name is asked in a dialog. */}
+      <Button ref={button} size="sm" variant="secondary" icon={Plus} className="whitespace-nowrap" onClick={() => setOpen(true)}>
+        Add lane
+      </Button>
+      {open ? (
+        <Modal
+          open
+          onClose={close}
+          title="Add a lane"
+          footer={
+            <>
+              <Button variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button variant="solid" type="submit" form="add-lane-form" icon={Plus} busy={busy} busyLabel="Adding...">
+                Add lane
+              </Button>
+            </>
+          }
+        >
+          <form id="add-lane-form" onSubmit={submit} noValidate>
+            <TextField
+              label="Lane name"
+              hint="It goes at the right end of the board. You can move it later."
+              value={name}
+              maxLength={40}
+              error={error}
+              onValueChange={(v) => {
+                setName(v);
+                if (error && v.trim()) setError(undefined);
+              }}
+              data-autofocus
+              autoComplete="off"
+            />
+          </form>
+        </Modal>
+      ) : null}
+    </>
   );
 }
 

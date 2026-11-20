@@ -9,6 +9,52 @@ export interface CardScrollProps {
   className?: string;
   style?: CSSProperties;
   id?: string;
+  /**
+   * "viewport": where the theme caps long cards (FUI), the cap is the room left
+   * between the body's top and the bottom of the window, so the whole card
+   * fits on screen and the rest scrolls inside with the arrow bar. Shorter
+   * content keeps its own height. Standard sets no cap and ignores it.
+   */
+  fit?: "viewport";
+}
+
+/** Smallest body height a viewport-fitted card gets, so it stays usable on short windows. */
+const FIT_MIN = 160;
+
+/** Sets `--bb-fit-max` on the body: window height minus its top on the page, the card's foot and the page's bottom padding. */
+function useViewportFit(viewRef: { current: HTMLDivElement | null }, active: boolean) {
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!active || !view || typeof ResizeObserver === "undefined") return;
+    const card = view.closest<HTMLElement>(".bb-panel, .bb-tablecard") ?? view.parentElement ?? view;
+    const page = view.closest<HTMLElement>("main") ?? document.body;
+    let frame = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = view.getBoundingClientRect();
+        const top = box.top + window.scrollY;
+        // Everything of the card under the body: the arrow bar when shown, the foot, the frame.
+        const below = card.getBoundingClientRect().bottom - box.bottom;
+        const pad = parseFloat(getComputedStyle(page).paddingBottom) || 0;
+        const room = Math.max(FIT_MIN, Math.floor(window.innerHeight - top - below - pad));
+        const next = `${room}px`;
+        if (view.style.getPropertyValue("--bb-fit-max") !== next) view.style.setProperty("--bb-fit-max", next);
+      });
+    };
+    // Recheck when the window, the page above (headers that load late) or the card itself changes size.
+    const resize = new ResizeObserver(fit);
+    resize.observe(page);
+    resize.observe(card);
+    window.addEventListener("resize", fit);
+    fit();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      window.removeEventListener("resize", fit);
+      view.style.removeProperty("--bb-fit-max");
+    };
+  }, [viewRef, active]);
 }
 
 /**
@@ -18,9 +64,10 @@ export interface CardScrollProps {
  * so the body never overflows and no bar is shown. Wheel, touch and
  * keyboard scrolling work as usual.
  */
-export const CardScroll = forwardRef<HTMLDivElement, CardScrollProps>(function CardScroll({ children, className, style, id }, ref) {
+export const CardScroll = forwardRef<HTMLDivElement, CardScrollProps>(function CardScroll({ children, className, style, id, fit }, ref) {
   const viewRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => viewRef.current as HTMLDivElement);
+  useViewportFit(viewRef, fit === "viewport");
   const autoId = useId();
   const viewId = id ?? `${autoId}-view`;
   const [overflow, setOverflow] = useState(false);
@@ -63,7 +110,7 @@ export const CardScroll = forwardRef<HTMLDivElement, CardScrollProps>(function C
 
   return (
     <>
-      <div ref={viewRef} id={viewId} className={cx("bb-cardscroll", overflow && "is-overflowing", className)} style={style} onScroll={measure}>
+      <div ref={viewRef} id={viewId} className={cx("bb-cardscroll", fit === "viewport" && "bb-cardscroll--fit", overflow && "is-overflowing", className)} style={style} onScroll={measure}>
         {children}
       </div>
       {overflow ? (

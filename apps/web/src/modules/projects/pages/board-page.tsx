@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Archive, ChevronLeft, ChevronRight, FolderKanban, ListChecks, Pencil } from "lucide-react";
+import { Archive, ChevronLeft, ChevronRight, ListChecks, Pencil } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
 import type { Board, CardDetail, CardSummary } from "@big-brain/types";
 import { Alert, KanbanLane, LoadingRegion, Skeleton, useToast, type KanbanLaneAction } from "@big-brain/ui";
@@ -14,6 +14,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
 import { AddLane, BoardFilterBar, LaneDialog, type LaneDialogMode } from "../components/board-parts";
+import { ProjectHeader } from "../components/project-hero";
 import { CardSheet } from "../components/card-sheet";
 import {
   NO_FILTERS,
@@ -28,11 +29,6 @@ import {
 
 const CRUMBS = [{ label: "Projects", href: routes.projects }];
 
-/**
- * Full height on wide screens: the toolbar is 52px and the page padding 72px.
- * On phones the board grows with its tallest lane and lanes snap one by one.
- */
-const BOARD_HEIGHT = "md:h-[calc(100dvh-124px)]";
 
 /** HANDOFF page 10: `/projects/board/?id=<project>&board=<board>&card=<ref>`. */
 export default function BoardPage() {
@@ -70,7 +66,7 @@ function BoardSkeleton() {
   return (
     <>
       <PageHeader title="Board" breadcrumbs={CRUMBS} compact />
-      <LoadingRegion label="Loading the board" className={`flex flex-col gap-3 ${BOARD_HEIGHT}`}>
+      <LoadingRegion label="Loading the board" className="flex flex-col gap-3">
         <div className="flex gap-2">
           <Skeleton shape="block" width={240} height={36} />
           <Skeleton shape="block" width={110} height={36} />
@@ -107,6 +103,7 @@ function BoardView({
   latest.current = board;
 
   const project = board.project;
+  const fullProject = useResource(() => api.projects.get(project.id), [project.id]);
   const canEdit = project.permissions.canEdit;
   const filtering = hasFilters(filters);
   const visible = useMemo(() => board.cards.filter((c) => matchesFilters(c, filters)), [board.cards, filters]);
@@ -239,19 +236,13 @@ function BoardView({
 
   return (
     <>
-      <PageHeader
-        title={`${project.name} board`}
-        navTitle="Board"
-        breadcrumbs={[...CRUMBS, { label: project.name, href: routes.project(project.id) }]}
-        compact
-        actions={
-          <Link href={routes.project(project.id)} className="bb-btn bb-btn--secondary bb-btn--sm">
-            <FolderKanban className="bb-ico" aria-hidden />
-            Project
-          </Link>
-        }
-      />
-      <div className={`flex flex-col gap-3 ${BOARD_HEIGHT}`}>
+      {/* The same header as the project's other sections. The board's own record has only part of the project, so load the rest. */}
+      {fullProject.status === "ready" ? (
+        <ProjectHeader project={fullProject.data} current="board" />
+      ) : (
+        <PageHeader title={project.name} navTitle="Board" breadcrumbs={[...CRUMBS, { label: project.name, href: routes.project(project.id) }]} />
+      )}
+      <div className="flex flex-col gap-3">
         <BoardFilterBar
           board={board}
           filters={filters}
@@ -259,6 +250,7 @@ function BoardView({
           viewerId={viewer.id}
           shown={visible.length}
           total={board.cards.length}
+          actions={canEdit ? <AddLane onAdd={addLane} /> : undefined}
         />
         {project.status === "archived" ? (
           <Alert tone="attention" icon={Archive} title="This project is archived">
@@ -267,14 +259,14 @@ function BoardView({
         ) : null}
 
         <div
-          className="-mx-4 flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-8 md:snap-none md:px-8"
+          className="bb-boardrow -mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto overflow-y-hidden px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-8 md:snap-none md:px-8"
           role="region"
           aria-label={`${project.name} lanes`}
         >
           {board.lanes.map((lane, i) => (
             <KanbanLane
               key={lane.id}
-              className="max-w-[calc(100vw-48px)] snap-start md:max-h-full md:overflow-y-auto [&>div:first-child]:sticky [&>div:first-child]:top-0 pt-0 [&>div:first-child]:pt-3 [&>div:first-child]:z-[2] [&>div:first-child]:bg-surface-raised"
+              className="max-w-[calc(100vw-48px)] snap-start"
               lane={lane}
               cards={visible.filter((c) => c.laneId === lane.id).map(toKanbanCard)}
               lanes={refs}
@@ -288,7 +280,6 @@ function BoardView({
               onAction={onLaneAction}
             />
           ))}
-          {canEdit ? <AddLane onAdd={addLane} /> : null}
         </div>
       </div>
 

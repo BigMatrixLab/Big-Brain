@@ -65,11 +65,13 @@ export interface MiniSplitProps {
   cells?: number;
   /** Hide parts with no value from the legend. Default true. */
   hideEmpty?: boolean;
+  /** Show the counts under the bar. Turn off when the card already says them. Default true. */
+  legend?: boolean;
   className?: string;
 }
 
 /** A segmented bar (the concept's bar graph) split by parts, with counts under it. */
-export function MiniSplit({ parts, label, cells = 24, hideEmpty = true, className }: MiniSplitProps) {
+export function MiniSplit({ parts, label, cells = 24, hideEmpty = true, legend = true, className }: MiniSplitProps) {
   const total = parts.reduce((sum, p) => sum + Math.max(0, p.value), 0);
   // Whole cells per part, largest remainders first, so they always add up to `cells`.
   const exact = parts.map((p) => (total > 0 ? (Math.max(0, p.value) / total) * cells : 0));
@@ -100,7 +102,7 @@ export function MiniSplit({ parts, label, cells = 24, hideEmpty = true, classNam
           <i key={i} style={colour ? ({ "--part": colour } as CSSProperties) : undefined} className={colour ? "is-on" : undefined} />
         ))}
       </span>
-      <span className="bb-mini__legend" aria-hidden>
+      <span className="bb-mini__legend" aria-hidden hidden={!legend}>
         {shown.map((p) => (
           <span key={p.id} style={{ "--part": colours[parts.indexOf(p)] } as CSSProperties}>
             <b>{p.value}</b> {p.label}

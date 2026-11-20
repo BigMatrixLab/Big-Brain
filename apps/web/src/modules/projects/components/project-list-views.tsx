@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
-import { AlarmClock, ListChecks, MessageSquare } from "lucide-react";
+import { AlarmClock, CircleCheck, ListChecks, MessageSquare } from "lucide-react";
 import type { Project } from "@big-brain/types";
 import { formatShortDate } from "@big-brain/shared";
-import { LoadingRegion, Skeleton, Table, type TableColumn } from "@big-brain/ui";
+import { Avatar, cx, LoadingRegion, MiniSplit, Skeleton, StatusTag, Table, type TableColumn } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { joinNames, leadsOf, plural } from "../lib/project";
-import { ArchivedTag, EntityTags, MemberStack, ProjectRoleTag } from "./bits";
+import { ArchivedTag, EntityTags, MemberStack } from "./bits";
 
 function LeadLine({ project }: { project: Project }) {
   const leads = leadsOf(project).map((m) => m.person.name);
@@ -26,52 +26,109 @@ function Overdue({ count }: { count: number }) {
   );
 }
 
-/** One project as a card. The whole card opens the project; the name is the link. */
+const ROLE_WORD: Record<NonNullable<Project["myRole"]>, string> = { lead: "You lead", overseer: "You oversee", member: "Member" };
+
+/**
+ * One project as a card: the name on the header band with its overdue state,
+ * an info bar with entity and your role, the description, three readouts
+ * (open, overdue, messages this week), an on-time bar, and who leads it.
+ * The whole card opens the project; the name is the link.
+ */
 export function ProjectCard({ project }: { project: Project }) {
+  const href = routes.project(project.id);
+  const lead = leadsOf(project)[0]?.person;
+  const overdue = project.overdueCardCount;
+  const open = project.openCardCount;
+  const info = [
+    project.entityIds.includes("solutions") ? "Solutions" : null,
+    project.entityIds.includes("lab") ? "Lab" : null,
+    project.myRole ? ROLE_WORD[project.myRole] : null,
+    project.status === "archived" ? "Archived" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <article
-      className="bb-panel bb-cut relative flex h-full flex-col gap-3 p-4 transition-colors focus-within:shadow-focus hover:bg-surface-raised"
+      className="bb-panel bb-cut bb-projcard relative flex h-full flex-col focus-within:shadow-focus standard:transition-colors standard:hover:bg-surface-raised"
       // The project's card prefix is its HUD code in FUI ("SCR01").
       style={{ "--bb-code": JSON.stringify(project.key) } as CSSProperties}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="bb-section m-0 min-w-0">
-          <Link
-            href={routes.project(project.id)}
-            className="text-text no-underline outline-none after:absolute after:inset-0 after:content-['']"
-          >
-            {project.name}
-          </Link>
-        </h2>
-        <span className="bb-mono bb-muted shrink-0 text-[12px]" aria-label={`Card prefix ${project.key}`}>
-          {project.key}
+      <div className="bb-panel__head">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <h2 className="bb-label truncate">
+            <Link href={href} className="bb-projcard__name text-inherit no-underline outline-none">
+              {project.name}
+            </Link>
+          </h2>
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          {/* FUI shows overdue in its readout tile, so the name keeps the whole band. */}
+          {overdue > 0 ? (
+            <StatusTag tone="red" icon={AlarmClock} onPanel className="fui:hidden">
+              {overdue} overdue
+            </StatusTag>
+          ) : (
+            <StatusTag tone="done" icon={CircleCheck} onPanel className="fui:hidden">
+              On time
+            </StatusTag>
+          )}
+          {info ? <span className="bb-panel__meta">{info}</span> : null}
         </span>
       </div>
-      <p className="bb-muted m-0 line-clamp-2 text-[14px]">{project.description || "No description yet."}</p>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <EntityTags ids={project.entityIds} />
-        {project.myRole ? <ProjectRoleTag role={project.myRole} /> : null}
-        {project.status === "archived" ? <ArchivedTag /> : null}
-      </div>
-      <div className="type-meta flex flex-wrap items-center gap-x-4 gap-y-1 text-text-muted">
-        <span className="inline-flex items-center gap-1">
-          <ListChecks className="bb-ico" aria-hidden />
-          {plural(project.openCardCount, "open card")}
-        </span>
-        <Overdue count={project.overdueCardCount} />
-        {project.chat.recentMessageCount > 0 ? (
-          <span className="inline-flex items-center gap-1">
-            <MessageSquare className="bb-ico" aria-hidden />
-            {plural(project.chat.recentMessageCount, "message")} this week
-          </span>
+      <div className="bb-panel__body flex flex-1 flex-col gap-3">
+        <p className="bb-projcard__desc bb-muted m-0 line-clamp-2 text-[14px]">{project.description || "No description yet."}</p>
+        <dl className="bb-projcard__figs m-0">
+          <div className="bb-projfig">
+            <dt>
+              <ListChecks className="bb-ico" aria-hidden />
+              Open cards
+            </dt>
+            <dd>{open}</dd>
+          </div>
+          <div className={cx("bb-projfig", overdue > 0 && "is-alert")}>
+            <dt>
+              <AlarmClock className="bb-ico" aria-hidden />
+              Overdue
+            </dt>
+            <dd>{overdue}</dd>
+          </div>
+          <div className="bb-projfig">
+            <dt>
+              <MessageSquare className="bb-ico" aria-hidden />
+              <span>
+                Messages<span className="bb-sr"> this week</span>
+              </span>
+            </dt>
+            <dd>{project.chat.recentMessageCount}</dd>
+          </div>
+        </dl>
+        {open > 0 ? (
+          <MiniSplit
+            className="bb-projcard__split mt-auto"
+            cells={20}
+            label={`${open - overdue} of ${plural(open, "open card")} on time, ${overdue} overdue`}
+            parts={[
+              { id: "on-time", label: "On time", value: open - overdue, tone: "success" },
+              { id: "overdue", label: "Overdue", value: overdue, tone: "danger" },
+            ]}
+          />
         ) : null}
       </div>
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-separator pt-3">
-        <span className="type-meta min-w-0 truncate text-text-muted">
-          <LeadLine project={project} />
+      <div className="bb-projcard__foot">
+        {lead ? <Avatar name={lead.name} color={lead.role.color} src={lead.avatarUrl} size="sm" /> : null}
+        <span className="bb-projcard__lead min-w-0">
+          <span className="bb-projcard__leadlabel">Led by</span>
+          <span className="bb-projcard__leadname truncate">
+            {leadsOf(project).length > 0 ? joinNames(leadsOf(project).map((m) => m.person.name)) : "No lead yet"}
+          </span>
         </span>
-        <MemberStack members={project.members} size="sm" />
+        <span className="ml-auto shrink-0">
+          <MemberStack members={project.members} size="sm" />
+        </span>
       </div>
+      {/* The whole card opens the project. The name above is the link people tab to. */}
+      <Link href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />
     </article>
   );
 }

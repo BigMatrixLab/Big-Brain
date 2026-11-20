@@ -331,7 +331,7 @@ body { counter-reset: bb-card; }
   font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-label); white-space: nowrap; overflow: hidden;
 }
 :is(.bb-panel__head, .bb-list__head) .bb-panel__meta:not(.bb-panel__meta--metric, :empty)::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
-:is(.bb-panel__head, .bb-list__head) :is(.bb-panel__actions, :is(button, a):not([aria-expanded]):not(.bb-panel__actions *)) {
+:is(.bb-panel__head, .bb-list__head) :is(.bb-panel__actions, :is(button, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *):not(.bb-panel__actions *)) {
   grid-area: sub; justify-self: end; align-self: start; z-index: 1;
   display: flex; align-items: center; gap: 4px; height: 24px; margin: 4px calc(var(--bb-ht) + 6px) 2px 0; padding-left: 6px;
   background: var(--bb-cover, #0c0e11);
@@ -346,14 +346,14 @@ body { counter-reset: bb-card; }
 :is(.bb-panel__head, .bb-list__head):has(.bb-panel__actions:not(:empty)) { grid-template-rows: var(--bb-hb) 30px; }
 .bb-panel__actions:empty, .bb-panel__meta:empty { display: none !important; }
 /* Header buttons and links are mini chips (.mini.ol); hover lights them green (.mini.gn). */
-:is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]) {
+:is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *) {
   height: 24px; min-height: 24px; padding: 0 10px; gap: 4px;
   background: var(--hud-chip); color: var(--hud-chip-text); box-shadow: none; border: 0; text-decoration: none;
   font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.04em; text-transform: uppercase;
 }
-:is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]):hover { background: var(--hud-green); color: var(--hud-green-ink); }
-:is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]) .bb-ico { width: 13px; height: 13px; }
-:is(.bb-panel__head, .bb-list__head) .bb-btn--icon:not([aria-expanded]) { width: 24px; padding: 0; }
+:is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *):hover { background: var(--hud-green); color: var(--hud-green-ink); }
+:is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *) .bb-ico { width: 13px; height: 13px; }
+:is(.bb-panel__head, .bb-list__head) .bb-btn--icon:not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *) { width: 24px; padding: 0; }
 :is(.bb-panel__head, .bb-list__head, .bb-modal__head) .bb-btn::after { display: none; }
 
 .bb-modal__head .bb-icon-tile { display: none; }
@@ -1606,3 +1606,190 @@ a.bb-fund__reopen:hover, a.bb-fund__reopen:focus-visible { background: var(--acc
 .bb-tag--bar.is-review { --tag-tone: var(--attention); }
 .bb-tag--bar.is-done { --tag-tone: var(--success); }
 .bb-tag--bar.is-blocked { --tag-tone: var(--danger); }
+
+/* ---------- Project card (Projects grid) ----------
+   The name on the header band with the overdue state, an info bar with the
+   entity and your role, the description, three readout tiles (overdue lit
+   red), an on-time bar graph, and a lead strip at the foot. */
+.bb-projcard { transition: none; }
+.bb-projcard .bb-panel__head .bb-tag { position: relative; z-index: 2; }
+.bb-projcard__name:focus-visible { box-shadow: inset 0 -2px 0 var(--accent); }
+.bb-projcard:hover { --bb-line: var(--hud-frame); }
+.bb-projcard:hover .bb-projcard__name { color: var(--hud-text); }
+.bb-projcard__desc { color: var(--text-muted); font-size: 13px; line-height: 19px; }
+.bb-projcard__figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.bb-projfig { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; background: var(--hud-tab-dim); }
+.bb-projfig dt { display: flex; align-items: center; gap: 5px; min-width: 0; font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); white-space: nowrap; overflow: hidden; }
+.bb-projfig dt .bb-ico { width: 12px; height: 12px; flex: none; }
+.bb-projfig dd { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: 380; font-stretch: 88%; color: #dde4e2; font-variant-numeric: tabular-nums; }
+.bb-projfig.is-alert { background: color-mix(in srgb, var(--danger) 12%, transparent); box-shadow: inset 2px 0 0 var(--danger); }
+.bb-projfig.is-alert :is(dt, dd) { color: var(--danger); }
+.bb-projcard__split .bb-mini__cells { height: 8px; }
+.bb-projcard__foot {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  margin: 2px var(--bb-inset) 0; padding: 7px 10px 7px 10px;
+  background: var(--hud-panel-raised); box-shadow: inset 3px 0 0 var(--hud-mark);
+}
+.bb-projcard__foot::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 1px; background: var(--hud-btn-mark); }
+.bb-projcard:hover .bb-projcard__foot { box-shadow: inset 3px 0 0 var(--accent); }
+.bb-projcard__lead { display: flex; flex-direction: column; gap: 1px; }
+.bb-projcard__leadlabel { font-family: var(--font-display); font-size: 9px; line-height: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-label); }
+.bb-projcard__leadname { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--hud-text); }
+
+/* ---------- Project header card (project page and board) ----------
+   The key and name on the header band, the overdue state on the right, an
+   info bar (entity, members, lead); the description and the team strip on
+   the left, four readout tiles on the right. */
+.bb-projhero__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: stretch; }
+@media (max-width: 1023px) { .bb-projhero__body { grid-template-columns: minmax(0, 1fr); } }
+.bb-projhero__about { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
+.bb-projhero__desc { padding: 2px 4px; font-size: 14px; line-height: 21px; color: var(--hud-text); max-width: 72ch; }
+.bb-projhero__team { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 12px; background: var(--hud-panel-raised); box-shadow: inset 3px 0 0 var(--accent); }
+.bb-projhero__team::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 1px; background: var(--hud-btn-mark); }
+.bb-projhero__teamlabel { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-label); }
+.bb-projhero__teamlabel .bb-ico { width: 12px; height: 12px; }
+.bb-projhero__figs { grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: stretch; }
+.bb-projhero__figs .bb-projfig { justify-content: space-between; padding: 10px 12px; }
+.bb-projhero__figs .bb-projfig dd { font-size: 30px; line-height: 34px; font-weight: 300; }
+@media (max-width: 639px) { .bb-projhero__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bb-projhero--compact { padding-bottom: 14px; }
+.bb-projfig__text { font-size: 18px !important; line-height: 28px !important; font-weight: 400 !important; text-transform: uppercase; letter-spacing: 0.02em; }
+
+/* ---------- Overview: lanes as readout tiles ---------- */
+.bb-lanefig {
+  --tone: var(--hud-frame);
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px 12px 16px;
+  background: var(--hud-btn); box-shadow: inset 3px 0 0 var(--tone);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+.bb-lanefig.is-done { --tone: var(--success); }
+.bb-lanefig.is-late { --tone: var(--danger); }
+.bb-lanefig.is-over { --tone: var(--attention); }
+.bb-lanefig__name { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-label); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bb-lanefig__count { font-family: var(--font-display); font-size: 34px; line-height: 36px; font-weight: 300; font-stretch: 85%; color: #e9eeed; font-variant-numeric: tabular-nums; }
+.bb-lanefig__count small { font-size: 16px; color: var(--text-label); }
+.bb-lanefig__meter { position: relative; display: block; height: 3px; background: var(--hud-track); }
+.bb-lanefig__meter::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--pct, 0%); background: var(--tone); box-shadow: 0 0 6px color-mix(in srgb, var(--tone) 45%, transparent); }
+.bb-lanefig__note { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
+.bb-lanefig__note .bb-ico { width: 12px; height: 12px; color: var(--tone); }
+.bb-lanefig:is(.is-late, .is-over, .is-done) .bb-lanefig__note { color: var(--tone); }
+
+/* Settings: the members note sits on the info line style. */
+.bb-projset__note { padding: 4px 6px 8px !important; font-size: 13px; }
+
+/* Board: lanes grow with their cards; the row is the only sideways scroller. */
+.bb-boardrow > .bb-lane { overflow: visible; max-height: none; }
+
+/* Project card under the page header: no title band (the page title names it). */
+.bb-projhero > .bb-projhero__body { padding: var(--bb-inset, 6px); align-items: center; }
+.bb-projhero > .bb-projhero__body > .bb-projhero__desc { padding: 6px 10px; }
+.bb-projhero__body:has(> .bb-projhero__desc) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+@media (max-width: 1023px) { .bb-projhero__body:has(> .bb-projhero__desc) { grid-template-columns: minmax(0, 1fr); } }
+.bb-projhero .bb-projhero__figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Project header: the description sits under the entity and lead line. */
+.bb-projheader__desc { display: block; margin-top: 6px; max-width: 80ch; color: var(--text); }
+/* An overdue stat card is tinted in the danger tone. */
+.bb-stat.bb-stat--alert .bb-stat__value { color: var(--danger); }
+
+.bb-stat.bb-cut.bb-stat--alert { --bb-fill: linear-gradient(color-mix(in srgb, var(--danger) 9%, transparent), color-mix(in srgb, var(--danger) 9%, transparent)), var(--hud-glass-dense); }
+.bb-projheader__desc { font-size: 14px; line-height: 21px; color: var(--hud-text); }
+
+/* The tinted fill also shows under the frame's hatched corner. */
+.bb-stat.bb-cut.bb-stat--alert { --bb-cover: color-mix(in srgb, var(--danger) 8%, #0c0e11); }
+
+/* The project description runs the full width under the title line. */
+.bb-projheader__desc { max-width: none; }
+/* Settings: archive or restore as a line under the cards. */
+.bb-projset__archivetitle { display: block; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+
+.bb-projset__archive { position: relative; padding: 12px 14px 12px 16px; background: var(--hud-btn); box-shadow: inset 3px 0 0 var(--danger); }
+.bb-projset__archive::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 1px; background: var(--hud-btn-mark); }
+.bb-projset__archivetitle { font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hud-text); }
+
+.bb-mini__legend[hidden] { display: none; }
+/* Viewport-fitted cards (CardScroll fit="viewport"): the cap is the room left
+   down to the window's bottom edge, so the card ends on screen and the rest
+   scrolls inside with the arrow bar. */
+.bb-cardscroll.bb-cardscroll--fit { max-height: var(--bb-fit-max, var(--bb-card-max)); }
+
+/* ---------- Date calendar (DateField) ----------
+   A HUD readout instead of the browser's picker: a hatched top edge, a band
+   with the month and the year in signal green, a 7 x 6 grid of chamfered
+   cells. Today has a green frame and a tick; the chosen day is a solid
+   green cell with the select mark; days outside the month fade; days out of
+   range are hatched. */
+.bb-cal { width: 296px; padding: 7px 8px 6px; color: var(--hud-text);
+  background:
+    repeating-linear-gradient(135deg, var(--hud-hatch-ink) 0 3px, var(--hud-hatch-gap) 3px 6px) left top / 100% 3px no-repeat,
+    var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hud-frame-soft), 0 14px 36px rgba(0, 0, 0, 0.55);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hud-c)), calc(100% - var(--hud-c)) 100%, 0 100%); }
+.bb-cal::before { content: ""; position: absolute; left: 0; bottom: 0; width: 14px; height: 14px; border-left: 2px solid var(--hud-frame-bright); border-bottom: 2px solid var(--hud-frame-bright); pointer-events: none; }
+.bb-cal__head { display: flex; align-items: center; gap: 4px; height: 34px; margin: 2px 0 6px; padding: 0 3px; background:
+    repeating-linear-gradient(135deg, var(--hud-band-hatch) 0 2px, var(--hud-band-hatch-gap) 2px 5px) left / 34% 100% no-repeat,
+    var(--hud-band); }
+.bb-cal__title { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 8px; font-family: var(--hud-font-display); font-stretch: var(--hud-stretch); text-transform: uppercase; }
+.bb-cal__month { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; color: var(--hud-text-title); }
+.bb-cal__year { font-family: var(--hud-font-data); font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: var(--accent-text); }
+.bb-cal__nav { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: var(--hud-btn-step); color: var(--hud-btn-arrow); cursor: pointer;
+  clip-path: polygon(var(--hud-c-sm) 0, 100% 0, 100% calc(100% - var(--hud-c-sm)), calc(100% - var(--hud-c-sm)) 100%, 0 100%, 0 var(--hud-c-sm)); transition: background 140ms, color 140ms; }
+.bb-cal__nav .bb-ico { width: 16px; height: 16px; }
+.bb-cal__nav:hover { background: var(--hud-row-hi); color: var(--accent); }
+.bb-cal__nav:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.bb-cal__grid { border-collapse: separate; border-spacing: 3px; margin: 0 -3px; width: calc(100% + 6px); table-layout: fixed; }
+.bb-cal__grid th { height: 20px; padding: 0; font-family: var(--hud-font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hud-text-3); text-align: center; border-bottom: 2px solid var(--hud-hair); }
+.bb-cal__grid th:nth-child(n + 6) { color: var(--hud-text-dim); }
+.bb-cal__grid td { padding: 0; }
+.bb-cal__day { position: relative; display: block; width: 100%; height: 32px; padding: 0; border: 0; background: var(--hud-btn); color: var(--hud-text);
+  font-family: var(--hud-font-data); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%); transition: background 120ms, color 120ms; }
+.bb-cal__day:hover { background: var(--hud-row-hi); color: var(--hud-text); }
+.bb-cal__day.is-outside { background: transparent; color: var(--hud-text-faint); }
+.bb-cal__day.is-outside:hover { background: var(--hud-btn); color: var(--hud-text-2); }
+.bb-cal__day.is-today { color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); }
+.bb-cal__day.is-today::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 10px; height: 2px; margin-left: -5px; background: var(--accent); }
+.bb-cal__day.is-selected { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent); }
+.bb-cal__day.is-selected::after { content: ""; position: absolute; left: auto; right: 6px; bottom: 3px; width: 8px; height: 2px; margin: 0; background: var(--on-accent); }
+.bb-cal__day[aria-disabled="true"] { cursor: not-allowed; color: var(--hud-text-faint); background: repeating-linear-gradient(135deg, rgba(140, 160, 170, 0.08) 0 2px, transparent 2px 5px); }
+.bb-cal__day[aria-disabled="true"]:hover { color: var(--hud-text-faint); }
+.bb-cal__day:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent), 0 0 10px color-mix(in srgb, var(--accent) 30%, transparent); }
+.bb-cal__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 6px 2px 2px 16px; border-top: 2px solid var(--hud-hair); }
+.bb-cal__link { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 0; background: var(--hud-btn); color: var(--hud-btn-text); font-family: var(--hud-font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: background 140ms, color 140ms; }
+.bb-cal__link .bb-ico { width: 13px; height: 13px; }
+.bb-cal__link:hover:not(:disabled) { background: var(--hud-row-hi); color: var(--accent-text); }
+.bb-cal__link:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.bb-cal__link:disabled { opacity: var(--opacity-disabled, 0.4); cursor: not-allowed; }
+.bb-cal__link:last-child:not(:first-child) { margin-left: auto; }
+
+/* ---------- Meeting Details and Agenda ----------
+   Details: a date tile (weekday band in signal green, the day as a big
+   figure), the time as a large readout with chips, then Where / Project /
+   Organiser as tiles with a frame tick. Agenda: numbered points (01, 02)
+   in id boxes, one per row. */
+.bb-mtgdetails { display: flex; flex-direction: column; gap: var(--bb-inset, 6px); }
+.bb-mtgwhen { display: flex; align-items: stretch; gap: 14px; padding: 10px 12px; background: var(--hud-glass-raised); box-shadow: inset 3px 0 0 var(--accent); }
+.bb-mtgdate { display: flex; flex: none; flex-direction: column; align-items: center; width: 78px; background: var(--hud-panel); box-shadow: inset 0 0 0 1px var(--hud-frame-soft);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hud-c)), calc(100% - var(--hud-c)) 100%, 0 100%); }
+.bb-mtgdate__dow { align-self: stretch; height: 20px; font-family: var(--hud-font-display); font-size: 11px; font-weight: 700; line-height: 20px; letter-spacing: 0.16em; text-align: center; text-transform: uppercase; background: var(--accent); color: var(--on-accent); }
+.bb-mtgdate__day { margin-top: 2px; font-family: var(--hud-font-data); font-size: 34px; font-weight: 600; line-height: 38px; font-variant-numeric: tabular-nums; color: var(--hud-text); }
+.bb-mtgdate__mon { padding-bottom: 6px; font-family: var(--hud-font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hud-text-3); }
+.bb-mtgtime { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-family: var(--hud-font-data); font-size: 28px; font-weight: 600; line-height: 32px; font-variant-numeric: tabular-nums; color: var(--hud-text); }
+.bb-mtgtime small { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--hud-text-2); }
+.bb-mtgtime__arrow { align-self: center; width: 18px !important; height: 18px !important; color: var(--accent); }
+.bb-mtgtime__meta { display: flex; flex-wrap: wrap; gap: 4px; }
+.bb-mtgchip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; background: var(--hud-chip); color: var(--hud-chip-text); font-family: var(--hud-font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.bb-mtgchip .bb-ico { width: 12px; height: 12px; }
+.bb-mtgfacts { display: grid; grid-template-columns: 1fr; gap: var(--bb-inset, 6px); }
+@media (min-width: 640px) { .bb-mtgfacts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bb-mtgfact { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 4px; padding: 9px 12px 10px; background: var(--hud-btn); box-shadow: inset 2px 0 0 var(--hud-frame-soft); }
+.bb-mtgfact::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 2px; background: var(--hud-btn-mark); }
+.bb-mtgfact__label { display: inline-flex; align-items: center; gap: 6px; font-family: var(--hud-font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hud-text-3); }
+.bb-mtgfact__label .bb-ico { width: 13px; height: 13px; color: var(--hud-text-2); }
+.bb-mtgfact__value { margin: 0; min-width: 0; font-size: 14px; font-weight: 600; color: var(--hud-text); overflow-wrap: anywhere; }
+.bb-mtgfact__sub { margin: 0; font-size: 12px; color: var(--hud-text-2); }
+
+.bb-agenda { display: flex; flex-direction: column; gap: 3px; }
+.bb-agenda__item { display: flex; align-items: flex-start; gap: 12px; padding: 8px 12px 8px 8px; background: var(--hud-btn); font-size: 14px; line-height: 22px; color: var(--hud-text); }
+.bb-agenda__num { flex: none; min-width: 30px; height: 22px; padding: 0 6px; background: var(--hud-id); color: var(--hud-id-text); font-family: var(--hud-font-data); font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%); }

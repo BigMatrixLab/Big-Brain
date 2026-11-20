@@ -871,3 +871,123 @@ a.bb-fund__reopen .bb-ico { width: 14px; height: 14px; }
 .bb-tag--bar.is-review .bb-ico { color: var(--attention); }
 .bb-tag--bar.is-done .bb-ico { color: var(--success); }
 .bb-tag--bar.is-blocked .bb-ico { color: var(--danger); }
+
+/* Project card (Projects grid). */
+.bb-projcard .bb-panel__head .bb-tag { position: relative; z-index: 2; }
+.bb-projcard__figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bb-projfig { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-raised); }
+.bb-projfig dt { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+.bb-projfig dt .bb-ico { width: 13px; height: 13px; flex: none; }
+.bb-projfig dd { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.bb-projfig.is-alert { background: var(--danger-soft); }
+.bb-projfig.is-alert :is(dt, dd) { color: var(--danger); }
+.bb-projcard__foot { display: flex; align-items: center; gap: 10px; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--separator); }
+.bb-projcard__lead { display: flex; flex-direction: column; }
+.bb-projcard__leadlabel { font-size: 11px; color: var(--text-muted); }
+.bb-projcard__leadname { font-size: 13px; font-weight: 600; color: var(--text); }
+
+/* Project card: the tags and entity move under the name when the name is long. */
+.bb-projcard .bb-panel__head { flex-wrap: wrap; row-gap: 6px; }
+
+/* Project header card (project page and board). */
+.bb-projhero .bb-panel__head { flex-wrap: wrap; row-gap: 6px; }
+.bb-projhero__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: stretch; }
+@media (max-width: 1023px) { .bb-projhero__body { grid-template-columns: minmax(0, 1fr); } }
+.bb-projhero__about { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.bb-projhero__desc { font-size: 15px; line-height: 22px; color: var(--text); max-width: 72ch; }
+.bb-projhero__team { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bb-projhero__teamlabel { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.bb-projhero__teamlabel .bb-ico { width: 14px; height: 14px; }
+.bb-projhero__figs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 639px) { .bb-projhero__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bb-projfig__text { font-size: 16px !important; }
+.bb-projhero .bb-panel__head .bb-label { font-size: 22px; line-height: 28px; }
+
+/* Overview: lanes as tiles. */
+.bb-lanefig { --tone: var(--text-muted); display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--separator); }
+.bb-lanefig.is-done { --tone: var(--success); }
+.bb-lanefig.is-late { --tone: var(--danger); }
+.bb-lanefig.is-over { --tone: var(--attention); }
+.bb-lanefig__name { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.bb-lanefig__count { font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 700; color: var(--text); }
+.bb-lanefig__count small { font-size: 15px; font-weight: 500; color: var(--text-muted); }
+.bb-lanefig__meter { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--surface-raised); overflow: hidden; }
+.bb-lanefig__meter::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--pct, 0%); border-radius: 3px; background: var(--tone); }
+.bb-lanefig__note { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); }
+.bb-lanefig__note .bb-ico { width: 13px; height: 13px; color: var(--tone); }
+.bb-lanefig:is(.is-late, .is-over, .is-done) .bb-lanefig__note { color: var(--tone); }
+.bb-boardrow > .bb-lane { overflow: visible; max-height: none; }
+
+/* Project card under the page header: no title band (the page title names it). */
+.bb-projhero > .bb-projhero__body { padding: var(--bb-inset, 6px); align-items: center; }
+.bb-projhero > .bb-projhero__body > .bb-projhero__desc { padding: 6px 10px; }
+.bb-projhero__body:has(> .bb-projhero__desc) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+@media (max-width: 1023px) { .bb-projhero__body:has(> .bb-projhero__desc) { grid-template-columns: minmax(0, 1fr); } }
+.bb-projhero .bb-projhero__figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Project header: the description sits under the entity and lead line. */
+.bb-projheader__desc { display: block; margin-top: 6px; max-width: 80ch; color: var(--text); }
+/* An overdue stat card is tinted in the danger tone. */
+.bb-stat.bb-stat--alert .bb-stat__value { color: var(--danger); }
+
+/* The project description runs the full width under the title line. */
+.bb-projheader__desc { max-width: none; }
+/* Settings: archive or restore as a line under the cards. */
+.bb-projset__archivetitle { display: block; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+
+.bb-projset__archive { padding-top: var(--space-4); border-top: 1px solid var(--separator); }
+
+.bb-mini__legend[hidden] { display: none; }
+
+/* ---------- Date calendar (DateField) ---------- */
+.bb-cal { width: 296px; padding: 10px; color: var(--text); background: var(--surface); border: 1px solid var(--separator); border-radius: 12px; box-shadow: var(--elevation-2); }
+.bb-cal__head { display: flex; align-items: center; gap: 4px; height: 32px; margin-bottom: 6px; }
+.bb-cal__title { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+.bb-cal__year { color: var(--text-muted); font-weight: 500; }
+.bb-cal__nav { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.bb-cal__nav .bb-ico { width: 16px; height: 16px; }
+.bb-cal__nav:hover { background: var(--surface-raised); color: var(--text); }
+.bb-cal__nav:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-cal__grid { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
+.bb-cal__grid th { height: 22px; padding: 0; font-size: 12px; font-weight: 500; color: var(--text-muted); text-align: center; }
+.bb-cal__grid td { padding: 0; }
+.bb-cal__day { position: relative; display: block; width: 100%; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-family: var(--font-body); font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.bb-cal__day:hover { background: var(--surface-raised); }
+.bb-cal__day.is-outside { color: var(--text-muted); opacity: 0.55; }
+.bb-cal__day.is-today { color: var(--accent-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
+.bb-cal__day.is-selected { background: var(--accent); color: var(--on-accent); font-weight: 600; box-shadow: none; opacity: 1; }
+.bb-cal__day[aria-disabled="true"] { color: var(--text-muted); opacity: 0.35; cursor: not-allowed; background: transparent; }
+.bb-cal__day:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-cal__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--separator); }
+.bb-cal__link { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--accent-text); font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; }
+.bb-cal__link .bb-ico { width: 14px; height: 14px; }
+.bb-cal__link:hover:not(:disabled) { background: var(--accent-soft); }
+.bb-cal__link:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-cal__link:disabled { opacity: var(--opacity-disabled, 0.4); cursor: not-allowed; }
+.bb-cal__link:last-child:not(:first-child) { margin-left: auto; }
+
+/* ---------- Meeting Details and Agenda ---------- */
+.bb-mtgdetails { display: flex; flex-direction: column; gap: var(--space-3); }
+.bb-mtgwhen { display: flex; align-items: stretch; gap: var(--space-4); }
+.bb-mtgdate { display: flex; flex: none; flex-direction: column; align-items: center; width: 76px; overflow: hidden; border: 1px solid var(--separator); border-radius: 12px; background: var(--surface); }
+.bb-mtgdate__dow { align-self: stretch; height: 22px; font-size: 12px; font-weight: 600; line-height: 22px; text-align: center; background: var(--accent); color: var(--on-accent); }
+.bb-mtgdate__day { font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 36px; font-variant-numeric: tabular-nums; }
+.bb-mtgdate__mon { padding-bottom: 6px; font-size: 11px; color: var(--text-muted); }
+.bb-mtgtime { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 32px; font-variant-numeric: tabular-nums; }
+.bb-mtgtime small { font-size: 14px; font-weight: 500; color: var(--text-muted); }
+.bb-mtgtime__arrow { align-self: center; width: 18px !important; height: 18px !important; color: var(--text-muted); }
+.bb-mtgtime__meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.bb-mtgchip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); font-size: 12px; font-weight: 500; }
+.bb-mtgchip .bb-ico { width: 13px; height: 13px; }
+.bb-mtgfacts { display: grid; grid-template-columns: 1fr; gap: var(--space-2); }
+@media (min-width: 640px) { .bb-mtgfacts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bb-mtgfact { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-raised); }
+.bb-mtgfact__label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.bb-mtgfact__label .bb-ico { width: 14px; height: 14px; }
+.bb-mtgfact__value { margin: 0; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.bb-mtgfact__sub { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+.bb-agenda { display: flex; flex-direction: column; }
+.bb-agenda__item { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; font-size: 15px; line-height: 22px; border-top: 1px solid var(--separator); }
+.bb-agenda__item:first-child { border-top: 0; padding-top: 0; }
+.bb-agenda__num { flex: none; min-width: 28px; height: 22px; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
