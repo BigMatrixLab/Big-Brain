@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-11-19T15:42:22.479Z",
         "reason": "Claude triage: L270 is FUI's hard-stop two-colour label (solid grey ref, then solid mark colour) clipped to text, from the teammate FUI 4.0 commit; gitignored generated copy"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "packages/design-system/themes/standard/components.css"
+        ],
+        "createdAt": "2026-11-20T20:48:18.985Z",
+        "reason": "Claude triage: L109 is .bb-select::after, a 7px dropdown chevron drawn with border-right/bottom rotated 45deg, not a card side-tab (same rule already ignored in the apps/web copy)"
       }
     ]
   }
