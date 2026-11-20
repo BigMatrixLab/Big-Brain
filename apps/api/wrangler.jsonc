@@ -4,6 +4,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "big-brain",
+  "account_id": "281309b986b5c6deebe5d81fbb069486",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],

@@ -50,6 +50,27 @@ GitHub Actions is switched off for this repository, so the checks run on your co
 - Before a bigger change, also run `pnpm check` to include the browser tests.
 - After `git pull`, run `pnpm install` again: new packages from teammates are not linked until you do.
 
+### Auto-deploy when you push to main
+
+A push to `main` also updates the live site: after the checks pass, your computer builds the app and deploys it to Cloudflare, then the push goes ahead (about 2 more minutes).
+
+It deploys only when all of these are true, and otherwise says why and pushes without deploying:
+
+- the push goes to `main` (pushes to other branches never deploy);
+- you have no uncommitted changes (so only what is on `main` goes live);
+- your `main` is up to date with GitHub (run `git pull` first);
+- your computer can reach the Big Brain Cloudflare account.
+
+If the deploy itself fails, the push stops, so `main` and the live site never drift apart.
+
+**One-time setup for each teammate**
+
+1. The account owner adds you in Cloudflare: **Manage account > Members > Invite**, role **Administrator** (or one that can edit Workers and D1). Accept the email invite.
+2. In the project folder run `pnpm install` (turns on the push checks), then `cd apps/api` and `npx wrangler login`, and approve in the browser.
+3. That's it. Your next push to `main` deploys. To deploy by hand without pushing: `pnpm deploy:live`.
+
+Deploy settings everyone shares (site address, email sender, who may receive email, push key) are in `apps/api/deploy.config.json`. Secrets stay in Cloudflare.
+
 Emails the app would send (invites, codes, reset links) show at [http://localhost:8787/api/dev/mail](http://localhost:8787/api/dev/mail).
 
 ### If something goes wrong
