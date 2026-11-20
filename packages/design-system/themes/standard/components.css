@@ -162,6 +162,12 @@ html { scrollbar-gutter: stable; }
 .bb-panel__meta { font-size: 12px; color: var(--text-muted); }
 .bb-panel__body { padding: var(--space-2) var(--space-4) var(--space-4); }
 .bb-panel__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--separator); }
+.bb-sectionhead__rule { display: none; }
+.bb-tablecard > .bb-list__foot { padding-left: var(--space-3); }
+/* List card foot: a link to the full list, under a hairline. */
+.bb-list__foot { display: flex; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--separator); }
+.bb-list__footlink { display: inline-flex; align-items: center; gap: 4px; }
+.bb-list__footlink .bb-ico { width: 14px; height: 14px; }
 .bb-panel--alert { border-color: var(--danger); }
 .bb-divider { height: 1px; background: var(--separator); border: 0; margin: var(--space-3) 0; }
 
@@ -386,6 +392,13 @@ html { scrollbar-gutter: stable; }
 .bb-stack__counts span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--part); }
 .bb-stack__bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 5px; background: var(--surface-raised); }
 .bb-stack__bar i { display: block; height: 100%; background: var(--part); }
+.bb-stack__bar--cells { display: grid; grid-template-columns: repeat(var(--cells, 10), minmax(0, 1fr)); gap: 3px; height: 12px; background: none; border-radius: 0; }
+.bb-stack__bar--cells i { border-radius: 3px; background: var(--surface-raised); }
+.bb-stack__bar--cells i.is-on { background: var(--part); }
+/* A chart inside a card: the card is the frame and its title names the chart. */
+.bb-chartcard .bb-chart { background: none; border: 0; box-shadow: none; padding: 0; }
+.bb-chartcard .bb-chart > figcaption > .bb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bb-chartcard .bb-chart > figcaption:not(:has(.bb-legend)) { display: none; }
 .bb-stack__scale { display: none; }
 .bb-stack__swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--part); }
 
@@ -666,6 +679,41 @@ html { scrollbar-gutter: stable; }
 .bb-trend--down { color: var(--danger); }
 .bb-stat__head { display: flex; align-items: center; gap: 10px; }
 .bb-stat__foot { font-size: 12px; color: var(--text-muted); display: flex; gap: 6px; align-items: center; }
+.bb-stat__chart { margin-top: auto; padding-top: 6px; }
+/* With a chart: the figure and its note share a line, the chart fills the rest. */
+.bb-stat:has(> .bb-stat__chart) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 14px; row-gap: 6px; }
+.bb-stat:has(> .bb-stat__chart) > .bb-stat__head, .bb-stat:has(> .bb-stat__chart) > .bb-stat__chart { grid-column: 1 / -1; }
+.bb-stat:has(> .bb-stat__chart) > .bb-stat__foot { align-self: center; justify-content: flex-end; text-align: right; }
+.bb-stat:has(> .bb-stat__chart) > .bb-stat__chart { align-self: end; }
+.bb-stat:has(> .bb-stat__chart) > .bb-stat__foot:has(.bb-tag + .bb-tag, .bb-tag + .contents, .contents .bb-tag) { grid-column: 1 / -1; justify-content: flex-start; text-align: left; }
+/* The chart takes the height left in the row: bars grow, splits and ranks sit at the bottom. */
+.bb-stat:has(> .bb-stat__chart) > .bb-stat__chart { align-self: stretch; margin-top: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.bb-stat__chart > .bb-mini--bars { flex: 1; height: auto; min-height: 52px; max-height: 96px; }
+.bb-stat__chart > .bb-mini--ranks { flex: 1; justify-content: space-evenly; max-height: 128px; }
+
+/* Mini charts (stat cards): rounded bars, a split bar with counts, top-few ranks. */
+.bb-mini { min-width: 0; }
+.bb-mini--bars { display: flex; align-items: stretch; gap: 5px; height: 50px; }
+.bb-mini__col { --part: color-mix(in srgb, var(--text-muted) 55%, var(--surface)); flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bb-mini__col i { flex: 1; display: block; border-radius: 3px; background: linear-gradient(to top, var(--part) var(--h, 0%), var(--surface-raised) var(--h, 0%)); }
+.bb-mini__col.is-on { --part: var(--accent); }
+.bb-mini__col b { font-size: 10px; line-height: 11px; font-weight: 500; text-align: center; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+.bb-mini--split { display: flex; flex-direction: column; gap: 8px; }
+.bb-mini__cells { display: flex; gap: 0; height: 8px; overflow: hidden; border-radius: 4px; background: var(--surface-raised); }
+.bb-mini__cells i { flex: 1; display: block; }
+.bb-mini__cells i.is-on { background: var(--part); }
+.bb-mini__legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-muted); }
+.bb-mini__legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.bb-mini__legend span::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--part); }
+.bb-mini__legend b { color: var(--text); }
+.bb-mini--ranks { display: flex; flex-direction: column; gap: 6px; }
+.bb-mini__rank { display: grid; grid-template-columns: minmax(0, 1fr) 38% 18px; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.bb-mini__name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bb-mini__rank.is-zero { opacity: 0.45; }
+.bb-mini__track { position: relative; height: 6px; border-radius: 3px; background: var(--surface-raised); overflow: hidden; }
+.bb-mini__track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--part); }
+.bb-mini__rank b { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.bb-mini__more { font-size: 11px; color: var(--text-muted); }
 
 /* Projects */
 .bb-kcard__labels { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -755,3 +803,71 @@ html { scrollbar-gutter: stable; }
 
 .bb-step.is-done .bb-step__num { color: var(--surface); }
 .bb-legend .bb-cell { width: 26px; height: 22px; }
+
+/* ---------- Side-by-side cards share the row ----------
+   Where two cards sit next to each other, one sets the row's height and the
+   other (bb-fill-lg, bb-fill-xl from that breakpoint) takes that height: its
+   list scrolls inside, with the arrow bar when there is more. One column on
+   small screens: every card keeps its own height. */
+@media (min-width: 1024px) {
+  .bb-fill-lg { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; align-self: stretch; }
+  .bb-fill-lg > div:has(> .bb-cardscroll) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .bb-fill-lg .bb-cardscroll { flex: 1 1 0; min-height: 160px; max-height: none; contain: size; }
+  .bb-fill-lg .bb-cardscroll .bb-cardscroll { flex: none; contain: none; min-height: 0; }
+}
+@media (min-width: 1280px) {
+  .bb-fill-xl { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; align-self: stretch; }
+  .bb-fill-xl > div:has(> .bb-cardscroll) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .bb-fill-xl .bb-cardscroll { flex: 1 1 0; min-height: 160px; max-height: none; contain: size; }
+  .bb-fill-xl .bb-cardscroll .bb-cardscroll { flex: none; contain: none; min-height: 0; }
+}
+/* ---------- Side-by-side cards share the row ----------
+   Where two cards sit next to each other, one sets the row's height and the
+   other (bb-fill-lg, bb-fill-xl from that breakpoint) takes that height: its
+   list scrolls inside, with the arrow bar when there is more. One column on
+   small screens: every card keeps its own height. */
+@media (min-width: 1024px) {
+  .bb-fill-lg { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; align-self: stretch; }
+  .bb-fill-lg > div:has(> .bb-cardscroll) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .bb-fill-lg .bb-cardscroll { flex: 1 1 0; min-height: 160px; max-height: none; contain: size; }
+  .bb-fill-lg .bb-cardscroll .bb-cardscroll { flex: none; contain: none; min-height: 0; }
+}
+@media (min-width: 1280px) {
+  .bb-fill-xl { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; align-self: stretch; }
+  .bb-fill-xl > div:has(> .bb-cardscroll) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .bb-fill-xl .bb-cardscroll { flex: 1 1 0; min-height: 160px; max-height: none; contain: size; }
+  .bb-fill-xl .bb-cardscroll .bb-cardscroll { flex: none; contain: none; min-height: 0; }
+}
+/* Fund columns end level: the last fund in a column grows and spreads its budget heads. */
+@media (min-width: 1024px) {
+  .bb-fund--fill { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .bb-fund--fill > .bb-fund__heads { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+}
+
+/* Percentages on budget heads and fund figures. */
+.bb-meter__pct { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--surface-raised); font-size: 12px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.bb-meter__pct.is-near { color: var(--attention); }
+.bb-meter__pct.is-over { color: var(--danger); background: var(--danger-soft); }
+.bb-fund__pct { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Chart cards side by side are one height: the chart fills its card, its
+   marks centre in the space, and the table toggle sits at the card's foot. */
+.bb-chartcard { display: flex; flex-direction: column; }
+.bb-chartcard > div:not(.bb-panel__head):not([hidden]) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.bb-chartcard .bb-panel__body { flex: 1; display: flex; flex-direction: column; }
+.bb-chartcard .bb-chart { flex: 1; display: flex; flex-direction: column; }
+.bb-chartcard .bb-donut__body { flex: 1; align-content: center; }
+.bb-chartcard .bb-stack > ul { flex: 1; justify-content: center; }
+.bb-chartcard .bb-chart__toggle { margin-top: auto !important; }
+.bb-chartcard .bb-chart > :is(.bb-tablewrap) + .bb-chart__toggle,
+.bb-chartcard .bb-chart > .bb-chart__toggle { align-self: stretch; }
+
+/* For Superadmins: a "Reopen a month" link after the Closed tag. */
+a.bb-fund__reopen { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+a.bb-fund__reopen .bb-ico { width: 14px; height: 14px; }
+
+/* Lane tags: neutral tags with the icon in the lane's colour. */
+.bb-tag--bar.is-doing .bb-ico { color: var(--accent-text); }
+.bb-tag--bar.is-review .bb-ico { color: var(--attention); }
+.bb-tag--bar.is-done .bb-ico { color: var(--success); }
+.bb-tag--bar.is-blocked .bb-ico { color: var(--danger); }

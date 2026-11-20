@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarCheck, CircleDashed, Lock, LockOpen } from "lucide-react";
 import type { FinanceMonth } from "@big-brain/types";
 import { formatDate, formatTaka } from "@big-brain/shared";
@@ -40,6 +40,11 @@ function MonthTag({ month }: { month: FinanceMonth }) {
 /** The last six months with their status, "Close October" for the next month to close, and reopen with a reason. */
 export function MonthStatusPanel({ months, onChanged }: MonthStatusPanelProps) {
   const { toast } = useToast();
+  // Links to "#months" (a fund card's "Reopen a month") arrive before this panel loads, so jump here once it is shown.
+  useEffect(() => {
+    if (window.location.hash !== "#months") return;
+    document.getElementById("months")?.scrollIntoView({ block: "start" });
+  }, []);
   const [closing, setClosing] = useState<FinanceMonth | null>(null);
   const [reopening, setReopening] = useState<FinanceMonth | null>(null);
   const [reason, setReason] = useState("");
@@ -75,6 +80,8 @@ export function MonthStatusPanel({ months, onChanged }: MonthStatusPanelProps) {
 
   return (
     <Panel
+      id="months"
+      className="scroll-mt-20"
       title="Months"
       icon={CalendarCheck}
       headingLevel={2}

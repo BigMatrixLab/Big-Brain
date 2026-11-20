@@ -45,6 +45,10 @@ export function StackedBar({ title, series, rows, formatValue = String, summary,
   const colors = series.map((s, i) => partColor(i, s.tone));
   const totalOf = (row: StackedRow) => Math.max(row.total ?? 0, row.values.reduce((a, b) => a + Math.max(0, b), 0));
   const isEmpty = rows.length === 0 || rows.every((r) => totalOf(r) === 0);
+  const isCells = (row: StackedRow) => {
+    const total = totalOf(row);
+    return total > 0 && total <= 40 && Number.isInteger(total) && row.values.every((v) => Number.isInteger(v));
+  };
 
   const describe = (row: StackedRow) => {
     const total = totalOf(row);
@@ -91,13 +95,27 @@ export function StackedBar({ title, series, rows, formatValue = String, summary,
                   )}
                 </span>
               </span>
-              <span className="bb-stack__bar" role="img" aria-label={describe(row)}>
-                {series.map((s, i) => {
-                  const value = Math.max(0, row.values[i] ?? 0);
-                  if (value === 0) return null;
-                  return <i key={s.id} style={{ "--part": colors[i], width: `${(value / (total || 1)) * 100}%` } as CSSProperties} />;
-                })}
-              </span>
+              {isCells(row) ? (
+                // Small whole counts (people): one block per unit, coloured by its part; the rest stay empty.
+                <span className="bb-stack__bar bb-stack__bar--cells" role="img" aria-label={describe(row)} style={{ "--cells": total } as CSSProperties}>
+                  {series.flatMap((s, i) =>
+                    Array.from({ length: Math.max(0, row.values[i] ?? 0) }, (_, k) => (
+                      <i key={`${s.id}-${k}`} className="is-on" style={{ "--part": colors[i] } as CSSProperties} />
+                    )),
+                  )}
+                  {Array.from({ length: Math.max(0, total - row.values.reduce((a, b) => a + Math.max(0, b), 0)) }, (_, k) => (
+                    <i key={`rest-${k}`} />
+                  ))}
+                </span>
+              ) : (
+                <span className="bb-stack__bar" role="img" aria-label={describe(row)}>
+                  {series.map((s, i) => {
+                    const value = Math.max(0, row.values[i] ?? 0);
+                    if (value === 0) return null;
+                    return <i key={s.id} style={{ "--part": colors[i], width: `${(value / (total || 1)) * 100}%` } as CSSProperties} />;
+                  })}
+                </span>
+              )}
               <span className="bb-stack__scale" aria-hidden>
                 <span>0</span>
                 <span>{percentOf(row.values[0] ?? 0, total)}% {series[0]?.label.toLowerCase()}</span>

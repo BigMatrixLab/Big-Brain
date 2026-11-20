@@ -101,6 +101,8 @@ export interface NotificationFeedProps {
   now?: DateInput;
   /** Heading level for the title. */
   headingLevel?: 2 | 3;
+  /** Inside the card, under the list: usually a "View all notifications" link. */
+  footer?: ReactNode;
   className?: string;
 }
 
@@ -143,6 +145,7 @@ export function NotificationFeed({
   onRetry,
   now = Date.now(),
   headingLevel = 2,
+  footer,
   className,
 }: NotificationFeedProps) {
   const headingId = `bbnf${useId().replace(/:/g, "")}`;
@@ -251,6 +254,7 @@ export function NotificationFeed({
         </span>
       </div>
       <CardScroll className="bb-list__scroll">{body}</CardScroll>
+      {footer ? <div className="bb-list__foot">{footer}</div> : null}
     </section>
   );
 }

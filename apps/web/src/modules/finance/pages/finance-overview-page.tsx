@@ -10,6 +10,7 @@ import { BarChart, Button, DonutChart, EmptyState, FundSummary, Gauge, LineChart
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
 import { ENTITY_FILTER_OPTIONS, useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, RequireLevel } from "@/shell/states";
@@ -68,6 +69,7 @@ function HeaderLinks() {
 function Overview() {
   const router = useRouter();
   const { entity } = useEntityFilter();
+  const isSuperadmin = useViewer().can("superadmin");
   const overview = useResource(() => api.finance.overview({ entity }), [entity]);
   // After closing or reopening a month, keep the page in place while the numbers reload.
   const last = useRef<FinanceOverview | null>(null);
@@ -119,6 +121,7 @@ function Overview() {
                   spentPoisha={fund.spentPoisha}
                   heads={fund.heads.map((h) => ({ id: h.id, name: h.name, allocatedPoisha: h.allocatedPoisha, spentPoisha: h.spentPoisha }))}
                   closedThrough={data.closedThrough ?? undefined}
+                  reopenHref={isSuperadmin ? "#months" : undefined}
                   onViewAll={() => router.push(routes.fund(fund.id))}
                   onOpenHead={(head) => router.push(`${routes.fund(fund.id)}&head=${encodeURIComponent(head.id)}`)}
                 />

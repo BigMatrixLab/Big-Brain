@@ -147,7 +147,20 @@ export function WeekRail({
               <>
                 <Icon className="bb-ico" aria-hidden />
                 {day.weekday}
-                <small>{day.isDeadline ? "Due 11:59 PM" : day.date}</small>
+                {/* Number and unit in their own spans, so narrow tiles can put the unit on its own line. */}
+                <small>
+                  {day.isDeadline ? (
+                    <>
+                      <span className="bb-weekrail__unit">Due </span>
+                      <span className="bb-weekrail__num">11:59 PM</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="bb-weekrail__num">{day.date.split(" ")[0]}</span>
+                      <span className="bb-weekrail__unit"> {day.date.split(" ").slice(1).join(" ")}</span>
+                    </>
+                  )}
+                </small>
                 <span className="bb-sr">
                   {day.isDeadline ? ` ${day.date}` : ""}
                   {daySummary(day)}

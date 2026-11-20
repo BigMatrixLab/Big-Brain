@@ -101,6 +101,8 @@ export interface TableProps<Row> {
   maxHeight?: string;
   /** FUI's sub header line under the caption: "4 projects". Defaults to the row count and the sort. Standard hides it. */
   meta?: ReactNode;
+  /** Inside the card, under the rows: usually a "View all" link. */
+  footer?: ReactNode;
   className?: string;
 }
 
@@ -188,6 +190,7 @@ export function Table<Row>({
   compact = false,
   maxHeight,
   meta,
+  footer,
   className,
 }: TableProps<Row>) {
   const [sort, setSort] = useControllable<SortState | null>(
@@ -397,6 +400,7 @@ export function Table<Row>({
         {status === "error" && <div className="sticky left-0 p-4">{error}</div>}
         {ready && sortedRows.length === 0 && <div className="sticky left-0">{empty}</div>}
         </CardScroll>
+        {footer ? <div className="bb-list__foot">{footer}</div> : null}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { ChevronRight } from "lucide-react";
 import { cx } from "../lib/cx";
 import { FloatingTip } from "../overlays/floating-tip";
 
@@ -149,13 +150,15 @@ export function ChartFrame({
       </figcaption>
       {body}
       {showToggle && (
+        // The same full-width link as "View all" at the foot of list cards (FUI); a text link in Standard.
         <button
           type="button"
-          className="bb-link mt-2 cursor-pointer border-0 bg-transparent p-0 text-[13px]"
+          className="bb-chart__toggle bb-list__footlink bb-link w-full cursor-pointer border-0 text-left standard:mt-2 standard:w-auto standard:bg-transparent standard:p-0 standard:text-[13px]"
           onClick={tableToggle.onToggle}
           aria-expanded={tableToggle.open}
         >
           {tableToggle.open ? "Hide table" : "View as table"}
+          <ChevronRight className={cx("bb-ico transition-transform", tableToggle.open && "rotate-90")} aria-hidden />
         </button>
       )}
     </figure>

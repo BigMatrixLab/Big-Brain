@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Calendar, CircleCheck, CircleDashed, FolderKanban, Pencil, ReceiptText } from "lucide-react";
+import { BookOpen, Calendar, ChevronRight, CircleCheck, CircleDashed, FolderKanban, Pencil, ReceiptText } from "lucide-react";
 import type { DashboardCard, DashboardMeeting, HomeApprovals, HomeLogBook } from "@big-brain/types";
 import { formatDateTime, formatShortDate, formatTaka } from "@big-brain/shared";
 import { Alert, Avatar, EmptyState, NotificationFeed, Panel, RoleName, StatusTag, WeekRail, cx, dueStatus } from "@big-brain/ui";
@@ -218,7 +218,7 @@ export function RecentNotifications() {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2" onClick={onClick}>
+    <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1" onClick={onClick}>
       <NotificationFeed
         items={items}
         title="Notifications"
@@ -227,10 +227,14 @@ export function RecentNotifications() {
         error={list.status === "error" ? list.error.message : undefined}
         onRetry={list.reload}
         onOpen={(item) => open(item.id)}
+        className="bb-fill-lg"
+        footer={
+          <Link href={routes.notifications} className="bb-list__footlink bb-link standard:type-ui">
+            View all notifications
+            <ChevronRight className="bb-ico" aria-hidden />
+          </Link>
+        }
       />
-      <Link href={routes.notifications} className="bb-link type-ui self-start px-1">
-        View all notifications
-      </Link>
     </div>
   );
 }

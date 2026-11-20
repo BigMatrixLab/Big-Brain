@@ -8,9 +8,12 @@ import {
   Building2,
   Calendar,
   ChevronRight,
+  Circle,
   CircleAlert,
   CircleCheck,
+  CircleDot,
   Clock,
+  Eye,
   FlaskConical,
   MapPin,
   Video,
@@ -63,6 +66,25 @@ export function DueTag({ dueAt, now }: { dueAt: string; now?: number }) {
   );
 }
 
+/** A card's lane as a tag with a coloured bar, like DueTag. Lanes are named per board, so the look comes from the name. */
+function laneLook(name: string): { kind: string; icon: LucideIcon } {
+  const n = name.toLowerCase();
+  if (/done|complete|shipped|closed/.test(n)) return { kind: "done", icon: CircleCheck };
+  if (/block|stuck|hold/.test(n)) return { kind: "blocked", icon: CircleAlert };
+  if (/review|qa|test|check/.test(n)) return { kind: "review", icon: Eye };
+  if (/progress|doing|working|active/.test(n)) return { kind: "doing", icon: CircleDot };
+  return { kind: "todo", icon: Circle };
+}
+
+export function LaneTag({ name }: { name: string }) {
+  const look = laneLook(name);
+  return (
+    <StatusTag tone="neutral" icon={look.icon} className={`bb-tag--bar is-${look.kind} shrink-0 whitespace-nowrap`}>
+      {name}
+    </StatusTag>
+  );
+}
+
 const PROJECT_LOOK: Record<DashboardProjectStatus, { tone: StatusTone; icon: LucideIcon; word: string }> = {
   on_track: { tone: "done", icon: CircleCheck, word: "On track" },
   at_risk: { tone: "amber", icon: Clock, word: "At risk" },
@@ -84,6 +106,16 @@ export function ViewAllLink({ href, label }: { href: string; label: string }) {
     <Link href={href} className="bb-btn bb-btn--ghost bb-btn--sm" aria-label={label}>
       View all
       <ChevronRight className="bb-ico bb-ico--end" aria-hidden />
+    </Link>
+  );
+}
+
+/** "View all ..." at the foot of a card: a full-width link with an arrow (FUI), a text link in Standard. */
+export function ViewAllFoot({ href, children }: { href: string; children: string }) {
+  return (
+    <Link href={href} className="bb-list__footlink bb-link standard:type-ui">
+      {children}
+      <ChevronRight className="bb-ico" aria-hidden />
     </Link>
   );
 }

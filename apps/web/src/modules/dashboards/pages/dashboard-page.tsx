@@ -17,23 +17,24 @@ import {
 import type {
   DashboardCard,
   DashboardDocument,
-  DashboardExpenseRequest,
   DashboardFund,
   DashboardProject,
   DashboardTeamMember,
   EntityDashboard,
 } from "@big-brain/types";
-import { formatDate, logWeekNumber } from "@big-brain/shared";
+import { displayDayKey, formatDate, formatShortDate, formatShortDayKey, formatTaka, logWeekNumber } from "@big-brain/shared";
 import {
   Avatar,
   AvatarStack,
+  cx,
   DocumentList,
   DonutChart,
   EmptyState,
-  ExpenseRequest,
   FundSummary,
   LoadingRegion,
   Matrix,
+  MiniBars,
+  MiniRanks,
   Panel,
   RoleBadge,
   RoleName,
@@ -44,7 +45,6 @@ import {
   StatusTag,
   Table,
   type DocumentItem,
-  type ExpenseRequestData,
   type TableColumn,
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -55,7 +55,7 @@ import { useEntityFilter, type EntityFilter } from "@/shell/entity-filter";
 import { PageHeader } from "@/shell/page-header";
 import { PageError, RequireLevel } from "@/shell/states";
 import { useClientLinkClick } from "../components/client-links";
-import { DueTag, EntityTags, MeetingSchedule, ProjectStatusTag, ROW_LINK, ViewAllLink } from "../components/pieces";
+import { DueTag, EntityTags, LaneTag, MeetingSchedule, ProjectStatusTag, ROW_LINK, ViewAllFoot, ViewAllLink } from "../components/pieces";
 import { ENTITY_NAME, lateMissingText, matrixWeeks, percent, plural } from "../lib/dashboard-format";
 
 /** Entity dashboard (HANDOFF.md page 7). Admins and Superadmins; finance parts for Superadmins only. */
@@ -65,6 +65,21 @@ export default function DashboardPage() {
       <EntityDashboardView />
     </RequireLevel>
   );
+}
+
+/**
+ * Splits items into two columns of about equal size, keeping their order
+ * within each column: each item goes to the shorter column so far.
+ */
+function balanceColumns<T>(items: readonly T[], size: (item: T) => number): [T[], T[]] {
+  const columns: [T[], T[]] = [[], []];
+  const heights = [0, 0];
+  for (const item of items) {
+    const i = (heights[0] ?? 0) <= (heights[1] ?? 0) ? 0 : 1;
+    columns[i].push(item);
+    heights[i] = (heights[i] ?? 0) + size(item);
+  }
+  return columns;
 }
 
 function scopeName(entity: EntityFilter): string {
@@ -98,10 +113,12 @@ function EntityDashboardView() {
 function Section({ id, title, actions, children }: { id: string; title: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="flex min-w-0 scroll-mt-20 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* FUI: a section bar, the title on hatching, a rule, and the action as a chip. */}
+      <div className="bb-sectionhead flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${id}-title`} className="bb-section m-0">
           {title}
         </h2>
+        <span className="bb-sectionhead__rule" aria-hidden />
         {actions}
       </div>
       {children}
@@ -115,22 +132,26 @@ function DashboardBody({ data, now }: { data: EntityDashboard; now: number }) {
     <div className="flex flex-col gap-8">
       <Stats data={data} />
       <Glance data={data} />
-      <Section id="projects" title="Active projects" actions={<ViewAllLink href={routes.projects} label="View all projects" />}>
+      {/* FUI's table card names itself; Standard hides that bar, so it keeps a heading. */}
+      <section id="projects" aria-label="Active projects" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
+        <h2 className="bb-section m-0 fui:hidden">Active projects</h2>
         <ProjectsTable projects={data.projects} scope={scope} />
-      </Section>
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+      </section>
+      {/* Side by side, the shorter card takes the taller one's height and scrolls (bb-fill-*). */}
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch">
         <div className="min-w-0 xl:col-span-2">
-          <Section id="overdue-cards" title="Overdue cards">
+          <section id="overdue-cards" aria-label="Overdue cards" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
+            <h2 className="bb-section m-0 fui:hidden">Overdue cards</h2>
             <OverdueTable cards={data.overdueCards} scope={scope} now={now} />
-          </Section>
+          </section>
         </div>
         <TeamPanel team={data.team} scope={scope} />
       </div>
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:items-stretch">
         <LogBookPanel data={data} />
         <Panel
           id="meetings"
-          className="scroll-mt-20"
+          className="bb-fill-lg scroll-mt-20"
           title="Meetings"
           headingLevel={2}
           icon={Calendar}
@@ -170,35 +191,81 @@ function Glance({ data }: { data: EntityDashboard }) {
   });
   return (
     <section aria-label="At a glance" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-      <DonutChart
-        title="Projects by status"
-        data={[
-          { id: "on_track", label: "On track", value: count("on_track"), tone: "success" },
-          { id: "at_risk", label: "At risk", value: count("at_risk"), tone: "attention" },
-          { id: "behind", label: "Behind", value: count("behind"), tone: "danger" },
-        ]}
-        centerLabel="projects"
-        size={150}
-        empty={<span className="bb-muted">No active projects yet.</span>}
-      />
-      <StackedBar
-        title="Log Book, people"
-        series={LOG_SERIES}
-        rows={[logRow("this", "This week", stats.logBook), logRow("last", "Last week", stats.logBookLastWeek)]}
-        empty={<span className="bb-muted">Nobody has to log yet.</span>}
-      />
+      {/* Each chart sits in a card like the rest of the page; the card's title names it. */}
+      <Panel title="Projects by status" headingLevel={2} icon={FolderKanban} meta={`${stats.activeProjects} active`} className="bb-chartcard">
+        <DonutChart
+          title="Projects by status"
+          data={[
+            { id: "on_track", label: "On track", value: count("on_track"), tone: "success" },
+            { id: "at_risk", label: "At risk", value: count("at_risk"), tone: "attention" },
+            { id: "behind", label: "Behind", value: count("behind"), tone: "danger" },
+          ]}
+          centerLabel="projects"
+          size={150}
+          empty={<span className="bb-muted">No active projects yet.</span>}
+        />
+      </Panel>
+      <Panel title="Log Book, people" headingLevel={2} icon={BookOpen} meta={`Week ${logWeekNumber(stats.logBook.weekId)} against week ${logWeekNumber(stats.logBookLastWeek.weekId)}`} className="bb-chartcard">
+        <StackedBar
+          title="Log Book, people"
+          series={LOG_SERIES}
+          rows={[logRow("this", "This week", stats.logBook), logRow("last", "Last week", stats.logBookLastWeek)]}
+          empty={<span className="bb-muted">Nobody has to log yet.</span>}
+        />
+      </Panel>
     </section>
   );
 }
 
+const LEVEL_WORD: Record<DashboardTeamMember["level"], string> = { member: "Members", admin: "Admins", superadmin: "Superadmins" };
+
+/** Each week's Log Book: how many logged (on time or late) of those who had to. */
+function weeklyLogged(data: EntityDashboard): { id: string; label: string; logged: number; counted: number }[] {
+  return matrixWeeks(data.logBook.weeks).map((week) => {
+    const states = data.logBook.people.map((row) => row.weeks[week.id] ?? "future");
+    const counted = states.filter((s) => s !== "exempt" && s !== "future").length;
+    const logged = states.filter((s) => s === "submitted" || s === "late").length;
+    return { id: week.id, label: week.label, logged, counted };
+  });
+}
+
+/** Meetings per Dhaka day for the next 7 days, today first. */
+function meetingsByDay(meetings: readonly { start: string }[], now: number): { id: string; label: string; value: number }[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const at = now + i * 86_400_000;
+    const key = displayDayKey(at);
+    return {
+      id: key,
+      label: formatShortDate(at).slice(0, 1),
+      value: meetings.filter((m) => displayDayKey(m.start) === key).length,
+    };
+  });
+}
+
 function Stats({ data }: { data: EntityDashboard }) {
   const { stats } = data;
+  const now = Date.now();
+  const byStatus = (status: DashboardProject["status"]) => data.projects.filter((p) => p.status === status).length;
   const behind = data.projects.filter((p) => p.status !== "on_track").length;
   const invited = data.team.filter((t) => t.status === "invited").length;
   const lastWeek = lateMissingText(stats.logBookLastWeek);
-  const projectsWithOverdue = new Set(data.overdueCards.map((c) => c.project.id)).size;
+
+  const overdueByProject = new Map<string, { id: string; label: string; value: number }>();
+  for (const card of data.overdueCards) {
+    const row = overdueByProject.get(card.project.id) ?? { id: card.project.id, label: card.project.name, value: 0 };
+    row.value += 1;
+    overdueByProject.set(card.project.id, row);
+  }
+  const weeks = weeklyLogged(data);
+  const days = meetingsByDay(data.meetings, now);
+  const levels = (["member", "admin", "superadmin"] as const).map((level) => ({
+    id: level,
+    label: LEVEL_WORD[level],
+    value: data.team.filter((t) => t.status === "active" && t.level === level).length,
+  }));
+
   return (
-    <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
+    <section aria-label="Summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
       <StatCard
         label="Active projects"
         value={stats.activeProjects}
@@ -217,6 +284,21 @@ function Stats({ data }: { data: EntityDashboard }) {
             </StatusTag>
           )
         }
+        chart={
+          stats.activeProjects > 0 ? (
+            <MiniRanks
+              keepOrder
+              showMore={false}
+              max={stats.activeProjects}
+              label="Projects by status"
+              rows={[
+                { id: "on_track", label: "On track", value: byStatus("on_track"), tone: "success" },
+                { id: "at_risk", label: "At risk", value: byStatus("at_risk"), tone: "attention" },
+                { id: "behind", label: "Behind", value: byStatus("behind"), tone: "danger" },
+              ]}
+            />
+          ) : null
+        }
       />
       <StatCard
         label="Overdue cards"
@@ -226,9 +308,10 @@ function Stats({ data }: { data: EntityDashboard }) {
         href="#overdue-cards"
         footer={
           <span className="bb-muted">
-            {stats.overdueCards > 0 ? `In ${plural(projectsWithOverdue, "project")}` : "Everything on time"}
+            {stats.overdueCards > 0 ? `In ${plural(overdueByProject.size, "project")}` : "Everything on time"}
           </span>
         }
+        chart={overdueByProject.size > 0 ? <MiniRanks rows={[...overdueByProject.values()]} label="Overdue cards by project" showMore={false} /> : null}
       />
       <StatCard
         label="Log Book this week"
@@ -237,7 +320,6 @@ function Stats({ data }: { data: EntityDashboard }) {
         icon={BookOpen}
         tone="accent"
         href={routes.logBookTeam}
-        progress={percent(stats.logBook.submitted, stats.logBook.expected)}
         footer={
           lastWeek ? (
             <>
@@ -254,6 +336,16 @@ function Stats({ data }: { data: EntityDashboard }) {
             <span className="bb-muted">Submitted, due Thu 11:59 PM</span>
           )
         }
+        chart={
+          weeks.length > 0 ? (
+            <MiniBars
+              bars={weeks.map((w) => ({ id: w.id, label: w.label, value: w.counted > 0 ? w.logged / w.counted : 0 }))}
+              max={1}
+              highlight={weeks.length - 1}
+              label={`Logged per week: ${weeks.map((w) => `${w.label} ${w.logged} of ${w.counted}`).join(", ")}`}
+            />
+          ) : null
+        }
       />
       <StatCard
         label="Meetings"
@@ -262,6 +354,13 @@ function Stats({ data }: { data: EntityDashboard }) {
         tone="attention"
         href="#meetings"
         footer={<span className="bb-muted">Next 7 days</span>}
+        chart={
+          <MiniBars
+            bars={days}
+            highlight={0}
+            label={`Meetings per day, from today: ${days.map((d) => `${formatShortDayKey(d.id)} ${d.value}`).join(", ")}`}
+          />
+        }
       />
       <StatCard
         label="Team"
@@ -270,6 +369,7 @@ function Stats({ data }: { data: EntityDashboard }) {
         tone="muted"
         href={routes.people}
         footer={<span className="bb-muted">{invited > 0 ? `Active, ${invited} invited` : "Active people"}</span>}
+        chart={stats.teamCount > 0 ? <MiniRanks keepOrder showMore={false} tone="accent" max={stats.teamCount} label="Active people by level" rows={levels} /> : null}
       />
     </section>
   );
@@ -327,6 +427,7 @@ function ProjectsTable({ projects, scope }: { projects: DashboardProject[]; scop
       meta={`${projects.length} ${projects.length === 1 ? "project" : "projects"} · ${scope}`}
       getRowId={(p) => p.id}
       onRowClick={(p) => router.push(routes.project(p.id))}
+      footer={<ViewAllFoot href={routes.projects}>View all projects</ViewAllFoot>}
       empty={
         <EmptyState
           icon={FolderKanban}
@@ -351,16 +452,23 @@ function OverdueTable({ cards, scope, now }: { cards: DashboardCard[]; scope: st
       id: "card",
       header: "Card",
       sortValue: (c) => c.title,
+      // One cell for the card: its title, then the reference and project on a meta line.
       cell: (c) => (
-        <span className="flex min-w-0 flex-col">
-          <Link href={routes.board(c.project.id, c.ref)} className="bb-link font-semibold">
+        <span className="bb-cardcell flex min-w-0 flex-col gap-0.5">
+          <Link href={routes.board(c.project.id, c.ref)} className="bb-cardcell__title bb-link font-semibold">
             {c.title}
           </Link>
-          <span className="bb-muted bb-mono type-meta">{c.ref}</span>
+          <span className="bb-cardcell__meta bb-muted type-meta">
+            <span className="bb-cardcell__ref bb-mono">{c.ref}</span>
+            <span aria-hidden> · </span>
+            <span className="bb-sr">, </span>
+            {c.project.name}
+          </span>
         </span>
       ),
     },
-    { id: "project", header: "Project", sortValue: (c) => c.project.name, cell: (c) => c.project.name },
+    // The card's lane, as a tag in the same style as Due.
+    { id: "lane", header: "Status", sortValue: (c) => c.laneName, cell: (c) => <LaneTag name={c.laneName} /> },
     {
       id: "assignees",
       header: "Assigned to",
@@ -371,7 +479,6 @@ function OverdueTable({ cards, scope, now }: { cards: DashboardCard[]; scope: st
           <AvatarStack people={c.assignees.map((a) => ({ id: a.id, name: a.name, color: a.role.color, src: a.avatarUrl }))} size="sm" max={3} noun="people" />
         ),
     },
-    { id: "lane", header: "Lane", sortValue: (c) => c.laneName, cell: (c) => c.laneName },
     {
       id: "due",
       header: "Due",
@@ -433,6 +540,7 @@ function TeamPanel({ team, scope }: { team: DashboardTeamMember[]; scope: string
   return (
     <Panel
       id="team"
+      className="bb-fill-xl"
       title="Team"
       headingLevel={2}
       icon={Users}
@@ -467,19 +575,6 @@ function TeamPanel({ team, scope }: { team: DashboardTeamMember[]; scope: string
   );
 }
 
-function toExpenseData(request: DashboardExpenseRequest): ExpenseRequestData {
-  return {
-    id: request.id,
-    reference: request.reference,
-    purpose: request.purpose,
-    amountPoisha: request.amountPoisha,
-    requester: { id: request.requester.id, name: request.requester.name, role: request.requester.role },
-    submittedAt: request.submittedAt,
-    project: request.project,
-    status: "pending",
-  };
-}
-
 function toDocumentItem(doc: DashboardDocument): DocumentItem {
   return {
     id: doc.id,
@@ -493,7 +588,7 @@ function toDocumentItem(doc: DashboardDocument): DocumentItem {
   };
 }
 
-function FundCard({ fund }: { fund: DashboardFund }) {
+function FundCard({ fund, className }: { fund: DashboardFund; className?: string }) {
   const router = useRouter();
   return (
     <FundSummary
@@ -504,7 +599,10 @@ function FundCard({ fund }: { fund: DashboardFund }) {
       spentPoisha={fund.spentPoisha}
       heads={fund.heads.map((h) => ({ ...h }))}
       closedThrough={fund.closedThrough ?? undefined}
+      // The finance section is Superadmin-only, so the viewer can reopen months.
+      reopenHref={`${routes.finance}#months`}
       onViewAll={() => router.push(routes.fund(fund.id))}
+      className={className}
     />
   );
 }
@@ -531,13 +629,19 @@ function FinanceSection({ data }: { data: EntityDashboard }) {
           Funds for {scope} show up here with their budget, spending and what is left.
         </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-          {funds.map((fund) => (
-            <FundCard key={fund.id} fund={fund} />
+        // Two stacks, balanced by size (a fund grows with its budget heads), so a short fund never leaves a hole beside a long one.
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:items-stretch">
+          {balanceColumns(funds, (f) => 4 + f.heads.length).map((column, i) => (
+            <div key={i} className="flex min-w-0 flex-col gap-6">
+              {column.map((fund, j) => (
+                // The last fund in each column takes what is left, so both columns end level.
+                <FundCard key={fund.id} fund={fund} className={j === column.length - 1 ? "bb-fund--fill" : undefined} />
+              ))}
+            </div>
           ))}
         </div>
       )}
-      <div className="mt-3 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:items-stretch">
         <Panel
           title="Approvals waiting"
           headingLevel={3}
@@ -551,19 +655,56 @@ function FinanceSection({ data }: { data: EntityDashboard }) {
               New expense requests in {scope} show up here for approval.
             </EmptyState>
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {approvals.map((request) => (
-                <li key={request.id}>
-                  <ExpenseRequest request={toExpenseData(request)} variant="card" href={routes.expenseRequest(request.id)} />
-                </li>
-              ))}
-            </ul>
+            // List rows, as Home's Approvals: no cards inside the card.
+            <div className="flex flex-col gap-1">
+              <ul className="m-0 flex list-none flex-col p-0" aria-label="Expense requests waiting">
+                {approvals.map((request) => (
+                  <li key={request.id}>
+                    <Link href={routes.expenseRequest(request.id)} className={cx(ROW_LINK, "is-due-soon")}>
+                      <Avatar name={request.requester.name} color={request.requester.role.color} src={request.requester.avatarUrl} size="sm" />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex min-w-0 items-baseline justify-between gap-3">
+                          <span className="bb-row__title type-ui truncate">
+                            <span className="font-semibold">{request.purpose}</span>
+                          </span>
+                          <span className="bb-row__amount bb-mono shrink-0 tabular-nums standard:type-ui">
+                            <span className="bb-sr">, </span>
+                            <span className="font-semibold">{formatTaka(request.amountPoisha)}</span>
+                          </span>
+                        </span>
+                        <span className="bb-row__meta bb-muted type-meta truncate">
+                          <span className="bb-row__ref bb-mono">{request.reference}</span>
+                          <span aria-hidden> · </span>
+                          <span className="bb-sr">, from </span>
+                          <RoleName name={request.requester.name} color={request.requester.role.color} />
+                          {request.project ? (
+                            <>
+                              <span aria-hidden> · </span>
+                              <span className="bb-sr">, for </span>
+                              {request.project.name}
+                            </>
+                          ) : null}
+                          <span aria-hidden> · </span>
+                          <span className="bb-sr">, sent </span>
+                          {formatShortDate(request.submittedAt)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="bb-rowtotal bb-muted m-0 flex flex-wrap justify-between gap-2 standard:type-meta standard:px-3 standard:pt-1 standard:pb-2">
+                <span>{plural(approvals.length, "request")} waiting</span>
+                <span className="bb-mono tabular-nums">{formatTaka(approvals.reduce((sum, r) => sum + r.amountPoisha, 0))}</span>
+              </p>
+            </div>
           )}
         </Panel>
         <DocumentList
           title="Recent documents"
           documents={documents.map(toDocumentItem)}
           headAction={<ViewAllLink href={routes.documentHub} label="View all documents" />}
+          className="bb-fill-lg"
           emptyTitle="No documents issued lately"
           emptyText={`Documents issued in ${scope} in the last 14 days show up here.`}
         />
