@@ -148,36 +148,41 @@ function NotificationCentre({ filter }: { filter: NotificationFilter }) {
         onOpen={(item) => void markRead(item.id)}
         onAction={(id, action) => (action === MARK_READ_ACTION ? markRead(id) : undefined)}
         onMarkAllRead={markAllRead}
-        onOpenSettings={() => router.push(routes.settings("notifications"))}
+        fit="viewport"
+        // The count and Load more sit inside the card, so the card can run down to the window's bottom edge.
+        footer={
+          list.status === "ready" ? (
+            <div className="bb-notifpage__foot flex w-full flex-col gap-3">
+              {more.error ? (
+                <Alert
+                  tone="danger"
+                  titleAs="div"
+                  urgent
+                  title="Could not load more notifications"
+                  className="w-full"
+                  actions={
+                    <Button size="sm" icon={RotateCcw} onClick={loadMore}>
+                      Retry
+                    </Button>
+                  }
+                >
+                  {more.error.message}
+                </Alert>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="bb-muted type-meta m-0" aria-live="polite">
+                  {total !== undefined ? `Showing ${loaded} of ${total}` : `Showing ${loaded}`}
+                </p>
+                {hasMore && !more.error ? (
+                  <Button size="sm" variant="secondary" onClick={loadMore} busy={more.busy} busyLabel="Loading...">
+                    Load more notifications
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : undefined
+        }
       />
-      {list.status === "ready" ? (
-        <div className="flex flex-col items-center gap-3">
-          {more.error ? (
-            <Alert
-              tone="danger"
-              titleAs="div"
-              urgent
-              title="Could not load more notifications"
-              className="w-full"
-              actions={
-                <Button size="sm" icon={RotateCcw} onClick={loadMore}>
-                  Retry
-                </Button>
-              }
-            >
-              {more.error.message}
-            </Alert>
-          ) : null}
-          <p className="bb-muted type-meta m-0" aria-live="polite">
-            {total !== undefined ? `Showing ${loaded} of ${total}` : `Showing ${loaded}`}
-          </p>
-          {hasMore && !more.error ? (
-            <Button onClick={loadMore} busy={more.busy} busyLabel="Loading...">
-              Load more notifications
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -37,6 +37,11 @@ export interface ChannelSummary {
   muted: boolean;
   /** Channels are archived, never deleted. Read only. */
   archived: boolean;
+  /**
+   * The viewer may archive or restore it: Superadmins, for company and private
+   * channels they can read. Project channels follow their project; DMs never archive.
+   */
+  canArchive: boolean;
   /** The viewer may post here. */
   canPost: boolean;
   /** Why not, when `canPost` is false: "Only Admins and Superadmins post in #announcements". */
@@ -93,7 +98,7 @@ export interface ChatMention {
   name: string;
 }
 
-export type ChatSystemEvent = "joined" | "left" | "renamed" | "created";
+export type ChatSystemEvent = "joined" | "left" | "renamed" | "created" | "archived" | "restored";
 
 export interface ChatMessageRecord {
   id: string;

@@ -36,6 +36,8 @@ export interface PanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   storageKey?: string;
   /** Extra classes for the body, for example to remove padding around a table. */
   bodyClassName?: string;
+  /** "viewport": a long body stops at the bottom of the window and scrolls inside (FUI). See CardScroll. */
+  fit?: "viewport";
 }
 
 const STORE_PREFIX = "bb.panel.";
@@ -86,6 +88,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
     onCollapsedChange,
     storageKey,
     bodyClassName,
+    fit,
     className,
     children,
     ...rest
@@ -154,7 +157,9 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
         ) : null}
       </div>
       <div id={bodyId} hidden={collapsed}>
-        <CardScroll className={cx("bb-panel__body", bodyClassName)}>{children}</CardScroll>
+        <CardScroll className={cx("bb-panel__body", bodyClassName)} fit={fit}>
+          {children}
+        </CardScroll>
         {footer ? <div className="bb-panel__foot">{footer}</div> : null}
       </div>
     </section>

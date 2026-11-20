@@ -73,7 +73,11 @@ export function DonutChart({
   const legend = (
     <ul className="bb-donut__legend m-0 list-none p-0">
       {parts.map((p) => (
-        <li key={p.id} className={cx("bb-donut__item", active && active.id !== p.id && "is-dim")} style={{ "--part": p.color } as CSSProperties}>
+        <li
+          key={p.id}
+          className={cx("bb-donut__item", active && active.id !== p.id && "is-dim", p.value <= 0 && "is-zero")}
+          style={{ "--part": p.color, "--share": `${p.share}%` } as CSSProperties}
+        >
           <span className="bb-donut__swatch" aria-hidden />
           <span className="bb-donut__name">{p.label}</span>
           <span className="bb-donut__value bb-money">{formatValue(p.value)}</span>

@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useCallback,
   type RefObject,
   useImperativeHandle,
   useLayoutEffect,
@@ -18,6 +19,7 @@ import { cx } from "../lib/cx";
 import { useFieldId } from "../lib/use-id";
 import { Field, fieldDescribedBy, fieldTone, inputToneClass, type FieldBaseProps } from "./field";
 import { useBlurValidation, useControllableValue } from "./use-controllable";
+import { DateCalendar, addDays } from "./date-calendar";
 
 export interface DateQuickPick {
   label: string;
@@ -45,12 +47,6 @@ export interface DateFieldProps
   today?: string;
   /** Class for the `<input>` itself. `className` goes on the field wrapper. */
   inputClassName?: string;
-}
-
-function addDays(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
 }
 
 function defaultPicks(today: string): DateQuickPick[] {
@@ -100,6 +96,7 @@ function useInputBox(ref: RefObject<HTMLInputElement | null>, active: boolean): 
   return box;
 }
 
+/** Time fields still use the browser's picker; dates use DateCalendar. */
 function openPicker(input: HTMLInputElement | null): void {
   try {
     input?.showPicker?.();
@@ -109,8 +106,10 @@ function openPicker(input: HTMLInputElement | null): void {
 }
 
 /**
- * Date or time input on the native picker. At rest it reads "Thu 20 Nov 2026";
- * while focused it shows the browser's editable fields so people can type.
+ * Date or time input. At rest it reads "Thu 20 Nov 2026"; while focused it
+ * shows the browser's editable fields so people can type. Dates open the
+ * theme's month calendar (DateCalendar) on click or Alt+Down; times keep the
+ * browser's picker.
  * Values are "YYYY-MM-DD" (or "HH:MM"), in Dhaka time.
  * Spec: design/components/standard/DateField.
  */
@@ -149,9 +148,13 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
 ) {
   const id = useFieldId(givenId);
   const inputRef = useRef<HTMLInputElement>(null);
+  const controlRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
   const [value, setValue] = useControllableValue(valueProp, defaultValue);
   const [focused, setFocused] = useState(false);
+  /** The calendar under a date field: null when shut; `grid` when opened from the keyboard. */
+  const [calendar, setCalendar] = useState<null | { grid: boolean }>(null);
+  const calendarId = `${id}-calendar`;
 
   const isDate = type === "date";
   const show = (v: string) => (isDate ? displayDay(v) : v);
@@ -188,22 +191,39 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     setFocused(false);
+    // Tabbing on to another field shuts the calendar; moving into it (keyboard) keeps it.
+    const next = event.relatedTarget as Element | null;
+    if (calendar && next && !next.closest(".bb-cal")) setCalendar(null);
     validation.onBlurCheck(event.target.value);
     onBlur?.(event);
   };
 
   const handleClick = (event: MouseEvent<HTMLInputElement>) => {
-    if (editable) openPicker(event.currentTarget);
+    if (editable) {
+      if (isDate) setCalendar((c) => c ?? { grid: false });
+      else openPicker(event.currentTarget);
+    }
     onClick?.(event);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (editable && event.altKey && event.key === "ArrowDown") {
       event.preventDefault();
-      openPicker(event.currentTarget);
+      if (isDate) setCalendar({ grid: true });
+      else openPicker(event.currentTarget);
+    } else if (calendar && event.key === "Escape") {
+      // Shut the calendar only, not a dialog around the field.
+      event.preventDefault();
+      event.stopPropagation();
+      setCalendar(null);
     }
     onKeyDown?.(event);
   };
+
+  const closeCalendar = useCallback((returnFocus: boolean) => {
+    setCalendar(null);
+    if (returnFocus) inputRef.current?.focus();
+  }, []);
 
   return (
     <Field
@@ -245,9 +265,12 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
         ) : null
       }
     >
-      <div className="bb-control relative">
+      <div ref={controlRef} className="bb-control relative">
         <Icon className="bb-ico" aria-hidden />
         <input
+          aria-haspopup={isDate && editable ? "dialog" : undefined}
+          aria-expanded={isDate && editable ? calendar !== null : undefined}
+          aria-keyshortcuts={isDate && editable ? "Alt+ArrowDown" : undefined}
           ref={inputRef}
           id={id}
           className={cx(
@@ -286,6 +309,19 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
           >
             {show(value)}
           </span>
+        ) : null}
+        {calendar && isDate && editable ? (
+          <DateCalendar
+            anchorRef={controlRef}
+            value={/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ""}
+            min={min}
+            max={max}
+            today={today ?? dhakaDayKey(Date.now())}
+            focusGrid={calendar.grid}
+            clearable={!rest.required}
+            onSelect={set}
+            onClose={closeCalendar}
+          />
         ) : null}
       </div>
     </Field>

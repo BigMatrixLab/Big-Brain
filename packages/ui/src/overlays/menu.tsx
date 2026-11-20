@@ -82,6 +82,8 @@ export interface MenuProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  /** Static content above the items, such as the account card in the profile menu. Not focusable. */
+  header?: ReactNode;
 }
 
 const isItem = (entry: MenuEntry): entry is MenuItem => entry.kind !== "separator" && entry.kind !== "group";
@@ -126,6 +128,7 @@ export function Menu({
   open: openProp,
   onOpenChange,
   className,
+  header,
 }: MenuProps) {
   const isClient = useIsClient();
   const id = useId();
@@ -377,6 +380,11 @@ export function Menu({
             }}
             onKeyDown={onMenuKeyDown}
           >
+            {header ? (
+              <div className="bb-menu__header" role="none">
+                {header}
+              </div>
+            ) : null}
             {searchable ? (
               <div className="bb-menu__search" role="none">
                 <div className="bb-control">

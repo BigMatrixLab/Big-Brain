@@ -7,6 +7,7 @@ import {
   CircleAlert,
   FlaskConical,
   Lock,
+  LockOpen,
   MapPin,
   ReceiptText,
   RotateCcw,
@@ -44,6 +45,8 @@ export interface FundSummaryProps {
   heads: BudgetHead[];
   /** Last closed month as "2026-10". Numbers up to its end can no longer change without a Superadmin reopening it. */
   closedThrough?: string;
+  /** For Superadmins: where months are reopened. Replaces "Superadmin to reopen" with a "Reopen a month" link. */
+  reopenHref?: string;
   /** "View all" in the head: the fund sheet. */
   onViewAll?: () => void;
   /** Opens a head's transactions when it has no `href`. */
@@ -70,6 +73,11 @@ export function budgetHeadIcon(name: string): LucideIcon {
   return ReceiptText;
 }
 
+/** Whole-number share of the fund total, never NaN. */
+function fundPct(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
 function tone(value: string): CSSProperties {
   return { "--tone": value } as CSSProperties;
 }
@@ -86,6 +94,7 @@ export function FundSummary({
   spentPoisha,
   heads,
   closedThrough,
+  reopenHref,
   onViewAll,
   onOpenHead,
   loading = false,
@@ -109,10 +118,13 @@ export function FundSummary({
         {meta && <span className="bb-panel__meta bb-muted type-meta">{meta}</span>}
       </span>
       {onViewAll && (
-        <Button variant="ghost" size="sm" onClick={onViewAll} aria-label={`View all of ${name}`}>
-          View all
-          <ChevronRight className="bb-ico bb-ico--end" aria-hidden />
-        </Button>
+        // In bb-panel__actions, as Panel's actions, so FUI draws it as the info bar's chip.
+        <span className="bb-panel__actions flex items-center">
+          <Button variant="ghost" size="sm" onClick={onViewAll} aria-label={`View all of ${name}`}>
+            View all
+            <ChevronRight className="bb-ico bb-ico--end" aria-hidden />
+          </Button>
+        </span>
       )}
     </div>
   );
@@ -181,6 +193,7 @@ export function FundSummary({
             Spent
           </span>
           <b className="tabular-nums [overflow-wrap:anywhere]">{formatTakaExact(spentPoisha)}</b>
+          <small className="bb-fund__pct">{fundPct(spentPoisha, totalPoisha)}% of total</small>
         </div>
         <div
           className={cx(
@@ -193,6 +206,9 @@ export function FundSummary({
             {over ? "Over by" : "Left"}
           </span>
           <b className={cx("tabular-nums [overflow-wrap:anywhere]", over && "text-danger")}>{formatTakaExact(Math.abs(left))}</b>
+          <small className={cx("bb-fund__pct", over && "text-danger")}>
+            {fundPct(Math.abs(left), totalPoisha)}% {over ? "over" : "of total"}
+          </small>
         </div>
       </div>
       {heads.length === 0 ? (
@@ -230,11 +246,33 @@ export function FundSummary({
         </ul>
       )}
       {closedThrough && (
-        <div className="bb-panel__foot flex-wrap items-center justify-start">
-          <StatusTag tone="neutral" icon={Lock} onPanel>
+        <div className="bb-panel__foot bb-fund__lock flex-wrap items-center justify-start">
+          {/* Standard: a tag and the sentence. FUI: a readout strip (the lock, "Ledger closed", the month), a short note on the right. */}
+          <StatusTag tone="neutral" icon={Lock} onPanel className="fui:hidden">
             Closed to {formatMonth(closedThrough)}
           </StatusTag>
-          <span className="bb-muted type-meta">Earlier months change only if a Superadmin reopens them.</span>
+          <span className="bb-fund__lockmark standard:hidden" aria-hidden>
+            <Lock className="bb-ico" aria-hidden />
+          </span>
+          <span className="bb-fund__lockread standard:hidden">
+            <span className="bb-fund__locklabel">Ledger closed </span>
+            <span className="bb-fund__lockvalue">{formatMonth(closedThrough)}</span>
+          </span>
+          {reopenHref ? (
+            // The viewer is a Superadmin: offer the action instead of telling them to ask someone.
+            <a href={reopenHref} className="bb-fund__lockshort bb-fund__reopen bb-link">
+              <LockOpen className="bb-ico" aria-hidden />
+              Reopen a month
+            </a>
+          ) : (
+            <>
+              {/* FUI keeps this sentence for screen readers only (see bb-fund__locknote). */}
+              <span className="bb-fund__locknote bb-muted type-meta">Earlier months change only if a Superadmin reopens them.</span>
+              <span className="bb-fund__lockshort standard:hidden" aria-hidden>
+                Superadmin to reopen
+              </span>
+            </>
+          )}
         </div>
       )}
     </section>

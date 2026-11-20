@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Lock, Mail, Phone, Trash2, User } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Lock, Mail, Phone, Trash2, User } from "lucide-react";
 import type { Person } from "@big-brain/types";
 import { Alert, Avatar, Button, FileDrop, LoadingRegion, Panel, RoleBadge, Skeleton, SkeletonText, TextField, useToast, type FileDropItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
+import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageError } from "@/shell/states";
 import { EntityList, LevelLabel } from "@/modules/people/components/person-badges";
@@ -53,7 +55,8 @@ function ProfileSkeleton() {
 }
 
 function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person) => void }) {
-  const { reload: reloadViewer } = useViewer();
+  const { reload: reloadViewer, can } = useViewer();
+  const isSuperadmin = can("superadmin");
   const { toast } = useToast();
   const [draft, setDraft] = useState<Draft>(() => draftOf(person));
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -177,7 +180,15 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
               error={serverField === "title" ? saving.error?.message : undefined}
             />
           </div>
-          <TextField label="Email" icon={Mail} value={person.email} readOnly hint="Your sign-in address. Ask a Superadmin to change it." hintIcon={Lock} />
+          {/* No one can change an email in the app yet, so a Superadmin is not told to ask another one. */}
+          <TextField
+            label="Email"
+            icon={Mail}
+            value={person.email}
+            readOnly
+            hint={isSuperadmin ? "Your sign-in address. Changing it is not in the app yet." : "Your sign-in address. Ask a Superadmin to change it."}
+            hintIcon={Lock}
+          />
           <div className="flex justify-end">
             <Button variant="solid" type="submit" busy={saving.busy} busyLabel="Saving..." disabled={!dirty && !saving.busy}>
               Save profile
@@ -186,7 +197,20 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
         </form>
       </Panel>
 
-      <Panel title="Role and access" icon={Lock} headingLevel={3} meta="Set by a Superadmin">
+      <Panel
+        title="Role and access"
+        icon={Lock}
+        headingLevel={3}
+        meta={isSuperadmin ? "You can change these" : "Set by a Superadmin"}
+        actions={
+          isSuperadmin ? (
+            <Link href={routes.person(person.id)} className="bb-btn bb-btn--ghost bb-btn--sm" aria-label="Edit your role and access in People">
+              Edit in People
+              <ChevronRight className="bb-ico bb-ico--end" aria-hidden />
+            </Link>
+          ) : undefined
+        }
+      >
         <dl className="bb-kv m-0">
           <dt>Role</dt>
           <dd>

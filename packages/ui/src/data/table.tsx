@@ -101,7 +101,11 @@ export interface TableProps<Row> {
   maxHeight?: string;
   /** FUI's sub header line under the caption: "4 projects". Defaults to the row count and the sort. Standard hides it. */
   meta?: ReactNode;
+  /** Inside the card, under the rows: usually a "View all" link. */
+  footer?: ReactNode;
   className?: string;
+  /** "viewport": in FUI the rows stop at the bottom of the window and scroll inside the card. See CardScroll. */
+  fit?: "viewport";
 }
 
 const SKELETON_WIDTHS = ["72%", "48%", "60%", "40%", "66%", "54%"];
@@ -188,7 +192,9 @@ export function Table<Row>({
   compact = false,
   maxHeight,
   meta,
+  footer,
   className,
+  fit,
 }: TableProps<Row>) {
   const [sort, setSort] = useControllable<SortState | null>(
     sortProp,
@@ -273,7 +279,7 @@ export function Table<Row>({
             </span>
           ) : null}
         </div>
-        <CardScroll className="bb-tablewrap" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
+        <CardScroll className="bb-tablewrap" fit={fit} style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
         <table className={cx("bb-table", compact && "bb-table--compact")} aria-busy={status === "loading" || undefined}>
           <caption className="bb-sr">{caption}</caption>
           <thead>
@@ -397,6 +403,7 @@ export function Table<Row>({
         {status === "error" && <div className="sticky left-0 p-4">{error}</div>}
         {ready && sortedRows.length === 0 && <div className="sticky left-0">{empty}</div>}
         </CardScroll>
+        {footer ? <div className="bb-list__foot">{footer}</div> : null}
       </div>
     </div>
   );

@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Calendar, Download, ExternalLink, FileText, FolderKanban, List, ListChecks, MapPin, Pencil, Repeat, Users, Video, X } from "lucide-react";
+import { Calendar, Download, FileText, List, ListChecks, Pencil, Users, Video, X } from "lucide-react";
 import type { Meeting, MeetingActionItem, PersonRef } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
-import { dhakaDayKey, formatDate, formatDateTime, timeZoneLabel } from "@big-brain/shared";
-import { Alert, Avatar, Button, LoadingRegion, Panel, RoleName, Skeleton, SkeletonText, StatusTag, useToast } from "@big-brain/ui";
+import { dhakaDayKey, formatDateTime } from "@big-brain/shared";
+import { Alert, Button, LoadingRegion, Panel, Skeleton, SkeletonText, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -22,8 +21,8 @@ import { NotesEditor } from "../components/notes-editor";
 import { CancelledTag, RepeatLabel, TimingTag } from "../components/meeting-tags";
 import { useNow } from "../components/use-debounced";
 import { buildIcs, icsFileName } from "../lib/ics";
-import { describeRecurrence } from "../lib/recurrence";
-import { formatDuration, formatTimeRange } from "../lib/time";
+import { startsSoonLabel } from "../lib/time";
+import { MeetingAgenda, MeetingDetails, agendaItems } from "../components/meeting-details";
 
 const MISSING_ID = new ApiError("not_found", "This link has no meeting in it. Open the meeting from your list.", 404);
 
@@ -92,6 +91,7 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
   );
 
   const assignable: PersonRef[] = [meeting.organizer, ...meeting.invitees.map((i) => i.person)];
+  const agenda = agendaItems(meeting.agenda);
 
   const downloadIcs = () => {
     const url = `${window.location.origin}${routes.meeting(meeting.id)}`;
@@ -139,14 +139,14 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
       <PageHeader
         title={meeting.title}
         breadcrumbs={[{ label: "Meetings", href: routes.meetings }]}
+        // The date and time are in the Details card; the header keeps the status only.
         description={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-              {formatDate(meeting.start)}, {formatTimeRange(meeting.start, meeting.end)} ({formatDuration(meeting.start, meeting.end)})
+          cancelled || ended || meeting.series || startsSoonLabel(meeting.start, meeting.end, now) ? (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {cancelled ? <CancelledTag /> : ended ? <StatusTag status="done">Ended</StatusTag> : <TimingTag meeting={meeting} now={now} />}
+              <RepeatLabel series={meeting.series} />
             </span>
-            {cancelled ? <CancelledTag /> : ended ? <StatusTag status="done">Ended</StatusTag> : <TimingTag meeting={meeting} now={now} />}
-            <RepeatLabel series={meeting.series} />
-          </span>
+          ) : undefined
         }
         actions={actions}
       />
@@ -161,70 +161,12 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
           <Panel title="Details" headingLevel={2} icon={Calendar}>
-            <dl className="bb-kv m-0 type-ui">
-              <dt>
-                <Calendar className="bb-ico" aria-hidden />
-                When
-              </dt>
-              <dd>
-                {formatDate(meeting.start)}, {formatTimeRange(meeting.start, meeting.end)} {timeZoneLabel(meeting.start)} time
-              </dd>
-              {meeting.series && (
-                <>
-                  <dt>
-                    <Repeat className="bb-ico" aria-hidden />
-                    Repeats
-                  </dt>
-                  <dd>{describeRecurrence(meeting.series.recurrence, meeting.series.start)}</dd>
-                </>
-              )}
-              <dt>
-                {meeting.kind === "online" ? <Video className="bb-ico" aria-hidden /> : <MapPin className="bb-ico" aria-hidden />}
-                Where
-              </dt>
-              <dd className="min-w-0 break-words">
-                {meeting.kind === "online" ? (
-                  meeting.link ? (
-                    <a href={meeting.link} className="bb-link inline-flex max-w-full items-center gap-1" target="_blank" rel="noopener noreferrer">
-                      <span className="truncate">{meeting.link.replace(/^https:\/\//, "")}</span>
-                      <ExternalLink className="bb-ico shrink-0" aria-hidden />
-                      <span className="bb-sr"> (opens in a new tab)</span>
-                    </a>
-                  ) : (
-                    "Online"
-                  )
-                ) : (
-                  meeting.place
-                )}
-              </dd>
-              <dt>
-                <FolderKanban className="bb-ico" aria-hidden />
-                Project
-              </dt>
-              <dd>
-                {meeting.project ? (
-                  <Link className="bb-link" href={routes.project(meeting.project.id)}>
-                    {meeting.project.name}
-                  </Link>
-                ) : (
-                  "Company-wide"
-                )}
-              </dd>
-              <dt>
-                <Users className="bb-ico" aria-hidden />
-                Organiser
-              </dt>
-              <dd className="flex min-w-0 items-center gap-2">
-                <Avatar name={meeting.organizer.name} color={meeting.organizer.role.color} src={meeting.organizer.avatarUrl} size="sm" />
-                <RoleName name={meeting.organizer.name} color={meeting.organizer.role.color} />
-                {meeting.isOrganizer && <span className="bb-muted">(you)</span>}
-              </dd>
-            </dl>
+            <MeetingDetails meeting={meeting} />
           </Panel>
 
-          <Panel title="Agenda" headingLevel={2} icon={List}>
-            {meeting.agenda.trim() ? (
-              <p className="m-0 whitespace-pre-wrap type-body text-text">{meeting.agenda}</p>
+          <Panel title="Agenda" headingLevel={2} icon={List} meta={agenda.length > 1 ? `${agenda.length} points` : undefined}>
+            {agenda.length > 0 ? (
+              <MeetingAgenda items={agenda} />
             ) : (
               <p className="bb-muted m-0 type-ui">No agenda yet.{permissions.canEdit ? " Add one with Edit meeting." : ""}</p>
             )}

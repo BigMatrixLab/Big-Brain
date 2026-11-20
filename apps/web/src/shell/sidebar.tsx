@@ -97,7 +97,8 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
         </Link>
       </div>
 
-      <div className={cx("-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1", rail && "w-full items-center")}>
+      {/* The rail list spans the sidebar exactly, so its icons sit on the same centre line as the logo. */}
+      <div className={cx("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", rail ? "w-full items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "-mx-1 px-1")}>
         {/* Notifications and Settings follow straight after the main items. */}
         <ul className={cx("m-0 flex list-none flex-col gap-0.5 p-0", rail && "items-center")}>
           {[...nav, ...secondaryNav].map((item) => (

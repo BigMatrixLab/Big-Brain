@@ -39,6 +39,8 @@ export type AuditAction =
   | "document.viewed"
   // Other
   | "chat.exported"
+  | "chat.channel_archived"
+  | "chat.channel_restored"
   | "trash.restored"
   | "audit.exported";
 

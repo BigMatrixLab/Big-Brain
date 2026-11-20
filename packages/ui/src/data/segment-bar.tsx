@@ -71,8 +71,14 @@ export function SegmentBar({ label, used, total, money, formatValue, icon: Icon,
             </StatusTag>
           )}
         </span>
-        <span className="bb-money">
-          {usedText} <span className="bb-muted">of {totalText}</span>
+        <span className="flex items-center gap-2">
+          <span className="bb-money">
+            {usedText} <span className="bb-muted">of {totalText}</span>
+          </span>
+          {/* The share used; the meter already says it to screen readers. */}
+          <span className={cx("bb-meter__pct", over ? "is-over" : near && "is-near")} aria-hidden>
+            {pct}%
+          </span>
         </span>
       </div>
       <div

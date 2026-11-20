@@ -15,6 +15,7 @@ import {
   Share2,
 } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
+import { cardCodeStyle } from "../../lib/card-code";
 import { CardScroll } from "../../lib/card-scroll";
 import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
@@ -148,23 +149,32 @@ function ListShell({
 }) {
   const headingId = `bbdocs${useId().replace(/:/g, "")}`;
   return (
-    <section className={cx("bb-list @container w-full", className)} aria-labelledby={headingId}>
-      <div className="bb-list__head flex-wrap gap-2">
-        <h3 id={headingId} className="bb-section m-0 flex items-baseline gap-2 text-[15px]">
+    <section className={cx("bb-list bb-cut @container w-full", className)} style={cardCodeStyle(title)} aria-labelledby={headingId}>
+      <div className="bb-list__head standard:flex-wrap standard:gap-2">
+        <h3 id={headingId} className="bb-section m-0 standard:text-[15px]">
           {title}
           {count !== undefined && (
-            <span className="bb-muted bb-mono type-meta">
-              {count}
-              <span className="bb-sr"> {count === 1 ? "document" : "documents"}</span>
+            <span className="bb-sr">
+              , {count} {count === 1 ? "document" : "documents"}
             </span>
           )}
         </h3>
-        {(sortControl || headAction) && (
-          <span className="flex flex-wrap items-center gap-2">
-            {sortControl}
-            {headAction}
+        {/* The count, the sort and the action, as the other cards: FUI puts the count in the top bar and the rest on the info bar. */}
+        {count !== undefined || sortControl || headAction ? (
+          <span className="flex shrink-0 flex-wrap items-center gap-2">
+            {count !== undefined ? (
+              <span className="bb-panel__meta bb-panel__meta--metric bb-mono" aria-hidden>
+                {count}
+              </span>
+            ) : null}
+            {sortControl || headAction ? (
+              <span className="bb-panel__actions flex flex-wrap items-center gap-2">
+                {sortControl}
+                {headAction}
+              </span>
+            ) : null}
           </span>
-        )}
+        ) : null}
       </div>
       <CardScroll className="bb-list__scroll">{children}</CardScroll>
     </section>

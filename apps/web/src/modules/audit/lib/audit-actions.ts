@@ -65,6 +65,8 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "document.revoked": { label: "Document revoked", icon: CircleX, category: "documents" },
   "document.viewed": { label: "Document viewed", icon: Eye, category: "documents" },
   "chat.exported": { label: "Chat exported", icon: MessageSquare, category: "other" },
+  "chat.channel_archived": { label: "Channel archived", icon: Archive, category: "other" },
+  "chat.channel_restored": { label: "Channel restored", icon: Archive, category: "other" },
   "trash.restored": { label: "Restored from Trash", icon: Archive, category: "other" },
   "audit.exported": { label: "Audit log exported", icon: Download, category: "other" },
 };

@@ -57,6 +57,8 @@ export interface StatCardProps {
   footer?: ReactNode;
   /** Optional mini progress bar, 0 to 100. */
   progress?: number;
+  /** A tiny chart under the figure (MiniBars, MiniSplit, MiniRanks). Sits at the bottom, so cards in a row line up. */
+  chart?: ReactNode;
   /** Money and other figures that should line up: tabular digits. */
   tabular?: boolean;
   /** The whole card links to the detail page. */
@@ -76,6 +78,7 @@ export function StatCard({
   comparison,
   footer,
   progress,
+  chart,
   tabular,
   href,
   loading,
@@ -147,6 +150,7 @@ export function StatCard({
           <span style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
         </div>
       )}
+      {chart ? <div className="bb-stat__chart">{chart}</div> : null}
     </>
   );
 

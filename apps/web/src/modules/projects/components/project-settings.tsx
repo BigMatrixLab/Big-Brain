@@ -3,11 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { Archive, Settings, Undo2, UserPlus, Users, X } from "lucide-react";
 import type { Project, ProjectRole } from "@big-brain/types";
-import { Alert, Avatar, Button, IconButton, Menu, Panel, RoleBadge, Select, TextArea, TextField, useToast } from "@big-brain/ui";
+import { Alert, Avatar, Button, cx, IconButton, Menu, Panel, RoleBadge, Select, TextArea, TextField, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
-import { ENTITY_OPTIONS, PROJECT_ROLE_LABEL, entityChoice, entityIdsFor, sortMembers, type EntityChoice } from "../lib/project";
+import { ENTITY_OPTIONS, PROJECT_ROLE_LABEL, entityChoice, entityIdsFor, plural, sortMembers, type EntityChoice } from "../lib/project";
 import { PersonName } from "./bits";
 
 export interface ProjectSettingsProps {
@@ -21,10 +21,12 @@ const nameError = (value: string) => (value.trim() ? undefined : "Type a name fo
 export function ProjectSettings({ project, onChange }: ProjectSettingsProps) {
   const archived = project.status === "archived";
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    // Two columns on wide screens: Details with Archive under it on the left; Members on the right takes the
+    // height its list needs, down to the bottom of the window at most, and scrolls inside past that.
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
       {archived ? (
-        <Alert tone="attention" title="This project is archived" icon={Archive}>
-          Restore it below to change its details or members.
+        <Alert tone="attention" title="This project is archived" icon={Archive} className="lg:col-span-2">
+          Restore it to change its details or members.
         </Alert>
       ) : null}
       <DetailsPanel key={`${project.id}-${project.updatedAt}`} project={project} onChange={onChange} />
@@ -137,7 +139,10 @@ function MembersPanel({ project, onChange }: ProjectSettingsProps) {
       title="Members and project roles"
       icon={Users}
       headingLevel={2}
-      bodyClassName="p-0"
+      meta={plural(project.members.length, "person", "people")}
+      className="lg:row-span-2 lg:self-start"
+      bodyClassName="standard:p-0"
+      fit="viewport"
       actions={
         archived ? undefined : (
           <Menu
@@ -165,12 +170,12 @@ function MembersPanel({ project, onChange }: ProjectSettingsProps) {
         )
       }
     >
-      <p className="bb-muted m-0 border-b border-separator px-4 pb-3 text-[14px]">
-        {project.members.length} people. Leads and the Overseer manage the project; it has exactly one Overseer.
+      <p className="bb-projset__note bb-muted m-0 px-4 pb-3 text-[14px] standard:border-b standard:border-separator">
+        Leads and the Overseer manage the project; it has exactly one Overseer.
       </p>
-      <ul className="m-0 list-none divide-y divide-separator p-0">
+      <ul className="m-0 flex list-none flex-col p-0 standard:divide-y standard:divide-separator">
         {sortMembers(project.members).map((m) => (
-          <li key={m.person.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+          <li key={m.person.id} className={cx("bb-listrow flex flex-wrap items-center gap-x-3 gap-y-2 standard:px-4 standard:py-2.5", m.projectRole === "lead" ? "is-due-soon" : m.projectRole === "overseer" ? "is-done" : undefined)}>
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <PersonName person={m.person} />
               <RoleBadge role={m.person.role} />
@@ -244,28 +249,32 @@ function ArchivePanel({ project, onChange }: ProjectSettingsProps) {
 
   const error = archiveState.error ?? restoreState.error;
   return (
-    <Panel title={archived ? "Restore project" : "Archive project"} icon={archived ? Undo2 : Archive} headingLevel={2}>
-      <div className="flex flex-col items-start gap-3">
-        {error ? (
-          <Alert tone="danger" title={archived ? "Project not restored" : "Project not archived"}>
-            {error.message}
-          </Alert>
-        ) : null}
-        <p className="m-0 max-w-prose">
-          {archived
-            ? "Restoring brings the project back to the active list and lets members change its board again."
-            : "Archiving moves the project out of the active list and makes its board read-only. Nothing is deleted, and you can restore it at any time."}
+    // A line under Details, not a card of its own: the explanation and the button. Top-aligned, Details' width.
+    <section aria-label={archived ? "Restore project" : "Archive project"} className="bb-projset__archive flex flex-col gap-3 self-start">
+      {error ? (
+        <Alert tone="danger" title={archived ? "Project not restored" : "Project not archived"}>
+          {error.message}
+        </Alert>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p className="m-0 min-w-0 flex-1 text-[14px]">
+          <span className="bb-projset__archivetitle">{archived ? "Restore project" : "Archive project"}</span>
+          <span className="bb-muted">
+            {archived
+              ? "Brings the project back to the active list and lets members change its board again."
+              : "Moves the project out of the active list and makes its board read-only. Nothing is deleted, and you can restore it at any time."}
+          </span>
         </p>
         {archived ? (
-          <Button icon={Undo2} onClick={() => void doRestore()} busy={restoreState.busy} busyLabel="Restoring...">
+          <Button variant="solid" icon={Undo2} onClick={() => void doRestore()} busy={restoreState.busy} busyLabel="Restoring...">
             Restore project
           </Button>
         ) : (
-          <Button variant="secondary" icon={Archive} onClick={() => void doArchive()} busy={archiveState.busy} busyLabel="Archiving...">
+          <Button variant="danger" icon={Archive} onClick={() => void doArchive()} busy={archiveState.busy} busyLabel="Archiving...">
             Archive project
           </Button>
         )}
       </div>
-    </Panel>
+    </section>
   );
 }

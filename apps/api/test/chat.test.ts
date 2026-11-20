@@ -355,6 +355,46 @@ describe("starting conversations", () => {
     expect((await call("POST", "/api/v1/conversations", { as: "usr_farhan", body: { ...body, name: "Bad Name" } })).status).toBe(400);
   });
 
+  it("lets only Superadmins archive and restore company and private channels, audited and read-only", async () => {
+    const made = await json<ChannelSummary>("POST", "/api/v1/conversations", {
+      as: "usr_tanvir",
+      body: { kind: "channel", name: "old-notices", topic: "Retired", private: false, memberIds: [] },
+    });
+    expect(made).toMatchObject({ kind: "company", archived: false, canArchive: true });
+    expect((await unreadOf("usr_farhan", made.id))?.canArchive).toBe(false);
+
+    expect((await call("POST", `/api/v1/conversations/${made.id}/archive`, { as: "usr_misbah" })).status).toBe(403);
+    expect((await call("POST", `/api/v1/conversations/${made.id}/archive`, { as: "usr_farhan" })).status).toBe(403);
+
+    const archived = await json<ChannelSummary>("POST", `/api/v1/conversations/${made.id}/archive`, { as: "usr_tanvir" });
+    expect(archived).toMatchObject({ archived: true, canPost: false, canArchive: true });
+    // A second archive is harmless.
+    expect((await json<ChannelSummary>("POST", `/api/v1/conversations/${made.id}/archive`, { as: "usr_tanvir" })).archived).toBe(true);
+    expect((await call("POST", `/api/v1/conversations/${made.id}/messages`, { as: "usr_misbah", body: { text: "too late" } })).status).toBe(403);
+    const page = await json<ChatMessagePage>("GET", `/api/v1/conversations/${made.id}/messages`, { as: "usr_misbah" });
+    expect(page.items.at(-1)).toMatchObject({ kind: "system", systemEvent: "archived" });
+    const company = (await groups("usr_misbah")).company;
+    expect(company.at(-1)?.id).toBe(made.id);
+
+    const audits = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, made.id)).all();
+    expect(audits.map((a) => a.action)).toEqual(["chat.channel_archived"]);
+
+    const restored = await json<ChannelSummary>("POST", `/api/v1/conversations/${made.id}/restore`, { as: "usr_tanvir" });
+    expect(restored).toMatchObject({ archived: false, canPost: true });
+    await send("usr_misbah", made.id, { text: "back again" });
+    expect((await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, made.id)).all()).map((a) => a.action).sort()).toEqual([
+      "chat.channel_archived",
+      "chat.channel_restored",
+    ]);
+  });
+
+  it("refuses to archive project channels, DMs and private channels the Superadmin is not in", async () => {
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/archive", { as: "usr_tanvir" })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations/dm_farhan_tanvir/archive", { as: "usr_tanvir" })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations/ch_devops/archive", { as: "usr_tanvir" })).status).toBe(403);
+    expect((await call("POST", "/api/v1/conversations/ch_nope/archive", { as: "usr_tanvir" })).status).toBe(404);
+  });
+
   it("lists the people a DM can start with, without the viewer", async () => {
     const people = await json<{ id: string }[]>("GET", "/api/v1/conversations/people", { as: "usr_misbah" });
     expect(people.some((p) => p.id === "usr_misbah")).toBe(false);
