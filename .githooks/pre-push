@@ -1,7 +1,12 @@
 #!/bin/sh
-# Runs the CI checks on this machine before every push, because GitHub Actions
-# is unavailable for this repository. Takes a few minutes.
+# Runs on every `git push` (enabled by `pnpm install`):
+#   1. the CI checks on this machine (GitHub Actions is unavailable for this repository);
+#   2. when the push goes to main: build and deploy to the live site
+#      (scripts/deployment/auto-deploy.mjs explains when it skips).
 # Full suite with the browser tests: pnpm check
+
+# Git passes the refs being pushed on stdin; keep them for the deploy step.
+REFS=$(cat)
 
 echo "Before pushing: typecheck and tests (pnpm check:fast)..."
 if ! pnpm check:fast; then
@@ -9,4 +14,9 @@ if ! pnpm check:fast; then
   echo "Push stopped: checks failed. Fix the errors above, then push again."
   exit 1
 fi
-echo "All checks passed. Pushing."
+echo "All checks passed."
+
+if ! printf '%s\n' "$REFS" | node scripts/deployment/auto-deploy.mjs; then
+  exit 1
+fi
+echo "Pushing."

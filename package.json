@@ -20,6 +20,7 @@
     "e2e:only": "playwright test -c tests/e2e/playwright.config.ts",
     "check": "pnpm typecheck && pnpm test && pnpm e2e",
     "check:fast": "pnpm typecheck && pnpm test",
+    "deploy:live": "node scripts/deployment/deploy.mjs",
     "prepare": "node scripts/development/install-hooks.mjs"
   },
   "devDependencies": {

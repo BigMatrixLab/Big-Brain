@@ -1,0 +1,8 @@
+{
+  "$comment": "Production deploy settings, shared by everyone who deploys. Public values only; secrets live in Cloudflare (wrangler secret put) and apps/api/.prod.vars.",
+  "appUrl": "https://big-brain.mkhanmisbah007.workers.dev",
+  "mailFrom": "mkhanmisbah007@gmail.com",
+  "mailAllowlist": "mkhanmisbah007@gmail.com",
+  "vapidPublicKey": "BPUyy2B9SySOWZCrsumisb1ReCnHTU1w9MBPHILH2ZDZmPt9qLprNSfwwpTwYV2IV5SR-5fZzCRXamUGCFyH0eo",
+  "cloudflareAccountId": "281309b986b5c6deebe5d81fbb069486"
+}

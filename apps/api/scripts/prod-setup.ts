@@ -12,7 +12,12 @@ import { seedSql } from "./seed-sql";
  *   tsx scripts/prod-setup.ts vars      create .prod.vars if missing
  *   tsx scripts/prod-setup.ts secrets   upload them as Worker secrets (big-brain, and CRON_SECRET to big-brain-cron)
  *   tsx scripts/prod-setup.ts seed      load the demo data into the remote D1 (wipes nothing; run once on an empty database)
+ *   tsx scripts/prod-setup.ts deploy    deploy the main Worker (settings from deploy.config.json)
  *   tsx scripts/prod-setup.ts vapid     print the VAPID public key (safe to share; the web build needs it)
+ *
+ * deploy and vapid need only deploy.config.json (committed, public values), so teammates
+ * can deploy without .prod.vars. If .prod.vars exists, its APP_URL, MAIL_FROM and
+ * MAIL_ALLOWLIST override the shared file.
  */
 
 const root = join(import.meta.dirname, "..");
@@ -32,6 +37,27 @@ function read(): Record<string, string> {
     if (m) vars[m[1]!] = m[2]!;
   }
   return vars;
+}
+
+interface DeployConfig {
+  appUrl: string;
+  mailFrom?: string;
+  mailAllowlist?: string;
+  vapidPublicKey: string;
+  cloudflareAccountId?: string;
+}
+
+/** Public deploy settings: deploy.config.json, with .prod.vars values on top when that file exists. */
+function deployConfig(): DeployConfig {
+  const config = JSON.parse(readFileSync(join(root, "deploy.config.json"), "utf8")) as DeployConfig;
+  if (!existsSync(file)) return config;
+  const v = read();
+  return {
+    ...config,
+    appUrl: v.APP_URL || config.appUrl,
+    mailFrom: v.MAIL_FROM || config.mailFrom,
+    mailAllowlist: v.MAIL_ALLOWLIST || config.mailAllowlist,
+  };
 }
 
 function wrangler(args: string[], cwd = root): void {
@@ -91,17 +117,17 @@ async function seed(): Promise<void> {
 
 /** Deploys the main Worker in production mode. APP_URL comes from .prod.vars (add `APP_URL=https://...`). Build apps/web first. */
 function deploy(): void {
-  const v = read();
-  if (!v.APP_URL) throw new Error("Add APP_URL=https://<your domain> to apps/api/.prod.vars first.");
+  const c = deployConfig();
+  if (!c.appUrl) throw new Error("Set appUrl in apps/api/deploy.config.json first.");
   // MAIL_FROM: a plain address verified as a sender in Brevo (the name "Big Brain" is added).
-  const from = v.MAIL_FROM ? ["--var", `MAIL_FROM:${v.MAIL_FROM}`] : [];
+  const from = c.mailFrom ? ["--var", `MAIL_FROM:${c.mailFrom}`] : [];
   // MAIL_ALLOWLIST: comma-separated addresses or @domains; only these get email (for previews with demo people).
-  const allow = v.MAIL_ALLOWLIST ? ["--var", `MAIL_ALLOWLIST:${v.MAIL_ALLOWLIST}`] : [];
-  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${v.APP_URL}`, ...from, ...allow]);
+  const allow = c.mailAllowlist ? ["--var", `MAIL_ALLOWLIST:${c.mailAllowlist}`] : [];
+  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${c.appUrl}`, ...from, ...allow]);
 }
 
 const command = process.argv[2];
-const run: Record<string, () => unknown> = { vars, secrets, seed, deploy, vapid: () => console.log(read().VAPID_PUBLIC_KEY) };
+const run: Record<string, () => unknown> = { vars, secrets, seed, deploy, vapid: () => console.log(deployConfig().vapidPublicKey) };
 if (!command || !run[command]) {
   console.error("Usage: tsx scripts/prod-setup.ts vars|secrets|seed|deploy|vapid");
   process.exit(1);
