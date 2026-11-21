@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Archive, BellOff, Hash, Lock, MessageSquare, Plus, SearchX, Users } from "lucide-react";
 import type { ChannelGroups, ChannelSummary } from "@big-brain/types";
 import { Avatar, Button, EmptyState, SearchField, cx } from "@big-brain/ui";
+import { RoomPresence, useRoomPresence } from "@/modules/voice/components/room-presence";
+import { useVoice } from "@/modules/voice/components/voice-provider";
 import { chatHref, filterChannels } from "../lib/chat-view";
 
 export interface ChannelListProps {
@@ -58,6 +60,10 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
   const archivedCount = SECTIONS.reduce((n, s) => n + groups[s.key].filter((c) => c.archived).length, 0);
   const total = SECTIONS.reduce((n, s) => n + groups[s.key].length, 0);
   const matches = SECTIONS.reduce((n, s) => n + shown[s.key].length, 0);
+  // Who is in each room, without joining. Rooms are on by default only for projects and DMs.
+  const { status } = useVoice();
+  const voiceIds = SECTIONS.flatMap(({ key }) => shown[key].filter((c) => !c.archived).map((c) => c.id));
+  const voice = useRoomPresence(voiceIds, status?.configured ?? false);
 
   return (
     <nav aria-label="Conversations" className="bb-chatlist flex h-full min-h-0 flex-col">
@@ -112,6 +118,7 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
                   {shown[key].map((channel) => (
                     <li key={channel.id}>
                       <ChannelRow channel={channel} active={channel.id === activeId} />
+                      <RoomPresence conversationId={channel.id} summary={voice.get(channel.id)} />
                     </li>
                   ))}
                 </ul>

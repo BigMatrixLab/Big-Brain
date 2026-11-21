@@ -1,0 +1,155 @@
+// Voice, video and screen streaming (docs/01-product/voice-and-video-plan.md, decision 0016).
+// Live state only: nothing here is stored after a room empties.
+
+/** A room on a chat channel, a DM call, or a standalone lounge made by an Admin. */
+export type VoiceRoomKind = "channel" | "dm" | "lounge";
+/** "music" sends 128 kbps stereo with echo cancellation and noise removal off. */
+export type VoiceRoomMode = "voice" | "music";
+export type VoiceDeviceKind = "laptop" | "phone" | "tablet";
+export type VoiceStatus = "online" | "idle" | "dnd";
+export type VoiceTrackKind = "mic" | "camera" | "screen" | "screen_audio";
+/** "detail": 1080p up to 15 fps for text. "motion": 720p at 30 fps for video. */
+export type VoiceShareMode = "detail" | "motion";
+
+/** A track a device publishes to the SFU. Others pull it by device and name. */
+export interface VoiceTrack {
+  name: string;
+  kind: VoiceTrackKind;
+}
+
+/** One device of one person in a room. */
+export interface VoiceDevice {
+  deviceId: string;
+  userId: string;
+  kind: VoiceDeviceKind;
+  /** "Laptop", "Phone". */
+  label: string;
+  muted: boolean;
+  deafened: boolean;
+  /**
+   * The two-device rule: the person joined on another device, so this one keeps
+   * showing everything but its microphone and sound are off until "Unmute here".
+   */
+  soundElsewhere: boolean;
+  camera: boolean;
+  sharing: { mode: VoiceShareMode; audio: boolean } | null;
+  speaking: boolean;
+  status: VoiceStatus;
+  /** False for a few seconds while the device reconnects. */
+  connected: boolean;
+  tracks: VoiceTrack[];
+  joinedAt: string;
+}
+
+export interface VoicePerson {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+/** A DM call that is ringing. */
+export interface VoiceRing {
+  callerId: string;
+  /** People still being rung (not yet answered or declined). */
+  pendingIds: string[];
+  declinedIds: string[];
+  video: boolean;
+  startedAt: string;
+}
+
+/** Everything a device in the room sees. Sent on the room socket after each change. */
+export interface VoiceRoomState {
+  roomId: string;
+  kind: VoiceRoomKind;
+  name: string;
+  mode: VoiceRoomMode;
+  conversationId: string | null;
+  projectId: string | null;
+  /** When the first person joined; null while empty. */
+  startedAt: string | null;
+  people: VoicePerson[];
+  devices: VoiceDevice[];
+  ring: VoiceRing | null;
+}
+
+/** One person in a room, for the chat list and lounge list (no joining needed). */
+export interface VoicePresencePerson extends VoicePerson {
+  speaking: boolean;
+  muted: boolean;
+  camera: boolean;
+  sharing: boolean;
+  devices: number;
+}
+
+export interface VoiceRoomSummary {
+  roomId: string;
+  kind: VoiceRoomKind;
+  name: string;
+  enabled: boolean;
+  mode: VoiceRoomMode;
+  conversationId: string | null;
+  people: VoicePresencePerson[];
+  /** The viewer may switch the room on or off, change its mode, and moderate. */
+  canManage: boolean;
+  canModerate: boolean;
+}
+
+/** GET /v1/voice: whether voice is set up, and the viewer's own call settings. */
+export interface VoiceStatusInfo {
+  configured: boolean;
+  /** Only Superadmins get the setup guide's address while voice is off. */
+  setupUrl: string | null;
+  doNotDisturb: boolean;
+}
+
+export interface IceServer {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+/** POST /v1/voice/rooms/:id/join */
+export interface VoiceJoinResult {
+  room: VoiceRoomState;
+  deviceId: string;
+  /** The Realtime SFU session for this device. */
+  sessionId: string;
+  iceServers: IceServer[];
+  /** Opens /ws/voice/rooms/:id; valid for 10 minutes, bound to this person, device and room. */
+  socketToken: string;
+  /** Other devices of the viewer whose sound moved here. */
+  handedOff: string[];
+}
+
+export interface SessionDescriptionInit {
+  type: "offer" | "answer";
+  sdp: string;
+}
+
+export interface VoicePullResult {
+  /** Present when the browser must answer a new offer (then PUT renegotiate). */
+  offer: SessionDescriptionInit | null;
+  tracks: { deviceId: string; name: string; mid: string | null; problem: string | null }[];
+}
+
+export type VoiceModerationAction = "mute" | "disconnect" | "move";
+
+/** Events on the room socket, server to browser. */
+export type VoiceRoomEvent =
+  | { type: "room"; room: VoiceRoomState }
+  | { type: "speaking"; deviceId: string; speaking: boolean }
+  | { type: "sound"; deviceId: string; userId: string; soundId: string }
+  | { type: "moderated"; action: VoiceModerationAction; byName: string; toRoomId?: string }
+  | { type: "closed"; reason: "left" | "disabled" };
+
+/** Messages on the room socket, browser to server. */
+export type VoiceClientMessage =
+  | { type: "state"; muted?: boolean; deafened?: boolean; camera?: boolean; sharing?: { mode: VoiceShareMode; audio: boolean } | null; status?: VoiceStatus }
+  | { type: "speaking"; speaking: boolean }
+  | { type: "take_sound" }
+  | { type: "sound"; soundId: string };
+
+/** Events on the person's own line socket (/ws/voice/line): ringing on every device. */
+export type VoiceLineEvent =
+  | { type: "ring"; roomId: string; conversationId: string; caller: VoicePerson; video: boolean; startedAt: string }
+  | { type: "ring_ended"; roomId: string; reason: "answered" | "declined" | "cancelled" | "missed" };

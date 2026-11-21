@@ -17,3 +17,7 @@ Use [Lucide](https://lucide.dev) (ISC licence, free for commercial use) for ever
 - New meanings are added to `icons.json` before use.
 - FUI's previews still show the earlier hand-drawn icons; in the app FUI uses Lucide too, styled by its CSS (for example square line caps).
 - Upgrading Lucide is a deliberate change: bump the pinned version and check the vocabulary still renders.
+
+## Addendum (2026-11-21, voice)
+
+Decision V8 of the voice design and decision 0016 add a "Voice and video" group to the vocabulary: mic-off, video-off, headphones, headphone-off, screen-share, phone-off, phone, picture-in-picture-2, maximize, minimize, keyboard, music, arrow-right-left, audio-lines and gauge. The struck mic and camera drawn in the mockups are replaced by Lucide's own off icons. The decision itself is unchanged.

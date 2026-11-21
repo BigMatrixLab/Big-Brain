@@ -1,5 +1,5 @@
 // Main Worker: JSON API (/api/*), WebSockets (/ws/*) and the web app's static
-// build (apps/web/out). Durable Objects for chat and the email/push dispatcher.
+// build (apps/web/out). Durable Objects for chat, voice rooms, voice lines and the email/push dispatcher.
 // Local: `pnpm dev` from the repo root. Real ids are set by `wrangler d1 create`.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
@@ -27,10 +27,17 @@
   "durable_objects": {
     "bindings": [
       { "name": "CONVERSATIONS", "class_name": "Conversation" },
-      { "name": "DISPATCHER", "class_name": "Dispatcher" }
+      { "name": "DISPATCHER", "class_name": "Dispatcher" },
+      { "name": "VOICE_ROOMS", "class_name": "VoiceRoom" },
+      { "name": "VOICE_LINES", "class_name": "VoiceLine" },
+      { "name": "VOICE_DIRECTORY", "class_name": "VoiceDirectory" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conversation", "Dispatcher"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Conversation", "Dispatcher"] },
+    { "tag": "v2", "new_sqlite_classes": ["VoiceRoom", "VoiceLine"] },
+    { "tag": "v3", "new_sqlite_classes": ["VoiceDirectory"] }
+  ],
   "vars": {
     "ENVIRONMENT": "development",
     "APP_URL": "http://localhost:8787",

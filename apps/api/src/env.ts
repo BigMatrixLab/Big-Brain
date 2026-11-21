@@ -1,5 +1,8 @@
 import type { Db } from "@big-brain/db";
 import type { SessionRecord, Viewer } from "./common/session";
+import type { VoiceDirectory } from "./durable/voice-directory";
+import type { VoiceLine } from "./durable/voice-line";
+import type { VoiceRoom } from "./durable/voice-room";
 
 /** Worker bindings, vars (wrangler.jsonc) and secrets (.dev.vars / wrangler secret put). */
 export interface Env {
@@ -7,6 +10,9 @@ export interface Env {
   FILES: R2Bucket;
   CONVERSATIONS: DurableObjectNamespace;
   DISPATCHER: DurableObjectNamespace;
+  VOICE_ROOMS: DurableObjectNamespace<VoiceRoom>;
+  VOICE_LINES: DurableObjectNamespace<VoiceLine>;
+  VOICE_DIRECTORY: DurableObjectNamespace<VoiceDirectory>;
   ASSETS: Fetcher;
 
   /** "development", "test" or "production". */
@@ -37,6 +43,19 @@ export interface Env {
   GOOGLE_OAUTH_CLIENT_SECRET?: string;
   /** Encrypts Google refresh tokens at rest (AES-GCM). */
   CALENDAR_TOKEN_KEY?: string;
+
+  /**
+   * Voice rooms on Cloudflare Realtime SFU (docs/12-deployment/voice.md). Off unless the var
+   * is "true" and the app id, app token, TURN key id and TURN key token are all set.
+   */
+  VOICE_ENABLED?: string;
+  /** The Realtime SFU app id. Not secret, but set beside the token. */
+  REALTIME_APP_ID?: string;
+  REALTIME_APP_TOKEN?: string;
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
+  /** Tests only: a fetch stand-in for rtc.live.cloudflare.com. */
+  REALTIME_API_URL?: string;
 
   /** Development only: a second-step code that always works, for the seeded demo accounts. */
   DEV_FIXED_2FA_CODE?: string;

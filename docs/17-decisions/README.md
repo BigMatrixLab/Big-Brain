@@ -19,5 +19,6 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0013](0013-cron-worker-wakes-api-jobs.md) | Cron Worker wakes API jobs through a service binding | Accepted |
 | [0014](0014-standard-ink-world.md) | Standard theme: ink on paper | Accepted |
 | [0015](0015-calendar-sync.md) | Calendar sync: a secret feed link, then direct sync into the main Google calendar | Accepted, Google verification waits for the owner's domain |
+| [0016](0016-voice-on-cloudflare-realtime.md) | Voice, video and streaming on Cloudflare Realtime SFU; nothing about calls stored | Accepted |
 
 Each file has: status, date, context, decision, consequences.

@@ -11,6 +11,7 @@ import { SidebarClock } from "./dhaka-clock";
 import { ProfileMenu } from "./menus";
 import { useShell } from "./shell-context";
 import { SHELL_KEYS, useStoredValue } from "./storage";
+import { VoiceDock } from "@/modules/voice/components/voice-dock";
 
 export type SidebarMode = "full" | "rail";
 
@@ -109,6 +110,8 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
           ))}
         </ul>
       </div>
+
+      {rail ? null : <VoiceDock placement="sidebar" />}
 
       <SidebarClock compact={rail} className="mt-2" />
 

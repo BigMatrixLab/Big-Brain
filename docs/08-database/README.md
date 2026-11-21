@@ -155,6 +155,13 @@ Migration `0002_finance_v2_funds` (Finance v2, phase 1) adds the fund header col
 | `notification_settings` | `user_id`, `quiet_start`, `quiet_end` | Quiet hours for push (`HH:MM`, Dhaka time). |
 | `outbox` | `id`, `channel` (`email`, `push`, `calendar`), `recipient`, `payload` (JSON), `status` (`pending`, `sent`, `failed`, `skipped`), `attempts`, `next_attempt_at`, `last_error`, `created_at`, `sent_at` | Email, push and Google Calendar jobs waiting for the Dispatcher Durable Object. `recipient` is an email address, or a user id for push (every subscription of that person) and calendar. Email payload is `{ subject, text, html? }`, push is `{ title, body, url }`, calendar is `{ op }` (`sync`, `full`, `disconnect`). A calendar job may stop part way to stay inside 50 subrequests and continues on the next run. In development without a Brevo key, email stays here and shows at `/api/dev/mail`. |
 
+### Voice
+
+Owned by `apps/api/src/modules/voice` (decision 0016). Only settings: live state (who is in a room, devices, muted, sharing, speaking) is in the `VoiceRoom`, `VoiceLine` and `VoiceDirectory` Durable Objects and is gone when a room empties. No recording and no join or leave history.
+
+- `voice_rooms` (migration `0005_voice_rooms`): `id` (a channel or DM room uses its conversation id; a lounge is `lng_...`), `kind` (`channel`, `dm`, `lounge`), `conversation_id` (unique, null for lounges), `name` (lounges only), `enabled`, `mode` (`voice` or `music`), `created_at`, `updated_at`, `created_by`, `deleted_at`, `deleted_by`. A row exists for a channel room only once an Admin changes it; project and DM rooms are on by default, company and private channel rooms off. Lounges are soft-deleted.
+- Moderation (mute for the room, move, disconnect) and room changes (lounge created, removed, switched on or off, mode) write `audit_log` rows: `voice.person_muted`, `voice.person_moved`, `voice.person_disconnected`, `voice.room_created`, `voice.room_updated`, `voice.room_deleted` (target type `person` or `voice_room`).
+
 ### Calendar
 
 Owned by `apps/api/src/modules/calendar`. Migration `0004_calendar_sync`. Decision [0015](../17-decisions/0015-calendar-sync.md).

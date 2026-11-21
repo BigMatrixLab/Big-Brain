@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link as LinkIcon, MapPin, TriangleAlert } from "lucide-react";
+import { Headphones, Link as LinkIcon, MapPin, TriangleAlert } from "lucide-react";
 import type { Meeting, MeetingConflict, MeetingPlanningOptions, MeetingScope, PersonRef } from "@big-brain/types";
 import { dhakaDayKey } from "@big-brain/shared";
 import { Alert, Button, Checkbox, DateField, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
+import { projectRoomId, roomLink } from "@/modules/voice/lib/room-link";
 import { Sheet } from "@/shell/sheet";
 import {
   AGENDA_LIMIT,
@@ -311,6 +312,13 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
             error={errors.link}
             onValueChange={(v) => set("link", v)}
             onBlur={() => checkField("link")}
+            hint={
+              draft.projectId ? (
+                <Button size="sm" variant="ghost" icon={Headphones} onClick={() => set("link", roomLink(projectRoomId(draft.projectId)))}>
+                  Use the project&apos;s Big Brain room
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <TextField

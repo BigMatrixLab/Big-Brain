@@ -24,7 +24,7 @@ const root = join(import.meta.dirname, "..");
 const file = join(root, ".prod.vars");
 const tmp = join(root, ".wrangler", "tmp-prod");
 
-const SECRET_NAMES = ["AUTH_SECRET", "PASSWORD_PEPPER", "TOTP_ENCRYPTION_KEY", "CRON_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "SEED_DEMO", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "CALENDAR_TOKEN_KEY"] as const;
+const SECRET_NAMES = ["AUTH_SECRET", "PASSWORD_PEPPER", "TOTP_ENCRYPTION_KEY", "CRON_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "SEED_DEMO", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "CALENDAR_TOKEN_KEY", "REALTIME_APP_TOKEN", "TURN_KEY_ID", "TURN_KEY_API_TOKEN"] as const;
 
 function secret(): string {
   return randomBytes(32).toString("base64url");
@@ -47,6 +47,10 @@ interface DeployConfig {
   cloudflareAccountId?: string;
   /** Google Calendar direct sync (docs/12-deployment/google-calendar.md). Needs its three secrets too. */
   googleCalendarEnabled?: boolean;
+  /** Voice rooms (docs/12-deployment/voice.md). Needs realtimeAppId and the three voice secrets too. */
+  voiceEnabled?: boolean;
+  /** The Cloudflare Realtime SFU app id (public). */
+  realtimeAppId?: string;
 }
 
 /** Public deploy settings: deploy.config.json, with .prod.vars values on top when that file exists. */
@@ -127,7 +131,9 @@ function deploy(): void {
   const allow = c.mailAllowlist ? ["--var", `MAIL_ALLOWLIST:${c.mailAllowlist}`] : [];
   // GOOGLE_CALENDAR_ENABLED: Connect Google Calendar stays off until the owner sets the flag and the secrets.
   const google = ["--var", `GOOGLE_CALENDAR_ENABLED:${c.googleCalendarEnabled === true ? "true" : "false"}`];
-  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${c.appUrl}`, ...from, ...allow, ...google]);
+  // VOICE_ENABLED and REALTIME_APP_ID: voice rooms stay off until the owner sets both and the voice secrets.
+  const voice = ["--var", `VOICE_ENABLED:${c.voiceEnabled === true ? "true" : "false"}`, ...(c.realtimeAppId ? ["--var", `REALTIME_APP_ID:${c.realtimeAppId}`] : [])];
+  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${c.appUrl}`, ...from, ...allow, ...google, ...voice]);
 }
 
 const command = process.argv[2];

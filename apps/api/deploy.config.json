@@ -6,6 +6,6 @@
   "vapidPublicKey": "BPUyy2B9SySOWZCrsumisb1ReCnHTU1w9MBPHILH2ZDZmPt9qLprNSfwwpTwYV2IV5SR-5fZzCRXamUGCFyH0eo",
   "cloudflareAccountId": "281309b986b5c6deebe5d81fbb069486",
   "googleCalendarEnabled": true,
-  "voiceEnabled": false,
-  "realtimeAppId": ""
+  "voiceEnabled": true,
+  "realtimeAppId": "de4c6278eb9c926e64d54c89b6364296"
 }

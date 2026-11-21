@@ -98,7 +98,7 @@ export interface ChatMention {
   name: string;
 }
 
-export type ChatSystemEvent = "joined" | "left" | "renamed" | "created" | "archived" | "restored";
+export type ChatSystemEvent = "joined" | "left" | "renamed" | "created" | "archived" | "restored" | "call";
 
 export interface ChatMessageRecord {
   id: string;

@@ -70,6 +70,7 @@ import { MessageRow, type MessageHandlers } from "./message-row";
 import { SearchResults } from "./search-results";
 import { ThreadPane } from "./thread-pane";
 import { useMessageActions } from "./use-message-actions";
+import { VoiceHeaderButtons } from "@/modules/voice/components/room-presence";
 
 export interface ConversationProps {
   channelId: string;
@@ -630,6 +631,7 @@ function ConversationReady({
               {subtitle}
             </p>
           </div>
+          <VoiceHeaderButtons conversationId={detail.id} kind={detail.kind} archived={detail.archived} />
           <Button
             size="sm"
             variant="ghost"

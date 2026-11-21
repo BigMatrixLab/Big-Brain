@@ -498,6 +498,68 @@
         "name": "repeat",
         "meaning": "Repeating meeting"
       }
+    ],
+    "Voice and video": [
+      {
+        "name": "mic-off",
+        "meaning": "Microphone off, muted"
+      },
+      {
+        "name": "video-off",
+        "meaning": "Camera off"
+      },
+      {
+        "name": "headphones",
+        "meaning": "Voice room, sound on"
+      },
+      {
+        "name": "headphone-off",
+        "meaning": "Deafened, sound off"
+      },
+      {
+        "name": "screen-share",
+        "meaning": "Go live, share a screen"
+      },
+      {
+        "name": "phone-off",
+        "meaning": "Leave a call, decline"
+      },
+      {
+        "name": "phone",
+        "meaning": "Start or accept a DM call"
+      },
+      {
+        "name": "picture-in-picture-2",
+        "meaning": "Pop out a stream"
+      },
+      {
+        "name": "maximize",
+        "meaning": "Full screen"
+      },
+      {
+        "name": "minimize",
+        "meaning": "Leave full screen"
+      },
+      {
+        "name": "keyboard",
+        "meaning": "Push to talk key"
+      },
+      {
+        "name": "music",
+        "meaning": "Music mode"
+      },
+      {
+        "name": "arrow-right-left",
+        "meaning": "Move to another room"
+      },
+      {
+        "name": "audio-lines",
+        "meaning": "Soundboard"
+      },
+      {
+        "name": "gauge",
+        "meaning": "Connection details"
+      }
     ]
   }
 }

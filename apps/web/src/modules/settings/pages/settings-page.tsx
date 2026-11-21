@@ -3,10 +3,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, Calendar, ChevronRight, FileText, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, Calendar, ChevronRight, FileText, Headphones, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { MyDocuments } from "@/modules/documents/components/my-documents";
+import { VoiceSettings } from "@/modules/voice/components/voice-settings";
 import { PageHeader } from "@/shell/page-header";
 import { AppearanceSection } from "../components/appearance-section";
 import { CalendarSection } from "../components/calendar-section";
@@ -22,6 +23,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   appearance: SunMoon,
   notifications: Bell,
   calendar: Calendar,
+  voice: Headphones,
   sessions: Monitor,
   security: Shield,
 };
@@ -32,6 +34,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   appearance: () => <AppearanceSection />,
   notifications: () => <NotificationsSection />,
   calendar: () => <CalendarSection />,
+  voice: () => <VoiceSettings />,
   sessions: () => <SessionsSection />,
   security: () => <SecuritySection />,
 };

@@ -1,0 +1,102 @@
+import { z } from "zod";
+
+// Validation schemas for voice rooms and DM calls (docs/07-api/README.md, "Voice").
+// Defined without importing ./index: index re-exports this file, and a cycle would leave the helpers unset.
+
+const idString = z.string().min(1).max(100);
+/** A device id the browser makes once and keeps (localStorage). */
+const deviceId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, "Reload the page to get a device id.");
+const sessionId = z.string().min(1).max(200);
+/** Track names are "<kind>" plus an optional suffix: "mic", "camera", "screen", "screen_audio". */
+const trackName = z.enum(["mic", "camera", "screen", "screen_audio"]);
+const sdp = z.string().min(1).max(100_000);
+const description = (type: "offer" | "answer") => z.object({ type: z.literal(type), sdp });
+
+export const voiceRoomsQuery = z.object({
+  conversationIds: z
+    .string()
+    .max(4000)
+    .transform((v) => [...new Set(v.split(",").map((s) => s.trim()).filter(Boolean))])
+    .pipe(z.array(idString).max(40, "Ask for up to 40 rooms at a time.")),
+});
+
+export const voiceJoinInput = z.object({
+  deviceId,
+  kind: z.enum(["laptop", "phone", "tablet"]),
+  muted: z.boolean().default(false),
+  status: z.enum(["online", "idle", "dnd"]).default("online"),
+});
+export type VoiceJoinInput = z.infer<typeof voiceJoinInput>;
+
+export const voicePublishInput = z.object({
+  deviceId,
+  sessionId,
+  offer: description("offer"),
+  tracks: z.array(z.object({ mid: z.string().min(1).max(20), name: trackName })).min(1).max(4),
+});
+
+export const voicePullInput = z.object({
+  deviceId,
+  sessionId,
+  tracks: z
+    .array(z.object({ deviceId, name: trackName, rid: z.enum(["f", "h", "q", "p"]).optional() }))
+    .min(1)
+    .max(24),
+});
+
+export const voiceRenegotiateInput = z.object({ deviceId, sessionId, answer: description("answer") });
+
+export const voiceCloseInput = z.object({
+  deviceId,
+  sessionId,
+  mids: z.array(z.string().min(1).max(20)).min(1).max(24),
+  /** Names of this device's own tracks that stop (so others stop pulling them). */
+  unpublish: z.array(trackName).max(4).default([]),
+  offer: description("offer").optional(),
+});
+
+export const voiceLayerInput = z.object({ deviceId, sessionId, mid: z.string().min(1).max(20), rid: z.enum(["f", "h", "q", "p"]) });
+
+export const voiceLeaveInput = z.object({ deviceId, everywhere: z.boolean().default(false) });
+
+export const voiceModerationInput = z
+  .object({
+    action: z.enum(["mute", "disconnect", "move"]),
+    userId: idString,
+    toRoomId: idString.optional(),
+  })
+  .refine((v) => v.action !== "move" || !!v.toRoomId, { message: "Choose the room to move them to.", path: ["toRoomId"] });
+
+export const voiceRoomPatch = z
+  .object({
+    enabled: z.boolean().optional(),
+    mode: z.enum(["voice", "music"]).optional(),
+    name: z.string().trim().min(1, "Enter a lounge name.").max(60, "Keep the name under 60 characters.").optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, "Change at least one setting.");
+
+export const voiceLoungeInput = z.object({
+  name: z.string().trim().min(1, "Enter a lounge name.").max(60, "Keep the name under 60 characters."),
+});
+
+export const voiceCallInput = z.object({ conversationId: idString, video: z.boolean().default(false) });
+
+export const voiceMeInput = z.object({ doNotDisturb: z.boolean() });
+
+/** One socket message from a browser in a room. Anything else is ignored. */
+export const voiceClientMessage = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("state"),
+    muted: z.boolean().optional(),
+    deafened: z.boolean().optional(),
+    camera: z.boolean().optional(),
+    sharing: z.object({ mode: z.enum(["detail", "motion"]), audio: z.boolean() }).nullable().optional(),
+    status: z.enum(["online", "idle", "dnd"]).optional(),
+  }),
+  z.object({ type: z.literal("speaking"), speaking: z.boolean() }),
+  z.object({ type: z.literal("take_sound") }),
+  z.object({ type: z.literal("sound"), soundId: z.enum(["chime", "pop", "drum", "tada", "boo", "applause"]) }),
+]);
+
+/** The soundboard's built-in sounds (short, made in the browser). */
+export const VOICE_SOUND_IDS = ["chime", "pop", "drum", "tada", "boo", "applause"] as const;

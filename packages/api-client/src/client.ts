@@ -14,6 +14,7 @@ import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } fro
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
 import { httpCalendarApi, mockCalendarApi, type CalendarApi } from "./modules/calendar";
+import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
 
 export type ApiClientOptions = { mode: "mock" } | ({ mode: "http" } & HttpOptions);
 
@@ -35,6 +36,8 @@ export interface ApiClient {
   audit: AuditApi;
   /** Settings > Calendar: the calendar link and Google Calendar sync. */
   calendar: CalendarApi;
+  /** Voice rooms, DM calls and their sockets. */
+  voice: VoiceApi;
   /** Download links for stored files (card attachments, chat files, receipts). */
   files: FilesApi;
 }
@@ -56,6 +59,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       dashboard: mockDashboardApi(),
       audit: mockAuditApi(),
       calendar: mockCalendarApi(),
+      voice: mockVoiceApi(),
       files: mockFilesApi(),
     };
   }
@@ -75,6 +79,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     dashboard: httpDashboardApi(http),
     audit: httpAuditApi(http),
     calendar: httpCalendarApi(http),
+    voice: httpVoiceApi(http),
     files: httpFilesApi(http),
   };
 }

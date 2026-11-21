@@ -7,3 +7,4 @@ export * from "./logbook";
 export * from "./finance";
 export * from "./documents";
 export * from "./calendar";
+export * from "./voice";

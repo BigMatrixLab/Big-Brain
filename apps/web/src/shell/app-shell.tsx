@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { CircleAlert, RotateCcw } from "lucide-react";
 import { Button, EmptyState, LoadingRegion, Skeleton, ToastProvider } from "@big-brain/ui";
 import { MockPanel } from "@/dev/mock-panel";
+import { VoiceDock } from "@/modules/voice/components/voice-dock";
+import { VoiceOverlays } from "@/modules/voice/components/voice-overlays";
+import { VoiceProvider } from "@/modules/voice/components/voice-provider";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { navFor, routes } from "@/shared/nav/routes";
@@ -64,11 +67,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ViewerProvider viewer={viewer} reload={resource.reload}>
       <ToastProvider>
         <ShellProvider>
-          <EntityFilterProvider>
-            <PageTitleProvider>
-              <Frame>{children}</Frame>
-            </PageTitleProvider>
-          </EntityFilterProvider>
+          <VoiceProvider>
+            <EntityFilterProvider>
+              <PageTitleProvider>
+                <Frame>{children}</Frame>
+              </PageTitleProvider>
+            </EntityFilterProvider>
+          </VoiceProvider>
         </ShellProvider>
       </ToastProvider>
     </ViewerProvider>
@@ -105,8 +110,10 @@ function Frame({ children }: { children: ReactNode }) {
             <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
           </main>
         </div>
+        <VoiceDock placement="phone" />
         <TabBar nav={nav} />
         <MoreSheet nav={nav} />
+        <VoiceOverlays />
         <CommandMenu />
         <NotificationPanel />
         <ShortcutsDialog />

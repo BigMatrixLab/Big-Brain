@@ -50,13 +50,19 @@ export type AuditAction =
   | "chat.exported"
   | "chat.channel_archived"
   | "chat.channel_restored"
+  | "voice.room_created"
+  | "voice.room_updated"
+  | "voice.room_deleted"
+  | "voice.person_muted"
+  | "voice.person_moved"
+  | "voice.person_disconnected"
   | "trash.restored"
   | "audit.exported";
 
 /** The area an action belongs to, for the action filter. */
 export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "documents" | "other";
 
-export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "document" | "conversation" | "trash" | "audit";
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "document" | "conversation" | "voice_room" | "trash" | "audit";
 
 export interface AuditTarget {
   type: AuditTargetType;

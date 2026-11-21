@@ -1,0 +1,50 @@
+import type { VoiceDevice, VoicePerson, VoiceRoomState } from "@big-brain/types";
+
+/** One person in the room with their devices folded together, as cards and lists show them. */
+export interface RoomPerson {
+  person: VoicePerson;
+  devices: VoiceDevice[];
+  isMe: boolean;
+  speaking: boolean;
+  /** Muted on every device that has the sound. */
+  muted: boolean;
+  deafened: boolean;
+  /** The device whose camera is on, if any. */
+  cameraDevice: string | null;
+  /** The device that is live, if any. */
+  liveDevice: string | null;
+}
+
+export function roomPeople(room: VoiceRoomState | null, myUserId: string): RoomPerson[] {
+  if (!room) return [];
+  return room.people
+    .map((person) => {
+      const devices = room.devices.filter((d) => d.userId === person.id);
+      const live = devices.filter((d) => !d.soundElsewhere);
+      return {
+        person,
+        devices,
+        isMe: person.id === myUserId,
+        speaking: devices.some((d) => d.speaking),
+        muted: live.length > 0 && live.every((d) => d.muted),
+        deafened: live.length > 0 && live.every((d) => d.deafened),
+        cameraDevice: devices.find((d) => d.camera)?.deviceId ?? null,
+        liveDevice: devices.find((d) => d.sharing)?.deviceId ?? null,
+      };
+    })
+    .filter((p) => p.devices.length > 0);
+}
+
+/** One line under a person's name: "Sharing screen", "Speaking", "Muted", "Deafened" or "In the room". */
+export function personLine(p: RoomPerson): string {
+  if (p.liveDevice) return "Sharing screen";
+  if (p.speaking) return "Speaking";
+  if (p.deafened) return "Deafened";
+  if (p.muted) return "Muted";
+  return p.devices.length > 1 ? `${p.devices.length} devices` : "In the room";
+}
+
+/** The person to show large: whoever speaks, else the first camera, else the first person. */
+export function mainSpeaker(people: RoomPerson[]): RoomPerson | null {
+  return people.find((p) => p.speaking && !p.isMe && p.cameraDevice) ?? people.find((p) => p.speaking && !p.isMe) ?? people.find((p) => p.cameraDevice && !p.isMe) ?? people.find((p) => !p.isMe) ?? people[0] ?? null;
+}

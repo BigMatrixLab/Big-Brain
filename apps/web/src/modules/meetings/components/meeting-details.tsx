@@ -6,6 +6,7 @@ import { ArrowRight, Clock, ExternalLink, FolderKanban, Globe, MapPin, Repeat, U
 import type { Meeting } from "@big-brain/types";
 import { displayDayKey, formatDayKey, formatTime, timeZoneLabel } from "@big-brain/shared";
 import { Avatar, RoleName } from "@big-brain/ui";
+import { roomIdFromLink } from "@/modules/voice/lib/room-link";
 import { routes } from "@/shared/nav/routes";
 import { describeRecurrence } from "../lib/recurrence";
 import { formatDuration } from "../lib/time";
@@ -22,6 +23,7 @@ function clock(at: string): { time: string; period: string } {
 /** "Google Meet" for a meet.google.com link, and so on; "Video call" for others. */
 function callService(link: string | null): string {
   if (!link) return "Video call";
+  if (roomIdFromLink(link)) return "Big Brain room";
   try {
     const host = new URL(link).hostname.replace(/^www\./, "");
     if (host === "meet.google.com") return "Google Meet";
@@ -108,7 +110,12 @@ export function MeetingDetails({ meeting }: { meeting: Meeting }) {
           sub={online ? callService(meeting.link) : "In person"}
         >
           {online ? (
-            meeting.link ? (
+            meeting.link && roomIdFromLink(meeting.link) ? (
+              <Link href={routes.voice(roomIdFromLink(meeting.link) ?? "")} className="bb-link inline-flex max-w-full items-center gap-1">
+                Join the room
+                <ArrowRight className="bb-ico shrink-0" aria-hidden />
+              </Link>
+            ) : meeting.link ? (
               <a href={meeting.link} className="bb-link inline-flex max-w-full items-center gap-1" target="_blank" rel="noopener noreferrer">
                 <span className="truncate">{meeting.link.replace(/^https:\/\//, "")}</span>
                 <ExternalLink className="bb-ico shrink-0" aria-hidden />

@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import type { VoiceDevice, VoiceRoomState } from "@big-brain/types";
+import { fanSlot } from "./fan";
+import { voiceShortcut } from "../components/use-voice-shortcuts";
+import { elapsed, initials } from "./format";
+import { deviceKind } from "./device";
+import { canShareAudio, levelFromRms, tuneOpus } from "./media";
+import { mainSpeaker, personLine, roomPeople } from "./people";
+import { diffPlans, otherDevicesOf, planTracks, type PlanInput } from "./plan";
+import { DEFAULT_PREFS, keyName, parsePrefs, volumeFor } from "./prefs";
+import { projectRoomId, roomIdFromLink, roomLink } from "./room-link";
+
+function device(userId: string, deviceId: string, extra: Partial<VoiceDevice> = {}): VoiceDevice {
+  return {
+    deviceId,
+    userId,
+    kind: "laptop",
+    label: "Laptop",
+    muted: false,
+    deafened: false,
+    soundElsewhere: false,
+    camera: false,
+    sharing: null,
+    speaking: false,
+    status: "online",
+    connected: true,
+    tracks: [{ name: "mic", kind: "mic" }],
+    joinedAt: "2026-11-21T10:00:00Z",
+    ...extra,
+  };
+}
+
+function room(devices: VoiceDevice[]): VoiceRoomState {
+  const ids = [...new Set(devices.map((d) => d.userId))];
+  return { roomId: "ch_x", kind: "channel", name: "x", mode: "voice", conversationId: "ch_x", projectId: null, startedAt: null, people: ids.map((id) => ({ id, name: id })), devices, ring: null };
+}
+
+const base: PlanInput = { myDeviceId: "me-laptop", myUserId: "me", soundElsewhere: false, mutedForMe: new Set(), watching: [], focusCamera: null };
+
+describe("planTracks: what this device pulls", () => {
+  const r = room([
+    device("me", "me-laptop"),
+    device("me", "me-phone", { kind: "phone", soundElsewhere: true }),
+    device("ann", "ann-1", { camera: true, tracks: [{ name: "mic", kind: "mic" }, { name: "camera", kind: "camera" }] }),
+    device("bob", "bob-1", { sharing: { mode: "detail", audio: true }, tracks: [{ name: "mic", kind: "mic" }, { name: "screen", kind: "screen" }, { name: "screen_audio", kind: "screen_audio" }] }),
+    device("cat", "cat-1", { sharing: { mode: "motion", audio: false }, tracks: [{ name: "screen", kind: "screen" }] }),
+  ]);
+
+  it("pulls other people's microphones, cameras at half size and every stream as a 2 fps preview, never my own devices", () => {
+    const plan = planTracks(r, base);
+    expect([...plan.keys()].sort()).toEqual(["ann-1:camera", "ann-1:mic", "bob-1:mic", "bob-1:screen", "cat-1:screen"]);
+    expect(plan.get("ann-1:camera")?.rid).toBe("h");
+    expect(plan.get("bob-1:screen")?.rid).toBe("p");
+  });
+
+  it("pulls only the stream in focus in full, with its sound", () => {
+    const plan = planTracks(r, { ...base, watching: ["bob-1", "cat-1"] });
+    expect(plan.get("bob-1:screen")?.rid).toBe("f");
+    expect(plan.get("cat-1:screen")?.rid).toBe("p");
+    expect(plan.has("bob-1:screen_audio")).toBe(true);
+  });
+
+  it("pulls no audio while the sound is on my other device (two-device rule) and none from people muted for me", () => {
+    const elsewhere = planTracks(r, { ...base, soundElsewhere: true, watching: ["bob-1"] });
+    expect([...elsewhere.keys()].some((k) => k.endsWith(":mic") || k.endsWith(":screen_audio"))).toBe(false);
+    expect(elsewhere.has("bob-1:screen")).toBe(true);
+    const muted = planTracks(r, { ...base, mutedForMe: new Set(["ann"]) });
+    expect(muted.has("ann-1:mic")).toBe(false);
+    expect(muted.has("ann-1:camera")).toBe(true);
+  });
+
+  it("shows the focused camera in full", () => {
+    expect(planTracks(r, { ...base, focusCamera: "ann-1" }).get("ann-1:camera")?.rid).toBe("f");
+  });
+
+  it("diffs plans into pulls, drops and layer switches", () => {
+    const before = planTracks(r, base);
+    const after = planTracks(r, { ...base, watching: ["bob-1"], mutedForMe: new Set(["ann"]) });
+    const d = diffPlans(before, after);
+    expect(d.pull.map((t) => `${t.deviceId}:${t.name}`)).toEqual(["bob-1:screen_audio"]);
+    expect(d.drop).toEqual(["ann-1:mic"]);
+    expect(d.layer).toEqual([{ key: "bob-1:screen", rid: "f" }]);
+  });
+
+  it("finds my other devices for the pre-join notice", () => {
+    expect(otherDevicesOf(r, "me", "me-laptop").map((d) => d.deviceId)).toEqual(["me-phone"]);
+    expect(otherDevicesOf(r, "me", "me-new").map((d) => d.deviceId)).toEqual(["me-laptop", "me-phone"]);
+  });
+});
+
+describe("room people", () => {
+  it("folds devices per person, ignoring a muted-elsewhere device for the muted word", () => {
+    const people = roomPeople(room([device("me", "a", { muted: false }), device("me", "b", { soundElsewhere: true, muted: true }), device("ann", "c", { muted: true, speaking: false })]), "me");
+    expect(people.map((p) => [p.person.id, p.isMe, p.muted, p.devices.length])).toEqual([
+      ["me", true, false, 2],
+      ["ann", false, true, 1],
+    ]);
+    expect(personLine(people[1] as (typeof people)[number])).toBe("Muted");
+    expect(personLine(people[0] as (typeof people)[number])).toBe("2 devices");
+  });
+
+  it("puts the person speaking with a camera in the large frame", () => {
+    const people = roomPeople(room([device("me", "a", { speaking: true }), device("ann", "b", { camera: true }), device("bob", "c", { speaking: true, camera: true })]), "me");
+    expect(mainSpeaker(people)?.person.id).toBe("bob");
+  });
+});
+
+describe("media helpers", () => {
+  const sdp = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\n";
+
+  it("turns on FEC and DTX for voice and stereo 128 kbps for music", () => {
+    expect(tuneOpus(sdp, "voice")).toContain("a=fmtp:111 minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=64000");
+    expect(tuneOpus(sdp, "music")).toContain("a=fmtp:111 minptime=10;stereo=1;sprop-stereo=1;maxaveragebitrate=128000;useinbandfec=1");
+    expect(tuneOpus("v=0\r\n", "voice")).toBe("v=0\r\n");
+  });
+
+  it("reads devices and sound sharing from the browser", () => {
+    expect(deviceKind("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe("phone");
+    expect(deviceKind("Mozilla/5.0 (Linux; Android 15; Pixel 7) Mobile")).toBe("phone");
+    expect(deviceKind("Mozilla/5.0 (iPad; CPU OS 18_0)")).toBe("tablet");
+    expect(deviceKind("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe("tablet");
+    expect(deviceKind("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131")).toBe("laptop");
+    expect(canShareAudio("Mozilla/5.0 (Windows NT 10.0) Chrome/131 Safari/537.36")).toBe(true);
+    expect(canShareAudio("Mozilla/5.0 (Macintosh) Version/18.0 Safari/605.1.15")).toBe(false);
+    expect(canShareAudio("Mozilla/5.0 (Windows NT 10.0; rv:133.0) Gecko/20100101 Firefox/133.0")).toBe(false);
+  });
+
+  it("maps input level to 0..100 over 60 dB", () => {
+    expect(levelFromRms(0)).toBe(0);
+    expect(levelFromRms(1)).toBe(100);
+    expect(levelFromRms(0.031623)).toBe(50);
+  });
+});
+
+describe("prefs, shortcuts and display", () => {
+  it("keeps only known prefs of the right type", () => {
+    const p = parsePrefs(JSON.stringify({ sensitivity: 140, inputMode: "shout", joinMuted: true, volumes: { usr_a: 150 }, mutedForMe: ["usr_b", 3], extra: 1 }));
+    expect(p.sensitivity).toBe(100);
+    expect(p.inputMode).toBe("voice");
+    expect(p.joinMuted).toBe(true);
+    expect(p.mutedForMe).toEqual(["usr_b"]);
+    expect(volumeFor(p, "usr_a")).toBe(150);
+    expect(volumeFor(p, "usr_c")).toBe(100);
+    expect(parsePrefs("not json")).toEqual(DEFAULT_PREFS);
+    expect(keyName("Backquote")).toBe("`");
+    expect(keyName("KeyV")).toBe("V");
+  });
+
+  it("maps Ctrl Shift M and D to mute and deafen", () => {
+    const e = { ctrlKey: true, metaKey: false, shiftKey: true, altKey: false };
+    expect(voiceShortcut({ ...e, code: "KeyM" })).toBe("mute");
+    expect(voiceShortcut({ ...e, code: "KeyD" })).toBe("deafen");
+    expect(voiceShortcut({ ...e, shiftKey: false, code: "KeyM" })).toBeNull();
+  });
+
+  it("lays the fan out on a curved arc that fades away from the front", () => {
+    const front = fanSlot(2, 2);
+    const next = fanSlot(3, 2);
+    const far = fanSlot(7, 2);
+    expect(front.opacity).toBe(1);
+    expect(front.zIndex).toBeGreaterThan(next.zIndex);
+    expect(far.visible).toBe(false);
+    expect(far.opacity).toBe(0);
+  });
+
+  it("formats initials and the call timer", () => {
+    expect(initials("Farhan Mahmud")).toBe("FM");
+    expect(initials("Dr Monir Uddin")).toBe("DU");
+    expect(elapsed("2026-11-21T10:00:00Z", Date.parse("2026-11-21T10:24:15Z"))).toBe("24:15");
+    expect(elapsed("2026-11-21T10:00:00Z", Date.parse("2026-11-21T11:02:09Z"))).toBe("1:02:09");
+  });
+});
+
+describe("a Big Brain room as a meeting link", () => {
+  it("builds the project channel's room link and reads it back only on this origin", () => {
+    const link = roomLink(projectRoomId("prj_scriptor"), "https://brain.example");
+    expect(link).toBe("https://brain.example/voice/?room=ch_scriptor");
+    expect(roomIdFromLink(link, "https://brain.example")).toBe("ch_scriptor");
+    expect(roomIdFromLink(link, "https://other.example")).toBeNull();
+    expect(roomIdFromLink("https://meet.google.com/abc", "https://brain.example")).toBeNull();
+    expect(roomIdFromLink("not a link", "https://brain.example")).toBeNull();
+  });
+});

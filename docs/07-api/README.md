@@ -305,6 +305,36 @@ Client module: `calendar`. Plan: `docs/01-product/google-calendar-sync-plan.md`;
 
 Direct sync is off unless the `GOOGLE_CALENDAR_ENABLED` var is `true` and `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `CALENDAR_TOKEN_KEY` are set (`docs/12-deployment/google-calendar.md`). Request handlers only queue `calendar` rows in the outbox: after a meeting is created, changed or cancelled (organiser and invitees), after a card's due date, title, assignees, Done state or archive state changes (assignees, people just unassigned, and the project's Leads), after the switches change, and nightly (`calendar-resync`). The Dispatcher talks to Google. Deactivating an account clears its link and queues a disconnect.
 
+### Voice
+
+Voice rooms and DM calls (decision 0016). Every route needs a signed-in session. A room id is a conversation id (channel or DM room) or a lounge id (`lng_...`). Read and join follow the conversation: members of project channels plus Admins and Superadmins, everyone for company channels, members only for private channels and DMs (Superadmins included). Lounges are open to every active person. While voice is not set up (`VOICE_ENABLED` and the four Realtime and TURN values), join, track, call and socket routes answer `409 conflict` with `details.reason = "not_configured"`.
+
+| Method and path | Who | What |
+| --- | --- | --- |
+| `GET /v1/voice` | Everyone | `{ configured, setupUrl, doNotDisturb }`; `setupUrl` only for Superadmins while not set up |
+| `GET /v1/voice/rooms?conversationIds=a,b` | Everyone | Presence for up to 40 readable rooms (rooms the viewer cannot read are left out); one directory request |
+| `GET /v1/voice/lounges` | Everyone | Lounges with presence |
+| `POST /v1/voice/lounges` `{ name }` | Admin, Superadmin | Creates a lounge (audited) |
+| `DELETE /v1/voice/lounges/:id` | Admin, Superadmin | Soft-deletes it and sends everyone out (audited) |
+| `GET /v1/voice/rooms/:id` | Readers | `{ summary, room, joinProblem }` |
+| `PATCH /v1/voice/rooms/:id` `{ enabled?, mode?, name? }` | Admin, Superadmin (not DMs) | Switch on or off, voice or music; lounges can be renamed (audited) |
+| `POST /v1/voice/rooms/:id/join` `{ deviceId, kind, muted, status }` | Readers who can post | `{ room, deviceId, sessionId, iceServers, socketToken, handedOff }`; 409 when the room is off |
+| `POST /v1/voice/rooms/:id/leave` `{ deviceId, everywhere }` | The device's person | Leaves one device, or every device |
+| `POST /v1/voice/rooms/:id/tracks/publish` `{ deviceId, sessionId, offer, tracks: [{ mid, name }] }` | The device's person | `{ answer }`; names are `mic`, `camera`, `screen`, `screen_audio` |
+| `POST /v1/voice/rooms/:id/tracks/pull` `{ deviceId, sessionId, tracks: [{ deviceId, name, rid? }] }` | The device's person | `{ offer, tracks: [{ deviceId, name, mid, problem }] }`; only tracks in the same room |
+| `POST /v1/voice/rooms/:id/tracks/renegotiate` `{ deviceId, sessionId, answer }` | The device's person | Completes a pull |
+| `POST /v1/voice/rooms/:id/tracks/close` `{ deviceId, sessionId, mids, unpublish, offer? }` | The device's person | `{ answer }` |
+| `POST /v1/voice/rooms/:id/tracks/layer` `{ deviceId, sessionId, mid, rid }` | The device's person | Switches a pulled simulcast layer (`f`, `h`, `q`, `p` preview) |
+| `POST /v1/voice/rooms/:id/moderation` `{ action: mute or move or disconnect, userId, toRoomId? }` | Admin, Superadmin, the project's lead (not DMs) | Audited; 404 when the person is not in the room |
+| `POST /v1/voice/calls` `{ conversationId, video }` | DM members | Rings the others (line sockets and Web Push) unless they have Do not disturb on; `{ room, ringing, doNotDisturb }` |
+| `POST /v1/voice/calls/:id/answer`, `.../decline` | Someone being rung | Stops the ring on their other devices; 409 when it is no longer ringing |
+| `POST /v1/voice/calls/:id/cancel` | The caller | Stops the ring |
+| `PUT /v1/voice/me` `{ doNotDisturb }` | Everyone | Do not disturb for DM calls |
+| `GET /ws/voice/rooms/:id?device=&token=` | The device's person | Room socket: server sends `room`, `speaking`, `sound`, `moderated`, `closed`; the browser sends `state`, `speaking`, `take_sound`, `sound`, and `ping` every 15 seconds |
+| `GET /ws/voice/line` | Everyone | The person's line: `ring` and `ring_ended` events |
+
+Each handler stays well inside 50 D1 queries and 50 subrequests: join makes 3 subrequests, track calls 2, presence 1.
+
 ### Audit log
 
 Client module: `audit`. Append-only.

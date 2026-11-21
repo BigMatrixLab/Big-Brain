@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 import { Kbd } from "@big-brain/ui";
+import { VoiceDock } from "@/modules/voice/components/voice-dock";
 import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { usePageTitleState } from "./page-header";
 import { ProjectsSection } from "./panel-projects";
@@ -41,7 +42,7 @@ export function ContextPanel({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname() ?? "/";
   const [mode] = useSidebarMode();
   const { open } = useShell();
-  if (mode === "rail") return null;
+  if (mode === "rail") return <VoiceDock placement="floating" />;
   const area = [...nav, ...secondaryNav].find((item) => isCurrent(item, pathname));
   const title = area?.label ?? "Big Brain";
 
@@ -69,6 +70,7 @@ export function ContextPanel({ nav }: { nav: NavItem[] }) {
         )}
       </div>
       <div className="bb-ctxpanel__end">
+        <VoiceDock placement="panel" />
         <WeekCard />
       </div>
     </aside>

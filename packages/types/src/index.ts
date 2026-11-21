@@ -12,3 +12,4 @@ export * from "./notifications";
 export * from "./dashboard";
 export * from "./audit";
 export * from "./calendar";
+export * from "./voice";

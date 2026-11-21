@@ -16,10 +16,12 @@ const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(appDir, "..", "..", "packages", "design-system", "themes");
 const target = join(appDir, "public", "themes");
 const overrides = readFileSync(join(appDir, "src", "styles", "component-overrides.css"), "utf8");
+// Voice rooms (decision 0016): shared layout for both themes, before Standard's v4 layers.
+const voice = readFileSync(join(appDir, "src", "styles", "voice.css"), "utf8");
 
 // Standard's v4 redesign layers (decision 0014), appended after components.css in this
 // order. A missing file is skipped, so a batch can land on its own.
-const STANDARD_V4 = ["base", "shell", "nav", "charts", "cards", "forms", "overlays"];
+const STANDARD_V4 = ["base", "shell", "nav", "charts", "cards", "forms", "overlays", "voice"];
 
 function v4Layers(theme) {
   if (theme !== "standard") return "";
@@ -35,7 +37,7 @@ for (const theme of ["standard", "fui"]) {
   const components = readFileSync(join(source, theme, "components.css"), "utf8");
   writeFileSync(
     join(target, theme, "components.css"),
-    `@layer theme, base, components, utilities;\n@layer components {\n${components}\n${overrides}\n${v4Layers(theme)}\n}\n`,
+    `@layer theme, base, components, utilities;\n@layer components {\n${components}\n${overrides}\n${voice}\n${v4Layers(theme)}\n}\n`,
   );
 }
 console.log("Theme stylesheets copied to public/themes");
