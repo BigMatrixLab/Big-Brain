@@ -6,7 +6,7 @@ A popover list of actions or choices, with icons, shortcuts and an optional sear
 
 Rounded popover with a soft shadow. Each item: grey icon, label, optional description, shortcut keycap or chevron. Danger items sit last, in red, after a separator.
 
-Standard v4: Glass panel at 18px radius. 34px rows (44px on touch) with a soft grey hover, never amber; group headings in small muted text; shortcuts in keycaps on the right; a submenu parent turns ink while open; the danger item is red in its own group. The account menu opens with a solid header card (avatar, name, email, level).
+Standard v4: Glass panel at 18px radius. 34px rows (44px on touch) with a soft grey hover, never amber; group headings in small muted text; shortcuts in keycaps on the right; items that open another menu show a chevron (`submenu: true`), and the parent turns ink while open; the danger item is red in its own group. The account menu opens with a solid header card (avatar, name, email, level).
 
 CSS: `packages/design-system/themes/standard/v4/overlays.css`. Approved mockup: `design/components/standard/_redesign/overlays-status.html`. FUI is unchanged.
 

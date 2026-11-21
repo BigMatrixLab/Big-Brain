@@ -122,6 +122,8 @@
 .bb-field { gap: 6px; }
 .bb-field__hint, .bb-field__error, .bb-field__ok, .bb-capslock, .bb-saved { padding: 0 4px; font: 400 13px/18px var(--font-body); }
 .bb-field__hint .bb-ico, .bb-field__error .bb-ico, .bb-field__ok .bb-ico { width: 14px; height: 14px; margin-top: 2px; }
+/* Success green is 4.48:1 on the page; a touch of the text colour takes it past 4.5:1 in both modes. */
+.bb-field__ok { color: color-mix(in srgb, var(--success) 88%, var(--text)); }
 
 /* The label sits inside the well, above the value. */
 .bb-field--well { position: relative; }
@@ -247,12 +249,15 @@
 /* ==========================================================================
    Date field (D4.7, option B): a week strip under the well; the month opens on demand.
    ========================================================================== */
-.bb-weekstrip { display: flex; flex-direction: column; gap: 8px; }
+.bb-weekstrip { display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
 /* An empty date field keeps the strip folded until someone works in it. */
-.bb-field--well[data-empty]:not(:focus-within) > .bb-weekstrip { display: none; }
+/* An empty field shows its strip only while the input or the strip itself has focus.
+   Focus on a quick pick must not open it: the strip would push the pick down mid-click. */
+.bb-field--well[data-empty]:not(:has(.bb-control :focus, .bb-weekstrip :focus)) > .bb-weekstrip { display: none; }
 .bb-weekstrip__days {
+  /* Solid: the strip sits in the form's flow, it does not float (only the month does). */
   display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 22px;
-  background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--fc-sheet-shadow);
+  background: var(--surface); box-shadow: var(--fc-sheet-shadow);
 }
 .bb-weekstrip__day {
   display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -272,6 +277,13 @@
 .bb-weekstrip__day[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; background: transparent; }
 .bb-weekstrip__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bb-weekstrip__nav { display: flex; gap: 4px; }
+/* A narrow field (a date beside two times): smaller days, so all seven still fit inside the strip. */
+@container (max-width: 300px) {
+  .bb-weekstrip__days { gap: 0; padding: 3px; border-radius: 18px; }
+  .bb-weekstrip__day { height: 50px; border-radius: 15px; font-size: 13px; line-height: 16px; }
+  .bb-weekstrip__day small { font-size: 10px; line-height: 12px; }
+  .bb-weekstrip__bar .bb-btn--ghost { padding: 0 8px; }
+}
 
 /* The month: a glass calendar. */
 .bb-cal {
@@ -298,7 +310,7 @@
 .bb-cal__link:hover:not(:disabled) { background: var(--press); }
 .bb-cal__link:last-child:not(:first-child) { background: transparent; color: var(--text-muted); }
 .bb-cal__link:last-child:not(:first-child):hover { background: var(--hover); color: var(--text); }
-@media (pointer: coarse) { .bb-weekstrip__day { min-height: 58px; } .bb-cal__day { width: 40px; height: 40px; } }
+@media (pointer: coarse) { .bb-weekstrip__day { min-height: 48px; } .bb-cal__day { width: 40px; height: 40px; } }
 
 /* Quick picks under a date field. */
 .bb-field [aria-label="Quick picks"] .bb-chip { height: 30px; padding: 0 12px; border: 0; font: 500 13px/18px var(--font-body); }
@@ -461,31 +473,34 @@
 
 /* ==========================================================================
    Stepper (D4.8): a capsule track. Done steps are ink, the current one is white.
+   Scoped to .bb-steps--track (the Stepper component) so other step lists, such
+   as the expense request's progress, keep their own look.
    ========================================================================== */
-.bb-steps {
+.bb-steps--track {
   position: relative; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px;
   margin: 0; padding: 4px; border-radius: var(--radius-pill); background: var(--hover); list-style: none;
 }
-.bb-steps:has(small) { margin-bottom: 26px; }
-.bb-step__line { display: none; }
-.bb-step { position: relative; min-width: 0; height: 44px; gap: 8px; padding: 0 12px 0 6px; border-radius: var(--radius-pill); color: var(--text-muted); font: 500 13px/18px var(--font-body); }
-.bb-step > button { min-width: 0; height: 100%; padding-right: 4px; border-radius: var(--radius-pill); color: inherit; }
-.bb-step > button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-.bb-step__num { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--hairline); color: var(--text); font: 600 12px/1 var(--font-body); font-variant-numeric: tabular-nums; }
-.bb-step__num .bb-ico { width: 15px; height: 15px; stroke-width: 2.5; }
-.bb-step__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.bb-step__label small { position: absolute; top: calc(100% + 10px); left: 18px; right: 4px; overflow: hidden; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
-.bb-step.is-done { background: var(--ink); color: var(--on-ink); }
-.bb-step.is-done .bb-step__num { border: 0; background: color-mix(in srgb, var(--on-ink) 16%, transparent); box-shadow: none; color: var(--on-ink); }
-.bb-step.is-done .bb-step__label small { color: var(--text); }
-.bb-step.is-current { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 18px -10px rgba(0, 0, 0, 0.3); }
-.bb-step.is-current .bb-step__num { border: 0; background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+.bb-steps--track:has(small) { margin-bottom: 26px; }
+.bb-steps--track .bb-step__line { display: none; }
+/* Upcoming words: muted alone is 4.2:1 on the grey track, so it leans a quarter toward the text colour (6:1). */
+.bb-steps--track .bb-step { position: relative; min-width: 0; height: 44px; gap: 8px; padding: 0 12px 0 6px; border-radius: var(--radius-pill); color: color-mix(in srgb, var(--text-muted) 75%, var(--text)); font: 500 13px/18px var(--font-body); }
+.bb-steps--track .bb-step > button { min-width: 0; height: 100%; padding-right: 4px; border-radius: var(--radius-pill); color: inherit; }
+.bb-steps--track .bb-step > button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-steps--track .bb-step__num { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--hairline); color: var(--text); font: 600 12px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.bb-steps--track .bb-step__num .bb-ico { width: 15px; height: 15px; stroke-width: 2.5; }
+.bb-steps--track .bb-step__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bb-steps--track .bb-step__label small { position: absolute; top: calc(100% + 10px); left: 18px; right: 4px; overflow: hidden; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.bb-steps--track .bb-step.is-done { background: var(--ink); color: var(--on-ink); }
+.bb-steps--track .bb-step.is-done .bb-step__num { border: 0; background: color-mix(in srgb, var(--on-ink) 16%, transparent); box-shadow: none; color: var(--on-ink); }
+.bb-steps--track .bb-step.is-done .bb-step__label small { color: var(--text); }
+.bb-steps--track .bb-step.is-current { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 18px -10px rgba(0, 0, 0, 0.3); }
+.bb-steps--track .bb-step.is-current .bb-step__num { border: 0; background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
 /* Phones: every segment stays; only the current one shows its word. */
 @media (max-width: 640px) {
-  .bb-step:not(.is-current) { justify-content: center; padding: 0; }
-  .bb-step:not(.is-current) .bb-step__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-  .bb-steps { display: flex; }
-  .bb-step { flex: none; width: 44px; }
-  .bb-step.is-current { flex: 1; width: auto; }
-  .bb-step.is-current .bb-step__label small { left: 6px; }
+  .bb-steps--track { display: flex; }
+  .bb-steps--track .bb-step { flex: none; width: 44px; }
+  .bb-steps--track .bb-step:not(.is-current) { justify-content: center; padding: 0; }
+  .bb-steps--track .bb-step:not(.is-current) .bb-step__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .bb-steps--track .bb-step.is-current { flex: 1; width: auto; }
+  .bb-steps--track .bb-step.is-current .bb-step__label small { left: 6px; }
 }

@@ -4,7 +4,7 @@ Change over time, such as monthly spending against plan.
 
 ## Look
 
-Deep amber line with round points, dotted grey grid, a dashed grey plan line and a legend with line samples. Hover shows a tooltip for the month.
+A 2px ink line over a soft ink wash, hairline grid, a dashed grey plan line, and the current point in the accent with a halo. Optional hero figure above the plot (`headline`: value, unit and a change capsule). Hover or keyboard focus shows a dashed crosshair and a glass tooltip. A legend appears for two or more series, and "View as table" sits at the foot. Standard v4 (decision D2.3).
 
 ## UX rules
 

@@ -37,7 +37,8 @@ export function useSlidingThumb<T extends HTMLElement>(selector: string, selecte
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     if (observer) {
       observer.observe(track);
-      for (const child of Array.from(track.children)) observer.observe(child);
+      // Not the thumb itself: its width animates, which would re-measure on every frame.
+      for (const child of Array.from(track.children)) if (child !== thumb) observer.observe(child);
     }
     void document.fonts?.ready.then(place);
     return () => {

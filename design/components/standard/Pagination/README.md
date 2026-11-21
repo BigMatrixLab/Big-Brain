@@ -4,7 +4,7 @@ Move through long lists page by page, with the total always visible.
 
 ## Look
 
-The range in words on the left ("Showing **21 to 40** of 312 requests"). On the right: raised round arrow buttons (their names stay "Previous" and "Next"), page numbers as soft squares, the current page in ink. Long runs fold with "…" and keep the first and last page. On phones the range sits on its own line above the steps.
+The range in words on the left ("Showing **21 to 40** of 312 requests"). On the right: raised square arrow buttons (their names stay "Previous" and "Next"), page numbers as soft squares, the current page in ink. Long runs fold with "…" and keep the first and last page. On phones the range sits on its own line above the steps.
 
 There is no rows-per-page control: the component takes a fixed page size.
 

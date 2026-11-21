@@ -80,8 +80,15 @@
 .bb-kcard__ring-track { stroke: var(--cl-track); }
 .bb-kcard__ring-value { stroke: var(--ink); stroke-linecap: round; }
 .bb-kcard .bb-avatars .bb-avatar { box-shadow: 0 0 0 2px var(--surface); }
+/* Small avatars overlap by 3px so both initials stay readable (overlays.css stacks larger ones by 5px). */
+:root:not(#bb-cl) .bb-kcard .bb-avatars .bb-avatar:not(:first-child) { margin-left: -3px; }
 /* Move menu: floats over the cover as a small glass capsule. */
 .bb-kcard [aria-haspopup="menu"] { border-radius: 50%; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--cl-float); }
+/* The move button sits over the reference: fade the reference while it shows, and leave it room on touch. */
+.bb-kcard[data-movable]:is(:hover, :focus-within) .bb-kcard__id { opacity: 0; }
+@media (hover: none) {
+  .bb-kcard[data-movable] .bb-kcard__id { padding-right: 44px; opacity: 1; }
+}
 /* A dragged card lifts off the board as glass. */
 .bb-kcard.bb-kcard--dragging { background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--cl-float); transform: rotate(-2.5deg); cursor: grabbing; }
 .bb-kcard.bb-kcard--dragging::before { background: transparent; }
@@ -107,6 +114,8 @@
 .bb-msg__time, .bb-msg__status { font: 400 12px/16px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .bb-msg__body { margin-top: 1px; font: 400 15px/22px var(--font-body); letter-spacing: -0.006em; }
 .bb-msg__body .bb-mention { padding: 0 4px; border-radius: 6px; background: var(--accent-soft); color: var(--text); font-weight: 500; }
+:root:not(#bb-cl) .bb-msg__head > .bb-role { height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-muted); font: 400 12px/16px var(--font-body); }
+.bb-msg__head > .bb-role::before { content: none; }
 :root .bb-msg.is-own > .bb-avatar.bb-avatar { background: var(--ink); color: var(--on-ink); box-shadow: none; }
 /* Hover tools: a floating glass capsule. */
 .bb-msg__tools { top: -18px; right: 14px; z-index: 3; gap: 2px; padding: 3px; border: 0; border-radius: var(--radius-pill); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--cl-float); }
@@ -148,7 +157,7 @@
 }
 .bb-composer:focus-within { border: 0; box-shadow: var(--cl-float), 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); }
 .bb-composer textarea { order: 2; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 9px 6px; font: 400 15px/22px var(--font-body); letter-spacing: -0.006em; }
-.bb-composer textarea::placeholder { color: var(--text-muted); }
+.bb-composer textarea::placeholder { overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .bb-composer__bar { display: contents; }
 .bb-composer__bar > * { order: 3; }
 /* "+" (attach) on the left. */
@@ -196,7 +205,7 @@
 .bb-notif__badge .bb-ico { width: 10px; height: 10px; }
 .bb-notif__text { padding-right: 0; font: 400 13px/18px var(--font-body); }
 .bb-notif__text b { font-weight: 600; }
-.bb-notif__quote { margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--hover); font: 400 13px/18px var(--font-body); color: var(--text); }
+.bb-notif__quote { width: fit-content; max-width: 100%; margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--hover); font: 400 13px/18px var(--font-body); color: var(--text); }
 .bb-notif__time { margin-top: 2px; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
 .bb-notif__actions { gap: 6px; margin-top: 10px; }
 
@@ -245,7 +254,21 @@
 .bb-fund__under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; font: 400 13px/18px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .bb-fund__under b { font-weight: 500; color: var(--text); }
 .bb-fund__under .is-over { color: var(--danger); font-weight: 500; }
-.bb-fund__heads { padding-top: 16px; }
+.bb-fund__heads { gap: 0; padding: 14px 8px 8px; }
+/* One budget bar (D3.5): each head names its share with a swatch that matches its part of the bar. */
+.bb-fund__head { padding: 10px 12px; box-shadow: inset 0 -0.5px 0 var(--separator); }
+.bb-fund__head:last-child { box-shadow: none; }
+.bb-fund__head .bb-meter__row .bb-icon-tile { display: none; }
+.bb-fund__head .bb-meter__row > span:first-child { font: 500 14px/20px var(--font-body); }
+.bb-fund__head .bb-meter__row > span:first-child::before { content: ""; flex: none; width: 10px; height: 10px; margin-right: 4px; border-radius: 3px; background: var(--cl-track); }
+.bb-fund__head[data-shade="1"] .bb-meter__row > span:first-child::before { background: var(--cl-shade-1); }
+.bb-fund__head[data-shade="2"] .bb-meter__row > span:first-child::before { background: var(--cl-shade-2); }
+.bb-fund__head[data-shade="3"] .bb-meter__row > span:first-child::before { background: var(--cl-shade-3); }
+.bb-fund__head[data-shade="over"] .bb-meter__row > span:first-child::before { background: var(--danger); }
+/* The per-head meter stays for screen readers; the fund bar above already draws it. */
+.bb-fund__head .bb-segbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bb-fund__head .bb-meter__pct { min-width: 0; height: auto; padding: 0; background: none; font: 400 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-fund__head .bb-meter__pct.is-over { color: var(--danger); font-weight: 500; }
 
 /* ---------- LogEntry: a short numbered list on paper ---------- */
 .bb-logentry .bb-panel__head .bb-label { font: 600 16px/22px var(--font-display); }
@@ -260,6 +283,11 @@
 .bb-saved { gap: 6px; font: 400 13px/18px var(--font-body); color: var(--text-muted); }
 
 /* ---------- ExpenseRequest: the amount leads, progress as a three-part track ---------- */
+.bb-expense > .bb-panel__head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 8px; }
+.bb-expense > .bb-panel__head > span:first-child, .bb-expense > .bb-panel__head .bb-label { display: contents; }
+.bb-expense > .bb-panel__head .bb-mono { grid-column: 1; grid-row: 1; }
+.bb-expense > .bb-panel__head > :last-child { grid-column: 2; grid-row: 1; justify-self: start; }
+.bb-expense .bb-expense__title { grid-column: 1 / -1; grid-row: 2; min-width: 0; font: 600 16px/22px var(--font-display); letter-spacing: -0.012em; color: var(--text); }
 .bb-expense .bb-panel__head .bb-mono { display: inline-flex; align-items: center; height: 24px; margin-right: 2px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--hover); font: 500 12px/16px var(--font-mono); letter-spacing: -0.01em; vertical-align: 1px; }
 .bb-expense .bb-amount { font: 300 44px/48px var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .bb-expense .bb-amount small { font-size: 22px; vertical-align: 0.6em; }
@@ -267,7 +295,7 @@
 .bb-receipt { gap: 12px; padding: 8px 6px 8px 8px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: var(--hairline), 0 1px 2px rgba(17, 17, 19, 0.05); font: 500 13px/18px var(--font-body); }
 .bb-expense .bb-receipt .bb-icon-tile { width: 40px; height: 40px; border-radius: 12px; background: var(--hover); color: var(--text); }
 .bb-expense .bb-receipt .bb-icon-tile .bb-ico { width: 18px; height: 18px; }
-.bb-expense .bb-steps.bb-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 2px 0 0; padding: 0; }
+.bb-expense .bb-steps.bb-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 2px 0 0; padding: 0; border-radius: 0; background: none; }
 .bb-expense .bb-steps .bb-step__line { display: none; }
 .bb-expense .bb-steps .bb-step.bb-step { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: auto; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); font: 500 13px/18px var(--font-body); }
 .bb-expense .bb-steps .bb-step.bb-step::before { content: ""; height: 4px; border-radius: var(--radius-pill); background: var(--cl-track); }

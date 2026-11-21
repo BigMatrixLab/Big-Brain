@@ -106,6 +106,7 @@ export function FundSummary({
 }: FundSummaryProps) {
   const left = totalPoisha - spentPoisha;
   const over = left < 0;
+  const spentHeads = heads.filter((h) => h.spentPoisha > 0);
   const EntityIcon = entity ? ENTITY[entity].icon : Wallet;
   const meta = [entity && ENTITY[entity].name, kind].filter(Boolean).join(" · ");
 
@@ -223,8 +224,11 @@ export function FundSummary({
             const linkClass =
               "absolute -inset-x-2 -inset-y-1.5 rounded-control hover:bg-text/5 focus-visible:shadow-focus focus-visible:outline-none";
             const linkLabel = `${h.name} transactions`;
+            // Standard: the swatch matches this head's part of the fund bar (FundOverview), 0 when nothing is spent.
+            const at = spentHeads.indexOf(h);
+            const shade = h.spentPoisha > h.allocatedPoisha ? "over" : at < 0 ? "0" : String((at % 3) + 1);
             return (
-              <li key={h.id} className="bb-fund__head relative">
+              <li key={h.id} className="bb-fund__head relative" data-shade={shade}>
                 <SegmentBar
                   label={h.name}
                   used={h.spentPoisha}

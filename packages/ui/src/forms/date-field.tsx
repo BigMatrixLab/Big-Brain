@@ -248,6 +248,8 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
               max={max}
               onSelect={set}
               onOpenMonth={() => setCalendar({ grid: true })}
+              onEscape={() => inputRef.current?.focus()}
+              inactive={calendar !== null}
             />
           ) : null}
           {picks.length > 0 || (clearable && editable) ? (

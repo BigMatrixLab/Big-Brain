@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
 <link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
 <link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/v4/base.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/v4/overlays.css">
 <script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
 </head>
 <body>
@@ -14,14 +16,14 @@
 <div class="bb-row" style="gap:20px;align-items:flex-start">
 <div class="bb-modal-backdrop" style="width:440px;padding:20px">
  <div class="bb-modal" role="dialog" aria-labelledby="mt" style="width:100%">
-  <div class="bb-modal__head"><span style="display:flex;gap:12px;align-items:center"><span class="bb-icon-tile" style="--tone:var(--accent)" aria-hidden="true"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></span><span id="mt" class="bb-section">Turn on 2FA</span></span><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Close" title="Close" ><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button></div>
+  <div class="bb-modal__head"><span style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><span class="bb-icon-tile" style="--tone:var(--accent)" data-tone="accent" aria-hidden="true"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></span><span id="mt" class="bb-section">Turn on 2FA</span></span><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Close" title="Close" ><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button></div>
   <div class="bb-modal__body"><p style="margin:0 0 8px">Admins must use a second step to sign in. It protects salary and document data.</p><p style="margin:0;font-size:13px" class="bb-muted">Takes about a minute. You will need your phone.</p></div>
   <div class="bb-modal__foot"><button class="bb-btn bb-btn--secondary" >Remind me tomorrow</button><button class="bb-btn bb-btn--solid" >Set up 2FA<svg class="bb-ico bb-ico--end" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></button></div>
  </div>
 </div>
 <div class="bb-modal-backdrop" style="width:440px;padding:20px">
  <div class="bb-modal" role="alertdialog" aria-labelledby="mt2" style="width:100%">
-  <div class="bb-modal__head"><span style="display:flex;gap:12px;align-items:center"><span class="bb-icon-tile" style="--tone:var(--danger)" aria-hidden="true"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg></span><span id="mt2" class="bb-section">Deactivate Farhan's account?</span></span></div>
+  <div class="bb-modal__head"><span style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><span class="bb-icon-tile" style="--tone:var(--danger)" data-tone="danger" aria-hidden="true"><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg></span><span id="mt2" class="bb-section">Deactivate Farhan's account?</span></span></div>
   <div class="bb-modal__body"><p style="margin:0;font-size:14px">He will be signed out everywhere and can no longer sign in. His cards, logs and messages stay. You can reactivate him later.</p></div>
   <div class="bb-modal__foot"><button class="bb-btn bb-btn--secondary" autofocus>Cancel</button><button class="bb-btn bb-btn--danger" ><svg class="bb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="17" x2="22" y1="8" y2="13" /><line x1="22" x2="17" y1="8" y2="13" /></svg>Deactivate</button></div>
  </div>

@@ -127,6 +127,15 @@ export function BarChart({
 
   const activeBar = marks.active !== null ? flat[marks.active] : undefined;
   const xOf = (ci: number, si: number) => (slots[ci]?.center ?? 0) - groupWidth / 2 + si * (barWidth + gap);
+  // Standard: slim bars, a group's bars side by side with a 4px gap, centred on the category.
+  const stdGap = grouped ? 4 : 0;
+  const stdGroup = seriesList.length * slim + (seriesList.length - 1) * stdGap;
+  const stdX = (ci: number, si: number) => (slots[ci]?.center ?? 0) - stdGroup / 2 + si * (slim + stdGap);
+  // Standard: when the values would run into each other, only the largest keeps its label;
+  // the rest are in the hover capsule, the tooltip and the table.
+  const widestLabel = Math.max(0, ...flat.map((b) => barLabel(b.value).length)) * 6.6;
+  const cramped = widestLabel > (grouped ? slim + stdGap : bandWidth - 6);
+  const quiet = (value: number) => cramped && value < max;
 
   return (
     <ChartFrame
@@ -184,22 +193,28 @@ export function BarChart({
                 <path
                   aria-hidden
                   className={cx("bar-shape fui:hidden", grouped ? `bar-shape--${Math.min(b.si, 2)}` : "bar-shape--single", on && "is-on", marks.active !== null && !on && "is-dim")}
-                  d={roundedTopBar(x + (barWidth - slim) / 2, barTop, slim, h)}
+                  d={roundedTopBar(stdX(b.ci, b.si), barTop, slim, h)}
                 />
                 <text
                   aria-hidden
                   x={x + barWidth / 2}
                   y={barTop - 6}
                   textAnchor="middle"
-                  className={cx(grouped ? undefined : "font-semibold", "bar-value", on && "is-on")}
+                  className={cx(grouped ? "standard:hidden" : "font-semibold", "bar-value", on && "is-on", quiet(b.value) && "is-quiet")}
                 >
                   {barLabel(b.value)}
                 </text>
+                {grouped && (
+                  // Standard: grouped values sit over the slim bars, which no longer fill the FUI slot.
+                  <text aria-hidden x={stdX(b.ci, b.si) + slim / 2} y={barTop - 6} textAnchor="middle" className={cx("bar-value fui:hidden", on && "is-on", quiet(b.value) && "is-quiet")}>
+                    {barLabel(b.value)}
+                  </text>
+                )}
                 {on && (
                   // Standard: the hovered value in a dark capsule above the bar.
                   <g aria-hidden className="bar-pill fui:hidden">
-                    <rect x={x + barWidth / 2 - pillWidth(barLabel(b.value)) / 2} y={barTop - 26} width={pillWidth(barLabel(b.value))} height={20} rx={10} />
-                    <text x={x + barWidth / 2} y={barTop - 12} textAnchor="middle">
+                    <rect x={stdX(b.ci, b.si) + slim / 2 - pillWidth(barLabel(b.value)) / 2} y={barTop - 26} width={pillWidth(barLabel(b.value))} height={20} rx={10} />
+                    <text x={stdX(b.ci, b.si) + slim / 2} y={barTop - 12} textAnchor="middle">
                       {barLabel(b.value)}
                     </text>
                   </g>

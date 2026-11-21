@@ -104,7 +104,7 @@ export function Spinner({ label, srLabel = "Loading", className }: SpinnerProps)
   return (
     <span role="status" className={cx("inline-flex items-center gap-2", className)}>
       <span className="bb-spin text-accent-text standard:text-current" aria-hidden />
-      {label ??<span className="bb-sr">{srLabel}</span>}
+      {label ?? <span className="bb-sr">{srLabel}</span>}
     </span>
   );
 }

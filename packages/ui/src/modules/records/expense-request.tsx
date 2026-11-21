@@ -237,12 +237,12 @@ function StepItem({ step, index, last }: { step: Step; index: number; last: bool
 function ShellHead({ request }: { request: ExpenseRequestData }) {
   return (
     <div className="bb-panel__head flex-wrap">
-      <span className="flex min-w-0 items-center gap-2.5">
+      <span className="flex min-w-0 items-center gap-2.5 standard:contents">
         <span className="bb-icon-tile bb-icon-tile--sm" style={tone(STATUS_TONE[request.status])} aria-hidden>
           <ReceiptText className="bb-ico" aria-hidden />
         </span>
         <span className="bb-label min-w-0">
-          <span className="bb-mono">{request.reference}</span> · {request.purpose}
+          <span className="bb-mono">{request.reference}</span><span className="standard:hidden"> · </span><span className="bb-expense__title">{request.purpose}</span>
         </span>
       </span>
       <StatusTag status={STATUS_TAG[request.status]} onPanel />

@@ -4,7 +4,7 @@ A rounded progress bar for budget heads, quotas and completion.
 
 ## Look
 
-Smooth rounded bar on a grey track, amber fill; over the limit the bar turns red and a tag says by how much.
+One continuous 8px bar on a grey track: ink fill, 2px surface gaps at the quarters, and an optional amber pace line (`pace`) for where spending should be by now. Over the limit the part past it is hatched red and a tag says by how much. Standard v4 (decision D2.7).
 
 ## UX rules
 

@@ -4,7 +4,7 @@ People by week grid for the Log Book: who submitted, who was late, who is missin
 
 ## Look
 
-Rounded tinted cells with an icon each: green check submitted, indigo clock late, red cross missing, dashed open. Hover a cell for the date and a link to the log.
+Square tiles with an icon each: ink tile with a check for submitted, white tile with an indigo ring and clock for late, red hatch with a cross for missing, an empty ring for this week. The current week's header is underlined in the accent. Hover a tile for a glass tooltip with the week and its status word. Standard v4 (decision D2.8).
 
 ## UX rules
 

@@ -76,6 +76,8 @@ export function DonutChart({
       .sort((a, b) => b.value - a.value)
       .map((p, i) => [p.id, i]),
   );
+  // Standard colours plain parts by rank (ink for the largest, then the accent, then greys); toned parts keep their tone.
+  const rankColor = (p: (typeof parts)[number]) => (p.tone ? p.color : partColor(rank.get(p.id) ?? 0));
 
   const legend = (
     <ul className="bb-donut__legend m-0 list-none p-0">
@@ -83,7 +85,7 @@ export function DonutChart({
         <li
           key={p.id}
           className={cx("bb-donut__item", active && active.id !== p.id && "is-dim", p.value <= 0 && "is-zero")}
-          style={{ "--part": p.color, "--share": `${p.share}%`, "--rank": rank.get(p.id) ?? 0 } as CSSProperties}
+          style={{ "--part": p.color, "--part-rank": rankColor(p), "--share": `${p.share}%`, "--rank": rank.get(p.id) ?? 0 } as CSSProperties}
         >
           <span className="bb-donut__swatch" aria-hidden />
           <span className="bb-donut__name">{p.label}</span>
@@ -114,13 +116,16 @@ export function DonutChart({
           </span>
         </span>
         <span className="bb-sharebar" role="img" aria-label={summary ?? autoSummary}>
-          {drawn.map((p) => (
-            <i
-              key={p.id}
-              className={cx(active && active.id === p.id && "is-on")}
-              style={{ "--part": p.color, width: `${(p.value / total) * 100}%`, order: rank.get(p.id) ?? 0 } as CSSProperties}
-            />
-          ))}
+          {drawn
+            .slice()
+            .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
+            .map((p) => (
+              <i
+                key={p.id}
+                className={cx(active && active.id === p.id && "is-on")}
+                style={{ "--part": rankColor(p), width: `${(p.value / total) * 100}%` } as CSSProperties}
+              />
+            ))}
         </span>
       </div>
       <div className="bb-donut__body">

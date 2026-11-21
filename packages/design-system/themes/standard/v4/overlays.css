@@ -6,7 +6,6 @@
 :root {
   --ov-scrim: rgba(17, 17, 19, 0.18);
   --ov-lift: 0 30px 60px -22px rgba(17, 17, 19, 0.36);
-  --ov-on-danger: #ffffff;
   /* Tones on the ink toast and tooltip: ink is near black in light mode. */
   --ov-ink-ok: #4ade80;
   --ov-ink-bad: #ff8a80;
@@ -20,7 +19,6 @@
 :root[data-mode="dark"] {
   --ov-scrim: rgba(0, 0, 0, 0.42);
   --ov-lift: 0 30px 60px -18px rgba(0, 0, 0, 0.8);
-  --ov-on-danger: #1a0606;
   --ov-ink-ok: #1e7f34;
   --ov-ink-bad: #c10014;
   --ov-ink-warn: #b45309;
@@ -33,8 +31,7 @@
   :root:not([data-mode="light"]) {
     --ov-scrim: rgba(0, 0, 0, 0.42);
     --ov-lift: 0 30px 60px -18px rgba(0, 0, 0, 0.8);
-    --ov-on-danger: #1a0606;
-    --ov-ink-ok: #1e7f34;
+      --ov-ink-ok: #1e7f34;
     --ov-ink-bad: #c10014;
     --ov-ink-warn: #b45309;
     --ov-ink-info: #4f46e5;
@@ -62,7 +59,7 @@
 .bb-modal__foot .bb-btn { border-radius: var(--radius-pill); }
 .bb-modal__foot :is(.bb-btn--ghost, .bb-btn--secondary) { background: color-mix(in srgb, var(--text) 7%, transparent); box-shadow: none; color: var(--text); }
 .bb-modal__foot :is(.bb-btn--ghost, .bb-btn--secondary):hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
-.bb-modal__foot .bb-btn--danger, .bb-modal__foot .bb-btn--danger:hover { background: var(--danger); color: var(--on-danger, var(--ov-on-danger)); box-shadow: none; }
+.bb-modal__foot .bb-btn--danger, .bb-modal__foot .bb-btn--danger:hover { background: var(--danger); color: var(--on-danger); box-shadow: none; }
 .bb-modal__foot .bb-btn--danger .bb-ico { color: inherit; }
 /* Phones: full-width capsules, the verb on top and Cancel under it. */
 @media (max-width: 639px) {
@@ -82,11 +79,14 @@
 .bb-menu__item:has(.bb-menu__text) { padding-block: 6px; }
 .bb-menu__item .bb-ico { color: var(--text-muted); }
 .bb-menu__item:hover, .bb-menu__item.is-active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.bb-menu__item:focus-visible { box-shadow: inset 0 0 0 2px var(--text); }
 .bb-menu__item[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
 .bb-menu__item[aria-expanded="true"] .bb-ico { color: var(--on-ink); }
 .bb-menu__item--danger, .bb-menu__item--danger .bb-ico { color: var(--danger); }
 .bb-menu__item--danger:hover, .bb-menu__item--danger.is-active { background: var(--danger-soft); }
 .bb-menu__check { color: var(--text) !important; }
+.bb-menu__chev { width: 14px; height: 14px; }
+.bb-menu__item .bb-kbd ~ .bb-menu__chev { margin-left: 4px; }
 .bb-menu__sep { height: 0.5px; margin: 6px 8px; background: color-mix(in srgb, var(--text) 14%, transparent); }
 .bb-menu__group { display: block; padding: 8px 10px 4px; font: 500 11px/14px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 .bb-menu__search .bb-control { border-radius: var(--radius-pill); }
@@ -106,7 +106,7 @@
 .bb-tooltip .bb-kbd + .bb-kbd { margin-left: -5px; }
 
 /* ---------- Toast: an ink glass capsule, inline Undo, a thin time line ---------- */
-.bb-toast { position: relative; align-items: center; gap: 10px; width: auto; max-width: min(480px, 100%); min-height: 48px; padding: 6px 6px 6px 16px; border: 0; border-radius: 24px; overflow: hidden; width: fit-content; background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--on-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--ov-lift); font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; }
+.bb-toast { position: relative; align-items: center; gap: 10px; width: fit-content; max-width: min(480px, 100%); min-height: 48px; padding: 6px 6px 6px 16px; border: 0; border-radius: 24px; overflow: hidden; background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--on-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--ov-lift); font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; }
 .bb-toast > .bb-ico { flex: none; margin-top: 0; color: var(--ov-ink-ok); }
 .bb-toast[data-tone="danger"] > .bb-ico { color: var(--ov-ink-bad); }
 .bb-toast[data-tone="attention"] > .bb-ico { color: var(--ov-ink-warn); }
@@ -190,7 +190,7 @@
 .bb-chip { gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 16%, transparent), 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: 500 13px/18px var(--font-body); }
 .bb-chip:has(> button) { padding-right: 3px; }
 .bb-chip > .bb-ico { width: 14px; height: 14px; margin-left: -2px; color: var(--text-muted); }
-.bb-chip button { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 0; padding: 0; border-radius: 50%; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
+.bb-chip button { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 0; padding: 0; border-radius: 50%; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
 .bb-chip button:hover { background: var(--ink); color: var(--on-ink); }
 .bb-chip button .bb-ico { width: 12px; height: 12px; }
 .bb-chip button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
@@ -222,6 +222,15 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
 .bb-signin__foot { padding: 12px 24px 20px; border-top: 0; }
 .bb-signin :is(.bb-link, a.bb-link) { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--text) 30%, transparent); }
 .bb-signin .bb-alert { box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 12%, transparent); }
+
+/* ---------- Touch: 44px targets ---------- */
+@media (pointer: coarse) {
+  .bb-menu__item { min-height: 44px; }
+  .bb-toast__close { width: 44px; height: 44px; }
+  .bb-toast__close::before { top: 12px; }
+  /* The chip's remove button stays 24px to the eye; its hit area grows to 44px. */
+  .bb-chip button::after { content: ""; position: absolute; inset: -10px; }
+}
 
 /* ---------- Reduced transparency and motion ---------- */
 @media (prefers-reduced-transparency: reduce) {

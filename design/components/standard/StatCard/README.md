@@ -4,7 +4,7 @@ One headline number with its icon, label, trend and comparison.
 
 ## Look
 
-White card: icon tile and label on top, a large bold number, then a coloured trend arrow with the comparison in words. Optional mini progress bar.
+White card with a neutral icon tile and the label on top, then a light hero figure (proportional digits) with the change in a soft capsule beside it; the capsule drops under the figure when the figure is wide. Only the capsule's icon carries the colour; the words stay in text colours. A linked card shows a round arrow at the top right (hidden on very narrow cards) and the whole card is the link. Optional: a mini chart along the bottom, a progress bar, or a sparkline wash that runs to the card's side and bottom edges (`spark`). One card per screen may be the ink card (`bb-ink`), which turns paper in dark mode. Standard v4: `themes/standard/v4/charts.css` (decision D2.1).
 
 ## UX rules
 

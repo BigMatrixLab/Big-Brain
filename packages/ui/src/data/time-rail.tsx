@@ -246,7 +246,7 @@ export function TimeRail({
         </div>
       </div>
       {tip && (
-        <FloatingTip anchor={tip.el} ariaHidden className="pointer-events-none">
+        <FloatingTip anchor={tip.el} ariaHidden className="bb-charttip pointer-events-none">
           {tip.text}
         </FloatingTip>
       )}

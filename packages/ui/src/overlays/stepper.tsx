@@ -36,7 +36,9 @@ export function stepState(index: number, current: number): StepState {
 /** Progress through a multi-step flow. Spec: design/components/standard/Stepper. */
 export function Stepper({ steps, current, onStepSelect, label, className }: StepperProps) {
   return (
-    <ol aria-label={label} className={cx("bb-steps flex-wrap gap-y-3", className)}>
+    // bb-steps--track: Standard's capsule track (v4/forms.css) for this component only, not other
+    // step lists such as the expense request's. FUI has no rule for it.
+    <ol aria-label={label} className={cx("bb-steps bb-steps--track flex-wrap gap-y-3", className)}>
       {steps.map((step, i) => {
         const state = stepState(i, current);
         const content = (

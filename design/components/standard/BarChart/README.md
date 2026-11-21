@@ -4,7 +4,7 @@ Compare categories, such as spending by budget head.
 
 ## Look
 
-Rounded-top amber bars with the value above each bar and the category below.
+One series: grey bars at most 24px wide with a 4px rounded data end and a square foot on the baseline; the hovered or focused bar turns ink and its value moves into a dark capsule above it. Grouped bars sit side by side in ink, accent, then greys, with a legend. "View as table" at the foot. Standard v4 (decision D2.4).
 
 ## UX rules
 

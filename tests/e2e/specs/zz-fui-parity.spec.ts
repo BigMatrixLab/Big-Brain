@@ -1,6 +1,6 @@
-// Temporary guard for the Standard redesign: FUI must not change by a pixel.
-// Baseline: run with --update-snapshots before the redesign; afterwards run without.
-// Delete this file (and its snapshot folder) when the redesign is finished.
+// Guard: Standard work must never change FUI by a pixel (owner rule).
+// The snapshots are FUI as it was before the Standard v4 redesign. Update them
+// with --update-snapshots only for an intended FUI change.
 import { expect, setMock, setTheme, test, people } from "../fixtures";
 
 const ROUTES = [

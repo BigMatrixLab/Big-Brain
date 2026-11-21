@@ -4,7 +4,7 @@ Data table with sortable columns, row selection, row actions and a bulk action b
 
 ## Look
 
-Card-style table: rounded, hairline rows, grey sentence-case headers, mono numbers aligned right. Sort arrows on sortable headers. Selected rows tint amber and a dark bulk bar appears above.
+White panel, no vertical rules: hairline rows, a glass sticky header in grey sentence case, numbers right-aligned in tabular figures. Sortable headers show a faint arrow that turns solid when sorted. Row actions appear on hover or focus (always shown on touch). The selected row is tinted with a 3px ink edge on the left. On phones the rows become two lines inside the same panel: the first column and the first number on top, the rest underneath. Standard v4 (decision D2.2).
 
 ## UX rules
 

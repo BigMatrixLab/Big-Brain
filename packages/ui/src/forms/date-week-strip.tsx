@@ -22,15 +22,20 @@ export interface DateWeekStripProps {
   onSelect: (day: string) => void;
   /** Opens the full month (DateCalendar). */
   onOpenMonth: () => void;
+  /** Escape in the strip: hand focus back to the field. */
+  onEscape?: () => void;
+  /** True while the month is open over it: the strip leaves the tab order and the accessibility tree. */
+  inactive?: boolean;
 }
 
 /**
  * Standard's date field (decision D4.7, option B): the week of the chosen day as
  * a strip, with the full month on demand. FUI hides it (`fui:hidden`) and keeps
- * its field and calendar as they are. Arrow keys move between days and weeks,
- * Home and End go to the week's ends, Enter or Space picks.
+ * its field and calendar as they are. Left and Right move a day, Up and Down a
+ * week, Home and End go to the week's ends, Enter or Space picks, Escape goes
+ * back to the field.
  */
-export function DateWeekStrip({ value, today, min, max, onSelect, onOpenMonth }: DateWeekStripProps) {
+export function DateWeekStrip({ value, today, min, max, onSelect, onOpenMonth, onEscape, inactive }: DateWeekStripProps) {
   const [focusDay, setFocusDay] = useState(() => (isDay(value) ? value : today));
   const follow = useRef(false);
   const dayRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -53,9 +58,18 @@ export function DateWeekStrip({ value, today, min, max, onSelect, onOpenMonth }:
   const nextOk = !max || addDays(start, 7) <= max;
 
   const move = (event: KeyboardEvent<HTMLButtonElement>, day: string) => {
+    if (event.key === "Escape" && onEscape) {
+      // Back to the field only, not out of a dialog around it.
+      event.preventDefault();
+      event.stopPropagation();
+      onEscape();
+      return;
+    }
     const moves: Record<string, () => string> = {
       ArrowLeft: () => addDays(day, -1),
       ArrowRight: () => addDays(day, 1),
+      ArrowUp: () => addDays(day, -7),
+      ArrowDown: () => addDays(day, 7),
       Home: () => sundayOf(day),
       End: () => addDays(sundayOf(day), 6),
     };
@@ -69,16 +83,19 @@ export function DateWeekStrip({ value, today, min, max, onSelect, onOpenMonth }:
   return (
     <div
       className="bb-weekstrip fui:hidden"
+      inert={inactive || undefined}
       // Clicks keep focus where it is (in the field), so the strip stays open in every browser.
       onMouseDown={(event) => event.preventDefault()}
     >
       <div className="bb-weekstrip__days" role="group" aria-label={`Week of ${formatDayKey(start)}`}>
-        {days.map((day) => {
+        {days.map((day, slot) => {
           const ok = inRange(day);
           const dow = weekday(day);
           return (
             <button
-              key={day}
+              // Keyed by weekday, not date: moving into the next week keeps the focused button
+              // mounted, so focus never drops to the page (which would fold an empty field's strip).
+              key={slot}
               ref={(node) => {
                 if (node) dayRefs.current.set(day, node);
                 else dayRefs.current.delete(day);
