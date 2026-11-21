@@ -64,7 +64,15 @@ describe("documents: who sees what", () => {
 });
 
 describe("documents: issuing", () => {
-  beforeEach(() => as("usr_farhan"));
+  // Salary certificates are Superadmin only (owner, 2026-11-21).
+  beforeEach(() => as("usr_tanvir"));
+
+  it("refuses an Admin a salary certificate but not other documents", async () => {
+    as("usr_farhan");
+    await expect(api.documents.prefill({ typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah" })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(api.documents.issue({ typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah", fields: SALARY_FIELDS })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(api.documents.prefill({ typeId: "appointment-letter", entityId: "solutions", personId: "usr_misbah" })).resolves.toBeTruthy();
+  });
 
   it("prefills from the profile and Finance records", async () => {
     const prefill = await api.documents.prefill({ typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah" });
@@ -78,7 +86,7 @@ describe("documents: issuing", () => {
     const first = await api.documents.issue({ typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah", fields: SALARY_FIELDS });
     expect(first.referenceNumber).toBe(prefill.nextReferenceNumber);
     expect(first.status).toBe("issued");
-    expect(first.issuedBy?.id).toBe("usr_farhan");
+    expect(first.issuedBy?.id).toBe("usr_tanvir");
     const second = await api.documents.issue({ typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah", fields: SALARY_FIELDS });
     const seq = (ref: string | null) => Number(ref?.split("/").at(-1));
     expect(seq(second.referenceNumber)).toBe(seq(first.referenceNumber) + 1);

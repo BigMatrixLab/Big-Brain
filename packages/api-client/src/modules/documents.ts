@@ -429,6 +429,11 @@ function requireAdmin(): void {
   requireLevel("admin", "Only Admins and Superadmins can use the Document Hub.");
 }
 
+/** Mirrors the API: salary certificates and payslips are Superadmin only. */
+function requireTypeAccess(typeId: string): void {
+  if (typeId === "salary-certificate" || typeId === "payslip") requireLevel("superadmin", "Only Superadmins can prepare or issue this document.");
+}
+
 function prefillFields(type: DocumentType, person: Person): DocumentFields {
   const gross = SALARY_POISHA[person.id] ?? 0;
   const split = salarySplit(gross);
@@ -504,6 +509,7 @@ export function mockDocumentsApi(): DocumentsApi {
     prefill: (input) =>
       mockRead(() => {
         requireAdmin();
+        requireTypeAccess(input.typeId);
         const type = typeById(input.typeId);
         const person = personOf(input.personId);
         return {
@@ -516,6 +522,7 @@ export function mockDocumentsApi(): DocumentsApi {
     issue: (input) =>
       mockWrite(() => {
         requireAdmin();
+        requireTypeAccess(input.typeId);
         const type = typeById(input.typeId);
         if (!type.entityIds.includes(input.entityId)) invalid("This entity has no template for that document type yet.");
         const person = personOf(input.personId);
@@ -557,6 +564,7 @@ export function mockDocumentsApi(): DocumentsApi {
     saveDraft: (input) =>
       mockWrite(() => {
         requireAdmin();
+        requireTypeAccess(input.typeId);
         const type = typeById(input.typeId);
         const person: PersonRef | null = input.personId ? personRef(personOf(input.personId).id) : null;
         const entityId = input.entityId ?? null;

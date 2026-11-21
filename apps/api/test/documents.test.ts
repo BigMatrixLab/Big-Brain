@@ -9,7 +9,7 @@ const REF = /^BMS\/HR\/(\d{4})\/(\d{4})$/;
 const draftBody = { typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah" };
 const salaryFields = { position: "Software Developer", joiningDate: "2025-03-02", monthlySalary: 75_000_00, purpose: "Visa application" };
 
-async function issueNew(as = "usr_farhan", personId = "usr_misbah"): Promise<DocumentRecord> {
+async function issueNew(as = "usr_tanvir", personId = "usr_misbah"): Promise<DocumentRecord> {
   const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as, body: { ...draftBody, personId, fields: salaryFields } });
   return json<DocumentRecord>("POST", `/api/v1/documents/${draft.id}/issue`, { as, body: { fields: salaryFields } });
 }
@@ -89,12 +89,12 @@ describe("document hub", () => {
     const b = second.referenceNumber?.match(REF);
     expect(a && b).toBeTruthy();
     expect(Number(b?.[2])).toBe(Number(a?.[2]) + 1);
-    expect(first).toMatchObject({ status: "issued", entityId: "solutions", signatory: { name: "Tanvir Hasan" }, issuedBy: { id: "usr_farhan" } });
+    expect(first).toMatchObject({ status: "issued", entityId: "solutions", signatory: { name: "Tanvir Hasan" }, issuedBy: { id: "usr_tanvir" } });
 
     // Locked: PATCH and a second issue are conflicts, and an issued document cannot be discarded.
-    expect((await call("PATCH", `/api/v1/documents/${first.id}`, { as: "usr_farhan", body: { ...draftBody, fields: salaryFields } })).status).toBe(409);
-    expect((await call("POST", `/api/v1/documents/${first.id}/issue`, { as: "usr_farhan", body: {} })).status).toBe(409);
-    expect((await call("DELETE", `/api/v1/documents/${first.id}`, { as: "usr_farhan" })).status).toBe(400);
+    expect((await call("PATCH", `/api/v1/documents/${first.id}`, { as: "usr_tanvir", body: { ...draftBody, fields: salaryFields } })).status).toBe(409);
+    expect((await call("POST", `/api/v1/documents/${first.id}/issue`, { as: "usr_tanvir", body: {} })).status).toBe(409);
+    expect((await call("DELETE", `/api/v1/documents/${first.id}`, { as: "usr_tanvir" })).status).toBe(400);
 
     const row = await db().select().from(schema.documents).where(eq(schema.documents.id, first.id)).get();
     expect(row?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -115,37 +115,37 @@ describe("document hub", () => {
   });
 
   it("rejects an incomplete document with a message per field", async () => {
-    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as: "usr_farhan", body: { ...draftBody, fields: { position: "Developer" } } });
-    const res = await call("POST", `/api/v1/documents/${draft.id}/issue`, { as: "usr_farhan", body: {} });
+    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as: "usr_tanvir", body: { ...draftBody, fields: { position: "Developer" } } });
+    const res = await call("POST", `/api/v1/documents/${draft.id}/issue`, { as: "usr_tanvir", body: {} });
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: { code: string; details: { fields: Record<string, string> } } };
     expect(body.error.code).toBe("invalid_input");
     expect(Object.keys(body.error.details.fields).sort()).toEqual(["joiningDate", "monthlySalary", "purpose"]);
     // The draft is still a draft and can be saved again.
-    const saved = await json<DocumentRecord>("PATCH", `/api/v1/documents/${draft.id}`, { as: "usr_farhan", body: { ...draftBody, fields: salaryFields } });
+    const saved = await json<DocumentRecord>("PATCH", `/api/v1/documents/${draft.id}`, { as: "usr_tanvir", body: { ...draftBody, fields: salaryFields } });
     expect(saved.status).toBe("draft");
   });
 
   it("discards and restores a draft", async () => {
-    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as: "usr_farhan", body: { ...draftBody, fields: {} } });
-    expect((await call("DELETE", `/api/v1/documents/${draft.id}`, { as: "usr_farhan" })).status).toBe(204);
-    const drafts = await json<DocumentRecord[]>("GET", "/api/v1/documents?status=draft", { as: "usr_farhan" });
+    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as: "usr_tanvir", body: { ...draftBody, fields: {} } });
+    expect((await call("DELETE", `/api/v1/documents/${draft.id}`, { as: "usr_tanvir" })).status).toBe(204);
+    const drafts = await json<DocumentRecord[]>("GET", "/api/v1/documents?status=draft", { as: "usr_tanvir" });
     expect(drafts.some((d) => d.id === draft.id)).toBe(false);
-    const back = await json<DocumentRecord>("POST", `/api/v1/documents/${draft.id}/restore`, { as: "usr_farhan" });
+    const back = await json<DocumentRecord>("POST", `/api/v1/documents/${draft.id}/restore`, { as: "usr_tanvir" });
     expect(back.status).toBe("draft");
   });
 
   it("revokes for good, with a reason, and audits it", async () => {
-    const doc = await issueNew("usr_farhan", "usr_nadia");
+    const doc = await issueNew("usr_tanvir", "usr_nadia");
     expect((await call("POST", `/api/v1/documents/${doc.id}/revoke`, { as: "usr_misbah", body: { reason: "Wrong salary printed" } })).status).toBe(403);
-    expect((await call("POST", `/api/v1/documents/${doc.id}/revoke`, { as: "usr_farhan", body: { reason: "too short" } })).status).toBe(400);
+    expect((await call("POST", `/api/v1/documents/${doc.id}/revoke`, { as: "usr_tanvir", body: { reason: "too short" } })).status).toBe(400);
     const revoked = await json<DocumentRecord>("POST", `/api/v1/documents/${doc.id}/revoke`, {
-      as: "usr_farhan",
+      as: "usr_tanvir",
       body: { reason: "Wrong salary printed on it." },
     });
-    expect(revoked).toMatchObject({ status: "revoked", revokedReason: "Wrong salary printed on it.", revokedBy: { id: "usr_farhan" } });
-    expect((await call("POST", `/api/v1/documents/${doc.id}/revoke`, { as: "usr_farhan", body: { reason: "Trying to do it again" } })).status).toBe(400);
-    expect((await call("PATCH", `/api/v1/documents/${doc.id}`, { as: "usr_farhan", body: { ...draftBody, fields: salaryFields } })).status).toBe(409);
+    expect(revoked).toMatchObject({ status: "revoked", revokedReason: "Wrong salary printed on it.", revokedBy: { id: "usr_tanvir" } });
+    expect((await call("POST", `/api/v1/documents/${doc.id}/revoke`, { as: "usr_tanvir", body: { reason: "Trying to do it again" } })).status).toBe(400);
+    expect((await call("PATCH", `/api/v1/documents/${doc.id}`, { as: "usr_tanvir", body: { ...draftBody, fields: salaryFields } })).status).toBe(409);
     const audit = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, doc.id)).all();
     expect(audit.map((r) => r.action).sort()).toEqual(["document.issued", "document.revoked"]);
     const verify = await json<DocumentVerification>("GET", `/api/v1/verify/${encodeURIComponent(doc.referenceNumber ?? "")}`);
@@ -226,5 +226,20 @@ describe("document hub", () => {
     expect(text).toMatch(/\/invite\/\?token=/);
     expect(text).toContain(`offer letter (reference ${letter.referenceNumber})`);
     expect(text).toContain("/settings/?tab=documents");
+  });
+});
+
+describe("salary documents are Superadmin only", () => {
+  it("refuses an Admin preparing or issuing a salary certificate, and allows a Superadmin", async () => {
+    expect((await call("POST", "/api/v1/documents", { as: "usr_farhan", body: { ...draftBody, fields: salaryFields } })).status).toBe(403);
+    expect((await call("POST", "/api/v1/documents/prefill", { as: "usr_farhan", body: { typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah" } })).status).toBe(403);
+    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as: "usr_tanvir", body: { ...draftBody, fields: salaryFields } });
+    expect((await call("POST", `/api/v1/documents/${draft.id}/issue`, { as: "usr_farhan", body: { fields: salaryFields } })).status).toBe(403);
+    expect((await call("POST", `/api/v1/documents/${draft.id}/issue`, { as: "usr_tanvir", body: { fields: salaryFields } })).status).toBe(200);
+  });
+
+  it("still lets an Admin prepare other documents", async () => {
+    const res = await call("POST", "/api/v1/documents", { as: "usr_farhan", body: { typeId: "appointment-letter", entityId: "solutions", personId: "usr_misbah", fields: {} } });
+    expect(res.status).toBe(200);
   });
 });

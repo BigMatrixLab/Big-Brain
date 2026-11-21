@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
 import { auditInsert } from "../../common/audit";
-import { conflict, invalid, notFound } from "../../common/errors";
+import { conflict, forbidden, invalid, notFound } from "../../common/errors";
 import { loadPeople } from "../../common/people";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import type { Viewer } from "../../common/session";
@@ -39,6 +39,13 @@ function typeOrInvalid(types: DocumentType[], typeId: string): DocumentType {
   return typeMap(types).get(typeId) ?? invalid("Choose a document type from the list.");
 }
 
+/** Salary certificates and payslips reveal pay: only Superadmins may prepare or issue them (owner, 2026-11-21). */
+const SUPERADMIN_ONLY_TYPES = new Set(["salary-certificate", "payslip"]);
+
+function assertMayUseType(viewer: Viewer, typeId: string): void {
+  if (SUPERADMIN_ONLY_TYPES.has(typeId) && viewer.level !== "superadmin") forbidden("Only Superadmins can prepare or issue this document.");
+}
+
 function assertTemplate(type: DocumentType, entityId: string | null | undefined): void {
   if (entityId && !type.entityIds.includes(entityId as EntityId)) invalid("This entity has no template for that document type yet.");
 }
@@ -57,6 +64,7 @@ export async function prefill(
   const db = c.var.db;
   const types = await loadTypes(db);
   const type = typeOrInvalid(types, input.typeId);
+  assertMayUseType(viewer, type.id);
   assertTemplate(type, input.entityId);
   const person = (await loadPeople(db, origin, [input.personId])).get(input.personId) ?? notFound("That person");
   const [gross, signatories, next] = await Promise.all([salaryOf(db, person.id), loadSignatories(db), peekReference(db, input.entityId, type.department)]);
@@ -91,6 +99,7 @@ interface DraftInput {
 export async function saveDraft(db: Db, viewer: Viewer, input: DraftInput, id?: string): Promise<string> {
   const types = await loadTypes(db);
   const type = typeOrInvalid(types, input.typeId);
+  assertMayUseType(viewer, type.id);
   assertTemplate(type, input.entityId);
   if (input.personId && !(await userRow(db, input.personId))) notFound("That person");
   const now = Date.now();
@@ -151,6 +160,7 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
   if (!draft.entityId || !draft.subjectUserId) invalid("Choose the entity and the person before you issue.");
   const types = await loadTypes(db);
   const type = typeOrInvalid(types, draft.documentTypeId);
+  assertMayUseType(viewer, type.id);
   assertTemplate(type, draft.entityId);
   const person = (await userRow(db, draft.subjectUserId)) ?? notFound("That person");
   if (person.status === "invited" && type.id !== "offer-letter" && type.id !== "appointment-letter") {
