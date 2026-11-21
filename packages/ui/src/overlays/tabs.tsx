@@ -12,6 +12,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
 import { nextRovingIndex } from "./keyboard";
+import { useScrollFade } from "./use-scroll-fade";
 import { useSlidingThumb } from "./use-sliding-thumb";
 
 /** Standard's ink capsule. FUI never shows it. */
@@ -75,6 +76,7 @@ export function Tabs({ items, value, onValueChange, label, children, className, 
   const panelId = (id: string) => `${base}-panel-${id}`;
   const hasPanel = children !== undefined;
   const { trackRef, thumbRef, ready } = useSlidingThumb<HTMLDivElement>('[aria-selected="true"]', value);
+  useScrollFade(trackRef);
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const current = items.findIndex((item) => item.id === value);
@@ -162,6 +164,7 @@ export interface LinkTabsProps {
  */
 export function LinkTabs({ items, current, label, linkAs: LinkTag = "a", className }: LinkTabsProps) {
   const { trackRef, thumbRef, ready } = useSlidingThumb<HTMLElement>('[aria-current="page"]', current);
+  useScrollFade(trackRef);
   return (
     <nav ref={trackRef} aria-label={label} className={cx(TRACK, ready && "is-ready", className)}>
       {items.map((item) => {

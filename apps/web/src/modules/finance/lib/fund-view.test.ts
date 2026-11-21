@@ -5,6 +5,7 @@ import {
   emptyFundDraft,
   expenseSortKey,
   filterRegister,
+  fundPace,
   matchesTag,
   piText,
   REGISTER_DEFAULT,
@@ -122,5 +123,22 @@ describe("fund form", () => {
     const d = draftFromFund(fund);
     expect(d).toMatchObject({ piMode: "outside", raIds: ["usr_a"] });
     expect(toFundInput(d)).toMatchObject({ code: "HT", piName: "Dr Outside", awardId: "NIH-R01-HT-2026", totalPoisha: 2_25_000_00 });
+  });
+});
+
+describe("fundPace", () => {
+  const fund = { startsOn: "2026-01-01", endsOn: "2026-12-31" };
+  it("is the share of the duration gone, counting both ends", () => {
+    expect(fundPace(fund, "2026-01-01")).toBe(0.3);
+    expect(fundPace(fund, "2026-07-02")).toBe(50.1);
+    expect(fundPace(fund, "2026-12-31")).toBe(100);
+  });
+  it("clamps before the start and after the end", () => {
+    expect(fundPace(fund, "2025-06-01")).toBe(0);
+    expect(fundPace(fund, "2027-03-01")).toBe(100);
+  });
+  it("is null when the dates are unusable", () => {
+    expect(fundPace({ startsOn: "2026-05-01", endsOn: "2026-04-01" }, "2026-04-15")).toBeNull();
+    expect(fundPace({ startsOn: "", endsOn: "2026-04-01" }, "2026-04-15")).toBeNull();
   });
 });

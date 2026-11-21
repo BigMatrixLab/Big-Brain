@@ -70,7 +70,8 @@ export function IssueFlow({ types, people, draft: savedDraft, header, lockedPers
   const [issued, setIssued] = useState<DocumentRecord | null>(null);
   const [mergedKey, setMergedKey] = useState<string | null>(savedDraft ? prefillKey(initial) : null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstRender = useRef(true);
+  // Set by user actions that change the step; the page load (and StrictMode's second effect run) never moves focus.
+  const focusHeading = useRef(false);
 
   const type = types.find((t) => t.id === form.typeId);
   const person = people.find((p) => p.id === form.personId);
@@ -94,10 +95,8 @@ export function IssueFlow({ types, people, draft: savedDraft, header, lockedPers
 
   // Move focus to the step heading, so keyboard and screen reader users start at the top of each step.
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (!focusHeading.current) return;
+    focusHeading.current = false;
     headingRef.current?.focus();
   }, [step, issued]);
 
@@ -122,6 +121,7 @@ export function IssueFlow({ types, people, draft: savedDraft, header, lockedPers
 
   const goTo = (index: number) => {
     setStepError(null);
+    focusHeading.current = index !== step;
     setStep(index);
   };
 
@@ -189,6 +189,7 @@ export function IssueFlow({ types, people, draft: savedDraft, header, lockedPers
   const onIssue = async () => {
     const record = await issue();
     if (!record) return;
+    focusHeading.current = true;
     setIssued(record);
     if (invite && record.person) await sendInvite(record.person.id);
   };
@@ -199,6 +200,7 @@ export function IssueFlow({ types, people, draft: savedDraft, header, lockedPers
     if (issuing.error?.code === "invalid_input" && details && typeof details === "object") {
       setServerErrors(details as Record<string, string>);
       setShowAllErrors(true);
+      focusHeading.current = true;
       setStep(Math.max(0, steps.findIndex((s) => s.id === "details")));
     }
   }, [issuing.error]);
@@ -212,6 +214,7 @@ export function IssueFlow({ types, people, draft: savedDraft, header, lockedPers
     setShowAllErrors(false);
     setServerErrors({});
     setStepError(null);
+    focusHeading.current = true;
     setStep(0);
   };
 
@@ -257,7 +260,7 @@ export function IssueFlow({ types, people, draft: savedDraft, header, lockedPers
 
       <section className="bb-panel bb-cut flex flex-col" aria-labelledby="issue-step-title">
         <div className="flex flex-col gap-1 border-b border-separator px-4 py-4 sm:px-6">
-          <h2 id="issue-step-title" ref={headingRef} tabIndex={-1} className="bb-section m-0 outline-none">
+          <h2 id="issue-step-title" ref={headingRef} tabIndex={-1} className="bb-section m-0 outline-none focus-visible:shadow-none">
             <span className="bb-sr">
               Step {step + 1} of {steps.length}:{" "}
             </span>

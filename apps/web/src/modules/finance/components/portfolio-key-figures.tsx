@@ -13,8 +13,11 @@ function Caption({ children }: { children: string }) {
   return <span className="bb-muted">{children}</span>;
 }
 
-/** The Overview sheet's six key figures, each with its caption. */
-export function PortfolioKeyFigures({ figures }: { figures: KeyFigures | null }) {
+/**
+ * The Overview sheet's six key figures, each with its caption.
+ * `monthlySpent` (oldest first) draws Standard's sparkline under Total expenses.
+ */
+export function PortfolioKeyFigures({ figures, monthlySpent }: { figures: KeyFigures | null; monthlySpent?: readonly number[] }) {
   if (!figures) {
     return (
       <div className={GRID}>
@@ -29,7 +32,7 @@ export function PortfolioKeyFigures({ figures }: { figures: KeyFigures | null })
   return (
     <div className={GRID}>
       <StatCard label="Total grant awards" icon={Landmark} value={formatTakaExact(figures.totalAwardPoisha)} tabular footer={<Caption>Across all awards</Caption>} />
-      <StatCard label="Total expenses" icon={ReceiptText} tone="attention" value={formatTakaExact(figures.totalSpentPoisha)} tabular footer={<Caption>Cumulative incurred</Caption>} />
+      <StatCard label="Total expenses" icon={ReceiptText} tone="attention" value={formatTakaExact(figures.totalSpentPoisha)} tabular footer={<Caption>Cumulative incurred</Caption>} spark={monthlySpent} />
       <StatCard
         label="Remaining balance"
         // bb-ink: Standard's one inverted card on Finance (decision 0014). FUI has no rule for it.

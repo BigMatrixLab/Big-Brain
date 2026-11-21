@@ -42,7 +42,7 @@ export function IssuedView({ record, headingRef, onIssueAnother, backHref, backL
         <span className="bb-empty__icon bg-success-soft text-success" aria-hidden>
           <Stamp className="bb-ico" aria-hidden />
         </span>
-        <h2 id="issued-title" ref={headingRef} tabIndex={-1} className="bb-empty__title bb-section m-0 outline-none">
+        <h2 id="issued-title" ref={headingRef} tabIndex={-1} className="bb-empty__title bb-section m-0 outline-none focus-visible:shadow-none">
           {record.typeName} issued
         </h2>
         <p className="bb-empty__text bb-muted m-0">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Check,
@@ -8,9 +8,6 @@ import {
   Copy,
   Download,
   Ellipsis,
-  FileImage,
-  FileSpreadsheet,
-  FileText,
   Info,
   MessageSquare,
   Pencil,
@@ -20,82 +17,37 @@ import {
   SmilePlus,
   Trash2,
 } from "lucide-react";
-import { displayDayKey, formatDate, formatDateTime, formatTime } from "@big-brain/shared";
+import { formatDateTime, formatTime } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
-import { Avatar, type AvatarPresence } from "../../display/avatar";
+import { Avatar } from "../../display/avatar";
 import { RoleBadge, RoleName } from "../../display/role-badge";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
 import { formatFileSize } from "../../controls/file-drop";
 import { MessageText, type MessageMention } from "./message-text";
 import { WorkMenu, useWorkMenu, type WorkMenuItem } from "./work-menu";
-import type { WorkAttachment, WorkPerson } from "./types";
+import type { WorkAttachment } from "./types";
+import { fileLook, joinNames, type ChatMessageData } from "./chat-message-data";
+import { useTouchReveal } from "./use-touch-reveal";
 
-type DateInput = Date | string | number;
-
-export type ChatMessageStatus = "sending" | "sent" | "seen" | "failed";
-
-export interface ChatReaction {
-  emoji: string;
-  count: number;
-  /** The signed-in person reacted with this emoji. */
-  mine: boolean;
-  /** Who else reacted, for the tooltip: ["Nadia Karim", "Farhan Mahmud"]. "you" is added when `mine`. */
-  names?: string[];
-}
-
-export interface ChatAuthor extends WorkPerson {
-  presence?: AvatarPresence;
-}
-
-export interface ChatMessageData {
-  id: string;
-  /** "system" is a join notice or similar event line. Default "message". */
-  kind?: "message" | "system";
-  author?: ChatAuthor;
-  text: string;
-  /** ISO timestamp (UTC). */
-  createdAt: string;
-  editedAt?: string | null;
-  mentions?: MessageMention[];
-  reactions?: ChatReaction[];
-  replyCount?: number;
-  lastReplyAt?: string | null;
-  attachments?: WorkAttachment[];
-  /** Delivery state of your own messages. */
-  status?: ChatMessageStatus;
-  /** "Seen by 3". */
-  seenCount?: number;
-  pinned?: boolean;
-}
-
-/** Same author, both regular messages, same Dhaka day and at most `windowMs` apart (5 minutes). */
-export function shouldGroupMessages(
-  prev: ChatMessageData | undefined,
-  next: ChatMessageData,
-  windowMs = 5 * 60_000,
-): boolean {
-  if (!prev || prev.kind === "system" || next.kind === "system") return false;
-  if (!prev.author || prev.author.id !== next.author?.id) return false;
-  if (prev.status === "failed") return false;
-  const gap = Date.parse(next.createdAt) - Date.parse(prev.createdAt);
-  return gap >= 0 && gap <= windowMs && displayDayKey(prev.createdAt) === displayDayKey(next.createdAt);
-}
-
-function fileLook(file: WorkAttachment): { icon: LucideIcon; tone: string; type: string } {
-  const ext = file.name.includes(".") ? (file.name.split(".").pop() ?? "").toUpperCase() : "";
-  const mime = file.mimeType ?? "";
-  if (/sheet|excel|csv/.test(mime) || ["CSV", "XLS", "XLSX", "ODS"].includes(ext))
-    return { icon: FileSpreadsheet, tone: "var(--success)", type: ext || "Sheet" };
-  if (mime.startsWith("image/") || ["PNG", "JPG", "JPEG", "GIF", "WEBP", "SVG"].includes(ext))
-    return { icon: FileImage, tone: "var(--attention)", type: ext || "Image" };
-  return { icon: FileText, tone: "var(--accent)", type: ext || "File" };
-}
-
-function joinNames(names: string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
+export {
+  shouldGroupMessages,
+  type ChatAuthor,
+  type ChatMessageData,
+  type ChatMessageStatus,
+  type ChatReaction,
+} from "./chat-message-data";
+export {
+  ChatDayDivider,
+  ChatLog,
+  ClutterLine,
+  TypingIndicator,
+  typingText,
+  type ChatDayDividerProps,
+  type ChatLogProps,
+  type ClutterLineProps,
+  type TypingIndicatorProps,
+} from "./chat-log";
 
 export interface ChatMessageProps {
   message: ChatMessageData;
@@ -495,117 +447,4 @@ export function ChatMessage({
       </div>
     </article>
   );
-}
-
-export interface ChatDayDividerProps {
-  /** Any time on the day. Shows "Today", "Yesterday" or "Thu 20 Nov 2026". */
-  date: DateInput;
-  now?: DateInput;
-  className?: string;
-}
-
-/** Day line between messages. */
-export function ChatDayDivider({ date, now = Date.now(), className }: ChatDayDividerProps) {
-  const day = displayDayKey(date);
-  const today = displayDayKey(now);
-  const yesterday = displayDayKey(new Date(now).getTime() - 86_400_000);
-  const label = day === today ? "Today" : day === yesterday ? "Yesterday" : formatDate(date);
-  return (
-    <div className={cx("bb-daydivider", className)}>
-      <span className="bb-label">{label}</span>
-    </div>
-  );
-}
-
-export interface TypingIndicatorProps {
-  /** First names of the people typing now. Empty renders the quiet live region only. */
-  names: string[];
-  className?: string;
-}
-
-/** "Nadia is typing", "Nadia and Farhan are typing", "Several people are typing". */
-export function typingText(names: string[]): string {
-  if (names.length === 0) return "";
-  if (names.length === 1) return `${names[0]} is typing`;
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing`;
-  return "Several people are typing";
-}
-
-export function TypingIndicator({ names, className }: TypingIndicatorProps) {
-  const text = typingText(names);
-  return (
-    <div className={cx("bb-typing min-h-5", className)} aria-live="polite">
-      {text && (
-        <>
-          <i aria-hidden />
-          <i aria-hidden />
-          <i aria-hidden />
-          {text}
-        </>
-      )}
-    </div>
-  );
-}
-
-export interface ClutterLineProps {
-  /** "4 join and bot messages hidden". */
-  label: ReactNode;
-  expanded?: boolean;
-  onToggle: () => void;
-  className?: string;
-}
-
-/** The one line that stands in for hidden join notices and bot posts when Clear clutter is on. */
-export function ClutterLine({ label, expanded = false, onToggle, className }: ClutterLineProps) {
-  return (
-    <div className={cx("bb-hidden-line", className)}>
-      {label}
-      <button type="button" aria-expanded={expanded} onClick={onToggle}>
-        {expanded ? "Hide" : "Show"}
-      </button>
-    </div>
-  );
-}
-
-export interface ChatLogProps {
-  /** "Messages in #lab-general". */
-  label: string;
-  children: ReactNode;
-  className?: string;
-}
-
-/** The message list: a `log` region, so new messages are announced politely. */
-export function ChatLog({ label, children, className }: ChatLogProps) {
-  return (
-    <div role="log" aria-label={label} aria-live="polite" className={cx("flex min-w-0 flex-col gap-1", className)}>
-      {children}
-    </div>
-  );
-}
-
-/**
- * Touch screens have no hover, so a tap on a message shows its tools (React,
- * Reply, Pin, More) until the next tap elsewhere. Taps on links and buttons
- * inside the message keep doing their own thing.
- */
-function useTouchReveal() {
-  const ref = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: globalThis.PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
-
-  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
-    if ((event.target as Element).closest("a, button, input, textarea, select, [role=menu]")) return;
-    setOpen((current) => !current);
-  };
-
-  return { ref, open, onPointerUp };
 }

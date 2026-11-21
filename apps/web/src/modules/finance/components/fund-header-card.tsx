@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { FileText, Landmark } from "lucide-react";
 import type { Fund, FundSheetSummary } from "@big-brain/types";
-import { formatBasisPoints, formatDayKey } from "@big-brain/shared";
-import { formatTakaExact } from "@big-brain/ui";
+import { dhakaDayKey, formatBasisPoints, formatDayKey } from "@big-brain/shared";
+import { SegmentBar, formatTakaExact } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
-import { piText } from "../lib/fund-view";
+import { fundPace, piText } from "../lib/fund-view";
 import { FundStatusTag, FundTags } from "./fund-badges";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -35,6 +35,7 @@ function Money({ label, poisha, tone, note }: { label: string; poisha: number; t
 export function FundHeaderCard({ fund, summary }: { fund: Fund; summary: FundSheetSummary }) {
   const grant = fund.tags.includes("lab_grant");
   const pi = piText(fund);
+  const pace = fundPace(fund, dhakaDayKey(Date.now()));
   return (
     <section className="bb-panel bb-cut grid grid-cols-1 gap-0 lg:grid-cols-[3fr_2fr]" aria-label="Fund details">
       <div className="flex min-w-0 flex-col gap-2 p-4">
@@ -89,6 +90,10 @@ export function FundHeaderCard({ fund, summary }: { fund: Fund; summary: FundShe
             </dd>
           </div>
         </dl>
+        {/* Standard: the award as one meter, its pace line at the share of the duration gone (D2.7). FUI keeps the figures only. */}
+        {summary.awardPoisha > 0 ? (
+          <SegmentBar className="fui:hidden" label="Award spent" used={summary.spentPoisha} total={summary.awardPoisha} money pace={pace ?? undefined} />
+        ) : null}
         {summary.pendingPoisha || summary.plannedPoisha ? (
           <p className="bb-muted type-meta m-0">
             Not counted yet: {formatTakaExact(summary.pendingPoisha)} pending and {formatTakaExact(summary.plannedPoisha)} planned.

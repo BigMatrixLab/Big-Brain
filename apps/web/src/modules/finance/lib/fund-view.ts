@@ -177,3 +177,18 @@ export function toFundInput(d: FundDraft): FundInput {
     awardId: d.awardId.trim() || null,
   };
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Share of the fund's duration gone by `today` (a Dhaka day key), 0 to 100: where spending
+ * would be if it ran evenly. The start and end days both count. Null when the dates are unusable.
+ */
+export function fundPace(fund: Pick<Fund, "startsOn" | "endsOn">, today: DayKey | string): number | null {
+  const start = Date.parse(`${fund.startsOn}T00:00:00Z`);
+  const end = Date.parse(`${fund.endsOn}T00:00:00Z`);
+  const now = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(start) || Number.isNaN(end) || Number.isNaN(now) || end < start) return null;
+  const elapsed = (now - start + DAY_MS) / (end - start + DAY_MS);
+  return Math.round(Math.min(1, Math.max(0, elapsed)) * 1000) / 10;
+}

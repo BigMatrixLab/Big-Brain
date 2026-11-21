@@ -68,7 +68,7 @@ test.describe("Projects", () => {
     await setMock(page, { viewerId: people.misbah });
     await page.goto("/projects/");
     await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
-    await expect(page.getByText("Projects you belong to.")).toBeVisible();
+    await expect(page.getByText("Projects you belong to", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "New project" })).toHaveCount(0);
     await expect(main(page).getByRole("link", { name: "Scriptor" })).toBeVisible();
     await expect(main(page).getByRole("link", { name: "Monsoon Sensors" })).toHaveCount(0);

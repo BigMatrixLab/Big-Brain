@@ -191,7 +191,7 @@ function Overview() {
             </div>
           ) : null}
         </div>
-        <PortfolioKeyFigures figures={data?.keyFigures ?? null} />
+        <PortfolioKeyFigures figures={data?.keyFigures ?? null} monthlySpent={data?.months.map((m) => m.expensePoisha)} />
         <section aria-labelledby="portfolio-heading" className="flex flex-col gap-3">
           <h2 id="portfolio-heading" className="bb-section m-0">
             Master funding portfolio
@@ -243,6 +243,19 @@ function ChartError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+/** Standard's hero figure over the line chart: the latest month's spending and the change from the month before. */
+function spendingHeadline(months: FinanceOverview["months"]) {
+  const last = months.at(-1);
+  if (!last) return undefined;
+  const prev = months.at(-2);
+  let change: string | undefined;
+  if (prev && prev.expensePoisha > 0) {
+    const pct = Math.round(((last.expensePoisha - prev.expensePoisha) / prev.expensePoisha) * 100);
+    change = pct === 0 ? `Same as ${monthShort(prev.month)}` : `${Math.abs(pct)}% ${pct > 0 ? "more" : "less"} than ${monthShort(prev.month)}`;
+  }
+  return { value: formatTakaCompact(last.expensePoisha), unit: `spent in ${monthShort(last.month)}`, change };
+}
+
 function Charts({ data, onRetry }: { data: FinanceOverview | null; onRetry: () => void }) {
   const months = data?.months ?? [];
   const income = months.map((m) => m.incomePoisha);
@@ -257,6 +270,7 @@ function Charts({ data, onRetry }: { data: FinanceOverview | null; onRetry: () =
       ? `From ${monthLabel(first.month)} to ${monthLabel(last.month)}, ${formatTakaCompact(totalIncome)} came in and ${formatTakaCompact(totalExpense)} went out.`
       : "Income and expense by month";
   const heads = (data?.byHead ?? []).filter((h) => h.spentPoisha > 0);
+  const headline = spendingHeadline(months);
 
   // The charts measure their width when they mount, so mount them only once data is here.
   if (!data) {
@@ -283,6 +297,7 @@ function Charts({ data, onRetry }: { data: FinanceOverview | null; onRetry: () =
           summary={summary}
           formatValue={(v) => formatTaka(v)}
           formatTick={thousands}
+          headline={headline}
           status="ready"
           empty={<ChartEmpty text="Income and expenses appear here by month." />}
           error={<ChartError onRetry={onRetry} />}

@@ -102,7 +102,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
       <header className="flex min-h-14 items-center gap-2 border-b border-separator px-2 py-2 md:px-3">
         <IconButton label={title ? `Back to ${title}` : "Back"} icon={ArrowLeft} onClick={onClose} className="md:hidden" />
         <div className="min-w-0 flex-1">
-          <h2 id="chat-thread-title" ref={headingRef} tabIndex={-1} className="bb-section m-0 text-[15px] outline-none">
+          <h2 id="chat-thread-title" ref={headingRef} tabIndex={-1} className="bb-section m-0 text-[15px] outline-none focus-visible:shadow-none">
             Thread
           </h2>
           {title && <p className="bb-muted m-0 truncate text-[12px]">{title}</p>}

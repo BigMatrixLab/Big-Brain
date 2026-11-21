@@ -57,7 +57,8 @@ export function ProjectCard({ project }: { project: Project }) {
       <div className="bb-panel__head">
         <span className="flex min-w-0 items-center gap-2.5">
           <h2 className="bb-label truncate">
-            <Link href={href} className="bb-projcard__name text-inherit no-underline outline-none">
+            {/* The name is the card's one link; its ::after stretches over the article, so the whole card opens the project. */}
+            <Link href={href} className="bb-projcard__name text-inherit no-underline outline-none after:absolute after:inset-0 after:z-[1]">
               {project.name}
             </Link>
           </h2>
@@ -127,8 +128,6 @@ export function ProjectCard({ project }: { project: Project }) {
           <MemberStack members={project.members} size="sm" />
         </span>
       </div>
-      {/* The whole card opens the project. The name above is the link people tab to. */}
-      <Link href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />
     </article>
   );
 }

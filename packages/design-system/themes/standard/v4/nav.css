@@ -6,6 +6,10 @@
 /* ---------- Tabs: one soft track, a single ink capsule slides to the open tab ---------- */
 .bb-tabs { position: relative; display: flex; flex-wrap: nowrap; width: fit-content; max-width: 100%; gap: 2px; padding: 4px; border: 0; border-radius: var(--radius-pill); background: var(--hover); overflow-x: auto; scrollbar-width: none; isolation: isolate; }
 .bb-tabs::-webkit-scrollbar { display: none; }
+/* A strip that scrolls sideways fades out at the side with more tabs (use-scroll-fade.ts sets data-fade only while it overflows). */
+.bb-tabs[data-fade="end"] { -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+.bb-tabs[data-fade="start"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px); mask-image: linear-gradient(to right, transparent, black 28px); }
+.bb-tabs[data-fade="start end"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); }
 .bb-tabs__thumb { position: absolute; top: 0; left: 0; z-index: -1; width: 0; height: 0; border-radius: var(--radius-pill); background: var(--ink); pointer-events: none; opacity: 0; }
 .bb-tabs.is-ready .bb-tabs__thumb { opacity: 1; transition: transform 320ms var(--ease-out), width 320ms var(--ease-out); }
 .bb-tab { flex: none; }
