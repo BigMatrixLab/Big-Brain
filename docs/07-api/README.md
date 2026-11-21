@@ -223,6 +223,7 @@ Client module: `finance`. Finance records are never deleted or silently overwrit
 | POST | `/api/v1/finance/months/:month/close` | S | Close an ended month (`YYYY-MM`). Earlier months must be closed first. *Audited* |
 | POST | `/api/v1/finance/months/:month/reopen` | S | Body `{ reason }`. Reopen a closed month; the reason is kept. *Audited* |
 | GET | `/api/v1/funds/:id/export?format=csv` | S | `{ fileName, csv }`: the fund sheet as CSV for funders, amounts in taka with two decimals. The page downloads it; Excel and PDF are built in the browser. *Audited* |
+| POST | `/api/v1/finance/exports` | S | Body `{ kind: "fund" \| "overview", format: "xlsx" \| "pdf", fundId?, entity?, tag?, status? }` (`fundId` required for a fund). Records an Excel or PDF export the browser built from `GET /api/v1/funds/:id` or `GET /api/v1/finance/overview` (decision 0005): one `finance.record_viewed` row, "Exported the fund sheet for <fund name> as Excel." or "Exported the finance overview as PDF (all, lab_grant).". No file reaches the server. `204`; `not_found` for an unknown fund. *Audited* |
 | GET | `/api/v1/me/expense-requests` | M | My requests, newest first |
 | GET | `/api/v1/me/expense-requests/options` | M | Projects and budget heads the request form may offer me |
 | POST | `/api/v1/me/expense-requests` | M | Body `{ purpose, amountPoisha, expenseDate, projectId?, suggestedHead?, receipt }`. Submit a request (notifies Superadmins) |

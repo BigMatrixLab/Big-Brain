@@ -3,6 +3,7 @@ import { registerFileAccess } from "../../common/files";
 import { isSuperadmin } from "../../common/permissions";
 import type { AppEnv } from "../../env";
 import { routes as decisions } from "./routes-decisions";
+import { routes as exportsRecord } from "./routes-exports";
 import { routes as fundEdit } from "./routes-fund-edit";
 import { routes as funds } from "./routes-funds";
 import { routes as payroll } from "./routes-payroll";
@@ -18,6 +19,7 @@ export const routes = new Hono<AppEnv>();
 
 routes.route("/", funds);
 routes.route("/", fundEdit);
+routes.route("/", exportsRecord);
 routes.route("/", transactions);
 routes.route("/", requests);
 routes.route("/", decisions);

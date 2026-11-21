@@ -102,6 +102,15 @@ export const financeOverviewQuery = z.object({
   status: z.enum(["all", "planned", "active", "closed"], { error: "Pick all, planned, active or closed." }).optional(),
 });
 
+/** POST /v1/finance/exports: records an Excel or PDF export the browser built (audit only). */
+export const financeExportInput = financeOverviewQuery
+  .extend({
+    kind: z.enum(["fund", "overview"], { error: "Pick fund or overview." }),
+    format: z.enum(["xlsx", "pdf"], { error: "Pick xlsx or pdf." }),
+    fundId: idString.optional(),
+  })
+  .refine((v) => v.kind !== "fund" || Boolean(v.fundId), { message: "Name the fund that was exported.", path: ["fundId"] });
+
 export const expenseRequestInput = z.object({
   purpose: z.string().trim().min(3, "Say what the money was for, in a few words.").max(300),
   amountPoisha: positivePoisha,

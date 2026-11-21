@@ -14,10 +14,12 @@ import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, PageSkeleton, RequireLevel } from "@/shell/states";
 import { CategorySummary } from "../components/category-summary";
 import { ExpenseRegister } from "../components/expense-register";
+import { ExportMenu } from "../components/export-menu";
 import { FundFormModal } from "../components/fund-form-modal";
 import { FundHeaderCard } from "../components/fund-header-card";
 import { TransactionModal } from "../components/transaction-modal";
 import { VoidModal } from "../components/void-modal";
+import { saveBlob } from "../lib/export-files";
 import { csvFileName } from "../lib/finance-view";
 import { FUND_TYPE_LABEL, REGISTER_DEFAULT, tagsText, type RegisterFilter } from "../lib/fund-view";
 
@@ -94,25 +96,17 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
   const [editing, setEditing] = useState<FinanceTransaction | null>(null);
   const [voiding, setVoiding] = useState<FinanceTransaction | null>(null);
   const projects = useResource(() => api.finance.requestFormOptions().then((o) => o.projects), []);
-  const [exportFund, exportState] = useAction(() => api.finance.exportFund(fund.id));
+  const [exportFund] = useAction(() => api.finance.exportFund(fund.id));
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const download = async () => {
+  const downloadCsv = async () => {
     setExportError(null);
     const result = await exportFund();
     if (!result) {
       setExportError("The export did not finish. Try again in a moment.");
       return;
     }
-    const blob = new Blob(["﻿", result.csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = csvFileName(result.fileName);
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveBlob(new Blob(["﻿", result.csv], { type: "text/csv;charset=utf-8" }), csvFileName(result.fileName));
     toast({ tone: "success", icon: Download, title: "Fund sheet exported", description: `${result.fileName} is in your downloads.` });
   };
 
@@ -124,9 +118,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
         description={`${fund.entityId === "lab" ? "Lab" : "Solutions"} · ${tagsText(fund.tags) || FUND_TYPE_LABEL[fund.type]}${fund.code ? ` · ${fund.code}` : ""}`}
         actions={
           <>
-            <Button variant="secondary" icon={Download} onClick={download} busy={exportState.busy} busyLabel="Exporting...">
-              Export CSV
-            </Button>
+            <ExportMenu target={{ kind: "fund", sheet }} onCsv={downloadCsv} onError={setExportError} />
             <Button variant="secondary" icon={Pencil} onClick={() => setEditingFund(true)}>
               Edit fund
             </Button>

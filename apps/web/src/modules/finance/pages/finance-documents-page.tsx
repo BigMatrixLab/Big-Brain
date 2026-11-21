@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Users } from "lucide-react";
+import { FileSpreadsheet, Users } from "lucide-react";
+import { Alert } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
@@ -12,8 +13,9 @@ import { DocumentTable } from "@/modules/documents/components/document-table";
 const CRUMBS = [{ label: "Finance", href: routes.finance }];
 
 /**
- * Finance documents (finance v2 plan, section 5): payslips issued from payroll so far. Funder reports
- * join them when fund exports arrive. Superadmin only; opening someone's payslip is audited.
+ * Finance documents (finance v2 plan, section 5): payslips issued from payroll. Funder reports are not
+ * stored: they are exported on demand from a fund sheet or the overview (Export menu), so a note points
+ * there. Superadmin only; opening someone's payslip is audited.
  */
 export default function FinanceDocumentsPage() {
   return (
@@ -52,6 +54,14 @@ function FinanceDocuments() {
           </Link>
         }
       />
+      <Alert tone="info" icon={FileSpreadsheet} title="Funder reports" className="mb-6">
+        Fund sheets and the funding portfolio are exported when you need them, as Excel or as a PDF on letterhead. Use{" "}
+        <strong>Export</strong> on a fund sheet, or on the{" "}
+        <Link className="bb-link" href={routes.finance}>
+          Finance overview
+        </Link>{" "}
+        for the portfolio with its current filters.
+      </Alert>
       <DocumentTable
         scope={{ type: "payslip", entity }}
         caption="Payslips"

@@ -17,6 +17,7 @@ import type {
   Fund,
   FundCategoryInput,
   FundCreateInput,
+  FinanceExportRecord,
   FundExport,
   FundInput,
   FundSheet,
@@ -98,6 +99,8 @@ export interface FinanceApi {
   reopenMonth(month: MonthKey, reason: string): Promise<FinanceMonth>;
   /** Superadmin. The fund sheet as CSV for funders; the page downloads it. Audited. */
   exportFund(id: string): Promise<FundExport>;
+  /** Superadmin. Records an Excel or PDF export the browser built, for the audit log. The file never reaches the server. */
+  recordExport(input: FinanceExportRecord): Promise<void>;
 
   /** The signed-in person's expense requests, newest first. */
   myRequests(): Promise<ExpenseRequest[]>;
@@ -1061,6 +1064,11 @@ export function mockFinanceApi(): FinanceApi {
         const slug = fund.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
         return { fileName: `${slug}-${MOCK_TODAY}.csv`, csv: fundCsv({ fund, summary: sheetSummary(db(), row), transactions, closedMonths: closedMonths() }) };
       }),
+    recordExport: (input) =>
+      mockWrite(() => {
+        requireLevel("superadmin", SUPERADMIN_ONLY);
+        if (input.kind === "fund") fundRow(input.fundId ?? "");
+      }),
 
     myRequests: () =>
       mockList(
@@ -1262,6 +1270,7 @@ export function httpFinanceApi(http: Http): FinanceApi {
     closeMonth: (month) => http.post(`/v1/finance/months/${enc(month)}/close`),
     reopenMonth: (month, reason) => http.post(`/v1/finance/months/${enc(month)}/reopen`, { reason }),
     exportFund: (id) => http.get(`/v1/funds/${enc(id)}/export${qs({ format: "csv" })}`),
+    recordExport: (input) => http.post("/v1/finance/exports", input),
     myRequests: () => http.get("/v1/me/expense-requests"),
     allRequests: (query = {}) => http.get(`/v1/expense-requests${qs({ status: query.status, entity: query.entity, project: query.projectId })}`),
     getRequest: (id) => http.get(`/v1/expense-requests/${enc(id)}`),

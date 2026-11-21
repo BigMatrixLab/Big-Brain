@@ -35,6 +35,12 @@ export const routes = {
   salary: "/finance/salary/",
   payroll: (month?: string) => (month ? `/finance/payroll/?month=${encodeURIComponent(month)}` : "/finance/payroll/"),
   financeDocuments: "/finance/documents/",
+  /** Print view of a fund sheet or the overview, outside the app shell. `print` opens the print dialog. */
+  financePrint: (target: { fundId: string } | { entity: string; tag: string; status: string }, print = false) => {
+    const query = new URLSearchParams("fundId" in target ? { kind: "fund", id: target.fundId } : { kind: "overview", entity: target.entity, tag: target.tag, status: target.status });
+    if (print) query.set("print", "1");
+    return `/finance-print/?${query.toString()}`;
+  },
   /** My own documents live on my profile: Settings, Documents. */
   myDocuments: "/settings/?tab=documents",
   /** A person's Documents tab. `doc` opens one document in the sheet. */

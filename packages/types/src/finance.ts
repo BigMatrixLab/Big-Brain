@@ -407,3 +407,11 @@ export interface FundExport {
   /** CSV text, UTF-8. Amounts in taka with two decimals. */
   csv: string;
 }
+
+/** An Excel or PDF export the browser built, recorded for the audit log (POST /v1/finance/exports). */
+export interface FinanceExportRecord extends FinanceOverviewQuery {
+  kind: "fund" | "overview";
+  format: "xlsx" | "pdf";
+  /** Required when `kind` is "fund". */
+  fundId?: string;
+}

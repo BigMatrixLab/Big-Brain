@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Banknote, CircleAlert, FileText, Landmark, Plus, ReceiptText, RotateCcw, Users, Wallet } from "lucide-react";
 import type { FinanceOverview, FundStatusFilter, FundTagFilter } from "@big-brain/types";
 import { formatTaka, formatTakaCompact } from "@big-brain/shared";
-import { BarChart, Button, DonutChart, EmptyState, Gauge, LineChart, LoadingRegion, SegmentedControl, Skeleton, useToast } from "@big-brain/ui";
+import { Alert, BarChart, Button, DonutChart, EmptyState, Gauge, LineChart, LoadingRegion, SegmentedControl, Skeleton, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -17,6 +17,7 @@ import { NoAccess, PageError, RequireLevel } from "@/shell/states";
 import { FundFormModal } from "../components/fund-form-modal";
 import { MonthStatusPanel } from "../components/month-status-panel";
 import { CategoryBreakdown } from "../components/category-breakdown";
+import { ExportMenu } from "../components/export-menu";
 import { PortfolioKeyFigures } from "../components/portfolio-key-figures";
 import { PortfolioTable } from "../components/portfolio-table";
 import { useQueryParams } from "../components/use-query-param";
@@ -98,6 +99,7 @@ function Overview() {
   const isSuperadmin = useViewer().can("superadmin");
   const overview = useResource(() => api.finance.overview({ entity, tag, status }), [entity, tag, status]);
   const [creating, setCreating] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const { toast } = useToast();
   // After closing or reopening a month, keep the page in place while the numbers reload.
   const last = useRef<FinanceOverview | null>(null);
@@ -154,28 +156,40 @@ function Overview() {
         }}
       />
       <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Portfolio filters">
-          <SegmentedControl<FundTagFilter>
-            label="Show funds tagged"
-            value={tag}
-            onValueChange={(v) => updateParams(filterPatch("tag", v))}
-            options={[
-              { value: "all", label: "All" },
-              { value: "lab_grant", label: "Lab grant" },
-              { value: "company_fund", label: "Company fund" },
-            ]}
-          />
-          <SegmentedControl<FundStatusFilter>
-            label="Show funds by status"
-            value={status}
-            onValueChange={(v) => updateParams(filterPatch("status", v))}
-            options={[
-              { value: "all", label: "Any status" },
-              { value: "active", label: "Active" },
-              { value: "planned", label: "Planned" },
-              { value: "closed", label: "Closed" },
-            ]}
-          />
+        {exportError ? (
+          <Alert tone="danger" title="Export failed" onDismiss={() => setExportError(null)}>
+            {exportError}
+          </Alert>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Portfolio filters">
+            <SegmentedControl<FundTagFilter>
+              label="Show funds tagged"
+              value={tag}
+              onValueChange={(v) => updateParams(filterPatch("tag", v))}
+              options={[
+                { value: "all", label: "All" },
+                { value: "lab_grant", label: "Lab grant" },
+                { value: "company_fund", label: "Company fund" },
+              ]}
+            />
+            <SegmentedControl<FundStatusFilter>
+              label="Show funds by status"
+              value={status}
+              onValueChange={(v) => updateParams(filterPatch("status", v))}
+              options={[
+                { value: "all", label: "Any status" },
+                { value: "active", label: "Active" },
+                { value: "planned", label: "Planned" },
+                { value: "closed", label: "Closed" },
+              ]}
+            />
+          </div>
+          {data && isSuperadmin ? (
+            <div className="ml-auto">
+              <ExportMenu target={{ kind: "overview", overview: data }} onError={setExportError} />
+            </div>
+          ) : null}
         </div>
         <PortfolioKeyFigures figures={data?.keyFigures ?? null} />
         <section aria-labelledby="portfolio-heading" className="flex flex-col gap-3">

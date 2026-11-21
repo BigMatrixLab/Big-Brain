@@ -10,3 +10,5 @@ export type { DocumentRenderData, DocumentRenderStatus, Letterhead } from "./let
 
 /** A4 in CSS pixels at 96 dpi, for scaling previews: 210 x 297 mm. */
 export const A4_PX = { width: 793.7, height: 1122.5 } as const;
+export { NEUTRAL_LETTERHEAD, ReportPage, reportLetterhead, type ReportPageProps } from "./report-page";
+export { REPORT_CSS, reportPageRule } from "./report-styles";
