@@ -6,6 +6,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { notifyItems, kickDispatcher } from "../../common/notify";
+import { queueCardCalendarSync } from "../calendar/service";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
@@ -126,6 +127,7 @@ routes.patch("/v1/cards/:idOrRef", async (c) => {
   }
 
   let addedAssignees: string[] = [];
+  let removedAssignees: string[] = [];
   if (body.assigneeIds !== undefined) {
     const next = [...new Set(body.assigneeIds)];
     const members = new Set(await projectMemberIds(db, card.projectId));
@@ -133,6 +135,7 @@ routes.patch("/v1/cards/:idOrRef", async (c) => {
     const current = (await db.select({ userId: schema.cardAssignees.userId }).from(schema.cardAssignees).where(eq(schema.cardAssignees.cardId, card.id)).all()).map((r) => r.userId);
     addedAssignees = next.filter((id) => !current.includes(id));
     const removed = current.filter((id) => !next.includes(id));
+    removedAssignees = removed;
     const names = await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, [...addedAssignees, ...removed, ""])).all();
     const nameOf = (id: string) => names.find((n) => n.id === id)?.name ?? id;
     if (removed.length) items.push(db.delete(schema.cardAssignees).where(and(eq(schema.cardAssignees.cardId, card.id), inArray(schema.cardAssignees.userId, removed))));
@@ -179,6 +182,7 @@ routes.patch("/v1/cards/:idOrRef", async (c) => {
     }
     await runBatch(db, items);
     if (addedAssignees.length) kickDispatcher(c.env, c.executionCtx);
+    if (set.title !== undefined || set.dueOn !== undefined || addedAssignees.length || removedAssignees.length) await queueCardCalendarSync(c, card, removedAssignees);
   }
   const fresh = await cardOr404(db, card.id);
   return c.json(await cardDetail(db, origin, viewer, fresh, access));
@@ -213,6 +217,7 @@ routes.post("/v1/cards/:idOrRef/move", async (c) => {
     items.push(...activityItems(db, { projectId: card.projectId, cardId: card.id, actorId: viewer.id, now, events: [{ kind: "card_moved", summary: `moved this card from ${from.name} to ${target.name}` }] }));
   }
   await runBatch(db, items);
+  if (target.isDone !== from.isDone) await queueCardCalendarSync(c, card);
   return c.json(await cardSummary(db, origin, viewer, card.id));
 });
 
@@ -230,6 +235,7 @@ async function setArchived(c: Context<AppEnv>, archived: boolean) {
         events: [{ kind: archived ? "card_archived" : "card_restored", summary: archived ? "archived this card" : "restored this card" }],
       }),
     ]);
+    await queueCardCalendarSync(c, card);
   }
   return c.json(await cardSummary(x.db, x.origin, x.viewer, card.id));
 }

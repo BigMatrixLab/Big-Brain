@@ -153,7 +153,17 @@ Migration `0002_finance_v2_funds` (Finance v2, phase 1) adds the fund header col
 | `notification_preferences` | `user_id`, `event`, `channel` (`inApp`, `email`, `push`), `enabled`, `updated_at` | Primary key (`user_id`, `event`, `channel`). Only choices that differ from the default are stored. Cells fixed by rule (`always`, `unavailable`) never get a row. |
 | `push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `user_agent`, `created_at`, `last_used_at`, `deleted_at` | One per browser or device. Removing a browser, or the push service answering 410 Gone, sets `deleted_at`. The daily `housekeeping` job deletes rows marked gone more than 30 days ago. |
 | `notification_settings` | `user_id`, `quiet_start`, `quiet_end` | Quiet hours for push (`HH:MM`, Dhaka time). |
-| `outbox` | `id`, `channel` (`email`, `push`), `recipient`, `payload` (JSON), `status` (`pending`, `sent`, `failed`), `attempts`, `next_attempt_at`, `last_error`, `created_at`, `sent_at` | Email and push waiting to be sent by the Dispatcher Durable Object. `recipient` is an email address, or a user id for push (every subscription of that person). Email payload is `{ subject, text, html? }`, push is `{ title, body, url }`. In development without a Brevo key, email stays here and shows at `/api/dev/mail`. |
+| `outbox` | `id`, `channel` (`email`, `push`, `calendar`), `recipient`, `payload` (JSON), `status` (`pending`, `sent`, `failed`, `skipped`), `attempts`, `next_attempt_at`, `last_error`, `created_at`, `sent_at` | Email, push and Google Calendar jobs waiting for the Dispatcher Durable Object. `recipient` is an email address, or a user id for push (every subscription of that person) and calendar. Email payload is `{ subject, text, html? }`, push is `{ title, body, url }`, calendar is `{ op }` (`sync`, `full`, `disconnect`). A calendar job may stop part way to stay inside 50 subrequests and continues on the next run. In development without a Brevo key, email stays here and shows at `/api/dev/mail`. |
+
+### Calendar
+
+Owned by `apps/api/src/modules/calendar`. Migration `0004_calendar_sync`. Decision [0015](../17-decisions/0015-calendar-sync.md).
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `calendar_settings` | `user_id` (primary key), `meetings`, `card_deadlines`, `logbook` (default true), `led_projects` (default false), `feed_token_hash` (unique), `feed_created_at`, `feed_last_fetched_at`, `updated_at` | Item switches (apply to the link and to Google sync) and the calendar link. The link's secret is stored only as its SHA-256 hash; resetting replaces it, deactivation clears it. `feed_last_fetched_at` is written at most every 10 minutes. `updated_at` is part of the feed's cache key, so a switch change is never hidden by the cache. |
+| `calendar_connections` | `user_id` (primary key), `provider` (`google`), `status` (`connected`, `needs_reconnect`, `disconnecting`, `disconnected`), `google_email`, `refresh_token_enc`, `connected_at`, `last_synced_at`, `last_error`, `disconnected_at`, `updated_at` | Direct Google sync. `refresh_token_enc` is AES-GCM with the `CALENDAR_TOKEN_KEY` secret and is cleared on disconnect; tokens are never logged. `last_error` is one plain sentence. A refused refresh token sets `needs_reconnect`. |
+| `calendar_google_events` | `user_id`, `item_id` (`meeting:<id>`, `card:<id>`, `logbook`), `google_event_id`, `hash`, `synced_at` | Primary key (`user_id`, `item_id`). Which Google event holds which item, and a hash of what was last written, so unchanged items cost no Google call. Sync bookkeeping, not business data: a row is deleted when its Google event is deleted, and all of a person's rows on disconnect. |
 
 ### Shared
 
@@ -164,4 +174,4 @@ Migration `0002_finance_v2_funds` (Finance v2, phase 1) adds the fund header col
 
 ## Trash and restore
 
-Admins and Superadmins see soft-deleted items in a Trash view and can restore them. Nothing is ever removed from the database, except expired sessions, push subscriptions marked gone, and sent outbox rows, which the daily `housekeeping` job deletes (see `session`, `push_subscriptions` and `outbox`). The Trash view is not built yet.
+Admins and Superadmins see soft-deleted items in a Trash view and can restore them. Nothing is ever removed from the database, except expired sessions, push subscriptions marked gone, and sent outbox rows, which the daily `housekeeping` job deletes (see `session`, `push_subscriptions` and `outbox`), and `calendar_google_events` rows, which only mirror events in Google. The Trash view is not built yet.

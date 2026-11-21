@@ -12,6 +12,7 @@ import { endAllSessions, requireLevel, requireViewer } from "../../common/sessio
 import { parseQuery } from "../../common/validate";
 import { hashPassword } from "../../lib/password";
 import { randomBytes } from "../../lib/crypto";
+import { calendarDeactivationItems } from "../calendar/service";
 import {
   LEVEL_WORD,
   auditPerson,
@@ -188,11 +189,15 @@ routes.post("/v1/users/:id/deactivate", async (c) => {
     await guardLastSuperadmin(db, target);
     const ended = (await sessionCounts(db, [target.id])).get(target.id) ?? 0;
     const now = Date.now();
+    // The calendar link stops working and a connected Google calendar is disconnected.
+    const calendar = await calendarDeactivationItems(db, target.id);
     await db.batch([
       db.update(schema.users).set({ status: "deactivated", deactivatedAt: now, deactivatedBy: viewer.id, updatedAt: now }).where(eq(schema.users.id, target.id)),
       endAllSessions(db, target.id),
+      ...calendar.items,
       auditPerson(db, c, viewer, "person.deactivated", target, ended > 0 ? `Signed out of ${ended} ${ended === 1 ? "session" : "sessions"}` : "No active sessions"),
     ]);
+    if (calendar.queued) kickDispatcher(c.env, c.executionCtx);
   }
   return c.json(await loadAccount(db, apiOrigin(c), target.id));
 });

@@ -3,15 +3,21 @@ import { createDb, schema } from "@big-brain/db";
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
 import { isDev, type Env } from "../env";
 import { sendPush, type PushTarget } from "../lib/web-push";
+import { runCalendarJob } from "../modules/calendar/google/sync";
 
 /*
  * Works through the outbox (docs/05-architecture, "Dispatcher"). Free Workers allow
  * 50 outgoing requests per invocation, so each run sends at most 40 and sets an
  * alarm to continue. Failed sends retry with backoff, then are marked failed.
+ * Google Calendar jobs (modules/calendar/google/sync.ts) may stop part way and
+ * continue on the next run.
  */
 
 const CHUNK = 40;
 const MAX_ATTEMPTS = 5;
+/** Google Calendar jobs per run (each also reads about 10 rows from D1) and the Google calls one may make. */
+const CALENDAR_JOBS_PER_RUN = 2;
+const CALENDAR_CALLS_PER_JOB = 20;
 
 export class Dispatcher extends DurableObject<Env> {
   override async fetch(): Promise<Response> {
@@ -32,10 +38,21 @@ export class Dispatcher extends DurableObject<Env> {
       .all();
 
     let budget = CHUNK;
+    let calendarJobs = 0;
     for (const row of due) {
       if (budget <= 0) break;
       try {
-        if (row.channel === "email") {
+        if (row.channel === "calendar") {
+          // Not enough budget left for this run: it stays pending for the next alarm.
+          if (calendarJobs >= CALENDAR_JOBS_PER_RUN || budget < 5) continue;
+          calendarJobs += 1;
+          const result = await runCalendarJob(this.env, db, row, Math.min(budget, CALENDAR_CALLS_PER_JOB));
+          budget -= result.used;
+          if (!result.done) {
+            await db.update(schema.outbox).set({ nextAttemptAt: Date.now() + 1000 }).where(eq(schema.outbox.id, row.id));
+            continue;
+          }
+        } else if (row.channel === "email") {
           if (!mailAllowed(this.env.MAIL_ALLOWLIST, row.recipient)) {
             await db
               .update(schema.outbox)

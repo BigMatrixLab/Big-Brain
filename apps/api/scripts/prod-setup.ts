@@ -24,7 +24,7 @@ const root = join(import.meta.dirname, "..");
 const file = join(root, ".prod.vars");
 const tmp = join(root, ".wrangler", "tmp-prod");
 
-const SECRET_NAMES = ["AUTH_SECRET", "PASSWORD_PEPPER", "TOTP_ENCRYPTION_KEY", "CRON_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "SEED_DEMO"] as const;
+const SECRET_NAMES = ["AUTH_SECRET", "PASSWORD_PEPPER", "TOTP_ENCRYPTION_KEY", "CRON_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "SEED_DEMO", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "CALENDAR_TOKEN_KEY"] as const;
 
 function secret(): string {
   return randomBytes(32).toString("base64url");
@@ -45,6 +45,8 @@ interface DeployConfig {
   mailAllowlist?: string;
   vapidPublicKey: string;
   cloudflareAccountId?: string;
+  /** Google Calendar direct sync (docs/12-deployment/google-calendar.md). Needs its three secrets too. */
+  googleCalendarEnabled?: boolean;
 }
 
 /** Public deploy settings: deploy.config.json, with .prod.vars values on top when that file exists. */
@@ -123,7 +125,9 @@ function deploy(): void {
   const from = c.mailFrom ? ["--var", `MAIL_FROM:${c.mailFrom}`] : [];
   // MAIL_ALLOWLIST: comma-separated addresses or @domains; only these get email (for previews with demo people).
   const allow = c.mailAllowlist ? ["--var", `MAIL_ALLOWLIST:${c.mailAllowlist}`] : [];
-  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${c.appUrl}`, ...from, ...allow]);
+  // GOOGLE_CALENDAR_ENABLED: Connect Google Calendar stays off until the owner sets the flag and the secrets.
+  const google = ["--var", `GOOGLE_CALENDAR_ENABLED:${c.googleCalendarEnabled === true ? "true" : "false"}`];
+  wrangler(["deploy", "--var", "ENVIRONMENT:production", "--var", `APP_URL:${c.appUrl}`, ...from, ...allow, ...google]);
 }
 
 const command = process.argv[2];

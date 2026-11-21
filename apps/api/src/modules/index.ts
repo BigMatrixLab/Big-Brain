@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { routes as audit } from "./audit/routes";
+import { routes as calendar } from "./calendar/routes";
 import { routes as auth } from "./auth/routes";
 import { routes as chat } from "./chat/routes";
 import { routes as dashboards } from "./dashboards/routes";
@@ -17,4 +18,4 @@ import { routes as projects } from "./projects/routes";
 import { routes as roles } from "./roles/routes";
 
 /** Every module's routes, mounted under /api. Paths inside start with /v1 or /auth. */
-export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, meetings, logbook, finance, documents, notifications, dashboards, audit, jobs, dev];
+export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, meetings, logbook, finance, documents, notifications, dashboards, audit, calendar, jobs, dev];

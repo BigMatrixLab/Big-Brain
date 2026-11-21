@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
+import { Calendar, CalendarCheck, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
 import type { MeetingPlanningOptions, MeetingSummary } from "@big-brain/types";
 import { displayDayKey, displayHour, formatShortDate } from "@big-brain/shared";
 import {
@@ -81,11 +81,17 @@ export default function MeetingsPage() {
         title="Meetings"
         description="Meetings you are invited to or organise. Times are Dhaka time."
         actions={
-          canCreate ? (
-            <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>
-              New meeting
-            </Button>
-          ) : null
+          <>
+            <Link href={routes.settings("calendar")} className="bb-link type-meta inline-flex items-center gap-1.5">
+              <CalendarCheck className="bb-ico" aria-hidden />
+              Sync to Google Calendar
+            </Link>
+            {canCreate ? (
+              <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>
+                New meeting
+              </Button>
+            ) : null}
+          </>
         }
       />
 

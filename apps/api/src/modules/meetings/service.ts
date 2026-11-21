@@ -167,3 +167,49 @@ export async function busyCheck(c: Context<AppEnv>, viewer: Viewer, query: Meeti
   return out;
 }
 
+
+/** A meeting as calendar sync needs it. `key` stays the same when an occurrence of a series is edited. */
+export interface CalendarMeeting {
+  id: string;
+  key: string;
+  title: string;
+  start: number;
+  end: number;
+  kind: "online" | "in-person";
+  place: string | null;
+  link: string | null;
+  agenda: string;
+  organizerName: string;
+  cancelled: boolean;
+  updatedAt: number;
+}
+
+/**
+ * Calendar sync: meetings a person organises or is invited to overlapping [fromMs, toMs),
+ * cancelled ones included. Being invited or organising is what lets them see it. 5 to 7 queries.
+ */
+export async function calendarMeetingsFor(db: Db, personId: string, fromMs: number, toMs: number): Promise<CalendarMeeting[]> {
+  const { recs } = await loadWindow(db, fromMs, toMs, { personId });
+  const refs = await loadPersonRefs(db, "", recs.map((r) => r.organizerId));
+  return recs
+    .sort(byStart(1))
+    .map((r) => ({
+      id: r.id,
+      key: r.seriesId && r.occurrenceOn ? `${r.seriesId}__${r.occurrenceOn}` : r.id,
+      title: r.title,
+      start: r.start,
+      end: r.end,
+      kind: r.kind,
+      place: r.place,
+      link: r.link,
+      agenda: r.agenda,
+      organizerName: refs.get(r.organizerId)?.name ?? "Big Brain",
+      cancelled: r.cancelledAt !== null,
+      updatedAt: r.updatedAt,
+    }));
+}
+
+/** Everyone a meeting write may change a calendar for: the organiser and every invitee. */
+export function meetingAudience(rec: Pick<MeetingRec, "organizerId" | "invitees">): string[] {
+  return [rec.organizerId, ...rec.invitees.map((i) => i.personId)];
+}

@@ -113,7 +113,7 @@ export function PeopleSection() {
   return <LinkList items={items} />;
 }
 
-const SETTINGS_ICONS = { profile: User, documents: FileText, appearance: SunMoon, notifications: Bell, sessions: Monitor, security: Shield } as const;
+const SETTINGS_ICONS = { profile: User, documents: FileText, appearance: SunMoon, notifications: Bell, calendar: Calendar, sessions: Monitor, security: Shield } as const;
 
 export function SettingsSection() {
   const items: PanelLinkItem[] = SETTINGS_SECTIONS.map((section, i) => ({

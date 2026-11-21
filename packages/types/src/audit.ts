@@ -24,6 +24,10 @@ export type AuditAction =
   // Own account security
   | "account.password_changed"
   | "account.recovery_codes_regenerated"
+  | "account.calendar_link_created"
+  | "account.calendar_link_reset"
+  | "account.google_calendar_connected"
+  | "account.google_calendar_disconnected"
   // Finance
   | "finance.fund_created"
   | "finance.fund_edited"

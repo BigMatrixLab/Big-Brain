@@ -6,6 +6,7 @@ import { themePreviewSrc } from "./theme-previews";
 describe("settings sections", () => {
   it("reads known tabs and rejects others", () => {
     expect(parseSection("appearance")).toBe("appearance");
+    expect(parseSection("calendar")).toBe("calendar");
     expect(parseSection("billing")).toBeNull();
     expect(parseSection(null)).toBeNull();
   });

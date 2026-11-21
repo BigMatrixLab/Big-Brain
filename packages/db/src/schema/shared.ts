@@ -84,15 +84,15 @@ export const pushSubscriptions = sqliteTable("push_subscriptions", {
   deletedAt: integer("deleted_at"),
 });
 
-/** Email and push waiting to be sent by the Dispatcher Durable Object. */
+/** Email, push and Google Calendar sync jobs waiting for the Dispatcher Durable Object. */
 export const outbox = sqliteTable(
   "outbox",
   {
     id: id(),
-    channel: text("channel", { enum: ["email", "push"] }).notNull(),
-    /** Email address, or a user id for push (every subscription of that person). */
+    channel: text("channel", { enum: ["email", "push", "calendar"] }).notNull(),
+    /** Email address, or a user id for push (every subscription of that person) and calendar. */
     recipient: text("recipient").notNull(),
-    /** Email: { subject, text, html? }. Push: { title, body, url }. */
+    /** Email: { subject, text, html? }. Push: { title, body, url }. Calendar: { op: "sync" | "full" | "disconnect" }. */
     payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
     /** skipped: not sent on purpose (recipient not on MAIL_ALLOWLIST); last_error says why. */
     status: text("status", { enum: ["pending", "sent", "failed", "skipped"] }).notNull(),

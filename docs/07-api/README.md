@@ -289,6 +289,22 @@ Client modules: `notifications` (the notification center) and `people` (preferen
 | PUT | `/api/v1/me/notification-settings` | M | Quiet hours for push. *Planned* |
 | GET | `/api/v1/push/public-key` | M | VAPID public key. *Planned*: the web app reads it from `NEXT_PUBLIC_VAPID_PUBLIC_KEY` |
 
+### Calendar
+
+Client module: `calendar`. Plan: `docs/01-product/google-calendar-sync-plan.md`; decision [0015](../17-decisions/0015-calendar-sync.md).
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/me/calendar` | M | `CalendarSettings`: item switches (`meetings`, `cardDeadlines`, `logbook` on by default; `ledProjects` off), the link's state (`active`, `createdAt`, `lastFetchedAt`; never the address) and Google sync (`available`, `status`: `not_connected`, `connected`, `needs_reconnect` or `disconnecting`, `email`, `connectedAt`, `lastSyncedAt`, `problem`) |
+| PATCH | `/api/v1/me/calendar` | M | Body: any of the four switches as booleans. Returns `CalendarSettings`. Queues a Google sync when connected |
+| POST | `/api/v1/me/calendar/link` | M | Creates the calendar link (201) or replaces it (200; the old one stops working at once). Returns `CalendarLink` `{ url, webcalUrl, googleUrl, createdAt }`, the only time the address is shown. *Audited* (`account.calendar_link_created`, `account.calendar_link_reset`) |
+| GET | `/api/v1/calendar/:secret.ics` | Public (the secret is the bearer) | The calendar link: `text/calendar`, built from D1, cached 10 minutes. Meetings the owner organises or is invited to (from 30 days ago to 8 weeks ahead; cancelled ones as `STATUS:CANCELLED`), all-day deadlines of open cards assigned to them in projects they still belong to ("Due: SCR-42 Export to PDF" with a link to the card), the weekly Log Book deadline (Thursday 11:59 PM, `TZID=Asia/Dhaka` with a VTIMEZONE; never for people exempt from the Log Book) and, when switched on, open card deadlines in projects they lead. Stable `UID`s. `not_found` for an unknown, reset or deactivated link. `rate_limited` past 120 requests per IP in 10 minutes. No finance, salary or document data |
+| POST | `/api/v1/me/calendar/google/connect` | M | `{ url }` of Google's consent screen (OAuth code flow with PKCE S256 and state; scope `calendar.events`, offline access). Sets a 10-minute encrypted `bb_gcal` cookie for the callback. `conflict` while Google sync is not set up, or while a disconnect is still removing events |
+| GET | `/api/v1/calendar/google/callback?code=&state=` | M (session cookie) | Google redirects here. Checks state and the `bb_gcal` cookie, exchanges the code, stores the refresh token encrypted, queues the first sync, then redirects to `/settings/?tab=calendar&google=connected` (or `cancelled`, `error`). *Audited* (`account.google_calendar_connected`) |
+| POST | `/api/v1/me/calendar/google/disconnect` | M | Marks the connection `disconnecting` and queues a job that deletes every event with the Big Brain tag from the person's Google calendar and revokes the token. Returns `CalendarSettings`. *Audited* (`account.google_calendar_disconnected`) |
+
+Direct sync is off unless the `GOOGLE_CALENDAR_ENABLED` var is `true` and `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `CALENDAR_TOKEN_KEY` are set (`docs/12-deployment/google-calendar.md`). Request handlers only queue `calendar` rows in the outbox: after a meeting is created, changed or cancelled (organiser and invitees), after a card's due date, title, assignees, Done state or archive state changes (assignees, people just unassigned, and the project's Leads), after the switches change, and nightly (`calendar-resync`). The Dispatcher talks to Google. Deactivating an account clears its link and queues a disconnect.
+
 ### Audit log
 
 Client module: `audit`. Append-only.
@@ -308,7 +324,7 @@ Client module: `audit`. Append-only.
 | GET | `/api/v1/files/:id/url` | Depends on what the file is attached to | Signed download URL (5 minutes) after the owning module's access check; `not_found` otherwise |
 | GET | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Download target: streams the file from R2 |
 | GET | `/api/v1/people/:id/avatar` | M | The person's profile photo (any signed-in person may read it) |
-| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
+| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due`, `housekeeping` or `calendar-resync` (nightly full Google Calendar re-sync for everyone connected; does nothing while sync is off). Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
 | GET | `/api/dev/mail` | Development only | HTML list of the emails waiting in the outbox (invite links, reset links, sign-in codes). `not_found` unless `ENVIRONMENT` is `development` or `test` |
 | GET | `/api/v1/trash` | A | Soft-deleted items. *Planned* |
 | POST | `/api/v1/trash/:type/:id/restore` | A | Restore. *Audited*. *Planned* |

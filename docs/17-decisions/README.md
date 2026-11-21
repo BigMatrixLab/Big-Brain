@@ -18,5 +18,6 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0012](0012-files-through-signed-worker-urls.md) | Files move through signed URLs on the Worker | Accepted |
 | [0013](0013-cron-worker-wakes-api-jobs.md) | Cron Worker wakes API jobs through a service binding | Accepted |
 | [0014](0014-standard-ink-world.md) | Standard theme: ink on paper | Accepted |
+| [0015](0015-calendar-sync.md) | Calendar sync: a secret feed link, then direct sync into the main Google calendar | Accepted, Google verification waits for the owner's domain |
 
 Each file has: status, date, context, decision, consequences.

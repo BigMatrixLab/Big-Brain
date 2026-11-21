@@ -4,6 +4,7 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
 import { notFound } from "../../common/errors";
 import { safeEqual } from "../../lib/crypto";
+import { calendarResync } from "../calendar/service";
 import { cardDue, logbookReminder, meetingReminders } from "./tasks";
 
 /*
@@ -18,6 +19,8 @@ const jobs: Record<string, Job> = {
   "logbook-reminder": logbookReminder,
   "meeting-reminders": meetingReminders,
   "card-due": cardDue,
+  /** Nightly: queue a full Google Calendar re-sync for everyone connected (does nothing while sync is off). */
+  "calendar-resync": calendarResync,
   /** Daily: remove expired sessions and push subscriptions marked gone more than 30 days ago. */
   housekeeping: async (c) => {
     const now = Date.now();

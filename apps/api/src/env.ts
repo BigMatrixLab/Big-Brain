@@ -31,6 +31,13 @@ export interface Env {
   /** Shared with apps/worker: only the cron Worker may run /api/internal/jobs/*. */
   CRON_SECRET?: string;
 
+  /** Google Calendar sync (docs/12-deployment/google-calendar.md). Off unless the var is "true" and all three secrets are set. */
+  GOOGLE_CALENDAR_ENABLED?: string;
+  GOOGLE_OAUTH_CLIENT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_SECRET?: string;
+  /** Encrypts Google refresh tokens at rest (AES-GCM). */
+  CALENDAR_TOKEN_KEY?: string;
+
   /** Development only: a second-step code that always works, for the seeded demo accounts. */
   DEV_FIXED_2FA_CODE?: string;
   /** "1" fills empty chat Durable Objects with the demo conversation history. */

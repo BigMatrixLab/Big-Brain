@@ -6,6 +6,7 @@ import { and, eq, gt, gte, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import { conflict, forbidden, invalid } from "../../common/errors";
 import { kickDispatcher } from "../../common/notify";
+import { queueCalendarSync } from "../calendar/service";
 import { apiOrigin } from "../../common/people";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
@@ -14,7 +15,7 @@ import { seriesFirst, seriesRule, virtualFromSeries } from "./load";
 import { canManage, toMeeting } from "./model";
 import { endSeriesBefore, messageInvitees, noticeItems, persistMeeting, runBatch, seriesRowFor, seriesValues, type NoticeKind } from "./persist";
 import { expandOccurrences, addDays } from "./recurrence";
-import { lookupsFor, ProjectResolver, visibleMeeting } from "./service";
+import { lookupsFor, meetingAudience, ProjectResolver, visibleMeeting } from "./service";
 import type { MeetingRec, SeriesRow } from "./types";
 import { mergeInput, validateInput, type CleanInput } from "./validate";
 
@@ -49,6 +50,7 @@ const toInput = (body: MeetingInputBody | MeetingPatchBody): Partial<MeetingInpu
 async function afterWrite(c: Context<AppEnv>, viewer: Viewer, kind: NoticeKind, rec: MeetingRec, recipients: readonly string[], reason?: string | null): Promise<void> {
   kickDispatcher(c.env, c.executionCtx);
   await messageInvitees(c, rec.organizerId, recipients, kind, viewer.name, rec, reason);
+  await queueCalendarSync(c, [...meetingAudience(rec), ...recipients]);
 }
 
 /** POST /projects/:id/meetings and POST /meetings. */
