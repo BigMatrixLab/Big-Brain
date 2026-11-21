@@ -5,5 +5,7 @@
   "mailAllowlist": "mkhanmisbah007@gmail.com",
   "vapidPublicKey": "BPUyy2B9SySOWZCrsumisb1ReCnHTU1w9MBPHILH2ZDZmPt9qLprNSfwwpTwYV2IV5SR-5fZzCRXamUGCFyH0eo",
   "cloudflareAccountId": "281309b986b5c6deebe5d81fbb069486",
-  "googleCalendarEnabled": false
+  "googleCalendarEnabled": true,
+  "voiceEnabled": false,
+  "realtimeAppId": ""
 }
