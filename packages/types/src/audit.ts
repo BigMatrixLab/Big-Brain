@@ -25,6 +25,9 @@ export type AuditAction =
   | "account.password_changed"
   | "account.recovery_codes_regenerated"
   // Finance
+  | "finance.fund_created"
+  | "finance.fund_edited"
+  | "finance.category_changed"
   | "finance.transaction_created"
   | "finance.transaction_edited"
   | "finance.transaction_voided"
@@ -32,6 +35,8 @@ export type AuditAction =
   | "finance.month_reopened"
   | "finance.expense_decided"
   | "finance.record_viewed"
+  | "finance.salary_changed"
+  | "finance.salary_paid"
   // Documents
   | "document.issued"
   | "document.revised"

@@ -14,6 +14,7 @@ import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { loadRequests, type RequestRow } from "./queries";
 import { nextRequestStatus, todayDhaka, type RequestAction } from "./rules";
+import { nextExpenseNo, nextReceiptRef } from "./register-numbers";
 import { refuseIfClosed } from "./routes-transactions";
 
 // Superadmin decisions on expense requests: approve, reject, mark paid (docs/07-api, "Finance").
@@ -112,6 +113,10 @@ routes.post("/v1/expense-requests/:id/mark-paid", async (c) => {
       projectId: row.projectId,
       expenseRequestId: row.id,
       salaryPaymentId: null,
+      // Approved requests land in the register as approved expenses.
+      status: "approved",
+      expenseNo: await nextExpenseNo(db, fund.id, fund.code),
+      receiptRef: row.receiptFileId ? await nextReceiptRef(db) : null,
       enteredBy: viewer.id,
       createdAt: now,
       updatedAt: now,

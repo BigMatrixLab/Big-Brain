@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Banknote, CircleDashed, FileText, Lock } from "lucide-react";
+import type { Payslip } from "@big-brain/types";
 import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
 import { LoadingRegion, Skeleton, SkeletonText, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -9,7 +10,9 @@ import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { PageError } from "@/shell/states";
 import { Sheet } from "@/shell/sheet";
+import { printRoute } from "@/modules/documents/lib/documents";
 import { monthLabel } from "../lib/finance-view";
+import { methodLabel } from "../lib/payroll-view";
 
 export interface PayslipSheetProps {
   /** Salary month id; null closes the sheet. */
@@ -24,6 +27,14 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
       <dd className={`bb-mono m-0 tabular-nums text-text ${strong ? "font-semibold" : ""}`}>{value}</dd>
     </div>
   );
+}
+
+/** "Paid by bank transfer. Bank reference 4821", or the not-paid line. */
+function paymentLine(data: Payslip): string {
+  if (data.status !== "paid") return "Not paid yet. Salaries are paid in the first days of the next month.";
+  const method = methodLabel(data.method);
+  if (method && data.paymentNote && !data.paymentNote.toLowerCase().startsWith(method.toLowerCase())) return `${method}. ${data.paymentNote}`;
+  return data.paymentNote ?? (method ? `Paid by ${method.toLowerCase()}.` : "Paid.");
 }
 
 /** One month's payslip: earnings, deductions, net and how it was paid. Private to the person. */
@@ -99,9 +110,19 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
             <div className="flex flex-col gap-2 rounded-control bg-surface-raised p-3">
               <span className="flex items-center gap-2 type-ui text-text">
                 <Banknote className="bb-ico" aria-hidden />
-                {data.paymentNote ?? "Not paid yet. Salaries are paid in the first days of the next month."}
+                {paymentLine(data)}
               </span>
-              {data.documentReference ? (
+              {data.documentReference && data.documentId ? (
+                <span className="flex items-center gap-2 type-ui text-text">
+                  <FileText className="bb-ico" aria-hidden />
+                  <span>
+                    Payslip <span className="bb-mono">{data.documentReference}</span>:{" "}
+                    <a className="bb-link" href={printRoute(data.documentId)} target="_blank" rel="noopener">
+                      Open payslip PDF
+                    </a>
+                  </span>
+                </span>
+              ) : data.documentReference ? (
                 <span className="flex items-center gap-2 type-ui text-text">
                   <FileText className="bb-ico" aria-hidden />
                   <span>

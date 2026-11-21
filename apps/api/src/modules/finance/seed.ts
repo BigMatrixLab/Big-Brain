@@ -6,8 +6,9 @@ import { seedRows, type ModuleSeed } from "../../seed/types";
 /*
  * Demo data for the finance module, built from the api-client mock's own generator
  * (createStore in packages/api-client/src/modules/finance.ts) so ids, amounts and
- * statuses match what the web app shows on the mock: four funds, their budget heads,
- * about 90 transactions (one voided), June to September closed, EXP-0168 to EXP-0205 requests
+ * statuses match what the web app shows on the mock: five funds (the HealthTech grant from the
+ * owner's sheet among them), their categories, tags and RAs,
+ * about 100 transactions (one voided), February to September closed, EXP-0168 to EXP-0205 requests
  * and a salary per person with payments for every earlier month.
  */
 
@@ -49,6 +50,10 @@ export const seed: ModuleSeed = async () => {
     projectId: t.project?.id ?? null,
     expenseRequestId: t.expenseRequestId,
     salaryPaymentId: null,
+    expenseNo: t.expenseNo,
+    payeeUserId: t.payee?.id ?? null,
+    receiptRef: t.receiptRef,
+    status: t.status,
     enteredBy: t.createdBy.id,
     createdAt: ms(t.createdAt),
     updatedAt: ms(t.voidedAt ?? t.createdAt),
@@ -113,7 +118,11 @@ export const seed: ModuleSeed = async () => {
 
   // Months: a row exists only for months that were ever closed. June to September are closed;
   // August was reopened once and closed again.
-  const closedMonths = store.months.filter((m) => m.status === "closed");
+  const closedMonths = [
+    // Before the overview's six months: closed on the 5th of the next month, never reopened.
+    ...store.closedBefore.map((month) => ({ month, status: "closed" as const, closedAt: stamp(`${shiftMonth(month, 1)}-05`, 18), closedBy: { id: "usr_tanvir" }, reopenedAt: null, reopenedBy: null, reopenReason: null })),
+    ...store.months.filter((m) => m.status === "closed"),
+  ];
   const monthHistory: (typeof schema.financeMonthHistory.$inferInsert)[] = [];
   for (const m of closedMonths) {
     const next = shiftMonth(m.month, 1);
@@ -152,7 +161,10 @@ export const seed: ModuleSeed = async () => {
         fundId: null,
         budgetHeadId: null,
         paidOn: m.paidOn,
+        method: "bank_transfer",
         paymentNote: `Bank transfer to the account ending ${String(1000 + userId.length * 371).slice(-4)}`,
+        paidBy: "usr_tanvir",
+        paidAt: ms(stamp(m.paidOn, 12)),
         transactionId: null,
         payslipDocumentId: null,
       });
@@ -161,8 +173,31 @@ export const seed: ModuleSeed = async () => {
 
   const stamps = { createdAt: ms("2026-01-05T04:00:00Z"), updatedAt: ms("2026-01-05T04:00:00Z"), createdBy: "usr_tanvir" };
   return [
-    seedRows(schema.funds, store.funds.map((f) => ({ id: f.id, name: f.name, type: f.type, source: f.source, entityScope: f.entityId, totalPoisha: f.totalPoisha, startsOn: f.startsOn, endsOn: f.endsOn, status: "active" as const, ...stamps }))),
-    seedRows(schema.budgetHeads, store.heads.map((h) => ({ id: h.id, fundId: h.fundId, name: h.name, allocatedPoisha: h.allocatedPoisha }))),
+    seedRows(
+      schema.funds,
+      store.funds.map((f) => ({
+        id: f.id,
+        name: f.name,
+        type: f.type,
+        source: f.source,
+        entityScope: f.entityId,
+        totalPoisha: f.totalPoisha,
+        startsOn: f.startsOn,
+        endsOn: f.endsOn,
+        status: f.status,
+        code: f.code,
+        piUserId: f.piUserId,
+        piName: f.piName,
+        awardId: f.awardId,
+        projectId: f.projectId,
+        ...stamps,
+        // Added after the first four, so it lists last as on the mock.
+        ...(f.id === "fund_lab_healthtech" ? { createdAt: ms("2026-01-20T04:00:00Z"), updatedAt: ms("2026-01-20T04:00:00Z") } : {}),
+      })),
+    ),
+    seedRows(schema.fundTags, store.funds.flatMap((f) => f.tags.map((tag) => ({ fundId: f.id, tag })))),
+    seedRows(schema.fundPeople, store.funds.flatMap((f) => f.raIds.map((userId, position) => ({ fundId: f.id, userId, role: "ra" as const, position })))),
+    seedRows(schema.budgetHeads, store.heads.map((h) => ({ id: h.id, fundId: h.fundId, name: h.name, allocatedPoisha: h.allocatedPoisha, position: h.position, deletedAt: null, deletedBy: null }))),
     seedRows(schema.files, files),
     seedRows(schema.transactions, transactions),
     seedRows(schema.transactionHistory, transactionHistory),

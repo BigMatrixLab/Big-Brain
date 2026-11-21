@@ -1,6 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
 import type { EntityId, Payslip, SalaryLine, SalaryMonth } from "@big-brain/types";
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, desc, eq, isNull, lte } from "drizzle-orm";
 import { Hono } from "hono";
 import { notFound } from "../../common/errors";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
@@ -22,7 +22,7 @@ export async function salaryOn(db: Db, userId: string, day: string): Promise<num
   const row = await db
     .select({ monthly: schema.salaries.monthlyPoisha })
     .from(schema.salaries)
-    .where(and(eq(schema.salaries.userId, userId), lte(schema.salaries.effectiveFrom, day)))
+    .where(and(eq(schema.salaries.userId, userId), lte(schema.salaries.effectiveFrom, day), isNull(schema.salaries.deletedAt)))
     .orderBy(desc(schema.salaries.effectiveFrom))
     .limit(1)
     .get();
@@ -66,7 +66,11 @@ routes.get("/v1/me/salary/:id", async (c) => {
   const person = refOrPlaceholder(refs, viewer.id);
   const lines: SalaryLine[] = payment ? payment.lines : salaryLines(month.grossPoisha);
   const doc = payment?.payslipDocumentId
-    ? await db.select({ reference: schema.documents.referenceNo }).from(schema.documents).where(eq(schema.documents.id, payment.payslipDocumentId)).get()
+    ? await db
+        .select({ reference: schema.documents.referenceNo })
+        .from(schema.documents)
+        .where(and(eq(schema.documents.id, payment.payslipDocumentId), eq(schema.documents.status, "issued")))
+        .get()
     : undefined;
   const body: Payslip = {
     ...month,
@@ -76,6 +80,8 @@ routes.get("/v1/me/salary/:id", async (c) => {
     lines,
     paymentNote: payment?.paymentNote ?? null,
     documentReference: doc?.reference ?? null,
+    documentId: doc ? (payment?.payslipDocumentId ?? null) : null,
+    method: payment?.method ?? null,
   };
   return c.json(body);
 });

@@ -96,13 +96,16 @@ export const NEAR_LIMIT_PERCENT = 90;
 export type HeadState = "ok" | "near" | "over";
 
 export function headState(head: Pick<FinanceBudgetHead, "allocatedPoisha" | "spentPoisha">): HeadState {
+  // A category without a limit is never near or over it.
+  if (head.allocatedPoisha === null) return "ok";
   if (head.spentPoisha > head.allocatedPoisha) return "over";
   if (head.allocatedPoisha > 0 && head.spentPoisha * 100 >= head.allocatedPoisha * NEAR_LIMIT_PERCENT) return "near";
   return "ok";
 }
 
-/** "৳1,20,000.00 left" or "Over by ৳5,000.00". */
+/** "৳1,20,000.00 left", "Over by ৳5,000.00" or "No limit set". */
 export function remainingText(head: Pick<FinanceBudgetHead, "remainingPoisha">): string {
+  if (head.remainingPoisha === null) return "No limit set";
   return head.remainingPoisha < 0 ? `Over by ${formatTaka(-head.remainingPoisha)}` : `${formatTaka(head.remainingPoisha)} left`;
 }
 
@@ -127,6 +130,12 @@ export interface TransactionDraft {
   counterparty: string;
   amountPoisha: number | null;
   projectId: string;
+  /** Expenses: planned, pending or approved. */
+  status: "planned" | "pending" | "approved";
+  /** A Big Brain person paid, or "". */
+  payeeUserId: string;
+  /** Typed receipt reference, or "" to generate one. */
+  receiptRef: string;
 }
 
 export type TransactionErrors = Partial<Record<"occurredOn" | "budgetHeadId" | "description" | "amountPoisha", string>>;
@@ -135,9 +144,9 @@ export function validateTransaction(draft: TransactionDraft, closedMonths: reado
   const errors: TransactionErrors = {};
   if (draft.amountPoisha === null || draft.amountPoisha <= 0) errors.amountPoisha = "Enter an amount above zero, like 12,500.";
   if (!draft.occurredOn) errors.occurredOn = "Pick the date the money moved.";
-  else if (draft.occurredOn > today) errors.occurredOn = "Pick today or an earlier day.";
+  else if (draft.occurredOn > today && !(draft.direction === "expense" && draft.status === "planned")) errors.occurredOn = "Pick today or an earlier day, or mark the expense as planned.";
   else if (isLocked(draft.occurredOn, closedMonths)) errors.occurredOn = `${monthLabel(monthOf(draft.occurredOn))} is closed. Pick a day in an open month, or reopen it first.`;
-  if (draft.direction === "expense" && !draft.budgetHeadId) errors.budgetHeadId = "Pick the budget head this expense comes from.";
+  if (draft.direction === "expense" && !draft.budgetHeadId) errors.budgetHeadId = "Pick the category this expense comes from.";
   if (!draft.description.trim()) errors.description = "Write what the money was for, like \"Bus fares to Sylhet\".";
   return errors;
 }

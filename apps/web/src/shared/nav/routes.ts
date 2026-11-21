@@ -34,6 +34,7 @@ export const routes = {
   expenseRequests: "/finance/requests/",
   expenseRequest: (id: string) => `/finance/requests/?id=${encodeURIComponent(id)}`,
   salary: "/finance/salary/",
+  payroll: (month?: string) => (month ? `/finance/payroll/?month=${encodeURIComponent(month)}` : "/finance/payroll/"),
   documents: "/documents/",
   documentHub: "/documents/hub/",
   issueDocument: "/documents/issue/",

@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CircleAlert, Landmark, ReceiptText, RotateCcw, Wallet } from "lucide-react";
-import type { FinanceOverview } from "@big-brain/types";
+import { Banknote, CircleAlert, Landmark, Plus, ReceiptText, RotateCcw, Users, Wallet } from "lucide-react";
+import type { FinanceOverview, FundStatusFilter, FundTagFilter } from "@big-brain/types";
 import { formatTaka, formatTakaCompact } from "@big-brain/shared";
-import { BarChart, Button, DonutChart, EmptyState, FundSummary, Gauge, LineChart, LoadingRegion, Skeleton, StatCard } from "@big-brain/ui";
+import { BarChart, Button, DonutChart, EmptyState, Gauge, LineChart, LoadingRegion, SegmentedControl, Skeleton, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -14,8 +14,14 @@ import { useViewer } from "@/shared/session/viewer";
 import { ENTITY_FILTER_OPTIONS, useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, RequireLevel } from "@/shell/states";
+import { FundFormModal } from "../components/fund-form-modal";
 import { MonthStatusPanel } from "../components/month-status-panel";
-import { monthLabel, monthOnly, monthShort, percentChange } from "../lib/finance-view";
+import { CategoryBreakdown } from "../components/category-breakdown";
+import { PortfolioKeyFigures } from "../components/portfolio-key-figures";
+import { PortfolioTable } from "../components/portfolio-table";
+import { useQueryParams } from "../components/use-query-param";
+import { monthLabel, monthShort } from "../lib/finance-view";
+import { filterPatch, parseStatusFilter, parseTagFilter } from "../lib/portfolio-view";
 
 /** Chart ticks in thousands of taka. */
 const thousands = (poisha: number) => `${Math.round(poisha / 100_000)}k`;
@@ -36,7 +42,7 @@ function NotSuperadmin() {
   );
 }
 
-/** Finance overview (HANDOFF page 16). Superadmin only. */
+/** Finance overview as the funding portfolio (finance-v2-plan.md, section 3). Superadmin only. */
 export default function FinanceOverviewPage() {
   return (
     <RequireLevel level="superadmin" fallback={<FinanceNoAccess />}>
@@ -51,9 +57,20 @@ function FinanceNoAccess() {
   return <NotSuperadmin />;
 }
 
-function HeaderLinks() {
+function HeaderLinks({ onNewFund, payroll }: { onNewFund?: () => void; payroll?: boolean }) {
   return (
     <>
+      {onNewFund ? (
+        <Button variant="solid" icon={Plus} onClick={onNewFund}>
+          New fund
+        </Button>
+      ) : null}
+      {payroll ? (
+        <Link href={routes.payroll()} className="bb-btn bb-btn--secondary">
+          <Users className="bb-ico" aria-hidden />
+          View payroll
+        </Link>
+      ) : null}
       <Link href={routes.expenseRequests} className="bb-btn bb-btn--secondary">
         <ReceiptText className="bb-ico" aria-hidden />
         Expense requests
@@ -69,14 +86,20 @@ function HeaderLinks() {
 function Overview() {
   const router = useRouter();
   const { entity } = useEntityFilter();
+  const [params, updateParams] = useQueryParams();
+  const tag = parseTagFilter(params.get("tag"));
+  const status = parseStatusFilter(params.get("status"));
   const isSuperadmin = useViewer().can("superadmin");
-  const overview = useResource(() => api.finance.overview({ entity }), [entity]);
+  const overview = useResource(() => api.finance.overview({ entity, tag, status }), [entity, tag, status]);
+  const [creating, setCreating] = useState(false);
+  const { toast } = useToast();
   // After closing or reopening a month, keep the page in place while the numbers reload.
   const last = useRef<FinanceOverview | null>(null);
   if (overview.status === "ready") last.current = overview.data;
-  if (overview.status === "error" || last.current?.entity !== entity) last.current = overview.status === "ready" ? overview.data : null;
+  const stale = last.current !== null && (last.current.entity !== entity || last.current.tag !== tag || last.current.status !== status);
+  if (overview.status === "error" || stale) last.current = overview.status === "ready" ? overview.data : null;
   const entityName = ENTITY_FILTER_OPTIONS.find((o) => o.value === entity)?.label ?? "All";
-  const description = entity === "all" ? "All funds for Solutions and Lab, combined." : `Funds tagged ${entityName}. Change the entity in the toolbar.`;
+  const description = entity === "all" ? "The funding portfolio for Solutions and Lab, combined." : `Funds tagged ${entityName}. Change the entity in the toolbar.`;
 
   if (overview.status === "error") {
     if (overview.error.code === "forbidden") return <FinanceNoAccess />;
@@ -90,110 +113,87 @@ function Overview() {
 
   const data = last.current;
   const loading = data === null;
+  const filtered = tag !== "all" || status !== "all";
+  const empty = (
+    <EmptyState
+      icon={Landmark}
+      title={filtered ? "No funds match these filters" : "No funds yet"}
+      headingLevel={3}
+      action={
+        filtered ? (
+          <Button variant="secondary" onClick={() => updateParams({ tag: null, status: null })}>
+            Show all funds
+          </Button>
+        ) : isSuperadmin ? (
+          <Button icon={Plus} onClick={() => setCreating(true)}>
+            New fund
+          </Button>
+        ) : undefined
+      }
+    >
+      {filtered ? "Pick another tag or status to see the other funds." : "Grants, investment and client payments appear here once a Superadmin adds them."}
+    </EmptyState>
+  );
 
   return (
     <>
-      <PageHeader title="Finance" description={description} actions={<HeaderLinks />} />
+      <PageHeader title="Finance" description={description} actions={<HeaderLinks onNewFund={isSuperadmin ? () => setCreating(true) : undefined} payroll={isSuperadmin} />} />
+      <FundFormModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onSaved={(fund) => {
+          setCreating(false);
+          toast({ tone: "success", icon: Landmark, title: "Fund created", description: fund.name });
+          router.push(routes.fund(fund.id));
+        }}
+      />
       <div className="flex flex-col gap-6">
-        <Stats data={data} />
-        <section aria-labelledby="funds-heading" className="flex flex-col gap-3">
-          <h2 id="funds-heading" className="bb-section m-0">
-            Funds
+        <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Portfolio filters">
+          <SegmentedControl<FundTagFilter>
+            label="Show funds tagged"
+            value={tag}
+            onValueChange={(v) => updateParams(filterPatch("tag", v))}
+            options={[
+              { value: "all", label: "All" },
+              { value: "lab_grant", label: "Lab grant" },
+              { value: "company_fund", label: "Company fund" },
+            ]}
+          />
+          <SegmentedControl<FundStatusFilter>
+            label="Show funds by status"
+            value={status}
+            onValueChange={(v) => updateParams(filterPatch("status", v))}
+            options={[
+              { value: "all", label: "Any status" },
+              { value: "active", label: "Active" },
+              { value: "planned", label: "Planned" },
+              { value: "closed", label: "Closed" },
+            ]}
+          />
+        </div>
+        <PortfolioKeyFigures figures={data?.keyFigures ?? null} />
+        <section aria-labelledby="portfolio-heading" className="flex flex-col gap-3">
+          <h2 id="portfolio-heading" className="bb-section m-0">
+            Master funding portfolio
           </h2>
-          {loading ? (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <FundSummary name="Loading fund" totalPoisha={0} spentPoisha={0} heads={[]} loading />
-              <FundSummary name="Loading fund" totalPoisha={0} spentPoisha={0} heads={[]} loading className="max-lg:hidden" />
-            </div>
-          ) : data.funds.length === 0 ? (
-            <EmptyState icon={Landmark} title="No funds yet" headingLevel={3} panel>
-              Grants, investment and client payments appear here once a Superadmin adds them.
-            </EmptyState>
-          ) : (
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              {data.funds.map((fund) => (
-                <FundSummary
-                  key={fund.id}
-                  name={fund.name}
-                  entity={fund.entityId}
-                  kind={fund.type === "grant" ? "Grant" : fund.type === "client" ? "Client payment" : fund.type === "investment" ? "Investment" : "Internal"}
-                  totalPoisha={fund.totalPoisha}
-                  spentPoisha={fund.spentPoisha}
-                  heads={fund.heads.map((h) => ({ id: h.id, name: h.name, allocatedPoisha: h.allocatedPoisha, spentPoisha: h.spentPoisha }))}
-                  closedThrough={data.closedThrough ?? undefined}
-                  reopenHref={isSuperadmin ? "#months" : undefined}
-                  onViewAll={() => router.push(routes.fund(fund.id))}
-                  onOpenHead={(head) => router.push(`${routes.fund(fund.id)}&head=${encodeURIComponent(head.id)}`)}
-                />
-              ))}
-            </div>
-          )}
+          <PortfolioTable rows={data?.portfolio.rows ?? []} total={data?.portfolio.total ?? null} loading={loading} empty={empty} />
+          <p className="bb-muted type-meta m-0">Spent counts approved expenses only. Pending expenses show under the amount until they are approved.</p>
         </section>
-        <Charts data={data} onRetry={overview.reload} />
-        {data ? (
-          <MonthStatusPanel months={data.months} onChanged={overview.reload} />
-        ) : null}
+        <section aria-labelledby="breakdown-heading" className="flex flex-col gap-3">
+          <h2 id="breakdown-heading" className="bb-section m-0">
+            Portfolio expense breakdown by category
+          </h2>
+          <CategoryBreakdown data={data?.categories ?? null} loading={loading} empty={empty} />
+        </section>
+        <section aria-labelledby="trends-heading" className="flex flex-col gap-3">
+          <h2 id="trends-heading" className="bb-section m-0">
+            Spending over time
+          </h2>
+          <Charts data={data} onRetry={overview.reload} />
+        </section>
+        {data ? <MonthStatusPanel months={data.months} onChanged={overview.reload} /> : null}
       </div>
     </>
-  );
-}
-
-function Stats({ data }: { data: FinanceOverview | null }) {
-  if (!data) {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Balance" value="" loading icon={Wallet} />
-        <StatCard label="Spent this month" value="" loading icon={ReceiptText} />
-        <StatCard label="Waiting for approval" value="" loading icon={CircleAlert} />
-      </div>
-    );
-  }
-  const current = data.months.at(-1)?.month;
-  const previous = data.months.at(-2)?.month;
-  const change = percentChange(data.spentThisMonthPoisha, data.spentLastMonthPoisha);
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <StatCard
-        label="Balance"
-        className="bb-ink"
-        icon={Wallet}
-        tone={data.balancePoisha < 0 ? "danger" : "accent"}
-        value={formatTakaCompact(data.balancePoisha)}
-        tabular
-        footer={
-          <span className="bb-muted">
-            {formatTaka(data.receivedPoisha)} received, {formatTaka(data.spentPoisha)} spent
-          </span>
-        }
-      />
-      <StatCard
-        label="Spent this month"
-        icon={ReceiptText}
-        tone="attention"
-        value={formatTakaCompact(data.spentThisMonthPoisha)}
-        tabular
-        trend={
-          change === null
-            ? undefined
-            : { direction: change > 0 ? "up" : change < 0 ? "down" : "flat", value: `${Math.abs(change)}%`, sentiment: change > 0 ? "attention" : "neutral" }
-        }
-        comparison={previous ? `vs ${monthOnly(previous)}${current ? `, ${monthOnly(current)} so far` : ""}` : undefined}
-      />
-      <StatCard
-        label="Waiting for approval"
-        icon={CircleAlert}
-        tone={data.pendingRequests > 0 ? "attention" : "success"}
-        value={String(data.pendingRequests)}
-        href={`${routes.expenseRequests}?tab=approvals`}
-        footer={
-          data.pendingRequests > 0 ? (
-            <span className="bb-muted">{formatTaka(data.pendingRequestsPoisha)} requested. Open approvals</span>
-          ) : (
-            <span className="bb-muted">Nothing to approve</span>
-          )
-        }
-      />
-    </div>
   );
 }
 

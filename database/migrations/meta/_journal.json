@@ -15,6 +15,20 @@
       "when": 1795074297123,
       "tag": "0001_appearance_accents",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795232251900,
+      "tag": "0002_finance_v2_funds",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795242753569,
+      "tag": "0003_payroll",
+      "breakpoints": true
     }
   ]
 }

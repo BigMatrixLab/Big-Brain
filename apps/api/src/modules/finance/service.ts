@@ -2,7 +2,8 @@ import { schema, type Db } from "@big-brain/db";
 import type { DashboardEntityFilter, DashboardExpenseRequest, DashboardFund, EntityId, MonthKey } from "@big-brain/types";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
-import { buildFunds, loadFundRows, loadProjects, projectRef } from "./queries";
+import { buildFunds } from "./fund-build";
+import { loadFundRows, loadProjects, projectRef } from "./queries";
 import { monthOfDay, shiftMonth, todayDhaka } from "./rules";
 import { salaryOn } from "./routes-salary";
 
@@ -47,7 +48,7 @@ export async function financeSummary(db: Db, entity?: DashboardEntityFilter): Pr
       kind: KIND_LABEL[f.type],
       totalPoisha: f.totalPoisha,
       spentPoisha: f.spentPoisha,
-      heads: f.heads.map((h) => ({ id: h.id, name: h.name, allocatedPoisha: h.allocatedPoisha, spentPoisha: h.spentPoisha })),
+      heads: f.heads.map((h) => ({ id: h.id, name: h.name, allocatedPoisha: h.allocatedPoisha ?? 0, spentPoisha: h.spentPoisha })),
       closedThrough,
     })),
   };

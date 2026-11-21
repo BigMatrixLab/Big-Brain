@@ -140,8 +140,10 @@ const isUniqueViolation = (error: unknown): boolean => /UNIQUE|constraint/i.test
 /**
  * Issues a draft in ONE batch: reference counter, the document row (reference, sha256, locked), history,
  * audit log, and the notification. Retries when another issue took the same number first.
+ * `extra` statements join the same batch, so a caller's link to the document (Finance payroll's
+ * payslip) is written together with the issue or not at all.
  */
-export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: string, fieldsOverride?: DocumentFields): Promise<DocRow> {
+export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: string, fieldsOverride?: DocumentFields, extra: BatchItem<"sqlite">[] = []): Promise<DocRow> {
   const db = c.var.db;
   const draft = await findDocument(db, id);
   if (!draft) notFound("That document");
@@ -219,6 +221,7 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
         metadata: { referenceNo: next.reference, sha256 },
       }),
       ...notify,
+      ...extra,
     ];
     try {
       await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);

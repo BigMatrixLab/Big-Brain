@@ -41,15 +41,15 @@ beforeAll(async () => {
 describe("totals", () => {
   it("sums integer poisha over non-voided rows and matches SQL", async () => {
     const overview = await json<FinanceOverview>("GET", "/api/v1/finance/overview", { as: TANVIR });
-    expect(overview.funds).toHaveLength(4);
+    expect(overview.funds).toHaveLength(5);
     for (const fund of overview.funds) {
-      for (const n of [fund.totalPoisha, fund.receivedPoisha, fund.spentPoisha, fund.balancePoisha, ...fund.heads.flatMap((h) => [h.allocatedPoisha, h.spentPoisha, h.remainingPoisha])]) {
+      for (const n of [fund.totalPoisha, fund.receivedPoisha, fund.spentPoisha, fund.balancePoisha, ...fund.heads.flatMap((h) => [h.allocatedPoisha ?? 0, h.spentPoisha, h.remainingPoisha ?? 0])]) {
         expect(Number.isSafeInteger(n)).toBe(true);
       }
       expect(fund.balancePoisha).toBe(fund.receivedPoisha - fund.spentPoisha);
       expect(fund.heads.reduce((n, h) => n + h.spentPoisha, 0)).toBe(fund.spentPoisha);
       const rows = await db().select().from(schema.transactions).where(eq(schema.transactions.fundId, fund.id)).all();
-      const counted = rows.filter((r) => r.voidedAt === null);
+      const counted = rows.filter((r) => r.voidedAt === null && r.status === "approved");
       expect(fund.spentPoisha).toBe(counted.filter((r) => r.direction === "expense").reduce((n, r) => n + r.amountPoisha, 0));
       expect(fund.receivedPoisha).toBe(counted.filter((r) => r.direction === "income").reduce((n, r) => n + r.amountPoisha, 0));
     }
@@ -69,7 +69,7 @@ describe("totals", () => {
     const before = await json<Fund[]>("GET", "/api/v1/funds?entity=lab", { as: TANVIR });
     const seedFund = before.find((f) => f.id === "fund_lab_seed");
     const office = seedFund?.heads.find((h) => h.name === "Office");
-    if (!office) throw new Error("seed head missing");
+    if (!office || office.allocatedPoisha === null) throw new Error("seed head missing");
     expect(office.remainingPoisha).toBe(office.allocatedPoisha - office.spentPoisha);
     expect(office.remainingPoisha).toBeGreaterThan(0);
     // 20 lakh taka against a 3 lakh head.
@@ -86,7 +86,7 @@ describe("totals", () => {
 
   it("filters the overview by entity and lists six months oldest first", async () => {
     const lab = await json<FinanceOverview>("GET", "/api/v1/finance/overview?entity=lab", { as: TANVIR });
-    expect(lab.funds.map((f) => f.entityId)).toEqual(["lab", "lab"]);
+    expect(lab.funds.map((f) => f.entityId)).toEqual(["lab", "lab", "lab"]);
     expect(lab.months.map((m) => m.month)).toEqual(["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
     expect(lab.months.map((m) => m.status)).toEqual(["closed", "closed", "closed", "closed", "open", "open"]);
     expect(lab.closedThrough).toBe("2026-09");
@@ -98,7 +98,7 @@ describe("totals", () => {
 describe("closed months", () => {
   it("refuses add, edit and void in a closed month", async () => {
     const sheet = await json<FundSheet>("GET", `/api/v1/funds/${FUND}`, { as: TANVIR });
-    expect(sheet.closedMonths.sort()).toEqual(["2026-06", "2026-07", "2026-08", "2026-09"]);
+    expect(sheet.closedMonths.sort()).toEqual(["2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"]);
     const head = sheet.fund.heads[0];
     const inSeptember = sheet.transactions.find((t) => t.occurredOn.startsWith("2026-09") && t.direction === "expense" && !t.voidedAt);
     if (!head || !inSeptember) throw new Error("seed data missing");
@@ -339,11 +339,11 @@ describe("salary", () => {
 describe("dashboard services", () => {
   it("summarises funds and pending approvals", async () => {
     const { funds } = await financeSummary(db());
-    expect(funds).toHaveLength(4);
+    expect(funds).toHaveLength(5);
     expect(funds[0]?.heads.length).toBeGreaterThan(0);
     expect(funds.find((f) => f.id === "fund_lab_grant")?.kind).toBe("Grant");
     expect(funds[0]?.closedThrough).toBe("2026-10");
-    expect((await financeSummary(db(), "lab")).funds.map((f) => f.id)).toEqual(["fund_lab_grant", "fund_lab_seed"]);
+    expect((await financeSummary(db(), "lab")).funds.map((f) => f.id)).toEqual(["fund_lab_grant", "fund_lab_seed", "fund_lab_healthtech"]);
     const pending = await pendingApprovals(db(), 2, "https://brain.test");
     expect(pending.count).toBeGreaterThanOrEqual(2);
     expect(pending.waiting).toHaveLength(2);

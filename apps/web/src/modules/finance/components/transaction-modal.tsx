@@ -33,9 +33,12 @@ function draftFrom(editing: FinanceTransaction | null | undefined, direction: Tr
       counterparty: editing.counterparty ?? "",
       amountPoisha: editing.amountPoisha,
       projectId: editing.project?.id ?? "",
+      status: editing.status === "void" ? "approved" : editing.status,
+      payeeUserId: editing.payee?.id ?? "",
+      receiptRef: editing.receiptRef ?? "",
     };
   }
-  return { direction, occurredOn: today, budgetHeadId: "", description: "", counterparty: "", amountPoisha: null, projectId: "" };
+  return { direction, occurredOn: today, budgetHeadId: "", description: "", counterparty: "", amountPoisha: null, projectId: "", status: "approved", payeeUserId: "", receiptRef: "" };
 }
 
 /** Add or edit income or an expense on a fund sheet. */
@@ -50,9 +53,13 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
       occurredOn: input.occurredOn,
       budgetHeadId: input.direction === "expense" ? input.budgetHeadId : null,
       description: input.description,
+      // A picked person fills the payee name on the server when none is typed.
       counterparty: input.counterparty || null,
       amountPoisha: input.amountPoisha ?? 0,
       projectId: input.projectId || null,
+      status: input.direction === "expense" ? input.status : undefined,
+      payeeUserId: input.direction === "expense" ? input.payeeUserId || null : null,
+      receiptRef: input.receiptRef.trim() || null,
       // A receipt that was saved earlier stays as it is: only a newly picked file (or a removal) is sent.
       receipt: receipt.file?.file || !editing?.receipt ? receipt.file : receipt.item ? undefined : null,
     };
@@ -87,9 +94,10 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
   };
 
   const head = fund.heads.find((h) => h.id === draft.budgetHeadId);
-  const remaining = head
-    ? { head: head.name, poisha: head.remainingPoisha + (editing && editing.budgetHeadId === head.id && !editing.voidedAt ? editing.amountPoisha : 0) }
-    : undefined;
+  const remaining =
+    head && head.remainingPoisha !== null
+      ? { head: head.name, poisha: head.remainingPoisha + (editing && editing.budgetHeadId === head.id && editing.status === "approved" ? editing.amountPoisha : 0) }
+      : undefined;
 
   const submit = async () => {
     const all = validateTransaction(draft, closedMonths, today);
@@ -100,6 +108,7 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
   };
 
   const income = draft.direction === "income";
+  const payees = [...(fund.pi ? [fund.pi] : []), ...fund.ras.filter((r) => r.id !== fund.pi?.id)];
   const title = editing ? "Edit transaction" : income ? "Add income" : "Add expense";
   const action = editing ? "Save changes" : income ? "Add income" : "Add expense";
 
@@ -155,7 +164,7 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
           <DateField
             label="Date"
             value={draft.occurredOn}
-            max={today}
+            max={!income && draft.status === "planned" ? undefined : today}
             onValueChange={(occurredOn) => update({ occurredOn })}
             onBlur={() => checkField("occurredOn")}
             error={errors.occurredOn}
@@ -164,15 +173,28 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
           />
         </div>
         {!income && (
-          <Select
-            label="Budget head"
-            placeholder="Choose a budget head"
-            value={draft.budgetHeadId}
-            onChange={(event) => update({ budgetHeadId: event.target.value })}
-            onBlur={() => checkField("budgetHeadId")}
-            error={errors.budgetHeadId}
-            options={fund.heads.map((h) => ({ value: h.id, label: h.name }))}
-          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select
+              label="Category"
+              placeholder="Choose a category"
+              value={draft.budgetHeadId}
+              onChange={(event) => update({ budgetHeadId: event.target.value })}
+              onBlur={() => checkField("budgetHeadId")}
+              error={errors.budgetHeadId}
+              options={fund.heads.map((h) => ({ value: h.id, label: h.name }))}
+            />
+            <Select
+              label="Status"
+              value={draft.status}
+              onChange={(event) => update({ status: event.target.value as TransactionDraft["status"] })}
+              options={[
+                { value: "approved", label: "Approved" },
+                { value: "pending", label: "Pending" },
+                { value: "planned", label: "Planned" },
+              ]}
+              hint="Only approved expenses count as spent."
+            />
+          </div>
         )}
         <TextField
           label="Description"
@@ -184,10 +206,11 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
-            label={income ? "Received from" : "Paid to"}
+            label={income ? "Received from" : "Vendor or payee"}
             optional
             value={draft.counterparty}
             onValueChange={(counterparty) => update({ counterparty })}
+            hint={!income && payees.length ? "Or pick a person below." : undefined}
           />
           <Select
             label="Project"
@@ -198,6 +221,26 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
             options={projects.map((p) => ({ value: p.id, label: p.name }))}
           />
         </div>
+        {!income && payees.length ? (
+          <Select
+            label="Paid person"
+            optional
+            placeholder="Nobody in Big Brain"
+            value={draft.payeeUserId}
+            onChange={(event) => update({ payeeUserId: event.target.value })}
+            options={payees.map((p) => ({ value: p.id, label: p.name }))}
+            hint="For RA salary: the RA's name becomes the payee when none is typed."
+          />
+        ) : null}
+        <TextField
+          label="Receipt reference"
+          optional
+          value={draft.receiptRef}
+          onValueChange={(receiptRef) => update({ receiptRef })}
+          placeholder="RCP-2013"
+          hint="Leave it empty to number an attached receipt for you."
+          maxLength={40}
+        />
         <div className="flex flex-col gap-2">
           <span className="bb-label">
             Receipt or advice <span className="bb-muted font-normal">(optional)</span>

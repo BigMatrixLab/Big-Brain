@@ -32,6 +32,7 @@ import { PageError, RequireLevel } from "@/shell/states";
 import { AuditMiniList } from "@/modules/audit/components/audit-parts";
 import { ConfirmModal } from "../components/confirm-modal";
 import { AccountStatusTag, EntityList, LevelLabel, TwoFactorTag } from "../components/person-badges";
+import { SalaryPanel } from "../components/salary-panel";
 import { SessionList, sessionName } from "../components/session-list";
 import { LEVEL_LABEL, LEVELS, entityWords, needsTwoFactor, shortName } from "../lib/labels";
 
@@ -90,6 +91,7 @@ function Person() {
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           {isSuperadmin ? <ActionsPanel person={person} isSelf={isSelf} onChanged={changed} onAudited={activity.reload} /> : null}
+          {isSuperadmin ? <SalaryPanel personId={person.id} personName={person.name} /> : null}
           {isSuperadmin ? <ActivityPanel activity={activity} /> : null}
           {!isSuperadmin ? (
             <Alert tone="info" title="View only">

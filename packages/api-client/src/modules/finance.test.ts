@@ -107,7 +107,7 @@ describe("pure finance rules", () => {
 describe("finance permissions (mock)", () => {
   it("gives Superadmins the overview, funds, sheets and exports", async () => {
     const overview = await api.finance.overview();
-    expect(overview.funds.length).toBe(4);
+    expect(overview.funds.length).toBe(5);
     expect(overview.months).toHaveLength(6);
     await expect(api.finance.fund("fund_lab_grant")).resolves.toMatchObject({ fund: { id: "fund_lab_grant" } });
   });
@@ -151,7 +151,7 @@ describe("finance permissions (mock)", () => {
   it("returns empty lists in the empty scenario and errors in the error scenario", async () => {
     setMockSettings({ scenario: "empty" });
     await expect(api.finance.myRequests()).resolves.toEqual([]);
-    await expect(api.finance.overview()).resolves.toMatchObject({ funds: [], balancePoisha: 0 });
+    await expect(api.finance.overview()).resolves.toMatchObject({ funds: [], balancePoisha: 0, portfolio: { rows: [] }, keyFigures: { pendingApprovals: 0 } });
     setMockSettings({ scenario: "error" });
     expect(await errorCode(api.finance.myRequests())).toBe("server_error");
   });
@@ -166,14 +166,14 @@ describe("fund sheet totals (mock)", () => {
     for (const head of fund.heads) {
       const spent = sumPoisha(transactions.filter((t) => t.direction === "expense" && t.budgetHeadId === head.id));
       expect(head.spentPoisha).toBe(spent);
-      expect(head.remainingPoisha).toBe(head.allocatedPoisha - spent);
+      expect(head.remainingPoisha).toBe(head.allocatedPoisha === null ? null : head.allocatedPoisha - spent);
     }
     expect(transactions.some((t) => t.voidedAt)).toBe(true);
   });
 
   it("has an over-budget head in the fixtures", async () => {
     const { fund } = await api.finance.fund("fund_sol_delta");
-    expect(fund.heads.some((h) => h.remainingPoisha < 0)).toBe(true);
+    expect(fund.heads.some((h) => (h.remainingPoisha ?? 0) < 0)).toBe(true);
   });
 
   it("sums the overview across the entity filter", async () => {
@@ -183,7 +183,41 @@ describe("fund sheet totals (mock)", () => {
     expect(lab.funds.every((f) => f.entityId === "lab")).toBe(true);
     expect(lab.spentPoisha + solutions.spentPoisha).toBe(all.spentPoisha);
     expect(all.balancePoisha).toBe(all.receivedPoisha - all.spentPoisha);
-    expect(all.months.reduce((n, m) => n + m.expensePoisha, 0)).toBe(all.spentPoisha);
+    // The six months cover every Solutions expense; the HealthTech grant also spent earlier in 2026.
+    expect(solutions.months.reduce((n, m) => n + m.expensePoisha, 0)).toBe(solutions.spentPoisha);
+    expect(all.months.reduce((n, m) => n + m.expensePoisha, 0)).toBeLessThan(all.spentPoisha);
+  });
+
+  it("builds the portfolio: key figures, rows, total row and category breakdown", async () => {
+    const o = await api.finance.overview();
+    const k = o.keyFigures;
+    expect(k.totalAwardPoisha).toBe(o.funds.reduce((n, f) => n + f.totalPoisha, 0));
+    expect(k.totalSpentPoisha).toBe(o.spentPoisha);
+    expect(k.remainingPoisha).toBe(k.totalAwardPoisha - k.totalSpentPoisha);
+    expect(k.pendingApprovals).toBe(k.pendingExpenses + k.pendingRequests);
+    expect(k.pendingRequests).toBe(o.pendingRequests);
+    expect(k.pendingExpenses).toBeGreaterThan(0);
+    expect(o.portfolio.rows.map((r) => r.fundId)).toEqual(o.funds.map((f) => f.id));
+    expect(o.portfolio.total.spentPoisha).toBe(k.totalSpentPoisha);
+    const ht = o.portfolio.rows.find((r) => r.code === "HT");
+    expect(ht).toMatchObject({ awardPoisha: 2_25_000_00, spentPoisha: 35_840_00, remainingPoisha: 1_89_160_00, burnedBasisPoints: 1593 });
+    const c = o.categories;
+    expect(c.rows.slice(0, 5).map((r) => r.name)).toEqual(["RA salary", "Equipment", "Data collection", "Transportation", "Others"]);
+    expect(c.totalPoisha).toBe(k.totalSpentPoisha);
+    for (const row of c.rows) expect(row.totalPoisha).toBe(row.byFund.reduce((n, v) => n + v, 0));
+  });
+
+  it("filters the portfolio by tag and status", async () => {
+    const all = await api.finance.overview();
+    const lab = await api.finance.overview({ tag: "lab_grant" });
+    const company = await api.finance.overview({ tag: "company_fund" });
+    expect(lab.funds.every((f) => f.tags.includes("lab_grant"))).toBe(true);
+    expect(company.funds.every((f) => f.tags.includes("company_fund"))).toBe(true);
+    expect(lab.keyFigures.totalAwardPoisha + company.keyFigures.totalAwardPoisha).toBe(all.keyFigures.totalAwardPoisha);
+    expect(lab.categories.funds.map((f) => f.id)).toEqual(lab.funds.map((f) => f.id));
+    const closed = await api.finance.overview({ status: "closed" });
+    expect(closed).toMatchObject({ status: "closed", funds: [], portfolio: { rows: [] }, keyFigures: { activeProjects: 0, totalAwardPoisha: 0 } });
+    expect((await api.finance.overview({ status: "active" })).keyFigures.activeProjects).toBe(all.keyFigures.activeProjects);
   });
 
   it("adds, edits and voids transactions and updates the totals", async () => {
@@ -192,7 +226,7 @@ describe("fund sheet totals (mock)", () => {
     const added = await api.finance.addTransaction("fund_lab_seed", { direction: "expense", occurredOn: "2026-11-15", budgetHeadId: head.id, description: "Speech model API credits", amountPoisha: 12_500_50 });
     let after = (await api.finance.fund("fund_lab_seed")).fund;
     expect(after.spentPoisha - before.spentPoisha).toBe(12_500_50);
-    expect(after.heads.find((h) => h.id === head.id)!.remainingPoisha).toBe(head.remainingPoisha - 12_500_50);
+    expect(after.heads.find((h) => h.id === head.id)!.remainingPoisha).toBe((head.remainingPoisha ?? 0) - 12_500_50);
 
     await api.finance.updateTransaction(added.id, { direction: "expense", occurredOn: "2026-11-15", budgetHeadId: head.id, description: "Speech model API credits", amountPoisha: 10_000_00 });
     after = (await api.finance.fund("fund_lab_seed")).fund;
@@ -334,5 +368,72 @@ describe("expense requests (mock)", () => {
     expect(options.projects.map((p) => p.id).sort()).toEqual(["prj_ledger", "prj_scriptor"]);
     as(ADMIN);
     expect((await api.finance.requestFormOptions()).projects.length).toBe(4);
+  });
+});
+
+describe("fund register v2 (mock)", () => {
+  const fundBody = {
+    name: "Air quality sensing pilot",
+    code: "aq",
+    tags: ["lab_grant" as const],
+    entityId: "lab" as const,
+    type: "grant" as const,
+    source: "Bangladesh Climate Fund",
+    totalPoisha: 1_00_000_00,
+    startsOn: "2026-11-01",
+    endsOn: "2027-10-31",
+    status: "active" as const,
+    piUserId: "usr_tahmina",
+    raIds: ["usr_nadia"],
+    awardId: "BCF-2026-07",
+  };
+
+  it("shows the HealthTech grant as the owner's sheet does", async () => {
+    const { fund, summary, transactions } = await api.finance.fund("fund_lab_healthtech");
+    expect(fund).toMatchObject({ code: "HT", tags: ["lab_grant"], awardId: "NIH-R01-HT-2026", pi: { id: "usr_tahmina" }, effectiveStatus: "active" });
+    expect(fund.ras.map((r) => r.id)).toEqual(["usr_nadia", "usr_ayesha"]);
+    expect(summary).toMatchObject({ awardPoisha: 2_25_000_00, spentPoisha: 35_840_00, remainingPoisha: 1_89_160_00, utilisationBasisPoints: 1593, pendingPoisha: 1_670_00 });
+    expect(summary.categories.map((c) => c.shareBasisPoints)).toEqual([4241, 4074, 1297, 179, 209]);
+    const expenses = transactions.filter((t) => t.direction === "expense").sort((a, b) => a.expenseNo!.localeCompare(b.expenseNo!));
+    expect(expenses.map((t) => t.expenseNo)).toEqual(Array.from({ length: 12 }, (_, i) => `EXP-HT-${String(i + 1).padStart(3, "0")}`));
+    expect(expenses[0]).toMatchObject({ receiptRef: "RCP-2001", payee: { id: "usr_nadia" }, status: "approved" });
+    expect(expenses[11]?.status).toBe("pending");
+  });
+
+  it("creates a fund with the default categories and numbers its expenses", async () => {
+    const fund = await api.finance.createFund(fundBody);
+    expect(fund.code).toBe("AQ");
+    expect(fund.heads.map((h) => h.name)).toEqual(["RA salary", "Equipment", "Data collection", "Transportation", "Others"]);
+    const head = fund.heads[1]!;
+    const first = await api.finance.addTransaction(fund.id, { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: head.id, description: "PM2.5 sensors", counterparty: "Rupsha Electronics", amountPoisha: 25_000_00, receipt });
+    const second = await api.finance.addTransaction(fund.id, { direction: "expense", occurredOn: "2027-01-10", budgetHeadId: head.id, description: "Enclosures", amountPoisha: 5_000_00, status: "planned" });
+    expect(first).toMatchObject({ expenseNo: "EXP-AQ-001", status: "approved" });
+    expect(first.receiptRef).toMatch(/^RCP-\d{4}$/);
+    expect(second).toMatchObject({ expenseNo: "EXP-AQ-002", status: "planned", receiptRef: null });
+    const { summary } = await api.finance.fund(fund.id);
+    expect(summary.spentPoisha).toBe(25_000_00);
+    expect(summary.plannedPoisha).toBe(5_000_00);
+    // A future date needs the planned status.
+    expect(await errorCode(api.finance.addTransaction(fund.id, { direction: "expense", occurredOn: "2027-01-10", budgetHeadId: head.id, description: "x", amountPoisha: 100 }))).toBe("invalid_input");
+    // Codes are unique.
+    expect(await errorCode(api.finance.createFund({ ...fundBody, code: "HT" }))).toBe("conflict");
+  });
+
+  it("adds, renames and removes categories", async () => {
+    let fund = await api.finance.addCategory("fund_lab_healthtech", { name: "Publication fees", allocatedPoisha: 10_000_00 });
+    const added = fund.heads.find((h) => h.name === "Publication fees")!;
+    expect(added.remainingPoisha).toBe(10_000_00);
+    expect(await errorCode(api.finance.addCategory("fund_lab_healthtech", { name: "equipment" }))).toBe("conflict");
+    fund = await api.finance.updateCategory("fund_lab_healthtech", added.id, { name: "Open access fees", allocatedPoisha: null });
+    expect(fund.heads.find((h) => h.id === added.id)).toMatchObject({ name: "Open access fees", allocatedPoisha: null, remainingPoisha: null });
+    fund = await api.finance.removeCategory("fund_lab_healthtech", added.id);
+    expect(fund.heads.some((h) => h.id === added.id)).toBe(false);
+  });
+
+  it.each([ADMIN, MEMBER])("refuses fund changes to %s", async (who) => {
+    as(who);
+    expect(await errorCode(api.finance.createFund(fundBody))).toBe("forbidden");
+    expect(await errorCode(api.finance.updateFund("fund_lab_healthtech", fundBody))).toBe("forbidden");
+    expect(await errorCode(api.finance.addCategory("fund_lab_healthtech", { name: "X" }))).toBe("forbidden");
   });
 });

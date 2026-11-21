@@ -39,6 +39,10 @@ function txn(partial: Partial<FinanceTransaction>): FinanceTransaction {
     createdBy: person,
     createdAt: "2026-10-05T05:00:00Z",
     expenseRequestId: null,
+    expenseNo: null,
+    payee: null,
+    receiptRef: null,
+    status: "approved",
     voidedAt: null,
     voidedBy: null,
     voidReason: null,
@@ -78,11 +82,13 @@ describe("budget heads", () => {
     expect(headState({ allocatedPoisha: 1_000_00, spentPoisha: 900_00 })).toBe("near");
     expect(headState({ allocatedPoisha: 1_000_00, spentPoisha: 1_000_00 })).toBe("near");
     expect(headState({ allocatedPoisha: 1_000_00, spentPoisha: 1_000_01 })).toBe("over");
+    expect(headState({ allocatedPoisha: null, spentPoisha: 1_000_01 })).toBe("ok");
   });
 
   it("says what is left or how far over", () => {
     expect(remainingText({ remainingPoisha: 1_20_000_00 })).toBe("৳1,20,000.00 left");
     expect(remainingText({ remainingPoisha: -5_000_25 })).toBe("Over by ৳5,000.25");
+    expect(remainingText({ remainingPoisha: null })).toBe("No limit set");
   });
 });
 
@@ -102,7 +108,7 @@ describe("months", () => {
 });
 
 describe("transaction form", () => {
-  const draft: TransactionDraft = { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: "h1", description: "Bus fares", counterparty: "", amountPoisha: 1_250_00, projectId: "" };
+  const draft: TransactionDraft = { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: "h1", description: "Bus fares", counterparty: "", amountPoisha: 1_250_00, projectId: "", status: "approved", payeeUserId: "", receiptRef: "" };
 
   it("passes a complete expense", () => {
     expect(validateTransaction(draft, ["2026-09"], "2026-11-18")).toEqual({});
@@ -114,6 +120,8 @@ describe("transaction form", () => {
     expect(errors.budgetHeadId).toBeDefined();
     expect(errors.amountPoisha).toBeDefined();
     expect(validateTransaction({ ...draft, occurredOn: "2026-11-19" }, [], "2026-11-18").occurredOn).toMatch(/today or an earlier day/);
+    // A planned expense may be dated ahead.
+    expect(validateTransaction({ ...draft, occurredOn: "2027-01-19", status: "planned" }, [], "2026-11-18")).toEqual({});
   });
 
   it("does not need a head for income", () => {

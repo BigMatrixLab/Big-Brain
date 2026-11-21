@@ -7,7 +7,6 @@ import type {
   FinanceFile,
   FinanceMonth,
   FinanceTransaction,
-  Fund,
   MonthKey,
   PersonRef,
 } from "@big-brain/types";
@@ -18,7 +17,7 @@ import type { AppEnv } from "../../env";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import type { Viewer } from "../../common/session";
 
-/* Shared readers and mappers for the finance routes. Totals are SQL sums over non-voided rows. */
+/* Shared readers and mappers for the finance routes. Totals are SQL sums over approved, non-voided rows (fund-build.ts). */
 
 export type FundRow = typeof schema.funds.$inferSelect;
 export type TransactionRow = typeof schema.transactions.$inferSelect;
@@ -60,57 +59,6 @@ export async function requireFundRow(db: Db, id: string, notFound: (what: string
   return row ?? notFound("That fund");
 }
 
-interface Sum {
-  fundId: string;
-  headId: string | null;
-  direction: "income" | "expense";
-  total: number;
-}
-
-/** Group sums of counting (not voided) transactions: one query for every fund. */
-async function sums(db: Db, fundIds?: readonly string[]): Promise<Sum[]> {
-  const where = fundIds ? and(isNull(txn.voidedAt), inArray(txn.fundId, [...fundIds])) : isNull(txn.voidedAt);
-  const rows = await db
-    .select({ fundId: txn.fundId, headId: txn.budgetHeadId, direction: txn.direction, total: sql<number>`coalesce(sum(${txn.amountPoisha}), 0)` })
-    .from(txn)
-    .where(where)
-    .groupBy(txn.fundId, txn.budgetHeadId, txn.direction)
-    .all();
-  return rows.map((r) => ({ ...r, total: Number(r.total) }));
-}
-
-/** Funds with heads and totals (2 queries). */
-export async function buildFunds(db: Db, rows: readonly FundRow[]): Promise<Fund[]> {
-  if (rows.length === 0) return [];
-  const ids = rows.map((r) => r.id);
-  const heads = await db.select().from(budgetHeads).where(inArray(budgetHeads.fundId, ids)).orderBy(asc(budgetHeads.id)).all();
-  const all = await sums(db, ids);
-  return rows.map((f) => {
-    const own = all.filter((s) => s.fundId === f.id);
-    const receivedPoisha = own.filter((s) => s.direction === "income").reduce((n, s) => n + s.total, 0);
-    const spentPoisha = own.filter((s) => s.direction === "expense").reduce((n, s) => n + s.total, 0);
-    return {
-      id: f.id,
-      name: f.name,
-      type: f.type,
-      source: f.source,
-      entityId: f.entityScope as EntityId,
-      totalPoisha: f.totalPoisha,
-      startsOn: f.startsOn,
-      endsOn: f.endsOn,
-      receivedPoisha,
-      spentPoisha,
-      balancePoisha: receivedPoisha - spentPoisha,
-      heads: heads
-        .filter((h) => h.fundId === f.id)
-        .map((h) => {
-          const spent = own.filter((s) => s.direction === "expense" && s.headId === h.id).reduce((n, s) => n + s.total, 0);
-          return { id: h.id, fundId: h.fundId, name: h.name as BudgetHeadName, allocatedPoisha: h.allocatedPoisha, spentPoisha: spent, remainingPoisha: h.allocatedPoisha - spent };
-        }),
-    };
-  });
-}
-
 function toFinanceFile(fileId: string | null, name: string | null, sizeBytes: number | null, contentType: string | null): FinanceFile | null {
   return name ? { name, sizeBytes: sizeBytes ?? 0, contentType: contentType ?? "application/octet-stream", ...(fileId ? { fileId } : {}) } : null;
 }
@@ -125,7 +73,7 @@ export async function loadTransactions(db: Db, c: Context<AppEnv>, where: SQL | 
     .where(where)
     .all();
   const origin = new URL(c.req.url).origin;
-  const refs = await loadPersonRefs(db, origin, rows.flatMap((r) => [r.t.enteredBy, r.t.voidedBy ?? ""]));
+  const refs = await loadPersonRefs(db, origin, rows.flatMap((r) => [r.t.enteredBy, r.t.voidedBy ?? "", r.t.payeeUserId ?? ""]));
   const projects = await loadProjects(db);
   return rows
     .map(({ t, head, fileId, fileName, fileSize, fileType }): FinanceTransaction => ({
@@ -134,7 +82,7 @@ export async function loadTransactions(db: Db, c: Context<AppEnv>, where: SQL | 
       direction: t.direction,
       occurredOn: t.occurredOn,
       budgetHeadId: t.budgetHeadId,
-      budgetHeadName: (head as BudgetHeadName | null) ?? null,
+      budgetHeadName: head ?? null,
       description: t.description,
       counterparty: t.counterparty,
       amountPoisha: t.amountPoisha,
@@ -143,6 +91,10 @@ export async function loadTransactions(db: Db, c: Context<AppEnv>, where: SQL | 
       createdBy: refOrPlaceholder(refs, t.enteredBy),
       createdAt: new Date(t.createdAt).toISOString(),
       expenseRequestId: t.expenseRequestId,
+      expenseNo: t.expenseNo,
+      payee: t.payeeUserId ? refOrPlaceholder(refs, t.payeeUserId) : null,
+      receiptRef: t.receiptRef,
+      status: t.voidedAt ? "void" : t.status,
       voidedAt: t.voidedAt ? new Date(t.voidedAt).toISOString() : null,
       voidedBy: t.voidedBy ? refOrPlaceholder(refs, t.voidedBy) : null,
       voidReason: t.voidReason,
@@ -170,7 +122,7 @@ export async function buildMonths(db: Db, c: Context<AppEnv>, months: readonly M
       : await db
           .select({ month: sql<string>`substr(${txn.occurredOn}, 1, 7)`, direction: txn.direction, total: sql<number>`coalesce(sum(${txn.amountPoisha}), 0)` })
           .from(txn)
-          .where(and(isNull(txn.voidedAt), sql`${txn.occurredOn} >= ${`${first}-01`}`, fundIds ? inArray(txn.fundId, [...fundIds]) : undefined))
+          .where(and(isNull(txn.voidedAt), eq(txn.status, "approved"), sql`${txn.occurredOn} >= ${`${first}-01`}`, fundIds ? inArray(txn.fundId, [...fundIds]) : undefined))
           .groupBy(sql`substr(${txn.occurredOn}, 1, 7)`, txn.direction)
           .all();
   const origin = new URL(c.req.url).origin;
@@ -224,7 +176,7 @@ export async function loadRequests(db: Db, c: Context<AppEnv>, where: SQL | unde
     decidedAt: r.decidedAt ? new Date(r.decidedAt).toISOString() : null,
     rejectionReason: r.rejectionReason,
     paidAt: r.paidAt ? new Date(r.paidAt).toISOString() : null,
-    paidFrom: r.fundId && r.budgetHeadId && fundName && headName ? { fundId: r.fundId, fundName, budgetHeadId: r.budgetHeadId, budgetHeadName: headName as BudgetHeadName } : null,
+    paidFrom: r.fundId && r.budgetHeadId && fundName && headName ? { fundId: r.fundId, fundName, budgetHeadId: r.budgetHeadId, budgetHeadName: headName } : null,
     transactionId: r.transactionId,
   }));
 }

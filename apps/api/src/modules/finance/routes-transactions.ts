@@ -1,7 +1,7 @@
 import { schema, type Db } from "@big-brain/db";
 import { monthParam, reopenMonthInput, transactionInput, voidTransactionInput } from "@big-brain/validation";
 import type { DayKey, MonthKey } from "@big-brain/types";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { auditInsert } from "../../common/audit";
@@ -12,6 +12,7 @@ import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { buildMonths, loadTransaction, requireFundRow, SUPERADMIN_ONLY } from "./queries";
 import { resolveReceipt } from "./receipts";
+import { nextExpenseNo, nextReceiptRef } from "./register-numbers";
 import { monthName, monthOfDay, shiftMonth, todayDhaka, windowMonths } from "./rules";
 
 // Transactions and month close or reopen (docs/07-api, "Finance"). Superadmin only.
@@ -26,18 +27,54 @@ export async function refuseIfClosed(db: Db, day: DayKey): Promise<void> {
 
 type TxnInput = ReturnType<typeof transactionInput.parse>;
 
-/** Checks a transaction body against the fund and today's date; returns the head id for expenses. */
-async function checkTransaction(db: Db, fundId: string, input: TxnInput): Promise<string | null> {
-  if (input.occurredOn > todayDhaka()) invalid("The date cannot be in the future.", { occurredOn: "future" });
-  if (input.direction === "income") return null;
-  const head = input.budgetHeadId
-    ? await db.select({ id: schema.budgetHeads.id }).from(schema.budgetHeads).where(and(eq(schema.budgetHeads.id, input.budgetHeadId), eq(schema.budgetHeads.fundId, fundId))).get()
-    : undefined;
-  if (!head) invalid("Pick a budget head for the expense.", { budgetHeadId: "required" });
-  return head.id;
+interface Checked {
+  headId: string | null;
+  status: "planned" | "pending" | "approved";
+  payeeUserId: string | null;
+  /** The payee's name, used when no counterparty was typed. */
+  payeeName: string | null;
 }
 
-function snapshot(t: { direction: string; occurredOn: string; budgetHeadId: string | null; description: string; counterparty: string | null; amountPoisha: number; projectId: string | null; receiptFileId: string | null }) {
+/**
+ * Checks a transaction body against the fund and today's date (2 queries at most). Planned
+ * expenses may be dated ahead; everything else is today or earlier. A removed category is
+ * refused unless the row already used it (`keepHeadId`).
+ */
+async function checkTransaction(db: Db, fundId: string, input: TxnInput, keepHeadId: string | null = null): Promise<Checked> {
+  const status = input.direction === "income" ? "approved" : (input.status ?? "approved");
+  if (input.occurredOn > todayDhaka() && status !== "planned") invalid("The date cannot be in the future. Mark the expense as planned to date it ahead.", { occurredOn: "future" });
+  let payeeName: string | null = null;
+  if (input.payeeUserId) {
+    const person = await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, input.payeeUserId)).get();
+    if (!person) invalid("Pick the payee from people in Big Brain, or type a name.", { payeeUserId: "not_found" });
+    payeeName = person.name;
+  }
+  const payeeUserId = input.payeeUserId || null;
+  if (input.direction === "income") return { headId: null, status, payeeUserId, payeeName };
+  const head = input.budgetHeadId
+    ? await db
+        .select({ id: schema.budgetHeads.id, deletedAt: schema.budgetHeads.deletedAt })
+        .from(schema.budgetHeads)
+        .where(and(eq(schema.budgetHeads.id, input.budgetHeadId), eq(schema.budgetHeads.fundId, fundId)))
+        .get()
+    : undefined;
+  if (!head || (head.deletedAt !== null && head.id !== keepHeadId)) invalid("Pick a category for the expense.", { budgetHeadId: "required" });
+  return { headId: head.id, status, payeeUserId, payeeName };
+}
+
+function snapshot(t: {
+  direction: string;
+  occurredOn: string;
+  budgetHeadId: string | null;
+  description: string;
+  counterparty: string | null;
+  amountPoisha: number;
+  projectId: string | null;
+  receiptFileId: string | null;
+  status: string;
+  payeeUserId: string | null;
+  receiptRef: string | null;
+}) {
   return {
     direction: t.direction,
     occurredOn: t.occurredOn,
@@ -47,6 +84,9 @@ function snapshot(t: { direction: string; occurredOn: string; budgetHeadId: stri
     amountPoisha: t.amountPoisha,
     projectId: t.projectId,
     receiptFileId: t.receiptFileId,
+    status: t.status,
+    payeeUserId: t.payeeUserId,
+    receiptRef: t.receiptRef,
   };
 }
 
@@ -55,20 +95,24 @@ routes.post("/v1/funds/:id/transactions", async (c) => {
   const db = c.var.db;
   const fund = await requireFundRow(db, c.req.param("id"), notFound);
   const input = await parseBody(c, transactionInput);
-  const headId = await checkTransaction(db, fund.id, input);
+  const checked = await checkTransaction(db, fund.id, input);
   await refuseIfClosed(db, input.occurredOn);
   const now = Date.now();
   const receipt = input.receipt ? await resolveReceipt(db, viewer, input.receipt, "fund", now) : null;
   const values = {
     id: newId("txn", now),
     fundId: fund.id,
-    budgetHeadId: headId,
+    budgetHeadId: checked.headId,
     direction: input.direction,
     amountPoisha: input.amountPoisha,
     occurredOn: input.occurredOn,
     description: input.description,
-    counterparty: input.counterparty || null,
+    counterparty: input.counterparty || checked.payeeName,
     receiptFileId: receipt?.fileId ?? null,
+    status: checked.status,
+    payeeUserId: checked.payeeUserId,
+    expenseNo: input.direction === "expense" ? await nextExpenseNo(db, fund.id, fund.code) : null,
+    receiptRef: input.receiptRef || (receipt ? await nextReceiptRef(db) : null),
     projectId: input.projectId || null,
     expenseRequestId: null,
     salaryPaymentId: null,
@@ -85,8 +129,8 @@ routes.post("/v1/funds/:id/transactions", async (c) => {
       actorId: viewer.id,
       action: "finance.transaction_created",
       target: { type: "fund", id: fund.id, label: fund.name },
-      details: `Added ${input.direction === "income" ? "income" : "an expense"} to ${fund.name}: ${input.description}.`,
-      metadata: { transactionId: values.id, amountPoisha: input.amountPoisha },
+      details: `Added ${input.direction === "income" ? "income" : `a ${checked.status} expense${values.expenseNo ? ` ${values.expenseNo}` : ""}`} to ${fund.name}: ${input.description}.`,
+      metadata: { transactionId: values.id, amountPoisha: input.amountPoisha, status: checked.status },
     }),
   );
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
@@ -101,22 +145,27 @@ routes.patch("/v1/transactions/:id", async (c) => {
   if (old.voidedAt) conflict("This transaction is voided and can no longer change.");
   await refuseIfClosed(db, old.occurredOn);
   const input = await parseBody(c, transactionInput);
-  const headId = await checkTransaction(db, old.fundId, input);
+  const checked = await checkTransaction(db, old.fundId, input, old.budgetHeadId);
   await refuseIfClosed(db, input.occurredOn);
   const now = Date.now();
   const receipt = input.receipt ? await resolveReceipt(db, viewer, input.receipt, "fund", now) : null;
+  const fund = await requireFundRow(db, old.fundId, notFound);
+  // Keep the existing receipt unless a new one is sent; null removes it.
+  const receiptFileId = receipt ? receipt.fileId : input.receipt === null ? null : old.receiptFileId;
   const next = {
     direction: input.direction,
     occurredOn: input.occurredOn,
-    budgetHeadId: headId,
+    budgetHeadId: checked.headId,
     description: input.description,
-    counterparty: input.counterparty || null,
+    counterparty: input.counterparty || checked.payeeName,
     amountPoisha: input.amountPoisha,
     projectId: input.projectId || null,
-    // Keep the existing receipt unless a new one is sent.
-    receiptFileId: receipt ? receipt.fileId : old.receiptFileId,
+    receiptFileId,
+    status: checked.status,
+    payeeUserId: checked.payeeUserId,
+    expenseNo: old.expenseNo ?? (input.direction === "expense" ? await nextExpenseNo(db, fund.id, fund.code) : null),
+    receiptRef: input.receiptRef || old.receiptRef || (receiptFileId ? await nextReceiptRef(db) : null),
   };
-  const fund = await requireFundRow(db, old.fundId, notFound);
   const batch: BatchItem<"sqlite">[] = [];
   if (receipt?.insert) batch.push(receipt.insert);
   batch.push(
@@ -126,8 +175,8 @@ routes.patch("/v1/transactions/:id", async (c) => {
       actorId: viewer.id,
       action: "finance.transaction_edited",
       target: { type: "fund", id: fund.id, label: fund.name },
-      details: `Edited a transaction in ${fund.name}: ${input.description}.`,
-      metadata: { transactionId: old.id, oldAmountPoisha: old.amountPoisha, newAmountPoisha: input.amountPoisha },
+      details: `Edited ${next.expenseNo ?? "a transaction"} in ${fund.name}: ${input.description}${old.status !== next.status ? `, ${old.status} to ${next.status}` : ""}.`,
+      metadata: { transactionId: old.id, oldAmountPoisha: old.amountPoisha, newAmountPoisha: input.amountPoisha, oldStatus: old.status, newStatus: next.status },
     }),
   );
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
@@ -145,7 +194,7 @@ routes.post("/v1/transactions/:id/void", async (c) => {
   const fund = await requireFundRow(db, old.fundId, notFound);
   const now = Date.now();
   await db.batch([
-    db.update(schema.transactions).set({ voidedAt: now, voidedBy: viewer.id, voidReason: reason, updatedAt: now, updatedBy: viewer.id }).where(eq(schema.transactions.id, old.id)),
+    db.update(schema.transactions).set({ status: "void", voidedAt: now, voidedBy: viewer.id, voidReason: reason, updatedAt: now, updatedBy: viewer.id }).where(and(eq(schema.transactions.id, old.id), isNull(schema.transactions.voidedAt))),
     db.insert(schema.transactionHistory).values({ id: newId("txh", now), transactionId: old.id, action: "voided", oldValue: snapshot(old), newValue: { voidReason: reason }, changedBy: viewer.id, changedAt: now }),
     auditInsert(db, c, {
       actorId: viewer.id,

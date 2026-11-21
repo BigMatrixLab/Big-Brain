@@ -8,6 +8,7 @@ import { httpChatApi, mockChatApi, type ChatApi } from "./modules/chat";
 import { httpMeetingsApi, mockMeetingsApi, type MeetingsApi } from "./modules/meetings";
 import { httpLogBookApi, mockLogBookApi, type LogBookApi } from "./modules/logbook";
 import { httpFinanceApi, mockFinanceApi, type FinanceApi } from "./modules/finance";
+import { httpPayrollApi, mockPayrollApi, type PayrollApi } from "./modules/payroll";
 import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules/documents";
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
@@ -25,6 +26,8 @@ export interface ApiClient {
   meetings: MeetingsApi;
   logBook: LogBookApi;
   finance: FinanceApi;
+  /** Finance payroll and people's salaries. */
+  payroll: PayrollApi;
   documents: DocumentsApi;
   notifications: NotificationsApi;
   dashboard: DashboardApi;
@@ -44,6 +47,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       meetings: mockMeetingsApi(),
       logBook: mockLogBookApi(),
       finance: mockFinanceApi(),
+      payroll: mockPayrollApi(),
       documents: mockDocumentsApi(),
       notifications: mockNotificationsApi(),
       dashboard: mockDashboardApi(),
@@ -61,6 +65,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     meetings: httpMeetingsApi(http),
     logBook: httpLogBookApi(http),
     finance: httpFinanceApi(http),
+    payroll: httpPayrollApi(http),
     documents: httpDocumentsApi(http),
     notifications: httpNotificationsApi(http),
     dashboard: httpDashboardApi(http),

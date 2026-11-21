@@ -41,7 +41,7 @@ export function MarkPaidModal({ request, onClose, onPaid }: MarkPaidModalProps) 
 
   const fund = list.find((f) => f.id === fundId);
   const head = fund?.heads.find((h) => h.id === headId);
-  const after = head && request ? head.remainingPoisha - request.amountPoisha : null;
+  const after = head && request && head.remainingPoisha !== null ? head.remainingPoisha - request.amountPoisha : null;
 
   const confirm = async () => {
     if (!request) return;

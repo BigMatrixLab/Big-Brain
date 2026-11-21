@@ -14,9 +14,30 @@ export const funds = sqliteTable("funds", {
   totalPoisha: integer("total_poisha").notNull(),
   startsOn: text("starts_on").notNull(),
   endsOn: text("ends_on").notNull(),
-  status: text("status", { enum: ["active", "closed"] }).notNull().default("active"),
+  status: text("status", { enum: ["planned", "active", "closed"] }).notNull().default("active"),
+  /** Short fund code for expense numbers, "HT" gives EXP-HT-001. Unique when set. */
+  code: text("code"),
+  /** Principal investigator: a Big Brain person, or `piName` for an outside PI. */
+  piUserId: text("pi_user_id"),
+  piName: text("pi_name"),
+  /** Funder's award or grant id, "NIH-R01-HT-2026". */
+  awardId: text("award_id"),
+  /** The Big Brain project the fund pays for, when there is one. */
+  projectId: text("project_id"),
   ...stamps,
-});
+}, (t) => [uniqueIndex("funds_code_idx").on(t.code)]);
+
+/** Tags on a fund: "lab_grant", "company_fund". A fund can carry both. */
+export const fundTags = sqliteTable("fund_tags", { fundId: text("fund_id").notNull(), tag: text("tag", { enum: ["lab_grant", "company_fund"] }).notNull() }, (t) => [
+  primaryKey({ columns: [t.fundId, t.tag] }),
+]);
+
+/** People assigned to a fund. Role "ra" for assigned research assistants, in the order they were listed. */
+export const fundPeople = sqliteTable(
+  "fund_people",
+  { fundId: text("fund_id").notNull(), userId: text("user_id").notNull(), role: text("role", { enum: ["ra"] }).notNull(), position: integer("position").notNull().default(0) },
+  (t) => [primaryKey({ columns: [t.fundId, t.userId, t.role] })],
+);
 
 export const fundHistory = sqliteTable(
   "fund_history",
@@ -47,7 +68,10 @@ export const budgetHeads = sqliteTable(
     id: id(),
     fundId: text("fund_id").notNull(),
     name: text("name").notNull(),
-    allocatedPoisha: integer("allocated_poisha").notNull(),
+    /** Optional limit set by the funder; null means no limit. */
+    allocatedPoisha: integer("allocated_poisha"),
+    position: integer("position").notNull().default(0),
+    ...softDelete,
   },
   (t) => [index("budget_heads_fund_idx").on(t.fundId)],
 );
@@ -82,6 +106,14 @@ export const transactions = sqliteTable(
     projectId: text("project_id"),
     expenseRequestId: text("expense_request_id"),
     salaryPaymentId: text("salary_payment_id"),
+    /** Expenses only: "EXP-HT-001", numbered per fund from the fund code. */
+    expenseNo: text("expense_no"),
+    /** The Big Brain person paid (an RA's salary); `counterparty` keeps the name shown. */
+    payeeUserId: text("payee_user_id"),
+    /** Receipt reference, "RCP-2001": generated when a receipt is attached, or typed for paper receipts. */
+    receiptRef: text("receipt_ref"),
+    /** Only approved rows count in totals. Void mirrors voided_at. */
+    status: text("status", { enum: ["planned", "pending", "approved", "void"] }).notNull().default("approved"),
     enteredBy: text("entered_by").notNull(),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
@@ -94,6 +126,7 @@ export const transactions = sqliteTable(
     index("transactions_fund_idx").on(t.fundId, t.occurredOn),
     index("transactions_day_idx").on(t.occurredOn),
     index("transactions_request_idx").on(t.expenseRequestId),
+    uniqueIndex("transactions_expense_no_idx").on(t.fundId, t.expenseNo),
   ],
 );
 
@@ -190,6 +223,11 @@ export const salaries = sqliteTable(
     monthlyPoisha: integer("monthly_poisha").notNull(),
     /** First Dhaka day the amount applies, "2026-07-01". */
     effectiveFrom: text("effective_from").notNull(),
+    /** Who set it and when. Null on rows from before payroll (phase 3). */
+    createdBy: text("created_by"),
+    createdAt: integer("created_at"),
+    /** Replaced by a later change for the same month; kept as history. */
+    ...softDelete,
   },
   (t) => [index("salaries_user_idx").on(t.userId, t.effectiveFrom)],
 );
@@ -208,7 +246,12 @@ export const salaryPayments = sqliteTable(
     fundId: text("fund_id"),
     budgetHeadId: text("budget_head_id"),
     paidOn: text("paid_on").notNull(),
+    /** "bank_transfer", "cash", "cheque" or "mobile_banking". Null on rows from before payroll. */
+    method: text("method", { enum: ["bank_transfer", "cash", "cheque", "mobile_banking"] }),
     paymentNote: text("payment_note"),
+    /** The Superadmin who marked it paid, and when. */
+    paidBy: text("paid_by"),
+    paidAt: integer("paid_at"),
     transactionId: text("transaction_id"),
     payslipDocumentId: text("payslip_document_id"),
   },
