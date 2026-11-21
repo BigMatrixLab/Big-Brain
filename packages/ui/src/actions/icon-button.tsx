@@ -59,8 +59,9 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           "bb-btn bb-btn--icon",
           variant !== "default" && `bb-btn--${variant}`,
           size === "sm" && "bb-btn--sm",
-          // No theme class for the toggled-on state yet; the preview uses these tokens.
-          pressed && "bg-accent-soft text-accent-text hover:bg-accent-soft hover:text-accent-text",
+          // FUI has no theme class for the toggled-on state, so it uses these tokens.
+          // Standard draws [aria-pressed="true"] as ink (v4/forms.css).
+          pressed && "fui:bg-accent-soft fui:text-accent-text fui:hover:bg-accent-soft fui:hover:text-accent-text",
           className,
         )}
         aria-label={label}

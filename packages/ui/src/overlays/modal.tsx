@@ -168,9 +168,9 @@ export function Modal({
         onKeyDown={onKeyDown}
       >
         <div className="bb-modal__head">
-          <span className="flex min-w-0 items-center gap-3">
+          <span className="flex min-w-0 items-center gap-3 standard:flex-col standard:items-start standard:gap-4">
             {Icon ? (
-              <span className="bb-icon-tile" style={tileStyle(tone)} aria-hidden>
+              <span className="bb-icon-tile" style={tileStyle(tone)} data-tone={tone} aria-hidden>
                 <Icon className="bb-ico" aria-hidden />
               </span>
             ) : null}

@@ -4,7 +4,9 @@ A button holding one icon, for toolbars, panel headers and row actions where spa
 
 ## Look
 
-Rounded square, ghost by default, grey icon that darkens on hover. Sizes 30 and 36px; 44px on touch screens.
+Standard v4: Round. Ghost by default, white with a hairline as Secondary; a toggle that is on (`aria-pressed`) is an ink circle. 40px (small 32), 44px on touch screens.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## States
 

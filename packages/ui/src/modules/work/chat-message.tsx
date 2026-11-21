@@ -263,7 +263,7 @@ export function ChatMessage({
     <article
       ref={touch.ref}
       onPointerUp={touch.onPointerUp}
-      className={cx("bb-msg group", (hovered || menu.open || touch.open) && "is-hovered", grouped && "py-0.5", className)}
+      className={cx("bb-msg group", own && "is-own", (hovered || menu.open || touch.open) && "is-hovered", grouped && "py-0.5", className)}
       aria-busy={sending || undefined}
       aria-label={grouped && author ? `${author.name}, ${formatTime(message.createdAt)}` : undefined}
     >

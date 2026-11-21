@@ -73,6 +73,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
       ref={ref}
       className={cx("bb-toast bb-cut max-w-full", className)}
       style={{ ...toneStyle(tone, false), ...style }}
+      data-tone={tone}
       {...rest}
     >
       <Icon className="bb-ico" aria-hidden />
@@ -83,7 +84,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
           {description ? <div className="bb-toast__text">{description}</div> : null}
         </div>
         {hasActions ? (
-          <div className="bb-toast__actions mt-2 flex gap-2">
+          <div className="bb-toast__actions mt-2 flex gap-2 standard:mt-0">
             {onUndo ? (
               <Button size="sm" icon={Undo2} onClick={onUndo}>
                 Undo

@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en" data-theme="standard" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forms and controls redesign</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<link rel="stylesheet" href="shell-nav.css">
+<link rel="stylesheet" href="forms-controls.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-arrow-ur" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-cx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="m17 15-5.5 5.5L9 18"/><path d="M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-bldg" viewBox="0 0 24 24"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/></symbol>
+    <symbol id="i-fimg" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></symbol>
+    <symbol id="i-fdoc" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+    <symbol id="i-volx" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></symbol>
+  </defs>
+</svg>
+
+<main class="rv">
+  <header class="rv-head">
+    <div>
+      <h1>Forms and controls</h1>
+      <p>Batch 4 of the Standard redesign, as mockups. Taken from Pinterest: an ink check and ink pill for what is chosen, soft filled fields with the label inside, a search capsule, a white thumb on the switch, a glass calendar with a big light date, a week strip with the chosen day as a tall capsule, a big light figure for amounts, an upload tray with file rows and an ink Next button, joined capsules for steps. Fields stay solid; lists and calendars that float are glass. Nothing in the app changes until you approve.</p>
+    </div>
+    <div class="v4"><div class="bb-segctrl" role="group" aria-label="Mode" data-mode-switch><button type="button" aria-pressed="true" data-set-mode="light">Light</button><button type="button" aria-pressed="false" data-set-mode="dark">Dark</button></div></div>
+  </header>
+
+  <!-- ============ 1. Button ============ -->
+  <section class="rv-sec">
+    <h2>Button</h2>
+    <p class="rv-why">Capsules. Ink is the one solid button per view; everything else is white, ghost or danger. Loading keeps the width and says what is happening.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:14px">
+          <div class="bb-row"><button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-send"/></svg>Submit log</button><button class="bb-btn" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>Add card</button><button class="bb-btn bb-btn--secondary" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg>Export...</button><button class="bb-btn bb-btn--ghost" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-filter"/></svg>Filter</button><button class="bb-btn bb-btn--danger" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-trash"/></svg>Deactivate</button></div>
+          <div class="bb-row"><button class="bb-btn bb-btn--sm" type="button">Small</button><button class="bb-btn" type="button">Default</button><button class="bb-btn bb-btn--solid bb-btn--lg" type="button">Large</button><span class="bb-btngroup"><button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>Approve</button><button class="bb-btn bb-btn--solid" type="button" aria-label="More approve options"><svg class="bb-ico" aria-hidden="true"><use href="#i-down"/></svg></button></span></div>
+          <div class="bb-row"><button class="bb-btn bb-btn--solid" type="button" aria-busy="true" aria-disabled="true"><span class="bb-spin"></span>Submitting...</button><button class="bb-btn" type="button" disabled>Disabled</button><button class="bb-btn" type="button" style="box-shadow:var(--ring-focus)">Focused</button></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-sheet">
+          <p class="fc-sub">Kinds</p>
+          <div class="fc-row"><button class="fc-btn fc-btn--ink" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-send"/></svg>Submit request</button><button class="fc-btn" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>Add card</button><button class="fc-btn fc-btn--ghost" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-filter"/></svg>Filter</button><button class="fc-btn fc-btn--danger" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-trash"/></svg>Deactivate account</button></div>
+          <p class="fc-sub">States</p>
+          <div class="fc-states">
+            <div class="fc-state"><span class="fc-cap">Rest</span><button class="fc-btn fc-btn--ink" type="button">Save changes</button></div>
+            <div class="fc-state"><span class="fc-cap">Hover</span><button class="fc-btn fc-btn--ink is-hover" type="button">Save changes</button></div>
+            <div class="fc-state"><span class="fc-cap">Focus</span><button class="fc-btn fc-btn--ink is-focus" type="button">Save changes</button></div>
+            <div class="fc-state"><span class="fc-cap">Loading</span><button class="fc-btn fc-btn--ink is-loading" type="button" aria-busy="true" aria-disabled="true"><span class="fc-spin" aria-hidden="true"></span>Saving changes</button></div>
+            <div class="fc-state"><span class="fc-cap">Disabled</span><button class="fc-btn fc-btn--ink" type="button" disabled>Save changes</button></div>
+          </div>
+          <div class="fc-states" style="margin-top:14px">
+            <div class="fc-state"><button class="fc-btn" type="button">Cancel</button></div>
+            <div class="fc-state"><button class="fc-btn is-hover" type="button">Cancel</button></div>
+            <div class="fc-state"><button class="fc-btn is-focus" type="button">Cancel</button></div>
+            <div class="fc-state"><button class="fc-btn is-loading" type="button" aria-busy="true"><span class="fc-spin" aria-hidden="true"></span>Exporting</button></div>
+            <div class="fc-state"><button class="fc-btn" type="button" disabled>Cancel</button></div>
+          </div>
+          <p class="fc-sub">Sizes, split button, toolbar group, confirm</p>
+          <div class="fc-row"><button class="fc-btn fc-btn--sm" type="button">Small 32</button><button class="fc-btn" type="button">Default 40</button><button class="fc-btn fc-btn--lg" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-upload"/></svg>Large 48</button></div>
+          <div class="fc-row" style="margin-top:12px"><span class="fc-split"><button class="fc-btn fc-btn--ink" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>Approve request</button><button class="fc-btn fc-btn--ink" type="button" aria-label="More ways to approve" aria-haspopup="menu"><svg class="bb-ico" aria-hidden="true"><use href="#i-down"/></svg></button></span><span class="fc-group" role="group" aria-label="Card actions"><button class="fc-btn fc-btn--icon" type="button" aria-label="Edit card" title="Edit card"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg></button><button class="fc-btn fc-btn--icon" type="button" aria-label="Duplicate card" title="Duplicate card"><svg class="bb-ico" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="fc-group__sep" aria-hidden="true"></span><button class="fc-btn" type="button">Move to</button></span><button class="fc-btn fc-btn--danger-solid" type="button">Deactivate account</button></div>
+        </div>
+        <p class="fc-sub" style="margin-top:20px">D4.2 Secondary button</p>
+        <div class="fc-opts">
+          <div class="fc-opt"><p class="fc-opt__name">A: white capsule, hairline <em>(Recommended)</em></p><div class="fc-sheet fc-row"><button class="fc-btn fc-btn--ink" type="button">Submit request</button><button class="fc-btn" type="button">Save draft</button></div></div>
+          <div class="fc-opt"><p class="fc-opt__name">B: soft grey fill</p><div class="fc-sheet fc-row"><button class="fc-btn fc-btn--ink" type="button">Submit request</button><button class="fc-btn fc-btn--soft" type="button">Save draft</button></div></div>
+        </div>
+        <ul class="rv-list"><li>Danger is an outline in red until the confirm step, where it is the only solid button.</li><li>On touch screens every size grows to 44px tall.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. IconButton ============ -->
+  <section class="rv-sec">
+    <h2>Icon button and tooltip</h2>
+    <p class="rv-why">Round, never square. Toggled on means ink. Every icon button has a glass tooltip with the action and its shortcut.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:14px">
+          <div class="bb-row"><button class="bb-btn bb-btn--icon bb-btn--ghost" type="button" aria-label="Edit"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost" type="button" aria-label="Duplicate"><svg class="bb-ico" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost" type="button" aria-label="Share"><svg class="bb-ico" aria-hidden="true"><use href="#i-share"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost" type="button" aria-label="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-more"/></svg></button></div>
+          <div class="bb-row"><button class="bb-btn bb-btn--icon bb-btn--secondary" type="button" aria-label="Search"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg></button><button class="bb-btn bb-btn--icon" type="button" aria-label="Add"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost" type="button" aria-pressed="true" aria-label="Pinned" style="background:var(--accent-soft);color:var(--accent-text)"><svg class="bb-ico" aria-hidden="true"><use href="#i-pin"/></svg></button></div>
+          <div class="bb-row"><span class="bb-tooltip">Edit card<span class="bb-kbd">E</span></span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-states">
+          <div class="fc-state"><span class="fc-cap">Ghost</span><button class="fc-btn fc-btn--ghost fc-btn--icon" type="button" aria-label="Edit card"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg></button></div>
+          <div class="fc-state"><span class="fc-cap">Hover</span><button class="fc-btn fc-btn--ghost fc-btn--icon is-hover" type="button" aria-label="Duplicate card"><svg class="bb-ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+          <div class="fc-state"><span class="fc-cap">Focus</span><button class="fc-btn fc-btn--ghost fc-btn--icon is-focus" type="button" aria-label="Share card"><svg class="bb-ico" aria-hidden="true"><use href="#i-share"/></svg></button></div>
+          <div class="fc-state"><span class="fc-cap">White</span><button class="fc-btn fc-btn--icon" type="button" aria-label="Notifications, 5 unread"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="fc-badge" aria-hidden="true">5</span></button></div>
+          <div class="fc-state"><span class="fc-cap">On</span><button class="fc-btn fc-btn--icon" type="button" aria-pressed="true" aria-label="Unpin card"><svg class="bb-ico" aria-hidden="true"><use href="#i-pin"/></svg></button></div>
+          <div class="fc-state"><span class="fc-cap">Small</span><button class="fc-btn fc-btn--ghost fc-btn--icon fc-btn--sm" type="button" aria-label="Close"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+          <div class="fc-state"><span class="fc-cap">Disabled</span><button class="fc-btn fc-btn--icon" type="button" disabled aria-label="Delete card"><svg class="bb-ico" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+        </div>
+        <div class="fc-row" style="margin-top:26px;align-items:flex-end;gap:28px">
+          <span class="fc-tipwrap"><span class="fc-tip fc-glass" role="tooltip">Edit card<span class="bb-kbd">E</span></span><button class="fc-btn fc-btn--icon is-hover fc-btn--ghost" type="button" aria-label="Edit card"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg></button></span>
+          <span class="fc-group" role="toolbar" aria-label="Document actions"><button class="fc-btn fc-btn--icon" type="button" aria-label="Download PDF"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg></button><button class="fc-btn fc-btn--icon" type="button" aria-label="Share document"><svg class="bb-ico" aria-hidden="true"><use href="#i-share"/></svg></button><button class="fc-btn fc-btn--icon" type="button" aria-pressed="true" aria-label="Unpin document"><svg class="bb-ico" aria-hidden="true"><use href="#i-pin"/></svg></button><span class="fc-group__sep" aria-hidden="true"></span><button class="fc-btn fc-btn--icon" type="button" aria-label="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-more"/></svg></button></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Link ============ -->
+  <section class="rv-sec">
+    <h2>Link</h2>
+    <p class="rv-why">Links are ink, not amber, with a soft underline that firms on hover. A link that leads to a page on its own is a small capsule with an arrow.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:10px;max-width:520px">
+          <p style="margin:0">Spending is above plan. <a class="bb-link" href="#">Open the Q3 budget</a> to see each head.</p>
+          <p style="margin:0">Read the <a class="bb-link" href="#" style="display:inline-flex;gap:3px;align-items:center">Brevo sending policy<svg class="bb-ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg><span class="bb-sr">(opens in a new tab)</span></a> before bulk email.</p>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-sheet fc-stack">
+          <p class="fc-prose">Spending is above plan. <a class="fc-link" href="#">Open the Q3 budget</a> to see each head, or read the <a class="fc-link" href="#">Brevo sending policy<svg class="bb-ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg><span class="bb-sr">(opens in a new tab)</span></a> before bulk email.</p>
+          <div class="fc-states">
+            <div class="fc-state"><span class="fc-cap">Rest</span><a class="fc-link" href="#">Open the Q3 budget</a></div>
+            <div class="fc-state"><span class="fc-cap">Hover</span><a class="fc-link is-hover" href="#">Open the Q3 budget</a></div>
+            <div class="fc-state"><span class="fc-cap">Focus</span><a class="fc-link is-focus" href="#">Open the Q3 budget</a></div>
+            <div class="fc-state"><span class="fc-cap">On its own</span><a class="fc-go" href="#">View all expenses<i><svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></i></a></div>
+            <div class="fc-state"><span class="fc-cap">Focus</span><a class="fc-go is-focus" href="#">View all expenses<i><svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></i></a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. TextField ============ -->
+  <section class="rv-sec">
+    <h2>Text field</h2>
+    <p class="rv-why">A soft filled well, 56px tall, with the label inside it so a form reads as one quiet column. The label floats up when there is a value. Messages say how to fix the problem.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:18px;max-width:320px">
+          <div class="bb-field"><label class="bb-label" for="t1">Work email</label><div class="bb-control"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><input id="t1" class="bb-input" type="email" placeholder="name@big-matrix.com"></div><span class="bb-field__hint"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg>Invites are sent here.</span></div>
+          <div class="bb-field"><label class="bb-label" for="t2">Work email</label><div class="bb-control"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><input id="t2" class="bb-input bb-input--error" value="nadia@gmail" aria-invalid="true"></div><span class="bb-field__error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Enter an email ending in @big-matrix.com.</span></div>
+          <div class="bb-field"><div class="bb-field__labelrow"><label class="bb-label" for="t3">Card title</label><span class="bb-field__count">18 / 80</span></div><div class="bb-control bb-control--end"><input id="t3" class="bb-input" value="Draft MoU summary" style="padding-left:12px"><button class="bb-control__action" type="button" aria-label="Clear"><svg class="bb-ico" aria-hidden="true"><use href="#i-cx"/></svg></button></div></div>
+          <div class="bb-field"><label class="bb-label" for="t4">Phone <span class="bb-field__opt">(optional)</span></label><div class="bb-control"><svg class="bb-ico" aria-hidden="true"><use href="#i-phone"/></svg><input id="t4" class="bb-input bb-input--ok" value="+880 1711 000000" type="tel"></div><span class="bb-field__ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-ok"/></svg>Looks good.</span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: D4.1 Field style</span>
+        <div class="fc-opts">
+          <div class="fc-opt">
+            <p class="fc-opt__name">A: filled well, label inside <em>(Recommended)</em></p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-field"><span class="fc-cap">Empty</span><label class="fc-well is-empty"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><span class="fc-well__body"><span class="fc-well__label">Work email</span><input type="email" aria-label="Work email"></span></label><span class="fc-msg"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg>Invites are sent here.</span></div>
+              <div class="fc-field"><span class="fc-cap">Hover</span><label class="fc-well is-hover"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><span class="fc-well__body"><span class="fc-well__label">Work email</span><input type="email" value="nadia.rahman@big-matrix.com"></span></label></div>
+              <div class="fc-field"><span class="fc-cap">Focus, typing</span><label class="fc-well is-focus"><span class="fc-well__body"><span class="fc-well__label">Card title</span><span style="font:400 15px/22px var(--font-body)">Draft MoU summary<span class="fc-caret" aria-hidden="true"></span></span></span><span class="fc-well__tag">18 / 80</span><button class="fc-well__act" type="button" aria-label="Clear card title"><svg class="bb-ico" aria-hidden="true"><use href="#i-cx"/></svg></button></label></div>
+              <div class="fc-field"><span class="fc-cap">Error</span><label class="fc-well is-error"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><span class="fc-well__body"><span class="fc-well__label">Work email</span><input type="email" value="nadia@gmail" aria-invalid="true"></span></label><span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Enter an email ending in @big-matrix.com.</span></div>
+              <div class="fc-field"><span class="fc-cap">Valid, trailing action</span><label class="fc-well"><svg class="bb-ico" aria-hidden="true"><use href="#i-lock"/></svg><span class="fc-well__body"><span class="fc-well__label">New password</span><input type="password" value="correct-horse-27"></span><button class="fc-well__act" type="button" aria-label="Show password" title="Show password"><svg class="bb-ico" aria-hidden="true"><use href="#i-eye"/></svg></button></label><span class="fc-msg fc-msg--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-ok"/></svg>Strong. 16 characters.</span></div>
+              <div class="fc-field"><span class="fc-cap">Disabled</span><label class="fc-well is-disabled"><svg class="bb-ico" aria-hidden="true"><use href="#i-bldg"/></svg><span class="fc-well__body"><span class="fc-well__label">Entity</span><input value="Big-Matrix Solutions" disabled></span><svg class="bb-ico" aria-hidden="true"><use href="#i-lock"/></svg></label><span class="fc-msg">Set by the project. Ask an Admin to change it.</span></div>
+            </div>
+          </div>
+          <div class="fc-opt">
+            <p class="fc-opt__name">B: outlined, label above</p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-field"><span class="fc-cap">Empty</span><span class="fc-olabel">Work email</span><label class="fc-well fc-well--outline"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><input type="email" placeholder="name@big-matrix.com" aria-label="Work email"></label><span class="fc-msg"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg>Invites are sent here.</span></div>
+              <div class="fc-field"><span class="fc-cap">Hover</span><span class="fc-olabel">Work email</span><label class="fc-well fc-well--outline is-hover"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><input type="email" value="nadia.rahman@big-matrix.com" aria-label="Work email"></label></div>
+              <div class="fc-field"><span class="fc-cap">Focus, typing</span><span class="fc-olabel">Card title</span><label class="fc-well fc-well--outline is-focus"><span class="fc-well__body"><span style="font:400 15px/22px var(--font-body)">Draft MoU summary<span class="fc-caret" aria-hidden="true"></span></span></span><span class="fc-well__tag">18 / 80</span></label></div>
+              <div class="fc-field"><span class="fc-cap">Error</span><span class="fc-olabel">Work email</span><label class="fc-well fc-well--outline is-error"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><input type="email" value="nadia@gmail" aria-invalid="true" aria-label="Work email"></label><span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Enter an email ending in @big-matrix.com.</span></div>
+              <div class="fc-field"><span class="fc-cap">Disabled</span><span class="fc-olabel">Entity</span><label class="fc-well fc-well--outline is-disabled"><svg class="bb-ico" aria-hidden="true"><use href="#i-bldg"/></svg><span class="fc-well__body"><input value="Big-Matrix Solutions" disabled aria-label="Entity"></span><svg class="bb-ico" aria-hidden="true"><use href="#i-lock"/></svg></label></div>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>The well is 56px; on touch the trailing action grows to 44px.</li><li>Errors show on blur and clear as soon as the value is fixed.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. TextArea ============ -->
+  <section class="rv-sec">
+    <h2>Text area</h2>
+    <p class="rv-why">The same well, taller. The counter is a ring that fills as you type, and the save state sits in the corner of the well, not under it.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:18px;max-width:340px">
+          <div class="bb-field"><div class="bb-field__labelrow"><label class="bb-label" for="ta1">Card description</label><span class="bb-field__count">88 / 500</span></div><textarea id="ta1" class="bb-textarea">Summarise the FF Foundation MoU for the board: scope, payment terms and the NDA timeline.</textarea><span class="bb-saved"><svg class="bb-ico" aria-hidden="true"><use href="#i-cloud"/></svg>Saved 10:41</span></div>
+          <div class="bb-field"><div class="bb-field__labelrow"><label class="bb-label" for="ta2">Reason</label><span class="bb-field__count" style="color:var(--danger)">212 / 200</span></div><textarea id="ta2" class="bb-textarea bb-input--error" aria-invalid="true">Travel to the Sylhet field site for sensor installation, two nights, including bus fare, hotel and meals for two research assistants, plus a local guide for one day.</textarea><span class="bb-field__error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Remove 12 characters to fit.</span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-sheet fc-stack">
+          <div class="fc-field"><span class="fc-cap">Focus, saved</span><label class="fc-well fc-well--area is-focus"><span class="fc-well__label">Card description</span><textarea rows="3">Summarise the FF Foundation MoU for the board: scope, payment terms and the NDA timeline.</textarea><span class="fc-well__foot"><span class="fc-saved"><svg class="bb-ico" aria-hidden="true"><use href="#i-cloud"/></svg>Saved 10:41</span><span class="fc-count" style="--p:18"><i aria-hidden="true"></i>88 / 500</span></span></label></div>
+          <div class="fc-field"><span class="fc-cap">Over the limit</span><label class="fc-well fc-well--area is-error"><span class="fc-well__label">Reason</span><textarea rows="3" aria-invalid="true">Travel to the Sylhet field site for sensor installation, two nights, including bus fare, hotel and meals for two research assistants, plus a local guide for one day.</textarea><span class="fc-well__foot"><span class="fc-count is-over"><i aria-hidden="true"></i>212 / 200</span></span></label><span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Remove 12 characters to fit.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Select ============ -->
+  <section class="rv-sec">
+    <h2>Select</h2>
+    <p class="rv-why">Closed, it is a well like any field. Open, the list floats as glass over the form and shows what each choice means: here, what is left in each budget head.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:18px;max-width:300px">
+          <div class="bb-field"><label class="bb-label" for="s1">Budget head</label><div class="bb-select"><select id="s1"><option>Choose a budget head</option><option>Equipment</option><option>Salary</option><option>Travel</option></select></div></div>
+          <div class="bb-field"><label class="bb-label" for="s2">Entity</label><div class="bb-select bb-control"><svg class="bb-ico" aria-hidden="true"><use href="#i-bldg"/></svg><select id="s2" style="padding-left:38px"><option>Big-Matrix Solutions</option><option>Big-Matrix R&amp;D Lab</option></select></div><span class="bb-field__hint"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg>Sets the letterhead and fund.</span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: open over the expense form</span>
+        <div class="fc-sheet fc-stack">
+          <div class="fc-field fc-anchor">
+            <div class="fc-well is-focus" role="combobox" aria-expanded="true" aria-haspopup="listbox" aria-controls="bh-list" tabindex="0"><svg class="bb-ico" aria-hidden="true"><use href="#i-wallet"/></svg><span class="fc-well__body"><span class="fc-well__label">Budget head</span><span style="font:400 15px/22px var(--font-body)">Equipment</span></span><svg class="bb-ico" aria-hidden="true" style="width:16px;height:16px;color:var(--text-muted)"><use href="#i-updown"/></svg></div>
+            <div class="fc-pop fc-pop--float fc-glass" role="listbox" id="bh-list" aria-label="Budget head">
+              <span class="fc-pop__label">Monsoon Sensors · FY 2026-27</span>
+              <div class="fc-item is-active" role="option" aria-selected="true">Equipment<span class="fc-item__meta">৳1,80,000.00 left</span><svg class="bb-ico fc-item__check" aria-hidden="true"><use href="#i-check"/></svg></div>
+              <div class="fc-item" role="option" aria-selected="false">Field work<span class="fc-item__meta">৳64,500.00 left</span><span class="fc-item__check"></span></div>
+              <div class="fc-item" role="option" aria-selected="false">Travel<span class="fc-item__meta is-low">৳3,200.00 left</span><span class="fc-item__check"></span></div>
+              <div class="fc-item" role="option" aria-selected="false">Printing and stationery<span class="fc-item__meta">৳12,000.00 left</span><span class="fc-item__check"></span></div>
+            </div>
+          </div>
+          <div class="fc-field fc-behind"><label class="fc-well"><span class="fc-well__body"><span class="fc-well__label">Payee</span><input value="Techland Bangladesh Ltd"></span></label></div>
+          <div class="fc-field fc-behind"><label class="fc-well"><svg class="bb-ico" aria-hidden="true"><use href="#i-cal"/></svg><span class="fc-well__body"><span class="fc-well__label">Expense date</span><input value="Thu 19 Nov 2026"></span></label></div>
+          <div class="fc-field fc-behind"><label class="fc-well"><span class="fc-pre">৳</span><span class="fc-well__body"><span class="fc-well__label">Amount</span><input value="1,25,000.00"></span></label></div>
+          <div class="fc-field fc-behind"><label class="fc-well"><span class="fc-well__body"><span class="fc-well__label">Notes <i>(optional)</i></span><input value="Four soil moisture probes"></span></label></div>
+        </div>
+        <ul class="rv-list"><li>Arrow keys move the soft highlight; the chosen item is bold with a check, never a colour alone.</li><li>Low balances show in red text with the amount, so the reason is readable.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. SearchField ============ -->
+  <section class="rv-sec">
+    <h2>Search field</h2>
+    <p class="rv-why">A white capsule with the shortcut inside. Results drop as a glass list grouped by kind, with the match marked.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:14px">
+          <div class="bb-search" role="search" style="width:340px"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg><input class="bb-input" placeholder="Search cards, people, documents" aria-label="Search"><span class="bb-kbd">/</span></div>
+          <div class="bb-search" role="search" style="width:340px"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg><input class="bb-input" value="mou" aria-label="Search" style="background:var(--surface);border-color:var(--accent);box-shadow:var(--ring-focus)"><button class="bb-control__action" type="button" aria-label="Clear search" style="top:3px"><svg class="bb-ico" aria-hidden="true"><use href="#i-cx"/></svg></button></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-stack">
+          <div class="fc-states">
+            <div class="fc-state" style="flex:1 1 100%;align-items:stretch"><span class="fc-cap">Rest</span><div class="fc-search" role="search"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg><input placeholder="Search cards, people, documents" aria-label="Search"><span class="bb-kbd">/</span></div></div>
+            <div class="fc-state" style="flex:1 1 100%;align-items:stretch"><span class="fc-cap">Hover</span><div class="fc-search is-hover" role="search"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg><input placeholder="Search cards, people, documents" aria-label="Search"><span class="bb-kbd">/</span></div></div>
+          </div>
+          <div class="fc-state" style="align-items:stretch;min-height:330px"><span class="fc-cap">Focus with results</span>
+            <div class="fc-anchor"><div class="fc-search is-focus" role="search"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg><input value="mou" aria-label="Search" aria-expanded="true"><button class="fc-well__act" type="button" aria-label="Clear search"><svg class="bb-ico" aria-hidden="true"><use href="#i-cx"/></svg></button></div>
+            <div class="fc-pop fc-pop--float fc-glass" role="listbox" aria-label="Results">
+              <span class="fc-pop__label">Cards</span>
+              <div class="fc-item is-active" role="option" aria-selected="false"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span>Draft <mark>MoU</mark> summary</span><span class="fc-item__meta">Scriptor · SCR-42</span></div>
+              <div class="fc-item" role="option" aria-selected="false"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span>Send <mark>MoU</mark> to FF Foundation</span><span class="fc-item__meta">Scriptor · SCR-38</span></div>
+              <span class="fc-pop__label">Documents</span>
+              <div class="fc-item" role="option" aria-selected="false"><svg class="bb-ico" aria-hidden="true"><use href="#i-fdoc"/></svg><span><mark>MoU</mark>, FF Foundation, signed</span><span class="fc-item__meta">BMS-DOC-0117</span></div>
+              <div class="fc-pop__sep"></div>
+              <div class="fc-item" role="option" aria-selected="false"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg>See all results for "mou"<kbd>Enter</kbd></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. MoneyField ============ -->
+  <section class="rv-sec">
+    <h2>Money field</h2>
+    <p class="rv-why">An amount is the point of a finance form, so it gets a large light figure, the amount in words as you type, and the budget head it comes from, before and after.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:18px;max-width:300px">
+          <div class="bb-field"><label class="bb-label" for="m1">Amount</label><div class="bb-affix"><span class="bb-affix__pre">৳</span><input id="m1" class="bb-input" value="1,25,000.00" inputmode="decimal"></div><span class="bb-field__hint"><svg class="bb-ico" aria-hidden="true"><use href="#i-wallet"/></svg>Equipment has ৳1,80,000 left.</span></div>
+          <div class="bb-field"><label class="bb-label" for="m2">Amount</label><div class="bb-affix"><span class="bb-affix__pre">৳</span><input id="m2" class="bb-input" value="62,000.00" style="border-color:var(--attention)"></div><span class="bb-field__hint" style="color:var(--attention)"><svg class="bb-ico" aria-hidden="true"><use href="#i-warn"/></svg>This is ৳12,000 over Travel. A Superadmin must approve.</span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: D4.5 Money field</span>
+        <div class="fc-opts">
+          <div class="fc-opt">
+            <p class="fc-opt__name">A: large figure, words, budget line <em>(Recommended)</em></p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-field"><span class="fc-cap">Focus, typing</span>
+                <div class="fc-money is-focus"><div class="fc-money__top"><label class="fc-well__label" for="mA">Amount</label><span class="fc-well__tag">BDT</span></div><div class="fc-money__fig"><span class="fc-money__cur">৳</span>1,25,000<span class="fc-money__dec">.00</span><span class="fc-caret" aria-hidden="true"></span></div><span class="fc-money__words">One lakh twenty-five thousand taka</span><input id="mA" class="bb-sr" value="125000.00" inputmode="decimal"></div>
+                <div class="fc-budget"><div class="fc-budget__row"><span>Equipment, ৳5,00,000.00</span><span>After this <b>৳55,000.00 left</b></span></div><div class="fc-budget__bar" role="img" aria-label="64 percent spent, this request 25 percent, 11 percent left"><span style="width:64%"></span><span style="width:25%"></span></div></div>
+              </div>
+              <div class="fc-field"><span class="fc-cap">Over the head</span>
+                <div class="fc-money is-warn"><div class="fc-money__top"><span class="fc-well__label">Amount</span><span class="fc-well__tag">BDT</span></div><div class="fc-money__fig"><span class="fc-money__cur">৳</span>62,000<span class="fc-money__dec">.00</span></div><span class="fc-money__words">Sixty-two thousand taka</span></div>
+                <div class="fc-budget"><div class="fc-budget__bar" role="img" aria-label="Travel fully used, 12,000 taka over"><span style="width:75%"></span><span class="is-over" style="width:25%"></span></div></div>
+                <span class="fc-msg fc-msg--warn"><svg class="bb-ico" aria-hidden="true"><use href="#i-warn"/></svg><span>This is <b>৳12,000.00</b> over Travel. A Superadmin must approve.</span></span>
+              </div>
+              <div class="fc-field"><span class="fc-cap">Error</span>
+                <div class="fc-money is-error is-empty"><div class="fc-money__top"><span class="fc-well__label">Amount</span><span class="fc-well__tag">BDT</span></div><div class="fc-money__fig"><span class="fc-money__cur">৳</span>0<span class="fc-money__dec">.00</span></div></div>
+                <span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Enter an amount above ৳0.00.</span>
+              </div>
+            </div>
+          </div>
+          <div class="fc-opt">
+            <p class="fc-opt__name">B: compact field, words below</p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-field"><span class="fc-cap">Focus, typing</span><label class="fc-well is-focus"><span class="fc-pre">৳</span><span class="fc-well__body"><span class="fc-well__label">Amount</span><input class="fc-mono" value="1,25,000.00" inputmode="decimal"></span></label><span class="fc-msg">One lakh twenty-five thousand taka. Equipment has ৳1,80,000.00 left.</span></div>
+              <div class="fc-field"><span class="fc-cap">Over the head</span><label class="fc-well" style="box-shadow:inset 0 0 0 1.5px var(--attention)"><span class="fc-pre">৳</span><span class="fc-well__body"><span class="fc-well__label">Amount</span><input class="fc-mono" value="62,000.00"></span></label><span class="fc-msg fc-msg--warn"><svg class="bb-ico" aria-hidden="true"><use href="#i-warn"/></svg>৳12,000.00 over Travel. A Superadmin must approve.</span></div>
+              <div class="fc-field"><span class="fc-cap">Error</span><label class="fc-well is-error"><span class="fc-pre">৳</span><span class="fc-well__body"><span class="fc-well__label">Amount</span><input class="fc-mono" value="0.00" aria-invalid="true"></span></label><span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Enter an amount above ৳0.00.</span></div>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>Typing groups digits in lakh as you go; the value is stored as integer poisha.</li><li>B stays for tables and dense forms either way; the choice is which one an expense request uses.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. DateField ============ -->
+  <section class="rv-sec">
+    <h2>Date field</h2>
+    <p class="rv-why">The field is a well; the calendar floats as glass with the chosen date written large. Days that cannot be picked stay visible but faint, and the footer offers the common answers.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:12px">
+          <div class="bb-field" style="width:240px"><label class="bb-label" for="d1">Expense date</label><div class="bb-control"><svg class="bb-ico" aria-hidden="true"><use href="#i-cal"/></svg><input id="d1" class="bb-input" value="Thu 19 Nov 2026"></div></div>
+          <div class="bb-cal" style="position:static">
+            <div class="bb-cal__head"><button type="button" class="bb-cal__nav" aria-label="Previous month"><svg class="bb-ico" aria-hidden="true"><use href="#i-left"/></svg></button><span class="bb-cal__title"><span>November</span><span class="bb-cal__year">2026</span></span><button type="button" class="bb-cal__nav" aria-label="Next month"><svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+            <table class="bb-cal__grid" role="grid" aria-label="Expense date"><thead><tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr></thead><tbody>
+              <tr><td><button type="button" class="bb-cal__day">1</button></td><td><button type="button" class="bb-cal__day">2</button></td><td><button type="button" class="bb-cal__day">3</button></td><td><button type="button" class="bb-cal__day">4</button></td><td><button type="button" class="bb-cal__day">5</button></td><td><button type="button" class="bb-cal__day">6</button></td><td><button type="button" class="bb-cal__day">7</button></td></tr>
+              <tr><td><button type="button" class="bb-cal__day">8</button></td><td><button type="button" class="bb-cal__day">9</button></td><td><button type="button" class="bb-cal__day">10</button></td><td><button type="button" class="bb-cal__day">11</button></td><td><button type="button" class="bb-cal__day">12</button></td><td><button type="button" class="bb-cal__day">13</button></td><td><button type="button" class="bb-cal__day">14</button></td></tr>
+              <tr><td><button type="button" class="bb-cal__day">15</button></td><td><button type="button" class="bb-cal__day">16</button></td><td><button type="button" class="bb-cal__day">17</button></td><td><button type="button" class="bb-cal__day">18</button></td><td><button type="button" class="bb-cal__day is-selected">19</button></td><td><button type="button" class="bb-cal__day">20</button></td><td><button type="button" class="bb-cal__day is-today">21</button></td></tr>
+              <tr><td><button type="button" class="bb-cal__day" aria-disabled="true">22</button></td><td><button type="button" class="bb-cal__day" aria-disabled="true">23</button></td><td><button type="button" class="bb-cal__day" aria-disabled="true">24</button></td><td><button type="button" class="bb-cal__day" aria-disabled="true">25</button></td><td><button type="button" class="bb-cal__day" aria-disabled="true">26</button></td><td><button type="button" class="bb-cal__day" aria-disabled="true">27</button></td><td><button type="button" class="bb-cal__day" aria-disabled="true">28</button></td></tr>
+            </tbody></table>
+            <div class="bb-cal__foot"><button type="button" class="bb-cal__link">Today</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: D4.7 Date picker</span>
+        <div class="fc-opts">
+          <div class="fc-opt">
+            <p class="fc-opt__name">A: glass month, big date <em>(Recommended)</em></p>
+            <div class="fc-sheet fc-anchor fc-stack" style="min-height:560px">
+              <div class="fc-well is-focus" role="combobox" aria-expanded="true" aria-haspopup="dialog" tabindex="0"><svg class="bb-ico" aria-hidden="true"><use href="#i-cal"/></svg><span class="fc-well__body"><span class="fc-well__label">Expense date</span><span style="font:400 15px/22px var(--font-body)">Thu 19 Nov 2026</span></span></div>
+              <label class="fc-well"><svg class="bb-ico" aria-hidden="true"><use href="#i-wallet"/></svg><span class="fc-well__body"><span class="fc-well__label">Budget head</span><input value="Equipment"></span></label>
+              <label class="fc-well"><span class="fc-pre">৳</span><span class="fc-well__body"><span class="fc-well__label">Amount</span><input value="1,25,000.00"></span></label>
+              <label class="fc-well"><span class="fc-well__body"><span class="fc-well__label">Payee</span><input value="Techland Bangladesh Ltd"></span></label>
+              <label class="fc-well"><span class="fc-well__body"><span class="fc-well__label">Notes <i>(optional)</i></span><input value="Four soil moisture probes"></span></label>
+              <label class="fc-well"><svg class="bb-ico" aria-hidden="true"><use href="#i-receipt"/></svg><span class="fc-well__body"><span class="fc-well__label">Receipt</span><input value="invoice-sensors.pdf"></span></label>
+              <div class="fc-cal fc-glass" role="dialog" aria-label="Choose the expense date" style="position:absolute;top:86px;left:12px;right:12px;width:auto">
+                <div class="fc-cal__head"><div><span class="fc-cal__small">Thursday · 2026</span><span class="fc-cal__big">19 Nov</span></div></div>
+                <div class="fc-cal__bar"><span>November 2026</span><span class="fc-cal__nav"><button type="button" aria-label="Previous month" title="Previous month"><svg class="bb-ico" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" aria-label="Next month" title="Next month" disabled style="opacity:.4"><svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></button></span></div>
+                <div class="fc-cal__grid" role="grid" aria-label="November 2026">
+                  <span class="fc-cal__dow">Su</span><span class="fc-cal__dow">Mo</span><span class="fc-cal__dow">Tu</span><span class="fc-cal__dow">We</span><span class="fc-cal__dow">Th</span><span class="fc-cal__dow">Fr</span><span class="fc-cal__dow">Sa</span>
+                  <button type="button" class="fc-cal__day">1</button><button type="button" class="fc-cal__day">2</button><button type="button" class="fc-cal__day">3</button><button type="button" class="fc-cal__day">4</button><button type="button" class="fc-cal__day">5</button><button type="button" class="fc-cal__day is-wknd">6</button><button type="button" class="fc-cal__day is-wknd">7</button>
+                  <button type="button" class="fc-cal__day">8</button><button type="button" class="fc-cal__day">9</button><button type="button" class="fc-cal__day">10</button><button type="button" class="fc-cal__day">11</button><button type="button" class="fc-cal__day">12</button><button type="button" class="fc-cal__day is-wknd">13</button><button type="button" class="fc-cal__day is-wknd">14</button>
+                  <button type="button" class="fc-cal__day">15</button><button type="button" class="fc-cal__day">16</button><button type="button" class="fc-cal__day is-kfocus">17</button><button type="button" class="fc-cal__day">18</button><button type="button" class="fc-cal__day is-selected" aria-selected="true">19</button><button type="button" class="fc-cal__day is-wknd">20</button><button type="button" class="fc-cal__day is-wknd is-today" aria-current="date">21</button>
+                  <button type="button" class="fc-cal__day" aria-disabled="true">22</button><button type="button" class="fc-cal__day" aria-disabled="true">23</button><button type="button" class="fc-cal__day" aria-disabled="true">24</button><button type="button" class="fc-cal__day" aria-disabled="true">25</button><button type="button" class="fc-cal__day" aria-disabled="true">26</button><button type="button" class="fc-cal__day" aria-disabled="true">27</button><button type="button" class="fc-cal__day" aria-disabled="true">28</button>
+                  <button type="button" class="fc-cal__day" aria-disabled="true">29</button><button type="button" class="fc-cal__day" aria-disabled="true">30</button>
+                </div>
+                <div class="fc-cal__foot"><button type="button" class="fc-chip">Today</button><button type="button" class="fc-chip">Yesterday</button><button type="button" class="fc-chip fc-chip--end">Clear</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="fc-opt">
+            <p class="fc-opt__name">B: week strip, month on demand</p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-well" tabindex="0"><svg class="bb-ico" aria-hidden="true"><use href="#i-cal"/></svg><span class="fc-well__body"><span class="fc-well__label">Expense date</span><span style="font:400 15px/22px var(--font-body)">Thu 19 Nov 2026</span></span></div>
+              <div class="fc-strip fc-glass" role="listbox" aria-label="Week of 15 November">
+                <button type="button" class="fc-strip__day" role="option" aria-selected="false"><small>Su</small>15</button><button type="button" class="fc-strip__day" role="option" aria-selected="false"><small>Mo</small>16</button><button type="button" class="fc-strip__day" role="option" aria-selected="false"><small>Tu</small>17</button><button type="button" class="fc-strip__day" role="option" aria-selected="false"><small>We</small>18</button><button type="button" class="fc-strip__day is-selected" role="option" aria-selected="true"><small>Th</small>19</button><button type="button" class="fc-strip__day" role="option" aria-selected="false"><small>Fr</small>20</button><button type="button" class="fc-strip__day is-today" role="option" aria-selected="false"><small>Sa</small>21</button>
+              </div>
+              <div class="fc-row" style="justify-content:space-between"><span class="fc-row" style="gap:4px"><button class="fc-btn fc-btn--icon fc-btn--sm" type="button" aria-label="Previous week"><svg class="bb-ico" aria-hidden="true"><use href="#i-left"/></svg></button><button class="fc-btn fc-btn--icon fc-btn--sm" type="button" aria-label="Next week" disabled><svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></button></span><button class="fc-btn fc-btn--sm fc-btn--ghost" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-cal"/></svg>Open the month</button></div>
+              <span class="fc-msg"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg>Most expenses are from this week, so the week comes first.</span>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>The week starts on Sunday; Friday and Saturday are lighter. Future days are faint because an expense date cannot be in the future.</li><li>Arrow keys move the focus ring (17 here); Enter picks; Escape closes and returns focus to the field.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 10. CodeInput ============ -->
+  <section class="rv-sec">
+    <h2>Code input</h2>
+    <p class="rv-why">Six separate wells, read as two groups of three, with a pulsing caret in the next empty one. Paste fills all six. The state is written under the code, not shown by colour alone.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:10px">
+          <span class="bb-label" id="cl">Enter the 6-digit code from your authenticator app</span>
+          <div class="bb-code" role="group" aria-labelledby="cl"><input class="is-filled" value="4" aria-label="Digit 1"><input class="is-filled" value="8" aria-label="Digit 2"><input class="is-filled" value="1" aria-label="Digit 3"><span class="bb-code__gap"></span><input aria-label="Digit 4" style="border-color:var(--accent);box-shadow:var(--ring-focus)"><input aria-label="Digit 5"><input aria-label="Digit 6"></div>
+          <div class="bb-otherway" style="width:330px"><a class="bb-link" href="#">Use an email code instead</a><a class="bb-link" href="#">Use a recovery code</a></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: D4.6 Code input</span>
+        <div class="fc-opts">
+          <div class="fc-opt">
+            <p class="fc-opt__name">A: six wells, 3 and 3 <em>(Recommended)</em></p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-field"><span class="fc-cap">Typing</span><span class="fc-olabel" id="ca1">Code from your authenticator app</span><div class="fc-code" role="group" aria-labelledby="ca1"><span class="fc-code__cell is-filled">4</span><span class="fc-code__cell is-filled">8</span><span class="fc-code__cell is-filled">1</span><span class="fc-code__dash" aria-hidden="true"></span><span class="fc-code__cell is-focus"><span class="fc-caret" aria-hidden="true"></span></span><span class="fc-code__cell"></span><span class="fc-code__cell"></span></div></div>
+              <div class="fc-field"><span class="fc-cap">Checking</span><div class="fc-code is-busy" role="group" aria-label="Code"><span class="fc-code__cell is-filled">4</span><span class="fc-code__cell is-filled">8</span><span class="fc-code__cell is-filled">1</span><span class="fc-code__dash" aria-hidden="true"></span><span class="fc-code__cell is-filled">5</span><span class="fc-code__cell is-filled">0</span><span class="fc-code__cell is-filled">9</span></div><span class="fc-msg" role="status"><span class="fc-spin" aria-hidden="true" style="width:13px;height:13px;margin-top:2px"></span>Checking the code</span></div>
+              <div class="fc-field"><span class="fc-cap">Error</span><div class="fc-code is-error" role="group" aria-label="Code"><span class="fc-code__cell">4</span><span class="fc-code__cell">8</span><span class="fc-code__cell">1</span><span class="fc-code__dash" aria-hidden="true"></span><span class="fc-code__cell">5</span><span class="fc-code__cell">0</span><span class="fc-code__cell">7</span></div><span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>That code did not match. Wait for a new one in your app and enter it.</span></div>
+              <div class="fc-field"><span class="fc-cap">Accepted</span><div class="fc-code is-ok" role="group" aria-label="Code"><span class="fc-code__cell">2</span><span class="fc-code__cell">6</span><span class="fc-code__cell">4</span><span class="fc-code__dash" aria-hidden="true"></span><span class="fc-code__cell">0</span><span class="fc-code__cell">1</span><span class="fc-code__cell">3</span></div><span class="fc-msg fc-msg--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-ok"/></svg>Code accepted. Signing you in.</span></div>
+              <div class="fc-otherway"><a class="fc-link" href="#">Use an email code instead</a><a class="fc-link" href="#">Use a recovery code</a></div>
+            </div>
+          </div>
+          <div class="fc-opt">
+            <p class="fc-opt__name">B: one capsule, six slots</p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-field"><span class="fc-cap">Typing</span><span class="fc-olabel">Code from your authenticator app</span><div class="fc-codebar is-focus" role="group" aria-label="Code"><span>4</span><span>8</span><span>1</span><span class="is-at"><span class="fc-caret" aria-hidden="true"></span></span><span></span><span></span></div></div>
+              <div class="fc-field"><span class="fc-cap">Error</span><div class="fc-codebar" style="box-shadow:inset 0 0 0 1.5px var(--danger)" role="group" aria-label="Code"><span>4</span><span>8</span><span>1</span><span>5</span><span>0</span><span>7</span></div><span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>That code did not match. Wait for a new one in your app and enter it.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 11. Checkbox ============ -->
+  <section class="rv-sec">
+    <h2>Checkbox</h2>
+    <p class="rv-why">A rounded square that fills when checked. Settings with a line of explanation become choice cards; the chosen card gets an ink ring.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:12px;max-width:340px">
+          <label class="bb-check"><input type="checkbox" checked> Email me a copy</label>
+          <label class="bb-check"><input type="checkbox"> Add to the board calendar</label>
+          <label class="bb-check"><input type="checkbox" disabled> Notify the auditor (Superadmin only)</label>
+          <label class="bb-choice"><span class="bb-check"><input type="checkbox" checked></span><span class="bb-choice__body"><span class="bb-choice__title">Browser notifications</span><br><span class="bb-choice__text">Mentions, DMs and approvals, even when the tab is closed.</span></span></label>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: D4.3 Checked colour</span>
+        <div class="fc-opts">
+          <div class="fc-opt">
+            <p class="fc-opt__name">A: amber, your accent <em>(Recommended)</em></p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-states">
+                <div class="fc-state"><span class="fc-cap">Off</span><span class="fc-box"></span></div>
+                <div class="fc-state"><span class="fc-cap">Hover</span><span class="fc-box is-hover"></span></div>
+                <div class="fc-state"><span class="fc-cap">On</span><span class="fc-box is-on"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></div>
+                <div class="fc-state"><span class="fc-cap">Some</span><span class="fc-box is-on"><svg class="bb-ico" aria-hidden="true"><use href="#i-minus"/></svg></span></div>
+                <div class="fc-state"><span class="fc-cap">Focus</span><span class="fc-box is-on is-focus"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></div>
+                <div class="fc-state"><span class="fc-cap">Error</span><span class="fc-box is-error"></span></div>
+              </div>
+              <div class="fc-stack" style="gap:10px">
+                <label class="fc-check" data-check><span class="fc-box is-on"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span>Email me a copy</label>
+                <label class="fc-check" data-check><span class="fc-box"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span>Add to the board calendar</label>
+                <label class="fc-check is-disabled"><span class="fc-box"></span><span>Notify the auditor<span class="fc-hint">Superadmin only</span></span></label>
+                <label class="fc-check"><span class="fc-box is-error"></span><span>I have attached every receipt<span class="fc-hint" style="color:var(--danger)">Tick this to submit the request.</span></span></label>
+              </div>
+            </div>
+          </div>
+          <div class="fc-opt fc-inkchecks">
+            <p class="fc-opt__name">B: ink, like every other selection</p>
+            <div class="fc-sheet fc-stack">
+              <div class="fc-states">
+                <div class="fc-state"><span class="fc-cap">Off</span><span class="fc-box"></span></div>
+                <div class="fc-state"><span class="fc-cap">On</span><span class="fc-box is-on"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></div>
+                <div class="fc-state"><span class="fc-cap">Some</span><span class="fc-box is-on"><svg class="bb-ico" aria-hidden="true"><use href="#i-minus"/></svg></span></div>
+                <div class="fc-state"><span class="fc-cap">Focus</span><span class="fc-box is-on is-focus"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></div>
+              </div>
+              <div class="fc-stack" style="gap:10px">
+                <label class="fc-check" data-check><span class="fc-box is-on"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span>Email me a copy</label>
+                <label class="fc-check" data-check><span class="fc-box"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span>Add to the board calendar</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="fc-sub" style="margin-top:20px">Choice cards</p>
+        <div class="fc-choices" style="max-width:480px">
+          <label class="fc-choice is-on" data-card><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="fc-choice__text"><b>Browser notifications</b><span>Mentions, DMs and approvals, even when the tab is closed.</span></span><span class="fc-box is-on"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></label>
+          <label class="fc-choice" data-card><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="fc-choice__text"><b>Daily email digest</b><span>One summary at 18:00 Dhaka time.</span></span><span class="fc-box"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 12. Radio ============ -->
+  <section class="rv-sec">
+    <h2>Radio</h2>
+    <p class="rv-why">Choosing one of a few is a selection, so it is ink: an ink dot, or an ink-ringed card. Two or three short choices become a segmented control.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <fieldset class="bb-col" style="gap:10px;border:0;padding:0;margin:0;max-width:360px">
+          <legend class="bb-label" style="margin-bottom:10px">Second step for sign-in</legend>
+          <label class="bb-choice"><span class="bb-check"><input type="radio" name="r" checked></span><span class="bb-choice__body"><span class="bb-choice__title">Authenticator app</span><br><span class="bb-choice__text">Recommended. Works offline, codes change every 30 seconds.</span></span></label>
+          <label class="bb-choice"><span class="bb-check"><input type="radio" name="r"></span><span class="bb-choice__body"><span class="bb-choice__title">Email code</span><br><span class="bb-choice__text">A 6-digit code sent to your work email.</span></span></label>
+          <div class="bb-row"><label class="bb-check"><input type="radio" name="r2" checked> Solutions</label><label class="bb-check"><input type="radio" name="r2"> Lab</label><label class="bb-check"><input type="radio" name="r2"> Both</label></div>
+        </fieldset>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-sheet fc-stack">
+          <div class="fc-states">
+            <div class="fc-state"><span class="fc-cap">Off</span><span class="fc-dot"></span></div>
+            <div class="fc-state"><span class="fc-cap">Hover</span><span class="fc-dot is-hover"></span></div>
+            <div class="fc-state"><span class="fc-cap">On</span><span class="fc-dot is-on"></span></div>
+            <div class="fc-state"><span class="fc-cap">Focus</span><span class="fc-dot is-on is-focus"></span></div>
+            <div class="fc-state"><span class="fc-cap">Disabled</span><span class="fc-dot" style="opacity:.4"></span></div>
+          </div>
+          <fieldset><legend class="fc-legend">Second step for sign-in</legend>
+            <div class="fc-choices" data-radio>
+              <label class="fc-choice is-on"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="fc-choice__text"><b>Authenticator app<span class="fc-tagline"><svg class="bb-ico" aria-hidden="true" style="width:11px;height:11px"><use href="#i-shield"/></svg>Recommended</span></b><span>Works offline. Codes change every 30 seconds.</span></span><span class="fc-dot is-on"></span></label>
+              <label class="fc-choice"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="fc-choice__text"><b>Email code</b><span>A 6-digit code sent to your work email.</span></span><span class="fc-dot"></span></label>
+            </div>
+          </fieldset>
+          <fieldset><legend class="fc-legend">Entity</legend>
+            <div class="bb-segctrl" role="radiogroup" aria-label="Entity"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true">Solutions</button><button type="button" aria-pressed="false">Lab</button><button type="button" aria-pressed="false">Both</button></div>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 13. Switch ============ -->
+  <section class="rv-sec">
+    <h2>Switch</h2>
+    <p class="rv-why">A white thumb on a soft track; amber when on. Position plus a second cue shows the state, so it never relies on colour. Saving shows a spinner in the thumb.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-panel" style="max-width:440px">
+          <div class="bb-setting"><span class="bb-setting__body"><span class="bb-setting__title">Sounds</span><br><span class="bb-setting__text">Soft sounds for success, messages and errors.</span></span><label class="bb-switch"><input type="checkbox" role="switch" aria-label="Sounds"></label></div>
+          <div class="bb-setting"><span class="bb-setting__body"><span class="bb-setting__title">Browser notifications</span><br><span class="bb-setting__text">Mentions, DMs and approvals.</span></span><label class="bb-switch"><input type="checkbox" role="switch" checked aria-label="Browser notifications"></label></div>
+          <div class="bb-setting"><span class="bb-setting__body"><span class="bb-setting__title">Quiet hours</span><br><span class="bb-setting__text">22:00 to 08:00 Dhaka time.</span></span><label class="bb-switch"><input type="checkbox" role="switch" checked aria-label="Quiet hours"></label></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: D4.4 State cue</span>
+        <div class="fc-opts">
+          <div class="fc-opt">
+            <p class="fc-opt__name">A: check in the thumb <em>(Recommended)</em></p>
+            <div class="fc-sheet">
+              <div class="fc-states">
+                <div class="fc-state"><span class="fc-cap">Off</span><button class="fc-switch" type="button" role="switch" aria-checked="false" aria-label="Sounds" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+                <div class="fc-state"><span class="fc-cap">On</span><button class="fc-switch" type="button" role="switch" aria-checked="true" aria-label="Quiet hours" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+                <div class="fc-state"><span class="fc-cap">Focus</span><button class="fc-switch is-focus" type="button" role="switch" aria-checked="true" aria-label="Focus sample"><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+                <div class="fc-state"><span class="fc-cap">Saving</span><button class="fc-switch is-busy" type="button" role="switch" aria-checked="true" aria-busy="true" aria-label="Saving sample"><span class="fc-switch__thumb"><span class="fc-spin" aria-hidden="true"></span></span></button></div>
+                <div class="fc-state"><span class="fc-cap">Disabled</span><button class="fc-switch" type="button" role="switch" aria-checked="true" disabled aria-label="Disabled sample"><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+              </div>
+              <div class="fc-setrows" style="margin-top:12px">
+                <div class="fc-setrow"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg></span><span class="fc-choice__text"><b>Sounds</b><span>For success, messages and errors.</span></span><button class="fc-switch" type="button" role="switch" aria-checked="false" aria-label="Sounds" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+                <div class="fc-setrow"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="fc-choice__text"><b>Quiet hours</b><span>22:00 to 08:00 Dhaka time.</span></span><button class="fc-switch" type="button" role="switch" aria-checked="true" aria-label="Quiet hours" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+              </div>
+            </div>
+          </div>
+          <div class="fc-opt">
+            <p class="fc-opt__name">B: the word in the track</p>
+            <div class="fc-sheet">
+              <div class="fc-states">
+                <div class="fc-state"><span class="fc-cap">Off</span><button class="fc-switch fc-switch--word" type="button" role="switch" aria-checked="false" aria-label="Sounds" data-switch><span class="fc-switch__word" aria-hidden="true">Off</span><span class="fc-switch__thumb"></span></button></div>
+                <div class="fc-state"><span class="fc-cap">On</span><button class="fc-switch fc-switch--word" type="button" role="switch" aria-checked="true" aria-label="Quiet hours" data-switch><span class="fc-switch__word" aria-hidden="true">On</span><span class="fc-switch__thumb"></span></button></div>
+                <div class="fc-state"><span class="fc-cap">Focus</span><button class="fc-switch fc-switch--word is-focus" type="button" role="switch" aria-checked="true" aria-label="Focus sample"><span class="fc-switch__word" aria-hidden="true">On</span><span class="fc-switch__thumb"></span></button></div>
+              </div>
+              <div class="fc-setrows" style="margin-top:12px">
+                <div class="fc-setrow"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg></span><span class="fc-choice__text"><b>Sounds</b><span>For success, messages and errors.</span></span><button class="fc-switch fc-switch--word" type="button" role="switch" aria-checked="false" aria-label="Sounds" data-switch><span class="fc-switch__word" aria-hidden="true">Off</span><span class="fc-switch__thumb"></span></button></div>
+                <div class="fc-setrow"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="fc-choice__text"><b>Quiet hours</b><span>22:00 to 08:00 Dhaka time.</span></span><button class="fc-switch fc-switch--word" type="button" role="switch" aria-checked="true" aria-label="Quiet hours" data-switch><span class="fc-switch__word" aria-hidden="true">On</span><span class="fc-switch__thumb"></span></button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>Click any switch to see it slide. On touch the switch grows to 52 by 32 inside a 44px row.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 14. Slider ============ -->
+  <section class="rv-sec">
+    <h2>Slider</h2>
+    <p class="rv-why">An amber fill on a thin track, a white thumb, and the value shown twice: in a glass bubble while dragging and in a small field you can type into.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-row" style="gap:10px;color:var(--text-muted)"><svg class="bb-ico" aria-hidden="true"><use href="#i-volx"/></svg><input class="bb-range" type="range" value="30" aria-label="Volume" style="width:220px"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg><span class="bb-mono" style="color:var(--text);width:40px">30%</span></div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-sheet fc-stack" style="gap:28px">
+          <div class="fc-slider" style="--v:80%">
+            <div class="fc-slider__head"><span>Warn me when a budget head is spent to</span><span class="fc-slider__val">80%</span></div>
+            <div class="fc-slider__rail" style="margin-top:22px"><div class="fc-slider__track"><span class="fc-slider__fill"></span><span class="fc-slider__mark" style="left:50%"></span><span class="fc-slider__mark" style="left:75%"></span><span class="fc-slider__mark" style="left:90%"></span><span class="fc-slider__thumb is-focus" role="slider" tabindex="0" aria-label="Warn at" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" aria-valuetext="80 percent"><span class="fc-slider__bubble fc-glass">80%</span></span></div></div>
+            <div class="fc-slider__ticks"><span style="left:0">0%</span><span style="left:50%">50%</span><span style="left:75%">75%</span><span style="left:90%">90%</span><span style="left:100%">100%</span></div>
+          </div>
+          <div class="fc-slider fc-slider--icons" style="--v:30%">
+            <div class="fc-slider__head"><span>Sound volume</span><span class="fc-cap">Rest</span></div>
+            <div class="fc-slider__rail"><svg class="bb-ico" aria-hidden="true"><use href="#i-volx"/></svg><div class="fc-slider__track"><span class="fc-slider__fill"></span><span class="fc-slider__thumb" role="slider" tabindex="0" aria-label="Sound volume" aria-valuenow="30" aria-valuetext="30 percent"></span></div><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg></div>
+          </div>
+          <div class="fc-slider fc-slider--icons is-disabled" style="--v:60%">
+            <div class="fc-slider__head"><span>Sound volume</span><span class="fc-cap">Disabled while sounds are off</span></div>
+            <div class="fc-slider__rail"><svg class="bb-ico" aria-hidden="true"><use href="#i-volx"/></svg><div class="fc-slider__track"><span class="fc-slider__fill"></span><span class="fc-slider__thumb" role="slider" aria-disabled="true" aria-label="Sound volume" aria-valuenow="60"></span></div><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 15. FileDrop ============ -->
+  <section class="rv-sec">
+    <h2>File drop</h2>
+    <p class="rv-why">A dashed glass tray. Files land in it as capsule chips that show progress as a ring, so the receipt and the drop zone stay one object. Problems are written out with a way to fix them.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:10px;max-width:340px">
+          <div class="bb-drop"><strong>Drop the receipt here</strong><span style="font-size:13px">PDF, JPG or PNG, up to 10 MB</span><button class="bb-btn bb-btn--secondary bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-clip"/></svg>Browse files</button></div>
+          <div class="bb-receipt" style="width:100%"><span style="flex:1">receipt-dhaka-hotel.jpg<small>2.4 MB · uploading 64%</small><span class="bb-progress" style="margin-top:6px;display:block" role="progressbar" aria-valuenow="64" aria-label="Upload progress"><span style="width:64%"></span></span></span></div>
+          <div class="bb-receipt" style="width:100%;border-color:var(--danger)"><span style="flex:1">scan-0042.heic<small style="color:var(--danger)">HEIC is not supported. Save as JPG.</small></span><button class="bb-btn bb-btn--ghost bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-retry"/></svg>Retry</button></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="fc-stack">
+          <span class="fc-cap">Rest, with files</span>
+          <div class="fc-drop" role="group" aria-label="Receipt">
+            <div class="fc-drop__prompt"><span class="fc-drop__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-upload"/></svg></span><span class="fc-drop__text"><b>Drop the receipt here</b><span>PDF, JPG or PNG, up to 10 MB each</span></span><button class="fc-btn" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-clip"/></svg>Browse files</button></div>
+            <div class="fc-fchips">
+              <span class="fc-fchip"><span class="fc-fchip__ringwrap" role="progressbar" aria-valuenow="64" aria-label="Uploading receipt-dhaka-hotel.jpg"><span class="fc-fchip__ring" style="--p:64"></span><svg class="bb-ico" aria-hidden="true"><use href="#i-fimg"/></svg></span><span class="fc-fchip__text"><b>receipt-dhaka-hotel.jpg</b><small>64% · 2.4 MB</small></span><button class="fc-btn fc-btn--ghost fc-btn--icon" type="button" aria-label="Cancel upload"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+              <span class="fc-fchip"><span class="fc-fchip__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-fdoc"/></svg></span><span class="fc-fchip__text"><b>invoice-sensors.pdf</b><small class="is-ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-ok"/></svg>Uploaded · 380 KB</small></span><button class="fc-btn fc-btn--ghost fc-btn--icon" type="button" aria-label="Remove invoice-sensors.pdf"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+              <span class="fc-fchip is-error"><span class="fc-fchip__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-fimg"/></svg></span><span class="fc-fchip__text"><b>scan-0042.heic</b><small class="is-error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>Not supported</small></span><button class="fc-btn fc-btn--ghost fc-btn--icon" type="button" aria-label="Remove scan-0042.heic"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+            </div>
+          </div>
+          <span class="fc-msg fc-msg--error"><svg class="bb-ico" aria-hidden="true"><use href="#i-alert"/></svg>scan-0042.heic is a HEIC photo. Save it as JPG on your phone, then drop it again.</span>
+          <div class="fc-opts" style="margin-top:8px">
+            <div class="fc-state" style="align-items:stretch"><span class="fc-cap">Dragging over</span><div class="fc-drop is-over"><div class="fc-drop__prompt"><span class="fc-drop__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg></span><span class="fc-drop__text"><b>Release to attach 2 files</b><span>receipt-hotel.jpg and bus-fare.pdf</span></span></div></div></div>
+            <div class="fc-state" style="align-items:stretch"><span class="fc-cap">Focus, empty</span><div class="fc-drop" style="box-shadow:var(--ring-focus)" tabindex="0"><div class="fc-drop__prompt"><span class="fc-drop__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="fc-drop__text"><b>Add a receipt</b><span>Press Enter to browse</span></span></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 16. Stepper ============ -->
+  <section class="rv-sec">
+    <h2>Stepper</h2>
+    <p class="rv-why">A capsule track. Done steps are ink with a check; the current step is the white thumb with an amber ring; what is left stays on the track. Who did what sits on one quiet line below.</p>
+    <div class="rv-cmp fc-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <ol class="bb-steps" style="list-style:none;margin:0;padding:0">
+          <li class="bb-step is-done"><span class="bb-step__num"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span><span class="bb-step__label">Submitted<small>Nadia · 12 Nov</small></span></li><li class="bb-step__line" aria-hidden="true"></li>
+          <li class="bb-step is-done"><span class="bb-step__num"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span><span class="bb-step__label">Approved<small>COO · 14 Nov</small></span></li><li class="bb-step__line" aria-hidden="true"></li>
+          <li class="bb-step is-current" aria-current="step"><span class="bb-step__num"><span>3</span></span><span class="bb-step__label">Paid<small>Waiting for finance</small></span></li><li class="bb-step__line" aria-hidden="true"></li>
+          <li class="bb-step"><span class="bb-step__num"><span>4</span></span><span class="bb-step__label">Receipt filed<small>&nbsp;</small></span></li>
+        </ol>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: D4.8 Stepper</span>
+        <p class="fc-opt__name">A: capsule track <em>(Recommended)</em></p>
+        <div class="fc-sheet" style="margin-top:12px">
+          <div class="fc-steps__top">Expense request BMS-EXP-0231<span>Step 3 of 4</span></div>
+          <ol class="fc-steps" aria-label="Request progress">
+            <li class="fc-step is-done"><span class="fc-step__n"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span><span class="fc-step__t">Submitted</span></li>
+            <li class="fc-step is-done"><span class="fc-step__n"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span><span class="fc-step__t">Approved</span></li>
+            <li class="fc-step is-current" aria-current="step"><span class="fc-step__n">3</span><span class="fc-step__t">Paid</span></li>
+            <li class="fc-step"><span class="fc-step__n">4</span><span class="fc-step__t">Receipt filed</span></li>
+          </ol>
+          <div class="fc-steps__meta"><span><b>Nadia</b> · 12 Nov</span><span><b>COO</b> · 14 Nov</span><span>Waiting for finance</span><span></span></div>
+        </div>
+        <div class="fc-sheet" style="margin-top:12px">
+          <div class="fc-steps__top">New expense request<span>Step 2 of 3</span></div>
+          <ol class="fc-steps fc-steps--sm" style="--n:3" aria-label="Form steps">
+            <li class="fc-step is-done"><span class="fc-step__n"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span><span class="fc-step__t">Details</span></li>
+            <li class="fc-step is-current" aria-current="step"><span class="fc-step__n">2</span><span class="fc-step__t">Receipt</span></li>
+            <li class="fc-step"><span class="fc-step__n">3</span><span class="fc-step__t">Review</span></li>
+          </ol>
+          <div class="fc-row" style="justify-content:flex-end;margin-top:16px"><button class="fc-btn fc-btn--ghost" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-left"/></svg>Back to details</button><button class="fc-btn fc-btn--ink" type="button">Continue to review<svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+        </div>
+        <p class="fc-opt__name" style="margin-top:20px">B: numbered dots on a line</p>
+        <div class="fc-sheet" style="margin-top:12px">
+          <ol class="fc-dots" aria-label="Request progress">
+            <li class="is-done"><i><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></i>Submitted<small>Nadia · 12 Nov</small></li>
+            <li class="is-done"><i><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></i>Approved<small>COO · 14 Nov</small></li>
+            <li class="is-current" aria-current="step"><i>3</i>Paid<small>Waiting for finance</small></li>
+            <li><i>4</i>Receipt filed<small>Not yet</small></li>
+          </ol>
+        </div>
+        <ul class="rv-list"><li>On a phone the track keeps all segments but only the current one shows its word; the others show the number or a check.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Decisions ============ -->
+  <section class="rv-sec">
+    <h2>Decisions</h2>
+    <p class="rv-why">Pick A or B for each line. Everything else on this page is one proposal.</p>
+    <ol class="fc-decisions">
+      <li>D4.1 Field style: A filled well with the label inside / B outlined with the label above (recommend A)</li>
+      <li>D4.2 Secondary button: A white capsule with a hairline / B soft grey fill (recommend A)</li>
+      <li>D4.3 Checkbox checked: A amber accent / B ink (recommend A)</li>
+      <li>D4.4 Switch state cue: A check in the thumb / B On and Off in the track (recommend A)</li>
+      <li>D4.5 Money field: A large figure, words and budget line / B compact field, words below (recommend A)</li>
+      <li>D4.6 Code input: A six wells split 3 and 3 / B one capsule with six slots (recommend A)</li>
+      <li>D4.7 Date picker: A glass month with a big date / B week strip, month on demand (recommend A)</li>
+      <li>D4.8 Stepper: A capsule track / B numbered dots on a line (recommend A)</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+// Review-page behaviour only: sliding thumbs, mode switch, toggles.
+function placeThumb(group, sel, thumbSel) {
+  const thumb = group.querySelector(thumbSel);
+  const on = group.querySelector(sel);
+  if (!thumb || !on) return;
+  thumb.style.width = on.offsetWidth + "px";
+  thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+  group.classList.add("is-ready");
+}
+function wire(root) {
+  root.querySelectorAll(".v4 .bb-segctrl").forEach((g) => {
+    placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+    if (g.dataset.wired) return;
+    g.dataset.wired = "1";
+    g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+      if (b.dataset.setMode) { document.documentElement.setAttribute("data-mode", b.dataset.setMode); }
+    }));
+  });
+}
+const m = document.documentElement.getAttribute("data-mode");
+document.querySelectorAll("[data-set-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setMode === m)));
+wire(document);
+document.querySelectorAll("[data-switch]").forEach((s) => s.addEventListener("click", () => {
+  const on = s.getAttribute("aria-checked") !== "true";
+  s.setAttribute("aria-checked", String(on));
+  const w = s.querySelector(".fc-switch__word");
+  if (w) w.textContent = on ? "On" : "Off";
+}));
+document.querySelectorAll("[data-check], [data-card]").forEach((l) => l.addEventListener("click", (e) => {
+  e.preventDefault();
+  const box = l.querySelector(".fc-box");
+  box.classList.toggle("is-on");
+  if (l.hasAttribute("data-card")) l.classList.toggle("is-on", box.classList.contains("is-on"));
+}));
+document.querySelectorAll("[data-radio]").forEach((g) => g.querySelectorAll(".fc-choice").forEach((c) => c.addEventListener("click", (e) => {
+  e.preventDefault();
+  g.querySelectorAll(".fc-choice").forEach((x) => { x.classList.toggle("is-on", x === c); x.querySelector(".fc-dot").classList.toggle("is-on", x === c); });
+})));
+document.fonts && document.fonts.ready.then(() => wire(document));
+</script>
+</body>
+</html>

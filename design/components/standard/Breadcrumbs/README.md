@@ -4,7 +4,7 @@ Shows where a page sits and lets people go up a level.
 
 ## Look
 
-Grey text with chevrons; a home icon starts the trail; the current page is bold and not a link.
+Chips joined by "/". A home chip starts the trail, every level is a soft chip, and the current place is the ink chip (not a link). Trails longer than four levels fold their middle into a "···" chip that opens a menu. The app toolbar's trail uses the same look.
 
 ## UX rules
 

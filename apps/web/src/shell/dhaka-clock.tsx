@@ -6,7 +6,7 @@ import { displayHour, formatDate, formatShortDate, formatTime, timeZoneLabel } f
 import { cx } from "@big-brain/ui";
 
 /** Current time, updated at the start of each minute. Null until mounted, so the static HTML matches. */
-function useMinuteClock(): Date | null {
+export function useMinuteClock(): Date | null {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     let timer: number;
@@ -22,7 +22,7 @@ function useMinuteClock(): Date | null {
 }
 
 /** "7:05 PM" as the clock face and the AM/PM part. */
-function splitTime(text: string): { face: string; period: string } {
+export function splitTime(text: string): { face: string; period: string } {
   const m = /^(.*?)\s*(AM|PM)$/i.exec(text);
   return m ? { face: m[1] ?? text, period: (m[2] ?? "").toUpperCase() } : { face: text, period: "" };
 }

@@ -22,6 +22,11 @@ export interface SegmentBarProps {
   icon?: LucideIcon;
   /** Number of segments drawn. */
   segments?: number;
+  /**
+   * Standard only: where spending should be by now, 0 to 100 (for example the share of the
+   * year gone). Draws a pace line on the bar. Leave out when there is no pace.
+   */
+  pace?: number;
   className?: string;
 }
 
@@ -32,7 +37,7 @@ export function percentUsed(used: number, total: number): number {
 }
 
 /** A rounded bar for budget heads, quotas and completion, with both numbers in words. Spec: design/components/standard/SegmentBar. */
-export function SegmentBar({ label, used, total, money, formatValue, icon: Icon, segments = 20, className }: SegmentBarProps) {
+export function SegmentBar({ label, used, total, money, formatValue, icon: Icon, segments = 20, pace, className }: SegmentBarProps) {
   const format = money ? (n: number) => formatTaka(n, { decimals: false }) : (formatValue ?? ((n: number) => String(n)));
   const pct = percentUsed(used, total);
   const over = used > total;
@@ -94,6 +99,12 @@ export function SegmentBar({ label, used, total, money, formatValue, icon: Icon,
         {Array.from({ length: segments }, (_, i) => (
           <i key={i} className={i < on ? "on" : undefined} />
         ))}
+        {/* Standard: one continuous bar (D2.7); over the limit, the part past it is hatched. */}
+        <b className="bb-meter__fill fui:hidden" style={{ width: over ? `${(total / used) * 100}%` : `${Math.min(pct, 100)}%` }} aria-hidden />
+        {over ? <s className="bb-meter__over fui:hidden" style={{ width: `${100 - (total / used) * 100}%` }} aria-hidden /> : null}
+        {typeof pace === "number" ? (
+          <em className="bb-meter__pace fui:hidden" style={{ left: `${Math.min(100, Math.max(0, pace))}%` }} aria-hidden />
+        ) : null}
       </div>
       <div className="bb-ticks" aria-hidden>
         {Array.from({ length: 10 }, (_, i) => (

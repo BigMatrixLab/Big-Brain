@@ -189,7 +189,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
       </div>
 
       {thread.status === "ready" && (
-        <div className="flex flex-col gap-2 border-t border-separator p-3 pb-[max(12px,env(safe-area-inset-bottom))] md:border-t-0 md:pt-0">
+        <div className="flex flex-col gap-2 border-t border-separator p-3 pb-[max(12px,env(safe-area-inset-bottom))] md:border-t-0 md:pt-0 standard:border-t-0">
           <MessageComposer
             label="Reply in thread"
             draftKey={`thread:${rootId}`}

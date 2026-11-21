@@ -38,9 +38,10 @@ interface MessageProps {
  * Layout glue (flex, gap, alignment) below repeats the Standard CSS values, so
  * Standard is unchanged and FUI, which lacks bb-choice, bb-setting,
  * bb-icon-tile, bb-receipt, bb-otherway and flex field messages, still lays
- * out. Looks stay in the theme CSS.
+ * out. Looks stay in the theme CSS. Standard v4 centres the card's items
+ * (v4/forms.css), so the top alignment applies to FUI only.
  */
-export const choiceLayout = "flex items-start gap-3";
+export const choiceLayout = "flex fui:items-start gap-3";
 
 /** Hint, error and success lines under a control (markup from the TextField preview). */
 export function FieldHint({ id, children, className, role }: MessageProps) {

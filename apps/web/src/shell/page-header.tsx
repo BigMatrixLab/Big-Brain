@@ -28,6 +28,9 @@ interface PageTitleContextValue {
   /** Toolbar element that page actions can be portalled into. */
   actionsSlot: HTMLElement | null;
   setActionsSlot: (el: HTMLElement | null) => void;
+  /** Standard's context panel slot that a page can portal its own list into (Chat's conversations). */
+  panelSlot: HTMLElement | null;
+  setPanelSlot: (el: HTMLElement | null) => void;
 }
 
 const PageTitleContext = createContext<PageTitleContextValue | null>(null);
@@ -35,7 +38,11 @@ const PageTitleContext = createContext<PageTitleContextValue | null>(null);
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [page, setPage] = useState<PageTitleState | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
-  const value = useMemo(() => ({ page, setPage, actionsSlot, setActionsSlot }), [page, actionsSlot]);
+  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null);
+  const value = useMemo(
+    () => ({ page, setPage, actionsSlot, setActionsSlot, panelSlot, setPanelSlot }),
+    [page, actionsSlot, panelSlot],
+  );
   useDocumentTitle(page?.title);
   return <PageTitleContext.Provider value={value}>{children}</PageTitleContext.Provider>;
 }
@@ -63,6 +70,14 @@ export function usePageTitleState(): PageTitleContextValue {
   const value = useContext(PageTitleContext);
   if (!value) throw new Error("usePageTitleState must be used inside the app shell");
   return value;
+}
+
+/**
+ * The element in Standard's context panel (768px and up) that a page may portal
+ * into, or null when the panel shows something else. FUI never shows the panel.
+ */
+export function usePanelSlot(): HTMLElement | null {
+  return useContext(PageTitleContext)?.panelSlot ?? null;
 }
 
 export const APP_NAME = "Big Brain";

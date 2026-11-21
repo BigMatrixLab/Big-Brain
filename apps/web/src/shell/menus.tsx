@@ -78,10 +78,12 @@ export interface ProfileMenuProps {
   /** full: avatar, name and role badge (sidebar). compact: the avatar alone (rail, phone toolbar). */
   variant?: "full" | "compact";
   className?: string;
+  /** Which edge of the trigger the menu lines up with. Defaults to start for full, end for compact. */
+  align?: "start" | "end";
 }
 
 /** The signed-in person's menu: an account card, settings by section, Sign out. */
-export function ProfileMenu({ variant = "full", className }: ProfileMenuProps) {
+export function ProfileMenu({ variant = "full", className, align }: ProfileMenuProps) {
   const { viewer } = useViewer();
   const items = useProfileItems();
   const label = `Account menu for ${viewer.name}`;
@@ -113,7 +115,7 @@ export function ProfileMenu({ variant = "full", className }: ProfileMenuProps) {
       </button>
     );
 
-  return <Menu label={label} items={items} trigger={trigger} header={<AccountCard />} className="bb-menu--account" align={variant === "full" ? "start" : "end"} />;
+  return <Menu label={label} items={items} trigger={trigger} header={<AccountCard />} className="bb-menu--account" align={align ?? (variant === "full" ? "start" : "end")} />;
 }
 
 /** Keyboard shortcuts, Install on iPhone, Send feedback. */

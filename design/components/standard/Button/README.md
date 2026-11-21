@@ -4,7 +4,9 @@ Rounded command button with an optional icon; the only way to trigger an action.
 
 ## Look
 
-Default is tinted (amber-soft with deep amber text); Solid is a full amber fill; Secondary is white with a hairline and soft shadow; Ghost has no fill; Danger is red-tinted. 36px tall, 10px radius, sentence-case labels.
+Standard v4: Capsules. Solid is ink (one per view); Default and Secondary are white capsules with a hairline (D4.2); Ghost has no fill; Danger is a red outline that fills red only on hover. 40px tall (small 32, large 48), 44px on touch screens. Pressed toggles turn ink. A split button (ButtonGroup) is one capsule with a hairline before the chevron. Busy keeps the width and shows a ring spinner.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## States
 
@@ -24,6 +26,6 @@ Default, hover (slightly darker), pressed (scales to 98%), focus (amber ring), b
 
 - Native `<button>`; the visible label is the accessible name. Icons are `aria-hidden`.
 - Busy state sets `aria-busy="true"` and `aria-disabled`; focus stays on the button.
-- 36px tall on desktop, 44px on touch screens (`pointer: coarse`).
+- 40px tall on desktop (FUI 36px), 44px on touch screens (`pointer: coarse`).
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).

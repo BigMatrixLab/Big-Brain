@@ -6,6 +6,10 @@ A short label that names an icon button or explains a truncated value, shown on 
 
 Inverted: dark on the light theme, light on the dark theme. Rounded, 12px text, with the keyboard shortcut in a keycap.
 
+Standard v4: A small ink glass capsule (12px radius) with the shortcut in a translucent keycap.
+
+CSS: `packages/design-system/themes/standard/v4/overlays.css`. Approved mockup: `design/components/standard/_redesign/overlays-status.html`. FUI is unchanged.
+
 ## UX rules
 
 - Name the control in two to four words; add the shortcut when there is one.

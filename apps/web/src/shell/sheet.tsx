@@ -34,8 +34,8 @@ export interface SheetProps {
 /**
  * A side or bottom sheet: modal, focus kept inside, Escape and the backdrop
  * close it, focus returns to the opener. Used by the notification panel and
- * the phone "More" menu. No `bb-` component exists for it yet; it borrows the
- * modal backdrop and token utilities.
+ * the phone "More" menu. It borrows the modal backdrop; Standard styles the
+ * panel through `bb-sheet` (v4/overlays.css), FUI through token utilities.
  */
 export function Sheet({ open, onClose, title, side = "right", headerActions, children, footer, className }: SheetProps) {
   const isClient = useIsClient();
@@ -101,10 +101,11 @@ export function Sheet({ open, onClose, title, side = "right", headerActions, chi
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className={cx(
-          "fixed flex flex-col bg-surface text-text shadow-sheet outline-none transition-[translate,opacity] duration-200 fui:border-accent",
+          // Standard floats a glass panel 8px from the edges (bb-sheet in v4/overlays.css); FUI keeps the solid edge panel.
+          "bb-sheet fixed flex flex-col fui:bg-surface text-text fui:shadow-sheet outline-none transition-[translate,opacity] duration-200 fui:border-accent standard:rounded-sheet",
           side === "right"
-            ? "inset-y-0 right-0 w-full max-w-[420px] border-l border-separator starting:translate-x-6 starting:opacity-0"
-            : "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-sheet border-t border-separator pb-[env(safe-area-inset-bottom)] starting:translate-y-6 starting:opacity-0",
+            ? "bb-sheet--right inset-y-0 right-0 w-full max-w-[420px] fui:border-l border-separator starting:translate-x-6 starting:opacity-0 standard:inset-y-2 standard:right-2 standard:w-[calc(100%-16px)]"
+            : "bb-sheet--bottom inset-x-0 bottom-0 max-h-[85dvh] rounded-t-sheet fui:border-t border-separator pb-[env(safe-area-inset-bottom)] starting:translate-y-6 starting:opacity-0 standard:inset-x-2 standard:bottom-2",
           className,
         )}
       >

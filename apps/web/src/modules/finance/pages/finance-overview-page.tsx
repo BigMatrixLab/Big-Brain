@@ -155,6 +155,7 @@ function Stats({ data }: { data: FinanceOverview | null }) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <StatCard
         label="Balance"
+        className="bb-ink"
         icon={Wallet}
         tone={data.balancePoisha < 0 ? "danger" : "accent"}
         value={formatTakaCompact(data.balancePoisha)}

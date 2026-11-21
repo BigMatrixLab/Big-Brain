@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, List } from "lucide-react";
 import { cx } from "../lib/cx";
 import { FloatingTip } from "../overlays/floating-tip";
 
@@ -39,7 +39,8 @@ export function ChartTooltip({ x, y, children }: { x: number; y: number; contain
   return (
     <>
       <span ref={setAnchor} aria-hidden className="pointer-events-none" style={{ position: "absolute", left: x, top: y - 8, width: 0, height: 0 }} />
-      <FloatingTip anchor={anchor} ariaHidden className="pointer-events-none whitespace-nowrap">
+      {/* Standard draws it as glass (bb-charttip); FUI keeps the plain tooltip. */}
+      <FloatingTip anchor={anchor} ariaHidden className="bb-charttip pointer-events-none whitespace-nowrap">
         {children}
       </FloatingTip>
     </>
@@ -101,6 +102,28 @@ export function ChartDataTable({
 
 export type ChartStatus = "ready" | "loading" | "error";
 
+/** A chart's headline value (Standard only): "৳2.90" with "lakh in Nov" and an optional change capsule. */
+export interface ChartHeadline {
+  value: ReactNode;
+  /** Small words after the figure: "lakh in Nov". */
+  unit?: ReactNode;
+  /** The change, already in words with its baseline: "18% vs Oct". Shown in a capsule. */
+  change?: ReactNode;
+}
+
+/** The light hero figure and its change capsule. */
+export function ChartHero({ headline }: { headline: ChartHeadline }) {
+  return (
+    <span className="bb-figrow">
+      <span className="bb-fig">
+        {headline.value}
+        {headline.unit ? <small>{headline.unit}</small> : null}
+      </span>
+      {headline.change ? <span className="bb-delta">{headline.change}</span> : null}
+    </span>
+  );
+}
+
 /** Frame shared by the charts: figure, caption with title and legend, the body, and the table toggle. */
 export function ChartFrame({
   title,
@@ -111,11 +134,14 @@ export function ChartFrame({
   error,
   height,
   tableToggle,
+  hero,
   className,
   children,
 }: {
   title: ReactNode;
   legend?: ReactNode;
+  /** Standard only: a headline figure between the caption and the plot. FUI never shows it. */
+  hero?: ReactNode;
   status: ChartStatus;
   isEmpty: boolean;
   empty?: ReactNode;
@@ -148,6 +174,7 @@ export function ChartFrame({
         <span className="bb-label standard:text-[14px] standard:text-text">{title}</span>
         {legend}
       </figcaption>
+      {hero && status === "ready" && !isEmpty ? <div className="bb-chart__hero fui:hidden">{hero}</div> : null}
       {body}
       {showToggle && (
         // The same full-width link as "View all" at the foot of list cards (FUI); a text link in Standard.
@@ -157,8 +184,9 @@ export function ChartFrame({
           onClick={tableToggle.onToggle}
           aria-expanded={tableToggle.open}
         >
+          <List className="bb-ico fui:hidden" aria-hidden />
           {tableToggle.open ? "Hide table" : "View as table"}
-          <ChevronRight className={cx("bb-ico transition-transform", tableToggle.open && "rotate-90")} aria-hidden />
+          <ChevronRight className={cx("bb-ico transition-transform standard:hidden", tableToggle.open && "rotate-90")} aria-hidden />
         </button>
       )}
     </figure>

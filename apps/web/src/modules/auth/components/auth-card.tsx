@@ -5,9 +5,17 @@ import { useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } 
 import type { LucideIcon } from "lucide-react";
 import { cx, LoadingRegion, Skeleton } from "@big-brain/ui";
 
-/** The Big Brain logo at sign-in size, in the accent colour (.bb-logo in the theme CSS). */
+/**
+ * The Big Brain logo at sign-in size (.bb-logo in the theme CSS). Standard sets it
+ * in an ink tile (`bb-signin__mark`); in FUI the tile is `display: contents`, so the
+ * bare accent logo stays exactly as it was.
+ */
 export function BrandMark() {
-  return <span aria-hidden className="bb-logo h-14 w-[52px]" />;
+  return (
+    <span aria-hidden className="bb-signin__mark fui:contents">
+      <span className="bb-logo h-14 w-[52px] standard:size-[26px]" />
+    </span>
+  );
 }
 
 export type TileTone = "accent" | "success" | "attention" | "danger";
@@ -22,6 +30,7 @@ export function StatusTile({ icon: Icon, tone = "accent" }: { icon: LucideIcon; 
       aria-hidden
       className="bb-icon-tile bb-icon-tile--lg fui:inline-grid fui:size-12 fui:place-content-center fui:border fui:border-(--tone) fui:text-(--tone)"
       style={{ "--tone": `var(--${tone})` } as CSSProperties}
+      data-tone={tone}
     >
       <Icon className="bb-ico" aria-hidden />
     </span>

@@ -24,6 +24,7 @@ import { CardScroll } from "../../lib/card-scroll";
 import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
+import { initialsFrom } from "../../display/avatar";
 import { EmptyState } from "../../display/empty-state";
 import { LoadingRegion, SkeletonItem } from "../../display/loader";
 
@@ -82,6 +83,8 @@ export interface NotificationItem {
   actions?: NotificationAction[];
   /** Outcome after an inline action, for example "Approved". Replaces the actions. */
   resolved?: string;
+  /** Words the person wrote, quoted under the sentence in Standard: "Can someone share the numbers?". */
+  quote?: string;
 }
 
 export interface NotificationFeedProps {
@@ -215,6 +218,9 @@ export function NotificationFeed({
       <div key={group.key}>
         <span className="bb-label bb-notif__group block" id={`${headingId}-${group.key}`}>
           {group.label}
+          <b className="bb-notif__count fui:hidden" aria-hidden>
+            {group.items.length}
+          </b>
         </span>
         <ul className="m-0 list-none p-0" aria-labelledby={`${headingId}-${group.key}`}>
           {group.items.map((item) => (
@@ -289,8 +295,17 @@ function NotificationRow({ item, now, onOpen, onAction, busyAction }: Notificati
 
   return (
     <li className={cx("bb-notif", !item.read && "is-unread")} style={{ "--tone": look.tone } as CSSProperties}>
-      <span className="bb-icon-tile bb-icon-tile--round" aria-hidden>
+      <span className="bb-icon-tile bb-icon-tile--round standard:hidden" aria-hidden>
         <Icon className="bb-ico" aria-hidden />
+      </span>
+      {/* Standard puts the person first, with the type as a small ink badge; system items show the icon in ink. */}
+      <span className={cx("bb-notif__who fui:hidden", !item.actor && "is-system")} aria-hidden>
+        {item.actor ? initialsFrom(item.actor.name) : <Icon className="bb-ico" aria-hidden />}
+        {item.actor && (
+          <span className="bb-notif__badge">
+            <Icon className="bb-ico" aria-hidden />
+          </span>
+        )}
       </span>
       <div className="min-w-0 flex-1">
         {item.href ? (
@@ -304,6 +319,7 @@ function NotificationRow({ item, now, onOpen, onAction, busyAction }: Notificati
         ) : (
           <div className={textClass}>{sentence}</div>
         )}
+        {item.quote && <p className="bb-notif__quote fui:hidden">{item.quote}</p>}
         <div className="bb-notif__time">
           <time dateTime={item.createdAt} title={formatDateTime(item.createdAt)}>
             {whenText(item.createdAt, now)}

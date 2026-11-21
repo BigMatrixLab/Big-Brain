@@ -4,7 +4,9 @@ Drop zone for receipts, chat files and documents, with a visible Browse button a
 
 ## Look
 
-Dashed rounded zone with an upload icon tile. While dragging over it the zone turns amber. Each file then shows as a row with type icon, progress, and remove or retry.
+Standard v4: A dashed glass tray. The prompt row holds a round upload tile, the title and accepted types, and Browse on the right; chosen files sit in the same tray as white capsule chips with status and remove. Dragging over turns the edge solid ink and tints the tray.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

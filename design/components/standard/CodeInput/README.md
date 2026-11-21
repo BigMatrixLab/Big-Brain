@@ -4,7 +4,9 @@ Six boxes for a 2FA or email code, filled by typing or pasting.
 
 ## Look
 
-Rounded boxes in two groups of three; filled boxes turn grey, the active one has the amber ring.
+Standard v4: Six filled wells split three and three by a short dash (D4.6). The focused empty well shows a pulsing ink caret; filled wells turn white. Wrong code: red edges. Accepted: green edges.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

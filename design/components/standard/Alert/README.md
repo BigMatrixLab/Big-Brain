@@ -6,6 +6,10 @@ An inline message about the state of a page or form, with an icon, a title and a
 
 Tinted rounded banner with no border: indigo for attention, red for problems, green for success, amber-soft for tips. A page-wide Banner variant sits under the toolbar.
 
+Standard v4: A white card at 18px radius with the tone in a 32px icon tile (D5.4). Title in ink, one line of muted text, one action on the right (it wraps under the text when narrow). Info is indigo, attention uses the fixed warning tone, never the accent. The banner is the same card, one line.
+
+CSS: `packages/design-system/themes/standard/v4/overlays.css`. Approved mockup: `design/components/standard/_redesign/overlays-status.html`. FUI is unchanged.
+
 ## UX rules
 
 - Answer three questions: what happened, why, and what to do next.

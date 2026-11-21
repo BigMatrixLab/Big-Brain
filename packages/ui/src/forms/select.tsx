@@ -71,7 +71,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           className={cx(
             // Themes only dim disabled `.bb-input`; use the same token here.
             "disabled:opacity-(--opacity-disabled)",
-            Icon && "pl-[38px]",
+            Icon && "fui:pl-[38px]",
             // `.bb-select select` sets its own border, so the tone uses the token border.
             tone === "error" && "bb-input--error border-danger",
             tone === "warning" && "border-attention",

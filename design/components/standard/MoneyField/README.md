@@ -4,7 +4,9 @@ Amount input in taka with Bangladeshi grouping (1,25,000), stored as poisha.
 
 ## Look
 
-Taka sign in a grey cap joined to a right-aligned mono field. Shows the amount in words under the field for large sums.
+Standard v4: A large light figure in a filled well (D4.5): the label and a BDT tag on top, the taka sign and amount at 44px, the amount in words inside the well under the figure. With `remaining`, a budget bar under the well shows how much of what is left this amount takes; over the head it turns to indigo stripes and the warning says by how much.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

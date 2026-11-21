@@ -4,7 +4,9 @@ Date or time input with a calendar or clock icon; opens the native picker.
 
 ## Look
 
-Field with a leading icon. Shows dates as "Thu 20 Nov 2026" and times in Dhaka time with the zone written once.
+Standard v4: The filled well with the label inside, then a week strip (D4.7, option B): the week of the chosen day, the chosen day as a tall ink capsule, today ringed, Friday and Saturday lighter. Under it: previous and next week, and Open the month, which opens the month calendar as glass. An empty field keeps the strip folded until someone works in it. FUI keeps its field and calendar and hides the strip.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

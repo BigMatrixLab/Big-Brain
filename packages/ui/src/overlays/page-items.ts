@@ -26,11 +26,17 @@ export function getPageItems(page: number, pageCount: number, siblings = 1): Pag
   return items;
 }
 
-/** "21 to 40 of 312", with Indian digit grouping. */
-export function describeRange(page: number, pageSize: number, total: number): string {
-  if (total <= 0) return "0 of 0";
+/** The two halves of a range: "21 to 40" shown, of "312" in total. Indian digit grouping. */
+export function rangeParts(page: number, pageSize: number, total: number): { shown: string; total: string } {
+  if (total <= 0) return { shown: "0", total: "0" };
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const n = (value: number) => value.toLocaleString("en-IN");
-  return `${n(from)} to ${n(to)} of ${n(total)}`;
+  return { shown: `${n(from)} to ${n(to)}`, total: n(total) };
+}
+
+/** "21 to 40 of 312", with Indian digit grouping. */
+export function describeRange(page: number, pageSize: number, total: number): string {
+  const { shown, total: all } = rangeParts(page, pageSize, total);
+  return `${shown} of ${all}`;
 }

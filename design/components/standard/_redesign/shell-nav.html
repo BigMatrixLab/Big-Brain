@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en" data-theme="standard" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shell and navigation redesign</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<link rel="stylesheet" href="shell-nav.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-proj" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-bldg" viewBox="0 0 24 24"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  </defs>
+</svg>
+
+<main class="rv">
+  <header class="rv-head">
+    <div>
+      <h1>Shell and navigation</h1>
+      <p>Batch 1 of the Standard redesign, as mockups. References from Pinterest: an ink icon rail beside a light panel, chip breadcrumbs, a black pill on a soft track for tabs, a white thumb for segmented controls, black current page, a floating monochrome pill tab bar. Glass on every surface that floats over something. Nothing in the app changes until you approve.</p>
+    </div>
+    <div class="v4"><div class="bb-segctrl" role="group" aria-label="Mode" data-mode-switch><button type="button" aria-pressed="true" data-set-mode="light">Light</button><button type="button" aria-pressed="false" data-set-mode="dark">Dark</button></div></div>
+  </header>
+
+  <!-- ============ 1. Whole shell, desktop ============ -->
+  <section class="rv-sec">
+    <h2>The shell at 1440</h2>
+    <p class="rv-why">Two layers of navigation. The ink rail holds the modules and never moves. Beside it, a glass panel shows the open module: here Projects, with your projects and the sections of the one you are in. The page sits on a glass canvas; the toolbar only says where you are and holds alerts. Collapse keeps the rail.</p>
+    <div class="v4">
+      <div class="v4-shell v4-shell--two" id="shell">
+        <nav class="bb-rail" aria-label="Modules">
+          <a class="bb-rail__logo" href="#" aria-label="Big Brain, Home"><span class="bb-logo" aria-hidden="true"></span></a>
+          <a class="bb-rail__item" href="#" aria-label="Home" title="Home"><svg class="bb-ico" aria-hidden="true"><use href="#i-house"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Dashboard" title="Dashboard"><svg class="bb-ico" aria-hidden="true"><use href="#i-dash"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Projects" title="Projects" aria-current="page"><svg class="bb-ico" aria-hidden="true"><use href="#i-proj"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Chat, 7 unread" title="Chat"><svg class="bb-ico" aria-hidden="true"><use href="#i-chat"/></svg><span class="bb-rail__count" aria-hidden="true">7</span></a>
+          <a class="bb-rail__item" href="#" aria-label="Meetings" title="Meetings"><svg class="bb-ico" aria-hidden="true"><use href="#i-cal"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Log Book, this week not submitted" title="Log Book"><svg class="bb-ico" aria-hidden="true"><use href="#i-book"/></svg><span class="bb-rail__dot" aria-hidden="true"></span></a>
+          <span class="bb-rail__sep" aria-hidden="true"></span>
+          <a class="bb-rail__item" href="#" aria-label="Finance" title="Finance"><svg class="bb-ico" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Documents" title="Documents"><svg class="bb-ico" aria-hidden="true"><use href="#i-doc"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="People" title="People"><svg class="bb-ico" aria-hidden="true"><use href="#i-users"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Audit log" title="Audit log"><svg class="bb-ico" aria-hidden="true"><use href="#i-history"/></svg></a>
+          <div class="bb-rail__end">
+            <a class="bb-rail__item" href="#" aria-label="Notifications, 5 unread" title="Notifications"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="bb-rail__count" aria-hidden="true">5</span></a>
+            <a class="bb-rail__item" href="#" aria-label="Settings" title="Settings"><svg class="bb-ico" aria-hidden="true"><use href="#i-gear"/></svg></a>
+            <button class="bb-rail__avatar" type="button" aria-label="Account, Tanvir Hasan" style="border:0;cursor:pointer">TH</button>
+          </div>
+        </nav>
+
+        <aside class="bb-ctxpanel" aria-label="Projects">
+          <button class="bb-scope" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span class="bb-scope__mark"><span class="bb-logo" aria-hidden="true"></span></span>
+            <span class="bb-scope__text"><span class="bb-scope__name">Solutions and Lab</span><span class="bb-scope__meta">Showing both entities</span></span>
+            <svg class="bb-ico" aria-hidden="true"><use href="#i-updown"/></svg>
+          </button>
+          <div class="bb-ctxpanel__title"><h2>Projects</h2><button class="bb-iconbtn" type="button" aria-label="New project" title="New project"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+          <button class="bb-cmd" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg>Search or jump to<span class="bb-kbd">Ctrl K</span></button>
+          <div class="bb-sidebar__body" style="margin-top:10px">
+            <ul class="bb-navgroup">
+              <li><a class="bb-nav" href="#"><svg class="bb-ico" aria-hidden="true"><use href="#i-grid"/></svg>All projects<span class="bb-nav__count">4</span></a></li>
+              <li><a class="bb-nav" href="#"><svg class="bb-ico" aria-hidden="true"><use href="#i-list"/></svg>Archived<span class="bb-nav__count">1</span></a></li>
+            </ul>
+            <ul class="bb-navgroup" aria-label="Your projects">
+              <li class="bb-navgroup__label">Your projects</li>
+              <li><a class="bb-nav" href="#"><span class="bb-nav__mono" aria-hidden="true">S</span><span class="bb-nav__label">Scriptor</span><span class="bb-nav__late">5 late</span></a>
+                <ul class="bb-tree">
+                  <li><a class="bb-nav" href="#">Overview</a></li>
+                  <li><a class="bb-nav is-active" href="#" aria-current="page">Board</a></li>
+                  <li><a class="bb-nav" href="#">Chat</a></li>
+                  <li><a class="bb-nav" href="#">Files</a></li>
+                </ul>
+              </li>
+              <li><a class="bb-nav" href="#"><span class="bb-nav__mono" aria-hidden="true">M</span><span class="bb-nav__label">Monsoon Sensors</span><span class="bb-nav__late">4 late</span></a></li>
+              <li><a class="bb-nav" href="#"><span class="bb-nav__mono" aria-hidden="true">B</span><span class="bb-nav__label">Bangla NLP Corpus</span><span class="bb-nav__late">3 late</span></a></li>
+              <li><a class="bb-nav" href="#"><span class="bb-nav__mono" aria-hidden="true">L</span><span class="bb-nav__label">Ledger Mobile</span><span class="bb-nav__late">3 late</span></a></li>
+            </ul>
+          </div>
+          <div class="bb-sidebar__end">
+            <a class="bb-weekcard" href="#" aria-label="Log Book week 47: 2 of 5 days logged, 3 missing. Dhaka 3:46 AM, Saturday 21 November.">
+              <span class="bb-weekcard__time"><b>3:46</b><small>AM</small><span class="bb-weekcard__zone">Dhaka</span></span>
+              <span class="bb-weekcard__date">Sat 21 Nov 2026</span>
+              <ul class="bb-weekcard__days" aria-hidden="true">
+                <li class="bb-weekcard__day is-logged"><i></i>S</li>
+                <li class="bb-weekcard__day is-logged"><i></i>M</li>
+                <li class="bb-weekcard__day is-missed"><i></i>T</li>
+                <li class="bb-weekcard__day is-missed"><i></i>W</li>
+                <li class="bb-weekcard__day is-missed"><i></i>T</li>
+              </ul>
+              <span class="bb-weekcard__status"><b>Week 47 · 2 of 5</b><span>3 missing</span></span>
+            </a>
+          </div>
+        </aside>
+
+        <div class="v4-canvas" id="canvas">
+          <header class="bb-statusbar" id="toolbar">
+            <button class="bb-iconbtn" type="button" aria-label="Hide the panel" title="Hide the panel" data-toggle-rail><svg class="bb-ico" aria-hidden="true"><use href="#i-panel"/></svg></button>
+            <nav aria-label="Breadcrumb"><ol class="bb-crumbs">
+              <li><a class="bb-crumb bb-crumb--home" href="#" aria-label="Home"><svg class="bb-ico" aria-hidden="true"><use href="#i-house"/></svg></a></li>
+              <li><a class="bb-crumb" href="#">Projects</a></li>
+              <li><button class="bb-crumb bb-crumb--switch" type="button" aria-haspopup="menu">Scriptor<svg class="bb-ico" aria-hidden="true"><use href="#i-updown"/></svg></button></li>
+              <li><span class="bb-crumb" aria-current="page">Board</span></li>
+            </ol></nav>
+            <div class="bb-statusbar__actions">
+              <button class="bb-iconbtn" type="button" aria-label="Notifications, 5 unread" title="Notifications"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="bb-iconbtn__badge" aria-hidden="true">5</span></button>
+              <button class="bb-iconbtn" type="button" aria-label="Help and shortcuts" title="Help and shortcuts"><svg class="bb-ico" aria-hidden="true"><use href="#i-help"/></svg></button>
+            </div>
+          </header>
+          <div class="v4-page">
+            <div class="v4-pagehead">
+              <div><h1>Scriptor</h1><p>Solutions · Led by Farhan Mahmud · 14 open cards</p></div>
+              <button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>New card</button>
+            </div>
+            <div class="v4-tabrow">
+              <div class="bb-tabs" role="tablist" aria-label="Project sections">
+                <span class="bb-tabs__thumb" aria-hidden="true"></span>
+                <button class="bb-tab" role="tab" aria-selected="false" type="button">Overview</button>
+                <button class="bb-tab" role="tab" aria-selected="true" type="button">Board<span class="bb-tab__count">14</span></button>
+                <button class="bb-tab" role="tab" aria-selected="false" type="button">Chat</button>
+                <button class="bb-tab" role="tab" aria-selected="false" type="button">Files</button>
+                <button class="bb-tab" role="tab" aria-selected="false" type="button">Meetings</button>
+                <button class="bb-tab" role="tab" aria-selected="false" type="button">Activity</button>
+              </div>
+              <div class="bb-segctrl" role="group" aria-label="View">
+                <span class="bb-segctrl__thumb" aria-hidden="true"></span>
+                <button type="button" aria-pressed="false"><svg class="bb-ico" aria-hidden="true"><use href="#i-grid"/></svg>Lanes</button>
+                <button type="button" aria-pressed="true"><svg class="bb-ico" aria-hidden="true"><use href="#i-list"/></svg>List</button>
+              </div>
+            </div>
+            <section class="bb-panel" aria-label="Cards">
+              <ul class="v4-rows">
+                <li><span class="ref">SCR-35</span><span class="title">Onboarding emails</span><span class="bb-tag bb-tag--neutral">To do</span><span class="due is-late">Overdue 6 days</span></li>
+                <li><span class="ref">SCR-42</span><span class="title">Export to PDF</span><span class="bb-tag bb-tag--neutral">In progress</span><span class="due is-late">Overdue 2 days</span></li>
+                <li><span class="ref">SCR-39</span><span class="title">Track changes and suggestions</span><span class="bb-tag bb-tag--neutral">In progress</span><span class="due">Mon 23 Nov</span></li>
+                <li><span class="ref">SCR-33</span><span class="title">Share a document by link with view-only access</span><span class="bb-tag bb-tag--neutral">To do</span><span class="due">Tue 24 Nov</span></li>
+                <li><span class="ref">SCR-36</span><span class="title">Table of contents block</span><span class="bb-tag bb-tag--neutral">To do</span><span class="due">Fri 27 Nov</span></li>
+              </ul>
+              <div class="v4-panelfoot">
+                <nav class="bb-pages" aria-label="Pages">
+                  <span class="bb-pages__range">Showing <b>1 to 5</b> of 14 cards</span>
+                  <span class="bb-pages__steps">
+                    <button class="bb-pages__arrow" type="button" aria-label="Previous page" disabled><svg class="bb-ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+                    <span class="bb-pages__nums"><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button></span>
+                    <button class="bb-pages__arrow" type="button" aria-label="Next page"><svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+                  </span>
+                </nav>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. Phone ============ -->
+  <section class="rv-sec">
+    <h2>The shell at 390</h2>
+    <p class="rv-why">A large title that you can scroll past, tabs that scroll sideways with faded edges, and the tab bar as a floating ink pill: the open tab opens into a paper capsule with its name, the rest are icons. 48px targets.</p>
+    <div class="rv-row">
+      <div class="rv-pane" style="padding:28px 40px">
+        <span class="rv-pane__name">Now</span>
+        <div style="position:relative;width:390px;height:780px;border-radius:44px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 10px #1d1d1f">
+          <div style="padding:56px 16px"><span class="bb-title">Scriptor</span><p class="bb-muted" style="margin:4px 0 0">Solutions · Led by Farhan Mahmud</p></div>
+          <ul style="position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);margin:0;padding:8px 0 22px;list-style:none;border-top:1px solid var(--separator);background:color-mix(in srgb,var(--surface) 90%,transparent)">
+            <li style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--text-muted)"><svg class="bb-ico" style="width:20px;height:20px"><use href="#i-house"/></svg>Home</li>
+            <li style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--accent-text)"><svg class="bb-ico" style="width:20px;height:20px"><use href="#i-proj"/></svg>Projects</li>
+            <li style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--text-muted)"><svg class="bb-ico" style="width:20px;height:20px"><use href="#i-chat"/></svg>Chat</li>
+            <li style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--text-muted)"><svg class="bb-ico" style="width:20px;height:20px"><use href="#i-book"/></svg>Log Book</li>
+            <li style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--text-muted)"><svg class="bb-ico" style="width:20px;height:20px"><use href="#i-more"/></svg>More</li>
+          </ul>
+        </div>
+      </div>
+      <div class="rv-pane v4" style="padding:28px 40px">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="v4-phone">
+          <div class="v4-phone__scroll">
+            <div class="v4-phone__bar">
+              <button class="bb-iconbtn" type="button" aria-label="Back to Projects"><svg class="bb-ico" aria-hidden="true"><use href="#i-back"/></svg></button>
+              <span style="display:flex;gap:2px"><button class="bb-iconbtn" type="button" aria-label="Search"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg></button><button class="bb-iconbtn" type="button" aria-label="Notifications, 5 unread"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="bb-iconbtn__badge" aria-hidden="true">5</span></button></span>
+            </div>
+            <h1>Scriptor</h1>
+            <p class="bb-muted" style="margin:0">Solutions · Led by Farhan Mahmud</p>
+            <div class="bb-tabs" role="tablist" aria-label="Project sections">
+              <span class="bb-tabs__thumb" aria-hidden="true"></span>
+              <button class="bb-tab" role="tab" aria-selected="false" type="button">Overview</button>
+              <button class="bb-tab" role="tab" aria-selected="true" type="button">Board</button>
+              <button class="bb-tab" role="tab" aria-selected="false" type="button">Chat</button>
+              <button class="bb-tab" role="tab" aria-selected="false" type="button">Files</button>
+              <button class="bb-tab" role="tab" aria-selected="false" type="button">Meetings</button>
+            </div>
+            <section class="bb-panel" aria-label="Cards" style="margin-top:16px">
+              <ul class="v4-rows">
+                <li style="grid-template-columns:minmax(0,1fr) auto;padding:12px 16px"><span><span class="title" style="display:block">Onboarding emails</span><span class="ref">SCR-35</span></span><span class="due is-late">6 days late</span></li>
+                <li style="grid-template-columns:minmax(0,1fr) auto;padding:12px 16px"><span><span class="title" style="display:block">Export to PDF</span><span class="ref">SCR-42</span></span><span class="due is-late">2 days late</span></li>
+                <li style="grid-template-columns:minmax(0,1fr) auto;padding:12px 16px"><span><span class="title" style="display:block">Track changes and suggestions</span><span class="ref">SCR-39</span></span><span class="due">Mon 23 Nov</span></li>
+                <li style="grid-template-columns:minmax(0,1fr) auto;padding:12px 16px"><span><span class="title" style="display:block">Table of contents block</span><span class="ref">SCR-36</span></span><span class="due">Fri 27 Nov</span></li>
+              </ul>
+            </section>
+          </div>
+          <ul class="bb-tabbar" aria-label="Main">
+            <li><a href="#" aria-label="Home"><svg class="bb-ico" aria-hidden="true"><use href="#i-house"/></svg><span>Home</span></a></li>
+            <li><a href="#" aria-current="page"><svg class="bb-ico" aria-hidden="true"><use href="#i-proj"/></svg><span>Projects</span></a></li>
+            <li><a href="#" aria-label="Chat, 7 unread"><svg class="bb-ico" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span><b class="bb-tabbar__badge" aria-hidden="true">7</b></a></li>
+            <li><a href="#" aria-label="Log Book"><svg class="bb-ico" aria-hidden="true"><use href="#i-book"/></svg><span>Log Book</span></a></li>
+            <li><a href="#" aria-label="More"><svg class="bb-ico" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Sidebar ============ -->
+  <section class="rv-sec">
+    <h2>Sidebar</h2>
+    <p class="rv-why">From one long list of twelve items to two layers: modules on the ink rail, the open module's own sections on the glass panel.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <nav class="bb-sidebar" aria-label="Main, now" style="min-height:640px">
+          <div class="bb-sidebar__brand"><span class="bb-logo" style="width:24px;height:26px"></span>Big Brain</div>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-house"/></svg>Home</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-dash"/></svg>Dashboard</a>
+          <a class="bb-nav is-active" href="#"><svg class="bb-ico"><use href="#i-proj"/></svg>Projects</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-chat"/></svg>Chat<span class="bb-nav__count">7</span></a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-cal"/></svg>Meetings</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-book"/></svg>Log Book</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-wallet"/></svg>Finance</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-doc"/></svg>Documents</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-users"/></svg>People</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-history"/></svg>Audit log</a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-bell"/></svg>Notifications<span class="bb-nav__count">5</span></a>
+          <a class="bb-nav" href="#"><svg class="bb-ico"><use href="#i-gear"/></svg>Settings</a>
+        </nav>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: open and collapsed</span>
+        <div class="rv-row" style="gap:16px">
+          <div class="v4-standalone" id="sb-open"></div>
+          <div class="v4-standalone is-rail" id="sb-rail"></div>
+        </div>
+        <ul class="rv-list">
+          <li>Rail: modules, a dot or count for what needs you, Notifications, Settings and your avatar at the foot.</li>
+          <li>Panel: entity scope at the top (moved out of the toolbar), search, the module's own sections. Projects lists yours with late counts; Finance would list funds; Log Book, your week and the team grid.</li>
+          <li>Week card: Dhaka time and the Log Book week in one glance, replacing the clock.</li>
+          <li>Collapsed keeps the rail, so every module stays one click away.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. Toolbar and breadcrumbs ============ -->
+  <section class="rv-sec">
+    <h2>Toolbar and breadcrumbs</h2>
+    <p class="rv-why">The toolbar keeps only where you are and alerts; the entity switch and search moved to the panel. Breadcrumbs become chips joined by slashes, the current place is the ink chip, the project chip switches project, and deep trails fold into a "···" chip.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-statusbar" style="min-width:0;border-radius:16px">
+          <nav class="bb-crumbs" aria-label="Breadcrumb, now"><a href="#">Projects</a><svg class="bb-ico"><use href="#i-right"/></svg><a href="#">Scriptor</a><svg class="bb-ico"><use href="#i-right"/></svg><span aria-current="page">Board</span></nav>
+          <span class="bb-statusbar__spacer"></span>
+          <div class="bb-segctrl" role="group" aria-label="Entity, now"><button aria-pressed="true">All</button><button aria-pressed="false">Solutions</button><button aria-pressed="false">Lab</button></div>
+          <button class="bb-btn bb-btn--icon bb-btn--ghost" aria-label="Notifications"><svg class="bb-ico"><use href="#i-bell"/></svg></button>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="v4-canvas" style="margin:0;overflow:visible">
+          <div class="bb-statusbar" style="position:static">
+            <button class="bb-iconbtn" type="button" aria-label="Hide the panel"><svg class="bb-ico" aria-hidden="true"><use href="#i-panel"/></svg></button>
+            <nav aria-label="Breadcrumb"><ol class="bb-crumbs">
+              <li><a class="bb-crumb bb-crumb--home" href="#" aria-label="Home"><svg class="bb-ico" aria-hidden="true"><use href="#i-house"/></svg></a></li>
+              <li><a class="bb-crumb" href="#">Projects</a></li>
+              <li><button class="bb-crumb bb-crumb--switch" type="button" aria-haspopup="menu">Scriptor<svg class="bb-ico" aria-hidden="true"><use href="#i-updown"/></svg></button></li>
+              <li><span class="bb-crumb" aria-current="page">Board</span></li>
+            </ol></nav>
+            <div class="bb-statusbar__actions">
+              <button class="bb-iconbtn" type="button" aria-label="Notifications, 5 unread"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="bb-iconbtn__badge" aria-hidden="true">5</span></button>
+              <button class="bb-iconbtn" type="button" aria-label="Help and shortcuts"><svg class="bb-ico" aria-hidden="true"><use href="#i-help"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <nav aria-label="Breadcrumb, deep"><ol class="bb-crumbs">
+            <li><a class="bb-crumb bb-crumb--home" href="#" aria-label="Home"><svg class="bb-ico" aria-hidden="true"><use href="#i-house"/></svg></a></li>
+            <li><button class="bb-crumb bb-crumb--more" type="button" aria-label="Show 2 more levels" aria-haspopup="menu"><svg class="bb-ico" aria-hidden="true"><use href="#i-more"/></svg></button></li>
+            <li><a class="bb-crumb" href="#">Lab research grant 2026</a></li>
+            <li><span class="bb-crumb" aria-current="page">Equipment</span></li>
+          </ol></nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Tabs ============ -->
+  <section class="rv-sec">
+    <h2>Tabs</h2>
+    <p class="rv-why">Sections of a page sit in one soft track; a single ink capsule slides to the open one. Counts become outlined numbers that invert with the capsule.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-tabs" role="tablist" aria-label="Now"><button class="bb-tab" role="tab" aria-selected="false">Overview</button><button class="bb-tab" role="tab" aria-selected="true">Board<span class="bb-tab__count">14</span></button><button class="bb-tab" role="tab" aria-selected="false">Chat</button><button class="bb-tab" role="tab" aria-selected="false">Files</button><button class="bb-tab" role="tab" aria-selected="false">Activity</button></div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed (click to see it slide)</span>
+        <div class="bb-tabs" role="tablist" aria-label="Proposed"><span class="bb-tabs__thumb" aria-hidden="true"></span><button class="bb-tab" role="tab" aria-selected="false" type="button">Overview</button><button class="bb-tab" role="tab" aria-selected="true" type="button">Board<span class="bb-tab__count">14</span></button><button class="bb-tab" role="tab" aria-selected="false" type="button">Chat</button><button class="bb-tab" role="tab" aria-selected="false" type="button">Files</button><button class="bb-tab" role="tab" aria-selected="false" type="button">Activity</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Segmented control ============ -->
+  <section class="rv-sec">
+    <h2>Segmented control</h2>
+    <p class="rv-why">Tabs move you between sections; a segmented control changes how one thing is shown. So it gets its own look: a white thumb that slides on a soft track, never ink.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:14px">
+          <div class="bb-segctrl" role="group" aria-label="View, now"><button aria-pressed="true">Lanes</button><button aria-pressed="false">List</button></div>
+          <div class="bb-segctrl" role="group" aria-label="Range, now"><button aria-pressed="false">Week</button><button aria-pressed="true">Month</button><button aria-pressed="false">Quarter</button></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed (click to see it slide)</span>
+        <div class="bb-col" style="gap:14px;align-items:flex-start">
+          <div class="bb-segctrl" role="group" aria-label="View"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true"><svg class="bb-ico" aria-hidden="true"><use href="#i-grid"/></svg>Lanes</button><button type="button" aria-pressed="false"><svg class="bb-ico" aria-hidden="true"><use href="#i-list"/></svg>List</button></div>
+          <div class="bb-segctrl" role="group" aria-label="Range"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="false">Week</button><button type="button" aria-pressed="true">Month</button><button type="button" aria-pressed="false">Quarter</button></div>
+          <div class="bb-segctrl bb-segctrl--sm" role="group" aria-label="Entity, small"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Solutions</button><button type="button" aria-pressed="false">Lab</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. Pagination ============ -->
+  <section class="rv-sec">
+    <h2>Pagination</h2>
+    <p class="rv-why">The range in words on the left, steps on the right: raised arrow buttons, numbers as soft squares, the current page in ink. Long runs fold with "…" and keep the first and last page.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <nav class="bb-pages" aria-label="Pagination, now"><button><svg class="bb-ico"><use href="#i-left"/></svg>Previous</button><button>1</button><button aria-current="page">2</button><button>3</button><button>Next<svg class="bb-ico"><use href="#i-right"/></svg></button><span class="bb-pages__info">26 to 50 of 132</span></nav>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <nav class="bb-pages" aria-label="Pagination">
+          <span class="bb-pages__range">Showing <b>26 to 50</b> of 132 requests</span>
+          <span class="bb-pages__steps">
+            <button class="bb-pages__size" type="button" aria-haspopup="listbox">Rows <b>25</b><svg class="bb-ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <button class="bb-pages__arrow" type="button" aria-label="Previous page"><svg class="bb-ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <span class="bb-pages__nums"><button type="button">1</button><button type="button" aria-current="page">2</button><button type="button">3</button><span class="bb-pages__gap" aria-hidden="true">…</span><button type="button">6</button></span>
+            <button class="bb-pages__arrow" type="button" aria-label="Next page"><svg class="bb-ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </span>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. Scope menu ============ -->
+  <section class="rv-sec">
+    <h2>Entity scope menu</h2>
+    <p class="rv-why">The All, Solutions and Lab switch leaves the toolbar and becomes the panel's first control, opened as a glass menu. Same three choices, each with a line saying what it shows.</p>
+    <div class="rv-pane v4" style="display:flex;gap:24px;align-items:flex-start;padding:28px">
+      <div style="width:232px"><button class="bb-scope" type="button" aria-haspopup="menu" aria-expanded="true"><span class="bb-scope__mark"><span class="bb-logo" aria-hidden="true"></span></span><span class="bb-scope__text"><span class="bb-scope__name">Solutions and Lab</span><span class="bb-scope__meta">Showing both entities</span></span><svg class="bb-ico" aria-hidden="true"><use href="#i-updown"/></svg></button></div>
+      <div class="bb-menu" role="menu" aria-label="Entity">
+        <button class="bb-menu__item" role="menuitemradio" aria-checked="true" type="button"><span class="bb-menu__mark"><span class="bb-logo" aria-hidden="true"></span></span><span class="bb-menu__text">Solutions and Lab<small>Everything you can see</small></span><svg class="bb-ico bb-menu__check" aria-hidden="true"><use href="#i-check"/></svg></button>
+        <button class="bb-menu__item" role="menuitemradio" aria-checked="false" type="button"><span class="bb-menu__mark"><svg class="bb-ico" aria-hidden="true" style="width:14px;height:14px"><use href="#i-bldg"/></svg></span><span class="bb-menu__text">Solutions<small>Big-Matrix Solutions only</small></span></button>
+        <button class="bb-menu__item" role="menuitemradio" aria-checked="false" type="button"><span class="bb-menu__mark"><svg class="bb-ico" aria-hidden="true" style="width:14px;height:14px"><use href="#i-flask"/></svg></span><span class="bb-menu__text">Lab<small>Big-Matrix R&amp;D Lab only</small></span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Review-page behaviour only: sliding thumbs, mode switch, panel collapse, scrolled toolbar.
+function placeThumb(group, sel, thumbSel) {
+  const thumb = group.querySelector(thumbSel);
+  const on = group.querySelector(sel);
+  if (!thumb || !on) return;
+  thumb.style.width = on.offsetWidth + "px";
+  thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+  group.classList.add("is-ready");
+}
+function wire(root) {
+  root.querySelectorAll(".v4 .bb-tabs").forEach((g) => {
+    placeThumb(g, '[aria-selected="true"]', ".bb-tabs__thumb");
+    g.querySelectorAll(".bb-tab").forEach((t) => t.addEventListener("click", () => {
+      g.querySelectorAll(".bb-tab").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+      placeThumb(g, '[aria-selected="true"]', ".bb-tabs__thumb");
+    }));
+  });
+  root.querySelectorAll(".v4 .bb-segctrl").forEach((g) => {
+    placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+    g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+      if (b.dataset.setMode) { document.documentElement.setAttribute("data-mode", b.dataset.setMode); }
+    }));
+  });
+}
+// The standalone sidebar samples reuse the shell's rail and panel.
+const rail = document.querySelector("#shell .bb-rail");
+const panel = document.querySelector("#shell .bb-ctxpanel");
+document.getElementById("sb-open").append(rail.cloneNode(true), panel.cloneNode(true));
+document.getElementById("sb-rail").append(rail.cloneNode(true));
+const m = document.documentElement.getAttribute("data-mode");
+document.querySelectorAll("[data-set-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setMode === m)));
+wire(document);
+document.querySelector("[data-toggle-rail]").addEventListener("click", () => {
+  const shell = document.getElementById("shell");
+  shell.classList.toggle("is-rail");
+});
+const canvas = document.getElementById("canvas");
+canvas.addEventListener("scroll", () => document.getElementById("toolbar").classList.toggle("is-scrolled", canvas.scrollTop > 4));
+document.fonts && document.fonts.ready.then(() => wire(document));
+</script>
+</body>
+</html>

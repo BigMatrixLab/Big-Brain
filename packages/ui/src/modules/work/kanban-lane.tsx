@@ -230,10 +230,17 @@ export function KanbanLane({
         <h3 className="bb-label m-0">
           {lane.name}{" "}
           <span
-            className={cx("bb-lane__count", overLimit && "bg-attention-soft text-attention")}
+            className={cx("bb-lane__count", overLimit && "is-over fui:bg-attention-soft fui:text-attention")}
             title={overLimit ? `Over the limit of ${limit}. Finish a card before starting another.` : undefined}
           >
-            <span aria-hidden>{countText}</span>
+            <span className="standard:hidden" aria-hidden>
+              {countText}
+            </span>
+            {/* Standard: the count against the limit in words, "4 of 4", and "over" with an icon. */}
+            <span className="bb-lane__wip fui:hidden" aria-hidden>
+              {overLimit && <CircleAlert className="bb-ico" aria-hidden />}
+              {limit !== undefined ? `${count} of ${limit}${overLimit ? " · over" : ""}` : count}
+            </span>
             <span className="bb-sr">{countLabel}</span>
           </span>
         </h3>

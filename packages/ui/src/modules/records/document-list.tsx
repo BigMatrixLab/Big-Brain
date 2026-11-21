@@ -120,12 +120,22 @@ export const DOCUMENT_KIND_LOOK: Record<DocumentKind, KindLook> = {
 
 const ENTITY_NAME: Record<RecordsEntity, string> = { solutions: "Solutions", lab: "Lab" };
 
-function refLine(doc: DocumentItem): string {
-  return [
-    doc.referenceNumber ?? "No reference yet",
+/**
+ * "BMS/HR/2026/041 · Solutions · Thu 12 Nov 2026" as one line. The reference sits in its own span
+ * so Standard can lift it into a mono capsule column; the text reads the same either way.
+ */
+function RefLine({ doc }: { doc: DocumentItem }) {
+  const rest = [
     ENTITY_NAME[doc.entity],
     doc.status === "issued" && doc.issuedAt !== undefined ? formatDate(doc.issuedAt) : "Not issued",
   ].join(" · ");
+  return (
+    <span className="bb-doc__ref truncate">
+      <span className={cx("bb-doc__refno", !doc.referenceNumber && "is-none")}>{doc.referenceNumber ?? "No reference yet"}</span>
+      <span className="bb-doc__sep"> · </span>
+      <span className="bb-doc__refrest">{rest}</span>
+    </span>
+  );
 }
 
 // The title link stretches over the row, so the whole row opens the document; actions sit above it.
@@ -305,7 +315,7 @@ export function DocumentList({
               ) : (
                 <span className="type-ui truncate font-medium">{doc.title}</span>
               )}
-              <span className="bb-doc__ref truncate">{refLine(doc)}</span>
+              <RefLine doc={doc} />
               {/* Narrow lists move the status under the title so the title keeps its room. */}
               <StatusTag status={issued ? "issued" : "draft"} onPanel className="mt-1 self-start @[30rem]:hidden" />
             </span>

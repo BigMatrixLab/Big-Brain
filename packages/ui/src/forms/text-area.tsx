@@ -126,6 +126,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
       success={success}
       labelAction={labelAction}
       className={className}
+      data-empty={length === 0 || undefined}
       count={limit !== undefined ? `${length} / ${limit}` : undefined}
       countTone={over > 0 ? "error" : nearLimit ? "warning" : "default"}
       footer={

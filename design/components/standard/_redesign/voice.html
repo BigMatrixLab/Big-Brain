@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en" data-theme="standard" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice and video</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<link rel="stylesheet" href="shell-nav.css">
+<link rel="stylesheet" href="overlays-status.css">
+<link rel="stylesheet" href="forms-controls.css">
+<link rel="stylesheet" href="voice.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-proj" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+    <symbol id="i-cols" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+    <symbol id="i-volx" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-leave" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-userx" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></symbol>
+    <symbol id="i-popout" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M22 11v1a10 10 0 1 1-9-10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/><path d="M16 5h6"/><path d="M19 2v6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-belloff" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742"/><path d="m2 2 20 20"/><path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-cmd" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
+    <symbol id="i-userplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></symbol>
+    <symbol id="i-refresh"viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  </defs>
+</svg>
+
+
+<main class="rv">
+  <header class="rv-head">
+    <div>
+      <h1>Voice, video and screen streaming</h1>
+      <p>Take 3. When someone is live and you watch, the stream is the whole window and the controls hide when the mouse rests. Everyone else waits behind one small handle on the right edge and flies out as a curved fan of cards. A call with cameras uses one large speaker frame with people down its right edge. Ink on paper, Geist, glass only where something floats.</p>
+      <ul class="vc-refs" aria-label="References used">
+        <li><b>Owner reference 1, card fan</b>: tilted cards on a curved arc, overlapping in depth; used for everyone else while watching</li>
+        <li><b>Owner reference 2, meeting</b>: speaker frame, timer chip, people column, volume slider and round controls inside the video; used for the room with cameras (its chat panel is not used)</li>
+        <li><b>Owner reference 3, profile card</b>: photo full bleed in a frosted bezel, the bottom melting into a progressive blur with name, badge, one line, small stats and a white capsule; used for every person card</li>
+        <li><b>Glass video call</b> (visionOS-style pin): controls in a short capsule under the media, people as small glass tiles</li>
+        <li><b>Daily UI video players</b>: media edge to edge, title over a soft scrim, one thin row of controls</li>
+        <li><b>Voice chat capsule</b>: overlapping faces with a +3 count in one white pill</li>
+        <li><b>Liquid Glass call tile</b>: a small corner card with round controls</li>
+        <li><b>Monochrome dashboards</b>: grey tiles, round icon buttons in one dark capsule, a white chip for the active state</li>
+      </ul>
+    </div>
+    <div class="v4"><div class="bb-segctrl" role="group" aria-label="Mode"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true" data-set-mode="light">Light</button><button type="button" aria-pressed="false" data-set-mode="dark">Dark</button></div></div>
+  </header>
+
+  <!-- ============ 1. Watching, controls visible ============ -->
+  <section class="rv-sec vc-bleed" id="s1">
+    <h2>Watching a stream</h2>
+    <p class="rv-why">Farhan is live. Opening his stream turns on Theater: the rail and the chat panel slide out to a thin edge on the left (hover or press it to bring them back), and the stream takes the rest of the window. Shown as you move the mouse: who is live, three view buttons and the controls, on dark glass. Everyone else sits behind the handle in the middle of the right edge; its red dot means someone else is live too. Press it (this one works) to open the fan.</p>
+    <div class="v4">
+      <div class="vc-win" id="watch">
+        <div class="vc-edge"><button type="button" aria-label="Show the rail and panel" title="Show the rail and panel"></button></div>
+        <div class="vc-watch" role="region" aria-label="Farhan Mahmud's screen, live" data-fan="7" data-main="FM">
+          <div class="vc-main"></div>
+
+          <div class="vc-ov vc-ov--tl vc-dglass">
+            <span class="bb-face is-speaking" aria-hidden="true">FM</span>
+            <span class="vc-who"><b>Farhan Mahmud's screen</b><small>Speaking · Text and detail, 1080p</small></span>
+            <span class="vc-live">Live</span>
+          </div>
+
+          <div class="vc-ov vc-ov--tr vc-dglass" role="group" aria-label="View">
+            <button class="vc-rb vc-rb--sm" type="button" aria-pressed="true" aria-label="Theater, on" title="Theater (T)"><svg class="bb-ico" aria-hidden="true"><use href="#i-panel"/></svg></button>
+            <button class="vc-rb vc-rb--sm vc-rb--ghost" type="button" aria-label="Pop out stream" title="Pop out"><svg class="bb-ico" aria-hidden="true"><use href="#i-popout"/></svg></button>
+            <button class="vc-rb vc-rb--sm vc-rb--ghost" type="button" aria-label="Full screen" title="Full screen (F)"><svg class="bb-ico" aria-hidden="true"><use href="#i-max"/></svg></button>
+          </div>
+
+          <div class="vc-ov vc-ov--bc vc-dglass" role="toolbar" aria-label="Room controls">
+            <button class="vc-rb" type="button" aria-pressed="false" aria-label="Mute microphone" title="Mute (Ctrl Shift M)"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+            <button class="vc-rb" type="button" aria-label="Deafen" title="Deafen (Ctrl Shift D)"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg></button>
+            <button class="vc-rb" type="button" aria-label="Turn camera on" title="Turn camera on"><span class="vc-ico is-off"><svg class="bb-ico" aria-hidden="true"><use href="#i-video"/></svg></span></button>
+            <button class="vc-pill" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-monitor"/></svg>Go live</button>
+            <span class="vc-sep" aria-hidden="true"></span>
+            <button class="vc-rb" type="button" aria-label="Show channel chat" title="Channel chat"><svg class="bb-ico" aria-hidden="true"><use href="#i-chat"/></svg></button>
+            <button class="vc-rb" type="button" aria-label="Voice and video settings" title="Settings"><svg class="bb-ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
+            <button class="vc-pill vc-pill--leave" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-leave"/></svg>Leave room</button>
+          </div>
+
+          <svg class="vc-cursor" style="left:58%;top:62%" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 2v15l4-4 3 7 3-1.4-3-6.6h6z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <ul class="vc-cap">
+        <li>Stream area <b data-measure="#watch .vc-watch">1384 × 779</b>, <b data-share="#watch">97%</b> of the window</li>
+        <li>Theater <b>T</b> · Full screen <b>F</b> · Pop out keeps it on top while you work</li>
+        <li>Handle on the right edge: everyone else, with a live dot when another stream is on</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 2. Watching, controls hidden ============ -->
+  <section class="rv-sec vc-bleed" id="s2">
+    <h2>Watching, controls hidden</h2>
+    <p class="rv-why">After 2.5 seconds without mouse movement everything fades, the cursor too. Only two quiet marks stay: the faint left edge and the people handle on the right. This is the closed state of the fan. Moving the mouse, a tap or any key brings the controls back. Keyboard focus never hides them.</p>
+    <div class="v4" data-clone-watch="idle"></div>
+  </section>
+
+  <!-- ============ 2b. The fan ============ -->
+  <section class="rv-sec vc-bleed" id="s2b">
+    <h2>Everyone else, as a fan of cards</h2>
+    <p class="rv-why">The handle opens the other people as cards that fly out of the right edge onto a tilted, curved arc. Each card is a person: their camera, or a still of their stream, with name, role, one line (Sharing screen, Speaking, Muted) and mic and camera state. Click a card or its capsule to make that person the main view; Esc or the handle folds the fan back into the edge. With reduced motion the cards only fade.</p>
+    <div class="v4" data-clone-watch="open"></div>
+    <ul class="vc-cap v4"><li><b>Open, 7 people</b> · Ayesha and Nadia are live, Mehedi is speaking</li><li>Scroll, drag or use the arrow keys to turn the arc</li></ul>
+    <h3 class="vc-sub">Many people: the arc turns</h3>
+    <div class="v4" data-clone-watch="many"></div>
+    <ul class="vc-cap v4"><li><b>15 others</b> · about five cards in full view, the rest fade along the curve; the chip says where you are</li></ul>
+  </section>
+
+  <!-- ============ 3. Room with cameras ============ -->
+  <section class="rv-sec" id="s3">
+    <h2>In the room, with cameras</h2>
+    <p class="rv-why">The meeting layout from the owner's reference, in ink and glass. The speaker fills one large rounded frame with a Speaking tag top left and the call timer top right. The others stand down the frame's right edge as person cards with mic and camera state. Volume is a glass slider on the left; the round glass controls sit at the bottom, and only Leave call is red, with its word. Above: the title, the channel chip, Invited and Absent counts, Add people, and Go live as the one ink button. The panel and the voice dock stay as before.</p>
+    <div class="v4">
+      <div class="v4-shell v4-shell--two vc-shell" id="room">
+        <nav class="bb-rail" aria-label="Modules">
+          <a class="bb-rail__logo" href="#" aria-label="Big Brain, Home"><span class="bb-logo" aria-hidden="true"></span></a>
+          <a class="bb-rail__item" href="#" aria-label="Home" title="Home"><svg class="bb-ico" aria-hidden="true"><use href="#i-house"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Dashboard" title="Dashboard"><svg class="bb-ico" aria-hidden="true"><use href="#i-dash"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Projects" title="Projects"><svg class="bb-ico" aria-hidden="true"><use href="#i-proj"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Chat" title="Chat" aria-current="page"><svg class="bb-ico" aria-hidden="true"><use href="#i-chat"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Meetings" title="Meetings"><svg class="bb-ico" aria-hidden="true"><use href="#i-cal"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Log Book" title="Log Book"><svg class="bb-ico" aria-hidden="true"><use href="#i-book"/></svg></a>
+          <span class="bb-rail__sep" aria-hidden="true"></span>
+          <a class="bb-rail__item" href="#" aria-label="Finance" title="Finance"><svg class="bb-ico" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+          <a class="bb-rail__item" href="#" aria-label="Documents" title="Documents"><svg class="bb-ico" aria-hidden="true"><use href="#i-doc"/></svg></a>
+          <div class="bb-rail__end">
+            <a class="bb-rail__item" href="#" aria-label="Settings" title="Settings"><svg class="bb-ico" aria-hidden="true"><use href="#i-gear"/></svg></a>
+            <button class="bb-rail__avatar" type="button" aria-label="Account, Tanvir Hasan" style="border:0;cursor:pointer">TH</button>
+          </div>
+        </nav>
+
+        <aside class="bb-ctxpanel" aria-label="Chat">
+          <div class="bb-ctxpanel__title"><h2>Chat</h2><button class="bb-iconbtn" type="button" aria-label="New message" title="New message"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+          <button class="bb-cmd" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg>Search chat<span class="bb-kbd">Ctrl K</span></button>
+          <div class="bb-sidebar__body" style="margin-top:12px">
+            <ul class="vc-group" aria-label="Channels">
+              <li class="vc-group__label">Channels</li>
+              <li><a class="vc-ch is-open" href="#" aria-current="page"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg><span class="vc-ch__name">bangla-nlp-corpus</span><span class="vc-word" style="color:inherit">4</span></a>
+                <ul class="vc-in" aria-label="In the room">
+                  <li><span class="bb-face is-speaking">FM</span><span>Farhan Mahmud</span><span class="vc-word vc-word--speak">Speaking</span></li>
+                  <li><span class="bb-face">AR</span><span>Ayesha Rahman</span><svg class="bb-ico" aria-hidden="true"><use href="#i-video"/></svg></li>
+                  <li><span class="bb-face">NK</span><span>Nadia Karim</span><span class="vc-word vc-word--muted"><span class="vc-ico is-off"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></span>Muted</span></li>
+                  <li><span class="bb-face bb-face--ink">TH</span><span>Tanvir Hasan</span><span class="vc-word">You</span></li>
+                </ul>
+              </li>
+              <li><a class="vc-ch" href="#"><svg class="bb-ico" aria-hidden="true"><use href="#i-hash"/></svg><span class="vc-ch__name">scriptor</span><span class="vc-ch__count" aria-label="3 unread">3</span></a></li>
+              <li><a class="vc-ch" href="#"><svg class="bb-ico" aria-hidden="true"><use href="#i-hash"/></svg><span class="vc-ch__name">general</span></a></li>
+            </ul>
+            <ul class="vc-group" aria-label="Lounges">
+              <li class="vc-group__label">Lounges</li>
+              <li><a class="vc-ch" href="#" aria-label="Lab lounge, empty. Join"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg><span class="vc-ch__name">Lab lounge</span><span class="vc-word">Empty</span></a></li>
+            </ul>
+            <ul class="vc-group" aria-label="Direct messages">
+              <li class="vc-group__label">Direct messages</li>
+              <li><a class="vc-ch" href="#"><span class="bb-face" style="--s:22px;font-size:9px">AR</span><span class="vc-ch__name">Ayesha Rahman</span></a></li>
+              <li><a class="vc-ch" href="#"><span class="bb-face" style="--s:22px;font-size:9px">NK</span><span class="vc-ch__name">Nadia Karim</span></a></li>
+            </ul>
+          </div>
+          <div class="bb-sidebar__end">
+            <div class="vc-dock" role="region" aria-label="Voice connection">
+              <div class="vc-dock__head">
+                <div><b><span class="vc-bars" aria-hidden="true"><i></i><i></i><i></i></span>Connected</b><small>#bangla-nlp-corpus · 38 ms</small></div>
+              </div>
+              <div class="vc-dock__row">
+                <button class="vc-db" type="button" aria-pressed="false" aria-label="Mute microphone" title="Mute (Ctrl Shift M)"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+                <button class="vc-db" type="button" aria-pressed="false" aria-label="Deafen" title="Deafen (Ctrl Shift D)"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg></button>
+                <button class="vc-db" type="button" aria-label="Turn camera on" title="Turn camera on"><span class="vc-ico is-off"><svg class="bb-ico" aria-hidden="true"><use href="#i-video"/></svg></span></button>
+                <button class="vc-db" type="button" aria-label="Go live" title="Go live"><svg class="bb-ico" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+                <button class="vc-db vc-db--leave" type="button" aria-label="Leave room" title="Leave room"><svg class="bb-ico" aria-hidden="true"><use href="#i-leave"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="v4-canvas vc-meetwrap">
+          <div class="vc-mhead">
+            <button class="bb-iconbtn" type="button" aria-label="Back to #bangla-nlp-corpus" title="Back"><svg class="bb-ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <h1>Weekly corpus review</h1>
+            <a class="vc-chip" href="#"><svg class="bb-ico" aria-hidden="true"><use href="#i-hash"/></svg>bangla-nlp-corpus</a>
+            <button class="bb-iconbtn vc-mhead__more" type="button" aria-label="Room options" title="Room options"><svg class="bb-ico" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+          <div class="vc-msub">
+            <span class="vc-count"><svg class="bb-ico" aria-hidden="true"><use href="#i-users"/></svg>Invited<b>6</b></span>
+            <span class="vc-count"><svg class="bb-ico" aria-hidden="true"><use href="#i-userx"/></svg>Absent<b>2</b></span>
+            <span class="vc-msub__acts">
+              <button class="fc-btn" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-userplus"/></svg>Add people</button>
+              <button class="fc-btn fc-btn--ink" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-monitor"/></svg>Go live</button>
+            </span>
+          </div>
+          <div class="vc-meet" role="region" aria-label="Call in #bangla-nlp-corpus, Farhan Mahmud speaking">
+            <span class="vc-cam vc-cam--main" aria-hidden="true"></span>
+            <div class="vc-ov vc-ov--tl vc-dglass">
+              <span class="bb-face is-speaking" aria-hidden="true">FM</span>
+              <span class="vc-who"><small><span class="vc-word vc-word--speak" style="color:inherit">Speaking</span></small><b>Farhan Mahmud</b></span>
+            </div>
+            <div class="vc-mtimer vc-dglass" role="timer" aria-label="Call time, 24 minutes 15 seconds"><svg class="bb-ico" aria-hidden="true"><use href="#i-timer"/></svg>24:15</div>
+            <ul class="vc-mcol" aria-label="Others in the call">
+              <li data-pc="AR" data-cam="b" data-size="sm"></li>
+              <li data-pc="NK" data-cam="c" data-size="sm"></li>
+              <li data-pc="TH" data-cam="a" data-size="sm"></li>
+            </ul>
+            <div class="vc-mvol vc-dglass">
+              <span class="vc-mvol__track" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Call volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70" aria-valuetext="70 percent" style="--v:70%"><i></i><b></b></span>
+              <svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg>
+            </div>
+            <div class="vc-mbar" role="toolbar" aria-label="Call controls">
+              <button class="vc-rb vc-dglass" type="button" aria-label="Full screen" title="Full screen (F)"><svg class="bb-ico" aria-hidden="true"><use href="#i-max"/></svg></button>
+              <button class="vc-rb vc-dglass" type="button" aria-pressed="false" aria-label="Mute microphone" title="Mute (Ctrl Shift M)"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+              <button class="vc-pill vc-pill--leave" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-leave"/></svg>Leave call</button>
+              <button class="vc-rb vc-dglass" type="button" aria-pressed="true" aria-label="Camera on, turn off" title="Camera"><svg class="bb-ico" aria-hidden="true"><use href="#i-video"/></svg></button>
+              <button class="vc-rb vc-dglass" type="button" aria-label="Voice and video settings" title="Settings"><svg class="bb-ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. Go live ============ -->
+  <section class="rv-sec" id="s4">
+    <h2>Go live</h2>
+    <p class="rv-why">Pick what to share and how; the browser's own picker opens next. "Text and detail" keeps code and sheets sharp, "Motion" suits video. Sharing sound works in Chrome and Edge only, and the row says so.</p>
+    <div class="v4">
+      <div class="vc-stage" style="height:600px">
+        <div class="vc-ghost" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="os-scrim"></div>
+        <div class="os-center">
+          <div class="vc-golive os-glass" role="dialog" aria-modal="true" aria-labelledby="gl-t">
+            <h3 id="gl-t">Go live</h3>
+            <p>Bangla NLP Corpus · 3 people can watch</p>
+            <button class="bb-iconbtn vc-golive__close" type="button" aria-label="Close"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <div class="vc-pick" role="radiogroup" aria-label="What to share">
+              <button class="vc-pickcard" role="radio" aria-checked="false" type="button"><i><span data-mock="sheet"></span></i><b><svg class="bb-ico" aria-hidden="true"><use href="#i-monitor"/></svg>Screen</b><small>Everything on one display</small></button>
+              <button class="vc-pickcard" role="radio" aria-checked="true" type="button"><i><span data-mock="code"></span></i><b><svg class="bb-ico" aria-hidden="true"><use href="#i-cols"/></svg>Window<span class="vc-pickcard__ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></b><small>One app, nothing else</small></button>
+              <button class="vc-pickcard" role="radio" aria-checked="false" type="button"><i><span data-mock="doc"></span></i><b><svg class="bb-ico" aria-hidden="true"><use href="#i-doc"/></svg>Tab</b><small>A browser tab, with its sound</small></button>
+            </div>
+            <div class="vc-rows">
+              <div><span><b>Quality</b><span class="vc-note">1080p, up to 15 fps</span></span><div class="bb-segctrl bb-segctrl--sm" role="group" aria-label="Quality"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true">Text and detail</button><button type="button" aria-pressed="false">Motion</button></div></div>
+              <div><span><b>Share sound</b><span class="vc-note">Chrome and Edge only</span></span><button class="fc-switch" type="button" role="switch" aria-checked="true" aria-label="Share sound" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+            </div>
+            <div class="vc-foot">
+              <span class="vc-note">Your browser asks which window next.</span>
+              <button class="fc-btn" type="button">Cancel</button>
+              <button class="fc-btn fc-btn--ink" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-monitor"/></svg>Go live</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Calls and people ============ -->
+  <section class="rv-sec" id="s5">
+    <h2>Incoming call and the person menu</h2>
+    <p class="rv-why">A DM call rings as a small glass card in the corner; it never blocks the page. A person's menu opens from their card (in the call or the fan) or their row in the panel, and starts with the same person card. Everyone gets volume and Mute for me; Admins, Superadmins and the project lead also get the moderator group, which is saved to the audit log.</p>
+    <div class="vc-pair v4">
+      <div>
+        <span class="vc-label"><b>Incoming DM call</b> · corner glass card</span>
+        <div class="vc-stage" style="height:580px">
+          <div class="vc-dm" aria-hidden="true" inert>
+            <h4><span class="bb-face">AR</span>Ayesha Rahman</h4>
+            <div class="vc-msg"><span class="bb-face">AR</span><p><b>Ayesha Rahman<small>10:12 AM</small></b>The tagged sample is in the shared folder.</p></div>
+            <div class="vc-endline"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg>Call, 12 minutes · yesterday</div>
+            <div class="vc-msg"><span class="bb-face bb-face--ink">TH</span><p><b>Tanvir Hasan<small>10:14 AM</small></b>Thanks, checking it now.</p></div>
+          </div>
+          <div class="vc-call os-glass" role="alertdialog" aria-labelledby="call-t" aria-describedby="call-d">
+            <div class="vc-call__who"><span class="bb-face" aria-hidden="true">NK</span><div><b id="call-t">Nadia Karim</b><small id="call-d">is calling you · voice</small></div></div>
+            <div class="vc-call__acts">
+              <button class="fc-btn fc-btn--danger" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg>Decline call</button>
+              <button class="fc-btn fc-btn--ink" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg>Accept call</button>
+            </div>
+            <div class="vc-call__more"><a href="#">Accept with camera</a><span>Rings for 30 seconds</span></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <span class="vc-label"><b>Person menu</b> · as an Admin</span>
+        <div class="vc-stage" style="height:580px">
+          <div class="vc-bigtile" data-pc="FM" data-cam="d" data-size="tall"></div>
+          <div class="vc-menu os-glass" role="menu" aria-label="Farhan Mahmud" style="right:20px;top:20px">
+            <div data-pc="FM" data-still="1" data-size="menu"></div>
+            <div class="fc-slider" style="--v:70%">
+              <div class="fc-slider__head"><span>Volume</span><span class="fc-slider__val">140%</span></div>
+              <div class="fc-slider__track"><span class="fc-slider__fill"></span><span class="fc-slider__mark" style="left:50%"></span><span class="fc-slider__thumb" role="slider" tabindex="0" aria-label="Volume for Farhan Mahmud" aria-valuemin="0" aria-valuemax="200" aria-valuenow="140" aria-valuetext="140 percent"></span></div>
+              <div class="fc-slider__ticks"><span style="left:0">0%</span><span style="left:50%">100%</span><span style="left:100%">200%</span></div>
+            </div>
+            <div class="vc-mi" role="menuitemcheckbox" aria-checked="false"><svg class="bb-ico" aria-hidden="true"><use href="#i-volx"/></svg><span class="vc-mi__t">Mute for me<small>Only you stop hearing Farhan</small></span><button class="fc-switch" type="button" role="switch" aria-checked="false" aria-label="Mute Farhan for me" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+            <div class="vc-menu__sep"></div>
+            <div class="vc-menu__group">Moderator<span class="bb-rolepill bb-rolepill--level"><svg class="bb-ico" aria-hidden="true"><use href="#i-shield"/></svg>Admin</span></div>
+            <button class="vc-mi" role="menuitem" type="button"><span class="vc-ico is-off"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></span><span class="vc-mi__t">Mute for the room<small>Farhan can unmute himself</small></span></button>
+            <button class="vc-mi" role="menuitem" type="button" aria-haspopup="menu"><svg class="bb-ico" aria-hidden="true"><use href="#i-move"/></svg><span class="vc-mi__t">Move to another room</span><svg class="bb-ico" aria-hidden="true" style="width:16px;height:16px;color:var(--text-muted)"><use href="#i-right"/></svg></button>
+            <button class="vc-mi vc-mi--danger" role="menuitem" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-userx"/></svg><span class="vc-mi__t">Disconnect from room</span></button>
+            <div class="vc-menu__foot"><svg class="bb-ico" aria-hidden="true"><use href="#i-history"/></svg>Moderator actions are saved to the audit log.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Two devices ============ -->
+  <section class="rv-sec" id="s6">
+    <h2>One person, two devices</h2>
+    <p class="rv-why">Tanvir is in the room on his phone and opens it on his laptop. One notice before joining; after Join here the phone stays in the room and keeps showing everything, with its sound and microphone muted.</p>
+    <div class="vc-trio v4">
+      <div>
+        <span class="vc-label"><b>1. Laptop</b> · before joining</span>
+        <div class="vc-stage" style="height:500px">
+          <div class="vc-ghost" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="os-scrim"></div>
+          <div class="os-center">
+            <div class="vc-prejoin os-glass" role="dialog" aria-modal="true" aria-labelledby="pj-t" aria-describedby="pj-d">
+              <span class="vc-prejoin__tile" aria-hidden="true"><svg class="bb-ico"><use href="#i-phone"/></svg></span>
+              <h3 id="pj-t">You're already in this room on your phone.</h3>
+              <p id="pj-d">If you join here, your phone stays in the room with its sound and microphone muted.</p>
+              <div class="vc-prejoin__acts"><button class="fc-btn" type="button">Not now</button><button class="fc-btn fc-btn--ink" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg>Join here</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <span class="vc-label"><b>2. Phone</b> · after joining on the laptop</span>
+        <div class="vc-stage" style="height:500px">
+          <div class="vc-mini">
+            <div class="vc-mini__in">
+              <h5>Bangla NLP Corpus</h5>
+              <div class="vc-banner os-glass" role="status">
+                <div><svg class="bb-ico" aria-hidden="true"><use href="#i-volx"/></svg><span><b>Sound is on your laptop now</b><small>This phone stays in the room, muted.</small></span></div>
+                <button class="fc-btn fc-btn--ink" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg>Unmute here</button>
+              </div>
+              <div class="vc-frame"><span data-mock="code"></span><span class="vc-live">Live</span></div>
+              <div class="vc-faceline"><span class="bb-faces"><span class="bb-face is-speaking" style="--s:24px;font-size:9px">FM</span><span class="bb-face" style="--s:24px;font-size:9px">AR</span><span class="bb-face" style="--s:24px;font-size:9px">NK</span></span>Farhan is speaking</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <span class="vc-label"><b>3. People list</b> · one person, one row</span>
+        <div class="vc-stage" style="height:500px">
+          <div class="vc-plist os-glass">
+            <ul class="vc-group" aria-label="Room">
+              <li class="vc-group__label">In Bangla NLP Corpus · 4</li>
+              <li>
+                <ul class="vc-in" style="box-shadow:none;margin-left:0;padding-left:0">
+                  <li><span class="bb-face is-speaking">FM</span><span>Farhan Mahmud</span><span class="vc-word vc-word--speak">Speaking</span></li>
+                  <li aria-expanded="true"><span class="bb-face bb-face--ink">TH</span><span>Tanvir Hasan · 2 devices</span><svg class="bb-ico" aria-hidden="true"><use href="#i-down"/></svg></li>
+                  <li class="vc-dev"><svg class="bb-ico" aria-hidden="true"><use href="#i-monitor"/></svg><span>Laptop</span><span class="vc-word vc-word--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg>Sound here</span></li>
+                  <li class="vc-dev"><svg class="bb-ico" aria-hidden="true"><use href="#i-phone"/></svg><span>Phone</span><span class="vc-word vc-word--muted"><svg class="bb-ico" aria-hidden="true"><use href="#i-volx"/></svg>Muted</span></li>
+                  <li><span class="bb-face">AR</span><span>Ayesha Rahman</span><svg class="bb-ico" aria-hidden="true"><use href="#i-video"/></svg></li>
+                  <li><span class="bb-face">NK</span><span>Nadia Karim</span><span class="vc-word vc-word--muted"><span class="vc-ico is-off"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></span>Muted</span></li>
+                </ul>
+              </li>
+            </ul>
+            <p class="vc-note" style="margin:14px 8px 0">Unmute here on the phone moves sound back and mutes the laptop the same way. Leave on all devices is in the room menu.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. Settings ============ -->
+  <section class="rv-sec" id="s7">
+    <h2>Settings: Voice and video</h2>
+    <p class="rv-why">Two calm sheets: what you hear and say on the left, how calls behave on the right. The meter is grey below the line (not sent) and ink above it (sent).</p>
+    <div class="vc-settings v4">
+      <div class="fc-stack">
+        <div class="vc-sheet">
+          <h3>Devices</h3>
+          <div class="fc-well" role="combobox" aria-expanded="false" tabindex="0"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg><span class="fc-well__body"><span class="fc-well__label">Microphone</span><span style="font:400 15px/22px var(--font-body)">Headset microphone (USB)</span></span><svg class="bb-ico" aria-hidden="true" style="width:16px;height:16px;color:var(--text-muted)"><use href="#i-updown"/></svg></div>
+          <div class="fc-well" role="combobox" aria-expanded="false" tabindex="0"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg><span class="fc-well__body"><span class="fc-well__label">Speaker</span><span style="font:400 15px/22px var(--font-body)">Headset (USB)</span></span><svg class="bb-ico" aria-hidden="true" style="width:16px;height:16px;color:var(--text-muted)"><use href="#i-updown"/></svg></div>
+        </div>
+        <div class="vc-sheet">
+          <h3>Camera</h3>
+          <div class="fc-well" role="combobox" aria-expanded="false" tabindex="0"><svg class="bb-ico" aria-hidden="true"><use href="#i-video"/></svg><span class="fc-well__body"><span class="fc-well__label">Camera, off when joining</span><span style="font:400 15px/22px var(--font-body)">Integrated camera</span></span><svg class="bb-ico" aria-hidden="true" style="width:16px;height:16px;color:var(--text-muted)"><use href="#i-updown"/></svg></div>
+          <div class="vc-campv"><span class="vc-cam" aria-hidden="true"></span><span class="vc-word vc-dglass"><svg class="bb-ico" aria-hidden="true"><use href="#i-lock"/></svg>Preview, only you see this</span></div>
+        </div>
+      </div>
+      <div class="fc-stack">
+        <div class="vc-sheet">
+          <h3>Microphone test</h3>
+          <p>Say something. Others hear you only above the line.</p>
+          <div class="vc-meter" style="--t:42%" data-meter="27" data-th="17" role="meter" aria-label="Input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66"><span class="vc-meter__th" aria-hidden="true"></span></div>
+          <div class="vc-meterrow"><span class="vc-word vc-word--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>Sending now</span><span class="vc-note">Sensitivity -48 dB, drag the line</span></div>
+          <div class="bb-segctrl bb-segctrl--block" role="group" aria-label="How the microphone opens"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true">Voice activity</button><button type="button" aria-pressed="false">Push to talk</button></div>
+          <div class="vc-keycap"><div><span class="fc-well__label">Push to talk key</span><span class="vc-note" style="display:block">Used when Push to talk is on</span></div><span class="bb-key">Ctrl</span><span class="bb-key">Space</span></div>
+        </div>
+        <div class="vc-sheet">
+          <h3>Sound and calls</h3>
+          <div class="fc-setrows">
+            <div class="fc-setrow"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="fc-choice__text"><b>Noise suppression</b><span>Removes keyboards, fans and traffic.</span></span><button class="fc-switch" type="button" role="switch" aria-checked="true" aria-label="Noise suppression" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+            <div class="fc-setrow"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-repeat"/></svg></span><span class="fc-choice__text"><b>Echo cancellation</b><span>Stops your speakers reaching your mic.</span></span><button class="fc-switch" type="button" role="switch" aria-checked="true" aria-label="Echo cancellation" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+            <div class="fc-setrow"><span class="fc-choice__icon"><span class="vc-ico is-off" style="--vc-cut:var(--well)"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></span></span><span class="fc-choice__text"><b>Join muted</b><span>Your mic starts off in every room.</span></span><button class="fc-switch" type="button" role="switch" aria-checked="false" aria-label="Join muted" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+            <div class="fc-setrow"><span class="fc-choice__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="fc-choice__text"><b>Do not disturb</b><span>DM calls do not ring or send a push.</span></span><button class="fc-switch" type="button" role="switch" aria-checked="false" aria-label="Do not disturb" data-switch><span class="fc-switch__thumb"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg></span></button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. Phone ============ -->
+  <section class="rv-sec" id="s8">
+    <h2>On a phone</h2>
+    <p class="rv-why">Turned sideways, the stream fills the phone and the controls float over it like on desktop, fading after 2.5 seconds and coming back on a tap. Upright, the room shows the stream first, then the other live streams and people; the dock floats above the ink tab bar on every page.</p>
+    <div class="vc-phones v4">
+      <div class="vc-land" role="region" aria-label="Farhan Mahmud's screen, full screen">
+        <div data-mock="code"></div>
+        <div class="vc-ov vc-ov--tl vc-dglass">
+          <button class="vc-rb vc-rb--sm vc-rb--ghost" type="button" aria-label="Leave full screen"><svg class="bb-ico" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <span class="vc-who"><b>Farhan Mahmud</b><small>Speaking</small></span><span class="vc-live">Live</span>
+        </div>
+        <div class="vc-ov vc-ov--tr vc-dglass"><button class="vc-rb vc-rb--sm vc-rb--ghost" type="button" aria-label="Picture in picture"><svg class="bb-ico" aria-hidden="true"><use href="#i-popout"/></svg></button></div>
+        <div class="vc-ov vc-ov--bc vc-dglass" role="toolbar" aria-label="Room controls">
+          <button class="vc-rb" type="button" aria-label="Mute microphone"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+          <button class="vc-rb" type="button" aria-label="People, 4"><svg class="bb-ico" aria-hidden="true"><use href="#i-users"/></svg></button>
+          <button class="vc-rb" type="button" aria-label="Other live streams, 2"><svg class="bb-ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
+          <button class="vc-rb" type="button" aria-label="Stream volume"><svg class="bb-ico" aria-hidden="true"><use href="#i-vol"/></svg></button>
+          <button class="vc-pill vc-pill--leave" type="button" aria-label="Leave room"><svg class="bb-ico" aria-hidden="true"><use href="#i-leave"/></svg>Leave</button>
+        </div>
+      </div>
+
+      <div class="v4-phone vc-phone">
+        <div class="v4-phone__scroll">
+          <div class="v4-phone__bar">
+            <button class="bb-iconbtn" type="button" aria-label="Back to #bangla-nlp-corpus"><svg class="bb-ico" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <button class="bb-iconbtn" type="button" aria-label="Room options"><svg class="bb-ico" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+          <h1>Bangla NLP Corpus</h1>
+          <p class="vc-phone__sub">4 here · 3 live</p>
+          <div class="vc-pframe">
+            <div data-mock="code"></div>
+            <div class="vc-ov vc-ov--tl vc-dglass"><span class="vc-live">Live</span><span class="vc-who"><b style="font-size:13px;line-height:18px">Farhan</b></span></div>
+            <div class="vc-ov vc-ov--tr"><button class="vc-rb vc-rb--sm vc-dglass" type="button" aria-label="Full screen"><svg class="bb-ico" aria-hidden="true"><use href="#i-max"/></svg></button></div>
+          </div>
+          <div class="vc-hrow" aria-label="Also live">
+            <button class="vc-thumb" type="button"><i><span data-mock="board"></span></i><span>Ayesha, live</span></button>
+            <button class="vc-thumb" type="button"><i><span data-mock="doc"></span></i><span>Nadia, live</span></button>
+          </div>
+          <div class="vc-people-row">
+            <span class="bb-faces"><span class="bb-face is-speaking" style="--s:30px">FM</span><span class="bb-face" style="--s:30px">AR</span><span class="bb-face" style="--s:30px">NK</span><span class="bb-face bb-face--ink" style="--s:30px">TH</span></span>
+            <span class="vc-word vc-word--speak">Farhan</span>
+            <svg class="bb-ico" aria-hidden="true" style="margin-left:auto;width:16px;height:16px;color:var(--text-muted)"><use href="#i-right"/></svg>
+          </div>
+        </div>
+        <div class="vc-dock" role="region" aria-label="Voice connection">
+          <div class="vc-dock__head"><div><b><span class="vc-bars" aria-hidden="true"><i></i><i></i><i></i></span>Connected</b><small>#bangla-nlp-corpus</small></div></div>
+          <button class="vc-db" type="button" aria-label="Mute microphone"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+          <button class="vc-db vc-db--leave" type="button" aria-label="Leave room" style="margin-left:0"><svg class="bb-ico" aria-hidden="true"><use href="#i-leave"/></svg></button>
+        </div>
+        <ul class="bb-tabbar" aria-label="Main">
+          <li><a href="#" aria-label="Home"><svg class="bb-ico" aria-hidden="true"><use href="#i-house"/></svg><span>Home</span></a></li>
+          <li><a href="#" aria-label="Projects"><svg class="bb-ico" aria-hidden="true"><use href="#i-proj"/></svg><span>Projects</span></a></li>
+          <li><a href="#" aria-current="page"><svg class="bb-ico" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></a></li>
+          <li><a href="#" aria-label="Log Book"><svg class="bb-ico" aria-hidden="true"><use href="#i-book"/></svg><span>Log Book</span></a></li>
+          <li><a href="#" aria-label="More"><svg class="bb-ico" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. Decisions ============ -->
+  <section class="rv-sec" id="s9">
+    <h2>Decisions</h2>
+    <p class="rv-why">Decided items came from the owner (take 2 feedback and the three references). The rest show the recommended option; approve as a set, or name the ones to change.</p>
+    <ol class="vc-dec">
+      <li><b>V1</b><div><p>Watching view <em>· decided</em></p><p>Opening a stream turns on Theater: the rail and panel collapse to a thin edge and the stream gets about 96% of the window. Full screen (F) and Pop out on top.</p></div></li>
+      <li><b>V2</b><div><p>Controls while watching <em>· decided</em></p><p>One dark glass capsule at the bottom, hidden after 2.5 seconds without movement, back on mouse move, tap or key. Never hidden while it has keyboard focus.</p></div></li>
+      <li><b>V3</b><div><p>People and other streams while watching <em>· decided, reference 1</em></p><p>A handle in the middle of the right edge, with a red dot when someone else is live. It opens everyone else as a fan of tilted cards on a curved arc (CSS 3D); scroll, drag or arrow keys turn it; a card makes that person the main view; Esc or the handle closes it. Reduced motion fades only. Replaces the face capsule and the "Also live" previews; stream cards show a 2 fps still.</p></div></li>
+      <li><b>V4</b><div><p>Room with cameras <em>· decided, reference 2</em></p><p>One large speaker frame with a Speaking tag, the call timer, people down the right edge, a vertical volume slider and round glass controls inside it; Leave call is the only red, with its word. Header: title, channel chip, Invited and Absent counts, Add people, Go live. The reference's chat panel is not used.</p></div></li>
+      <li><b>V5</b><div><p>Person card <em>· decided, reference 3</em></p><p>Camera or a still full bleed in a frosted glass bezel; the bottom melts into a progressive blur (a masked backdrop blur plus a tint, 4.5:1 for text) with name, role as a word (a shield for Admin and Superadmin), one line (Speaking with the amber ring, Sharing screen, Muted), mic and camera state, and a white capsule: Watch for streamers, Focus for others. Used in the fan, the call column and the person menu.</p></div></li>
+      <li><b>V6</b><div><p>Voice dock</p><p>A glass card at the foot of the context panel on every page while connected (it takes the week card's place); on phones a capsule above the tab bar.</p></div></li>
+      <li><b>V7</b><div><p>Incoming DM call</p><p><strong>Option A (recommended):</strong> a corner glass card with Decline call and Accept call, plus Accept with camera as a link.</p><p><strong>Option B:</strong> a centred modal over a dimmed page.</p></div></li>
+      <li><b>V8</b><div><p>Icons for off states</p><p><strong>Option A (recommended):</strong> add mic-off, video-off, headphones, headphone-off, screen-share and phone-off from the same Lucide version to the vocabulary (decision 0009).</p><p><strong>Option B:</strong> keep today's stand-ins: a drawn strike over mic and video, the speaker for deafen, the monitor for go live (used in these mockups).</p></div></li>
+    </ol>
+  </section>
+</main>
+
+<script>
+// Review-page behaviour only: sliding thumbs, mode switch, switches, mock screens, meter, measurements.
+function placeThumb(group) {
+  const thumb = group.querySelector(".bb-segctrl__thumb");
+  const on = group.querySelector('[aria-pressed="true"]');
+  if (!thumb || !on) return;
+  thumb.style.width = on.offsetWidth + "px";
+  thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+  group.classList.add("is-ready");
+}
+function wire() {
+  document.querySelectorAll(".v4 .bb-segctrl").forEach((g) => {
+    placeThumb(g);
+    if (g.dataset.wired) return; g.dataset.wired = "1";
+    g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      placeThumb(g);
+      if (b.dataset.setMode) document.documentElement.setAttribute("data-mode", b.dataset.setMode);
+    }));
+  });
+}
+const MOCK = {
+  code() {
+    const side = "<i></i>".repeat(11);
+    const lines = [[["k",8],["",22],["s",18]],[["c",30]],[["k",6],["",14],["",10],["k",4]],[["",4],["",26],["s",22]],[["",4],["k",8],["",30]],[["",8],["",18],["s",12],["",6]],[["",8],["k",10],["",24]],[["",4],["",4]],[[]],[["c",40]],[["k",8],["",18],["",10]],[["",4],["",34],["s",16]],[["",4],["k",6],["",20]],[["",8],["",28],["",8]],[["",4],["",4]],[["",4]],[[]],[["k",8],["",16],["s",20]],[["",4],["",22],["k",6]],[["",8],["",30],["s",14]],[["",8],["",12]],[["",4],["",4]],[[]],[["c",36]],[["k",8],["",20],["",12]],[["",4],["",28]],[["",4],["",4]]];
+    const main = lines.map((l, i) => "<span" + (i === 5 ? ' class="is-sel"' : "") + ">" + l.map(([c, w]) => '<i class="' + c + '" style="width:' + w + '%"></i>').join("") + "</span>").join("");
+    const term = '<div class="vc-mock__term"><i style="width:40%"></i><i style="width:58%"></i><i class="ok"></i></div>';
+    return '<div class="vc-mock__bar"><i></i><i></i><i></i></div><div class="vc-mock__body"><div class="vc-mock__side">' + side + '</div><div class="vc-mock__main">' + main + "</div>" + term + "</div>";
+  },
+  sheet() {
+    let cells = "";
+    const ws = [62, 40, 70, 30, 55, 48, 66, 35, 58, 44];
+    for (let r = 0; r < 11; r++) for (let c = 0; c < 7; c++) {
+      if (r === 0 || c === 0) cells += '<i class="h" style="--w:' + (c === 0 ? 30 : 46) + '%"></i>';
+      else cells += '<i class="' + (c > 3 ? "n" : "") + (r === 4 && c === 5 ? " sel" : "") + '" style="--w:' + ws[(r * 3 + c) % ws.length] + '%"></i>';
+    }
+    return '<div class="vc-mock__bar"><i></i><i></i><i></i></div><div class="vc-mock__grid">' + cells + "</div>";
+  },
+  board() {
+    const col = (n, hot) => '<div class="vc-mock__col"><b></b>' + Array.from({ length: n }, (_, i) => "<i" + (hot === i ? ' class="is-hot"' : "") + "></i>").join("") + "</div>";
+    return '<div class="vc-mock__bar"><i></i><i></i><i></i></div><div class="vc-mock__body">' + col(3) + col(2, 1) + col(3) + "</div>";
+  },
+  doc() {
+    let p = "<b></b>";
+    for (let i = 0; i < 11; i++) p += "<i" + (i === 5 ? ' class="hl"' : "") + "></i>";
+    return '<div class="vc-mock__bar"><i></i><i></i><i></i></div><div class="vc-mock__body"><div class="vc-mock__page">' + p + "</div></div>";
+  },
+};
+// The idle shot and the two fan shots are the same window in other states.
+const CLONE = { idle: {}, open: { open: 1 }, many: { open: 1, fan: 15, scroll: 7 } };
+document.querySelectorAll("[data-clone-watch]").forEach((t) => {
+  const kind = t.dataset.cloneWatch, cfg = CLONE[kind] || {};
+  const c = document.getElementById("watch").cloneNode(true);
+  c.id = "watch-" + kind;
+  c.classList.add("is-idle");
+  c.querySelectorAll(".vc-ov, .vc-cursor").forEach((x) => x.setAttribute("aria-hidden", "true"));
+  const w = c.querySelector(".vc-watch");
+  if (cfg.fan) w.dataset.fan = cfg.fan;
+  if (cfg.open) w.dataset.open = "1";
+  if (cfg.scroll) w.dataset.scroll = cfg.scroll;
+  t.append(c);
+});
+
+// ---------- People and the person card (owner reference 3) ----------
+const PEOPLE = {
+  FM: { n: "Farhan Mahmud", r: "Admin", k: "code", live: 1, speak: 1 },
+  AR: { n: "Ayesha Rahman", r: "Lead", k: "board", live: 1 },
+  NK: { n: "Nadia Karim", r: "Member", k: "doc", live: 1, mute: 1 },
+  SI: { n: "Sadia Islam", r: "Member", k: "cam", c: "c" },
+  MH: { n: "Mehedi Hasan", r: "Member", k: "cam", c: "b", speak: 1 },
+  TH: { n: "Tanvir Hasan", r: "Member", k: "cam", c: "a", me: 1 },
+  RS: { n: "Rafiq Sarkar", r: "Superadmin", k: "face", mute: 1 },
+  JA: { n: "Jannat Ara", r: "Member", k: "face" },
+  IK: { n: "Imran Kabir", r: "Member", k: "cam", c: "d" },
+  LC: { n: "Lamia Chowdhury", r: "Lead", k: "face", mute: 1 },
+  TQ: { n: "Tasnim Haque", r: "Member", k: "cam", c: "c" },
+  SA: { n: "Sabbir Ahmed", r: "Member", k: "face" },
+  NJ: { n: "Nusrat Jahan", r: "Member", k: "cam", c: "b", mute: 1 },
+  KI: { n: "Kamrul Islam", r: "Admin", k: "face" },
+  PD: { n: "Priya Das", r: "Member", k: "cam", c: "d" },
+  AH: { n: "Arif Hossain", r: "Member", k: "face" },
+};
+const FAN7 = ["AR", "NK", "SI", "MH", "TH", "RS", "JA"];
+const FAN15 = FAN7.concat(["IK", "LC", "TQ", "SA", "NJ", "KI", "PD", "AH"]);
+const ico = (id, off) => off ? '<span class="vc-ico is-off"><svg class="bb-ico" aria-hidden="true"><use href="#i-' + id + '"/></svg></span>' : '<svg class="bb-ico" aria-hidden="true"><use href="#i-' + id + '"/></svg>';
+function view(id, o) {
+  const p = PEOPLE[id];
+  const k = o.cam ? "cam" : o.still ? "face" : p.k;
+  return { p, k, c: o.cam || p.c, live: k !== "cam" && k !== "face" && p.live };
+}
+function media(id, v) {
+  if (v.k === "cam") return '<span class="vc-cam vc-cam--' + v.c + '"></span>';
+  if (v.k === "face") return '<span class="vc-pc__face">' + id + "</span>";
+  return '<span class="vc-mock vc-mock--' + v.k + '">' + MOCK[v.k]() + "</span>";
+}
+function pcard(id, o) {
+  o = o || {};
+  const v = view(id, o), p = v.p, size = o.size || "fan";
+  const name = p.me ? p.n + " (you)" : p.n;
+  const badge = '<span class="vc-pc__badge">' + (/admin/i.test(p.r) ? ico("shield") : "") + p.r + "</span>";
+  const line = v.live ? ico("monitor") + "Sharing screen"
+    : p.speak ? '<i class="vc-pc__dot" aria-hidden="true"></i>Speaking'
+    : p.mute ? ico("mic", 1) + "Muted"
+    : v.k === "cam" ? ico("video") + "Camera on" : ico("video", 1) + "Camera off";
+  const camOn = v.k === "cam";
+  const stats = '<span class="vc-pc__stats"><span>' + ico("mic", p.mute) + (p.mute ? "Off" : "On") + "</span><span>" + ico("video", !camOn) + (camOn ? "On" : "Off") + "</span></span>";
+  const actLabel = v.live ? "Watch " + p.n + "’s screen" : "Focus on " + p.n;
+  const act = size === "fan" || size === "tall" ? '<button class="vc-pc__act" type="button" aria-label="' + actLabel + '">' + (v.live ? "Watch" + ico("play") : "Focus" + ico("max")) + "</button>" : "";
+  const foot = size === "sm" ? "" : '<span class="vc-pc__foot">' + stats + act + "</span>";
+  return '<div class="vc-pc vc-pc--' + size + (p.speak ? " is-speaking" : "") + '" data-p="' + id + '"' + (size === "fan" ? "" : ' role="group" aria-label="' + name + '"') + ">" +
+    '<div class="vc-pc__in"><span class="vc-pc__media" aria-hidden="true">' + media(id, v) + "</span>" +
+    (v.live ? '<span class="vc-live">Live</span>' : "") +
+    '<span class="vc-pc__blur" aria-hidden="true"></span>' +
+    '<span class="vc-pc__body"><span class="vc-pc__name"><b>' + (size === "sm" && p.me ? "You" : name) + "</b>" + (size === "sm" ? "" : badge) + "</span>" +
+    '<span class="vc-pc__line">' + line + "</span>" + foot + "</span></div></div>";
+}
+document.querySelectorAll("[data-pc]").forEach((el) => {
+  el.innerHTML = pcard(el.dataset.pc, { cam: el.dataset.cam, still: el.dataset.still, size: el.dataset.size });
+});
+
+// ---------- The fan (owner reference 1): CSS 3D cards on a curved arc ----------
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+const SP = 150;
+function renderMain(w) {
+  const id = w.dataset.main, p = PEOPLE[id], v = view(id, {});
+  const m = w.querySelector(".vc-main");
+  m.innerHTML = v.k === "face" ? '<span class="vc-main__face">' + id + "</span>" : media(id, v);
+  const tl = w.querySelector(".vc-ov--tl"), face = tl.querySelector(".bb-face");
+  face.textContent = id;
+  face.classList.toggle("is-speaking", !!p.speak);
+  tl.querySelector(".vc-who b").textContent = v.live ? p.n + "’s screen" : p.n;
+  tl.querySelector(".vc-who small").textContent = (p.speak ? "Speaking · " : p.mute ? "Muted · " : "") + (v.live ? "Text and detail, 1080p" : v.k === "cam" ? "Camera" : "Camera off");
+  const lv = tl.querySelector(".vc-live"); if (lv) lv.hidden = !v.live;
+  w.setAttribute("aria-label", v.live ? p.n + "’s screen, live" : p.n + ", main view");
+}
+function place(w, instant) {
+  const cards = [...w.querySelector(".vc-fan").children], s = w._s, open = w.classList.contains("is-fan");
+  cards.forEach((c, i) => {
+    const t = i - s, a = Math.abs(t);
+    const y = t * SP * (1 - Math.min(a, 4) * 0.05);
+    const x = (1 - Math.cos(Math.min(a, 4) * 0.34)) * 220;
+    const on = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px," + (-a * 60).toFixed(1) + "px) rotateY(-26deg) rotateX(" + (-t * 9).toFixed(1) + "deg) rotateZ(" + (t * 4).toFixed(1) + "deg)";
+    const off = "translate3d(260px," + (t * 12).toFixed(1) + "px,-160px) rotateY(-80deg) scale(0.45)";
+    const vis = a > 2.4 ? Math.max(0, 1 - (a - 2.4) * 0.9) : 1;
+    c.style.transform = open || RM.matches ? on : off;
+    c.style.opacity = open ? vis : 0;
+    c.style.zIndex = 100 - Math.round(t * 10);
+    c.style.transitionDelay = instant ? "0ms" : (open ? a * 45 : (5 - Math.min(a, 5)) * 30) + "ms";
+    c.style.pointerEvents = open && vis > 0.4 ? "" : "none";
+    const b = c.querySelector(".vc-pc__act"); if (b) b.tabIndex = open && vis > 0.4 ? 0 : -1;
+  });
+  const n = cards.length, first = Math.max(1, Math.round(s - 2) + 1), last = Math.min(n, Math.round(s + 2) + 1);
+  w.querySelector(".vc-fan__count").textContent = n > 5 ? "Showing " + first + " to " + last + " of " + n : n + " others";
+}
+function setOpen(w, open, focus) {
+  w.classList.toggle("is-fan", open);
+  const fan = w.querySelector(".vc-fan"), h = w.querySelector(".vc-handle");
+  fan.inert = !open;
+  h.setAttribute("aria-expanded", String(open));
+  h.setAttribute("aria-label", (open ? "Hide" : "Show") + " the " + fan.children.length + " others in the room" + (open ? "" : ", " + fan.querySelectorAll(".vc-live").length + " live"));
+  place(w);
+  if (focus && open) {
+    const card = fan.children[Math.round(w._s)], b = card && card.querySelector(".vc-pc__act");
+    if (b) setTimeout(() => b.focus({ preventScroll: true }), 300);
+  }
+  if (focus && !open) h.focus({ preventScroll: true });
+}
+function choose(w, card) {
+  const prev = w.dataset.main;
+  w.dataset.main = card.dataset.p;
+  renderMain(w);
+  card.insertAdjacentHTML("afterend", pcard(prev, { size: "fan" }));
+  card.remove();
+  place(w, true);
+  setOpen(w, false, true);
+}
+function turn(w, s, instant) {
+  const n = w.querySelector(".vc-fan").children.length;
+  w._s = Math.max(0, Math.min(n - 1, s));
+  place(w, instant);
+}
+document.querySelectorAll(".vc-watch[data-fan]").forEach((w) => {
+  const ids = +w.dataset.fan > 7 ? FAN15 : FAN7;
+  w.insertAdjacentHTML("beforeend",
+    '<span class="vc-fanscrim" aria-hidden="true"></span>' +
+    '<div class="vc-fan" role="group" aria-label="Others in the room">' + ids.map((id) => pcard(id, { size: "fan" })).join("") + "</div>" +
+    '<span class="vc-fan__count vc-dglass" aria-live="polite"></span>' +
+    '<button class="vc-handle vc-dglass" type="button" aria-expanded="false" title="Others in the room">' + ico("left") +
+    (ids.some((id) => PEOPLE[id].live) ? '<span class="vc-handle__dot" aria-hidden="true"></span>' : "") + "</button>");
+  w._s = w.dataset.scroll ? +w.dataset.scroll : Math.floor((ids.length - 1) / 2);
+  renderMain(w);
+  const fan = w.querySelector(".vc-fan");
+  w.querySelector(".vc-handle").addEventListener("click", () => setOpen(w, !w.classList.contains("is-fan"), true));
+  w.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && w.classList.contains("is-fan")) { e.preventDefault(); setOpen(w, false, true); }
+  });
+  let snap;
+  fan.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    fan.classList.add("is-drag");
+    turn(w, w._s + e.deltaY / 160, true);
+    clearTimeout(snap);
+    snap = setTimeout(() => { fan.classList.remove("is-drag"); turn(w, Math.round(w._s), true); }, 140);
+  }, { passive: false });
+  let drag = null, dragged = false;
+  fan.addEventListener("pointerdown", (e) => { drag = { y: e.clientY, s: w._s, moved: false }; dragged = false; });
+  window.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dy) > 5) { drag.moved = true; fan.classList.add("is-drag"); }
+    if (drag.moved) turn(w, drag.s - dy / SP, true);
+  });
+  window.addEventListener("pointerup", () => {
+    if (!drag) return;
+    dragged = drag.moved; drag = null;
+    if (dragged) { fan.classList.remove("is-drag"); turn(w, Math.round(w._s), true); }
+  });
+  fan.addEventListener("click", (e) => {
+    if (dragged) { dragged = false; return; }
+    const card = e.target.closest(".vc-pc");
+    if (card) choose(w, card);
+  });
+  fan.addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    const n = fan.children.length;
+    let to = null;
+    if (step) to = Math.round(w._s) + step; else if (e.key === "Home") to = 0; else if (e.key === "End") to = n - 1;
+    if (to === null) return;
+    e.preventDefault();
+    turn(w, to);
+    const b = fan.children[Math.round(w._s)].querySelector(".vc-pc__act");
+    if (b) b.focus({ preventScroll: true });
+  });
+  if (w.dataset.open) w.classList.add("is-fan");
+  setOpen(w, w.classList.contains("is-fan"), false);
+});
+document.querySelectorAll("[data-mock]").forEach((el) => {
+  const kind = el.dataset.mock;
+  el.classList.add("vc-mock", "vc-mock--" + kind);
+  el.innerHTML = MOCK[kind]();
+});
+document.querySelectorAll("[data-meter]").forEach((m) => {
+  const on = +m.dataset.meter, th = +m.dataset.th;
+  let s = "";
+  for (let i = 0; i < 40; i++) s += "<i" + (i < on ? ' class="on' + (i < th ? " below" : "") + '"' : "") + "></i>";
+  m.insertAdjacentHTML("afterbegin", s);
+});
+function measure() {
+  document.querySelectorAll("[data-measure]").forEach((b) => {
+    const r = document.querySelector(b.dataset.measure).getBoundingClientRect();
+    b.textContent = Math.round(r.width) + " × " + Math.round(r.height);
+  });
+  document.querySelectorAll("[data-share]").forEach((b) => {
+    const w = document.querySelector(b.dataset.share);
+    const s = w.querySelector(".vc-watch").getBoundingClientRect(), o = w.getBoundingClientRect();
+    b.textContent = Math.round((s.width * s.height) / (o.width * o.height) * 100) + "%";
+  });
+}
+document.querySelectorAll("[data-switch]").forEach((s) => s.addEventListener("click", () => s.setAttribute("aria-checked", String(s.getAttribute("aria-checked") !== "true"))));
+const mode = document.documentElement.getAttribute("data-mode");
+document.querySelectorAll("[data-set-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setMode === mode)));
+wire(); measure();
+window.addEventListener("resize", measure);
+document.fonts && document.fonts.ready.then(() => { wire(); measure(); });
+</script>
+</body>
+</html>

@@ -4,7 +4,9 @@ Choose one option from a list of six or more; a native menu underneath.
 
 ## Look
 
-Same field look with a grey chevron. Can carry a leading icon for the current value.
+Standard v4: The filled well with the label inside and a chevron on the right. Where the browser can draw the list (Chromium with `appearance: base-select`), the open list floats as glass with a soft highlight; other browsers keep their own list.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

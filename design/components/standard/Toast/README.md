@@ -6,6 +6,10 @@ Brief, non-blocking confirmation that something happened, with Undo where possib
 
 White rounded card with a coloured icon and a soft shadow. A thin bar shows the time left.
 
+Standard v4: An ink glass capsule (D5.3): tone icon, one line of what happened, Undo inline as a soft capsule, a hairline before Dismiss, and a thin line that drains while it waits. Light ink in dark mode. Placement is unchanged; on phones it is centred.
+
+CSS: `packages/design-system/themes/standard/v4/overlays.css`. Approved mockup: `design/components/standard/_redesign/overlays-status.html`. FUI is unchanged.
+
 ## Placement
 
 - Wider screens (768px and up): top right, just below the toolbar, so it never covers the toolbar's buttons (Notifications, Help). Slides down into place.

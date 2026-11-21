@@ -281,7 +281,7 @@ export function ExpenseRequest({
 
   if (loading) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label="Expense request">
+      <section className={cx("bb-panel bb-cut bb-expense", className)} style={CARD_CODE} aria-label="Expense request">
         <LoadingRegion label="Loading expense request" className="flex flex-col gap-4 p-4">
           <Skeleton width="55%" />
           <Skeleton width={180} height={30} />
@@ -293,7 +293,7 @@ export function ExpenseRequest({
 
   if (error) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label="Expense request">
+      <section className={cx("bb-panel bb-cut bb-expense", className)} style={CARD_CODE} aria-label="Expense request">
         <EmptyState
           alert
           icon={CircleAlert}
@@ -359,7 +359,7 @@ export function ExpenseRequest({
 
   if (variant === "card") {
     return (
-      <section className={cx("bb-panel bb-cut relative", className)} style={CARD_CODE} aria-label={sectionLabel}>
+      <section className={cx("bb-panel bb-cut bb-expense relative", className)} style={CARD_CODE} aria-label={sectionLabel}>
         <ShellHead request={r} />
         <div className="bb-panel__body flex flex-wrap items-start justify-between gap-4">
           <Amount poisha={r.amountPoisha} />
@@ -428,7 +428,7 @@ export function ExpenseRequest({
   const ReceiptIcon = r.receipt ? receiptIcon(r.receipt.contentType) : Paperclip;
 
   return (
-    <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={sectionLabel}>
+    <section className={cx("bb-panel bb-cut bb-expense", className)} style={CARD_CODE} aria-label={sectionLabel}>
       <ShellHead request={r} />
       <div className="bb-panel__body flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">

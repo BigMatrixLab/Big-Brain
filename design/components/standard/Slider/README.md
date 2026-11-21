@@ -4,7 +4,9 @@ Pick a value in a range where the exact number matters less than the feel, such 
 
 ## Look
 
-Thin rounded track, white round thumb with a soft shadow, icons at both ends and the value on the right.
+Standard v4: A 6px track filled with the accent up to the value, a 24px white thumb, and the value in a small well on the right.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

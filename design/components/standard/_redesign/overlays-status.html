@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en" data-theme="standard" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlays and status redesign</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<link rel="stylesheet" href="shell-nav.css">
+<link rel="stylesheet" href="overlays-status.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-alarm-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></symbol>
+    <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-circle-dashed" viewBox="0 0 24 24"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+    <symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-folder-kanban" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></symbol>
+    <symbol id="i-columns-3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+    <symbol id="i-send-horizontal" viewBox="0 0 24 24"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-list-filter" viewBox="0 0 24 24"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-maximize-2" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></symbol>
+    <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  </defs>
+</svg>
+
+<template id="tpl-board">
+  <div class="os-pg" aria-hidden="true" inert>
+    <div class="os-pg__bar"><span>Projects / Scriptor / Board</span><span><i></i><i></i><i></i></span></div>
+    <div class="os-pg__title">Board</div>
+    <div class="os-pg__lanes">
+      <div class="os-pg__lane"><b>To do<small>4</small></b><div class="os-pg__card is-hot">Draft MoU summary<em>SCR-142<i></i></em></div><div class="os-pg__card">Collect Bangla speech samples<em>SCR-139<i></i></em></div><div class="os-pg__card">Budget head for sensors<em>SCR-131<i></i></em></div></div>
+      <div class="os-pg__lane"><b>Doing<small>3</small></b><div class="os-pg__card">Clean the NLP corpus index<em>SCR-128<i></i></em></div><div class="os-pg__card">Ledger Mobile sign-in screen<em>SCR-125<i></i></em></div><div class="os-pg__card">Field test plan, Sylhet<em>SCR-122<i></i></em></div></div>
+      <div class="os-pg__lane"><b>Done<small>7</small></b><div class="os-pg__card">Monsoon sensor casing v2<em>SCR-118<i></i></em></div><div class="os-pg__card">Weekly sync notes<em>SCR-117<i></i></em></div><div class="os-pg__card">Vendor quote, Dhaka<em>SCR-114<i></i></em></div></div>
+    </div>
+  </div>
+</template>
+
+<main class="rv">
+  <header class="rv-head">
+    <div>
+      <h1>Overlays, feedback, status and identity</h1>
+      <p>Batch 5 of the Standard redesign, as mockups. From Pinterest: liquid glass menus with a row of quick actions on top and trailing icons; a profile dropdown with an avatar, name, email and badge as its header; a dark "Message sent, Undo" capsule toast; status capsules that pair a small progress icon with a darker tinted word; a centred login card with a dark mark and a black capsule button, and a split login with a dark brand panel. Every overlay is glass over a real page; content stays solid. Nothing in the app changes until you approve.</p>
+    </div>
+    <div class="v4"><div class="bb-segctrl" role="group" aria-label="Mode" data-mode-switch><button type="button" aria-pressed="true" data-set-mode="light">Light</button><button type="button" aria-pressed="false" data-set-mode="dark">Dark</button></div></div>
+  </header>
+
+  <!-- ============ 1. Modal ============ -->
+  <section class="rv-sec" id="modal">
+    <h2>Modal</h2>
+    <p class="rv-why">A confirm should say what it does twice: in a large question and on the button. The page blurs behind glass, the card being deleted is shown inside, and Cancel holds focus so Enter never destroys anything.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-modal-backdrop" style="padding:20px">
+          <div class="bb-modal" role="alertdialog" aria-labelledby="mt2" style="width:100%">
+            <div class="bb-modal__head"><span style="display:flex;gap:12px;align-items:center"><span class="bb-icon-tile" style="--tone:var(--danger)" aria-hidden="true"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span><span id="mt2" class="bb-section">Deactivate Farhan's account?</span></span></div>
+            <div class="bb-modal__body"><p style="margin:0;font-size:14px">He will be signed out everywhere and can no longer sign in. His cards, logs and messages stay. You can reactivate him later.</p></div>
+            <div class="bb-modal__foot"><button class="bb-btn bb-btn--secondary">Cancel</button><button class="bb-btn bb-btn--danger">Deactivate</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-opt"><span class="os-opt__name"><b>Option A (Recommended)</b>: action row</span>
+            <div class="os-stage" data-page style="height:420px"><div class="os-scrim"></div>
+              <div class="os-center"><div class="bb-dialog os-glass" role="alertdialog" aria-labelledby="dlg-a" style="position:relative">
+                <span class="bb-dialog__tile" data-tone="danger" aria-hidden="true"><svg class="bb-ico"><use href="#i-trash-2"/></svg></span>
+                <h3 id="dlg-a">Delete this card?</h3>
+                <p>It leaves the board for everyone on Scriptor. An Admin can restore it from History.</p>
+                <div class="bb-dialog__object"><svg class="bb-ico" aria-hidden="true"><use href="#i-columns-3"/></svg><span style="flex:1">Draft MoU summary</span><code>SCR-142</code></div>
+                <div class="bb-dialog__actions"><button class="bb-btn bb-btn--quiet is-focus" type="button" autofocus>Cancel</button><button class="bb-btn bb-btn--destroy" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete card</button></div>
+              </div></div>
+            </div>
+          </div>
+          <div class="os-opt"><span class="os-opt__name"><b>Option B</b>: stacked capsules, like a phone action sheet</span>
+            <div class="os-stage" data-page style="height:420px"><div class="os-scrim"></div>
+              <div class="os-center"><div class="bb-dialog bb-dialog--stacked os-glass" role="alertdialog" aria-labelledby="dlg-b" style="position:relative">
+                <span class="bb-dialog__tile" data-tone="danger" aria-hidden="true"><svg class="bb-ico"><use href="#i-trash-2"/></svg></span>
+                <h3 id="dlg-b">Delete this card?</h3>
+                <p>It leaves the board for everyone on Scriptor. An Admin can restore it from History.</p>
+                <div class="bb-dialog__actions"><button class="bb-btn bb-btn--destroy" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete card</button><button class="bb-btn bb-btn--quiet is-focus" type="button">Cancel</button></div>
+              </div></div>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list">
+          <li>Glass card at 26px radius over a blurred page. The danger fill is the only colour; the verb "Delete" is in the title and the button.</li>
+          <li>Cancel is focused on open (ring shown). Escape and the backdrop close it. On phones the same dialog rises from the bottom.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. Sheet ============ -->
+  <section class="rv-sec" id="sheet">
+    <h2>Sheet</h2>
+    <p class="rv-why">Side sheets show one thing in detail without leaving the page: a card, a person, notifications. Today it is a flat white slab glued to the edge. Proposed: a glass panel that floats in from the right, a large title, facts in two columns and one ink action at the bottom.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now (shell/sheet.tsx, Tailwind utilities shown inline)</span>
+        <div class="bb-modal-backdrop" style="height:420px;padding:0;justify-content:flex-end;overflow:hidden">
+          <div role="dialog" aria-label="Notifications" style="width:300px;height:100%;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--separator)">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--separator)"><h2 class="bb-section" style="margin:0">Notifications</h2><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Close"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+            <div style="flex:1;padding:12px 16px;font-size:14px;display:flex;flex-direction:column;gap:12px"><span>Nadia Karim assigned you to SCR-142</span><span>Farhan Mahmud commented on SCR-128</span><span>Your log for week 47 is due Thursday</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-opt"><span class="os-opt__name"><b>Option A (Recommended)</b>: floats 8px in, all corners round</span>
+            <div class="os-stage" data-page style="height:440px">
+              <aside class="bb-sheet os-glass" role="dialog" aria-labelledby="sh-a">
+                <div class="bb-sheet__head"><div><code>SCR-142</code><h3 id="sh-a">Draft MoU summary</h3></div><button class="bb-iconbtn" type="button" aria-label="Open full page" title="Open full page"><svg class="bb-ico" aria-hidden="true"><use href="#i-maximize-2"/></svg></button><button class="bb-iconbtn" type="button" aria-label="Close" title="Close"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+                <div class="bb-sheet__body">
+                  <span class="bb-status" data-tone="late" style="align-self:flex-start"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>Late by 2 days</span>
+                  <dl class="bb-sheet__facts">
+                    <dt>Assignee</dt><dd><span class="bb-face" style="--s:22px">NK</span>Nadia Karim</dd>
+                    <dt>Due</dt><dd>Thu 19 Nov 2026</dd>
+                    <dt>Lane</dt><dd>To do</dd>
+                    <dt>Labels</dt><dd><span class="bb-chip2 bb-chip2--label" style="--chip:var(--role-researcher);height:24px;padding:0 10px">Research</span></dd>
+                  </dl>
+                  <div class="bb-sheet__note">Summarise the FF Foundation MoU in one page for Tanvir before the Sunday call.</div>
+                </div>
+                <div class="bb-sheet__foot"><button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>Mark done</button><button class="bb-iconbtn" type="button" aria-label="More actions" title="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
+              </aside>
+            </div>
+          </div>
+          <div class="os-opt"><span class="os-opt__name"><b>Option B</b>: attached to the edge, full height</span>
+            <div class="os-stage" data-page style="height:440px">
+              <aside class="bb-sheet bb-sheet--edge os-glass" role="dialog" aria-labelledby="sh-b">
+                <div class="bb-sheet__head"><div><code>SCR-142</code><h3 id="sh-b">Draft MoU summary</h3></div><button class="bb-iconbtn" type="button" aria-label="Close" title="Close"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+                <div class="bb-sheet__body">
+                  <span class="bb-status" data-tone="late" style="align-self:flex-start"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>Late by 2 days</span>
+                  <dl class="bb-sheet__facts"><dt>Assignee</dt><dd><span class="bb-face" style="--s:22px">NK</span>Nadia Karim</dd><dt>Due</dt><dd>Thu 19 Nov 2026</dd><dt>Lane</dt><dd>To do</dd></dl>
+                </div>
+                <div class="bb-sheet__foot"><button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>Mark done</button></div>
+              </aside>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>Non-blocking by default: the page stays sharp and usable to the left, and the glass blurs only what is under the sheet. Notifications and the phone "More" menu use the same sheet (bottom sheet on phones).</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Menu ============ -->
+  <section class="rv-sec" id="menu">
+    <h2>Menu</h2>
+    <p class="rv-why">Menus get grouped sections with small headings, a row of the four most used actions as icon tiles on top, shortcuts on the right, a chevron that opens a submenu, and the danger item alone in its own group at the bottom. The account menu opens with a solid header card: avatar, name, email and role.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-menu" role="menu" style="width:250px">
+          <button class="bb-menu__item" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Edit card<span class="bb-kbd">E</span></button>
+          <button class="bb-menu__item is-active" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-user-plus"/></svg>Assign<span class="bb-kbd">A</span></button>
+          <button class="bb-menu__item" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg>Set due date</button>
+          <button class="bb-menu__item" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-copy"/></svg>Duplicate</button>
+          <button class="bb-menu__item" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-folder-kanban"/></svg>Move to<svg class="bb-ico bb-menu__chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+          <div class="bb-menu__sep" role="separator"></div>
+          <button class="bb-menu__item bb-menu__item--danger" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-trash-2"/></svg>Archive card</button>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: card menu with its submenu, and the account menu</span>
+        <div class="os-stage" data-page style="height:450px">
+          <div class="os-menu os-glass" role="menu" aria-label="Card actions" style="left:84px;top:118px">
+            <div class="bb-menu__quick"><button type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><button type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-user-plus"/></svg>Assign</button><button type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button><button type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-share-2"/></svg>Share</button></div>
+            <span class="bb-menu__group">Plan</span>
+            <button class="bb-menu__item" type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg>Set due date<span class="bb-key" style="margin-left:auto">D</span></button>
+            <button class="bb-menu__item" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="true"><svg class="bb-ico" aria-hidden="true"><use href="#i-folder-kanban"/></svg>Move to<svg class="bb-ico bb-menu__chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            <button class="bb-menu__item" type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-tag"/></svg>Labels<span class="bb-key" style="margin-left:auto">L</span></button>
+            <div class="bb-menu__sep" role="separator"></div>
+            <button class="bb-menu__item bb-menu__item--danger" type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete card<span class="bb-keys" style="margin-left:auto"><span class="bb-key">Del</span></span></button>
+          </div>
+          <div class="os-menu os-glass" role="menu" aria-label="Move to" style="left:326px;top:222px;width:172px">
+            <span class="bb-menu__group">Lanes</span>
+            <button class="bb-menu__item" type="button" role="menuitemradio" aria-checked="true">To do<svg class="bb-ico bb-menu__check" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button class="bb-menu__item is-active" type="button" role="menuitemradio" aria-checked="false">Doing</button>
+            <button class="bb-menu__item" type="button" role="menuitemradio" aria-checked="false">Done</button>
+          </div>
+          <div class="os-menu os-glass" role="menu" aria-label="Account" style="right:14px;top:48px;width:250px">
+            <div class="bb-menu__who"><span class="bb-face bb-face--ink is-me" style="--s:40px">TH</span><div><b>Tanvir Hasan</b><small>tanvir@big-matrix.com</small><span class="bb-rolepill bb-rolepill--level"><svg class="bb-ico" aria-hidden="true"><use href="#i-shield-check"/></svg>Superadmin</span></div></div>
+            <button class="bb-menu__item" type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-user"/></svg>Profile</button>
+            <button class="bb-menu__item" type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-settings"/></svg>Settings<span class="bb-keys" style="margin-left:auto"><span class="bb-key">Ctrl</span><span class="bb-key">,</span></span></button>
+            <button class="bb-menu__item" type="button" role="menuitemcheckbox" aria-checked="true"><svg class="bb-ico" aria-hidden="true"><use href="#i-moon"/></svg>Dark mode<span class="bb-mini-switch" aria-hidden="true"></span></button>
+            <button class="bb-menu__item" type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-command"/></svg>Shortcuts<span class="bb-key" style="margin-left:auto">?</span></button>
+            <div class="bb-menu__sep" role="separator"></div>
+            <button class="bb-menu__item" type="button" role="menuitem"><svg class="bb-ico" aria-hidden="true"><use href="#i-log-out"/></svg>Sign out</button>
+          </div>
+        </div>
+        <ul class="rv-list"><li>The open submenu's parent row turns ink, so you always see where you came from. Hover is a soft grey, never amber. Items are 34px (44px on touch).</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. Toast ============ -->
+  <section class="rv-sec" id="toast">
+    <h2>Toast</h2>
+    <p class="rv-why">Toasts confirm and offer one way back. A single line in a floating capsule at the bottom centre, Undo inline, and a thin line that drains while the toast waits (6 seconds, paused on hover and focus). A second toast stacks behind instead of pushing the page.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-toast" role="status" style="--tone:var(--success);width:100%"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg><div class="bb-toast__body"><div class="bb-toast__title">Card archived</div><div class="bb-toast__text">Draft MoU summary moved to Archive.</div><div class="bb-toast__actions"><button class="bb-btn bb-btn--sm"><svg class="bb-ico" aria-hidden="true"><use href="#i-undo-2"/></svg>Undo</button></div></div><button class="bb-toast__close" aria-label="Dismiss"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button><span class="bb-toast__timer" aria-hidden="true"><span></span></span></div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-opt"><span class="os-opt__name"><b>Option A (Recommended)</b>: ink glass capsule</span>
+            <div class="os-stage" data-page style="height:280px">
+              <div class="os-toasts">
+                <div class="bb-toast2 bb-toast2--ink is-behind" aria-hidden="true"><svg class="bb-ico bb-toast2__ok"><use href="#i-circle-check"/></svg><span class="bb-toast2__msg">Due date set</span><button class="bb-toast2__act" type="button" tabindex="-1">Undo</button><span class="bb-toast2__sep"></span><span class="bb-toast2__x"><svg class="bb-ico"><use href="#i-x"/></svg></span></div>
+                <div class="bb-toast2 bb-toast2--ink" role="status"><svg class="bb-ico bb-toast2__ok" aria-hidden="true"><use href="#i-circle-check"/></svg><span class="bb-toast2__msg">Card moved to Done</span><button class="bb-toast2__act" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-undo-2"/></svg>Undo</button><span class="bb-toast2__sep" aria-hidden="true"></span><button class="bb-toast2__x" type="button" aria-label="Dismiss"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button><span class="bb-toast2__line" aria-hidden="true"><span></span></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="os-opt"><span class="os-opt__name"><b>Option B</b>: paper glass capsule</span>
+            <div class="os-stage" data-page style="height:280px">
+              <div class="os-toasts">
+                <div class="bb-toast2 bb-toast2--paper os-glass" role="status"><svg class="bb-ico bb-toast2__ok" aria-hidden="true"><use href="#i-circle-check"/></svg><span class="bb-toast2__msg">Card moved to Done</span><button class="bb-toast2__act" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-undo-2"/></svg>Undo</button><span class="bb-toast2__sep" aria-hidden="true"></span><button class="bb-toast2__x" type="button" aria-label="Dismiss"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button><span class="bb-toast2__line" aria-hidden="true"><span></span></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="os-stage" style="margin-top:16px;padding:18px">
+          <div class="os-toasts os-toasts--list">
+            <div class="bb-toast2 bb-toast2--ink" role="alert"><svg class="bb-ico bb-toast2__bad" aria-hidden="true"><use href="#i-wifi-off"/></svg><span class="bb-toast2__msg">Message not sent. You seem to be offline.</span><button class="bb-toast2__act" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-rotate-ccw"/></svg>Retry</button><span class="bb-toast2__sep" aria-hidden="true"></span><button class="bb-toast2__x" type="button" aria-label="Dismiss"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+            <div class="bb-toast2 bb-toast2--ink" role="status" style="padding-right:16px"><svg class="bb-ico bb-toast2__ok" aria-hidden="true"><use href="#i-send-horizontal"/></svg><span class="bb-toast2__msg">Log for week 47 submitted</span></div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>Errors stay until dismissed and carry Retry; confirmations leave after 6 seconds. Icon colour plus the words carry the meaning.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Tooltip ============ -->
+  <section class="rv-sec" id="tooltip">
+    <h2>Tooltip</h2>
+    <p class="rv-why">Every icon-only button has one. A small ink glass capsule under the button with the name and the shortcut as a soft keycap. Long names that were cut off show in full.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-row" style="gap:28px;align-items:flex-start">
+          <span class="bb-tipgroup"><button class="bb-btn bb-btn--icon bb-btn--secondary" aria-label="Notifications"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg></button><span class="bb-tooltip" role="tooltip">Notifications<span class="bb-kbd">N</span></span></span>
+          <span class="bb-tipgroup"><button class="bb-btn bb-btn--icon bb-btn--secondary" aria-label="Search"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg></button><span class="bb-tooltip" role="tooltip">Search<span class="bb-kbd">/</span></span></span>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-stage os-stage--low" data-page style="height:250px">
+          <div class="os-toolbar os-glass">
+            <button class="bb-iconbtn" type="button" aria-label="Search" style="background:var(--hover)"><svg class="bb-ico" aria-hidden="true"><use href="#i-search"/></svg></button>
+            <button class="bb-iconbtn" type="button" aria-label="Filter"><svg class="bb-ico" aria-hidden="true"><use href="#i-list-filter"/></svg></button>
+            <span class="bb-chip2" style="max-width:170px;margin-left:8px"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-text"/></svg><span style="overflow:hidden;text-overflow:ellipsis">FF Foundation MoU draft v3 final</span></span>
+            <span style="flex:1"></span>
+            <button class="bb-iconbtn" type="button" aria-label="Notifications" style="background:var(--hover)"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg></button>
+            <button class="bb-iconbtn" type="button" aria-label="Help"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-help"/></svg></button>
+          </div>
+          <span class="bb-tip" role="tooltip" style="left:20px;top:78px;--arrow-x:18px">Search<span class="bb-key">/</span></span>
+          <span class="bb-tip bb-tip--text" role="tooltip" style="left:110px;top:78px;--arrow-x:87px;max-width:210px">FF Foundation MoU draft v3 final</span>
+          <span class="bb-tip" role="tooltip" style="right:46px;top:78px;--arrow-x:calc(100% - 42px)">Notifications<span class="bb-key">N</span></span>
+        </div>
+        <ul class="rv-list"><li>Shown after 400 ms on hover, at once on keyboard focus; Escape hides it. Arrow sits under the trigger and flips when there is no room.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Alert and banner ============ -->
+  <section class="rv-sec" id="alert">
+    <h2>Alert and banner</h2>
+    <p class="rv-why">Alerts sit in the page, so they are content: solid, calm, one action. The tone lives in a small icon tile and in the words; the card itself stays solid paper so text keeps full contrast. The banner is the same idea stretched across the top of a page.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:10px">
+          <div class="bb-alert" style="--tone:var(--attention);--tone-dim:var(--attention-soft);min-width:0"><svg class="bb-ico" aria-hidden="true"><use href="#i-clock"/></svg><div class="bb-alert__body"><div class="bb-alert__title">Your log for week 47 is due Thursday</div><div class="bb-alert__text">Three lines are enough. Drafts save as you type.</div><div class="bb-alert__actions"><button class="bb-btn bb-btn--secondary bb-btn--sm">Write log</button></div></div></div>
+          <div class="bb-alert" style="--tone:var(--danger);--tone-dim:var(--danger-soft);min-width:0"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg><div class="bb-alert__body"><div class="bb-alert__title">2 fields need attention</div><div class="bb-alert__text"><a class="bb-link" href="#">Amount</a> and <a class="bb-link" href="#">Receipt</a> are missing.</div></div></div>
+          <div class="bb-banner" style="min-width:0"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg><span class="bb-banner__text"><b>2FA is now required for Admins.</b> Set it up by 30 Nov to keep access.</span><button class="bb-btn bb-btn--solid bb-btn--sm">Set up</button></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-opt"><span class="os-opt__name"><b>Option A (Recommended)</b>: white card, tone in the tile</span>
+            <div class="os-stack">
+              <div class="bb-banner2" data-tone="info"><svg class="bb-ico" aria-hidden="true"><use href="#i-shield-check"/></svg><span><b>2FA is now required for Admins.</b> Set it up by Mon 30 Nov 2026.</span><button class="bb-btn bb-btn--solid bb-btn--sm" type="button">Set up 2FA</button><button class="bb-iconbtn" type="button" aria-label="Dismiss" title="Dismiss" style="width:30px;height:30px"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+              <div class="bb-callout" data-tone="info"><span class="bb-callout__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg></span><div class="bb-callout__body"><b>October is closed</b><span>Totals are locked. Reopening needs a Superadmin.</span></div></div>
+              <div class="bb-callout" data-tone="attention"><span class="bb-callout__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-clock"/></svg></span><div class="bb-callout__body"><b>Your log for week 47 is due Thursday</b><span>Three lines are enough. Drafts save as you type.</span></div><button class="bb-btn bb-btn--sm" type="button">Write log</button></div>
+              <div class="bb-callout" data-tone="danger" role="alert"><span class="bb-callout__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg></span><div class="bb-callout__body"><b>2 fields need attention</b><span><a href="#">Amount</a> and <a href="#">Receipt</a> are missing.</span></div></div>
+            </div>
+          </div>
+          <div class="os-opt"><span class="os-opt__name"><b>Option B</b>: softly tinted card</span>
+            <div class="os-stack">
+              <div class="bb-callout bb-callout--tint" data-tone="info"><span class="bb-callout__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-info"/></svg></span><div class="bb-callout__body"><b>October is closed</b><span>Totals are locked. Reopening needs a Superadmin.</span></div></div>
+              <div class="bb-callout bb-callout--tint" data-tone="attention"><span class="bb-callout__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-clock"/></svg></span><div class="bb-callout__body"><b>Your log for week 47 is due Thursday</b><span>Three lines are enough. Drafts save as you type.</span></div><button class="bb-btn bb-btn--sm" type="button">Write log</button></div>
+              <div class="bb-callout bb-callout--tint" data-tone="danger"><span class="bb-callout__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg></span><div class="bb-callout__body"><b>2 fields need attention</b><span><a href="#">Amount</a> and <a href="#">Receipt</a> are missing.</span></div></div>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>Attention uses a fixed warning tone, not the personal accent, so a blue or violet accent never changes what a warning looks like.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. Loader ============ -->
+  <section class="rv-sec" id="loader">
+    <h2>Loader</h2>
+    <p class="rv-why">Three ways to wait. Skeletons in the shape of what is coming, a thin ink spinner inside the button that started the work, and a glass task card with a real percentage for anything longer than a few seconds.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:16px">
+          <div class="bb-panel" style="padding:16px;display:flex;flex-direction:column;gap:12px" aria-busy="true"><div style="display:flex;gap:10px;align-items:center"><span class="bb-skel" style="width:32px;height:32px;border-radius:9px"></span><span style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="bb-skel" style="width:70%"></span><span class="bb-skel" style="width:40%;height:10px"></span></span></div><span class="bb-skel" style="width:90%"></span></div>
+          <div class="bb-panel" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;font-size:13px"><span style="display:flex;gap:8px;align-items:center"><span class="bb-spin" style="color:var(--accent-text)"></span>Exporting chat history</span><span class="bb-mono bb-muted">62%</span></div><div class="bb-progress" role="progressbar" aria-valuenow="62" aria-label="Export progress"><span style="width:62%"></span></div></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-tagcard" aria-busy="true" aria-label="Loading cards">
+            <ul class="os-rows">
+              <li><span style="display:flex;gap:10px;align-items:center;flex:1"><span class="bb-skeleton" style="width:28px;height:28px;border-radius:50%"></span><span class="bb-skeleton" style="width:60%"></span></span><span class="bb-skeleton" style="width:64px;height:22px"></span></li>
+              <li><span style="display:flex;gap:10px;align-items:center;flex:1"><span class="bb-skeleton" style="width:28px;height:28px;border-radius:50%"></span><span class="bb-skeleton" style="width:44%"></span></span><span class="bb-skeleton" style="width:64px;height:22px"></span></li>
+              <li><span style="display:flex;gap:10px;align-items:center;flex:1"><span class="bb-skeleton" style="width:28px;height:28px;border-radius:50%"></span><span class="bb-skeleton" style="width:52%"></span></span><span class="bb-skeleton" style="width:64px;height:22px"></span></li>
+            </ul>
+            <div class="bb-row" style="gap:10px;margin-top:16px">
+              <button class="bb-btn bb-btn--solid" type="button" aria-busy="true"><span class="bb-spinner" style="--s:16px"></span>Saving</button>
+              <span class="bb-spinner" style="--s:20px" role="status" aria-label="Loading"></span>
+              <span class="bb-spinner" style="--s:14px;color:var(--text-muted)" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="os-stage" data-page style="height:260px">
+            <div class="os-task os-glass" style="position:absolute;right:14px;bottom:14px">
+              <div class="os-task__top"><span class="bb-spinner" style="--s:16px" aria-hidden="true"></span>Exporting chat history<b>62%</b></div>
+              <div class="bb-bar" role="progressbar" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" aria-label="Export progress"><span style="width:62%"></span></div>
+              <div class="os-task__foot"><span>About 1 minute left. Keep working.</span><button class="bb-btn bb-btn--sm bb-btn--quiet" type="button">Cancel</button></div>
+            </div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>Skeletons shimmer once every 1.6 s and hold still with reduced motion. Progress is ink on a soft track; amber is not used for waiting.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. Avatar ============ -->
+  <section class="rv-sec" id="avatar">
+    <h2>Avatar</h2>
+    <p class="rv-why">Avatars identify people; roles are said by the badge next to them. Four sizes, a presence dot that also has a word in lists, an amber ring only around you, and stacks that end in an ink count.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:16px">
+          <div class="bb-row" style="gap:16px"><span class="bb-avatar bb-avatar--lg" style="--role:var(--role-research-assistant)" aria-hidden="true">NK<span class="bb-avatar__presence"></span></span><span class="bb-avatar" style="--role:var(--role-software-developer)" aria-hidden="true">FM<span class="bb-avatar__presence is-away"></span></span><span class="bb-avatar" style="--role:var(--role-researcher)" aria-hidden="true">AR<span class="bb-avatar__presence is-off"></span></span><span class="bb-avatar bb-avatar--sm" style="--role:var(--role-superadmin)" aria-hidden="true">TH</span></div>
+          <div class="bb-row" style="gap:12px"><span class="bb-avatars"><span class="bb-avatar" style="--role:var(--role-research-assistant)">NK</span><span class="bb-avatar" style="--role:var(--role-software-developer)">FM</span><span class="bb-avatar" style="--role:var(--role-researcher)">AR</span><span class="bb-avatar" style="--role:var(--role-superadmin)">TH</span><span class="bb-avatar" style="--role:var(--text-muted)">+3</span></span><span class="bb-muted" style="font-size:13px">7 members</span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-opt"><span class="os-opt__name"><b>Option A (Recommended)</b>: monochrome initials</span>
+            <div class="os-tagcard">
+              <div class="bb-row" style="gap:14px;align-items:center"><span class="bb-face is-me" style="--s:56px">TH<span class="bb-face__dot"></span></span><span class="bb-face" style="--s:40px">NK<span class="bb-face__dot"></span></span><span class="bb-face" style="--s:32px">FM<span class="bb-face__dot is-away"></span></span><span class="bb-face" style="--s:24px">AR</span></div>
+              <div class="bb-row" style="gap:10px;margin-top:16px"><span class="bb-faces"><span class="bb-face">NK</span><span class="bb-face">FM</span><span class="bb-face">AR</span><span class="bb-face">TA</span><span class="bb-faces__more">+3</span></span><span style="font:var(--type-meta);color:var(--text-muted)">7 members</span></div>
+              <div class="os-people" style="margin-top:12px">
+                <div class="os-person"><span class="bb-face">NK<span class="bb-face__dot"></span></span><div><b>Nadia Karim</b><small>Online</small></div></div>
+                <div class="os-person"><span class="bb-face">FM<span class="bb-face__dot is-away"></span></span><div><b>Farhan Mahmud</b><small>Away, back at 3:00 PM</small></div></div>
+                <div class="os-person"><span class="bb-face">RI<span class="bb-face__dot is-off"></span></span><div><b>Rafiul Islam</b><small>Offline, last seen Thu</small></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="os-opt"><span class="os-opt__name"><b>Option B</b>: initials tinted by role colour</span>
+            <div class="os-tagcard">
+              <div class="bb-row" style="gap:14px;align-items:center"><span class="bb-face bb-face--role is-me" style="--s:56px;--role:var(--role-superadmin)">TH<span class="bb-face__dot"></span></span><span class="bb-face bb-face--role" style="--s:40px;--role:var(--role-research-assistant)">NK<span class="bb-face__dot"></span></span><span class="bb-face bb-face--role" style="--s:32px;--role:var(--role-software-developer)">FM<span class="bb-face__dot is-away"></span></span><span class="bb-face bb-face--role" style="--s:24px;--role:var(--role-researcher)">AR</span></div>
+              <div class="bb-row" style="gap:10px;margin-top:16px"><span class="bb-faces"><span class="bb-face bb-face--role" style="--role:var(--role-research-assistant)">NK</span><span class="bb-face bb-face--role" style="--role:var(--role-software-developer)">FM</span><span class="bb-face bb-face--role" style="--role:var(--role-researcher)">AR</span><span class="bb-face bb-face--role" style="--role:var(--role-researcher)">TA</span><span class="bb-faces__more">+3</span></span><span style="font:var(--type-meta);color:var(--text-muted)">7 members</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. Role badge ============ -->
+  <section class="rv-sec" id="role">
+    <h2>Role badge</h2>
+    <p class="rv-why">Today the role word is printed in a darkened role colour on a tint. That holds 4.5:1 only for colours we tuned by hand; a new role colour from the API can fail. Proposed: the word is always ink on paper and the colour from data becomes a dot. Admin level is its own ink capsule with a shield, so it never hides inside the role.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:12px">
+          <div class="bb-row" style="gap:8px"><span class="bb-name" style="--role:var(--role-superadmin)">Tanvir Hasan</span><span class="bb-role" style="--role:var(--role-superadmin)">COO<span class="bb-role__admin" title="Admin"><svg class="bb-ico" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="bb-sr">Admin</span></span></span></div>
+          <div class="bb-row" style="gap:8px"><span class="bb-name" style="--role:var(--role-researcher)">Ayesha Rahman</span><span class="bb-role" style="--role:var(--role-researcher)">Researcher</span></div>
+          <div class="bb-row" style="gap:8px"><span class="bb-name" style="--role:var(--role-research-assistant)">Nadia Karim</span><span class="bb-role" style="--role:var(--role-research-assistant)">Research Assistant</span></div>
+          <div class="bb-row" style="gap:8px"><span class="bb-name" style="--role:var(--role-software-developer)">Farhan Mahmud</span><span class="bb-role" style="--role:var(--role-software-developer)">Software Developer</span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-tagcard">
+          <div class="os-people">
+            <div class="os-person"><span class="bb-face is-me">TH</span><div><b>Tanvir Hasan</b><small>tanvir@big-matrix.com</small></div><span class="bb-rolepill" style="--role:var(--role-superadmin)">COO</span><span class="bb-rolepill bb-rolepill--level"><svg class="bb-ico" aria-hidden="true"><use href="#i-shield-check"/></svg>Superadmin</span></div>
+            <div class="os-person"><span class="bb-face">AR</span><div><b>Ayesha Rahman</b><small>Lab</small></div><span class="bb-rolepill" style="--role:var(--role-researcher)">Researcher</span></div>
+            <div class="os-person"><span class="bb-face">NK</span><div><b>Nadia Karim</b><small>Lab</small></div><span class="bb-rolepill" style="--role:var(--role-research-assistant)">Research Assistant</span></div>
+            <div class="os-person"><span class="bb-face">FM</span><div><b>Farhan Mahmud</b><small>Solutions</small></div><span class="bb-rolepill" style="--role:var(--role-software-developer)">Software Developer</span><span class="bb-rolepill bb-rolepill--level"><svg class="bb-ico" aria-hidden="true"><use href="#i-shield-check"/></svg>Admin</span></div>
+            <div class="os-person"><span class="bb-face">TA</span><div><b>Tahmina Akter</b><small>Solutions</small></div><span class="bb-rolepill" style="--role:#a16207">Accounts Officer</span></div>
+          </div>
+        </div>
+        <ul class="rv-list"><li>The last row uses a role colour the mock does not know, to show any colour from the API works: only the dot changes. Names stay ink; colour never carries meaning alone.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 10. Status tag ============ -->
+  <section class="rv-sec" id="status">
+    <h2>Status tag</h2>
+    <p class="rv-why">Every status is an icon and a word in a capsule. Today Draft measures 4.16:1 and Overdue and Missing 4.08:1 in light mode, under 4.5:1. The word is now the tone mixed toward ink (toward white in dark) on a 12% tint: every proposed tag measures 7.5:1 or more in light and 6:1 or more in dark.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:10px">
+          <div class="bb-row" style="gap:8px"><span class="bb-tag bb-tag--done"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg>Done</span><span class="bb-tag bb-tag--neutral"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Draft</span><span class="bb-tag bb-tag--amber"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Submitted</span></div>
+          <div class="bb-row" style="gap:8px"><span class="bb-tag bb-tag--amber"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>Late</span><span class="bb-tag bb-tag--red"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Overdue</span><span class="bb-tag bb-tag--red"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Missing</span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-opt"><span class="os-opt__name"><b>Option A (Recommended)</b>: tinted capsule, darker word</span>
+            <div class="os-tagcard">
+              <div class="os-tagrow" id="tags-a">
+                <span class="bb-status" data-tone="done"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg>Done</span>
+                <span class="bb-status" data-tone="draft"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Draft</span>
+                <span class="bb-status" data-tone="submitted"><svg class="bb-ico" aria-hidden="true"><use href="#i-send-horizontal"/></svg>Submitted</span>
+                <span class="bb-status" data-tone="late"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>Late</span>
+                <span class="bb-status" data-tone="overdue"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Overdue</span>
+                <span class="bb-status" data-tone="missing"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Missing</span>
+              </div>
+              <ul class="os-rows" style="margin-top:12px">
+                <li><span><code>LOG-47</code>Nadia Karim, week 47</span><span class="bb-status" data-tone="submitted"><svg class="bb-ico" aria-hidden="true"><use href="#i-send-horizontal"/></svg>Submitted</span></li>
+                <li><span><code>LOG-47</code>Rafiul Islam, week 47</span><span class="bb-status" data-tone="missing"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Missing</span></li>
+                <li><span><code>SCR-142</code>Draft MoU summary</span><span class="bb-status" data-tone="overdue"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Overdue</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="os-opt"><span class="os-opt__name"><b>Option B</b>: paper capsule, coloured icon, ink word</span>
+            <div class="os-tagcard">
+              <div class="os-tagrow" id="tags-b">
+                <span class="bb-status bb-status--paper" data-tone="done"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg>Done</span>
+                <span class="bb-status bb-status--paper" data-tone="draft"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Draft</span>
+                <span class="bb-status bb-status--paper" data-tone="submitted"><svg class="bb-ico" aria-hidden="true"><use href="#i-send-horizontal"/></svg>Submitted</span>
+                <span class="bb-status bb-status--paper" data-tone="late"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>Late</span>
+                <span class="bb-status bb-status--paper" data-tone="overdue"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Overdue</span>
+                <span class="bb-status bb-status--paper" data-tone="missing"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Missing</span>
+              </div>
+              <ul class="os-rows" style="margin-top:12px">
+                <li><span><code>LOG-47</code>Nadia Karim, week 47</span><span class="bb-status bb-status--paper" data-tone="submitted"><svg class="bb-ico" aria-hidden="true"><use href="#i-send-horizontal"/></svg>Submitted</span></li>
+                <li><span><code>LOG-47</code>Rafiul Islam, week 47</span><span class="bb-status bb-status--paper" data-tone="missing"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Missing</span></li>
+                <li><span><code>SCR-142</code>Draft MoU summary</span><span class="bb-status bb-status--paper" data-tone="overdue"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Overdue</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="os-legend"><span>Done: success</span><span>Draft: neutral</span><span>Submitted: indigo</span><span>Late: fixed warning tone</span><span>Overdue and missing: danger, with different icons</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 11. Chip ============ -->
+  <section class="rv-sec" id="chip">
+    <h2>Chip</h2>
+    <p class="rv-why">Filter chips read as "what: value" in a paper capsule with a round 24px remove target that turns ink on hover. Label chips show their colour as a dot. A dashed capsule adds a filter.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:12px">
+          <div class="bb-row" style="gap:6px"><span class="bb-chip"><span class="bb-chip__swatch" style="--chip:var(--role-researcher)"></span>Research</span><span class="bb-chip"><span class="bb-chip__swatch" style="--chip:var(--danger)"></span>Urgent</span></div>
+          <div class="bb-row" style="gap:6px"><span class="bb-chip"><svg class="bb-ico" aria-hidden="true"><use href="#i-user"/></svg><span class="bb-muted">Assignee:</span> Nadia<button aria-label="Remove filter Assignee: Nadia"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span><a class="bb-link" href="#" style="font-size:13px">Clear all</a></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-tagcard">
+          <div class="bb-row" style="gap:8px">
+            <span class="bb-chip2"><svg class="bb-ico" aria-hidden="true"><use href="#i-user"/></svg><i>Assignee</i>Nadia Karim<button type="button" aria-label="Remove filter Assignee: Nadia Karim"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+            <span class="bb-chip2"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg><i>Due</i>This week<button type="button" aria-label="Remove filter Due: This week"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+            <span class="bb-chip2"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg><i>Status</i>Late<button type="button" aria-label="Remove filter Status: Late"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+            <button class="bb-chip2 bb-chip2--add" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>Add filter</button>
+            <button class="bb-btn bb-btn--ghost bb-btn--sm" type="button">Clear all</button>
+          </div>
+          <div class="bb-row" style="gap:8px;margin-top:14px"><span class="bb-chip2 bb-chip2--label" style="--chip:var(--role-researcher)">Research</span><span class="bb-chip2 bb-chip2--label" style="--chip:var(--danger)">Urgent</span><span class="bb-chip2 bb-chip2--label" style="--chip:var(--success)">Funding</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 12. Kbd ============ -->
+  <section class="rv-sec" id="kbd">
+    <h2>Kbd</h2>
+    <p class="rv-why">A soft keycap: paper, a hairline and a 1px lower edge, so it reads as a key without a border box. Combinations sit side by side with no plus sign. Pressing ? opens the shortcut sheet as a glass popover.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-row" style="gap:16px;font-size:13px"><span><kbd class="bb-kbd">/</kbd> Search</span><span><kbd class="bb-kbd">N</kbd> New card</span><span><kbd class="bb-kbd">Ctrl</kbd> <kbd class="bb-kbd">K</kbd> Command menu</span><span><kbd class="bb-kbd">Esc</kbd> Close</span></div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-stage" data-page style="height:400px"><div class="os-scrim"></div>
+          <div class="os-center"><div class="bb-shortcuts os-glass" role="dialog" aria-labelledby="kb-t">
+            <h3 id="kb-t">Keyboard shortcuts<button class="bb-iconbtn" type="button" aria-label="Close" title="Close"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></h3>
+            <span class="bb-menu__group">Anywhere</span>
+            <ul>
+              <li>Command menu<span class="bb-keys"><kbd class="bb-key">Ctrl</kbd><kbd class="bb-key">K</kbd></span></li>
+              <li>Search<kbd class="bb-key">/</kbd></li>
+              <li>All shortcuts<kbd class="bb-key">?</kbd></li>
+            </ul>
+            <span class="bb-menu__group">Board</span>
+            <ul>
+              <li>New card<kbd class="bb-key">N</kbd></li>
+              <li>Move card to the next lane<span class="bb-keys"><kbd class="bb-key">Shift</kbd><kbd class="bb-key">&rarr;</kbd></span></li>
+              <li>Close<kbd class="bb-key">Esc</kbd></li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 13. Sign in ============ -->
+  <section class="rv-sec" id="signin">
+    <h2>Sign in</h2>
+    <p class="rv-why">The first screen anyone sees. Proposed: the logo as an ink tile, a large title, capsule fields with "Forgot" inside the password field, one ink button, and the 2FA step as six large digit boxes. The card is glass over the ambient field.</p>
+    <div class="rv-cmp rv-cmp--wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-signin" style="width:100%">
+          <div class="bb-signin__brand"><span class="bb-sidebar__mark" style="width:44px;height:44px;border-radius:12px"><span style="width:14px;height:14px"></span></span><span class="bb-section" style="font-size:22px;line-height:28px">Sign in to Big Brain</span><span class="bb-muted" style="font-size:13px">Big-Matrix Solutions and R&amp;D Lab</span></div>
+          <div class="bb-signin__body">
+            <div class="bb-field" style="min-width:0"><label class="bb-label" for="se">Work email</label><div class="bb-control"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><input id="se" class="bb-input" placeholder="name@big-matrix.com"></div></div>
+            <div class="bb-field" style="min-width:0"><div class="bb-field__labelrow"><label class="bb-label" for="sp">Password</label><a class="bb-link" href="#" style="font-size:12px">Forgot password?</a></div><div class="bb-control"><svg class="bb-ico" aria-hidden="true"><use href="#i-lock"/></svg><input id="sp" class="bb-input" type="password" value="password123456"></div></div>
+            <button class="bb-btn bb-btn--solid bb-btn--lg">Continue</button>
+          </div>
+          <div class="bb-signin__foot"><svg class="bb-ico" aria-hidden="true"><use href="#i-lock"/></svg>Invite only. Ask an Admin if you need access.</div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="os-opts">
+          <div class="os-opt"><span class="os-opt__name"><b>Option A (Recommended)</b>: centred glass card, step 1</span>
+            <div class="os-stage" style="height:560px"><div class="os-center">
+              <form class="bb-auth os-glass" aria-labelledby="au-1" onsubmit="return false">
+                <span class="bb-auth__mark"><span class="bb-logo" aria-hidden="true"></span></span>
+                <h3 id="au-1">Sign in to Big Brain</h3>
+                <p>Big-Matrix Solutions and R&amp;D Lab</p>
+                <div class="bb-auth__form">
+                  <div class="bb-auth__field"><label for="au-e">Work email</label><div class="bb-auth__input is-focus"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><span id="au-e">tanvir@big-matrix.com</span></div></div>
+                  <div class="bb-auth__field"><label for="au-p">Password</label><div class="bb-auth__input"><svg class="bb-ico" aria-hidden="true"><use href="#i-key-round"/></svg><span id="au-p">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span><button class="bb-auth__eye" type="button" aria-label="Show password" title="Show password"><svg class="bb-ico" aria-hidden="true"><use href="#i-eye"/></svg></button><a class="bb-btn bb-btn--quiet" href="#">Forgot</a></div></div>
+                  <button class="bb-btn bb-btn--solid bb-btn--lg" type="submit">Continue</button>
+                </div>
+                <div class="bb-auth__foot"><svg class="bb-ico" aria-hidden="true"><use href="#i-lock"/></svg>Invite only. Ask an Admin for access.</div>
+              </form>
+            </div></div>
+          </div>
+          <div class="os-opt"><span class="os-opt__name"><b>Option A</b>, step 2: two-factor code</span>
+            <div class="os-stage" style="height:560px"><div class="os-center">
+              <form class="bb-auth os-glass" aria-labelledby="au-2" onsubmit="return false">
+                <a class="bb-auth__back" href="#"><svg class="bb-ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>tanvir@big-matrix.com</a>
+                <span class="bb-auth__mark"><svg class="bb-ico" aria-hidden="true"><use href="#i-smartphone"/></svg></span>
+                <h3 id="au-2">Check your authenticator</h3>
+                <p>Enter the 6-digit code from your authenticator app</p>
+                <div class="bb-otp" role="group" aria-label="6-digit code"><span>4</span><span>8</span><span>1</span><i></i><span class="is-focus"></span><span></span><span></span></div>
+                <button class="bb-btn bb-btn--solid bb-btn--lg" type="submit" style="margin-top:16px" disabled>Verify</button>
+                <div class="bb-auth__other"><a href="#">Email me a code</a><a href="#">Use a recovery code</a></div>
+              </form>
+            </div></div>
+          </div>
+        </div>
+        <div class="os-opts os-opts--one" style="margin-top:16px">
+          <div class="os-opt"><span class="os-opt__name"><b>Option B</b>: split, form on paper beside an ink brand panel</span>
+            <div class="os-split">
+              <form class="bb-auth" aria-labelledby="au-3" onsubmit="return false">
+                <h3 id="au-3">Sign in to Big Brain</h3>
+                <p>Use your work email.</p>
+                <div class="bb-auth__form">
+                  <div class="bb-auth__field"><label>Work email</label><div class="bb-auth__input"><svg class="bb-ico" aria-hidden="true"><use href="#i-mail"/></svg><span>tanvir@big-matrix.com</span></div></div>
+                  <div class="bb-auth__field"><label>Password</label><div class="bb-auth__input"><svg class="bb-ico" aria-hidden="true"><use href="#i-key-round"/></svg><span>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span><a class="bb-btn bb-btn--quiet" href="#">Forgot</a></div></div>
+                  <button class="bb-btn bb-btn--solid bb-btn--lg" type="submit">Continue</button>
+                </div>
+              </form>
+              <div class="os-split__brand"><span class="bb-logo" aria-hidden="true"></span><div><b>The company brain for Solutions and Lab.</b><small>Projects, Log Book, finance and documents in one place. Invite only.</small></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Decisions ============ -->
+  <section class="rv-sec" id="decisions">
+    <h2>Decisions</h2>
+    <p class="rv-why">Pick A or B for each. The recommendation is in brackets.</p>
+    <ol class="os-dec">
+      <li><b>D5.1</b>Modal: A action row, Cancel then Delete card / B stacked full-width capsules (recommend A; phones get B automatically)</li>
+      <li><b>D5.2</b>Sheet: A floating glass panel 8px from the edges / B attached to the edge, full height (recommend A)</li>
+      <li><b>D5.3</b>Toast: A ink glass capsule / B paper glass capsule (recommend A)</li>
+      <li><b>D5.4</b>Alert: A white card with the tone in an icon tile / B softly tinted card (recommend A)</li>
+      <li><b>D5.5</b>Status tag: A tinted capsule with a darker word / B paper capsule with a coloured icon and ink word (recommend A)</li>
+      <li><b>D5.6</b>Avatar: A monochrome initials / B initials tinted by role colour (recommend A)</li>
+      <li><b>D5.7</b>Sign-in: A centred glass card / B split with brand panel (recommend A)</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+// Review-page behaviour only: page snippets behind overlays, mode switch with a sliding thumb.
+function placeThumb(group, sel, thumbSel) {
+  const thumb = group.querySelector(thumbSel);
+  const on = group.querySelector(sel);
+  if (!thumb || !on) return;
+  thumb.style.width = on.offsetWidth + "px";
+  thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+  group.classList.add("is-ready");
+}
+function wire(root) {
+  root.querySelectorAll(".v4 .bb-segctrl").forEach((g) => {
+    if (!g.querySelector(".bb-segctrl__thumb")) { const t = document.createElement("span"); t.className = "bb-segctrl__thumb"; t.setAttribute("aria-hidden", "true"); g.prepend(t); }
+    placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+    if (g.dataset.wired) return;
+    g.dataset.wired = "1";
+    g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+      if (b.dataset.setMode) { document.documentElement.setAttribute("data-mode", b.dataset.setMode); }
+    }));
+  });
+}
+const tpl = document.getElementById("tpl-board");
+document.querySelectorAll("[data-page]").forEach((s) => s.prepend(tpl.content.cloneNode(true)));
+const m = document.documentElement.getAttribute("data-mode");
+document.querySelectorAll("[data-set-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setMode === m)));
+wire(document);
+document.fonts && document.fonts.ready.then(() => wire(document));
+</script>
+</body>
+</html>

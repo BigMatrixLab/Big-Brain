@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { cardCodeStyle } from "../lib/card-code";
 import { cx } from "../lib/cx";
 import { Skeleton } from "../display/loader";
@@ -32,12 +32,36 @@ export interface StatTrend {
 
 const TREND_ICON: Record<TrendDirection, LucideIcon> = { up: TrendingUp, down: TrendingDown, flat: Minus };
 const TREND_WORD: Record<TrendDirection, string> = { up: "up", down: "down", flat: "no change" };
+// FUI colours the whole trend; Standard colours only its icon (charts.css), so the text colours are FUI-only.
 const TREND_CLASS: Record<TrendSentiment, string> = {
   good: "bb-trend--up",
   bad: "bb-trend--down",
-  attention: "text-attention",
-  neutral: "text-text-muted",
+  attention: "bb-trend--attention fui:text-attention",
+  neutral: "bb-trend--neutral fui:text-text-muted",
 };
+
+/** Points for the Standard sparkline: x from 0 to 100, y from 0 (top) to 40 (bottom). */
+export function sparkPoints(values: readonly number[]): Array<[number, number]> {
+  if (values.length === 0) return [];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const step = values.length > 1 ? 100 / (values.length - 1) : 0;
+  return values.map((v, i) => [Math.round(i * step * 100) / 100, Math.round((36 - ((v - min) / span) * 30) * 100) / 100]);
+}
+
+/** Standard: a sparkline whose wash runs to the card's edges. Decoration; the figure carries the number. */
+function Spark({ values }: { values: readonly number[] }) {
+  const points = sparkPoints(values);
+  if (points.length < 2) return null;
+  const line = points.map(([x, y]) => `${x},${y}`).join(" ");
+  return (
+    <svg className="bb-stat__spark fui:hidden" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
+      <polygon className="bb-stat__wash" points={`0,40 ${line} 100,40`} />
+      <polyline className="bb-stat__line" points={line} vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
 
 export interface StatCardProps {
   /** What the number is: "Logs this week". */
@@ -59,6 +83,8 @@ export interface StatCardProps {
   progress?: number;
   /** A tiny chart under the figure (MiniBars, MiniSplit, MiniRanks). Sits at the bottom, so cards in a row line up. */
   chart?: ReactNode;
+  /** Standard only: recent values drawn as a sparkline wash along the card's bottom edge. Oldest first. */
+  spark?: readonly number[];
   /** Money and other figures that should line up: tabular digits. */
   tabular?: boolean;
   /** The whole card links to the detail page. */
@@ -79,6 +105,7 @@ export function StatCard({
   footer,
   progress,
   chart,
+  spark,
   tabular,
   href,
   loading,
@@ -119,6 +146,11 @@ export function StatCard({
           </span>
         )}
         <span className="bb-label fui:uppercase">{label}</span>
+        {href ? (
+          <span className="bb-stat__go fui:hidden" aria-hidden>
+            <ArrowUpRight className="bb-ico" aria-hidden />
+          </span>
+        ) : null}
       </div>
       <span className={cx("bb-stat__value", tabular && "tabular-nums")}>
         {value}
@@ -151,6 +183,7 @@ export function StatCard({
         </div>
       )}
       {chart ? <div className="bb-stat__chart">{chart}</div> : null}
+      {spark ? <Spark values={spark} /> : null}
     </>
   );
 

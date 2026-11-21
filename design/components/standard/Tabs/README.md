@@ -4,7 +4,9 @@ Switch between sections of one page, such as a project's Board, Chat, Files and 
 
 ## Look
 
-Text tabs with a small leading icon and a rounded amber underline on the selected one. Counts sit in grey pills; red when something needs attention.
+All tabs sit in one soft capsule track. A single ink capsule (the thumb) slides to the selected tab; it is measured from the tab on selection, resize and font load, and before that the selected tab draws the ink capsule itself, so it also shows without JavaScript. Counts are outlined numbers that invert inside the capsule; red when something needs attention. On phones the track scrolls sideways. Reduced motion: the thumb moves without sliding.
+
+CSS: `packages/design-system/themes/standard/v4/nav.css`. The thumb (`bb-tabs__thumb`) is hidden in FUI.
 
 ## UX rules
 

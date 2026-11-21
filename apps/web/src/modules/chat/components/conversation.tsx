@@ -728,7 +728,7 @@ function ConversationReady({
                 tabIndex={0}
                 role="region"
                 aria-label={`Message history of ${title}`}
-                className="h-full overflow-y-auto overscroll-contain pt-2 pb-3 outline-none focus-visible:shadow-focus"
+                className="h-full overflow-y-auto overscroll-contain pt-2 pb-3 outline-none focus-visible:shadow-focus standard:pb-16"
               >
                 {page.nextCursor ? (
                   <div className="flex min-h-12 items-center justify-center py-2">
@@ -814,15 +814,19 @@ function ConversationReady({
                   variant={newBelow > 0 ? "default" : "secondary"}
                   icon={ArrowDown}
                   onClick={toLatest}
-                  className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 shadow-menu"
+                  className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 shadow-menu standard:bottom-14"
                 >
                   {newBelow > 0 ? `${newBelow} new ${newBelow === 1 ? "message" : "messages"}` : "Jump to latest"}
                 </Button>
               )}
             </div>
 
-            <TypingIndicator names={typing.map((p) => p.handle)} className="px-4 md:px-5" />
-            <div ref={composerRef} className="px-3 pb-3 md:px-4 md:pb-4">
+            {/* Standard floats the typing line and the composer capsule over the bottom of the history. */}
+            <TypingIndicator
+              names={typing.map((p) => p.handle)}
+              className="px-4 md:px-5 standard:pointer-events-none standard:relative standard:z-10 standard:-mt-12"
+            />
+            <div ref={composerRef} className="px-3 pb-3 md:px-4 md:pb-4 standard:relative standard:z-10">
               <MessageComposer
                 label={detail.kind === "dm" ? `Message ${detail.name}` : `Message ${title}`}
                 draftKey={channelId}

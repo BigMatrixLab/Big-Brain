@@ -4,7 +4,9 @@ Single-line input with a visible label, optional icon, hint, and inline validati
 
 ## Look
 
-White field, grey border, 10px radius, 38px tall. Leading icon in grey; trailing action (clear, show password) as a small icon button. Focus: amber border and ring. Error: red border plus an icon and message. Success: green border plus a check.
+Standard v4: A soft filled well, 56px tall, with the label inside it above the value (D4.1). Empty and at rest, the label sits where the value goes; it moves up on focus. Focus turns the well white with the double focus ring. Errors draw a red edge and the line under the well says how to fix it. The counter is a small capsule inside the well; trailing actions (show password, clear) are round 32px buttons.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## States
 

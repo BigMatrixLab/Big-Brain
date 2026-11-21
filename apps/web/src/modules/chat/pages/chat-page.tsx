@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MessageSquare } from "lucide-react";
 import type { ChannelSummary, ChatPerson, ChatSearchHit } from "@big-brain/types";
@@ -9,7 +10,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
 import { firstName } from "@/shared/utils/names";
-import { PageHeader } from "@/shell/page-header";
+import { PageHeader, usePanelSlot } from "@/shell/page-header";
 import { useShell } from "@/shell/shell-context";
 import { PageError } from "@/shell/states";
 import { ChannelList } from "../components/channel-list";
@@ -57,6 +58,8 @@ export default function ChatPage() {
   const channels = useResource(() => api.chat.channels(), []);
   const [dialog, setDialog] = useState<"channel" | "message" | null>(null);
   const pushedThread = useRef(false);
+  // Standard (768px and up) shows the conversation list in the shell's context panel.
+  const panelSlot = usePanelSlot();
 
   const me = useMemo<ChatPerson>(
     () => ({ id: viewer.id, name: viewer.name, role: viewer.role, avatarUrl: viewer.avatarUrl, handle: firstName(viewer.name), presence: "online" }),
@@ -169,12 +172,14 @@ export default function ChatPage() {
         className={cx(
           "-mx-4 -mt-6 -mb-28 flex min-h-0 overflow-hidden sm:-mx-6 md:-mx-8 md:-mt-8 md:-mb-10",
           "[--chat-top:52px] fui:[--chat-top:48px] [--chat-bottom:calc(57px+env(safe-area-inset-bottom))] md:[--chat-bottom:0px]",
+          // Standard's canvas: 8px above, a 56px toolbar, 8px below.
+          "standard:md:[--chat-top:64px] standard:md:[--chat-bottom:8px]",
           "h-[calc(100dvh-var(--chat-top)-var(--chat-bottom))]",
         )}
       >
         <div
           className={cx(
-            "min-h-0 w-full flex-col bg-surface md:flex md:w-[260px] md:shrink-0 md:border-r md:border-separator lg:w-[280px]",
+            "min-h-0 w-full flex-col bg-surface md:flex md:w-[260px] md:shrink-0 md:border-r md:border-separator lg:w-[280px] standard:md:hidden",
             channelId ? "hidden" : "flex",
           )}
         >
@@ -224,6 +229,22 @@ export default function ChatPage() {
           ) : null}
         </div>
       </div>
+
+      {panelSlot
+        ? createPortal(
+            channels.status === "loading" ? (
+              <ChannelListSkeleton />
+            ) : (
+              <ChannelList
+                groups={channels.data}
+                activeId={channelId}
+                onNewChannel={() => setDialog("channel")}
+                onNewMessage={() => setDialog("message")}
+              />
+            ),
+            panelSlot,
+          )
+        : null}
 
       <NewMessageDialog open={dialog === "message"} onClose={() => setDialog(null)} onOpened={opened} />
       {channels.status === "ready" && channels.data.canCreateChannel && (

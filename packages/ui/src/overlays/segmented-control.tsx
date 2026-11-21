@@ -4,6 +4,7 @@ import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
 import { nextRovingIndex } from "./keyboard";
+import { useSlidingThumb } from "./use-sliding-thumb";
 
 export interface SegmentedOption<V extends string = string> {
   value: V;
@@ -23,6 +24,10 @@ export interface SegmentedControlProps<V extends string = string> {
   label: string;
   /** "tabs" draws the options as tabs (same behaviour: pressed buttons, one tab stop). */
   look?: "segmented" | "tabs";
+  /** "sm" is the compact track for toolbars and panel headers (Standard). */
+  size?: "md" | "sm";
+  /** Fills the width of its container, options sharing it equally. */
+  block?: boolean;
   className?: string;
   /** Extra classes for each option button, for example a fixed height. */
   optionClassName?: string;
@@ -38,6 +43,8 @@ export function SegmentedControl<V extends string = string>({
   onValueChange,
   label,
   look = "segmented",
+  size = "md",
+  block = false,
   className,
   optionClassName,
 }: SegmentedControlProps<V>) {
@@ -45,6 +52,7 @@ export function SegmentedControl<V extends string = string>({
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedIndex = options.findIndex((option) => option.value === value);
   const tabStop = selectedIndex >= 0 ? selectedIndex : options.findIndex((option) => !option.disabled);
+  const { trackRef, thumbRef, ready } = useSlidingThumb<HTMLDivElement>('[aria-pressed="true"]', value);
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const key = event.key === "ArrowUp" ? "ArrowLeft" : event.key === "ArrowDown" ? "ArrowRight" : event.key;
@@ -62,7 +70,20 @@ export function SegmentedControl<V extends string = string>({
   };
 
   return (
-    <div role="group" aria-label={label} className={cx(tabs ? "bb-tabs" : "bb-segctrl", "max-w-full", className)} onKeyDown={onKeyDown}>
+    <div
+      ref={trackRef}
+      role="group"
+      aria-label={label}
+      className={cx(
+        tabs ? "bb-tabs" : "bb-segctrl",
+        "max-w-full",
+        !tabs && size === "sm" && "bb-segctrl--sm",
+        block && "flex w-full",
+        ready && "is-ready",
+        className,
+      )}
+      onKeyDown={onKeyDown}
+    >
       {options.map(({ value: optionValue, label: optionLabel, icon: Icon, disabled }, i) => (
         <button
           key={optionValue}
@@ -76,6 +97,7 @@ export function SegmentedControl<V extends string = string>({
           className={cx(
             tabs && "bb-tab",
             "inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-[var(--opacity-disabled)]",
+            block && "flex-1 justify-center",
             optionClassName,
           )}
           onClick={() => onValueChange(optionValue)}
@@ -84,6 +106,8 @@ export function SegmentedControl<V extends string = string>({
           {optionLabel}
         </button>
       ))}
+      {/* Standard's sliding thumb: ink for tabs, white for segments. FUI never shows it. */}
+      <span ref={thumbRef} className={cx(tabs ? "bb-tabs__thumb" : "bb-segctrl__thumb", "fui:hidden")} aria-hidden />
     </div>
   );
 }

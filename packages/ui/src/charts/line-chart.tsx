@@ -1,5 +1,14 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
+import {
+  ChartDataTable,
+  ChartFrame,
+  ChartHero,
+  ChartTooltip,
+  useElementWidth,
+  useRovingMarks,
+  type ChartHeadline,
+  type ChartStatus,
+} from "./chart-parts";
 import { labelInterval, linearScale, niceTicks, pointPositions, segments } from "./chart-scale";
 
 export interface LineSeries {
@@ -32,6 +41,8 @@ export interface LineChartProps {
   highlightLast?: boolean;
   /** Chart height in pixels, axis labels included. Default 170. */
   height?: number;
+  /** Standard only: the headline value above the plot, for example this month's spending. */
+  headline?: ChartHeadline;
   status?: ChartStatus;
   /** Shown when every value is missing. */
   empty?: ReactNode;
@@ -57,7 +68,8 @@ function LegendSample({ index }: { index: number }) {
         : (EXTRA_STYLES[(index - 2) % EXTRA_STYLES.length] ?? {});
   return (
     <svg width="18" height="6" aria-hidden>
-      <line x1="0" y1="3" x2="18" y2="3" style={style} />
+      {/* The class lets Standard recolour the sample (ink first); the inline style is FUI's. */}
+      <line x1="0" y1="3" x2="18" y2="3" className={`bb-legend__line bb-legend__line--${Math.min(index, 2)}`} style={style} />
     </svg>
   );
 }
@@ -77,6 +89,7 @@ export function LineChart({
   formatTick,
   highlightLast = true,
   height = 170,
+  headline,
   status = "ready",
   empty,
   error,
@@ -141,6 +154,7 @@ export function LineChart({
       error={error}
       height={height}
       tableToggle={{ open: tableOpen, onToggle: () => setTableOpen((o) => !o) }}
+      hero={headline ? <ChartHero headline={headline} /> : undefined}
       className={className}
     >
       <div ref={wrapRef} className="relative w-full">

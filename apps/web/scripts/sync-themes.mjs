@@ -8,7 +8,7 @@
 // order declared first, so Tailwind utilities can still adjust a bb- element
 // and preflight never overrides the component styles.
 
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,13 +17,25 @@ const source = join(appDir, "..", "..", "packages", "design-system", "themes");
 const target = join(appDir, "public", "themes");
 const overrides = readFileSync(join(appDir, "src", "styles", "component-overrides.css"), "utf8");
 
+// Standard's v4 redesign layers (decision 0014), appended after components.css in this
+// order. A missing file is skipped, so a batch can land on its own.
+const STANDARD_V4 = ["base", "shell", "nav", "charts", "cards", "forms", "overlays"];
+
+function v4Layers(theme) {
+  if (theme !== "standard") return "";
+  return STANDARD_V4.map((name) => join(source, theme, "v4", `${name}.css`))
+    .filter((file) => existsSync(file))
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+}
+
 for (const theme of ["standard", "fui"]) {
   mkdirSync(join(target, theme), { recursive: true });
   copyFileSync(join(source, theme, "tokens.css"), join(target, theme, "tokens.css"));
   const components = readFileSync(join(source, theme, "components.css"), "utf8");
   writeFileSync(
     join(target, theme, "components.css"),
-    `@layer theme, base, components, utilities;\n@layer components {\n${components}\n${overrides}\n}\n`,
+    `@layer theme, base, components, utilities;\n@layer components {\n${components}\n${overrides}\n${v4Layers(theme)}\n}\n`,
   );
 }
 console.log("Theme stylesheets copied to public/themes");

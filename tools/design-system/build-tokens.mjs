@@ -47,6 +47,12 @@ function typeVars(tokens, theme) {
   }
   out.push("  /* Shared aliases: the same names in every theme. Use these in components. */");
   for (const [alias, real] of Object.entries(ALIASES[theme])) {
+    // An alias with the same name as its style would be a self-reference, which
+    // computes to nothing. The style's own variable already covers it.
+    if (alias === real) {
+      if (!styles[real].letterSpacing) out.push(`  --type-${alias}-tracking: normal;`);
+      continue;
+    }
     out.push(`  --type-${alias}: var(--type-${real});`);
     out.push(`  --type-${alias}-tracking: ${styles[real].letterSpacing ?? "normal"};`);
   }

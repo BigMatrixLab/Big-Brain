@@ -4,6 +4,7 @@ import {
   useId,
   useRef,
   type AnchorHTMLAttributes,
+  type RefObject,
   type ComponentType,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -11,6 +12,15 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
 import { nextRovingIndex } from "./keyboard";
+import { useSlidingThumb } from "./use-sliding-thumb";
+
+/** Standard's ink capsule. FUI never shows it. */
+function TabsThumb({ thumbRef }: { thumbRef: RefObject<HTMLSpanElement | null> }) {
+  return <span ref={thumbRef} className="bb-tabs__thumb fui:hidden" aria-hidden />;
+}
+
+// FUI keeps its 1px bottom padding on phones; Standard's track has even padding.
+const TRACK = "bb-tabs max-sm:overflow-x-auto fui:max-sm:pb-px";
 
 interface TabBase {
   id: string;
@@ -64,6 +74,7 @@ export function Tabs({ items, value, onValueChange, label, children, className, 
   const tabId = (id: string) => `${base}-tab-${id}`;
   const panelId = (id: string) => `${base}-panel-${id}`;
   const hasPanel = children !== undefined;
+  const { trackRef, thumbRef, ready } = useSlidingThumb<HTMLDivElement>('[aria-selected="true"]', value);
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const current = items.findIndex((item) => item.id === value);
@@ -83,9 +94,10 @@ export function Tabs({ items, value, onValueChange, label, children, className, 
   return (
     <>
       <div
+        ref={trackRef}
         role="tablist"
         aria-label={label}
-        className={cx("bb-tabs max-sm:overflow-x-auto max-sm:pb-px", className)}
+        className={cx(TRACK, ready && "is-ready", className)}
         onKeyDown={onKeyDown}
       >
         {items.map((item, i) => {
@@ -110,6 +122,7 @@ export function Tabs({ items, value, onValueChange, label, children, className, 
             </button>
           );
         })}
+        <TabsThumb thumbRef={thumbRef} />
       </div>
       {hasPanel ? (
         <div
@@ -148,8 +161,9 @@ export interface LinkTabsProps {
  * `aria-current="page"`. Same look as Tabs.
  */
 export function LinkTabs({ items, current, label, linkAs: LinkTag = "a", className }: LinkTabsProps) {
+  const { trackRef, thumbRef, ready } = useSlidingThumb<HTMLElement>('[aria-current="page"]', current);
   return (
-    <nav aria-label={label} className={cx("bb-tabs max-sm:overflow-x-auto max-sm:pb-px", className)}>
+    <nav ref={trackRef} aria-label={label} className={cx(TRACK, ready && "is-ready", className)}>
       {items.map((item) => {
         const selected = item.id === current;
         return (
@@ -157,18 +171,14 @@ export function LinkTabs({ items, current, label, linkAs: LinkTag = "a", classNa
             key={item.id}
             href={item.href}
             aria-current={selected ? "page" : undefined}
-            className={cx(
-              "bb-tab inline-flex shrink-0 items-center gap-1.5 no-underline",
-              // Standard's CSS styles [aria-selected="true"] only; mirror it for the current link.
-              // FUI's CSS styles [aria-current="page"] itself (the pale grey selected tab).
-              selected &&
-                "standard:font-semibold standard:text-text standard:after:absolute standard:after:inset-x-0 standard:after:-bottom-px standard:after:h-0.5 standard:after:rounded-pill standard:after:bg-accent standard:[&_.bb-ico]:text-accent-text",
-            )}
+            // Both themes style the current link through [aria-current="page"] in their CSS.
+            className="bb-tab inline-flex shrink-0 items-center gap-1.5 no-underline"
           >
             <TabInner {...item} />
           </LinkTag>
         );
       })}
+      <TabsThumb thumbRef={thumbRef} />
     </nav>
   );
 }

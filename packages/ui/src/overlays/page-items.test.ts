@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRange, getPageItems, type PageItem } from "./page-items";
+import { describeRange, getPageItems, rangeParts, type PageItem } from "./page-items";
 
 const show = (items: PageItem[]) => items.map((i) => (i.type === "gap" ? "..." : String(i.page))).join(" ");
 
@@ -30,5 +30,13 @@ describe("describeRange", () => {
     expect(describeRange(16, 20, 312)).toBe("301 to 312 of 312");
     expect(describeRange(1, 50, 125000)).toBe("1 to 50 of 1,25,000");
     expect(describeRange(1, 20, 0)).toBe("0 of 0");
+  });
+});
+
+describe("rangeParts", () => {
+  it("splits the range for the bold half", () => {
+    expect(rangeParts(2, 25, 132)).toEqual({ shown: "26 to 50", total: "132" });
+    expect(rangeParts(1, 50, 125000)).toEqual({ shown: "1 to 50", total: "1,25,000" });
+    expect(rangeParts(1, 20, 0)).toEqual({ shown: "0", total: "0" });
   });
 });

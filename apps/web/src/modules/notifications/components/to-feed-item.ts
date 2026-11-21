@@ -22,6 +22,7 @@ export function toFeedItem(notification: Notification, options: { withActions?: 
     createdAt: notification.createdAt,
     read,
     href: notification.link ?? undefined,
+    quote: notification.body,
     actions: options.withActions && !read ? [markRead] : undefined,
   };
 }

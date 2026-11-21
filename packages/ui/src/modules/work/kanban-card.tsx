@@ -7,21 +7,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
-import type { LucideIcon } from "lucide-react";
-import {
-  AlarmClock,
-  ArrowDown,
-  ArrowUp,
-  Calendar,
-  CircleCheck,
-  Clock,
-  Ellipsis,
-  Eye,
-  ListChecks,
-  MessageSquare,
-  Paperclip,
-} from "lucide-react";
-import { dhakaDayKey, formatShortDate } from "@big-brain/shared";
+import { ArrowDown, ArrowUp, Ellipsis, Eye, ListChecks, MessageSquare, Paperclip } from "lucide-react";
 import { cx } from "../../lib/cx";
 import { Avatar } from "../../display/avatar";
 import { IconButton } from "../../actions/icon-button";
@@ -34,7 +20,10 @@ import {
   KANBAN_CARD_MIME,
 } from "./kanban-dnd";
 import { WorkMenu, useWorkMenu, type WorkMenuItem } from "./work-menu";
+import { ChecklistRing, DUE_LOOK, dueStatus } from "./kanban-due";
 import type { WorkPerson } from "./types";
+
+export { dueStatus, type DueState, type DueStatus } from "./kanban-due";
 
 type DateInput = Date | string | number;
 
@@ -72,45 +61,6 @@ export interface KanbanLaneRef {
 }
 
 export type KanbanMoveHandler = (cardId: string, toLaneId: string, index: number) => void;
-
-export type DueState = "upcoming" | "due-soon" | "overdue" | "done";
-
-export interface DueStatus {
-  state: DueState;
-  /** What the card shows: "Thu 20 Nov", "Due today", "Overdue 2 days", "Done". */
-  text: string;
-  /** What screen readers hear: "Due soon, Thu 20 Nov". */
-  label: string;
-}
-
-const DAY_MS = 86_400_000;
-
-/** Due state in words, by calendar day in Dhaka. Within `soonDays` days is "due soon". */
-export function dueStatus(
-  dueAt: DateInput,
-  options: { done?: boolean; now?: DateInput; soonDays?: number } = {},
-): DueStatus {
-  const { done, now = Date.now(), soonDays = 2 } = options;
-  if (done) return { state: "done", text: "Done", label: "Done" };
-  const days = Math.round((Date.parse(dhakaDayKey(dueAt)) - Date.parse(dhakaDayKey(now))) / DAY_MS);
-  const date = formatShortDate(dueAt);
-  if (days < 0) {
-    const n = -days;
-    const text = `Overdue ${n} ${n === 1 ? "day" : "days"}`;
-    return { state: "overdue", text, label: `${text}, was due ${date}` };
-  }
-  if (days === 0) return { state: "due-soon", text: "Due today", label: "Due today" };
-  if (days === 1) return { state: "due-soon", text: "Due tomorrow", label: "Due tomorrow" };
-  if (days <= soonDays) return { state: "due-soon", text: date, label: `Due soon, ${date}` };
-  return { state: "upcoming", text: date, label: `Due ${date}` };
-}
-
-const DUE_LOOK: Record<DueState, { icon: LucideIcon; className?: string }> = {
-  upcoming: { icon: Calendar },
-  "due-soon": { icon: Clock, className: "is-due-soon" },
-  overdue: { icon: AlarmClock, className: "is-overdue" },
-  done: { icon: CircleCheck, className: "is-done" },
-};
 
 function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
@@ -365,6 +315,7 @@ export function KanbanCard({
       aria-describedby={helpId}
       aria-current={selected ? "true" : undefined}
       aria-grabbed={movable ? grabbed : undefined}
+      data-movable={movable || undefined}
       draggable={movable}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
@@ -390,7 +341,12 @@ export function KanbanCard({
               className="bb-kcard__label"
               style={{ "--chip": label.color } as CSSProperties}
               title={label.name}
-            />
+            >
+              {/* Standard writes the label as a word; FUI keeps the bare colour bar. */}
+              <span className="bb-kcard__name fui:hidden" aria-hidden>
+                {label.name}
+              </span>
+            </span>
           ))}
         </div>
       )}
@@ -399,14 +355,15 @@ export function KanbanCard({
         <div className="bb-kcard__foot">
           <span className="bb-kcard__meta">
             {due && DueIcon && (
-              <span className={DUE_LOOK[due.state].className}>
+              <span className={cx("bb-kcard__due", DUE_LOOK[due.state].className)}>
                 <DueIcon className="bb-ico" aria-hidden />
                 {due.text}
               </span>
             )}
             {checklist && (
-              <span className={checklist.done === checklist.total ? "is-done" : undefined}>
-                <ListChecks className="bb-ico" aria-hidden />
+              <span className={cx("bb-kcard__check", checklist.done === checklist.total && "is-done")}>
+                <ListChecks className="bb-ico standard:hidden" aria-hidden />
+                <ChecklistRing done={checklist.done} total={checklist.total} />
                 {checklist.done}/{checklist.total}
               </span>
             )}

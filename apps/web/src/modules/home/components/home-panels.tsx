@@ -48,7 +48,8 @@ export function LogBookPanel({ log }: { log: HomeLogBook }) {
         : "Nothing written yet";
 
   return (
-    <Panel title="This week's log" headingLevel={2} icon={BookOpen} meta={`${logged} / 5 days`}>
+    // bb-ink: Standard's one inverted card on Home. FUI has no rule for it.
+    <Panel title="This week's log" headingLevel={2} icon={BookOpen} meta={`${logged} / 5 days`} className="bb-ink">
       <div className="flex flex-col gap-4">
         <div className="bb-logsum flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
           <WeekRail week={log.week.weekId} loggedDays={log.loggedDays} submitted={log.state === "submitted"} className="min-w-0 flex-1" />

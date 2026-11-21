@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -214,7 +215,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
   const split = length === 6 ? 3 : -1;
 
   return (
-    <div className={cx("bb-col gap-2.5", className)}>
+    <div className={cx("bb-col bb-codewrap gap-2.5", className)}>
       <span className="bb-label" id={labelId}>
         {label}
       </span>
@@ -227,30 +228,33 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
         aria-busy={busy || undefined}
       >
         {digits.map((digit, index) => (
-          <span key={index} className="contents">
+          <Fragment key={index}>
             {index === split && <span className="bb-code__gap" aria-hidden />}
-            <input
-              ref={index === 0 ? setFirstRef : (node) => void (boxes.current[index] = node)}
-              className={cx(
-                digit && "is-filled",
-                Boolean(error) && "border-danger focus:border-danger focus:shadow-(--ring-danger)",
-                "disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) read-only:cursor-progress",
-              )}
-              value={digit}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete={index === 0 ? "one-time-code" : "off"}
-              autoFocus={index === 0 ? autoFocus : undefined}
-              aria-label={`Digit ${index + 1} of ${length}`}
-              aria-invalid={error ? true : undefined}
-              disabled={disabled}
-              readOnly={busy}
-              onKeyDown={(event) => onKeyDown(index, event)}
-              onPaste={(event) => onPaste(index, event)}
-              onChange={(event) => onInput(index, event.currentTarget.value)}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          </span>
+            {/* A box per digit, so Standard can draw the pulsing caret; FUI lays the input out directly. */}
+            <span className="bb-code__cell fui:contents">
+              <input
+                ref={index === 0 ? setFirstRef : (node) => void (boxes.current[index] = node)}
+                className={cx(
+                  digit && "is-filled",
+                  Boolean(error) && "border-danger focus:border-danger focus:shadow-(--ring-danger)",
+                  "disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) read-only:cursor-progress",
+                )}
+                value={digit}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete={index === 0 ? "one-time-code" : "off"}
+                autoFocus={index === 0 ? autoFocus : undefined}
+                aria-label={`Digit ${index + 1} of ${length}`}
+                aria-invalid={error ? true : undefined}
+                disabled={disabled}
+                readOnly={busy}
+                onKeyDown={(event) => onKeyDown(index, event)}
+                onPaste={(event) => onPaste(index, event)}
+                onChange={(event) => onInput(index, event.currentTarget.value)}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </span>
+          </Fragment>
         ))}
       </div>
       {name && <input type="hidden" name={name} value={joined} />}

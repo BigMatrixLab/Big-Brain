@@ -21,8 +21,20 @@ export function splitTabs(nav: NavItem[]): { tabs: NavItem[]; more: NavItem[] } 
   return { tabs, more };
 }
 
-/** Bottom tab bar on phones (under 768px): Home, Projects, Chat, Log Book and More. */
+/**
+ * Bottom tab bar on phones (under 768px): Home, Projects, Chat, Log Book and More.
+ * FUI keeps the full-width bar; Standard shows the floating ink pill instead.
+ */
 export function TabBar({ nav }: { nav: NavItem[] }) {
+  return (
+    <>
+      <EdgeTabBar nav={nav} />
+      <PillTabBar nav={nav} />
+    </>
+  );
+}
+
+function EdgeTabBar({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname() ?? "/";
   const { overlay, open } = useShell();
   const { tabs, more } = splitTabs(nav);
@@ -31,7 +43,7 @@ export function TabBar({ nav }: { nav: NavItem[] }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-separator bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-separator bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden standard:hidden"
     >
       <ul className="m-0 grid list-none p-0" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
         {tabs.map((item) => (
@@ -81,6 +93,68 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
       </span>
       <span className={labelClass}>{item.label}</span>
       {count ? <span className="bb-sr">, {count} unread</span> : null}
+    </Link>
+  );
+}
+
+/**
+ * Standard's phone tab bar: an ink pill floating over the page. The open tab
+ * opens into a paper capsule with its name; the others are 48px icons.
+ */
+function PillTabBar({ nav }: { nav: NavItem[] }) {
+  const pathname = usePathname() ?? "/";
+  const { overlay, open } = useShell();
+  const { tabs, more } = splitTabs(nav);
+  const moreCurrent = more.some((item) => isCurrent(item, pathname));
+
+  return (
+    <nav aria-label="Main" className="bb-tabbar fixed z-40 md:hidden fui:hidden">
+      <ul className="bb-tabbar__list">
+        {tabs.map((item) => (
+          <li key={item.label}>
+            <PillTab item={item} current={isCurrent(item, pathname)} />
+          </li>
+        ))}
+        <li>
+          <button
+            type="button"
+            className="bb-tabbar__tab"
+            aria-haspopup="dialog"
+            aria-expanded={overlay === "more"}
+            aria-current={moreCurrent ? "page" : undefined}
+            aria-label={moreCurrent ? "More, current section" : "More"}
+            onClick={() => open("more")}
+          >
+            <Ellipsis className="bb-ico" aria-hidden />
+            <span className="bb-tabbar__label" aria-hidden>
+              More
+            </span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+function PillTab({ item, current }: { item: NavItem; current: boolean }) {
+  const count = useNavCount(item);
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      className="bb-tabbar__tab"
+      aria-current={current ? "page" : undefined}
+      aria-label={count ? `${item.label}, ${count} unread` : item.label}
+    >
+      <Icon className="bb-ico" aria-hidden />
+      <span className="bb-tabbar__label" aria-hidden>
+        {item.label}
+      </span>
+      {count ? (
+        <b className="bb-tabbar__badge" aria-hidden>
+          {count > 99 ? "99+" : count}
+        </b>
+      ) : null}
     </Link>
   );
 }

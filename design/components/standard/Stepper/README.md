@@ -4,7 +4,9 @@ Progress through a multi-step flow such as an expense request or 2FA setup.
 
 ## Look
 
-Circles: done in green with a check, current filled amber, upcoming outlined grey. Each step has a label and an optional short status line.
+Standard v4: A capsule track (D4.8): done steps are ink capsules with a tick, the current step is a white capsule with an accent ring on its number, later steps stay on the grey track. Details (who and when) sit under each segment. On phones every segment stays but only the current one shows its word.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

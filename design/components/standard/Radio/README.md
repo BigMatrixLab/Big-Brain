@@ -4,7 +4,9 @@ Pick exactly one option from two to five visible choices.
 
 ## Look
 
-Round 18px control with a dark centre dot on amber. Choice cards add an icon and a description per option.
+Standard v4: A 22px circle; chosen is ink with a white dot. Choice cards are white cards with the radio on the right; the chosen card gets an ink ring.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

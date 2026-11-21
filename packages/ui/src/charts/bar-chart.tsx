@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
 import { bands, fitLabel, linearScale } from "./chart-scale";
+import { cx } from "../lib/cx";
 
 export interface BarSeries {
   id: string;
@@ -42,6 +43,17 @@ function valuesOf(datum: BarDatum): readonly number[] {
 
 function barClass(index: number): string | undefined {
   return index === 0 ? "bar" : index === 1 ? "bar-2" : undefined;
+}
+
+/** Standard's widest bar, in pixels. */
+const STANDARD_MAX_BAR = 24;
+
+/** A bar with a 4px rounded data end and square feet on the baseline (Standard). */
+export function roundedTopBar(x: number, y: number, width: number, height: number, radius = 4): string {
+  if (height <= 0 || width <= 0) return "";
+  const r = Math.min(radius, width / 2, height);
+  const bottom = y + height;
+  return `M${x},${bottom}V${y + r}A${r},${r} 0 0 1 ${x + r},${y}H${x + width - r}A${r},${r} 0 0 1 ${x + width},${y + r}V${bottom}Z`;
 }
 
 /**
@@ -92,6 +104,8 @@ export function BarChart({
   const gap = grouped ? 4 : 0;
   const barWidth = Math.max(4, (groupWidth - gap * (seriesList.length - 1)) / seriesList.length);
   const maxChars = Math.max(3, Math.floor(bandWidth / 6.2));
+  const slim = Math.min(barWidth, STANDARD_MAX_BAR);
+  const pillWidth = (text: string) => Math.max(28, Math.round(text.length * 6.6 + 16));
 
   const describe = (b: (typeof flat)[number]) => `${b.category.label}${grouped ? `, ${b.series.label}` : ""}: ${formatValue(b.value)}`;
   const autoSummary = categories
@@ -152,7 +166,7 @@ export function BarChart({
                 <rect aria-hidden className="bar-track" x={x} y={top} width={barWidth} height={Math.max(0, baseline - top)} />
                 <rect
                   aria-hidden
-                  className={`${barClass(b.si) ?? ""} fui:[rx:0]`}
+                  className={`${barClass(b.si) ?? ""} fui:[rx:0] standard:hidden`}
                   x={x}
                   y={barTop}
                   width={barWidth}
@@ -166,9 +180,30 @@ export function BarChart({
                     <rect aria-hidden className={b.si === 0 ? "bar-cap" : "bar-cap bar-cap--2"} x={x} y={barTop} width={barWidth} height={Math.min(3, h)} />
                   </>
                 )}
-                <text aria-hidden x={x + barWidth / 2} y={barTop - 6} textAnchor="middle" className={grouped ? undefined : "font-semibold"}>
+                {/* Standard: a slimmer bar with a rounded data end; grey for one series, ink when hovered or focused. */}
+                <path
+                  aria-hidden
+                  className={cx("bar-shape fui:hidden", grouped ? `bar-shape--${Math.min(b.si, 2)}` : "bar-shape--single", on && "is-on", marks.active !== null && !on && "is-dim")}
+                  d={roundedTopBar(x + (barWidth - slim) / 2, barTop, slim, h)}
+                />
+                <text
+                  aria-hidden
+                  x={x + barWidth / 2}
+                  y={barTop - 6}
+                  textAnchor="middle"
+                  className={cx(grouped ? undefined : "font-semibold", "bar-value", on && "is-on")}
+                >
                   {barLabel(b.value)}
                 </text>
+                {on && (
+                  // Standard: the hovered value in a dark capsule above the bar.
+                  <g aria-hidden className="bar-pill fui:hidden">
+                    <rect x={x + barWidth / 2 - pillWidth(barLabel(b.value)) / 2} y={barTop - 26} width={pillWidth(barLabel(b.value))} height={20} rx={10} />
+                    <text x={x + barWidth / 2} y={barTop - 12} textAnchor="middle">
+                      {barLabel(b.value)}
+                    </text>
+                  </g>
+                )}
                 {on && marks.focused && (
                   <rect
                     aria-hidden

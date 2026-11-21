@@ -4,7 +4,9 @@ Multi-line input for notes, descriptions and Log Book lines.
 
 ## Look
 
-Same look as TextField, 96px minimum, grows with content up to 10 lines, then scrolls. Counter on the label row when there is a limit.
+Standard v4: The same filled well as TextField, label inside at the top; the counter sits in a small capsule on the label row and turns red past the limit.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

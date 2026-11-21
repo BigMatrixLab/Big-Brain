@@ -136,8 +136,9 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
             {title}
           </Heading>
         </span>
+        {/* Standard lets meta drop under the title and actions stay right (cards.css); FUI keeps one row. */}
         {meta || actions || collapsible ? (
-          <span className="flex shrink-0 items-center gap-0.5">
+          <span className="bb-panel__side flex shrink-0 items-center gap-0.5 standard:contents">
             {meta ? <span className={cx("bb-panel__meta", isMetric(meta) && "bb-panel__meta--metric")}>{meta}</span> : null}
             {actions ? <span className="bb-panel__actions flex items-center gap-0.5">{actions}</span> : null}
             {collapsible ? (

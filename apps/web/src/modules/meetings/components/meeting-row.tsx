@@ -37,7 +37,7 @@ export function MeetingRow({ meeting, now, past = false }: MeetingRowProps) {
   return (
     <li className="flex flex-col gap-3 border-t border-separator px-4 py-3.5 first:border-t-0 md:flex-row md:items-center md:gap-4">
       <div className="flex min-w-0 flex-1 gap-4">
-        <p className={cx("m-0 w-[52px] shrink-0 pt-px text-text", cancelled && "text-text-muted line-through")}>
+        <p className={cx("m-0 w-[52px] shrink-0 pt-px text-text standard:w-[72px] standard:whitespace-nowrap", cancelled && "text-text-muted line-through")}>
           <span className="block type-ui font-semibold">{formatTime(meeting.start)}</span>
           <span className="block type-meta text-text-muted">{formatTime(meeting.end)}</span>
           <span className="bb-sr">Dhaka time</span>

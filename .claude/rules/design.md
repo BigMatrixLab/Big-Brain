@@ -7,7 +7,7 @@ Rules for every screen and component. Full reference: `docs/04-design/README.md`
 - Use tokens only, through `packages/design-system/tailwind.css` utilities (`bg-surface`, `text-text-muted`, `rounded-card`, `shadow-card`, `type-ui` ...). No hex colours, raw radii, raw shadows or font names in components.
 - Standard accent: `bg-accent` with `text-on-accent` for fills; `text-accent-text` for amber text, links and lines.
 - Icons: Lucide only, from the vocabulary in `packages/design-system/icons/icons.json` (decision 0009). Icons sit next to words; icon-only buttons need a tooltip and an `aria-label` with the action.
-- One Solid (amber) button per view. Labels are verb plus noun, never "OK". Destructive buttons are never the default.
+- One Solid (ink) button per view. In Standard, ink (`--ink`, `--on-ink`) marks selection and the main action; the personal accent is a highlight only (decision 0014). Labels are verb plus noun, never "OK". Destructive buttons are never the default.
 - Prefer Undo to confirmation dialogs. Confirm only what cannot be undone, repeating the verb in the button.
 - Forms: visible labels, validate on blur, error text says how to fix it, clear it as soon as it is fixed.
 - Every list and table has loading (skeleton), empty (icon, title, one line, action) and error (what happened, Retry) states.

@@ -4,7 +4,9 @@ Switches between two to five views of the same content, such as Board, List and 
 
 ## Look
 
-iOS-style: a grey track with the chosen option on a raised white pill. Options may carry an icon before the word.
+A soft capsule track with a white thumb that slides to the chosen option (never ink: ink is for tabs and the main action). Options may carry an icon before the word. Sizes: default and `sm` (`bb-segctrl--sm`) for toolbars and panel heads; `block` fills its container with equal options. Reduced motion: the thumb moves without sliding.
+
+CSS: `packages/design-system/themes/standard/v4/nav.css`. The thumb (`bb-segctrl__thumb`) is hidden in FUI.
 
 ## UX rules
 

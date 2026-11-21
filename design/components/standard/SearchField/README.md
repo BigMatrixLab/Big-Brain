@@ -4,7 +4,9 @@ Search input with a magnifier, a clear button and a keyboard shortcut.
 
 ## Look
 
-Filled grey field with no border until focus, like the macOS toolbar search. The `/` key focuses it; Escape clears it.
+Standard v4: A white capsule with a hairline, 44px tall: magnifier, text, then the keycap or a round clear button. Focus adds the double ring.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

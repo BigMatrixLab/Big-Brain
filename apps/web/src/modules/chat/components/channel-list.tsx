@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { Archive, BellOff, Hash, Lock, MessageSquare, Plus, SearchX, Users } from "lucide-react";
 import type { ChannelGroups, ChannelSummary } from "@big-brain/types";
@@ -35,6 +35,8 @@ const SECTIONS: { key: SectionKey; title: string }[] = [
 
 /** The left column: find a conversation, start one, and every conversation in sections. */
 export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: ChannelListProps) {
+  // Standard renders a second list in the context panel, so heading ids must be unique.
+  const idBase = useId();
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   useEffect(() => setShowArchived(readShowArchived()), []);
@@ -102,8 +104,8 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
         ) : (
           SECTIONS.map(({ key, title }) =>
             shown[key].length === 0 ? null : (
-              <section key={key} aria-labelledby={`chat-section-${key}`}>
-                <h3 id={`chat-section-${key}`} className="bb-sidebar__group bb-label m-0">
+              <section key={key} aria-labelledby={`${idBase}-chat-section-${key}`}>
+                <h3 id={`${idBase}-chat-section-${key}`} className="bb-sidebar__group bb-label m-0">
                   {title}
                 </h3>
                 <ul className="m-0 flex list-none flex-col gap-0.5 p-0">

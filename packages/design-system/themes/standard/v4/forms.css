@@ -1,0 +1,491 @@
+/* Standard v4, batch 4: forms and controls.
+   Approved mockup: design/components/standard/_redesign/forms-controls.html (DECISIONS.md, batch 4).
+   Loaded after base, shell, nav, charts and cards; Standard only. FUI never loads this file.
+   Tokens from base.css (--glass*, --ease-out) and tokens.css; the --fc-* tokens below are local to this file. */
+
+/* ---------- Local tokens ---------- */
+:root {
+  --fc-well: color-mix(in srgb, var(--text) 4%, var(--surface));
+  --fc-well-hover: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --fc-edge: color-mix(in srgb, var(--control-border) 70%, transparent);
+  --fc-edge-strong: color-mix(in srgb, var(--text) 78%, var(--surface));
+  /* The checked amber needs a darker edge to reach 3:1 against white. */
+  --fc-accent-edge: color-mix(in srgb, var(--accent-text) 70%, var(--accent));
+  --fc-sheet-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 10%, transparent), 0 1px 2px color-mix(in srgb, var(--text) 4%, transparent), 0 14px 34px -18px rgba(17, 17, 19, 0.22);
+  --fc-pop-shadow: var(--glass-edge), 0 24px 48px -16px rgba(0, 0, 0, 0.28);
+  --fc-btn-edge: inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent), 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
+  --fc-thumb: #ffffff;
+  --fc-on-thumb: #111113;
+}
+:root[data-mode="dark"] {
+  --fc-well: color-mix(in srgb, var(--text) 6%, var(--surface));
+  --fc-well-hover: color-mix(in srgb, var(--text) 9%, var(--surface));
+  --fc-accent-edge: var(--accent);
+  --fc-sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 14px 34px -18px rgba(0, 0, 0, 0.7);
+  --fc-pop-shadow: var(--glass-edge), 0 24px 48px -16px rgba(0, 0, 0, 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    --fc-well: color-mix(in srgb, var(--text) 6%, var(--surface));
+    --fc-well-hover: color-mix(in srgb, var(--text) 9%, var(--surface));
+    --fc-accent-edge: var(--accent);
+    --fc-sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 14px 34px -18px rgba(0, 0, 0, 0.7);
+    --fc-pop-shadow: var(--glass-edge), 0 24px 48px -16px rgba(0, 0, 0, 0.7);
+  }
+}
+@keyframes fc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.12; } }
+
+/* ==========================================================================
+   Buttons: capsules. Ink is the one solid button per view; the rest are
+   white capsules with a hairline, ghost, or a red outline for danger.
+   ========================================================================== */
+.bb-btn {
+  height: 40px; padding: 0 18px; gap: 8px; border: 0; border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text); box-shadow: var(--fc-btn-edge);
+  font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; white-space: nowrap;
+  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), color var(--dur) var(--ease), transform 120ms var(--ease);
+}
+.bb-btn .bb-ico { width: 16px; height: 16px; }
+.bb-btn:hover { filter: none; background: var(--fc-well-hover); }
+.bb-btn:active { transform: scale(0.97); }
+.bb-btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-btn--secondary { background: var(--surface); color: var(--text); box-shadow: var(--fc-btn-edge); }
+.bb-btn--secondary:hover { background: var(--fc-well-hover); }
+.bb-btn--solid, .bb-btn--solid:hover { color: var(--on-ink); }
+.bb-btn--solid { background: var(--ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 14px -8px rgba(0, 0, 0, 0.55); }
+.bb-btn--solid:hover { background: color-mix(in srgb, var(--ink) 82%, var(--surface)); }
+.bb-btn--solid .bb-ico { color: var(--on-ink); }
+.bb-btn--ghost { background: transparent; color: var(--text); box-shadow: none; }
+.bb-btn--ghost:hover { background: var(--hover); color: var(--text); }
+.bb-btn--danger { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent); }
+.bb-btn--danger:hover { background: var(--danger-soft); }
+.bb-btn:is(.bb-btn--solid, .bb-btn--secondary, .bb-btn--ghost, .bb-btn--danger, .bb-btn):focus-visible { box-shadow: var(--ring-focus); }
+.bb-btn--sm { height: 32px; padding: 0 14px; font-size: 13px; border-radius: var(--radius-pill); }
+.bb-btn--lg { height: 48px; padding: 0 24px; font-size: 15px; border-radius: var(--radius-pill); }
+.bb-btn--lg .bb-ico { width: 18px; height: 18px; }
+/* IconButton: round. */
+.bb-btn--icon { width: 40px; padding: 0; border-radius: 50%; }
+.bb-btn--icon .bb-ico { width: 18px; height: 18px; margin: 0; }
+.bb-btn--icon.bb-btn--sm { width: 32px; border-radius: 50%; }
+.bb-btn--icon.bb-btn--sm .bb-ico { width: 16px; height: 16px; }
+.bb-btn--icon.bb-btn--ghost { color: var(--text); }
+/* A toggled-on button (mute, pin, a pressed filter) is ink. */
+.bb-btn[aria-pressed="true"], .bb-btn[aria-pressed="true"]:hover { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.bb-btn[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
+.bb-btn[aria-pressed="true"]:focus-visible { box-shadow: var(--ring-focus); }
+.bb-btn[disabled], .bb-btn--disabled { opacity: var(--opacity-disabled, 0.4); transform: none; }
+.bb-btn[aria-busy="true"] { cursor: progress; }
+.bb-btn .bb-spin { width: 16px; height: 16px; border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; border-right-color: color-mix(in srgb, currentColor 25%, transparent); animation: bb-rot 700ms linear infinite; }
+/* Split button: one capsule, a hairline between the action and its menu. */
+.bb-btngroup { border-radius: var(--radius-pill); }
+.bb-btngroup .bb-btn:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); padding-right: 14px; }
+.bb-btngroup .bb-btn:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; border-left: 0; padding: 0 12px 0 10px; }
+.bb-btngroup .bb-btn--solid:last-child { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--on-ink) 24%, transparent), 0 6px 14px -8px rgba(0, 0, 0, 0.55); }
+.bb-btngroup .bb-btn:only-child { border-radius: var(--radius-pill); }
+@media (pointer: coarse) {
+  .bb-btn, .bb-btn--sm { height: 44px; min-height: 44px; }
+  .bb-btn--icon, .bb-btn--icon.bb-btn--sm { width: 44px; min-width: 44px; }
+}
+
+/* ---------- Link: ink text with a soft underline that firms on hover ---------- */
+.bb-link {
+  color: var(--text); font-weight: 500; border-radius: 4px;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--text) 38%, transparent);
+  transition: text-decoration-color var(--dur) var(--ease);
+}
+.bb-link:hover { text-decoration: underline; text-decoration-color: var(--text); text-decoration-thickness: 2px; }
+.bb-link:focus-visible { outline: none; text-decoration: none; box-shadow: var(--ring-focus); }
+.bb-link .bb-ico { width: 14px; height: 14px; }
+
+/* ==========================================================================
+   Fields (D4.1): a soft filled well. Field-rendered controls (.bb-field--well)
+   carry their label inside the well; bare inputs keep the well look.
+   ========================================================================== */
+.bb-input, .bb-textarea, .bb-select select {
+  height: 44px; padding: 0 16px; border: 1px solid var(--fc-edge); border-radius: 14px;
+  background: var(--fc-well); color: var(--text);
+  font: 400 15px/22px var(--font-body); letter-spacing: -0.006em;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.bb-input::placeholder, .bb-textarea::placeholder { color: var(--text-muted); }
+.bb-input:hover, .bb-textarea:hover, .bb-select select:hover { background: var(--fc-well-hover); border-color: var(--fc-edge-strong); }
+.bb-input:focus, .bb-textarea:focus, .bb-select select:focus { outline: none; background: var(--surface); border-color: var(--fc-edge-strong); box-shadow: var(--ring-focus); }
+.bb-input--error, .bb-input--error:hover, .bb-input--error:focus { border-color: var(--danger); box-shadow: inset 0 0 0 0.5px var(--danger); }
+.bb-input--error:focus { box-shadow: inset 0 0 0 0.5px var(--danger), var(--ring-focus); }
+.bb-input--ok, .bb-input--ok:hover { border-color: var(--success); }
+.bb-input[disabled], .bb-textarea[disabled], .bb-select select[disabled] { opacity: 1; background: var(--hover); border-color: color-mix(in srgb, var(--text) 16%, transparent); color: color-mix(in srgb, var(--text) 55%, transparent); cursor: not-allowed; }
+.bb-input[readonly]:not([type="date"]):not([type="time"]) { background: var(--hover); }
+.bb-textarea { height: auto; min-height: 96px; padding: 10px 16px; }
+
+/* Label row, hint and messages. */
+.bb-field { gap: 6px; }
+.bb-field__hint, .bb-field__error, .bb-field__ok, .bb-capslock, .bb-saved { padding: 0 4px; font: 400 13px/18px var(--font-body); }
+.bb-field__hint .bb-ico, .bb-field__error .bb-ico, .bb-field__ok .bb-ico { width: 14px; height: 14px; margin-top: 2px; }
+
+/* The label sits inside the well, above the value. */
+.bb-field--well { position: relative; }
+.bb-field--well > .bb-label,
+.bb-field--well > .bb-field__labelrow {
+  position: absolute; z-index: 1; top: 9px; left: 17px; right: 14px;
+  pointer-events: none; transition: top 160ms var(--ease), font-size 160ms var(--ease), line-height 160ms var(--ease);
+}
+.bb-field--well > .bb-label, .bb-field--well > .bb-field__labelrow .bb-label {
+  overflow: hidden; font: 500 12px/16px var(--font-body); letter-spacing: 0; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap;
+}
+.bb-field--well > .bb-field__labelrow { display: flex; align-items: center; gap: 8px; }
+.bb-field--well > .bb-field__labelrow .bb-label { flex: 1; min-width: 0; }
+.bb-field--well > .bb-field__labelrow :is(a, button) { pointer-events: auto; }
+.bb-field--well .bb-field__opt { font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-field--well .bb-field__count {
+  flex: none; padding: 0 8px; border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+  font: 500 11px/20px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-muted);
+}
+.bb-field--well .bb-field__count.text-danger { box-shadow: inset 0 0 0 1px var(--danger); }
+.bb-field--well:has(.bb-control--end) > .bb-field__labelrow { right: 56px; }
+.bb-field--well .bb-input, .bb-field--well .bb-select select { height: 56px; padding: 24px 16px 8px; }
+.bb-field--well .bb-control > .bb-ico ~ .bb-input,
+.bb-field--well .bb-select.bb-control select { padding-left: 46px; }
+.bb-field--well .bb-control--end > .bb-input { padding-right: 52px; }
+.bb-field--well:has(> .bb-control > .bb-ico, > .bb-select.bb-control > .bb-ico) > :is(.bb-label, .bb-field__labelrow) { left: 47px; }
+.bb-field--well .bb-control > .bb-ico { left: 16px; width: 18px; height: 18px; color: var(--text-muted); }
+.bb-field--well .bb-textarea { padding: 28px 16px 10px; }
+.bb-field--well > .bb-label:has(+ .bb-textarea), .bb-field--well > .bb-field__labelrow:has(+ .bb-textarea) { top: 10px; }
+/* Empty and at rest: the label takes the value's place, like a placeholder. */
+.bb-field--well[data-empty]:not(:focus-within) > .bb-label { top: 17px; font-size: 15px; line-height: 22px; font-weight: 400; letter-spacing: -0.006em; }
+.bb-field--well[data-empty]:not(:focus-within) :is(.bb-input, .bb-textarea) { color: transparent; }
+.bb-field--well[data-empty]:not(:focus-within) :is(.bb-input, .bb-textarea)::placeholder { color: transparent; }
+.bb-field--well[data-empty]:not(:focus-within) .bb-input::-webkit-datetime-edit { color: transparent; }
+/* Trailing action (show password, clear): a round 32px button inside the well. */
+.bb-control__action { right: 10px; width: 32px; height: 32px; border-radius: 50%; color: var(--text-muted); }
+.bb-control__action:hover { background: var(--hover); color: var(--text); }
+.bb-control__action .bb-ico { width: 16px; height: 16px; }
+@media (pointer: coarse) {
+  .bb-control__action { right: 6px; width: 44px; height: 44px; }
+  .bb-input, .bb-select select { min-height: 44px; }
+}
+
+/* Select: the same well, a chevron on the right. */
+.bb-select select { padding-right: 40px; cursor: pointer; }
+.bb-select::after { top: 17px; right: 18px; width: 7px; height: 7px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); }
+.bb-field--well .bb-select::after { top: 23px; }
+.bb-select.bb-control > .bb-ico { left: 16px; z-index: 1; }
+/* Where the browser can draw the list itself (Chromium 135+), it floats as glass. */
+@supports (appearance: base-select) {
+  .bb-select select, .bb-select select::picker(select) { appearance: base-select; }
+  .bb-select select::picker-icon { display: none; }
+  .bb-select select::picker(select) {
+    margin-top: 6px; padding: 6px; border: 0; border-radius: 18px; color: var(--text);
+    background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--fc-pop-shadow);
+  }
+  .bb-select select option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 12px; font: 400 14px/20px var(--font-body); }
+  .bb-select select option:hover, .bb-select select option:focus-visible { outline: none; background: var(--hover); }
+  .bb-select select option:checked { font-weight: 600; background: transparent; }
+  .bb-select select option:checked:hover { background: var(--hover); }
+  .bb-select select option::checkmark { order: 1; margin-left: auto; }
+  .bb-select select option:disabled { opacity: var(--opacity-disabled, 0.4); }
+}
+
+/* Search: a white capsule with a hairline. */
+.bb-search .bb-ico { left: 16px; top: 13px; width: 18px; height: 18px; color: var(--text-muted); }
+.bb-search .bb-input { height: 44px; padding-left: 44px; padding-right: 56px; border-radius: var(--radius-pill); background: var(--surface); border-color: var(--fc-edge); }
+.bb-search .bb-input:hover { background: var(--surface); border-color: var(--fc-edge-strong); }
+.bb-search .bb-input:focus { background: var(--surface); border-color: var(--fc-edge-strong); box-shadow: var(--ring-focus); }
+.bb-search .bb-kbd { top: 11px; right: 12px; background: var(--fc-well); }
+.bb-search .bb-control__action { top: 6px; right: 6px; }
+.bb-search .bb-control__action .bb-ico { position: static; }
+@media (pointer: coarse) { .bb-search .bb-control__action { top: 0; right: 0; } }
+
+/* Text area: the counter and the draft status read as one footer. */
+.bb-saved { gap: 6px; font-size: 12px; color: var(--text-muted); }
+.bb-saved .bb-ico { color: var(--text-muted); }
+
+/* Caps Lock warning. */
+.bb-capslock { color: var(--attention); }
+
+/* ==========================================================================
+   Money field (D4.5): a large light figure, the amount in words, and a budget bar.
+   ========================================================================== */
+.bb-moneyfield > .bb-label { top: 14px; left: 19px; }
+.bb-moneyfield .bb-affix {
+  position: relative; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  padding: 36px 18px 12px; border: 1px solid var(--fc-edge); border-radius: 18px; background: var(--fc-well);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.bb-moneyfield .bb-affix:hover { background: var(--fc-well-hover); border-color: var(--fc-edge-strong); }
+.bb-moneyfield .bb-affix:focus-within { background: var(--surface); border-color: var(--fc-edge-strong); box-shadow: var(--ring-focus); }
+.bb-moneyfield .bb-affix:has(.bb-input--error) { border-color: var(--danger); box-shadow: inset 0 0 0 0.5px var(--danger); }
+.bb-moneyfield .bb-affix:has(.bb-input--error):focus-within { box-shadow: inset 0 0 0 0.5px var(--danger), var(--ring-focus); }
+.bb-moneyfield .bb-affix:has(.border-attention) { border-color: var(--attention); box-shadow: inset 0 0 0 0.5px var(--attention); }
+.bb-moneyfield .bb-affix__pre { flex: none; padding: 0; border: 0; background: transparent; color: var(--text-muted); font: 400 28px/52px var(--font-display); }
+.bb-moneyfield .bb-affix .bb-input,
+.bb-moneyfield .bb-affix .bb-input:hover,
+.bb-moneyfield .bb-affix .bb-input:focus {
+  flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  font: 300 44px/52px var(--font-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; text-align: left; color: var(--text);
+}
+.bb-moneyfield .bb-affix .bb-input::placeholder { color: color-mix(in srgb, var(--text-muted) 70%, transparent); }
+.bb-moneyfield__cur {
+  position: absolute; top: 12px; right: 14px; padding: 0 8px; border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+  font: 500 11px/20px var(--font-body); color: var(--text-muted); pointer-events: none;
+}
+/* The words line reads inside the well, under the figure. */
+.bb-moneyfield:has(> .bb-moneyfield__words) .bb-affix { padding-bottom: 36px; }
+.bb-moneyfield > .bb-moneyfield__words { order: 1; position: relative; z-index: 1; margin: -36px 0 18px; padding: 0 19px; pointer-events: none; }
+.bb-moneyfield > :is(.bb-affix, .bb-label) { order: 0; }
+.bb-moneyfield > :not(.bb-affix, .bb-label, .bb-moneyfield__words) { order: 2; }
+.bb-moneyfield__bar { display: flex; gap: 2px; height: 6px; margin: 6px 4px 2px; overflow: hidden; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 10%, transparent); }
+.bb-moneyfield__bar > span { border-radius: var(--radius-pill); background: var(--ink); transition: width 240ms var(--ease-out); }
+.bb-moneyfield__bar > span.is-over { width: 100%; background: repeating-linear-gradient(135deg, var(--attention) 0 3px, color-mix(in srgb, var(--attention) 40%, transparent) 3px 6px); }
+@media (max-width: 480px) {
+  .bb-moneyfield .bb-affix .bb-input, .bb-moneyfield .bb-affix .bb-input:focus { font-size: 36px; }
+  .bb-moneyfield .bb-affix__pre { font-size: 24px; }
+}
+
+/* ==========================================================================
+   Date field (D4.7, option B): a week strip under the well; the month opens on demand.
+   ========================================================================== */
+.bb-weekstrip { display: flex; flex-direction: column; gap: 8px; }
+/* An empty date field keeps the strip folded until someone works in it. */
+.bb-field--well[data-empty]:not(:focus-within) > .bb-weekstrip { display: none; }
+.bb-weekstrip__days {
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 22px;
+  background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--fc-sheet-shadow);
+}
+.bb-weekstrip__day {
+  display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; height: 58px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--text);
+  font: 500 15px/18px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.bb-weekstrip__day small { font: 500 11px/14px var(--font-body); color: var(--text-muted); }
+.bb-weekstrip__day:hover { background: var(--hover); }
+.bb-weekstrip__day:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-weekstrip__day.is-weekend { color: var(--text-muted); }
+.bb-weekstrip__day.is-today { box-shadow: inset 0 0 0 1px var(--ink); }
+.bb-weekstrip__day.is-today:focus-visible { box-shadow: inset 0 0 0 1px var(--ink), var(--ring-focus); }
+.bb-weekstrip__day[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 600; box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6); }
+.bb-weekstrip__day[aria-pressed="true"] small { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
+.bb-weekstrip__day[aria-pressed="true"]:focus-visible { box-shadow: var(--ring-focus); }
+.bb-weekstrip__day[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; background: transparent; }
+.bb-weekstrip__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bb-weekstrip__nav { display: flex; gap: 4px; }
+
+/* The month: a glass calendar. */
+.bb-cal {
+  width: 316px; padding: 14px; border: 0; border-radius: 22px; color: var(--text);
+  background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--fc-pop-shadow);
+}
+.bb-cal__head { height: 36px; gap: 2px; margin-bottom: 6px; padding: 0 2px 0 12px; border-radius: var(--radius-pill); background: var(--hover); }
+.bb-cal__title { order: -1; justify-content: flex-start; font: 600 14px/20px var(--font-body); }
+.bb-cal__year { color: var(--text); font-weight: 600; }
+.bb-cal__nav { width: 32px; height: 32px; border-radius: 50%; color: var(--text); }
+.bb-cal__nav:hover { background: var(--surface); }
+.bb-cal__grid { border-spacing: 0 2px; }
+.bb-cal__grid th { height: 26px; font: 500 11px/14px var(--font-body); color: var(--text-muted); }
+.bb-cal__day { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; font: 400 14px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.bb-cal__day:hover { background: var(--hover); }
+.bb-cal__grid td:nth-child(6) .bb-cal__day, .bb-cal__grid td:nth-child(7) .bb-cal__day { color: var(--text-muted); }
+.bb-cal__day.is-outside { color: var(--text-muted); opacity: 0.55; }
+.bb-cal__day.is-today { color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--ink); }
+.bb-cal__grid td .bb-cal__day.is-selected { background: var(--ink); color: var(--on-ink); font-weight: 600; box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6); opacity: 1; }
+.bb-cal__day[aria-disabled="true"] { opacity: 0.4; }
+.bb-cal__day:focus-visible, .bb-cal__day.is-selected:focus-visible { box-shadow: var(--ring-focus); }
+.bb-cal__foot { margin-top: 10px; padding-top: 10px; border-top: 0; box-shadow: inset 0 0.5px 0 var(--separator); justify-content: flex-start; gap: 6px; }
+.bb-cal__link { height: 30px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--hover); color: var(--text); font: 500 13px/18px var(--font-body); }
+.bb-cal__link:hover:not(:disabled) { background: var(--press); }
+.bb-cal__link:last-child:not(:first-child) { background: transparent; color: var(--text-muted); }
+.bb-cal__link:last-child:not(:first-child):hover { background: var(--hover); color: var(--text); }
+@media (pointer: coarse) { .bb-weekstrip__day { min-height: 58px; } .bb-cal__day { width: 40px; height: 40px; } }
+
+/* Quick picks under a date field. */
+.bb-field [aria-label="Quick picks"] .bb-chip { height: 30px; padding: 0 12px; border: 0; font: 500 13px/18px var(--font-body); }
+.bb-field [aria-label="Quick picks"] .bb-chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+
+/* ==========================================================================
+   Code input (D4.6): six wells split three and three, a pulsing caret.
+   ========================================================================== */
+.bb-code { align-items: center; gap: 6px; }
+.bb-code__cell { position: relative; display: grid; flex: none; }
+.bb-code input {
+  width: 46px; height: 58px; padding: 0; border: 1px solid var(--fc-edge); border-radius: 14px;
+  background: var(--fc-well); color: var(--text); caret-color: transparent;
+  font: 500 24px/1 var(--font-mono); font-variant-numeric: tabular-nums; text-align: center;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.bb-code input.is-filled { background: var(--surface); border-color: var(--fc-edge-strong); }
+.bb-code input:focus { outline: none; background: var(--surface); border-color: var(--fc-edge-strong); box-shadow: var(--ring-focus); }
+.bb-code__cell:has(input:focus:not(.is-filled))::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 2px; height: 26px; margin: -13px 0 0 -1px;
+  border-radius: 1px; background: var(--ink); pointer-events: none; animation: fc-pulse 1.1s ease-in-out infinite;
+}
+.bb-code__gap { flex: none; width: 10px; height: 2px; margin: 0 4px; border-radius: 1px; background: var(--fc-edge); }
+.bb-code[aria-busy="true"] input { color: var(--text-muted); }
+.bb-codewrap:has(.bb-field__ok) .bb-code input { border-color: var(--success); box-shadow: inset 0 0 0 0.5px var(--success); }
+.bb-codewrap .bb-otherway { font: 400 13px/18px var(--font-body); }
+@media (max-width: 380px) { .bb-code input { width: 40px; height: 52px; } .bb-code__gap { margin: 0 2px; } }
+@media (prefers-reduced-motion: reduce) { .bb-code__cell::after { animation: none; } }
+
+/* ==========================================================================
+   Checkbox (D4.3, amber) and radio (ink).
+   ========================================================================== */
+.bb-check { gap: 10px; min-height: 24px; font: 400 14px/22px var(--font-body); color: var(--text); }
+.bb-check input {
+  flex: none; width: 22px; height: 22px; border: 1.5px solid var(--fc-edge); border-radius: 7px; background: var(--surface);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.bb-check input::before { width: 12px; height: 12px; background: var(--on-accent); }
+.bb-check input:hover, .bb-check:hover input { border-color: var(--fc-edge-strong); background: var(--fc-well); }
+.bb-check input:checked, .bb-check:hover input:checked { background: var(--accent); border-color: var(--fc-accent-edge); }
+.bb-check input[type="checkbox"]:indeterminate { background: var(--accent); border-color: var(--fc-accent-edge); }
+.bb-check input:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-check input[aria-invalid="true"] { border-color: var(--danger); }
+.bb-check input[type="radio"] { border-radius: 50%; }
+.bb-check input[type="radio"]::before { width: 8px; height: 8px; background: var(--on-ink); }
+.bb-check input[type="radio"]:checked, .bb-check:hover input[type="radio"]:checked { background: var(--ink); border-color: var(--ink); }
+/* Choice cards: white cards; the chosen one gets an ink ring. The box sits on the right. */
+.bb-choice {
+  align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border: 0; border-radius: 16px;
+  background: var(--surface); box-shadow: var(--fc-sheet-shadow); transition: box-shadow var(--dur) var(--ease);
+}
+.bb-choice:hover { box-shadow: inset 0 0 0 1px var(--fc-edge), var(--fc-sheet-shadow); }
+.bb-choice:has(input:checked) { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink), 0 10px 24px -16px rgba(0, 0, 0, 0.45); }
+.bb-choice:has(input:focus-visible) { box-shadow: var(--ring-focus); }
+.bb-choice > .bb-check { order: 3; margin-left: auto; }
+.bb-choice input { margin-top: 0; }
+.bb-choice .bb-icon-tile { width: 38px; height: 38px; border-radius: 12px; background: var(--fc-well); color: var(--text); }
+.bb-choice .bb-icon-tile .bb-ico { width: 18px; height: 18px; }
+.bb-choice__title { font: 500 14px/20px var(--font-body); }
+.bb-choice__text { font: 400 13px/18px var(--font-body); color: var(--text-muted); }
+
+/* ==========================================================================
+   Switch (D4.4): amber when on, a check in the white thumb.
+   ========================================================================== */
+.bb-switch { gap: 10px; min-height: 28px; }
+.bb-switch input {
+  flex: none; width: 46px; height: 28px; border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 9%, var(--surface)); box-shadow: inset 0 0 0 1px var(--fc-edge);
+  transition: background 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+.bb-switch input::before {
+  top: 3px; left: 3px; width: 22px; height: 22px; background: var(--fc-thumb);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), 0 3px 8px -2px rgba(0, 0, 0, 0.2); transition: transform 260ms var(--ease-out);
+}
+.bb-switch input::after {
+  content: ""; position: absolute; top: 10px; left: 9px; width: 10px; height: 8px; background: var(--fc-on-thumb); opacity: 0;
+  clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 22%, 86% 8%, 40% 70%); transition: transform 260ms var(--ease-out), opacity 160ms var(--ease);
+}
+.bb-switch input:hover { box-shadow: inset 0 0 0 1px var(--fc-edge-strong); }
+.bb-switch input:checked { background: var(--accent); box-shadow: inset 0 0 0 1px var(--fc-accent-edge); }
+.bb-switch input:checked:hover { box-shadow: inset 0 0 0 1px var(--fc-accent-edge), inset 0 0 0 20px rgba(0, 0, 0, 0.06); }
+.bb-switch input:checked::before { transform: translateX(18px); }
+.bb-switch input:checked::after { opacity: 1; transform: translateX(18px); }
+.bb-switch input:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--fc-edge-strong), var(--ring-focus); }
+.bb-switch input:checked:focus-visible { box-shadow: inset 0 0 0 1px var(--fc-accent-edge), var(--ring-focus); }
+@media (pointer: coarse) {
+  .bb-switch input { width: 52px; height: 32px; }
+  .bb-switch input::before { width: 26px; height: 26px; }
+  .bb-switch input::after { top: 12px; left: 11px; }
+  .bb-switch input:checked::before, .bb-switch input:checked::after { transform: translateX(20px); }
+}
+@media (prefers-reduced-motion: reduce) { .bb-switch input::before, .bb-switch input::after { transition: opacity 160ms var(--ease); } }
+/* Setting rows: icon tile, words, switch on the right. */
+.bb-setting { gap: 14px; min-height: 64px; padding: 8px 14px; }
+.bb-setting + .bb-setting { border-top: 0; box-shadow: inset 0 0.5px 0 var(--separator); }
+.bb-setting .bb-icon-tile { width: 38px; height: 38px; border-radius: 12px; background: var(--fc-well); color: var(--text); }
+.bb-setting__title { font: 500 15px/20px var(--font-body); }
+.bb-setting__text { font: 400 13px/18px var(--font-body); color: var(--text-muted); }
+
+/* ==========================================================================
+   Slider: amber fill, a white thumb, the value in a small well.
+   ========================================================================== */
+.bb-range { height: 28px; --fc-fill: var(--bb-range-fill, 0%); }
+.bb-range::-webkit-slider-runnable-track {
+  height: 6px; border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--accent) 0 var(--fc-fill), color-mix(in srgb, var(--text) 12%, transparent) var(--fc-fill) 100%);
+}
+.bb-range::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -9px; background: var(--fc-thumb); box-shadow: 0 0 0 1px var(--fc-edge), 0 2px 6px rgba(0, 0, 0, 0.18); cursor: grab; }
+.bb-range::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 12%, transparent); }
+.bb-range::-moz-range-progress { height: 6px; border-radius: var(--radius-pill); background: var(--accent); }
+.bb-range::-moz-range-thumb { width: 24px; height: 24px; background: var(--fc-thumb); box-shadow: 0 0 0 1px var(--fc-edge), 0 2px 6px rgba(0, 0, 0, 0.18); }
+.bb-range:focus-visible { box-shadow: none; }
+.bb-range:focus-visible::-webkit-slider-thumb { box-shadow: var(--ring-focus), 0 2px 6px rgba(0, 0, 0, 0.18); }
+.bb-range:focus-visible::-moz-range-thumb { box-shadow: var(--ring-focus), 0 2px 6px rgba(0, 0, 0, 0.18); }
+.bb-range__val {
+  min-width: 56px; height: 32px; padding: 0 10px; border-radius: 10px; background: var(--fc-well); box-shadow: inset 0 0 0 1px var(--fc-edge);
+  font: 500 14px/32px var(--font-body); font-variant-numeric: tabular-nums; text-align: right; color: var(--text);
+}
+
+/* ==========================================================================
+   File drop: a dashed glass tray holding the prompt and the file chips.
+   ========================================================================== */
+.bb-dropwrap {
+  gap: 14px; padding: 18px; border: 1.5px dashed var(--fc-edge); border-radius: 24px;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.bb-dropwrap:has(> .bb-drop[data-over]) { border-style: solid; border-color: var(--ink); background: color-mix(in srgb, var(--accent) 12%, var(--glass-strong)); }
+.bb-dropwrap:has(> .bb-field__error) { border-color: var(--danger); }
+.bb-dropwrap:has(> .bb-drop:disabled) { opacity: var(--opacity-disabled, 0.4); }
+.bb-dropwrap .bb-drop {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 14px; align-items: center;
+  min-width: 0; padding: 0; border: 0; border-radius: 16px; background: transparent; text-align: left; color: var(--text);
+}
+.bb-dropwrap .bb-drop:disabled { opacity: 1; }
+.bb-dropwrap .bb-drop:focus-visible { outline: none; box-shadow: 0 0 0 4px transparent, var(--ring-focus); }
+.bb-dropwrap .bb-drop > .bb-icon-tile { grid-row: 1 / span 2; width: 52px; height: 52px; border-radius: 50%; background: var(--surface); color: var(--text); box-shadow: var(--fc-sheet-shadow); }
+.bb-dropwrap .bb-drop > .bb-icon-tile .bb-ico { width: 22px; height: 22px; }
+.bb-dropwrap .bb-drop[data-over] > .bb-icon-tile { background: var(--ink); color: var(--on-ink); }
+.bb-dropwrap .bb-drop > strong { align-self: end; font: 600 15px/22px var(--font-body); letter-spacing: -0.01em; }
+.bb-dropwrap .bb-drop > strong + span { grid-column: 2; align-self: start; font: 400 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-dropwrap .bb-drop > .bb-btn { grid-column: 3; grid-row: 1 / span 2; }
+.bb-dropwrap > ul { flex-wrap: wrap; }
+.bb-dropwrap .bb-receipt {
+  position: relative; max-width: 100%; min-height: 48px; padding: 6px 6px 6px 6px; border: 0; border-radius: 24px;
+  background: var(--surface); box-shadow: var(--fc-sheet-shadow); font: 500 13px/17px var(--font-body);
+}
+.bb-dropwrap .bb-receipt.border-danger { box-shadow: inset 0 0 0 1.5px var(--danger); }
+.bb-dropwrap .bb-receipt .bb-icon-tile { width: 36px; height: 36px; border-radius: 50%; background: var(--fc-well); color: var(--text); }
+.bb-dropwrap .bb-receipt .bb-icon-tile .bb-ico { width: 16px; height: 16px; }
+.bb-dropwrap .bb-receipt small { font: 400 12px/15px var(--font-body); font-variant-numeric: tabular-nums; }
+.bb-dropwrap .bb-receipt .bb-progress { height: 4px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.bb-dropwrap .bb-receipt .bb-btn--icon { width: 36px; height: 36px; }
+@media (max-width: 560px) {
+  .bb-dropwrap .bb-drop { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
+  .bb-dropwrap .bb-drop > .bb-btn { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 10px; }
+  .bb-dropwrap .bb-drop > .bb-icon-tile { grid-row: 1 / span 2; }
+}
+@media (pointer: coarse) { .bb-dropwrap .bb-receipt .bb-btn--icon { width: 44px; height: 44px; } }
+
+/* ==========================================================================
+   Stepper (D4.8): a capsule track. Done steps are ink, the current one is white.
+   ========================================================================== */
+.bb-steps {
+  position: relative; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px;
+  margin: 0; padding: 4px; border-radius: var(--radius-pill); background: var(--hover); list-style: none;
+}
+.bb-steps:has(small) { margin-bottom: 26px; }
+.bb-step__line { display: none; }
+.bb-step { position: relative; min-width: 0; height: 44px; gap: 8px; padding: 0 12px 0 6px; border-radius: var(--radius-pill); color: var(--text-muted); font: 500 13px/18px var(--font-body); }
+.bb-step > button { min-width: 0; height: 100%; padding-right: 4px; border-radius: var(--radius-pill); color: inherit; }
+.bb-step > button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-step__num { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--hairline); color: var(--text); font: 600 12px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.bb-step__num .bb-ico { width: 15px; height: 15px; stroke-width: 2.5; }
+.bb-step__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bb-step__label small { position: absolute; top: calc(100% + 10px); left: 18px; right: 4px; overflow: hidden; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.bb-step.is-done { background: var(--ink); color: var(--on-ink); }
+.bb-step.is-done .bb-step__num { border: 0; background: color-mix(in srgb, var(--on-ink) 16%, transparent); box-shadow: none; color: var(--on-ink); }
+.bb-step.is-done .bb-step__label small { color: var(--text); }
+.bb-step.is-current { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 18px -10px rgba(0, 0, 0, 0.3); }
+.bb-step.is-current .bb-step__num { border: 0; background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+/* Phones: every segment stays; only the current one shows its word. */
+@media (max-width: 640px) {
+  .bb-step:not(.is-current) { justify-content: center; padding: 0; }
+  .bb-step:not(.is-current) .bb-step__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .bb-steps { display: flex; }
+  .bb-step { flex: none; width: 44px; }
+  .bb-step.is-current { flex: 1; width: auto; }
+  .bb-step.is-current .bb-step__label small { left: 6px; }
+}

@@ -319,7 +319,7 @@ export function LogEntry({
 
   if (loading) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
+      <section className={cx("bb-panel bb-cut bb-logentry", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
         {head}
         <div className="bb-panel__body">
           <LoadingRegion label="Loading log" className="flex flex-col gap-3 py-1">
@@ -334,7 +334,7 @@ export function LogEntry({
 
   if (error) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
+      <section className={cx("bb-panel bb-cut bb-logentry", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
         {head}
         <EmptyState
           alert
@@ -360,7 +360,7 @@ export function LogEntry({
   // Read-only: what Admins and the writer's history view see.
   if (!editable) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
+      <section className={cx("bb-panel bb-cut bb-logentry", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
         {head}
         {filled === 0 ? (
           <EmptyState icon={status === "missing" ? CircleAlert : BookOpen} title={`${firstName} has not logged this week`}>
@@ -402,7 +402,7 @@ export function LogEntry({
 
   if (lines.length === 0) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
+      <section className={cx("bb-panel bb-cut bb-logentry", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
         {head}
         <EmptyState
           icon={BookOpen}
@@ -423,7 +423,7 @@ export function LogEntry({
   }
 
   return (
-    <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
+    <section className={cx("bb-panel bb-cut bb-logentry", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
       {head}
       <div className="bb-panel__body">
         <ul className="bb-bullets" aria-label="Lines">

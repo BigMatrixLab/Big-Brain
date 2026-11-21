@@ -20,6 +20,7 @@ import { EmptyState } from "../../display/empty-state";
 import { LoadingRegion, Skeleton, SkeletonItem } from "../../display/loader";
 import { StatusTag } from "../../display/status-tag";
 import { SegmentBar } from "../../data/segment-bar";
+import { FundOverview } from "./fund-overview";
 import { formatMonth, formatTakaExact } from "./records-format";
 
 export type RecordsEntity = "solutions" | "lab";
@@ -179,7 +180,8 @@ export function FundSummary({
   return (
     <section className={sectionClass} aria-label={name}>
       {head}
-      <div className="bb-fund__figures grid-cols-1 @[24rem]:grid-cols-2 @[32rem]:grid-cols-3">
+      <FundOverview totalPoisha={totalPoisha} spentPoisha={spentPoisha} heads={heads} />
+      <div className="bb-fund__figures grid-cols-1 standard:hidden @[24rem]:grid-cols-2 @[32rem]:grid-cols-3">
         <div className="bb-fund__figure min-w-0">
           <span className="bb-label flex items-center gap-1.5">
             <Wallet className="bb-ico" aria-hidden />

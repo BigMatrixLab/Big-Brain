@@ -11,10 +11,13 @@ import { useResource } from "@/shared/data/use-resource";
 import { navFor, routes } from "@/shared/nav/routes";
 import { useViewer, useViewerResource, ViewerProvider } from "@/shared/session/viewer";
 import { CommandMenu } from "./command-menu";
+import { ContextPanel } from "./context-panel";
 import { EntityFilterProvider } from "./entity-filter";
 import { useInAppLinks } from "./in-app-links";
+import { NavDataProvider } from "./nav-data";
 import { NotificationPanel } from "./notification-panel";
 import { PageTitleProvider } from "./page-header";
+import { Rail } from "./rail";
 import { ShellProvider } from "./shell-context";
 import { ShortcutsDialog, useGlobalShortcuts } from "./shortcuts";
 import { Sidebar } from "./sidebar";
@@ -88,31 +91,36 @@ function Frame({ children }: { children: ReactNode }) {
   const nav = useMemo(() => navFor(viewer), [viewer]);
   useGlobalShortcuts(nav);
 
+  // Standard on 768px and up: the ink rail, the context panel and the page on a glass canvas (bb-canvas).
   return (
-    <div className="flex min-h-dvh bg-bg fui:bg-transparent">
-      <SkipLink />
-      <Sidebar nav={nav} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Toolbar />
-        <main id="content" tabIndex={-1} className="w-full min-w-0 flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-10">
-          <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
-        </main>
+    <NavDataProvider>
+      <div className="flex min-h-dvh bg-bg fui:bg-transparent standard:bg-transparent">
+        <SkipLink />
+        <Sidebar nav={nav} />
+        <Rail nav={nav} />
+        <ContextPanel nav={nav} />
+        <div className="bb-canvas flex min-w-0 flex-1 flex-col">
+          <Toolbar />
+          <main id="content" tabIndex={-1} className="w-full min-w-0 flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-10">
+            <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+          </main>
+        </div>
+        <TabBar nav={nav} />
+        <MoreSheet nav={nav} />
+        <CommandMenu />
+        <NotificationPanel />
+        <ShortcutsDialog />
+        <SignInPrompts />
+        <MockPanel trigger="menu" />
       </div>
-      <TabBar nav={nav} />
-      <MoreSheet nav={nav} />
-      <CommandMenu />
-      <NotificationPanel />
-      <ShortcutsDialog />
-      <SignInPrompts />
-      <MockPanel trigger="menu" />
-    </div>
+    </NavDataProvider>
   );
 }
 
 /** Full-page loading state while the signed-in person loads. */
 function ShellSkeleton() {
   return (
-    <LoadingRegion label="Loading Big Brain" className="flex min-h-dvh bg-bg fui:bg-transparent">
+    <LoadingRegion label="Loading Big Brain" className="flex min-h-dvh bg-bg fui:bg-transparent standard:bg-transparent">
       <div className="bb-sidebar hidden h-dvh shrink-0 gap-3 md:flex">
         <div className="flex items-center gap-2 px-2.5 pb-4">
           <Skeleton shape="tile" width={24} />

@@ -1,4 +1,4 @@
-import { forwardRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
 import { useFieldId } from "../lib/use-id";
@@ -62,6 +62,8 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
   const framed = label !== undefined || hint || error;
+  // How far along the track the value sits; Standard paints the filled part with it (WebKit has no progress pseudo).
+  const fill = max > min ? ((Math.min(max, Math.max(min, current)) - min) / (max - min)) * 100 : 0;
 
   const row = (
     <div
@@ -79,6 +81,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
         step={step}
         {...rest}
         value={current}
+        style={{ "--bb-range-fill": `${fill}%` } as CSSProperties}
         aria-valuetext={(valueText ?? formatValue)(current)}
         aria-invalid={error ? true : rest["aria-invalid"]}
         aria-describedby={describedBy(hintId, errorId, rest["aria-describedby"])}
@@ -91,7 +94,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
       />
       {EndIcon && <EndIcon className="bb-ico" aria-hidden />}
       {showValue && (
-        <span className="bb-mono w-10 shrink-0 text-text" aria-hidden>
+        <span className="bb-mono bb-range__val w-10 shrink-0 text-text" aria-hidden>
           {formatValue(current)}
         </span>
       )}

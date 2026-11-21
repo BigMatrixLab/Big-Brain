@@ -15,7 +15,7 @@ Where the design system lives, how the two themes work, and the rules every scre
 
 ## Two themes
 
-- **Standard** (default): calm, rounded and layered, like Apple's own apps. Light and dark modes that follow the device. One warm amber accent; indigo for attention; green for done; red for problems.
+- **Standard** (default): ink on paper. A paper ground, white panels with a hairline edge and soft depth, Geist type. Ink (near black, paper in dark mode) marks what is selected and the main action; the personal accent (amber by default) is a highlight for switches, progress, chart highlights and unread dots; indigo for attention; green for done; red for problems. One inverted ink card per screen at most. Light and dark modes follow the device ([0014](../17-decisions/0014-standard-ink-world.md)).
 - **FUI** (optional): futuristic heads-up display for people who want it. Dark only, chamfered corners, signal green, scanlines, optional interface sounds.
 
 People pick a theme, a mode (Standard only) and sounds in their profile. Both themes share every component, class name and token name.

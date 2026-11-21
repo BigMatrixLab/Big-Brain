@@ -4,7 +4,9 @@ Inline text link in deep amber for navigation inside sentences.
 
 ## Look
 
-Deep amber (`accent-text`), weight 500, underline on hover. External links end with an arrow icon.
+Standard v4: Ink text with a soft underline that firms to 2px on hover; external links end with a small arrow. The focus ring replaces the underline.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 

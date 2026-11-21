@@ -4,7 +4,9 @@ iOS-style on or off switch for settings that apply immediately.
 
 ## Look
 
-Grey track, white knob, amber when on. Used inside setting rows: icon tile, title, one line of help, switch on the right.
+Standard v4: 46 by 28 track, amber when on with a white thumb that carries a dark tick (D4.4); grey when off. 52 by 32 on touch screens. Setting rows are 64px with a monochrome icon tile.
+
+CSS: `packages/design-system/themes/standard/v4/forms.css`. FUI is unchanged.
 
 ## UX rules
 
