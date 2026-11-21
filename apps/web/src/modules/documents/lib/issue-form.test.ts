@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentType } from "@big-brain/types";
-import { fieldError, fieldErrors, firstIncompleteStep, mergePrefill, monthOptions } from "./issue-form";
+import { fieldError, fieldErrors, firstIncompleteStep, issuableTypes, mergePrefill, monthOptions, visibleSteps } from "./issue-form";
 import { uploadTitle } from "./uploads";
 
 const salary: DocumentType = {
@@ -58,5 +58,22 @@ describe("issue form", () => {
   it("names uploads from their kind or file name", () => {
     expect(uploadTitle("cv", "misbah.pdf")).toBe("CV");
     expect(uploadTitle("other", "bank_statement-oct.pdf")).toBe("bank statement oct");
+  });
+
+  it("offers the types that belong where the flow opened", () => {
+    const ids = ["offer-letter", "appointment-letter", "experience-certificate", "salary-certificate", "noc", "payslip"] as const;
+    const types = ids.map((id) => ({ ...salary, id }));
+    const pick = (opts: Parameters<typeof issuableTypes>[1]) => issuableTypes(types, opts).map((t) => t.id);
+    expect(pick({ personStatus: "invited", superadmin: true })).toEqual(["offer-letter", "appointment-letter"]);
+    expect(pick({ personStatus: "active", superadmin: true })).toEqual(["experience-certificate", "salary-certificate", "noc"]);
+    expect(pick({ personStatus: "active", superadmin: false })).toEqual(["experience-certificate", "noc"]);
+    expect(pick({ superadmin: false })).toEqual(["offer-letter", "appointment-letter", "experience-certificate", "noc"]);
+    // A saved draft keeps its type.
+    expect(pick({ personStatus: "active", superadmin: false, keep: "salary-certificate" })).toContain("salary-certificate");
+  });
+
+  it("drops the person step when the flow opens for one person", () => {
+    expect(visibleSteps(true).map((s) => s.id)).toEqual(["type", "entity", "details", "preview"]);
+    expect(visibleSteps(false)).toHaveLength(5);
   });
 });

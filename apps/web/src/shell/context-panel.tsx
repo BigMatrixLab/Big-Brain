@@ -9,7 +9,6 @@ import { usePageTitleState } from "./page-header";
 import { ProjectsSection } from "./panel-projects";
 import {
   DashboardSection,
-  DocumentsSection,
   FinanceSection,
   HomeSection,
   LogBookSection,
@@ -29,7 +28,6 @@ const SECTIONS: Record<string, () => ReactNode> = {
   Meetings: () => <MeetingsSection />,
   "Log Book": () => <LogBookSection />,
   Finance: () => <FinanceSection />,
-  Documents: () => <DocumentsSection />,
   People: () => <PeopleSection />,
   Settings: () => <SettingsSection />,
 };

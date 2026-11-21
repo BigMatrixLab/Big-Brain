@@ -94,6 +94,30 @@ export async function findDocument(db: Db, id: string): Promise<DocRow | undefin
   return db.select().from(schema.documents).where(and(eq(schema.documents.id, id), isNull(schema.documents.deletedAt))).get();
 }
 
+/** Letters that go with an invite. */
+const INVITE_LETTERS = ["offer-letter", "appointment-letter"];
+
+/**
+ * Issued offer and appointment letters for one person, oldest first, for the invite email.
+ * The People module calls this instead of reading the documents table. One query.
+ */
+export async function inviteLettersFor(db: Db, userId: string): Promise<Array<{ typeId: string; referenceNo: string }>> {
+  const rows = await db
+    .select({ typeId: schema.documents.documentTypeId, referenceNo: schema.documents.referenceNo })
+    .from(schema.documents)
+    .where(
+      and(
+        eq(schema.documents.subjectUserId, userId),
+        eq(schema.documents.status, "issued"),
+        inArray(schema.documents.documentTypeId, INVITE_LETTERS),
+        isNull(schema.documents.deletedAt),
+      ),
+    )
+    .orderBy(schema.documents.issuedAt)
+    .all();
+  return rows.flatMap((r) => (r.referenceNo ? [{ typeId: r.typeId, referenceNo: r.referenceNo }] : []));
+}
+
 /** Every live document matching the filters, newest first. Admin and Superadmin only (the route checks). */
 export async function listHub(db: Db, origin: string, query: DocumentHubQuery): Promise<DocumentRecord[]> {
   const where: SQL[] = [isNull(schema.documents.deletedAt)];

@@ -67,6 +67,8 @@ export const inviteBody = z.object({
   roleId: z.string({ error: "Choose a role from the list." }).min(1, "Choose a role from the list.").max(100),
   level: levelField,
   entityIds: entityIdsField,
+  /** False holds the invite email until a letter is issued (the resend sends it). */
+  sendEmail: z.boolean().optional(),
 });
 
 export const setRoleBody = z

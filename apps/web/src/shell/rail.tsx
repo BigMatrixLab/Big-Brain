@@ -9,7 +9,7 @@ import { useNavData } from "./nav-data";
 import { RailTip, useNavCount } from "./sidebar";
 
 /** Company modules sit under a hairline, after the everyday ones. */
-const COMPANY = ["Finance", "Documents", "People", "Audit log"];
+const COMPANY = ["Finance", "People", "Audit log"];
 
 /**
  * Standard's main navigation on tablets and desktops (768px and up): an ink

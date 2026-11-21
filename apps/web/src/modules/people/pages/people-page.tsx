@@ -275,8 +275,13 @@ function People() {
           open={inviteOpen}
           roles={roleList}
           onClose={() => setInviteOpen(false)}
-          onInvited={(person) => {
+          onInvited={(person, withLetter) => {
             setInviteOpen(false);
+            if (withLetter) {
+              toast({ title: `Account created for ${person.name}`, description: "Issue the letter. The invite email goes out after it." });
+              router.push(routes.issueDocument({ person: person.id, invite: true }));
+              return;
+            }
             people.reload();
             toast({
               title: `Invite sent to ${person.email}`,

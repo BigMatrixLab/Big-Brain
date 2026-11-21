@@ -1,5 +1,5 @@
 import { dhakaDayKey } from "@big-brain/shared";
-import type { DocumentFieldDef, DocumentFields, DocumentFieldValue, DocumentType, EntityId } from "@big-brain/types";
+import type { DocumentFieldDef, DocumentFields, DocumentFieldValue, DocumentType, DocumentTypeId, EntityId, PersonStatus } from "@big-brain/types";
 import { formatMonth } from "@big-brain/document-templates";
 
 /** The steps of the issue flow, in order. */
@@ -12,6 +12,48 @@ export const ISSUE_STEPS = [
 ] as const;
 
 export type IssueStepId = (typeof ISSUE_STEPS)[number]["id"];
+
+/** The steps shown: without Person when the flow opens for one person (their Documents tab or an invite). */
+export function visibleSteps(personLocked: boolean): ReadonlyArray<(typeof ISSUE_STEPS)[number]> {
+  return personLocked ? ISSUE_STEPS.filter((s) => s.id !== "person") : ISSUE_STEPS;
+}
+
+/** Issued from a person's Documents tab once they have joined (finance v2 plan, section 5). */
+export const PROFILE_TYPE_IDS: readonly DocumentTypeId[] = [
+  "experience-certificate",
+  "salary-certificate",
+  "employment-certificate",
+  "internship-certificate",
+  "noc",
+  "release-letter",
+];
+
+/** Issued as a step of inviting someone, before they join. */
+export const INVITE_TYPE_IDS: readonly DocumentTypeId[] = ["offer-letter", "appointment-letter"];
+
+export interface IssuableOptions {
+  /** The person the flow opened for. Undefined when the issuer still picks the person. */
+  personStatus?: PersonStatus;
+  superadmin: boolean;
+  /** A saved draft's type stays available, whatever the rules above say. */
+  keep?: DocumentTypeId | null;
+}
+
+/**
+ * Types the issuer can pick here. Payslips come from Finance payroll, so never from this flow.
+ * People who have not joined get offer and appointment letters; people who have joined get
+ * certificates and letters. Salary certificates are for Superadmins.
+ */
+export function issuableTypes(types: DocumentType[], { personStatus, superadmin, keep }: IssuableOptions): DocumentType[] {
+  const allowed = (id: DocumentTypeId): boolean => {
+    if (id === "payslip") return false;
+    if (id === "salary-certificate" && !superadmin) return false;
+    if (personStatus === "invited") return INVITE_TYPE_IDS.includes(id);
+    if (personStatus) return PROFILE_TYPE_IDS.includes(id);
+    return true;
+  };
+  return types.filter((t) => t.id === keep || allowed(t.id));
+}
 
 export interface IssueDraft {
   typeId: DocumentType["id"] | null;

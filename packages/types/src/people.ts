@@ -38,6 +38,11 @@ export interface InviteInput {
   roleId: string;
   level: Level;
   entityIds: EntityId[];
+  /**
+   * False holds the invite email back while an offer or appointment letter is issued; sending
+   * the invite afterwards (resend) includes a link to the letter. Defaults to true.
+   */
+  sendEmail?: boolean;
 }
 
 export type DeviceKind = "desktop" | "phone" | "tablet";

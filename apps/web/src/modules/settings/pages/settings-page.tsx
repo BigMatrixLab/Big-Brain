@@ -3,9 +3,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronRight, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, FileText, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { MyDocuments } from "@/modules/documents/components/my-documents";
 import { PageHeader } from "@/shell/page-header";
 import { AppearanceSection } from "../components/appearance-section";
 import { NotificationsSection } from "../components/notifications-section";
@@ -16,6 +17,7 @@ import { DEFAULT_SECTION, SETTINGS_SECTIONS, parseSection, type SettingsSection 
 
 const ICONS: Record<SettingsSection, LucideIcon> = {
   profile: User,
+  documents: FileText,
   appearance: SunMoon,
   notifications: Bell,
   sessions: Monitor,
@@ -24,6 +26,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
 
 const CONTENT: Record<SettingsSection, () => ReactNode> = {
   profile: () => <ProfileSection />,
+  documents: () => <MyDocuments />,
   appearance: () => <AppearanceSection />,
   notifications: () => <NotificationsSection />,
   sessions: () => <SessionsSection />,
@@ -42,7 +45,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Your profile, how Big Brain looks, what reaches you, and how you sign in." />
+      <PageHeader title="Settings" description="Your profile and documents, how Big Brain looks, what reaches you, and how you sign in." />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[220px_minmax(0,1fr)] md:items-start">
         <nav aria-label="Settings sections" className={cx(chosen !== null && "max-md:hidden", "md:sticky md:top-20")}>
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0 max-md:overflow-hidden max-md:rounded-card max-md:border max-md:border-separator max-md:bg-surface">

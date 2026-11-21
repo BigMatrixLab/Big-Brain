@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
-import Link from "next/link";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, CircleX, Download, Ellipsis, Eye, FileText, Pencil, Plus, RotateCcw, SearchX, Trash2 } from "lucide-react";
+import { CircleAlert, CircleX, Download, Ellipsis, Eye, FileText, Pencil, RotateCcw, SearchX, Trash2 } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
-import type { DocumentRecord, DocumentStatus, DocumentTypeId } from "@big-brain/types";
+import type { DocumentHubQuery, DocumentRecord, DocumentStatus } from "@big-brain/types";
 import {
   Button,
   DOCUMENT_KIND_LOOK,
@@ -21,23 +20,10 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
-import { routes } from "@/shared/nav/routes";
-import { useEntityFilter } from "@/shell/entity-filter";
-import { PageHeader } from "@/shell/page-header";
-import { RequireLevel } from "@/shell/states";
-import { DocumentSheet } from "../components/document-sheet";
-import { DocumentStatusTag, STATUS_OPTIONS } from "../components/document-status";
-import { RevokeDialog } from "../components/revoke-dialog";
 import { continueDraftRoute, ENTITY_LABEL, KIND_FOR_TYPE, openPrintView } from "../lib/documents";
-
-interface Filters {
-  q: string;
-  type: DocumentTypeId | "";
-  personId: string;
-  status: DocumentStatus | "";
-}
-
-const NO_FILTERS: Filters = { q: "", type: "", personId: "", status: "" };
+import { DocumentSheet } from "./document-sheet";
+import { DocumentStatusTag, STATUS_OPTIONS } from "./document-status";
+import { RevokeDialog } from "./revoke-dialog";
 
 function TitleCell({ doc }: { doc: DocumentRecord }) {
   const look = DOCUMENT_KIND_LOOK[KIND_FOR_TYPE[doc.typeId]];
@@ -67,49 +53,54 @@ function EntityCell({ doc }: { doc: DocumentRecord }) {
   );
 }
 
-/** HANDOFF page 21: every document, with filters, revoke and a link to issue. Admin and Superadmin. */
-export default function DocumentHubPage() {
-  return (
-    <RequireLevel level="admin">
-      <DocumentHub />
-    </RequireLevel>
-  );
+export interface DocumentTableProps {
+  /** Fixed filters: one person's documents, or one type such as payslips. */
+  scope: Omit<DocumentHubQuery, "q" | "status">;
+  /** Accessible name of the list, such as "Misbah Khan's documents". */
+  caption: string;
+  /** Shows the Person column (lists that cover more than one person). */
+  showPerson?: boolean;
+  /** Empty state when nothing is issued yet, with no filter set. */
+  emptyTitle: string;
+  emptyText: ReactNode;
+  emptyAction?: ReactNode;
+  /** A document to open in the sheet on arrival (`?doc=` in the address). */
+  initialOpenId?: string | null;
 }
 
-function DocumentHub() {
+/**
+ * Issued documents, drafts and revoked ones with search, status filter, view, download, revoke and
+ * draft actions. Used on a person's Documents tab and in Finance documents. Admin and Superadmin.
+ * Opening someone else's document is audited by the API.
+ */
+export function DocumentTable({ scope, caption, showPerson = false, emptyTitle, emptyText, emptyAction, initialOpenId }: DocumentTableProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const { entity } = useEntityFilter();
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const searchId = useId();
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<DocumentStatus | "">("");
   /** Remounts the search field so Clear filters empties it. */
   const [searchKey, setSearchKey] = useState(0);
-  const [viewing, setViewing] = useState<DocumentRecord | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(initialOpenId ?? null);
   const [revoking, setRevoking] = useState<DocumentRecord | null>(null);
 
-  const types = useResource(() => api.documents.types(), []);
-  const people = useResource(() => api.people.list(), []);
   const documents = useResource(
-    () =>
-      api.documents.hub({
-        entity,
-        q: query || undefined,
-        type: filters.type || undefined,
-        personId: filters.personId || undefined,
-        status: filters.status || undefined,
-      }),
-    [entity, query, filters.type, filters.personId, filters.status],
+    () => api.documents.hub({ ...scope, q: query || undefined, status: status || undefined }),
+    [scope.entity, scope.personId, scope.type, query, status],
   );
+  const viewing = viewingId ? (documents.data ?? []).find((d) => d.id === viewingId) : undefined;
 
-  const filtered = query !== "" || filters.type !== "" || filters.personId !== "" || filters.status !== "";
+  const filtered = query !== "" || status !== "";
   const clearFilters = () => {
-    setFilters(NO_FILTERS);
     setQuery("");
+    setStatus("");
     setSearchKey((k) => k + 1);
   };
 
   const replaceRow = (doc: DocumentRecord) =>
     documents.setData((rows) => rows.map((row) => (row.id === doc.id ? { ...row, ...doc, viewAudited: undefined } : row)));
+
+  const open = (doc: DocumentRecord) => (doc.status === "draft" ? router.push(continueDraftRoute(doc.id)) : setViewingId(doc.id));
 
   const discard = async (doc: DocumentRecord) => {
     try {
@@ -136,7 +127,7 @@ function DocumentHub() {
       ];
     }
     const items: MenuEntry[] = [
-      { id: "view", label: "View", icon: Eye, onSelect: () => setViewing(doc) },
+      { id: "view", label: "View", icon: Eye, onSelect: () => setViewingId(doc.id) },
       { id: "download", label: "Download PDF", icon: Download, onSelect: () => openPrintView(doc.id) },
     ];
     if (doc.status === "issued") {
@@ -147,12 +138,16 @@ function DocumentHub() {
 
   const columns: TableColumn<DocumentRecord>[] = [
     { id: "title", header: "Document", cell: (doc) => <TitleCell doc={doc} />, sortValue: (doc) => doc.title },
-    {
-      id: "person",
-      header: "Person",
-      cell: (doc) => <span className="whitespace-nowrap">{doc.person?.name ?? "Not chosen"}</span>,
-      sortValue: (doc) => doc.person?.name ?? "",
-    },
+    ...(showPerson
+      ? [
+          {
+            id: "person",
+            header: "Person",
+            cell: (doc: DocumentRecord) => <span className="whitespace-nowrap">{doc.person?.name ?? "Not chosen"}</span>,
+            sortValue: (doc: DocumentRecord) => doc.person?.name ?? "",
+          },
+        ]
+      : []),
     { id: "entity", header: "Entity", cell: (doc) => <EntityCell doc={doc} />, sortValue: (doc) => doc.entityId ?? "" },
     {
       id: "issued",
@@ -178,71 +173,30 @@ function DocumentHub() {
     </span>
   );
 
-  const typeOptions = (types.data ?? []).map((t) => ({ value: t.id, label: t.name }));
-  const personOptions = useMemo(
-    () => (people.data ?? []).map((p) => ({ value: p.id, label: p.name })).sort((a, b) => a.label.localeCompare(b.label)),
-    [people.data],
-  );
-
   const count = documents.status === "ready" ? documents.data.length : null;
+  const hasRows = documents.status === "ready" && documents.data.length > 0;
 
   return (
-    <>
-      <PageHeader
-        title="Document Hub"
-        description={
-          entity === "all"
-            ? "Every document issued by Solutions and Lab. Opening someone's document is recorded in the audit log."
-            : `Every document issued by ${ENTITY_LABEL[entity].name}. Opening someone's document is recorded in the audit log.`
-        }
-        actions={
-          <Link href={routes.issueDocument} className="bb-btn bb-btn--solid">
-            <Plus className="bb-ico" aria-hidden />
-            Issue a document
-          </Link>
-        }
-      />
-
-      <section aria-label="Filters" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:items-end">
-        <div className="bb-field col-span-2 lg:col-span-1">
-          <label className="bb-label" htmlFor="hub-search">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] sm:items-end">
+        <div className="bb-field">
+          <label className="bb-label" htmlFor={searchId}>
             Search
           </label>
-          <SearchField
-            key={searchKey}
-            id="hub-search"
-            label="Search documents"
-            placeholder="Title, reference or person"
-            onSearch={setQuery}
-            shortcut="/"
-          />
+          <SearchField key={searchKey} id={searchId} label="Search documents" placeholder={showPerson ? "Title, reference or person" : "Title or reference"} onSearch={setQuery} />
         </div>
         <Select
-          label="Type"
-          value={filters.type}
-          placeholder="All types"
-          options={typeOptions}
-          onChange={(event) => setFilters((f) => ({ ...f, type: event.target.value as Filters["type"] }))}
-        />
-        <Select
-          label="Person"
-          value={filters.personId}
-          placeholder="Everyone"
-          options={personOptions}
-          onChange={(event) => setFilters((f) => ({ ...f, personId: event.target.value }))}
-        />
-        <Select
           label="Status"
-          value={filters.status}
+          value={status}
           placeholder="All statuses"
           options={STATUS_OPTIONS}
-          onChange={(event) => setFilters((f) => ({ ...f, status: event.target.value as Filters["status"] }))}
+          onChange={(event) => setStatus(event.target.value as DocumentStatus | "")}
         />
-      </section>
+      </div>
 
-      <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
+      <div className="flex min-h-8 items-center justify-between gap-3">
         <p className="bb-muted m-0 type-meta" aria-live="polite">
-          {count === null ? " " : `${count} ${count === 1 ? "document" : "documents"}`}
+          {count === null ? " " : `${count} ${count === 1 ? "document" : "documents"}`}
         </p>
         {filtered && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>
@@ -251,23 +205,19 @@ function DocumentHub() {
         )}
       </div>
 
-      {documents.status === "ready" && documents.data.length > 0 && (
-        <ul className="bb-panel bb-cut m-0 list-none p-0 md:hidden" aria-label="Documents">
+      {hasRows && (
+        <ul className="bb-panel bb-cut m-0 list-none p-0 md:hidden" aria-label={caption}>
           {documents.data.map((doc) => (
             <li key={doc.id} className="flex flex-col gap-2 border-t border-separator px-4 py-3 first:border-t-0">
               <div className="flex items-start justify-between gap-2">
-                <button
-                  type="button"
-                  className="min-w-0 cursor-pointer rounded-control text-left text-text focus-visible:shadow-focus"
-                  onClick={() => (doc.status === "draft" ? router.push(continueDraftRoute(doc.id)) : setViewing(doc))}
-                >
+                <button type="button" className="min-w-0 cursor-pointer rounded-control text-left text-text focus-visible:shadow-focus" onClick={() => open(doc)}>
                   <TitleCell doc={doc} />
                 </button>
                 {rowActions(doc)}
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-11 type-meta">
                 <DocumentStatusTag status={doc.status} onPanel />
-                <span className="bb-muted">{doc.person?.name ?? "Not chosen"}</span>
+                {showPerson ? <span className="bb-muted">{doc.person?.name ?? "Not chosen"}</span> : null}
                 <EntityCell doc={doc} />
                 <span className="bb-muted">{doc.issuedAt ? formatDate(doc.issuedAt) : "Not issued"}</span>
               </div>
@@ -276,15 +226,15 @@ function DocumentHub() {
         </ul>
       )}
 
-      <div className={documents.status === "ready" && documents.data.length > 0 ? "hidden md:block" : undefined}>
+      <div className={hasRows ? "hidden md:block" : undefined}>
         <Table<DocumentRecord>
-          caption="Documents"
+          caption={caption}
           columns={columns}
           rows={documents.data ?? []}
           getRowId={(doc) => doc.id}
           status={documents.status}
           defaultSort={{ columnId: "issued", direction: "descending" }}
-          onRowClick={(doc) => (doc.status === "draft" ? router.push(continueDraftRoute(doc.id)) : setViewing(doc))}
+          onRowClick={open}
           rowActions={rowActions}
           error={
             <EmptyState
@@ -308,33 +258,23 @@ function DocumentHub() {
                 title={query ? `No documents match "${query}"` : "No documents match these filters"}
                 action={<Button onClick={clearFilters}>Clear filters</Button>}
               >
-                Try another spelling, or a different type, person or status.
+                Try another spelling or a different status.
               </EmptyState>
             ) : (
-              <EmptyState
-                icon={FileText}
-                title="No documents yet"
-                action={
-                  <Link href={routes.issueDocument} className="bb-btn">
-                    <Plus className="bb-ico" aria-hidden />
-                    Issue a document
-                  </Link>
-                }
-              >
-                Letters, certificates and payslips you issue appear here.
+              <EmptyState icon={FileText} title={emptyTitle} action={emptyAction}>
+                {emptyText}
               </EmptyState>
             )
           }
         />
-
       </div>
 
       <DocumentSheet
-        documentId={viewing?.id ?? null}
+        documentId={viewingId}
         title={viewing ? `${viewing.title}${viewing.person ? `, ${viewing.person.name}` : ""}` : undefined}
-        onClose={() => setViewing(null)}
+        onClose={() => setViewingId(null)}
         onRevoke={(doc) => {
-          setViewing(null);
+          setViewingId(null);
           setRevoking(doc);
         }}
       />
@@ -350,6 +290,6 @@ function DocumentHub() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -1,9 +1,9 @@
 import { schema } from "@big-brain/db";
-import type { DocumentPrefill, DocumentRecord, DocumentVerification, MyDocuments, UploadedDocument } from "@big-brain/types";
+import type { DocumentPrefill, DocumentRecord, DocumentVerification, MyDocuments, PersonAccount, UploadedDocument } from "@big-brain/types";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seed as documentsSeed } from "../src/modules/documents/seed";
-import { call, db, json, seedModule, seedPeople } from "./helpers";
+import { call, db, json, seedModule, seedPeople, sessionFor } from "./helpers";
 
 const REF = /^BMS\/HR\/(\d{4})\/(\d{4})$/;
 const draftBody = { typeId: "salary-certificate", entityId: "solutions", personId: "usr_misbah" };
@@ -105,6 +105,8 @@ describe("document hub", () => {
     expect(history.map((h) => h.action).sort()).toEqual(["created", "issued"]);
     const notes = await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_misbah")).all();
     expect(notes.some((n) => n.kind === "document_issued" && n.payload.body === `Reference ${first.referenceNumber}`)).toBe(true);
+    // The Documents page is gone: the notification opens Settings, Documents.
+    expect(notes.find((n) => n.payload.body === `Reference ${first.referenceNumber}`)?.payload.link).toBe("/settings/?tab=documents");
     const outbox = await db().select().from(schema.outbox).where(eq(schema.outbox.recipient, "misbah@big-matrix.com")).all();
     expect(outbox.length).toBeGreaterThan(0);
 
@@ -200,5 +202,29 @@ describe("document hub", () => {
     expect((await call("GET", `/api/v1/files/${saved.fileId}/url`, { as: "usr_misbah" })).status).toBe(404);
     expect((await call("POST", "/api/v1/me/documents/uploads", { as: "usr_nadia", body: { ...body, size: 20 * 1024 * 1024 } })).status).toBe(400);
     expect((await call("POST", "/api/v1/me/documents/uploads", { as: "usr_nadia", body: { ...body, title: " " } })).status).toBe(400);
+  });
+
+  it("holds an invite email for the offer letter, then sends it with the letter's reference", async () => {
+    const cookie = await sessionFor("usr_tanvir");
+    const input = { name: "Sabbir Hossain", email: "sabbir.offer@big-matrix.com", roleId: "role_software_developer", level: "member", entityIds: ["solutions"], sendEmail: false };
+    const person = await json<PersonAccount>("POST", "/api/v1/invites", { cookie, body: input });
+    expect(person.status).toBe("invited");
+    const mailsFor = () => db().select().from(schema.outbox).where(eq(schema.outbox.recipient, "sabbir.offer@big-matrix.com")).all();
+    expect(await mailsFor()).toHaveLength(0);
+
+    const fields = { position: "Software Developer", startDate: "2026-12-01", monthlySalary: 50_000_00, probation: "3 months", reportingTo: "Farhan Mahmud", offerValidUntil: "2026-11-30" };
+    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { cookie, body: { typeId: "offer-letter", entityId: "solutions", personId: person.id, fields } });
+    const letter = await json<DocumentRecord>("POST", `/api/v1/documents/${draft.id}/issue`, { cookie, body: { fields } });
+    expect(letter.status).toBe("issued");
+    // Someone who has not joined gets no email for the letter itself.
+    expect(await mailsFor()).toHaveLength(0);
+
+    await json<PersonAccount>("POST", `/api/v1/invites/${person.id}/resend`, { cookie });
+    const mails = await mailsFor();
+    expect(mails).toHaveLength(1);
+    const text = (mails[0]?.payload as { text: string }).text;
+    expect(text).toMatch(/\/invite\/\?token=/);
+    expect(text).toContain(`offer letter (reference ${letter.referenceNumber})`);
+    expect(text).toContain("/settings/?tab=documents");
   });
 });

@@ -174,11 +174,12 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
       kind: "document_issued",
       title: `${title} issued to you`,
       body: `Reference ${next.reference}`,
-      link: "/documents/",
+      // The Documents page is gone: payslips sit under My salary, everything else in Settings, Documents.
+      link: type.id === "payslip" ? "/finance/salary/" : "/settings/?tab=documents",
       actorId: viewer.id,
       email: {
         subject: `${title} issued to you`,
-        text: `Hello ${person.name},\n\nYour ${title.toLowerCase()} has been issued with reference ${next.reference}.\nOpen Big Brain and go to Documents to view it.`,
+        text: `Hello ${person.name},\n\nYour ${title.toLowerCase()} has been issued with reference ${next.reference}.\nOpen Big Brain and go to ${type.id === "payslip" ? "Finance, My salary" : "Settings, Documents"} to view it.`,
       },
     });
     const statements: BatchItem<"sqlite">[] = [

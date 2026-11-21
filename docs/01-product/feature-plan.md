@@ -71,7 +71,7 @@ Every person has a **role** (their designation, shown as a colored badge) and a 
 | Read everyone's Log Book | No | Yes | Yes |
 | Entity dashboards | No | Yes | Yes |
 | Finance module | Own requests, salary and status only | Own requests, salary and status only | Full |
-| Document Hub | Own documents only | Full | Full |
+| Documents (issue, view, revoke) | Own documents only | Full, on People profiles (salary certificates: Superadmin) | Full, plus Finance documents |
 
 ## Accounts & Security
 
@@ -267,11 +267,23 @@ Finance tracks every taka coming in and going out, in BDT only. Superadmins have
 - Amounts are never silently overwritten: every change keeps who changed it, the old value and the new value.
 - A month can be **closed** so its numbers can no longer change without a Superadmin reopening it.
 - Export any fund sheet or the overview to Excel or PDF for funder reports.
-- Recording a salary payment creates the person's payslip in the Document Hub automatically.
+- Recording a salary payment creates the person's payslip automatically. It is listed in Finance, Documents and in the person's My salary.
 
 ## Document Hub
 
 The Document Hub generates and stores official documents, each on the issuing entity's own letterhead and design. Admins and Superadmins have the same full access to it.
+
+**Where documents live (finance v2 plan, section 5).** There is no separate Documents page. Each document type sits where it belongs:
+
+| Document | Where | Who issues it |
+| --- | --- | --- |
+| Payslip | Finance, Payroll issues it; Finance, Documents lists every payslip (Superadmin); My salary shows each person's own | Superadmin |
+| Funder reports | Finance (fund sheet and overview exports, phase 5) | Superadmin |
+| Offer letter, appointment letter | Invite person: an optional step (draft, preview, issue), then the invite email names the letter and links to it | Superadmin (who invites); Admins can also issue them from an invited person's Documents tab |
+| Experience, salary, employment and internship certificates, NOC, release letter | The person's profile in People: Documents tab with Issue document | Admin, Superadmin (salary certificate: Superadmin) |
+| My documents | Settings, Documents (my own profile) | Everyone, own only |
+
+Old `/documents/` addresses redirect to these places. The public verify page stays. Viewing someone else's document and issuing one are audited, as before.
 
 **Entity templates**
 
@@ -293,7 +305,7 @@ The Document Hub generates and stores official documents, each on the issuing en
 1. An Admin or Superadmin picks the type, entity and person.
 2. Fields fill in automatically from the person's profile and Finance records (name, designation, salary, dates); the rest are typed in.
 3. Preview, then issue as a PDF with a unique reference number and issue date.
-4. The person is notified and finds it under **My documents**.
+4. The person is notified and finds it in **Settings, Documents** (payslips also under **My salary**). Someone who has not joined yet gets it through the invite email.
 
 **Storage**
 
@@ -401,5 +413,5 @@ All 11 open questions were answered on 18 Nov 2026 and are written into the sect
 | Log week | Sunday to Thursday |
 | Who approves expense requests | Superadmins only |
 | Payslips | Fixed monthly salary only |
-| Admin access to Document Hub | Same full access as Superadmins |
+| Admin access to documents | Same full access as Superadmins, except salary certificates and Finance documents (Superadmin) |
 | Extra document types at launch | Invoice and quotation |

@@ -1,7 +1,8 @@
 "use client";
 
-import DocumentHubPage from "@/modules/documents/pages/document-hub-page";
+import MovedPage from "@/modules/documents/pages/moved-page";
 
+/** Old address: the Documents page is gone (finance v2 plan, section 5). */
 export default function Page() {
-  return <DocumentHubPage />;
+  return <MovedPage from="hub" />;
 }

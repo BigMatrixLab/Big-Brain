@@ -45,12 +45,11 @@ const PAGE_KEYWORDS: Record<string, string> = {
   Chat: "messages channels dm",
   Meetings: "calendar schedule",
   "Log Book": "weekly log",
-  Finance: "money expenses funds salary",
-  Documents: "letters certificates files",
+  Finance: "money expenses funds salary payroll payslips",
   People: "team directory staff",
   "Audit log": "history changes",
   Notifications: "alerts inbox",
-  Settings: "profile appearance theme security sessions",
+  Settings: "profile documents letters certificates files appearance theme security sessions",
 };
 
 /** Ctrl+K command menu: go to a page, run an action or open a person. */

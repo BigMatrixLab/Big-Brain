@@ -3,7 +3,6 @@ import {
   Bell,
   BookOpen,
   Calendar,
-  FileText,
   FolderKanban,
   History,
   House,
@@ -35,9 +34,21 @@ export const routes = {
   expenseRequest: (id: string) => `/finance/requests/?id=${encodeURIComponent(id)}`,
   salary: "/finance/salary/",
   payroll: (month?: string) => (month ? `/finance/payroll/?month=${encodeURIComponent(month)}` : "/finance/payroll/"),
-  documents: "/documents/",
-  documentHub: "/documents/hub/",
-  issueDocument: "/documents/issue/",
+  financeDocuments: "/finance/documents/",
+  /** My own documents live on my profile: Settings, Documents. */
+  myDocuments: "/settings/?tab=documents",
+  /** A person's Documents tab. `doc` opens one document in the sheet. */
+  personDocuments: (id: string, doc?: string) =>
+    `/people/view/?id=${encodeURIComponent(id)}&tab=documents${doc ? `&doc=${encodeURIComponent(doc)}` : ""}`,
+  /** The issue flow: for a person (their Documents tab), from an invite, or continuing a draft. */
+  issueDocument: (opts: { person?: string; draft?: string; invite?: boolean } = {}) => {
+    const query = new URLSearchParams();
+    if (opts.person) query.set("person", opts.person);
+    if (opts.draft) query.set("draft", opts.draft);
+    if (opts.invite) query.set("invite", "1");
+    const text = query.toString();
+    return `/people/issue/${text ? `?${text}` : ""}`;
+  },
   verify: (ref: string) => `/verify/?ref=${encodeURIComponent(ref)}`,
   notifications: "/notifications/",
   settings: (tab?: string) => (tab ? `/settings/?tab=${encodeURIComponent(tab)}` : "/settings/"),
@@ -78,7 +89,6 @@ export const mainNav: NavItem[] = [
   { label: "Meetings", href: routes.meetings, icon: Calendar },
   { label: "Log Book", href: routes.logBook, icon: BookOpen, match: ["/logbook/"] },
   { label: "Finance", href: routes.finance, icon: Wallet, match: ["/finance/"] },
-  { label: "Documents", href: routes.documents, icon: FileText, match: ["/documents/"] },
   { label: "People", href: routes.people, icon: Users, minLevel: "admin", match: ["/people/"] },
   { label: "Audit log", href: routes.audit, icon: History, minLevel: "superadmin" },
 ];

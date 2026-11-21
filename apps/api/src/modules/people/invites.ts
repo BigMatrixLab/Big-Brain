@@ -11,6 +11,7 @@ import { requireLevel } from "../../common/session";
 import { randomToken, sha256Hex } from "../../lib/crypto";
 import { newId } from "../../lib/ids";
 import { appLink } from "../auth/helpers";
+import { inviteLettersFor } from "../documents/service";
 import { LEVEL_WORD, REVOKED_MARK, auditPerson, bad, entityWords, findPerson, loadAccount, orderedEntities, parseFieldBody } from "./service";
 
 // Superadmin side of invites: send, resend, withdraw. The public side (check, accept) is in the auth module.
@@ -20,10 +21,20 @@ export const routes = new Hono<AppEnv>();
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-function inviteEmail(name: string, link: string) {
+const LETTER_NAME: Record<string, string> = { "offer-letter": "offer letter", "appointment-letter": "appointment letter" };
+
+/**
+ * The invite email. Issued offer and appointment letters are named with their reference and
+ * where to read them once the account is set up (Settings, Documents).
+ */
+function inviteEmail(name: string, link: string, letters: Array<{ typeId: string; referenceNo: string }> = [], documentsLink = "") {
+  const named = letters.map((l) => `${LETTER_NAME[l.typeId] ?? "letter"} (reference ${l.referenceNo})`).join(" and ");
+  const letterText = letters.length
+    ? `\n\nYour ${named} ${letters.length === 1 ? "is" : "are"} ready. After you set up your account, read and download ${letters.length === 1 ? "it" : "them"} here:\n\n${documentsLink}`
+    : "";
   return {
-    subject: "You are invited to Big Brain",
-    text: `Hi ${name},\n\nYou have been invited to Big Brain, the Big-Matrix workspace. Open this link to choose a password and set up your profile. It works once and expires in 7 days:\n\n${link}\n\nIf you were not expecting this, ignore this email.\n`,
+    subject: letters.length ? "You are invited to Big Brain, and your letter is ready" : "You are invited to Big Brain",
+    text: `Hi ${name},\n\nYou have been invited to Big Brain, the Big-Matrix workspace. Open this link to choose a password and set up your profile. It works once and expires in 7 days:\n\n${link}${letterText}\n\nIf you were not expecting this, ignore this email.\n`,
   };
 }
 
@@ -94,8 +105,16 @@ routes.post("/v1/invites", async (c) => {
       invitedBy: viewer.id,
       createdAt: now,
     }),
-    outboxEmail(db, input.email, mail.subject, mail.text, now),
-    auditPerson(db, c, viewer, "person.invited", { id: userId, name: input.name }, `${role.name}, ${LEVEL_WORD[input.level]}, ${entityWords(entityIds)}`),
+    // sendEmail false: the email waits until the offer or appointment letter is issued; the resend sends it.
+    ...(input.sendEmail === false ? [] : [outboxEmail(db, input.email, mail.subject, mail.text, now)]),
+    auditPerson(
+      db,
+      c,
+      viewer,
+      "person.invited",
+      { id: userId, name: input.name },
+      `${role.name}, ${LEVEL_WORD[input.level]}, ${entityWords(entityIds)}${input.sendEmail === false ? ". Email held for a letter" : ""}`,
+    ),
   );
   const [first, ...rest] = items;
   await db.batch([first!, ...rest]);
@@ -116,7 +135,9 @@ routes.post("/v1/invites/:id/resend", async (c) => {
   const open = and(eq(schema.invites.userId, target.id), isNull(schema.invites.acceptedAt), isNull(schema.invites.revokedAt));
   const latest = await db.select().from(schema.invites).where(open).orderBy(desc(schema.invites.createdAt)).get();
   const inviteId = latest?.id ?? newId("inv", now);
-  const mail = inviteEmail(target.name, appLink(c.env, "/invite/", token));
+  const letters = await inviteLettersFor(db, target.id);
+  const documentsLink = `${c.env.APP_URL.replace(/\/+$/, "")}/settings/?tab=documents`;
+  const mail = inviteEmail(target.name, appLink(c.env, "/invite/", token), letters, documentsLink);
   const items: BatchItem<"sqlite">[] = [
     latest
       ? db.update(schema.invites).set({ tokenHash, expiresAt: now + INVITE_TTL_MS, resentAt: now }).where(eq(schema.invites.id, latest.id))

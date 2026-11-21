@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Building2, CircleAlert, FlaskConical, Mail, SendHorizontal, ShieldCheck, UserPlus } from "lucide-react";
+import { Building2, CircleAlert, FlaskConical, Mail, SendHorizontal, ShieldCheck, Stamp, UserPlus } from "lucide-react";
 import type { EntityId, Level, PersonAccount, RoleSummary } from "@big-brain/types";
 import { Alert, Button, Checkbox, Modal, Radio, RadioGroup, Select, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -35,23 +35,30 @@ export interface InviteModalProps {
   open: boolean;
   onClose: () => void;
   roles: RoleSummary[];
-  /** Called with the new account after the invite is sent. */
-  onInvited: (person: PersonAccount) => void;
+  /**
+   * Called with the new account. `withLetter`: the email is held so an offer or appointment
+   * letter can be issued first; the invite goes out with a link to it.
+   */
+  onInvited: (person: PersonAccount, withLetter: boolean) => void;
 }
 
-/** Invite a person: name, email, role, level and entities. Superadmin only. */
+/** Invite a person: name, email, role, level, entities and, optionally, an offer or appointment letter. Superadmin only. */
 export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProps) {
   const formId = useId();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Partial<Record<keyof Draft, boolean>>>({});
-  const [send, sending] = useAction((input: Draft) => api.people.invite({ ...input, name: input.name.trim(), email: input.email.trim() }));
+  const [withLetter, setWithLetter] = useState(false);
+  const [send, sending] = useAction((input: Draft, letter: boolean) =>
+    api.people.invite({ ...input, name: input.name.trim(), email: input.email.trim(), ...(letter ? { sendEmail: false } : {}) }),
+  );
 
   useEffect(() => {
     if (open) {
       setDraft(EMPTY);
       setErrors({});
       setTouched({});
+      setWithLetter(false);
       sending.reset();
     }
     // Reset only when the modal opens.
@@ -81,8 +88,8 @@ export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProp
     setErrors(found);
     setTouched({ name: true, email: true, roleId: true, entityIds: true });
     if (Object.values(found).some(Boolean)) return;
-    const person = await send(draft);
-    if (person) onInvited(person);
+    const person = await send(draft, withLetter);
+    if (person) onInvited(person, withLetter);
   };
 
   const toggleEntity = (id: EntityId, on: boolean) => {
@@ -106,8 +113,8 @@ export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProp
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="solid" type="submit" form={formId} icon={SendHorizontal} busy={sending.busy} busyLabel="Sending invite...">
-            Send invite
+          <Button variant="solid" type="submit" form={formId} icon={withLetter ? Stamp : SendHorizontal} busy={sending.busy} busyLabel={withLetter ? "Creating account..." : "Sending invite..."}>
+            {withLetter ? "Continue to letter" : "Send invite"}
           </Button>
         </>
       }
@@ -172,6 +179,12 @@ export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProp
             </span>
           ) : null}
         </fieldset>
+        <Checkbox
+          label="Issue an offer or appointment letter first"
+          hint="You draft it, check it on the letterhead and issue it. Then the invite email goes out with a link to the letter."
+          checked={withLetter}
+          onCheckedChange={setWithLetter}
+        />
       </form>
     </Modal>
   );

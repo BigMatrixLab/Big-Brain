@@ -6,7 +6,6 @@ import {
   BookOpen,
   Calendar,
   FileText,
-  FolderOpen,
   History,
   LayoutDashboard,
   LayoutGrid,
@@ -82,6 +81,7 @@ export function FinanceSection() {
     { label: "Expense requests", href: routes.expenseRequests, icon: ReceiptText },
     ...(superadmin ? [{ label: "Approvals", href: `${routes.expenseRequests}?tab=approvals`, icon: Stamp }] : []),
     { label: "My salary", href: routes.salary, icon: Banknote },
+    ...(superadmin ? [{ label: "Documents", href: routes.financeDocuments, icon: FileText }] : []),
   ];
   return (
     <>
@@ -104,20 +104,6 @@ function FundList() {
   return <PanelGroup label="Funds" items={items} current={current} />;
 }
 
-export function DocumentsSection() {
-  const { can } = useViewer();
-  const items: PanelLinkItem[] = [
-    { label: "My documents", href: routes.documents, icon: FileText },
-    ...(can("admin")
-      ? [
-          { label: "Document Hub", href: routes.documentHub, icon: FolderOpen },
-          { label: "Issue a document", href: routes.issueDocument, icon: Stamp },
-        ]
-      : []),
-  ];
-  return <LinkList items={items} />;
-}
-
 export function PeopleSection() {
   const { can } = useViewer();
   const items: PanelLinkItem[] = [
@@ -127,7 +113,7 @@ export function PeopleSection() {
   return <LinkList items={items} />;
 }
 
-const SETTINGS_ICONS = { profile: User, appearance: SunMoon, notifications: Bell, sessions: Monitor, security: Shield } as const;
+const SETTINGS_ICONS = { profile: User, documents: FileText, appearance: SunMoon, notifications: Bell, sessions: Monitor, security: Shield } as const;
 
 export function SettingsSection() {
   const items: PanelLinkItem[] = SETTINGS_SECTIONS.map((section, i) => ({

@@ -73,9 +73,9 @@ Client module: `people` (own profile, settings and sessions; Superadmin account 
 | DELETE | `/api/v1/sessions/:id` | M (own), S (anyone's) | Signs out one session. *Audited* when it is someone else's |
 | GET | `/api/v1/users/:id/sessions` | S | Someone's active sessions |
 | POST | `/api/v1/users/:id/sessions/revoke` | S | Force logout: ends every session of that person. Returns `{ ended }`. *Audited* |
-| POST | `/api/v1/invites` | S | Body `{ name, email, roleId, level, entityIds }`. Creates the account as Invited and emails a one-time setup link. Returns the account. *Audited* |
+| POST | `/api/v1/invites` | S | Body `{ name, email, roleId, level, entityIds, sendEmail? }`. Creates the account as Invited and emails a one-time setup link. `sendEmail: false` holds the email so an offer or appointment letter can be issued first; the resend then sends it. Returns the account. *Audited* |
 | GET | `/api/v1/invites` | S | Pending invites. *Planned*: the client lists them with `GET /api/v1/users?status=invited` |
-| POST | `/api/v1/invites/:id/resend` | S | Sends a fresh link; the old one stops working. *Audited* |
+| POST | `/api/v1/invites/:id/resend` | S | Sends a fresh link; the old one stops working. The email names each issued offer or appointment letter with its reference and links to Settings, Documents. *Audited* |
 | DELETE | `/api/v1/invites/:id` | S | Withdraws an invite that was not accepted yet (Undo after inviting). Soft: sets `revokedAt`. *Audited* |
 | POST | `/api/v1/invites/check` | public | Body `{ token }`. The invite (name, email, role, entities, level, expiry), or `not_found` with `details.reason` `unknown`, `expired` or `used` |
 | POST | `/api/v1/invites/accept` | public | Body `{ token, password, profile }`. Sets the password and profile and signs the person in |
@@ -258,7 +258,7 @@ Client module: `documents`. Members see only their own issued documents and uplo
 | POST | `/api/v1/documents` | A | Body `{ typeId, entityId?, personId?, fields }`. Create a draft |
 | PATCH | `/api/v1/documents/:id` | A | Update a draft. `conflict` once issued |
 | DELETE / POST | `/api/v1/documents/:id`, `.../restore` | A | Discard a draft (soft delete) and Undo. Issued documents cannot be discarded |
-| POST | `/api/v1/documents/:id/issue` | A | Body `{ fields }`. Assigns the next reference number for the entity and year (counter and document in one batch), stores a SHA-256 hash of the issued data, locks it and notifies the person. *Audited* |
+| POST | `/api/v1/documents/:id/issue` | A | Body `{ fields }`. Assigns the next reference number for the entity and year (counter and document in one batch), stores a SHA-256 hash of the issued data, locks it and notifies the person (link `/settings/?tab=documents`, or `/finance/salary/` for a payslip; email only to people who have joined). *Audited* |
 | POST | `/api/v1/documents/:id/revoke` | A | Body `{ reason }`. Revokes an issued document; it stays on record and the verify page shows it as revoked. Cannot be undone. *Audited* |
 | POST | `/api/v1/documents/:id/revise` | A | Start a corrected revision; the old one stays on record. *Audited*. *Planned* |
 | GET | `/api/v1/verify/:referenceNumber` | public | Data for the QR verify page: type, entity, issue date, holder initials, status. Never the content. The reference is URL-encoded, so `BMS/HR/2026/0142` arrives as one segment (`BMS%2FHR%2F2026%2F0142`). `not_found` for an unknown reference. Rate limited per IP |

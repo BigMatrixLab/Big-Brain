@@ -1,5 +1,6 @@
 export const SETTINGS_SECTIONS = [
   { id: "profile", label: "Profile", description: "Photo, name, phone and title" },
+  { id: "documents", label: "Documents", description: "Letters, certificates and payslips issued to you, and your files" },
   { id: "appearance", label: "Appearance", description: "Theme, light or dark, and sounds" },
   { id: "notifications", label: "Notifications", description: "What reaches you, and where" },
   { id: "sessions", label: "Sessions", description: "Devices signed in to your account" },

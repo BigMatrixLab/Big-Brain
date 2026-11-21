@@ -584,7 +584,7 @@ function toDocumentItem(doc: DashboardDocument): DocumentItem {
     entity: doc.entityId,
     issuedAt: doc.issuedAt,
     status: "issued",
-    href: `${routes.documentHub}?id=${encodeURIComponent(doc.id)}`,
+    href: routes.personDocuments(doc.issuedTo.id, doc.id),
   };
 }
 
@@ -703,7 +703,7 @@ function FinanceSection({ data }: { data: EntityDashboard }) {
         <DocumentList
           title="Recent documents"
           documents={documents.map(toDocumentItem)}
-          headAction={<ViewAllLink href={routes.documentHub} label="View all documents" />}
+          headAction={<ViewAllLink href={routes.financeDocuments} label="View finance documents" />}
           className="bb-fill-lg"
           emptyTitle="No documents issued lately"
           emptyText={`Documents issued in ${scope} in the last 14 days show up here.`}

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Building2, FlaskConical, History, KeyRound, LogOut, Mail, Monitor, RotateCcw, Shield, ShieldCheck, User, UserX } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
 import type { AccountSession, AuditEntry, EntityId, Level, Page, PersonAccount, RoleSummary } from "@big-brain/types";
@@ -21,6 +21,7 @@ import {
   Skeleton,
   SkeletonItem,
   SkeletonText,
+  Tabs,
   useToast,
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -30,6 +31,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { PageError, RequireLevel } from "@/shell/states";
 import { AuditMiniList } from "@/modules/audit/components/audit-parts";
+import { PersonDocuments } from "@/modules/documents/components/person-documents";
 import { ConfirmModal } from "../components/confirm-modal";
 import { AccountStatusTag, EntityList, LevelLabel, TwoFactorTag } from "../components/person-badges";
 import { SalaryPanel } from "../components/salary-panel";
@@ -51,7 +53,10 @@ function errorMessage(error: unknown): string {
 }
 
 function Person() {
-  const id = useSearchParams().get("id") ?? "";
+  const params = useSearchParams();
+  const router = useRouter();
+  const id = params.get("id") ?? "";
+  const tab = params.get("tab") === "documents" ? "documents" : "overview";
   const { can, viewer, reload: reloadViewer } = useViewer();
   const isSuperadmin = can("superadmin");
   const account = useResource(
@@ -83,23 +88,38 @@ function Person() {
         description={person.title ?? person.role.name}
       />
       <StatusBanner person={person} canAct={isSuperadmin && !isSelf} onChanged={changed} />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <ProfilePanel person={person} />
-          <AccessPanel person={person} roles={roles.status === "ready" ? roles.data : []} canEdit={isSuperadmin} onChanged={changed} />
-          {isSuperadmin ? <SessionsPanel person={person} isSelf={isSelf} sessions={sessions} onChanged={() => { sessions.reload(); activity.reload(); }} /> : null}
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          {isSuperadmin ? <ActionsPanel person={person} isSelf={isSelf} onChanged={changed} onAudited={activity.reload} /> : null}
-          {isSuperadmin ? <SalaryPanel personId={person.id} personName={person.name} /> : null}
-          {isSuperadmin ? <ActivityPanel activity={activity} /> : null}
-          {!isSuperadmin ? (
-            <Alert tone="info" title="View only">
-              Only Superadmins can change roles, levels or accounts.
-            </Alert>
-          ) : null}
-        </div>
-      </div>
+      <Tabs
+        label="Person sections"
+        value={tab}
+        onValueChange={(next) => router.replace(next === "documents" ? routes.personDocuments(person.id) : routes.person(person.id), { scroll: false })}
+        items={[
+          { id: "overview", label: "Overview" },
+          { id: "documents", label: "Documents" },
+        ]}
+        className="mb-4"
+      >
+        {tab === "documents" ? (
+          <PersonDocuments person={person} openId={params.get("doc")} />
+        ) : (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+            <div className="flex min-w-0 flex-col gap-5">
+              <ProfilePanel person={person} />
+              <AccessPanel person={person} roles={roles.status === "ready" ? roles.data : []} canEdit={isSuperadmin} onChanged={changed} />
+              {isSuperadmin ? <SessionsPanel person={person} isSelf={isSelf} sessions={sessions} onChanged={() => { sessions.reload(); activity.reload(); }} /> : null}
+            </div>
+            <div className="flex min-w-0 flex-col gap-5">
+              {isSuperadmin ? <ActionsPanel person={person} isSelf={isSelf} onChanged={changed} onAudited={activity.reload} /> : null}
+              {isSuperadmin ? <SalaryPanel personId={person.id} personName={person.name} /> : null}
+              {isSuperadmin ? <ActivityPanel activity={activity} /> : null}
+              {!isSuperadmin ? (
+                <Alert tone="info" title="View only">
+                  Only Superadmins can change roles, levels or accounts.
+                </Alert>
+              ) : null}
+            </div>
+          </div>
+        )}
+      </Tabs>
     </>
   );
 }

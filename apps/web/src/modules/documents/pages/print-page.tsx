@@ -51,7 +51,7 @@ export default function PrintPage() {
     <div className="min-h-dvh bg-bg text-text print:min-h-0 print:bg-transparent">
       <div className="sticky top-0 z-10 border-b border-separator bg-surface print:hidden">
         <div className="mx-auto flex max-w-[860px] flex-wrap items-center gap-3 px-4 py-3">
-          <Link href={routes.documents} className="bb-btn bb-btn--ghost bb-btn--sm">
+          <Link href={routes.myDocuments} className="bb-btn bb-btn--ghost bb-btn--sm">
             <ArrowLeft className="bb-ico" aria-hidden />
             My documents
           </Link>

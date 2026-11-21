@@ -69,6 +69,7 @@ The Standard redesign is paused (owner's lead). Mockups stay in `design/componen
 - The issuing flow stays the same as the current Documents tab (pick type, fill fields, preview on letterhead, issue with reference number and QR code); it is opened from the new places with the person already chosen.
 - `/documents/*` routes redirect to the new places so old links keep working. The public `/verify` page stays.
 - Permissions and audit rules do not change: viewing someone else's document and issuing one are audited.
+- Built (phase 4): the person's Documents tab (`/people/view/?id=&tab=documents`), the issue flow at `/people/issue/` (`?person=`, `&invite=1`, `?draft=`), Settings, Documents for my own, Finance, Documents (`/finance/documents/`, payslips) and client-side redirects from `/documents/`, `/documents/hub/` and `/documents/issue/`. Invite person has "Issue an offer or appointment letter first": the invite is created with `sendEmail: false`, the letter is issued, then the resend sends the invite naming the letter. The salary certificate is offered to Superadmins only in the web app; the API still lets Admins issue it (tightening it is a permission change for a later decision).
 
 ## 6. Data model changes (D1)
 

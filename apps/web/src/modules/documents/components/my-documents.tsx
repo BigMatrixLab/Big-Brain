@@ -1,21 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { CircleX, FileText } from "lucide-react";
+import { CircleX } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
 import type { DocumentRecord, MyDocuments } from "@big-brain/types";
 import { DocumentList, LoadingRegion, Panel, Skeleton, SkeletonItem, type DocumentItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
-import { routes } from "@/shared/nav/routes";
-import { useViewer } from "@/shared/session/viewer";
-import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
-import { DocumentSheet } from "../components/document-sheet";
-import { DocumentStatusTag } from "../components/document-status";
-import { UploadsPanel } from "../components/uploads-panel";
 import { openPrintView, toDocumentItem } from "../lib/documents";
+import { DocumentSheet } from "./document-sheet";
+import { DocumentStatusTag } from "./document-status";
+import { UploadsPanel } from "./uploads-panel";
 
 const SORTS = [
   { value: "newest", label: "Newest first" },
@@ -69,9 +65,11 @@ function UploadsSkeleton() {
   );
 }
 
-/** HANDOFF page 20: my issued documents and my uploads. Everyone, own documents only. */
-export default function MyDocumentsPage() {
-  const { can } = useViewer();
+/**
+ * My documents, shown in Settings, Documents (my own profile): what was issued to me and the
+ * files I added. Everyone, own documents only. Payslips also show under Finance, My salary.
+ */
+export function MyDocuments() {
   const mine = useResource(() => api.documents.mine(), []);
   const [sort, setSort] = useState("newest");
   const [viewing, setViewing] = useState<DocumentItem | null>(null);
@@ -89,34 +87,13 @@ export default function MyDocumentsPage() {
     window.setTimeout(() => setDownloadingId(undefined), 1200);
   };
 
-  const header = (
-    <PageHeader
-      title="My documents"
-      description="Letters, certificates and payslips issued to you, and files you have added."
-      actions={
-        can("admin") ? (
-          <Link href={routes.documentHub} className="bb-btn bb-btn--secondary">
-            <FileText className="bb-ico" aria-hidden />
-            Open Document Hub
-          </Link>
-        ) : null
-      }
-    />
-  );
-
   if (mine.status === "error") {
-    return (
-      <>
-        {header}
-        <PageError error={mine.error} onRetry={mine.reload} title="Could not load your documents" />
-      </>
-    );
+    return <PageError error={mine.error} onRetry={mine.reload} title="Could not load your documents" />;
   }
 
   return (
     <>
-      {header}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-6">
           <DocumentList
             title="Issued to you"
@@ -131,14 +108,6 @@ export default function MyDocumentsPage() {
             onOpen={setViewing}
             emptyTitle="No documents yet"
             emptyText="Payslips, letters and certificates appear here once they are issued to you. You get a notification each time."
-            emptyAction={
-              can("admin") ? (
-                <Link href={routes.issueDocument} className="bb-btn">
-                  <FileText className="bb-ico" aria-hidden />
-                  Issue a document
-                </Link>
-              ) : undefined
-            }
           />
           {mine.status === "ready" && <RevokedList documents={revoked} />}
         </div>

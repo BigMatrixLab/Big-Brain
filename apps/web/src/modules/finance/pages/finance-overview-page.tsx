@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CircleAlert, Landmark, Plus, ReceiptText, RotateCcw, Users, Wallet } from "lucide-react";
+import { Banknote, CircleAlert, FileText, Landmark, Plus, ReceiptText, RotateCcw, Users, Wallet } from "lucide-react";
 import type { FinanceOverview, FundStatusFilter, FundTagFilter } from "@big-brain/types";
 import { formatTaka, formatTakaCompact } from "@big-brain/shared";
 import { BarChart, Button, DonutChart, EmptyState, Gauge, LineChart, LoadingRegion, SegmentedControl, Skeleton, useToast } from "@big-brain/ui";
@@ -69,6 +69,12 @@ function HeaderLinks({ onNewFund, payroll }: { onNewFund?: () => void; payroll?:
         <Link href={routes.payroll()} className="bb-btn bb-btn--secondary">
           <Users className="bb-ico" aria-hidden />
           View payroll
+        </Link>
+      ) : null}
+      {payroll ? (
+        <Link href={routes.financeDocuments} className="bb-btn bb-btn--secondary">
+          <FileText className="bb-ico" aria-hidden />
+          Documents
         </Link>
       ) : null}
       <Link href={routes.expenseRequests} className="bb-btn bb-btn--secondary">

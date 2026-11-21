@@ -44,7 +44,7 @@ export function printRoute(id: string, autoPrint = false): string {
 
 /** Issue flow, continuing a draft. */
 export function continueDraftRoute(id: string): string {
-  return `${routes.issueDocument}?draft=${encodeURIComponent(id)}`;
+  return routes.issueDocument({ draft: id });
 }
 
 /** Full URL of the verify page for a reference number, for the QR code. Null outside the browser. */

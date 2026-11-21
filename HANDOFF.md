@@ -125,13 +125,13 @@ Static export cannot pre-build a page per ID, so record pages read the ID from t
 | 17 | Fund sheet | `/finance/fund?id=` | Superadmin | Budget heads, income and expense table, export |
 | 18 | Expense requests | `/finance/requests` | Everyone (own); Superadmin approves | Table, ExpenseRequest, request form with FileDrop and MoneyField |
 | 19 | My salary | `/finance/salary` | Everyone (own) | Table of months and payment status |
-| 20 | My documents | `/documents` | Everyone (own) | DocumentList, uploads |
-| 21 | Document Hub | `/documents/hub` | Admin, Superadmin | All documents, filters |
-| 22 | Issue a document | `/documents/issue` | Admin, Superadmin | Stepper: type, entity, person, fields, preview (browser PDF), issue |
+| 20 | My documents | `/settings?tab=documents` (Settings, Documents) | Everyone (own) | DocumentList, uploads. Payslips also under My salary |
+| 21 | A person's documents | `/people/view?id=&tab=documents`; payslips in `/finance/documents` | Admin, Superadmin; Finance documents Superadmin only | Documents tab: list, view (audited), revoke, Issue document. The Document Hub page is gone (finance v2 plan, section 5) |
+| 22 | Issue a document | `/people/issue?person=` (also `&invite=1` from Invite person, `?draft=`) | Admin, Superadmin | Stepper: type, entity, person (left out when opened for one person), fields, preview (browser PDF), issue. Old `/documents/*` addresses redirect |
 | 23 | Verify a document | `/verify?ref=` | Public (QR code target) | Minimal page: genuine or not, issue date, entity |
 | 24 | Notifications | `/notifications` | Everyone | NotificationFeed, filters |
-| 25 | Profile and settings | `/settings` | Everyone | Profile, Appearance (theme, mode, sounds), Notifications, Sessions, Security |
-| 26 | People | `/people`, `/people/view?id=` | Superadmin (list visible to Admins) | Invite, role and level, reset password, reset 2FA, deactivate, sessions |
+| 25 | Profile and settings | `/settings` | Everyone | Profile, Documents, Appearance (theme, mode, sounds), Notifications, Sessions, Security |
+| 26 | People | `/people`, `/people/view?id=` | Superadmin (list visible to Admins) | Invite (optionally with an offer or appointment letter), role and level, reset password, reset 2FA, deactivate, sessions; Overview and Documents tabs |
 | 27 | Roles | `/people/roles` | Superadmin | Role list, colour picker with contrast check, default level |
 | 28 | Audit log | `/audit` | Superadmin | Table, filters, export |
 | 29 | System pages | `/404`, `/no-access`, `/offline`, install guide for iPhone push | Everyone | EmptyState |

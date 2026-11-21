@@ -1,7 +1,8 @@
 "use client";
 
-import IssueDocumentPage from "@/modules/documents/pages/issue-document-page";
+import MovedPage from "@/modules/documents/pages/moved-page";
 
+/** Old address: the Documents page is gone (finance v2 plan, section 5). */
 export default function Page() {
-  return <IssueDocumentPage />;
+  return <MovedPage from="issue" />;
 }

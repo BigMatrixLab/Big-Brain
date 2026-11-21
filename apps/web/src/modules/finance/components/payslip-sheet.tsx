@@ -127,8 +127,8 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
                   <FileText className="bb-ico" aria-hidden />
                   <span>
                     Payslip <span className="bb-mono">{data.documentReference}</span> is in{" "}
-                    <Link className="bb-link" href={routes.documents}>
-                      My documents
+                    <Link className="bb-link" href={routes.myDocuments}>
+                      Settings, Documents
                     </Link>
                   </span>
                 </span>

@@ -13,7 +13,6 @@ const ROUTES = [
   "/meetings/",
   "/logbook/",
   "/finance/",
-  "/documents/",
   "/people/",
   "/notifications/",
   "/settings/",
