@@ -1,6 +1,6 @@
 /**
- * Theme, mode and accent colour (decision 0008). Standard is the default; FUI
- * is dark only. Each theme keeps its own accent colour. The choice lives in
+ * Theme, mode and accent colour (decision 0008). Standard is the default. Both
+ * themes come in light and dark (FUI's light mode is built by scripts/fui-light.mjs). Each theme keeps its own accent colour. The choice lives in
  * localStorage (and the profile) and is applied before first paint by the
  * inline script from `themeBootstrapScript`.
  */
