@@ -1058,3 +1058,72 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 /* The card fill is see-through in FUI, so it is laid over the page colour to make the row solid. */
 .bb-cardscroll .bb-table th { background: linear-gradient(var(--bb-fill, var(--surface)), var(--bb-fill, var(--surface))), var(--bg, var(--surface));
   box-shadow: inset 0 -2px 0 var(--hud-frame, var(--control-border)); }
+
+/* ---------- FUI meters: the level meter's look everywhere ----------
+   Slanted cells that glow in their colour, on dim slanted cells (like the
+   Notifications channel meters). Standard keeps its smooth rounded bars. */
+
+/* Segmented bars: budget heads (SegmentBar) and split bars (MiniSplit: projects, balance). */
+[data-theme="fui"] :is(.bb-segbar, .bb-mini__cells) { gap: 3px; height: auto; padding: 0 2px; }
+[data-theme="fui"] :is(.bb-segbar i, .bb-mini__cells i) { height: 7px; transform: skewX(-24deg); background: rgba(150, 175, 175, 0.12); box-shadow: none; }
+[data-theme="fui"] .bb-segbar i.on { background: var(--tone, var(--hud-fill)); box-shadow: 0 0 6px color-mix(in srgb, var(--tone, var(--hud-fill)) 55%, transparent); }
+[data-theme="fui"] .bb-segbar i.over { background: var(--hud-red-text); box-shadow: 0 0 6px color-mix(in srgb, var(--hud-red-text) 55%, transparent); }
+[data-theme="fui"] .bb-mini__cells i.is-on { background: var(--part); box-shadow: 0 0 6px color-mix(in srgb, var(--part) 55%, transparent); }
+[data-theme="fui"] .bb-projcard__split .bb-mini__cells { height: auto; }
+
+/* Continuous bars (KPI progress, checklists, uploads, fund meters, ranks): cut into the same
+   slanted cells with a mask; the glow sits on the bar, outside the mask. */
+[data-theme="fui"] :is(.bb-progress, .bb-fundmeter__track, .bb-mini__track) {
+  --seg: 11px; --gap: 3px; height: 7px; border-radius: 0; overflow: visible; box-shadow: none;
+  background: repeating-linear-gradient(114deg, rgba(150, 175, 175, 0.12) 0 var(--seg), transparent var(--seg) calc(var(--seg) + var(--gap)));
+}
+[data-theme="fui"] :is(.bb-progress > span, .bb-fundmeter__track > i, .bb-mini__track > i) {
+  border-radius: 0; box-shadow: none;
+  -webkit-mask: repeating-linear-gradient(114deg, #000 0 var(--seg), transparent var(--seg) calc(var(--seg) + var(--gap)));
+  mask: repeating-linear-gradient(114deg, #000 0 var(--seg), transparent var(--seg) calc(var(--seg) + var(--gap)));
+}
+[data-theme="fui"] .bb-progress { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tone, var(--hud-green)) 45%, transparent)); }
+[data-theme="fui"] .bb-fundmeter__track { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tone) 45%, transparent)); }
+[data-theme="fui"] .bb-mini__track { height: 6px; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--part) 45%, transparent)); }
+.bb-fundmeter__row > .bb-fundmeter__levels { flex: 1; min-width: 40px; }
+
+/* ---------- FUI: diagonal gaps and cut corners, everywhere they fit ----------
+   The level meter's language: slanted cells with glow, slanted gaps,
+   parallelogram colour keys, and readout tiles with a cut top-right corner. */
+
+/* Stacked bars: slanted gaps in the continuous bar; slanted cells for whole counts. */
+[data-theme="fui"] .bb-stack__bar::after { background: repeating-linear-gradient(114deg, transparent 0 8px, var(--bb-cover, #0c0e11) 8px 11px); }
+[data-theme="fui"] .bb-stack__bar i { box-shadow: 0 0 6px color-mix(in srgb, var(--part) 35%, transparent); }
+[data-theme="fui"] .bb-stack__bar--cells { gap: 4px; padding: 0 4px; }
+[data-theme="fui"] .bb-stack__bar--cells i { transform: skewX(-24deg); }
+
+/* Mini column bars (KPI week bars): stacked horizontal segments, a thin dark line between each. */
+[data-theme="fui"] .bb-mini__col i {
+  background:
+    repeating-linear-gradient(to top, transparent 0 4px, var(--bb-cover, #0c0e11) 4px 5px),
+    linear-gradient(to top, var(--part) var(--h, 0%), rgba(170, 190, 190, 0.07) var(--h, 0%));
+}
+
+/* Password strength (sign-up and reset): slanted cells that glow. */
+[data-theme="fui"] .bb-strength { gap: 3px; padding: 0 2px; }
+[data-theme="fui"] .bb-strength i { height: 7px; transform: skewX(-24deg); background: rgba(150, 175, 175, 0.12); }
+[data-theme="fui"] .bb-strength i.on { background: var(--tone, var(--success)); box-shadow: 0 0 6px color-mix(in srgb, var(--tone, var(--success)) 55%, transparent); }
+
+/* Long-job loading bar: a slanted block sweeps over a slanted-cell track. */
+[data-theme="fui"] .bb-scanner { height: 5px; background: repeating-linear-gradient(114deg, rgba(150, 175, 175, 0.12) 0 9px, transparent 9px 12px); }
+[data-theme="fui"] .bb-scanner::before { transform: skewX(-24deg); box-shadow: 0 0 8px color-mix(in srgb, var(--hud-fill) 55%, transparent); }
+
+/* Colour keys in legends: small parallelograms instead of squares. */
+[data-theme="fui"] .bb-mini__legend span::before,
+[data-theme="fui"] .bb-stack__counts span::before,
+[data-theme="fui"] .bb-stack__swatch,
+[data-theme="fui"] .bb-statfacts__dot { transform: skewX(-24deg); }
+[data-theme="fui"] .bb-legend__bar { border-radius: 0; transform: skewX(-24deg); height: 4px; }
+
+/* Week rail: each day's light is a parallelogram. */
+[data-theme="fui"] .bb-weekrail__day::after { clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+
+/* Readout tiles: the level meter's cut top-right corner. */
+[data-theme="fui"] :is(.bb-logfacts > div, .bb-statfacts > div, .bb-profile__facts > div, .bb-checks > li, .bb-codelist > li) {
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}

@@ -173,6 +173,8 @@ function budgetTone(pct: number): "success" | "attention" | "danger" {
  * Each fund as a compact row: name and percent, then a meter in its traffic
  * light with 25% ticks, and spent of total. Fits the height of its neighbour.
  */
+const FUND_CELLS = 12;
+
 function FundMeters({ funds }: { funds: FinanceOverview["funds"] }) {
   return (
     <ul className="bb-fundmeters" aria-label="Budget used by fund">
@@ -187,8 +189,14 @@ function FundMeters({ funds }: { funds: FinanceOverview["funds"] }) {
               <b className="bb-fundmeter__pct">{pct}%</b>
             </span>
             <span className="bb-fundmeter__row">
-              <span className="bb-fundmeter__track" aria-hidden>
+              <span className="bb-fundmeter__track fui:hidden" aria-hidden>
                 <i style={{ width: `${Math.min(100, pct)}%` }} />
+              </span>
+              {/* FUI: whole cells, like the Notifications level meters, so the fill never stops mid-cell. */}
+              <span className="bb-cells bb-fundmeter__levels standard:hidden" aria-hidden>
+                {Array.from({ length: FUND_CELLS }, (_, i) => (
+                  <i key={i} className={i < Math.round((Math.min(100, pct) / 100) * FUND_CELLS) ? "is-on" : undefined} />
+                ))}
               </span>
               <span className="bb-fundmeter__money">
                 {formatTakaCompact(f.spentPoisha)} <span>/ {formatTakaCompact(f.totalPoisha)}</span>
