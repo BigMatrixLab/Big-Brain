@@ -160,7 +160,7 @@ html { scrollbar-gutter: stable; }
   --bb-bar: 36px;
   --bb-line: var(--hud-frame-soft);
   --bb-fill: var(--hud-glass-dense);
-  --bb-cover: #0c0e11; /* --bb-fill as it looks over the void */
+  --bb-cover: #08090b; /* --bb-fill as it looks over the void */
   --bb-top: calc(var(--bb-bar) + var(--bb-gap));
   --bb-p: 8.4853px;
   --bb-yb: calc((4 * var(--bb-p) + var(--bb-t)) / 2);
@@ -311,7 +311,7 @@ body { counter-reset: bb-card; }
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-family: var(--font-display); font-size: 18px; line-height: var(--bb-hb); font-weight: 640; font-stretch: 93%; letter-spacing: 0.01em; text-transform: uppercase;
   color: var(--hud-text-dim);
-  background: repeating-linear-gradient(135deg, var(--hud-band-hatch) 0 5.2px, var(--hud-band-hatch-gap) 5.2px 11.32px), var(--bb-cover, #0c0e11);
+  background: repeating-linear-gradient(135deg, var(--hud-band-hatch) 0 5.2px, var(--hud-band-hatch-gap) 5.2px 11.32px), var(--bb-cover, #08090b);
 }
 .bb-panel--alert .bb-panel__head :is(h1, h2, h3, h4, .bb-label):not(.bb-panel__meta *) { color: var(--danger); }
 :is(.bb-panel--alert .bb-panel__head, .bb-modal--alert .bb-modal__head) { --bb-band: var(--hud-band-alert); }
@@ -334,7 +334,7 @@ body { counter-reset: bb-card; }
 :is(.bb-panel__head, .bb-list__head) :is(.bb-panel__actions, :is(button, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *):not(.bb-panel__actions *)) {
   grid-area: sub; justify-self: end; align-self: start; z-index: 1;
   display: flex; align-items: center; gap: 4px; height: 24px; margin: 4px calc(var(--bb-ht) + 6px) 2px 0; padding-left: 6px;
-  background: var(--bb-cover, #0c0e11);
+  background: var(--bb-cover, #08090b);
 }
 /* An empty info bar when there are only actions, as the concept's bar
    next to its CAN and RUN chips. */
@@ -554,7 +554,7 @@ body { counter-reset: bb-card; }
 :root { --bb-card-max: max(420px, min(640px, 78vh)); }
 .bb-cardscroll { max-height: var(--bb-card-max); overflow-y: auto; }
 .bb-cardscroll .bb-cardscroll { max-height: none; }
-.bb-tablewrap.is-overflowing .bb-table th { background: var(--bb-cover, #0c0e11); }
+.bb-tablewrap.is-overflowing .bb-table th { background: var(--bb-cover, #08090b); }
 .bb-cardscroll__arrow {
   position: relative; display: block; flex: none;
   width: calc(100% - 2 * var(--bb-inset)); height: 36px; margin: 6px var(--bb-inset) 4px; padding: 0;
@@ -615,7 +615,7 @@ body { counter-reset: bb-card; }
 .bb-mini__col i {
   flex: 1; display: block;
   background:
-    repeating-linear-gradient(to top, transparent 0 3px, var(--bb-cover, #0c0e11) 3px 4px),
+    repeating-linear-gradient(to top, transparent 0 3px, var(--bb-cover, #08090b) 3px 4px),
     linear-gradient(to top, var(--part) var(--h, 0%), rgba(170, 190, 190, 0.07) var(--h, 0%));
 }
 .bb-mini__col.is-on { --part: var(--accent); }
@@ -877,7 +877,7 @@ body { counter-reset: bb-card; }
   background:
     repeating-linear-gradient(135deg, var(--hud-hatch-ink) 0 3px, var(--hud-hatch-gap) 3px 6px) right bottom / 38% 3px no-repeat,
     linear-gradient(var(--hud-line), var(--hud-line)) left bottom / calc(62% - 6px) 3px no-repeat,
-    rgba(12, 14, 17, 0.78);
+    rgba(8, 9, 11, 0.78);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .bb-statusbar__clock { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); }
 .bb-statusbar__clock small { color: var(--text-label); font-size: 11px; margin-left: 4px; }
@@ -959,15 +959,15 @@ body { counter-reset: bb-card; }
   --chart-1: var(--hud-green);
   --chart-2: var(--hud-select);
   --chart-3: #6f7d7c;
-  --chart-4: color-mix(in srgb, var(--hud-green) 45%, #121417);
+  --chart-4: color-mix(in srgb, var(--hud-green) 45%, #0d0f11);
   --chart-5: #4b5958;
   --chart-6: #34413f;
   --chart-muted: #4b5958;
   --chart-glow: color-mix(in srgb, var(--hud-green) 30%, transparent);
   /* Status parts in charts: the status colours, a shade deeper. */
-  --chart-success: color-mix(in oklab, var(--success) 85%, #0c0e11);
-  --chart-attention: color-mix(in oklab, var(--attention) 85%, #0c0e11);
-  --chart-danger: color-mix(in oklab, var(--danger) 85%, #0c0e11);
+  --chart-success: color-mix(in oklab, var(--success) 85%, #08090b);
+  --chart-attention: color-mix(in oklab, var(--attention) 85%, #08090b);
+  --chart-danger: color-mix(in oklab, var(--danger) 85%, #08090b);
 }
 .bb-chart {
   --bk: var(--hud-frame-bright);
@@ -1007,7 +1007,7 @@ body { counter-reset: bb-card; }
 .bb-chart .bar-track { fill: rgba(170, 190, 190, 0.05); }
 .bb-chart .bar { fill: var(--hud-green); }
 .bb-chart .bar-2 { fill: var(--hud-select); }
-.bb-chart .seg-gap { fill: #0c0e11; }
+.bb-chart .seg-gap { fill: #08090b; }
 .bb-chart .bar-cap { fill: var(--hud-green-bright); filter: drop-shadow(0 0 4px var(--chart-glow)); }
 .bb-chart .bar-cap--2 { fill: #f4f7f7; filter: none; }
 
@@ -1016,7 +1016,7 @@ body { counter-reset: bb-card; }
 .bb-gauge svg { display: block; }
 .bb-gauge .track { fill: none; stroke: var(--hud-track); stroke-width: 10; }
 .bb-gauge .value { fill: none; stroke: var(--tone, var(--hud-green)); stroke-width: 10; stroke-linecap: butt; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tone, var(--hud-green)) 55%, transparent)); }
-.bb-gauge .gaps { fill: none; stroke: #0c0e11; stroke-width: 12; stroke-dasharray: 0.7 1.8; }
+.bb-gauge .gaps { fill: none; stroke: #08090b; stroke-width: 12; stroke-dasharray: 0.7 1.8; }
 .bb-gauge .inner { fill: none; stroke: var(--hud-hair-strong); stroke-width: 1; stroke-dasharray: 2 3; }
 .bb-gauge .tick { stroke: var(--hud-mark); stroke-width: 1; }
 .bb-gauge .tick.major { stroke: var(--text-label); stroke-width: 2; }
@@ -1033,7 +1033,7 @@ body { counter-reset: bb-card; }
 .bb-donut .seg { fill: none; stroke-width: 12; cursor: default; transition: opacity 140ms, stroke-width 140ms; filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 0%, transparent)); }
 .bb-donut .seg.is-on, .bb-donut .seg:focus-visible { stroke-width: 16; filter: drop-shadow(0 0 6px var(--chart-glow)); }
 .bb-donut .seg.is-dim { opacity: 0.3; }
-.bb-donut .gaps { fill: none; stroke: var(--bb-cover, #0c0e11); stroke-width: 18; stroke-dasharray: 0.35 1.65; pointer-events: none; }
+.bb-donut .gaps { fill: none; stroke: var(--bb-cover, #08090b); stroke-width: 18; stroke-dasharray: 0.35 1.65; pointer-events: none; }
 .bb-donut .inner { fill: none; stroke: var(--hud-hair-strong); stroke-width: 1; stroke-dasharray: 1 3; }
 .bb-donut .tick { stroke: var(--hud-mark); stroke-width: 1; }
 .bb-donut .tick.major { stroke: var(--accent); stroke-width: 2; }
@@ -1067,7 +1067,7 @@ body { counter-reset: bb-card; }
 .bb-stack__counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .bb-stack__counts span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; background: var(--part); }
 .bb-stack__bar { position: relative; display: flex; gap: 2px; height: 14px; background: var(--hud-track); }
-.bb-stack__bar::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 6px, var(--bb-cover, #0c0e11) 6px 8px); }
+.bb-stack__bar::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 6px, var(--bb-cover, #08090b) 6px 8px); }
 .bb-stack__bar i { display: block; height: 100%; background: var(--part); }
 .bb-stack__bar--cells { display: grid; grid-template-columns: repeat(var(--cells, 10), minmax(0, 1fr)); gap: 4px; height: 20px; background: none; }
 .bb-stack__bar--cells::after { display: none; }
@@ -1147,7 +1147,7 @@ body { counter-reset: bb-card; }
   box-shadow: inset 0 0 0 1px rgba(100, 120, 117, 0.3);
 }
 /* The cut bottom-right corner, drawn so the Now chip above is not clipped. */
-.bb-timerail__track::after { content: ""; position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; background: linear-gradient(135deg, transparent calc(50% - 0.5px), rgba(100, 120, 117, 0.3) calc(50% - 0.5px) calc(50% + 0.5px), var(--bb-cover, #0c0e11) calc(50% + 0.5px)); pointer-events: none; }
+.bb-timerail__track::after { content: ""; position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; background: linear-gradient(135deg, transparent calc(50% - 0.5px), rgba(100, 120, 117, 0.3) calc(50% - 0.5px) calc(50% + 0.5px), var(--bb-cover, #08090b) calc(50% + 0.5px)); pointer-events: none; }
 .bb-timerail__tick { position: absolute; bottom: 0; height: 6px; width: 1px; margin-left: -1px; background: rgba(110, 130, 128, 0.35); }
 .bb-timerail__tick.is-major { top: 0; height: auto; background: rgba(110, 130, 128, 0.16); }
 .bb-timerail__tick.is-major::after { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 10px; background: var(--hud-frame); }
@@ -1244,7 +1244,7 @@ body { counter-reset: bb-card; }
 .bb-sectionhead { flex-wrap: nowrap !important; gap: 0 !important; height: 34px; }
 .bb-sectionhead .bb-section {
   display: flex; align-items: center; height: 100%; padding: 0 24px 0 14px; flex: none;
-  background: repeating-linear-gradient(135deg, var(--hud-band-hatch) 0 5.2px, var(--hud-band-hatch-gap) 5.2px 11.32px), #0c0e11;
+  background: repeating-linear-gradient(135deg, var(--hud-band-hatch) 0 5.2px, var(--hud-band-hatch-gap) 5.2px 11.32px), #08090b;
   box-shadow: inset 3px 0 0 var(--accent);
   font-size: 16px; letter-spacing: 0.04em; color: var(--hud-text-dim);
 }
@@ -1718,7 +1718,7 @@ a.bb-fund__reopen:hover, a.bb-fund__reopen:focus-visible { background: var(--acc
 .bb-projheader__desc { font-size: 14px; line-height: 21px; color: var(--hud-text); }
 
 /* The tinted fill also shows under the frame's hatched corner. */
-.bb-stat.bb-cut.bb-stat--alert { --bb-cover: color-mix(in srgb, var(--danger) 8%, #0c0e11); }
+.bb-stat.bb-cut.bb-stat--alert { --bb-cover: color-mix(in srgb, var(--danger) 8%, #08090b); }
 
 /* The project description runs the full width under the title line. */
 .bb-projheader__desc { max-width: none; }

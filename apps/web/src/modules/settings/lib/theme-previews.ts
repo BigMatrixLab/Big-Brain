@@ -41,8 +41,8 @@ const STANDARD_DARK: Palette = {
 
 /** FUI's colours come from packages/hud-kit/tokens.css. */
 const FUI: Palette = {
-  bg: "#0c0e11",
-  surface: "#121417",
+  bg: "#08090b",
+  surface: "#0d0f11",
   separator: "#2b3135",
   text: "#dfe6ec",
   muted: "#8b98a4",

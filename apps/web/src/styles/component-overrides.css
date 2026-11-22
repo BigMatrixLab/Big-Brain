@@ -815,10 +815,10 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-entitytile__note { font-size: 11px; font-weight: 600; color: var(--text-muted); }
 .bb-entitytile__check { flex: none; width: 20px; height: 20px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--control-border); }
 .bb-entitytile.is-on { background: color-mix(in srgb, var(--ent) 10%, var(--surface-raised)); box-shadow: inset 0 0 0 1.5px var(--ent); }
-.bb-entitytile.is-on .bb-entitytile__swatch { background: var(--ent); color: #0c0e11; }
+.bb-entitytile.is-on .bb-entitytile__swatch { background: var(--ent); color: #08090b; }
 .bb-entitytile.is-on .bb-entitytile__check { background: var(--ent); box-shadow: none;
   -webkit-mask: none; position: relative; }
-.bb-entitytile.is-on .bb-entitytile__check::before { content: ""; position: absolute; inset: 5px 4px; background: #0c0e11; clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 22%, 86% 8%, 40% 70%); }
+.bb-entitytile.is-on .bb-entitytile__check::before { content: ""; position: absolute; inset: 5px 4px; background: #08090b; clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 22%, 86% 8%, 40% 70%); }
 .bb-entitytile:not(.is-on):hover { box-shadow: inset 0 0 0 1px var(--ent); }
 .bb-entitytile.is-locked { cursor: not-allowed; }
 .bb-entitytile:focus-visible { outline: 2px solid var(--ent); outline-offset: 2px; }
@@ -898,7 +898,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 @media (max-width: 767px) { .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: var(--surface-raised); color: var(--text-muted); } }
 [data-theme="fui"] .bb-settingsnav__tile { border-radius: 0; background: rgba(150, 175, 175, 0.08); color: #aab5b3; box-shadow: inset -2px 0 0 var(--hud-mark);
   clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
-[data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: rgba(12, 14, 17, 0.14); color: var(--hud-on-tab); box-shadow: inset -2px 0 0 var(--hud-select-mark); }
+[data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: rgba(8, 9, 11, 0.14); color: var(--hud-on-tab); box-shadow: inset -2px 0 0 var(--hud-select-mark); }
 [data-theme="fui"] .bb-settingsnav__desc { font-size: 11px; line-height: 15px; color: var(--text-label); }
 [data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__desc,
 [data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__code { color: color-mix(in srgb, var(--hud-on-tab) 72%, transparent); }
@@ -993,7 +993,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-nav.is-active .bb-navtile { background: var(--accent); color: var(--on-accent); }
 [data-theme="fui"] .bb-navtile { border-radius: 0; background: rgba(150, 175, 175, 0.08); color: #aab5b3; box-shadow: inset -2px 0 0 var(--hud-mark);
   clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
-[data-theme="fui"] .bb-nav.is-active .bb-navtile { background: rgba(12, 14, 17, 0.14); color: var(--hud-on-tab); box-shadow: inset -2px 0 0 var(--hud-select-mark); }
+[data-theme="fui"] .bb-nav.is-active .bb-navtile { background: rgba(8, 9, 11, 0.14); color: var(--hud-on-tab); box-shadow: inset -2px 0 0 var(--hud-select-mark); }
 
 /* Recovery code on the 2FA page: two boxes of four, like the 6-digit code boxes. */
 .bb-code--recovery { align-items: center; }
@@ -1095,7 +1095,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
    parallelogram colour keys, and readout tiles with a cut top-right corner. */
 
 /* Stacked bars: slanted gaps in the continuous bar; slanted cells for whole counts. */
-[data-theme="fui"] .bb-stack__bar::after { background: repeating-linear-gradient(114deg, transparent 0 8px, var(--bb-cover, #0c0e11) 8px 11px); }
+[data-theme="fui"] .bb-stack__bar::after { background: repeating-linear-gradient(114deg, transparent 0 8px, var(--bb-cover, #08090b) 8px 11px); }
 [data-theme="fui"] .bb-stack__bar i { box-shadow: 0 0 6px color-mix(in srgb, var(--part) 35%, transparent); }
 [data-theme="fui"] .bb-stack__bar--cells { gap: 4px; padding: 0 4px; }
 [data-theme="fui"] .bb-stack__bar--cells i { transform: skewX(-24deg); }
@@ -1103,7 +1103,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 /* Mini column bars (KPI week bars): stacked horizontal segments, a thin dark line between each. */
 [data-theme="fui"] .bb-mini__col i {
   background:
-    repeating-linear-gradient(to top, transparent 0 4px, var(--bb-cover, #0c0e11) 4px 5px),
+    repeating-linear-gradient(to top, transparent 0 4px, var(--bb-cover, #08090b) 4px 5px),
     linear-gradient(to top, var(--part) var(--h, 0%), rgba(170, 190, 190, 0.07) var(--h, 0%));
 }
 

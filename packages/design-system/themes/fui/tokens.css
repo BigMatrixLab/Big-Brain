@@ -11,15 +11,15 @@
    ===================================================================== */
 :root {
   /* ---------- Page ---------- */
-  --hud-void: #0c0e11;                                /* page background */
+  --hud-void: #08090b;                                /* page background */
   --hud-stripe: rgba(26, 58, 42, 0.1);                /* 135deg background stripes, as faint as the concept */
   --hud-stripe-dim: rgba(26, 58, 42, 0.05);           /* half as strong, for full-screen app backgrounds */
 
-  --hud-panel: #121417;                               /* panel fill: rgba(255,255,255,.025) on void, made opaque */
-  --hud-panel-raised: #1f2628;                        /* info bar fill: rgba(60,80,80,.30) on panel, made opaque */
-  --hud-panel-hover: #192022;                         /* between panel and raised: hover rows */
+  --hud-panel: #0d0f11;                               /* panel fill: rgba(255,255,255,.025) on void, made opaque */
+  --hud-panel-raised: #182022;                        /* info bar fill: rgba(60,80,80,.30) on panel, made opaque */
+  --hud-panel-hover: #131a1c;                         /* between panel and raised: hover rows */
   --hud-glass: rgba(255, 255, 255, 0.025);            /* the concept's panel fill: clear glass over the striped void */
-  --hud-glass-dense: rgba(12, 14, 17, 0.7);           /* #0c0e11 at 70%: the stripes show through at 30%, calmer for apps */
+  --hud-glass-dense: rgba(8, 9, 11, 0.7);           /* #08090b at 70%: the stripes show through at 30%, calmer for apps */
   --hud-glass-raised: rgba(150, 175, 175, 0.07);      /* cards and tiles on a glass panel */
   --hud-glass-band: rgba(170, 195, 190, 0.14);        /* same as --hud-band, for fills */
 
@@ -58,7 +58,7 @@
   --hud-tab: #aeb2b1;                                 /* active vertical tab */
   --hud-on-tab: #2a3332;
   --hud-tab-dim: rgba(50, 65, 65, 0.3);               /* idle vertical tab */
-  --hud-tab-mid: #313e3e;
+  --hud-tab-mid: #283333;
   --hud-btn: rgba(40, 60, 60, 0.25);                  /* idle list button ("Preset 01") */
   --hud-btn-text: #7e8b8a;
   --hud-btn-mark: #66716f;
@@ -99,7 +99,7 @@
   --hud-stop-soft: rgba(240, 69, 69, 0.16);
 
   /* ---------- Meters ---------- */
-  --hud-track: #1a2a2a;                               /* bar graph track */
+  --hud-track: #142222;                               /* bar graph track */
   --hud-track-2: #485957;
   --hud-mark: #475757;                                /* marker on a track */
   --hud-fill: #adaeb3;                                /* light fill */
@@ -141,7 +141,7 @@
   --attention-soft: var(--hud-wait-soft);
   --danger: var(--hud-stop);
   --danger-soft: var(--hud-stop-soft);
-  --overlay: rgba(12, 14, 17, 0.8);
+  --overlay: rgba(8, 9, 11, 0.8);
   --role-superadmin: #f2c94c;
   --role-researcher: #7fb2ff;
   --role-research-assistant: #ff9ec7;
