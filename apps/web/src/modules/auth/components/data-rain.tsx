@@ -41,7 +41,7 @@ function newDrop(cols: number, rows: number, fromTop: boolean): Drop {
     col: Math.floor(Math.random() * cols),
     // At the start the screen is already raining; later drops enter from above.
     y: fromTop ? -Math.random() * rows * 0.6 : Math.random() * (rows + length),
-    speed: 5 + Math.random() * 13,
+    speed: 3 + Math.random() * 6,
     length,
     glyphs: Array.from({ length }, glyph),
     depth: 0.35 + Math.random() * 0.65,
@@ -74,7 +74,7 @@ export function DataRain({ className }: { className?: string }) {
       const style = getComputedStyle(canvas);
       accent = style.getPropertyValue("--accent").trim() || accent;
       // The head is the accent lifted towards white (worked out here: canvas colours do not take color-mix()).
-      head = lighten(accent, 0.65);
+      head = lighten(accent, 0.35);
     };
 
     const resize = () => {
@@ -85,8 +85,8 @@ export function DataRain({ className }: { className?: string }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cols = Math.max(1, Math.floor(width / CELL_W));
       rows = Math.max(1, Math.ceil(height / CELL_H));
-      // About one drop for every two columns, so the rain stays sparse.
-      const count = Math.round(cols * 0.55);
+      // About one drop for every three columns, so the rain stays a quiet texture.
+      const count = Math.round(cols * 0.32);
       drops = Array.from({ length: count }, () => newDrop(cols, rows, false));
     };
 
@@ -106,7 +106,7 @@ export function DataRain({ className }: { className?: string }) {
           if (i === 0) {
             ctx.fillStyle = head;
             ctx.shadowColor = accent;
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 0;
           } else {
             ctx.fillStyle = accent;
             ctx.shadowBlur = 0;
@@ -135,7 +135,7 @@ export function DataRain({ className }: { className?: string }) {
         }
         // Glyphs in the trail flicker to other characters as they fall.
         for (let i = 1; i < d.glyphs.length; i += 1) {
-          if (Math.random() < dt * 1.6) d.glyphs[i] = glyph();
+          if (Math.random() < dt * 0.6) d.glyphs[i] = glyph();
         }
         if (d.y - d.length > rows) drops[k] = newDrop(cols, rows, true);
       }

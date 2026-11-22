@@ -1328,3 +1328,17 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-modal--attention.bb-cut {
   --bb-hatch-r: repeating-linear-gradient(315deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 30%, transparent) 3px 6px);
 }
+
+/* ---------- Sign-in stage, calmer ----------
+   Fewer, dimmer things competing for attention: the rain is a faint
+   texture, glows are gone or much softer, and only the form is bright. */
+.bb-opsstage__rain { opacity: 0.22; }
+@media (min-width: 1024px) { .bb-opsstage__rain { opacity: 0.3; } }
+.bb-opsstage__bg::before, .bb-opsstage__bg::after { opacity: 0.25; }
+.bb-opsstage__time dd { text-shadow: none; }
+.bb-opsstage__link dd::before { box-shadow: none; animation: none; }
+.bb-opsstage__outline { -webkit-text-stroke-width: 2px; text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 18%, transparent); }
+.bb-opsstage__facts > li::before { box-shadow: none; }
+.bb-opsstage__track li::before { box-shadow: none; }
+.bb-opsstage__ticker { opacity: 0.6; }
+.bb-opsstage__org:hover { box-shadow: 0 0 0 1px var(--accent); }
