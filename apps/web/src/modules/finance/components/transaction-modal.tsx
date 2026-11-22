@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Banknote, Pencil, ReceiptText, TrendingDown, TrendingUp } from "lucide-react";
 import type { FinanceTransaction, Fund, MonthKey, TransactionDirection } from "@big-brain/types";
-import { dhakaDayKey } from "@big-brain/shared";
+import { categoryOfHead, dhakaDayKey, EXPENSE_CATEGORY_LABEL } from "@big-brain/shared";
 import { Alert, Button, DateField, FileDrop, Modal, MoneyField, SegmentedControl, Select, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
@@ -23,7 +23,7 @@ export interface TransactionModalProps {
   onSaved: (transaction: FinanceTransaction, mode: "added" | "updated") => void;
 }
 
-function draftFrom(editing: FinanceTransaction | null | undefined, direction: TransactionDirection, today: string): TransactionDraft {
+function draftFrom(fund: Fund, editing: FinanceTransaction | null | undefined, direction: TransactionDirection, today: string): TransactionDraft {
   if (editing) {
     return {
       direction: editing.direction,
@@ -33,15 +33,16 @@ function draftFrom(editing: FinanceTransaction | null | undefined, direction: Tr
       counterparty: editing.counterparty ?? "",
       amountPoisha: editing.amountPoisha,
       projectId: editing.project?.id ?? "",
+      receiptRef: editing.receiptRef ?? "",
     };
   }
-  return { direction, occurredOn: today, budgetHeadId: "", description: "", counterparty: "", amountPoisha: null, projectId: "" };
+  return { direction, occurredOn: today, budgetHeadId: "", description: "", counterparty: "", amountPoisha: null, projectId: fund.project?.id ?? "", receiptRef: "" };
 }
 
 /** Add or edit income or an expense on a fund sheet. */
 export function TransactionModal({ open, onClose, fund, closedMonths, projects, editing, initialDirection = "expense", onSaved }: TransactionModalProps) {
   const today = dhakaDayKey(Date.now());
-  const [draft, setDraft] = useState<TransactionDraft>(() => draftFrom(editing, initialDirection, today));
+  const [draft, setDraft] = useState<TransactionDraft>(() => draftFrom(fund, editing, initialDirection, today));
   const [errors, setErrors] = useState<TransactionErrors>({});
   const receipt = useReceiptUpload(editing?.receipt ?? null);
   const [save, saveState] = useAction((input: TransactionDraft) => {
@@ -53,6 +54,7 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
       counterparty: input.counterparty || null,
       amountPoisha: input.amountPoisha ?? 0,
       projectId: input.projectId || null,
+      receiptRef: input.receiptRef.trim() || null,
       // A receipt that was saved earlier stays as it is: only a newly picked file (or a removal) is sent.
       receipt: receipt.file?.file || !editing?.receipt ? receipt.file : receipt.item ? undefined : null,
     };
@@ -62,12 +64,12 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
   // Start fresh each time the modal opens.
   useEffect(() => {
     if (!open) return;
-    setDraft(draftFrom(editing, initialDirection, dhakaDayKey(Date.now())));
+    setDraft(draftFrom(fund, editing, initialDirection, dhakaDayKey(Date.now())));
     setErrors({});
     receipt.reset(editing?.receipt ?? null);
     saveState.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editing, initialDirection]);
+  }, [open, editing, initialDirection, fund]);
 
   const update = (patch: Partial<TransactionDraft>) => {
     const next = { ...draft, ...patch };
@@ -100,8 +102,8 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
   };
 
   const income = draft.direction === "income";
-  const title = editing ? "Edit transaction" : income ? "Add income" : "Add expense";
-  const action = editing ? "Save changes" : income ? "Add income" : "Add expense";
+  const title = editing ? `Edit ${editing.expenseNo ?? "entry"}` : income ? "Record money received" : "Add expense";
+  const action = editing ? "Save changes" : income ? "Record money" : "Add expense";
 
   return (
     <Modal
@@ -165,13 +167,16 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
         </div>
         {!income && (
           <Select
-            label="Budget head"
-            placeholder="Choose a budget head"
+            label="Category"
+            placeholder="Choose a category"
             value={draft.budgetHeadId}
             onChange={(event) => update({ budgetHeadId: event.target.value })}
             onBlur={() => checkField("budgetHeadId")}
             error={errors.budgetHeadId}
-            options={fund.heads.map((h) => ({ value: h.id, label: h.name }))}
+            options={fund.heads.map((h) => {
+              const sheet = EXPENSE_CATEGORY_LABEL[categoryOfHead(h.name)];
+              return { value: h.id, label: sheet === h.name ? h.name : `${h.name} (${sheet})` };
+            })}
           />
         )}
         <TextField
@@ -184,7 +189,7 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
-            label={income ? "Received from" : "Paid to"}
+            label={income ? "Received from" : "Vendor / payee"}
             optional
             value={draft.counterparty}
             onValueChange={(counterparty) => update({ counterparty })}
@@ -198,6 +203,14 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
             options={projects.map((p) => ({ value: p.id, label: p.name }))}
           />
         </div>
+        <TextField
+          label="Receipt ref"
+          optional
+          hint="The number on a paper receipt or invoice, like RCP-2001."
+          value={draft.receiptRef}
+          onValueChange={(receiptRef) => update({ receiptRef })}
+          maxLength={60}
+        />
         <div className="flex flex-col gap-2">
           <span className="bb-label">
             Receipt or advice <span className="bb-muted font-normal">(optional)</span>

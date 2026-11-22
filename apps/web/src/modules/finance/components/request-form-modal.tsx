@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ReceiptText, RotateCcw, SendHorizontal } from "lucide-react";
-import type { BudgetHeadName, ExpenseRequest } from "@big-brain/types";
-import { dhakaDayKey } from "@big-brain/shared";
-import { Alert, Button, DateField, FileDrop, Modal, MoneyField, Select, Skeleton, TextField } from "@big-brain/ui";
+import { Ellipsis, FolderKanban, ReceiptText, RotateCcw, SendHorizontal } from "lucide-react";
+import type { ExpenseRequest, RequestCategory } from "@big-brain/types";
+import { dhakaDayKey, EXPENSE_CATEGORY_LABEL, REQUEST_CATEGORIES } from "@big-brain/shared";
+import { Alert, Button, DateField, FileDrop, Modal, MoneyField, SegmentedControl, Select, Skeleton, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
-import { hasErrors, validateRequest, type RequestDraft, type RequestErrors } from "../lib/finance-view";
+import { hasErrors, requestTarget, validateRequest, type RequestDraft, type RequestErrors } from "../lib/finance-view";
 import { RECEIPT_ACCEPT, RECEIPT_MAX_BYTES, useReceiptUpload } from "./use-receipt-upload";
 
 export interface RequestFormModalProps {
@@ -16,9 +16,20 @@ export interface RequestFormModalProps {
   onSubmitted: (request: ExpenseRequest) => void;
 }
 
-const EMPTY: Omit<RequestDraft, "expenseDate"> = { purpose: "", amountPoisha: null, projectId: "", suggestedHead: "", receiptName: null };
+const EMPTY: Omit<RequestDraft, "expenseDate"> = {
+  purpose: "",
+  amountPoisha: null,
+  category: "",
+  chargeTo: "project",
+  projectId: "",
+  projectOther: "",
+  receiptName: null,
+};
 
-/** "New request": purpose, amount, date, project, optional head and a required receipt. Validates on blur. */
+/**
+ * "New request": purpose, amount, date, category, a project (or Other with a note) and a required receipt.
+ * Validates on blur. Approved amounts go to the person's expense account, never to salary.
+ */
 export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModalProps) {
   const today = dhakaDayKey(Date.now());
   const [draft, setDraft] = useState<RequestDraft>({ ...EMPTY, expenseDate: today });
@@ -26,13 +37,13 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
   const receipt = useReceiptUpload();
   const options = useResource(() => (open ? api.finance.requestFormOptions() : Promise.resolve(null)), [open]);
   const [submit, submitState] = useAction((d: RequestDraft) => {
-    if (!receipt.file || d.amountPoisha === null) throw new Error("unreachable");
+    if (!receipt.file || d.amountPoisha === null || !d.category) throw new Error("unreachable");
     return api.finance.submitRequest({
       purpose: d.purpose.trim(),
       amountPoisha: d.amountPoisha,
       expenseDate: d.expenseDate,
-      projectId: d.projectId || null,
-      suggestedHead: d.suggestedHead || null,
+      category: d.category,
+      ...requestTarget(d),
       receipt: receipt.file,
     });
   });
@@ -45,6 +56,14 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
     submitState.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  const projects = options.status === "ready" && options.data ? options.data.projects : [];
+  const categories: readonly RequestCategory[] = options.status === "ready" && options.data ? options.data.categories : REQUEST_CATEGORIES;
+
+  // Someone in no project can only charge Other.
+  useEffect(() => {
+    if (options.status === "ready" && options.data && options.data.projects.length === 0) setDraft((d) => (d.chargeTo === "other" ? d : { ...d, chargeTo: "other", projectId: "" }));
+  }, [options.status, options.data]);
 
   // The receipt counts once it has finished uploading.
   const withReceipt = (d: RequestDraft): RequestDraft => ({ ...d, receiptName: receipt.file?.name ?? null });
@@ -82,9 +101,6 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
     if (done) onSubmitted(done);
   };
 
-  const projects = options.status === "ready" && options.data ? options.data.projects : [];
-  const heads = options.status === "ready" && options.data ? options.data.heads : [];
-
   return (
     <Modal
       open={open}
@@ -104,7 +120,7 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
       }
     >
       <form className="flex flex-col gap-4" noValidate data-request-form onSubmit={(event) => event.preventDefault()}>
-        <p className="bb-muted m-0">A Superadmin approves it, then pays you back. You see each step here.</p>
+        <p className="bb-muted m-0">A Superadmin approves it, then pays you. Approved money goes to your expense account, never to your salary.</p>
         <TextField
           label="Purpose"
           value={draft.purpose}
@@ -133,9 +149,43 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
             error={errors.expenseDate}
           />
         </div>
-        {options.status === "loading" ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading your projects">
-            <Skeleton shape="block" height={64} />
+        <Select
+          label="Category"
+          placeholder="Choose a category"
+          value={draft.category}
+          onChange={(event) => update({ category: event.target.value as RequestCategory | "" })}
+          onBlur={() => checkField("category")}
+          error={errors.category}
+          options={categories.map((c) => ({ value: c, label: EXPENSE_CATEGORY_LABEL[c] }))}
+        />
+        <div className="flex flex-col gap-2">
+          <span className="bb-label" id="request-charge-label">
+            For
+          </span>
+          <SegmentedControl
+            label="Charge to a project or Other"
+            value={draft.chargeTo}
+            onValueChange={(chargeTo) => update({ chargeTo })}
+            options={[
+              { value: "project", label: "Project", icon: FolderKanban, disabled: options.status === "ready" && projects.length === 0 },
+              { value: "other", label: "Other", icon: Ellipsis },
+            ]}
+            className="self-start"
+          />
+        </div>
+        {draft.chargeTo === "other" ? (
+          <TextField
+            label="What is it for?"
+            hint="Not for a project. Say what the money is for."
+            value={draft.projectOther}
+            onValueChange={(projectOther) => update({ projectOther })}
+            onBlur={() => checkField("projectOther")}
+            error={errors.projectOther}
+            placeholder="Office internet bill"
+            maxLength={120}
+          />
+        ) : options.status === "loading" ? (
+          <div aria-busy="true" aria-label="Loading your projects">
             <Skeleton shape="block" height={64} />
           </div>
         ) : options.status === "error" ? (
@@ -148,28 +198,18 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
               </Button>
             }
           >
-            {options.error.message} You can still send the request without a project.
+            {options.error.message} You can still choose Other.
           </Alert>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
-              label="Project"
-              optional
-              placeholder="No project"
-              hint={projects.length === 0 ? "You are not in any project yet." : undefined}
-              value={draft.projectId}
-              onChange={(event) => update({ projectId: event.target.value })}
-              options={projects.map((p) => ({ value: p.id, label: p.name }))}
-            />
-            <Select
-              label="Budget head"
-              optional
-              placeholder="Let Finance choose"
-              value={draft.suggestedHead}
-              onChange={(event) => update({ suggestedHead: event.target.value as BudgetHeadName | "" })}
-              options={heads.map((h) => ({ value: h, label: h }))}
-            />
-          </div>
+          <Select
+            label="Project"
+            placeholder="Choose a project"
+            value={draft.projectId}
+            onChange={(event) => update({ projectId: event.target.value })}
+            onBlur={() => checkField("projectId")}
+            error={errors.projectId}
+            options={projects.map((p) => ({ value: p.id, label: p.name }))}
+          />
         )}
         <div className="flex flex-col gap-2">
           <span className="bb-label" id="request-receipt-label">

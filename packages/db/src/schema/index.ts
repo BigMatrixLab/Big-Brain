@@ -6,3 +6,4 @@ export * from "./meetings";
 export * from "./logbook";
 export * from "./finance";
 export * from "./documents";
+export * from "./fund-tracker";

@@ -20,6 +20,7 @@ const APP_PAGES = [
   "/logbook/team/",
   "/finance/",
   "/finance/fund/?id=fund_sol_operating",
+  "/fund-tracker/",
   "/finance/requests/",
   "/finance/salary/",
   "/documents/",

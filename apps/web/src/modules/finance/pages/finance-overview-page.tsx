@@ -1,39 +1,24 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CircleAlert, CircleCheck, Landmark, PiggyBank, ReceiptText, RotateCcw, TrendingUp, Wallet } from "lucide-react";
+import { Banknote, CircleAlert, CircleCheck, Landmark, Plus, ReceiptText, Wallet } from "lucide-react";
 import type { FinanceOverview } from "@big-brain/types";
 import { formatTaka, formatTakaCompact } from "@big-brain/shared";
-import {
-  BarChart,
-  Button,
-  DonutChart,
-  EmptyState,
-  FundSummary,
-  Gauge,
-  LineChart,
-  LoadingRegion,
-  MiniBars,
-  MiniSplit,
-  Panel,
-  Skeleton,
-  StatCard,
-  StatusTag,
-} from "@big-brain/ui";
+import { Button, MiniBars, MiniSplit, StatCard, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
-import { useViewer } from "@/shared/session/viewer";
 import { ENTITY_FILTER_OPTIONS, useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, RequireLevel } from "@/shell/states";
+import { Charts } from "../components/finance-charts";
+import { FundFormModal } from "../components/fund-form-modal";
 import { MonthStatusPanel } from "../components/month-status-panel";
-import { monthLabel, monthOnly, monthShort, percentChange } from "../lib/finance-view";
-
-/** Chart ticks in thousands of taka. */
-const thousands = (poisha: number) => `${Math.round(poisha / 100_000)}k`;
+import { PortfolioTable } from "../components/portfolio-table";
+import { ProjectSpendingPanel } from "../components/project-spending-panel";
+import { monthOnly, monthShort, percentChange } from "../lib/finance-view";
 
 function NotSuperadmin() {
   return (
@@ -66,7 +51,7 @@ function FinanceNoAccess() {
   return <NotSuperadmin />;
 }
 
-function HeaderLinks() {
+function HeaderLinks({ onNewGrant }: { onNewGrant?: () => void }) {
   return (
     <>
       <Link href={routes.expenseRequests} className="bb-btn bb-btn--secondary">
@@ -77,6 +62,11 @@ function HeaderLinks() {
         <Banknote className="bb-ico" aria-hidden />
         My salary
       </Link>
+      {onNewGrant ? (
+        <Button variant="solid" icon={Plus} onClick={onNewGrant}>
+          New grant
+        </Button>
+      ) : null}
     </>
   );
 }
@@ -84,8 +74,9 @@ function HeaderLinks() {
 function Overview() {
   const router = useRouter();
   const { entity } = useEntityFilter();
-  const isSuperadmin = useViewer().can("superadmin");
   const overview = useResource(() => api.finance.overview({ entity }), [entity]);
+  const { toast } = useToast();
+  const [adding, setAdding] = useState(false);
   // After closing or reopening a month, keep the page in place while the numbers reload.
   const last = useRef<FinanceOverview | null>(null);
   if (overview.status === "ready") last.current = overview.data;
@@ -104,133 +95,35 @@ function Overview() {
   }
 
   const data = last.current;
-  const loading = data === null;
 
   return (
     <>
-      <PageHeader title="Finance" description={description} actions={<HeaderLinks />} />
+      <PageHeader title="Finance" description={description} actions={<HeaderLinks onNewGrant={() => setAdding(true)} />} />
       <div className="flex flex-col gap-6">
         <Stats data={data} />
+        <PortfolioTable funds={data?.funds ?? null} />
+        <ProjectSpendingPanel data={data} />
         <Charts data={data} onRetry={overview.reload} />
-        <section id="funds" aria-labelledby="funds-heading" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
-          {/* The Dashboard's section bar: the title on hatching, a rule, and the action as a chip. */}
-          <div className="bb-sectionhead flex flex-wrap items-center justify-between gap-2">
-            <h2 id="funds-heading" className="bb-section m-0">
-              Funds
-            </h2>
-            <span className="bb-sectionhead__rule" aria-hidden />
-          </div>
-          {loading ? (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <FundSummary name="Loading fund" totalPoisha={0} spentPoisha={0} heads={[]} loading />
-              <FundSummary name="Loading fund" totalPoisha={0} spentPoisha={0} heads={[]} loading className="max-lg:hidden" />
-            </div>
-          ) : data.funds.length === 0 ? (
-            <EmptyState icon={Landmark} title="No funds yet" headingLevel={3} panel>
-              Grants, investment and client payments appear here once a Superadmin adds them.
-            </EmptyState>
-          ) : (
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              {balanceColumns(data.funds, (f) => 4 + f.heads.length).map((column, ci) => (
-              <div key={ci} className="flex min-w-0 flex-col gap-4">
-              {column.map((fund) => (
-                <FundSummary
-                  key={fund.id}
-                  name={fund.name}
-                  entity={fund.entityId}
-                  kind={fund.type === "grant" ? "Grant" : fund.type === "client" ? "Client payment" : fund.type === "investment" ? "Investment" : "Internal"}
-                  totalPoisha={fund.totalPoisha}
-                  spentPoisha={fund.spentPoisha}
-                  heads={fund.heads.map((h) => ({ id: h.id, name: h.name, allocatedPoisha: h.allocatedPoisha, spentPoisha: h.spentPoisha }))}
-                  closedThrough={data.closedThrough ?? undefined}
-                  reopenHref={isSuperadmin ? "#months" : undefined}
-                  onViewAll={() => router.push(routes.fund(fund.id))}
-                  onOpenHead={(head) => router.push(`${routes.fund(fund.id)}&head=${encodeURIComponent(head.id)}`)}
-                />
-              ))}
-              </div>
-              ))}
-            </div>
-          )}
-        </section>
         {data ? (
           <MonthStatusPanel months={data.months} onChanged={overview.reload} />
         ) : null}
       </div>
+      <FundFormModal
+        open={adding}
+        fund={null}
+        onClose={() => setAdding(false)}
+        onSaved={(fund) => {
+          setAdding(false);
+          toast({ tone: "success", icon: Landmark, title: `${fund.name} added`, description: "Add its expenses in the register." });
+          router.push(routes.fund(fund.id));
+        }}
+      />
     </>
   );
 }
 
-/**
- * Traffic light for budget used, as the Dashboard's statuses: green under
- * 75%, amber from 75% (watch it), red from 100% (over budget).
- */
-function budgetTone(pct: number): "success" | "attention" | "danger" {
-  return pct >= 100 ? "danger" : pct >= 75 ? "attention" : "success";
-}
-
-/**
- * Each fund as a compact row: name and percent, then a meter in its traffic
- * light with 25% ticks, and spent of total. Fits the height of its neighbour.
- */
-const FUND_CELLS = 12;
-
-function FundMeters({ funds }: { funds: FinanceOverview["funds"] }) {
-  return (
-    <ul className="bb-fundmeters" aria-label="Budget used by fund">
-      {funds.map((f) => {
-        const pct = usedPct(f);
-        return (
-          <li key={f.id} className={`bb-fundmeter is-${budgetTone(pct)}`}>
-            <span className="bb-fundmeter__top">
-              <span className="bb-fundmeter__name" title={f.name}>
-                {f.name}
-              </span>
-              <b className="bb-fundmeter__pct">{pct}%</b>
-            </span>
-            <span className="bb-fundmeter__row">
-              <span className="bb-fundmeter__track fui:hidden" aria-hidden>
-                <i style={{ width: `${Math.min(100, pct)}%` }} />
-              </span>
-              {/* FUI: whole cells, like the Notifications level meters, so the fill never stops mid-cell. */}
-              <span className="bb-cells bb-fundmeter__levels standard:hidden" aria-hidden>
-                {Array.from({ length: FUND_CELLS }, (_, i) => (
-                  <i key={i} className={i < Math.round((Math.min(100, pct) / 100) * FUND_CELLS) ? "is-on" : undefined} />
-                ))}
-              </span>
-              <span className="bb-fundmeter__money">
-                {formatTakaCompact(f.spentPoisha)} <span>/ {formatTakaCompact(f.totalPoisha)}</span>
-              </span>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Two columns of about equal size, order kept: each item goes to the shorter column so far. */
-function balanceColumns<T>(items: readonly T[], size: (item: T) => number): [T[], T[]] {
-  const columns: [T[], T[]] = [[], []];
-  const heights = [0, 0];
-  for (const item of items) {
-    const i = (heights[0] ?? 0) <= (heights[1] ?? 0) ? 0 : 1;
-    columns[i].push(item);
-    heights[i] = (heights[i] ?? 0) + size(item);
-  }
-  return columns;
-}
-/** Percent of a fund's agreed amount spent. */
-function usedPct(fund: { totalPoisha: number; spentPoisha: number }): number {
-  return fund.totalPoisha > 0 ? Math.round((fund.spentPoisha / fund.totalPoisha) * 100) : 0;
-}
-
-/**
- * Money figures need room, so the row is two full rows on wide screens:
- * the three money cards (two of six columns each), then Waiting for
- * approval (two) and Funds (four, room for every fund). No gaps.
- */
-const STATS_GRID = "grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6 [&>*]:min-w-0 lg:[&>*:nth-child(-n+3)]:col-span-2 lg:[&>*:nth-child(4)]:col-span-2 lg:[&>*:nth-child(5)]:col-span-4 max-lg:[&>*:last-child:nth-child(odd)]:sm:col-span-2";
+/** Four cards in one row on wide screens, two by two on tablets, stacked on phones. */
+const STATS_GRID = "grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0";
 
 /** The KPI row, built like the Dashboard summary: icon, figure, a footer tag and a small chart at the foot. */
 function Stats({ data }: { data: FinanceOverview | null }) {
@@ -241,7 +134,6 @@ function Stats({ data }: { data: FinanceOverview | null }) {
         <StatCard label="Received" value="" loading icon={Landmark} />
         <StatCard label="Spent this month" value="" loading icon={ReceiptText} />
         <StatCard label="Waiting for approval" value="" loading icon={CircleAlert} />
-        <StatCard label="Funds" value="" loading icon={PiggyBank} />
       </section>
     );
   }
@@ -251,8 +143,6 @@ function Stats({ data }: { data: FinanceOverview | null }) {
   const months = data.months;
   const last = months.length - 1;
   const left = Math.max(0, data.receivedPoisha - data.spentPoisha);
-  const overBudget = data.funds.filter((f) => f.spentPoisha > f.totalPoisha).length;
-  const nearLimit = data.funds.filter((f) => f.spentPoisha <= f.totalPoisha && usedPct(f) >= 75).length;
 
   return (
     <section aria-label="Summary" className={STATS_GRID}>
@@ -391,196 +281,6 @@ function Stats({ data }: { data: FinanceOverview | null }) {
           ) : null
         }
       />
-      <StatCard
-        className="bb-stat--stack"
-        label="Funds"
-        icon={PiggyBank}
-        tone={overBudget > 0 ? "danger" : "muted"}
-        value={data.funds.length}
-        footer={
-          overBudget > 0 ? (
-            <StatusTag tone="red" icon={CircleAlert}>
-              {overBudget} over budget
-            </StatusTag>
-          ) : nearLimit > 0 ? (
-            <StatusTag tone="amber" icon={CircleAlert}>
-              {nearLimit} near the limit
-            </StatusTag>
-          ) : (
-            <span className="bb-muted">Budget used</span>
-          )
-        }
-        chart={
-          data.funds.length > 0 ? (
-            <FundMeters funds={data.funds} />
-          ) : null
-        }
-      />
     </section>
-  );
-}
-function ChartEmpty({ text }: { text: string }) {
-  return (
-    <EmptyState icon={Wallet} title="Nothing recorded yet" headingLevel={3}>
-      {text}
-    </EmptyState>
-  );
-}
-
-function ChartError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <EmptyState
-      alert
-      icon={CircleAlert}
-      title="Could not load the chart"
-      headingLevel={3}
-      action={
-        <Button variant="secondary" icon={RotateCcw} onClick={onRetry}>
-          Retry
-        </Button>
-      }
-    >
-      The numbers did not arrive. Try again in a moment.
-    </EmptyState>
-  );
-}
-
-function Charts({ data, onRetry }: { data: FinanceOverview | null; onRetry: () => void }) {
-  const months = data?.months ?? [];
-  const income = months.map((m) => m.incomePoisha);
-  const expense = months.map((m) => m.expensePoisha);
-  const noMoney = months.every((m) => m.incomePoisha === 0 && m.expensePoisha === 0);
-  const first = months[0];
-  const last = months.at(-1);
-  const totalIncome = income.reduce((a, b) => a + b, 0);
-  const totalExpense = expense.reduce((a, b) => a + b, 0);
-  const summary =
-    first && last
-      ? `From ${monthLabel(first.month)} to ${monthLabel(last.month)}, ${formatTakaCompact(totalIncome)} came in and ${formatTakaCompact(totalExpense)} went out.`
-      : "Income and expense by month";
-  const heads = (data?.byHead ?? []).filter((h) => h.spentPoisha > 0);
-
-  // The charts measure their width when they mount, so mount them only once data is here.
-  if (!data) {
-    return (
-      <LoadingRegion label="Loading charts" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Skeleton shape="block" height={300} />
-        <Skeleton shape="block" height={300} />
-        <Skeleton shape="block" height={300} />
-        <Skeleton shape="block" height={300} />
-      </LoadingRegion>
-    );
-  }
-
-  const spentTotal = heads.reduce((sum, h) => sum + h.spentPoisha, 0);
-  const net = totalIncome - totalExpense;
-  const topHead = [...heads].sort((a, b) => b.spentPoisha - a.spentPoisha)[0];
-  const range = first && last ? `${monthShort(first.month)} to ${monthShort(last.month)}, ${monthOnly(last.month)} so far` : "By month";
-
-  // Each chart sits in a card like the rest of the page; the card's title names it.
-  return (
-    <section aria-label="Charts" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-      {/* Two columns; each card follows the one above it, with no gap left by a taller neighbour. */}
-      <div className="flex min-w-0 flex-col gap-4">
-        <Panel title="Income and expense" headingLevel={2} icon={TrendingUp} meta={range} className="bb-chartcard min-w-0">
-          <LineChart
-            className="w-full"
-            title="Income and expense by month, BDT"
-            labels={months.map((m) => monthShort(m.month))}
-            fullLabels={months.map((m) => monthLabel(m.month))}
-            series={[
-              { id: "expense", label: "Expense", values: noMoney ? months.map(() => null) : expense, tone: "attention" },
-              { id: "income", label: "Income", values: noMoney ? months.map(() => null) : income, tone: "success" },
-            ]}
-            summary={summary}
-            formatValue={(v) => formatTaka(v)}
-            formatTick={thousands}
-            readouts={[
-              { label: "Came in", value: formatTakaCompact(totalIncome), tone: "success" },
-              { label: "Went out", value: formatTakaCompact(totalExpense) },
-              { label: "Net", value: `${net < 0 ? "−" : "+"}${formatTakaCompact(Math.abs(net))}`, tone: net < 0 ? "danger" : "success" },
-            ]}
-            difference={{ label: "Net", of: ["income", "expense"] }}
-            status="ready"
-            empty={<ChartEmpty text="Income and expenses appear here by month." />}
-            error={<ChartError onRetry={onRetry} />}
-          />
-        </Panel>
-        <Panel
-          title="Share of spending"
-          headingLevel={2}
-          icon={ReceiptText}
-          meta="All time, BDT"
-          className="bb-chartcard min-w-0"
-        >
-          <DonutChart
-            className="w-full"
-            title="Share of spending by budget head"
-            data={[...heads]
-              .sort((a, b) => b.spentPoisha - a.spentPoisha)
-              .map((h) => ({ id: h.name, label: h.name, value: h.spentPoisha }))}
-            formatValue={formatTakaCompact}
-            centerLabel="spent"
-            center="largest"
-            size={176}
-            readouts={[
-              { label: "Spent", value: formatTakaCompact(spentTotal) },
-              ...(topHead ? [{ label: "Largest", value: topHead.name, note: `${Math.round((topHead.spentPoisha / Math.max(1, spentTotal)) * 100)}%` }] : []),
-              { label: "Heads", value: String(heads.length) },
-            ]}
-            empty={<ChartEmpty text="Spending by budget head appears here." />}
-            error={<ChartError onRetry={onRetry} />}
-          />
-        </Panel>
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <Panel title="Spent by budget head" headingLevel={2} icon={PiggyBank} meta="All time, BDT" className="bb-chartcard min-w-0">
-          <BarChart
-            className="w-full"
-            title="Spent by budget head, all time, BDT"
-            data={heads.map((h) => ({ id: h.name, label: h.name, value: h.spentPoisha }))}
-            formatValue={(v) => formatTaka(v)}
-            formatBarLabel={formatTakaCompact}
-            colorBy="category"
-            height={272}
-            status="ready"
-            empty={<ChartEmpty text="Spending by budget head appears here." />}
-            error={<ChartError onRetry={onRetry} />}
-          />
-        </Panel>
-        <FundGauges funds={data.funds} />
-      </div>
-    </section>
-  );
-}
-/** One ring per fund: how much of the agreed amount is spent. Red over 100%, amber from 90%. */
-function FundGauges({ funds }: { funds: FinanceOverview["funds"] }) {
-  return (
-    <Panel
-      title="Budget used by fund"
-      headingLevel={2}
-      icon={Landmark}
-      meta={funds.length > 0 ? `${funds.length} ${funds.length === 1 ? "fund" : "funds"}` : undefined}
-      className="bb-chartcard min-w-0"
-    >
-      {funds.length === 0 ? (
-        <ChartEmpty text="Each fund's budget used appears here." />
-      ) : (
-        <div className="flex flex-1 flex-wrap content-center justify-around gap-6 py-2">
-          {funds.map((fund) => {
-            const pct = fund.totalPoisha > 0 ? (fund.spentPoisha / fund.totalPoisha) * 100 : 0;
-            return (
-              <Gauge
-                key={fund.id}
-                value={pct}
-                label={fund.name}
-                unit="used"
-                tone={budgetTone(pct)}
-              />
-            );
-          })}
-        </div>
-      )}
-    </Panel>
   );
 }

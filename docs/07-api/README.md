@@ -208,11 +208,11 @@ Client module: `finance`. Finance records are never deleted or silently overwrit
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/v1/finance/overview?entity=` | S | All funds combined for `all`, `solutions` or `lab`: received, spent, balance, this and last month, pending requests, funds, and the last six months with their status. *Audited* |
-| GET | `/api/v1/funds?entity=` | S | Funds with their budget heads and totals. *Audited* |
-| POST | `/api/v1/funds` | S | Create a fund. *Audited*. *Planned* |
+| GET | `/api/v1/funds?entity=` | S | Funds with their budget heads, totals and sheet details (`status`, `code`, `project`, `pi` or `piName`, `assistants`, `awardId`). *Audited* |
+| POST | `/api/v1/funds` | S | Body `{ name, type, source, entityId, totalPoisha, startsOn, endsOn, status?, code?, projectId?, piUserId?, piName?, assistantIds?, awardId?, heads? }`. Create a fund (grant). Without `heads` it gets the finance sheet's five: RA salary, Equipment, Data collection, Transportation, Others. `code` (2 to 8 letters or digits, unique, else `conflict`) numbers expenses `EXP-<code>-001`. *Audited* (`finance.fund_created`) |
 | GET | `/api/v1/funds/:id` | S | Fund sheet: totals, heads and every transaction, voided ones included. *Audited* |
-| PATCH | `/api/v1/funds/:id` | S | Fund settings. *Audited*. *Planned* |
-| POST / PATCH | `/api/v1/funds/:id/budget-heads`, `/api/v1/budget-heads/:id` | S | Budget heads. *Audited*. *Planned* |
+| PATCH | `/api/v1/funds/:id` | S | Same body. Changes the details; `assistantIds` replaces the assigned RAs; `heads` with an `id` change that head, without one add a head (none are removed). Setting a code numbers every expense that has none, oldest first. Writes `fund_history`. *Audited* (`finance.fund_edited`) |
+| POST / PATCH | `/api/v1/funds/:id/budget-heads`, `/api/v1/budget-heads/:id` | S | Budget heads on their own. *Planned* (heads are set through the fund body for now) |
 | POST | `/api/v1/funds/:id/transactions` | S | Add income or an expense (expenses need a budget head). `conflict` in a closed month. *Audited* |
 | PATCH | `/api/v1/transactions/:id` | S | Change a transaction; history keeps the old values. `conflict` when the old or new date is in a closed month. *Audited* |
 | POST | `/api/v1/transactions/:id/void` | S | Body `{ reason }`. Voids a transaction: it stays on the sheet and counts for nothing. `conflict` in a closed month. *Audited* |
@@ -222,18 +222,33 @@ Client module: `finance`. Finance records are never deleted or silently overwrit
 | POST | `/api/v1/finance/months/:month/reopen` | S | Body `{ reason }`. Reopen a closed month; the reason is kept. *Audited* |
 | GET | `/api/v1/funds/:id/export?format=csv` | S | `{ fileName, csv }`: the fund sheet as CSV for funders, amounts in taka with two decimals. The page downloads it; Excel and PDF are built in the browser. *Audited* |
 | GET | `/api/v1/me/expense-requests` | M | My requests, newest first |
-| GET | `/api/v1/me/expense-requests/options` | M | Projects and budget heads the request form may offer me |
-| POST | `/api/v1/me/expense-requests` | M | Body `{ purpose, amountPoisha, expenseDate, projectId?, suggestedHead?, receipt }`. Submit a request (notifies Superadmins) |
+| GET | `/api/v1/me/expense-requests/options` | M | Projects, categories and budget heads the request form may offer me |
+| POST | `/api/v1/me/expense-requests` | M | Body `{ purpose, amountPoisha, expenseDate, category, projectId?, projectOther?, receipt }`. `category` is `data_collection`, `transportation`, `equipment` or `other`. Exactly one of `projectId` (one of my projects) and `projectOther` (not blank, up to 120 characters). Submit a request (notifies Superadmins) |
 | DELETE / POST | `/api/v1/me/expense-requests/:id`, `.../restore` | M (requester) | Withdraw a pending request (soft delete) and Undo |
 | GET | `/api/v1/expense-requests?status=&entity=&project=` | S | All requests, pending first, then newest. *Audited* |
 | GET | `/api/v1/expense-requests/:id` | M (own), S (any) | One request. Others get `not_found`. *Audited* when a Superadmin opens someone else's |
 | POST | `/api/v1/expense-requests/:id/approve` | S, not the requester | Approve a pending request. *Audited* |
 | POST | `/api/v1/expense-requests/:id/reject` | S | Body `{ reason }`, shown to the requester. Pending only. *Audited* |
-| POST | `/api/v1/expense-requests/:id/mark-paid` | S | Body `{ fundId, budgetHeadId }`. Approved only. Records the expense in that fund and head, dated today (Dhaka), in the same batch. *Audited* |
+| POST | `/api/v1/expense-requests/:id/mark-paid` | S | Body `{ fundId, budgetHeadId }`. Approved, or pending (Pay now: approves and pays in the same batch, never the requester's own). Records the expense in that fund and head, dated today (Dhaka), in the same batch. *Audited* |
+| GET | `/api/v1/me/expense-account` | M | My expense account: `{ rows: [{ person, project, totalPoisha, paidPoisha, duePoisha, requests }], totalPoisha, paidPoisha, duePoisha }`. Approved and paid requests only, per project (`project: null` is Other). Separate from salary |
+| GET | `/api/v1/expense-accounts?entity=&project=` | S | Every member's expense account, sorted by project (Other last), then member. `project=other` lists requests not for a project. *Audited* |
 | GET | `/api/v1/me/salary` | M | My salary months, newest first, with payment status |
 | GET | `/api/v1/me/salary/:id` | M | One of my payslips with its lines |
 | GET / POST | `/api/v1/users/:id/salaries` | S | Set salary. *Audited*. *Planned* |
 | POST | `/api/v1/salary-payments` | S | Record payments (creates payslip drafts). *Audited*. *Planned* |
+
+### Fund tracker
+
+All Superadmin only (`forbidden` otherwise). Cards are archived, never deleted; every change writes `fund_opportunity_history`.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/fund-opportunities?entity=` | S | Every card not archived, by stage (`found`, `applying`, `applied`, `approved`, `rejected`) then position |
+| POST | `/api/v1/fund-opportunities` | S | Body `{ title, funder, type, entityId, amountPoisha, closesOn?, link?, ownerId?, projectId?, notes?, stage? }`. `type`: `grant`, `fellowship`, `award`, `investment`, `contract`, `other`. Starts in Found |
+| PATCH | `/api/v1/fund-opportunities/:id` | S | Same body, changes the details |
+| POST | `/api/v1/fund-opportunities/:id/move` | S | Body `{ stage, index?, reason? }`. Not to Approved; an approved card cannot move (`conflict`). Applied stamps `appliedOn`; Rejected keeps `reason` |
+| POST | `/api/v1/fund-opportunities/:id/approve` | S | Body `{ name?, totalPoisha, startsOn, endsOn, code? }`. Opens the fund in Finance and approves the card in one batch. A taken code is `conflict` and nothing changes. *Audited* (`finance.opportunity_approved`) |
+| DELETE / POST | `/api/v1/fund-opportunities/:id`, `.../restore` | S | Archive and Undo |
 
 ### Document Hub
 

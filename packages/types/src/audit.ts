@@ -25,6 +25,9 @@ export type AuditAction =
   | "account.password_changed"
   | "account.recovery_codes_regenerated"
   // Finance
+  | "finance.fund_created"
+  | "finance.fund_edited"
+  | "finance.opportunity_approved"
   | "finance.transaction_created"
   | "finance.transaction_edited"
   | "finance.transaction_voided"

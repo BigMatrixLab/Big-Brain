@@ -6,22 +6,17 @@ import {
   type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
-import type { LucideIcon } from "lucide-react";
 import {
-  AlarmClock,
   ArrowDown,
   ArrowUp,
-  Calendar,
-  CircleCheck,
-  Clock,
   Ellipsis,
   Eye,
   ListChecks,
   MessageSquare,
   Paperclip,
 } from "lucide-react";
-import { dhakaDayKey, formatShortDate } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
 import { Avatar } from "../../display/avatar";
 import { IconButton } from "../../actions/icon-button";
@@ -34,6 +29,9 @@ import {
   KANBAN_CARD_MIME,
 } from "./kanban-dnd";
 import { WorkMenu, useWorkMenu, type WorkMenuItem } from "./work-menu";
+import { DUE_LOOK, dueStatus } from "./kanban-due";
+
+export { dueStatus, type DueState, type DueStatus } from "./kanban-due";
 import type { WorkPerson } from "./types";
 
 type DateInput = Date | string | number;
@@ -61,6 +59,12 @@ export interface KanbanCardData {
   assignees?: WorkPerson[];
   /** The signed-in person watches this card. */
   watching?: boolean;
+  /** A second line under the title: "University Grants Commission". */
+  subtitle?: string;
+  /** A figure under that, in mono: "৳12,00,000.00". */
+  figure?: string;
+  /** Extra content at the foot of the card, such as a status tag or a link. Links and buttons in it do not open the card. */
+  extra?: ReactNode;
 }
 
 /** A lane as the card needs it for keyboard moves and the Move to menu. */
@@ -72,45 +76,6 @@ export interface KanbanLaneRef {
 }
 
 export type KanbanMoveHandler = (cardId: string, toLaneId: string, index: number) => void;
-
-export type DueState = "upcoming" | "due-soon" | "overdue" | "done";
-
-export interface DueStatus {
-  state: DueState;
-  /** What the card shows: "Thu 20 Nov", "Due today", "Overdue 2 days", "Done". */
-  text: string;
-  /** What screen readers hear: "Due soon, Thu 20 Nov". */
-  label: string;
-}
-
-const DAY_MS = 86_400_000;
-
-/** Due state in words, by calendar day in Dhaka. Within `soonDays` days is "due soon". */
-export function dueStatus(
-  dueAt: DateInput,
-  options: { done?: boolean; now?: DateInput; soonDays?: number } = {},
-): DueStatus {
-  const { done, now = Date.now(), soonDays = 2 } = options;
-  if (done) return { state: "done", text: "Done", label: "Done" };
-  const days = Math.round((Date.parse(dhakaDayKey(dueAt)) - Date.parse(dhakaDayKey(now))) / DAY_MS);
-  const date = formatShortDate(dueAt);
-  if (days < 0) {
-    const n = -days;
-    const text = `Overdue ${n} ${n === 1 ? "day" : "days"}`;
-    return { state: "overdue", text, label: `${text}, was due ${date}` };
-  }
-  if (days === 0) return { state: "due-soon", text: "Due today", label: "Due today" };
-  if (days === 1) return { state: "due-soon", text: "Due tomorrow", label: "Due tomorrow" };
-  if (days <= soonDays) return { state: "due-soon", text: date, label: `Due soon, ${date}` };
-  return { state: "upcoming", text: date, label: `Due ${date}` };
-}
-
-const DUE_LOOK: Record<DueState, { icon: LucideIcon; className?: string }> = {
-  upcoming: { icon: Calendar },
-  "due-soon": { icon: Clock, className: "is-due-soon" },
-  overdue: { icon: AlarmClock, className: "is-overdue" },
-  done: { icon: CircleCheck, className: "is-done" },
-};
 
 function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
@@ -395,6 +360,8 @@ export function KanbanCard({
         </div>
       )}
       <span className={cx("bb-kcard__title", movable && labels.length === 0 && "pr-7")}>{card.title}</span>
+      {card.subtitle && <span className="type-meta text-text-muted">{card.subtitle}</span>}
+      {card.figure && <span className="bb-mono type-ui font-medium text-text">{card.figure}</span>}
       {(hasMeta || assignees.length > 0) && (
         <div className="bb-kcard__foot">
           <span className="bb-kcard__meta">
@@ -453,6 +420,7 @@ export function KanbanCard({
           )}
         </div>
       )}
+      {card.extra ? <div className="flex flex-wrap items-center gap-2">{card.extra}</div> : null}
       {card.ref && <span className="bb-kcard__id">{card.ref}</span>}
       <span id={helpId} className="bb-sr">
         {[summary, help].filter(Boolean).join(". ")}

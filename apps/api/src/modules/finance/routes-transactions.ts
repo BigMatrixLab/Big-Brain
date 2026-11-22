@@ -10,7 +10,7 @@ import { requireLevel } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
-import { buildMonths, loadTransaction, requireFundRow, SUPERADMIN_ONLY } from "./queries";
+import { buildMonths, loadTransaction, nextExpenseNo, requireFundRow, SUPERADMIN_ONLY } from "./queries";
 import { resolveReceipt } from "./receipts";
 import { monthName, monthOfDay, shiftMonth, todayDhaka, windowMonths } from "./rules";
 
@@ -37,8 +37,9 @@ async function checkTransaction(db: Db, fundId: string, input: TxnInput): Promis
   return head.id;
 }
 
-function snapshot(t: { direction: string; occurredOn: string; budgetHeadId: string | null; description: string; counterparty: string | null; amountPoisha: number; projectId: string | null; receiptFileId: string | null }) {
+function snapshot(t: { direction: string; occurredOn: string; budgetHeadId: string | null; description: string; counterparty: string | null; amountPoisha: number; projectId: string | null; receiptFileId: string | null; receiptRef?: string | null }) {
   return {
+    receiptRef: t.receiptRef ?? null,
     direction: t.direction,
     occurredOn: t.occurredOn,
     budgetHeadId: t.budgetHeadId,
@@ -69,9 +70,12 @@ routes.post("/v1/funds/:id/transactions", async (c) => {
     description: input.description,
     counterparty: input.counterparty || null,
     receiptFileId: receipt?.fileId ?? null,
+    receiptRef: input.receiptRef || null,
     projectId: input.projectId || null,
     expenseRequestId: null,
     salaryPaymentId: null,
+    // Expenses get the fund's next number, "EXP-HT-007", once the fund has a code.
+    expenseNo: input.direction === "expense" ? await nextExpenseNo(db, fund) : null,
     enteredBy: viewer.id,
     createdAt: now,
     updatedAt: now,
@@ -115,12 +119,15 @@ routes.patch("/v1/transactions/:id", async (c) => {
     projectId: input.projectId || null,
     // Keep the existing receipt unless a new one is sent.
     receiptFileId: receipt ? receipt.fileId : old.receiptFileId,
+    receiptRef: input.receiptRef === undefined ? old.receiptRef : input.receiptRef || null,
   };
   const fund = await requireFundRow(db, old.fundId, notFound);
+  // Income turned into an expense gets a number; a number once given is kept.
+  const expenseNo = old.expenseNo ?? (input.direction === "expense" ? await nextExpenseNo(db, fund) : null);
   const batch: BatchItem<"sqlite">[] = [];
   if (receipt?.insert) batch.push(receipt.insert);
   batch.push(
-    db.update(schema.transactions).set({ ...next, updatedAt: now, updatedBy: viewer.id }).where(eq(schema.transactions.id, old.id)),
+    db.update(schema.transactions).set({ ...next, expenseNo, updatedAt: now, updatedBy: viewer.id }).where(eq(schema.transactions.id, old.id)),
     db.insert(schema.transactionHistory).values({ id: newId("txh", now), transactionId: old.id, action: "edited", oldValue: snapshot(old), newValue: snapshot(next), changedBy: viewer.id, changedAt: now }),
     auditInsert(db, c, {
       actorId: viewer.id,

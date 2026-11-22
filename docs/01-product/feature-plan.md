@@ -257,10 +257,23 @@ Finance tracks every taka coming in and going out, in BDT only. Superadmins have
 
 **Expense requests**
 
-1. Any member submits a request (for example travel) with amount, purpose, date, receipt and related project.
-2. A Superadmin approves or rejects it, with a comment.
-3. On approval, the Superadmin picks the fund and budget head, and it is recorded as an expense.
+1. Any member submits a request with amount, purpose, date, receipt, a **category** and a **project**. Categories follow the finance sheet: Data collection, Transportation, Equipment and Others (Salary is never requested). When the money is not for a project, the member picks **Other** and must write what it is for.
+2. A Superadmin approves or rejects it, with a comment, or pays it right away (**Pay now** approves and pays in one step). Nobody approves or pays their own request.
+3. When paying, the Superadmin picks the fund and budget head (the category suggests one), and it is recorded as an expense.
 4. The request moves to **Paid** once reimbursed. The member sees each status change.
+
+**Fund sheet (expense tracker)**
+
+- Each fund or grant has a sheet laid out like the finance sheet's grant template, kept simple: **four numbers** (total award, total spent, remaining, budget used) with one line of PI, RAs, award ID and code; **Spending by category** (category, total spent, % of total); and the **Expense register** (Expense ID, Date, Category, Description, Vendor / payee, Amount, Receipt ref, Status). Funder, linked project and category budgets live in Edit details.
+- Superadmins add a grant with **New grant** on the Finance overview, change it with **Edit details**, and add entries with **Add expense**. Expense IDs come from the fund code: `EXP-HT-001`, `EXP-HT-002`.
+- The overview lists every fund in the **Master funding portfolio** (project, PI, RAs, duration, total award, spent, remaining, % burned, status) with portfolio totals and burn rate.
+
+**Expense accounts**
+
+- Approved money is added to the member's expense account, per project. Each account shows **Total** (approved plus paid), **Paid** and **Due** (approved, not paid yet).
+- The expense account is separate from salary and is never merged with it.
+- Every member sees their own account (My account tab). Superadmins see every member's account, sorted by project, with Other last (Member accounts tab).
+- The Finance overview shows **Spending by project**: each project's expenses split into the sheet's five categories (Data collection, Transportation, Equipment, Salary, Others) with totals and shares. Budget heads map onto them: Travel is Transportation, Field work is Data collection, Software and Office are Others.
 
 **Recommendations**
 
@@ -268,6 +281,16 @@ Finance tracks every taka coming in and going out, in BDT only. Superadmins have
 - A month can be **closed** so its numbers can no longer change without a Superadmin reopening it.
 - Export any fund sheet or the overview to Excel or PDF for funder reports.
 - Recording a salary payment creates the person's payslip in the Document Hub automatically.
+
+## Fund tracker
+
+Superadmins track funding calls on a board before they become funds.
+
+- Lanes: **Found** (calls worth applying for), **Applying**, **Applied** (the applied day is stamped), **Approved** and **Rejected** (with an optional reason; a card can move back to Found).
+- Each card holds a title, funder, type (Grant, Fellowship, Award or prize, Investment, Contract or tender, Other), expected amount, closing deadline (tagged when it closes within 7 days or has passed), Company or Lab, a link to the call, an owner, an optional project and notes.
+- Moving a card to Approved asks for the award amount, dates and fund code, then opens the fund in Finance with the five categories. The card links to it. Approved cards do not move.
+- A summary strip shows money in the pipeline, approved this year, the success rate and the next deadline.
+- Each fund shows **Received** (income entries from the funder) and **still to receive** (award minus received), with **Record money received** on the fund page and Received and To receive columns in the portfolio.
 
 ## Document Hub
 

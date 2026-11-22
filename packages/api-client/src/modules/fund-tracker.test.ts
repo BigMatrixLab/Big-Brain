@@ -1,0 +1,53 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApiClient } from "../client";
+import { ApiError } from "../errors";
+import { resetMockSettings, setMockSettings } from "../mock/scenario";
+import { resetMockFinance } from "./finance";
+import { resetMockFundTracker } from "./fund-tracker";
+
+const api = createApiClient({ mode: "mock" });
+
+async function code(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+    return "none";
+  } catch (e) {
+    if (e instanceof ApiError) return e.code;
+    throw e;
+  }
+}
+
+beforeEach(() => {
+  resetMockFinance();
+  resetMockFundTracker();
+  setMockSettings({ scenario: "normal", delayMs: 0, viewerId: "usr_tanvir" });
+});
+afterEach(() => resetMockSettings());
+
+describe("fund tracker (mock)", () => {
+  it("is for Superadmins only", async () => {
+    setMockSettings({ viewerId: "usr_farhan" });
+    expect(await code(api.fundTracker.list())).toBe("forbidden");
+  });
+
+  it("moves cards and approving opens a fund in Finance", async () => {
+    const board = await api.fundTracker.list();
+    expect(board.filter((o) => o.stage === "found")).toHaveLength(3);
+    const moved = await api.fundTracker.move("opp_air", { stage: "applied", index: 0 });
+    expect(moved).toMatchObject({ stage: "applied", appliedOn: "2026-11-18" });
+    const before = (await api.finance.funds()).length;
+    const approved = await api.fundTracker.approve("opp_air", { totalPoisha: 9_50_000_00, startsOn: "2026-12-01", endsOn: "2027-11-30", code: "AQN" });
+    expect(approved).toMatchObject({ stage: "approved", fund: { code: "AQN" } });
+    const funds = await api.finance.funds();
+    expect(funds).toHaveLength(before + 1);
+    expect(funds.find((f) => f.code === "AQN")).toMatchObject({ name: "Air quality sensor network", totalPoisha: 9_50_000_00 });
+    expect(await code(api.fundTracker.move("opp_air", { stage: "found" }))).toBe("conflict");
+  });
+
+  it("archives and restores", async () => {
+    await api.fundTracker.archive("opp_farm");
+    expect((await api.fundTracker.list()).some((o) => o.id === "opp_farm")).toBe(false);
+    await api.fundTracker.restore("opp_farm");
+    expect((await api.fundTracker.list()).some((o) => o.id === "opp_farm")).toBe(true);
+  });
+});

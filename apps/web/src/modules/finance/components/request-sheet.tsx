@@ -100,6 +100,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
               canApprove={can?.canApprove ?? false}
               onApprove={() => act("approve", () => api.finance.approveRequest(data.id), `${data.reference} approved`, CircleCheck)}
               onReject={(reason) => act("reject", () => api.finance.rejectRequest(data.id, reason), `${data.reference} rejected`, CircleX)}
+              onPayNow={can?.canPayNow ? () => setPaying(data) : undefined}
               busy={busy}
               actions={actions}
               onViewReceipt={() => void openFile(data.id, data.receipt.name, () => (receiptId ? api.files.url(receiptId) : Promise.reject(new Error("This receipt has no stored file."))))}
@@ -121,12 +122,12 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
           setPaying(null);
           keepFocus();
         }}
-        onPaid={(updated) => {
+        onPaid={(updated, approvedToo) => {
           setPaying(null);
           keepFocus();
           request.setData(updated);
           onChanged(updated);
-          toast({ tone: "success", icon: Banknote, title: `${updated.reference} paid`, description: updated.paidFrom ? `Recorded in ${updated.paidFrom.fundName}, ${updated.paidFrom.budgetHeadName}.` : undefined });
+          toast({ tone: "success", icon: Banknote, title: approvedToo ? `${updated.reference} approved and paid` : `${updated.reference} paid`, description: updated.paidFrom ? `Recorded in ${updated.paidFrom.fundName}, ${updated.paidFrom.budgetHeadName}.` : undefined });
         }}
       />
     </>

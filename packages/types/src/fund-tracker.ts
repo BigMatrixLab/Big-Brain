@@ -1,0 +1,76 @@
+import type { EntityId, PersonRef } from "./core";
+import type { DayKey } from "./finance";
+
+// Types for the Fund tracker (docs/01-product/feature-plan.md, Fund tracker): funding calls
+// moved through Found, Applying, Applied, then Approved (opens a fund in Finance) or Rejected.
+// Money is integer poisha; days are "YYYY-MM-DD" in Dhaka.
+
+export type FundOpportunityStage = "found" | "applying" | "applied" | "approved" | "rejected";
+
+export type FundOpportunityType = "grant" | "fellowship" | "award" | "investment" | "contract" | "other";
+
+export interface FundOpportunity {
+  id: string;
+  title: string;
+  funder: string;
+  type: FundOpportunityType;
+  entityId: EntityId;
+  /** Expected amount. */
+  amountPoisha: number;
+  /** Closing deadline of the call, when it has one. */
+  closesOn: DayKey | null;
+  /** The call's web page. */
+  link: string | null;
+  owner: PersonRef | null;
+  project: { id: string; name: string } | null;
+  notes: string | null;
+  stage: FundOpportunityStage;
+  /** Order inside its lane; lower comes first. */
+  position: number;
+  /** Stamped the first time the card reaches Applied. */
+  appliedOn: DayKey | null;
+  /** When it was approved or rejected. */
+  decidedAt: string | null;
+  rejectionReason: string | null;
+  /** The fund opened when the card was approved. */
+  fund: { id: string; name: string; code: string | null } | null;
+  createdAt: string;
+}
+
+export interface FundOpportunityInput {
+  title: string;
+  funder: string;
+  type: FundOpportunityType;
+  entityId: EntityId;
+  amountPoisha: number;
+  closesOn?: DayKey | null;
+  link?: string | null;
+  ownerId?: string | null;
+  projectId?: string | null;
+  notes?: string | null;
+  /** New cards only; Found when left out. Never Approved: approving opens a fund. */
+  stage?: Exclude<FundOpportunityStage, "approved">;
+}
+
+export interface MoveFundOpportunityInput {
+  stage: Exclude<FundOpportunityStage, "approved">;
+  /** Place in the target lane, from 0. The end when left out. */
+  index?: number;
+  /** Moving to Rejected: why, shown on the card. */
+  reason?: string | null;
+}
+
+/** Approving a card opens it as a fund with these details. */
+export interface ApproveFundOpportunityInput {
+  /** Project title of the fund; the card's title when left out. */
+  name?: string;
+  totalPoisha: number;
+  startsOn: DayKey;
+  endsOn: DayKey;
+  /** Fund code for expense numbers, "HT". */
+  code?: string | null;
+}
+
+export interface FundOpportunityQuery {
+  entity?: "all" | EntityId;
+}

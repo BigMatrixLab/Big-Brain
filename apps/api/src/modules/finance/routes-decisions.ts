@@ -12,7 +12,7 @@ import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
-import { loadRequests, type RequestRow } from "./queries";
+import { loadRequests, nextExpenseNo, type RequestRow } from "./queries";
 import { nextRequestStatus, todayDhaka, type RequestAction } from "./rules";
 import { refuseIfClosed } from "./routes-transactions";
 
@@ -86,6 +86,9 @@ routes.post("/v1/expense-requests/:id/mark-paid", async (c) => {
   const viewer = requireLevel(c, "superadmin", DECIDE_MESSAGE);
   const db = c.var.db;
   const row = await decidableRow(db, c.req.param("id"), "markPaid");
+  // Pay now: a pending request is approved and paid in one step, under the same rule as approving.
+  const payNow = row.status === "pending";
+  if (payNow && row.requesterId === viewer.id) forbidden("You cannot pay your own request. Another Superadmin must approve it.");
   const input = await parseBody(c, markPaidInput);
   const fund = await db.select().from(schema.funds).where(eq(schema.funds.id, input.fundId)).get();
   if (!fund) invalid("Pick the fund it was paid from.", { fundId: "required" });
@@ -97,7 +100,7 @@ routes.post("/v1/expense-requests/:id/mark-paid", async (c) => {
   const now = Date.now();
   const txnId = newId("txn", now);
   const description = `${row.reference} ${row.purpose}`;
-  const notify = await tellRequester(db, c, viewer, row, "expense_paid", "marked as paid", `Paid from ${fund.name}, ${head.name}.`);
+  const notify = await tellRequester(db, c, viewer, row, "expense_paid", payNow ? "approved and paid" : "marked as paid", `Paid from ${fund.name}, ${head.name}.`);
   const batch: BatchItem<"sqlite">[] = [
     db.insert(schema.transactions).values({
       id: txnId,
@@ -112,6 +115,8 @@ routes.post("/v1/expense-requests/:id/mark-paid", async (c) => {
       projectId: row.projectId,
       expenseRequestId: row.id,
       salaryPaymentId: null,
+      expenseNo: await nextExpenseNo(db, fund),
+      receiptRef: row.reference,
       enteredBy: viewer.id,
       createdAt: now,
       updatedAt: now,
@@ -127,15 +132,16 @@ routes.post("/v1/expense-requests/:id/mark-paid", async (c) => {
     }),
     db
       .update(req)
-      .set({ status: "paid", fundId: fund.id, budgetHeadId: head.id, transactionId: txnId, paidBy: viewer.id, paidAt: now })
-      .where(and(eq(req.id, row.id), eq(req.status, "approved"))),
+      .set({ status: "paid", fundId: fund.id, budgetHeadId: head.id, transactionId: txnId, paidBy: viewer.id, paidAt: now, ...(payNow ? { decidedBy: viewer.id, decidedAt: now } : {}) })
+      .where(and(eq(req.id, row.id), eq(req.status, row.status))),
+    ...(payNow ? [db.insert(schema.expenseRequestHistory).values({ id: newId("erh", now), expenseRequestId: row.id, action: "approved", actorId: viewer.id, comment: null, at: now })] : []),
     db.insert(schema.expenseRequestHistory).values({ id: newId("erh", now), expenseRequestId: row.id, action: "paid", actorId: viewer.id, comment: `${fund.name}, ${head.name}`, at: now }),
     auditInsert(db, c, {
       actorId: viewer.id,
       action: "finance.expense_decided",
       target: { type: "expense", id: row.id, label: row.reference },
-      details: `Marked expense request ${row.reference} as paid from ${fund.name}.`,
-      metadata: { decision: "paid", transactionId: txnId, fundId: fund.id, budgetHeadId: head.id },
+      details: payNow ? `Approved and paid expense request ${row.reference} from ${fund.name}.` : `Marked expense request ${row.reference} as paid from ${fund.name}.`,
+      metadata: { decision: "paid", payNow, transactionId: txnId, fundId: fund.id, budgetHeadId: head.id },
     }),
     ...notify,
   ];

@@ -1,5 +1,5 @@
 import type { DayKey, ExpenseRequestStatus, FinanceMonth, FinanceTransaction, FundSheet, MonthKey, SalaryLine } from "@big-brain/types";
-import { dhakaDayKey, formatTaka } from "@big-brain/shared";
+import { categoryOfHead, dhakaDayKey, EXPENSE_CATEGORY_LABEL, formatTaka } from "@big-brain/shared";
 
 /*
  * Pure finance rules, ported from the api-client mock (packages/api-client/src/modules/finance.ts)
@@ -50,11 +50,14 @@ export function closedThroughOf(months: readonly Pick<FinanceMonth, "month" | "s
 
 export type RequestAction = "approve" | "reject" | "markPaid" | "withdraw";
 
-/** Which status an action moves a request to, or null when it is not allowed from `status`. */
+/**
+ * Which status an action moves a request to, or null when it is not allowed from `status`.
+ * Paying a pending request approves and pays it in one step ("Pay now").
+ */
 export function nextRequestStatus(status: ExpenseRequestStatus, action: RequestAction): ExpenseRequestStatus | "withdrawn" | null {
   if (action === "approve") return status === "pending" ? "approved" : null;
   if (action === "reject") return status === "pending" ? "rejected" : null;
-  if (action === "markPaid") return status === "approved" ? "paid" : null;
+  if (action === "markPaid") return status === "approved" || status === "pending" ? "paid" : null;
   return status === "pending" ? "withdrawn" : null;
 }
 
@@ -69,25 +72,28 @@ function csvAmount(poisha: number): string {
 
 /** The fund sheet as CSV. Voided rows are listed but left out of the totals. */
 export function fundCsv(sheet: FundSheet): string {
-  const header = ["Date", "Type", "Budget head", "Description", "Paid to or from", "Project", "Entered by", "Amount (BDT)", "Status"];
+  const header = ["Expense ID", "Date", "Type", "Category", "Budget head", "Description", "Vendor / payee", "Project", "Receipt ref", "Entered by", "Amount (BDT)", "Status"];
   const rows = [...sheet.transactions]
     .sort((a, b) => a.occurredOn.localeCompare(b.occurredOn) || a.createdAt.localeCompare(b.createdAt))
     .map((t: FinanceTransaction) => [
+      t.expenseNo ?? "",
       t.occurredOn,
       t.direction === "income" ? "Income" : "Expense",
+      t.direction === "income" ? "" : EXPENSE_CATEGORY_LABEL[categoryOfHead(t.budgetHeadName)],
       t.budgetHeadName ?? "",
       t.description,
       t.counterparty ?? "",
       t.project?.name ?? "",
+      t.receiptRef ?? t.receipt?.name ?? "",
       t.createdBy.name,
       csvAmount(t.direction === "income" ? t.amountPoisha : -t.amountPoisha),
       t.voidedAt ? "Voided" : isDayLocked(t.occurredOn, sheet.closedMonths) ? "Closed month" : "Open",
     ]);
   const f = sheet.fund;
   const totals = [
-    ["", "", "", "Total received", "", "", "", csvAmount(f.receivedPoisha), ""],
-    ["", "", "", "Total spent", "", "", "", csvAmount(-f.spentPoisha), ""],
-    ["", "", "", "Balance", "", "", "", csvAmount(f.balancePoisha), ""],
+    ["", "", "", "", "", "Total received", "", "", "", "", csvAmount(f.receivedPoisha), ""],
+    ["", "", "", "", "", "Total expenses disbursed", "", "", "", "", csvAmount(-f.spentPoisha), ""],
+    ["", "", "", "", "", "Balance", "", "", "", "", csvAmount(f.balancePoisha), ""],
   ];
   return [header, ...rows, ...totals].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

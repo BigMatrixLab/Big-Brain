@@ -6,6 +6,8 @@ import { buildFunds, loadFundRows, loadProjects, projectRef } from "./queries";
 import { monthOfDay, shiftMonth, todayDhaka } from "./rules";
 import { salaryOn } from "./routes-salary";
 
+export { createFundStatements, fundById, type FundBody } from "./routes-fund-edit";
+
 /*
  * Exported services of the finance module, used by documents (prefill) and dashboards.
  * Owned and implemented by the finance module; signatures are a contract.

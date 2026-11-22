@@ -1,5 +1,4 @@
 import type {
-  BudgetHeadName,
   DayKey,
   ExpenseRequest,
   ExpenseRequestStatus,
@@ -7,6 +6,7 @@ import type {
   FinanceTransaction,
   Level,
   MonthKey,
+  RequestCategory,
   SalaryMonth,
   TransactionDirection,
 } from "@big-brain/types";
@@ -127,6 +127,7 @@ export interface TransactionDraft {
   counterparty: string;
   amountPoisha: number | null;
   projectId: string;
+  receiptRef: string;
 }
 
 export type TransactionErrors = Partial<Record<"occurredOn" | "budgetHeadId" | "description" | "amountPoisha", string>>;
@@ -137,7 +138,7 @@ export function validateTransaction(draft: TransactionDraft, closedMonths: reado
   if (!draft.occurredOn) errors.occurredOn = "Pick the date the money moved.";
   else if (draft.occurredOn > today) errors.occurredOn = "Pick today or an earlier day.";
   else if (isLocked(draft.occurredOn, closedMonths)) errors.occurredOn = `${monthLabel(monthOf(draft.occurredOn))} is closed. Pick a day in an open month, or reopen it first.`;
-  if (draft.direction === "expense" && !draft.budgetHeadId) errors.budgetHeadId = "Pick the budget head this expense comes from.";
+  if (draft.direction === "expense" && !draft.budgetHeadId) errors.budgetHeadId = "Pick the category this expense comes from.";
   if (!draft.description.trim()) errors.description = "Write what the money was for, like \"Bus fares to Sylhet\".";
   return errors;
 }
@@ -146,12 +147,15 @@ export interface RequestDraft {
   purpose: string;
   amountPoisha: number | null;
   expenseDate: string;
+  category: "" | RequestCategory;
+  /** "project" charges one of the person's projects; "other" needs a short note instead. */
+  chargeTo: "project" | "other";
   projectId: string;
-  suggestedHead: "" | BudgetHeadName;
+  projectOther: string;
   receiptName: string | null;
 }
 
-export type RequestErrors = Partial<Record<"purpose" | "amountPoisha" | "expenseDate" | "receipt", string>>;
+export type RequestErrors = Partial<Record<"purpose" | "amountPoisha" | "expenseDate" | "category" | "projectId" | "projectOther" | "receipt", string>>;
 
 /** Requests above this go through a fund expense instead. */
 export const MAX_REQUEST_POISHA = 5_00_000 * 100;
@@ -163,8 +167,22 @@ export function validateRequest(draft: RequestDraft, today: DayKey): RequestErro
   else if (draft.amountPoisha > MAX_REQUEST_POISHA) errors.amountPoisha = "Requests go up to ৳5,00,000. Ask a Superadmin to record larger amounts as a fund expense.";
   if (!draft.expenseDate) errors.expenseDate = "Pick the day you spent the money.";
   else if (draft.expenseDate > today) errors.expenseDate = "Pick today or an earlier day.";
+  if (!draft.category) errors.category = "Pick what the money is for, like Transportation.";
+  if (draft.chargeTo === "project" && !draft.projectId) errors.projectId = "Pick the project, or choose Other if it is not for a project.";
+  if (draft.chargeTo === "other" && draft.projectOther.trim().length < 2) errors.projectOther = "Say what it is for, like \"Office internet bill\".";
   if (!draft.receiptName) errors.receipt = "Attach a photo or PDF of the receipt.";
   return errors;
+}
+
+/** The API input fields for where the money goes: a project, or Other with its note. Never both. */
+export function requestTarget(draft: Pick<RequestDraft, "chargeTo" | "projectId" | "projectOther">): { projectId: string | null; projectOther: string | null } {
+  return draft.chargeTo === "project" ? { projectId: draft.projectId || null, projectOther: null } : { projectId: null, projectOther: draft.projectOther.trim() };
+}
+
+/** "Scriptor", or "Other: Office internet bill" for a request without a project. */
+export function requestTargetLabel(request: Pick<ExpenseRequest, "project" | "projectOther">): string {
+  if (request.project) return request.project.name;
+  return request.projectOther ? `Other: ${request.projectOther}` : "Other";
 }
 
 export function hasErrors(errors: Record<string, string | undefined>): boolean {
@@ -177,6 +195,8 @@ export interface RequestPermissions {
   canApprove: boolean;
   canReject: boolean;
   canMarkPaid: boolean;
+  /** Approve and pay a pending request in one step. Same rule as approving: never your own. */
+  canPayNow: boolean;
   canWithdraw: boolean;
 }
 
@@ -188,6 +208,7 @@ export function requestPermissions(request: Pick<ExpenseRequest, "status" | "req
     canApprove: superadmin && !own && request.status === "pending",
     canReject: superadmin && request.status === "pending",
     canMarkPaid: superadmin && request.status === "approved",
+    canPayNow: superadmin && !own && request.status === "pending",
     canWithdraw: own && request.status === "pending",
   };
 }

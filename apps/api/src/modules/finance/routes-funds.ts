@@ -7,7 +7,7 @@ import { notFound } from "../../common/errors";
 import { requireLevel } from "../../common/session";
 import { parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
-import { auditView, buildFunds, buildMonths, closedMonthKeys, loadFundRows, loadTransactions, requireFundRow, SUPERADMIN_ONLY } from "./queries";
+import { auditView, buildFunds, buildMonths, buildProjectSpending, closedMonthKeys, loadFundRows, loadTransactions, requireFundRow, SUPERADMIN_ONLY } from "./queries";
 import { closedThroughOf, fundCsv, monthOfDay, shiftMonth, todayDhaka, windowMonths } from "./rules";
 
 // Overview, funds, fund sheets and CSV export (docs/07-api, "Finance"). Superadmin only; every read is audited.
@@ -19,7 +19,7 @@ routes.get("/v1/finance/overview", async (c) => {
   const db = c.var.db;
   const current = monthOfDay(todayDhaka());
   const window = windowMonths(current);
-  const funds = await buildFunds(db, await loadFundRows(db, entity));
+  const funds = await buildFunds(db, await loadFundRows(db, entity), { origin: new URL(c.req.url).origin });
   const months = await buildMonths(db, c, window, current, funds.map((f) => f.id));
   const pending = await db
     .select({ count: sql<number>`count(*)`, total: sql<number>`coalesce(sum(${schema.expenseRequests.amountPoisha}), 0)` })
@@ -48,6 +48,7 @@ routes.get("/v1/finance/overview", async (c) => {
     funds,
     months,
     byHead: [...byHead.values()],
+    byProject: await buildProjectSpending(db, funds.map((f) => f.id)),
     closedThrough: closedThroughOf(months),
   };
   await auditView(db, c, viewer, { type: "fund", id: "overview", label: "Finance overview" }, `Viewed the finance overview (${entity}).`);
@@ -58,7 +59,7 @@ routes.get("/v1/funds", async (c) => {
   const viewer = requireLevel(c, "superadmin", SUPERADMIN_ONLY);
   const { entity } = parseQuery(c, entityQuery);
   const db = c.var.db;
-  const funds = await buildFunds(db, await loadFundRows(db, entity));
+  const funds = await buildFunds(db, await loadFundRows(db, entity), { origin: new URL(c.req.url).origin });
   await auditView(db, c, viewer, { type: "fund", id: "all", label: "All funds" }, "Viewed the list of funds.");
   return c.json(funds);
 });
@@ -66,7 +67,7 @@ routes.get("/v1/funds", async (c) => {
 async function sheetFor(c: Parameters<typeof loadTransactions>[1], fundId: string): Promise<FundSheet> {
   const db = c.var.db;
   const row = await requireFundRow(db, fundId, notFound);
-  const [fund] = await buildFunds(db, [row]);
+  const [fund] = await buildFunds(db, [row], { origin: new URL(c.req.url).origin });
   if (!fund) notFound("That fund");
   const transactions = await loadTransactions(db, c, eq(schema.transactions.fundId, fundId));
   return { fund, transactions, closedMonths: await closedMonthKeys(db) };

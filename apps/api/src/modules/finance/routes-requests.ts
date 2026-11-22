@@ -1,5 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
-import { formatTaka } from "@big-brain/shared";
+import { EXPENSE_CATEGORY_LABEL, formatTaka, headOfCategory, REQUEST_CATEGORIES } from "@big-brain/shared";
 import { expenseRequestInput, expenseRequestQuery } from "@big-brain/validation";
 import type { BudgetHeadName, EntityId, ExpenseRequestFormOptions } from "@big-brain/types";
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
@@ -48,7 +48,7 @@ routes.get("/v1/me/expense-requests/options", async (c) => {
   const viewer = requireViewer(c);
   const db = c.var.db;
   const [home = "solutions"] = await entitiesOf(db, viewer.id);
-  const body: ExpenseRequestFormOptions = { projects: await projectsFor(db, viewer, home), heads: FORM_HEADS };
+  const body: ExpenseRequestFormOptions = { projects: await projectsFor(db, viewer, home), categories: [...REQUEST_CATEGORIES], heads: FORM_HEADS };
   return c.json(body);
 });
 
@@ -67,6 +67,8 @@ routes.post("/v1/me/expense-requests", async (c) => {
   const [home = "solutions"] = await entitiesOf(db, viewer.id);
   const project = input.projectId ? (await projectsFor(db, viewer, home)).find((p) => p.id === input.projectId) : undefined;
   if (input.projectId && !project) invalid("Pick one of your projects.", { projectId: "not_member" });
+  const projectOther = project ? null : (input.projectOther ?? "").trim();
+  const forWhat = project ? project.name : `Other: ${projectOther}`;
 
   const now = Date.now();
   const receipt = await resolveReceipt(db, viewer, input.receipt, "expense", now);
@@ -79,7 +81,7 @@ routes.post("/v1/me/expense-requests", async (c) => {
     recipientIds: superadmins.map((s) => s.id),
     kind: "expense_submitted",
     title: `${viewer.name} sent an expense request for ${formatTaka(input.amountPoisha)}`,
-    body: input.purpose,
+    body: `${input.purpose} (${EXPENSE_CATEGORY_LABEL[input.category]}, ${forWhat})`,
     link: `/finance/requests/?id=${id}`,
     actorId: viewer.id,
     push: true,
@@ -96,7 +98,9 @@ routes.post("/v1/me/expense-requests", async (c) => {
       purpose: input.purpose,
       spentOn: input.expenseDate,
       projectId: project?.id ?? null,
-      suggestedHead: input.suggestedHead ?? null,
+      projectOther,
+      category: input.category,
+      suggestedHead: input.suggestedHead ?? headOfCategory(input.category),
       receiptFileId: receipt.fileId,
       status: "pending",
       submittedAt: now,

@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { registerFileAccess } from "../../common/files";
 import { isSuperadmin } from "../../common/permissions";
 import type { AppEnv } from "../../env";
+import { routes as accounts } from "./routes-accounts";
 import { routes as decisions } from "./routes-decisions";
+import { routes as fundEdit } from "./routes-fund-edit";
 import { routes as funds } from "./routes-funds";
 import { routes as requests } from "./routes-requests";
 import { routes as salary } from "./routes-salary";
@@ -13,9 +15,11 @@ import { routes as transactions } from "./routes-transactions";
 export const routes = new Hono<AppEnv>();
 
 routes.route("/", funds);
+routes.route("/", fundEdit);
 routes.route("/", transactions);
 routes.route("/", requests);
 routes.route("/", decisions);
+routes.route("/", accounts);
 routes.route("/", salary);
 
 // Receipts: the requester and Superadmins read an expense receipt; Superadmins read fund files.

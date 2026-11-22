@@ -15,8 +15,24 @@ export const funds = sqliteTable("funds", {
   startsOn: text("starts_on").notNull(),
   endsOn: text("ends_on").notNull(),
   status: text("status", { enum: ["active", "closed"] }).notNull().default("active"),
+  /** Short fund code for expense numbers: "HT" gives EXP-HT-001. Unique when set. */
+  code: text("code"),
+  /** Principal investigator: a Big Brain person, or `piName` for an outside PI. */
+  piUserId: text("pi_user_id"),
+  piName: text("pi_name"),
+  /** Funder's award or grant id, "NIH-R01-HT-2026". */
+  awardId: text("award_id"),
+  /** The Big Brain project the fund pays for, when there is one. */
+  projectId: text("project_id"),
   ...stamps,
-});
+}, (t) => [uniqueIndex("funds_code_idx").on(t.code)]);
+
+/** People assigned to a fund. Role "ra" for assigned research assistants, in the order they were listed. */
+export const fundPeople = sqliteTable(
+  "fund_people",
+  { fundId: text("fund_id").notNull(), userId: text("user_id").notNull(), role: text("role", { enum: ["ra"] }).notNull(), position: integer("position").notNull().default(0) },
+  (t) => [primaryKey({ columns: [t.fundId, t.userId, t.role] })],
+);
 
 export const fundHistory = sqliteTable(
   "fund_history",
@@ -82,6 +98,10 @@ export const transactions = sqliteTable(
     projectId: text("project_id"),
     expenseRequestId: text("expense_request_id"),
     salaryPaymentId: text("salary_payment_id"),
+    /** Expenses only: "EXP-HT-001", numbered per fund from the fund code. Null while the fund has no code. */
+    expenseNo: text("expense_no"),
+    /** Receipt reference typed for paper receipts or invoices, "RCP-2001". */
+    receiptRef: text("receipt_ref"),
     enteredBy: text("entered_by").notNull(),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
@@ -94,6 +114,7 @@ export const transactions = sqliteTable(
     index("transactions_fund_idx").on(t.fundId, t.occurredOn),
     index("transactions_day_idx").on(t.occurredOn),
     index("transactions_request_idx").on(t.expenseRequestId),
+    uniqueIndex("transactions_expense_no_idx").on(t.fundId, t.expenseNo),
   ],
 );
 
@@ -147,6 +168,10 @@ export const expenseRequests = sqliteTable(
     purpose: text("purpose").notNull(),
     spentOn: text("spent_on").notNull(),
     projectId: text("project_id"),
+    /** What the money is for when there is no project. Exactly one of project_id and project_other is set. */
+    projectOther: text("project_other"),
+    /** "data_collection", "transportation", "equipment" or "other". Null on rows from before categories; read from suggested_head. */
+    category: text("category", { enum: ["data_collection", "transportation", "equipment", "other"] }),
     suggestedHead: text("suggested_head"),
     receiptFileId: text("receipt_file_id"),
     status: text("status", { enum: ["pending", "approved", "rejected", "paid"] }).notNull(),
@@ -165,6 +190,7 @@ export const expenseRequests = sqliteTable(
     uniqueIndex("expense_requests_reference_idx").on(t.reference),
     index("expense_requests_requester_idx").on(t.requesterId),
     index("expense_requests_status_idx").on(t.status),
+    index("expense_requests_project_idx").on(t.projectId),
   ],
 );
 

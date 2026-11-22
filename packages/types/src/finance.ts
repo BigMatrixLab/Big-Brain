@@ -10,8 +10,23 @@ export type MonthKey = string;
 /** "2026-10-14". */
 export type DayKey = string;
 
-/** Budget heads used across funds. A fund may hold any subset of them. */
-export type BudgetHeadName = "Salary" | "Equipment" | "Travel" | "Software" | "Office" | "Field work";
+/**
+ * Budget heads used across funds. A fund may hold any subset of them. New grants use the
+ * finance sheet's five categories: RA salary, Equipment, Data collection, Transportation, Others.
+ */
+export type BudgetHeadName =
+  | "Salary"
+  | "Equipment"
+  | "Travel"
+  | "Software"
+  | "Office"
+  | "Field work"
+  | "RA salary"
+  | "Data collection"
+  | "Transportation"
+  | "Others";
+
+export type FundStatus = "active" | "closed";
 
 export type FundType = "grant" | "investment" | "client" | "internal";
 
@@ -56,6 +71,42 @@ export interface Fund {
   /** received - spent: money on hand. */
   balancePoisha: number;
   heads: FinanceBudgetHead[];
+  status: FundStatus;
+  /** Short code used in expense numbers: "HT" gives EXP-HT-001. Null until one is set. */
+  code: string | null;
+  /** The project the fund pays for (the sheet's "Project title" when set). */
+  project: { id: string; name: string } | null;
+  /** Principal investigator in Big Brain, or `piName` for someone outside. */
+  pi: PersonRef | null;
+  piName: string | null;
+  /** Assigned research assistants, in order. */
+  assistants: PersonRef[];
+  /** Funder's award or grant id. */
+  awardId: string | null;
+}
+
+/** Create a fund (grant) or change its details. Superadmin only. */
+export interface FundInput {
+  /** The project title. */
+  name: string;
+  type: FundType;
+  source: string;
+  entityId: EntityId;
+  /** Total award amount. */
+  totalPoisha: number;
+  startsOn: DayKey;
+  endsOn: DayKey;
+  status?: FundStatus;
+  /** 2 to 8 letters or digits, unique: "HT". Setting it numbers every expense without one. */
+  code?: string | null;
+  projectId?: string | null;
+  piUserId?: string | null;
+  /** An outside PI. Ignored when `piUserId` is set. */
+  piName?: string | null;
+  assistantIds?: string[];
+  awardId?: string | null;
+  /** Budget per head. Rows with an `id` change that head; rows without one add a head. Heads left out stay. */
+  heads?: { id?: string; name: BudgetHeadName; allocatedPoisha: number }[];
 }
 
 export type TransactionDirection = "income" | "expense";
@@ -78,6 +129,10 @@ export interface FinanceTransaction {
   createdAt: string;
   /** Set when an approved expense request was paid from this fund. */
   expenseRequestId: string | null;
+  /** Expenses: "EXP-HT-001" once the fund has a code. */
+  expenseNo: string | null;
+  /** Typed receipt or invoice reference, "RCP-2001". */
+  receiptRef: string | null;
   /** Voided rows stay on the sheet, struck through, and count for nothing. */
   voidedAt: string | null;
   voidedBy: PersonRef | null;
@@ -94,6 +149,7 @@ export interface TransactionInput {
   amountPoisha: number;
   projectId?: string | null;
   receipt?: FinanceFile | null;
+  receiptRef?: string | null;
 }
 
 export interface FundSheet {
@@ -137,8 +193,24 @@ export interface FinanceOverview {
   months: FinanceMonth[];
   /** Spending by budget head name across the listed funds. */
   byHead: { name: BudgetHeadName; spentPoisha: number; allocatedPoisha: number }[];
+  /** Spending per project and sheet category across the listed funds, projects A to Z, "no project" last. */
+  byProject: ProjectSpending[];
   /** Latest month that is closed with every earlier month closed too. */
   closedThrough: MonthKey | null;
+}
+
+/** The five categories of the finance sheet. Budget heads map onto them (Travel is Transportation, Field work is Data collection). */
+export type ExpenseCategory = "data_collection" | "transportation" | "equipment" | "salary" | "other";
+
+/** What a member may ask money for. Salary is never paid through a request. */
+export type RequestCategory = Exclude<ExpenseCategory, "salary">;
+
+/** Expenses recorded against one project, split by sheet category. Voided rows do not count. */
+export interface ProjectSpending {
+  /** Null for expenses not tied to a project. */
+  project: { id: string; name: string } | null;
+  byCategory: Record<ExpenseCategory, number>;
+  totalPoisha: number;
 }
 
 export type ExpenseRequestStatus = "pending" | "approved" | "rejected" | "paid";
@@ -154,7 +226,10 @@ export interface ExpenseRequest {
   requester: PersonRef;
   entityId: EntityId;
   project: { id: string; name: string } | null;
-  /** Head the requester suggested, if any. The Superadmin picks the real one when paying. */
+  /** What the money is for when it is not for a project ("Office internet bill"). Set only when `project` is null. */
+  projectOther: string | null;
+  category: RequestCategory;
+  /** Head the category suggests. The Superadmin picks the real one when paying. */
   suggestedHead: BudgetHeadName | null;
   receipt: FinanceFile;
   status: ExpenseRequestStatus;
@@ -172,7 +247,12 @@ export interface ExpenseRequestInput {
   purpose: string;
   amountPoisha: number;
   expenseDate: DayKey;
+  category: RequestCategory;
+  /** One of the person's projects. Leave it out and fill `projectOther` when the money is not for a project. */
   projectId?: string | null;
+  /** Required, and not blank, when there is no project. */
+  projectOther?: string | null;
+  /** Ignored when absent: the category's head is used. */
   suggestedHead?: BudgetHeadName | null;
   receipt: FinanceFile;
 }
@@ -186,7 +266,37 @@ export interface ExpenseRequestQuery {
 /** What the request form may offer the signed-in person. */
 export interface ExpenseRequestFormOptions {
   projects: { id: string; name: string; entityId: EntityId }[];
+  categories: RequestCategory[];
   heads: BudgetHeadName[];
+}
+
+/**
+ * Member expense account: money owed to a person for approved requests.
+ * Kept apart from salary and never merged with it.
+ * total = approved + paid; due = approved, not paid yet.
+ */
+export interface ExpenseAccountRow {
+  person: PersonRef;
+  /** Null groups every request that was not for a project ("Other"). */
+  project: { id: string; name: string } | null;
+  totalPoisha: number;
+  paidPoisha: number;
+  duePoisha: number;
+  /** Approved or paid requests counted. */
+  requests: number;
+}
+
+export interface ExpenseAccount {
+  /** Sorted by project (A to Z, Other last), then by person. */
+  rows: ExpenseAccountRow[];
+  totalPoisha: number;
+  paidPoisha: number;
+  duePoisha: number;
+}
+
+export interface ExpenseAccountQuery {
+  entity?: FinanceEntityFilter;
+  projectId?: string;
 }
 
 export interface MarkPaidInput {

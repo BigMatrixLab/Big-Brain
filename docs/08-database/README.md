@@ -113,22 +113,30 @@ Who must log comes from `roles.logbook_exempt` (true for CEO only).
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `funds` | `id`, `name`, `type` (`grant`, `investment`, `client`, `internal`), `source`, `entity_scope` (`solutions`, `lab`), `total_poisha`, `starts_on`, `ends_on`, `status` (`active`, `closed`), `created_at`, `updated_at`, `created_by` | Has `fund_history`. |
+| `funds` | `id`, `name`, `type` (`grant`, `investment`, `client`, `internal`), `source`, `entity_scope` (`solutions`, `lab`), `total_poisha`, `starts_on`, `ends_on`, `status` (`active`, `closed`), `code` (unique, for expense numbers), `pi_user_id`, `pi_name` (outside PI), `award_id`, `project_id`, `created_at`, `updated_at`, `created_by` | Has `fund_history`. Migration `0003_fund_details` adds the sheet details. |
 | `fund_history` | `id`, `fund_id`, `action`, `old_value` (JSON), `new_value` (JSON), `changed_by`, `changed_at` | |
 | `fund_projects` | `fund_id`, `project_id` | |
+| `fund_people` | `fund_id`, `user_id`, `role` (`ra`), `position` | Assigned RAs in order. Replaced as a list on edit; `fund_history` keeps the old list. |
 | `fund_files` | `fund_id`, `file_id` | Agreements, award letters. |
 | `budget_heads` | `id`, `fund_id`, `name`, `allocated_poisha` | Has `budget_head_history`. |
 | `budget_head_history` | `id`, `budget_head_id`, `action`, `old_value` (JSON), `new_value` (JSON), `changed_by`, `changed_at` | |
-| `transactions` | `id`, `fund_id`, `budget_head_id` (expenses only), `direction` (`income`, `expense`), `amount_poisha`, `occurred_on`, `description`, `counterparty`, `receipt_file_id`, `project_id`, `expense_request_id`, `salary_payment_id`, `entered_by`, `created_at`, `updated_at`, `updated_by`, `voided_at`, `voided_by`, `void_reason` | Has `transaction_history`. Refused if the old or new `occurred_on` falls in a closed month. Never deleted: a voided row stays on the fund sheet and every sum skips it (`voided_at IS NULL`). |
+| `transactions` | `id`, `fund_id`, `budget_head_id` (expenses only), `direction` (`income`, `expense`), `amount_poisha`, `occurred_on`, `description`, `counterparty`, `receipt_file_id`, `project_id`, `expense_request_id`, `salary_payment_id`, `expense_no` (`EXP-HT-001`, unique per fund), `receipt_ref`, `entered_by`, `created_at`, `updated_at`, `updated_by`, `voided_at`, `voided_by`, `void_reason` | Has `transaction_history`. Refused if the old or new `occurred_on` falls in a closed month. Never deleted: a voided row stays on the fund sheet and every sum skips it (`voided_at IS NULL`). |
 | `transaction_history` | `id`, `transaction_id`, `action` (`created`, `edited`, `voided`), `old_value` (JSON), `new_value` (JSON), `changed_by`, `changed_at` | Old and new values, amounts in poisha. Written in the same batch as the change and its `audit_log` row. |
 | `finance_months` | `month` (`YYYY-MM`, primary key), `status` (`open`, `closed`), `closed_at`, `closed_by`, `reopened_at`, `reopened_by`, `reopen_reason` | One row per month that was ever closed; a month without a row is open. A month closes only after it has ended (Dhaka) and after every earlier month is closed. |
 | `finance_month_history` | `id`, `month`, `action` (`closed`, `reopened`), `reason`, `acted_by`, `acted_at` | Every close and reopen, with the reopen reason. Written with an `audit_log` row in the same batch. |
-| `expense_requests` | `id`, `reference` (unique, `EXP-0187`), `requester_id`, `entity_id`, `amount_poisha`, `purpose`, `spent_on`, `project_id`, `suggested_head`, `receipt_file_id`, `status` (`pending`, `approved`, `rejected`, `paid`), `decided_by`, `decided_at`, `rejection_reason`, `fund_id`, `budget_head_id`, `transaction_id`, `paid_by`, `paid_at`, `submitted_at`, `deleted_at`, `deleted_by` | A requester withdrawing a pending request sets `deleted_at`. Marking paid creates the `transactions` row in the same batch. Has `expense_request_history`. |
+| `expense_requests` | `id`, `reference` (unique, `EXP-0187`), `requester_id`, `entity_id`, `amount_poisha`, `purpose`, `spent_on`, `project_id`, `project_other` (what it is for when there is no project), `category` (`data_collection`, `transportation`, `equipment`, `other`; null on older rows, read from `suggested_head`), `suggested_head`, `receipt_file_id`, `status` (`pending`, `approved`, `rejected`, `paid`), `decided_by`, `decided_at`, `rejection_reason`, `fund_id`, `budget_head_id`, `transaction_id`, `paid_by`, `paid_at`, `submitted_at`, `deleted_at`, `deleted_by` | A requester withdrawing a pending request sets `deleted_at`. Marking paid creates the `transactions` row in the same batch; paying a pending request (Pay now) also sets `decided_by` and writes an `approved` history row. Exactly one of `project_id` and `project_other` is set. Member expense accounts are sums over approved and paid rows, never stored. Migration `0002_expense_categories`. Has `expense_request_history`. |
 | `expense_request_history` | `id`, `expense_request_id`, `action` (`submitted`, `withdrawn`, `restored`, `approved`, `rejected`, `paid`), `actor_id`, `comment`, `at` | Every status change the requester sees. |
 | `salaries` | `id`, `user_id`, `monthly_poisha`, `effective_from` | Fixed monthly salary; a new row for each change. Never written to logs. |
 | `salary_payments` | `id`, `user_id`, `month`, `gross_poisha`, `deductions_poisha`, `amount_poisha` (net), `lines` (JSON, poisha), `fund_id`, `budget_head_id`, `paid_on`, `payment_note`, `transaction_id`, `payslip_document_id` | Unique on (`user_id`, `month`). Recording one creates the payslip draft. |
 
 Totals (spent, remaining per budget head, month income and expense, overview) are computed with SQL sums over rows that are not voided, not stored, so they can never drift.
+
+### Fund tracker
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `fund_opportunities` | `id`, `title`, `funder`, `type`, `entity_scope`, `amount_poisha`, `closes_on`, `link`, `owner_id`, `project_id`, `notes`, `stage` (`found`, `applying`, `applied`, `approved`, `rejected`), `position` (real, midpoint ordering in a lane), `applied_on`, `decided_at`, `rejection_reason`, `fund_id`, `created_at`, `updated_at`, `created_by`, `deleted_at`, `deleted_by` | Approving sets `fund_id` in the same batch that creates the fund (decision 0014). Migration `0004_fund_tracker`. |
+| `fund_opportunity_history` | `id`, `opportunity_id`, `action` (`created`, `edited`, `moved`, `approved`, `archived`, `restored`), `old_value`, `new_value`, `changed_by`, `changed_at` | |
 
 ### Document Hub
 

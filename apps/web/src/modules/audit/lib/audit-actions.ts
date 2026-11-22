@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Landmark,
   Archive,
   Banknote,
   CalendarCheck,
@@ -53,6 +54,9 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "role.updated": { label: "Role edited", icon: Pencil, category: "roles" },
   "account.password_changed": { label: "Password changed", icon: KeyRound, category: "security" },
   "account.recovery_codes_regenerated": { label: "Recovery codes replaced", icon: RefreshCw, category: "security" },
+  "finance.fund_created": { label: "Fund added", icon: Landmark, category: "finance" },
+  "finance.fund_edited": { label: "Fund details changed", icon: Pencil, category: "finance" },
+  "finance.opportunity_approved": { label: "Funding call approved", icon: Landmark, category: "finance" },
   "finance.transaction_created": { label: "Transaction added", icon: Wallet, category: "finance" },
   "finance.transaction_edited": { label: "Transaction edited", icon: Pencil, category: "finance" },
   "finance.transaction_voided": { label: "Transaction voided", icon: CircleX, category: "finance" },

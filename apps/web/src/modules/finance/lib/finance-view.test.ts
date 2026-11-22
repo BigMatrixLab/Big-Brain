@@ -10,6 +10,8 @@ import {
   percentChange,
   remainingText,
   requestPermissions,
+  requestTarget,
+  requestTargetLabel,
   salaryTotals,
   salaryYears,
   sheetTotals,
@@ -39,6 +41,8 @@ function txn(partial: Partial<FinanceTransaction>): FinanceTransaction {
     createdBy: person,
     createdAt: "2026-10-05T05:00:00Z",
     expenseRequestId: null,
+    expenseNo: null,
+    receiptRef: null,
     voidedAt: null,
     voidedBy: null,
     voidReason: null,
@@ -102,7 +106,7 @@ describe("months", () => {
 });
 
 describe("transaction form", () => {
-  const draft: TransactionDraft = { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: "h1", description: "Bus fares", counterparty: "", amountPoisha: 1_250_00, projectId: "" };
+  const draft: TransactionDraft = { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: "h1", description: "Bus fares", counterparty: "", amountPoisha: 1_250_00, projectId: "", receiptRef: "" };
 
   it("passes a complete expense", () => {
     expect(validateTransaction(draft, ["2026-09"], "2026-11-18")).toEqual({});
@@ -122,14 +126,36 @@ describe("transaction form", () => {
 });
 
 describe("request form", () => {
-  const draft: RequestDraft = { purpose: "Bus fares", amountPoisha: 2_640_00, expenseDate: "2026-11-12", projectId: "", suggestedHead: "", receiptName: "ticket.jpg" };
+  const draft: RequestDraft = {
+    purpose: "Bus fares",
+    amountPoisha: 2_640_00,
+    expenseDate: "2026-11-12",
+    category: "transportation",
+    chargeTo: "project",
+    projectId: "prj_monsoon",
+    projectOther: "",
+    receiptName: "ticket.jpg",
+  };
 
-  it("needs a purpose, amount, past date and receipt", () => {
+  it("needs a purpose, amount, past date, category, project and receipt", () => {
     expect(validateRequest(draft, "2026-11-18")).toEqual({});
-    const errors = validateRequest({ purpose: "", amountPoisha: null, expenseDate: "", projectId: "", suggestedHead: "", receiptName: null }, "2026-11-18");
-    expect(Object.keys(errors).sort()).toEqual(["amountPoisha", "expenseDate", "purpose", "receipt"]);
+    const errors = validateRequest({ purpose: "", amountPoisha: null, expenseDate: "", category: "", chargeTo: "project", projectId: "", projectOther: "", receiptName: null }, "2026-11-18");
+    expect(Object.keys(errors).sort()).toEqual(["amountPoisha", "category", "expenseDate", "projectId", "purpose", "receipt"]);
     expect(validateRequest({ ...draft, expenseDate: "2026-11-19" }, "2026-11-18").expenseDate).toBeDefined();
     expect(validateRequest({ ...draft, amountPoisha: 5_00_000_01 }, "2026-11-18").amountPoisha).toMatch(/5,00,000/);
+  });
+
+  it("needs a note when the money is not for a project", () => {
+    const other = { ...draft, chargeTo: "other" as const, projectId: "" };
+    expect(validateRequest({ ...other, projectOther: " " }, "2026-11-18").projectOther).toMatch(/what it is for/);
+    expect(validateRequest({ ...other, projectOther: "Office internet bill" }, "2026-11-18")).toEqual({});
+  });
+
+  it("sends a project or the Other note, never both", () => {
+    expect(requestTarget({ ...draft, projectOther: "left over" })).toEqual({ projectId: "prj_monsoon", projectOther: null });
+    expect(requestTarget({ ...draft, chargeTo: "other", projectOther: "  Office move " })).toEqual({ projectId: null, projectOther: "Office move" });
+    expect(requestTargetLabel({ project: null, projectOther: "Office move" })).toBe("Other: Office move");
+    expect(requestTargetLabel({ project: { id: "p", name: "Scriptor" }, projectOther: null })).toBe("Scriptor");
   });
 });
 
@@ -140,20 +166,21 @@ describe("request permissions and transitions", () => {
   const request = (status: ExpenseRequest["status"], requesterId = "usr_a") => ({ status, requester: { ...person, id: requesterId }, submittedAt: "2026-11-01T00:00:00Z" });
 
   it("lets a Superadmin decide pending requests and pay approved ones", () => {
-    expect(requestPermissions(request("pending"), superadmin)).toEqual({ canApprove: true, canReject: true, canMarkPaid: false, canWithdraw: false });
-    expect(requestPermissions(request("approved"), superadmin)).toEqual({ canApprove: false, canReject: false, canMarkPaid: true, canWithdraw: false });
-    expect(requestPermissions(request("paid"), superadmin)).toEqual({ canApprove: false, canReject: false, canMarkPaid: false, canWithdraw: false });
+    expect(requestPermissions(request("pending"), superadmin)).toEqual({ canApprove: true, canReject: true, canMarkPaid: false, canPayNow: true, canWithdraw: false });
+    expect(requestPermissions(request("approved"), superadmin)).toEqual({ canApprove: false, canReject: false, canMarkPaid: true, canPayNow: false, canWithdraw: false });
+    expect(requestPermissions(request("paid"), superadmin)).toEqual({ canApprove: false, canReject: false, canMarkPaid: false, canPayNow: false, canWithdraw: false });
     expect(requestPermissions(request("rejected"), superadmin).canApprove).toBe(false);
   });
 
   it("never lets Admins or Members decide, and lets requesters withdraw only pending", () => {
-    expect(requestPermissions(request("pending", "usr_ad"), admin)).toEqual({ canApprove: false, canReject: false, canMarkPaid: false, canWithdraw: true });
+    expect(requestPermissions(request("pending", "usr_ad"), admin)).toEqual({ canApprove: false, canReject: false, canMarkPaid: false, canPayNow: false, canWithdraw: true });
     expect(requestPermissions(request("approved"), member).canWithdraw).toBe(false);
     expect(requestPermissions(request("pending"), member).canApprove).toBe(false);
   });
 
   it("does not let a Superadmin approve their own request", () => {
     expect(requestPermissions(request("pending", "usr_s"), superadmin).canApprove).toBe(false);
+    expect(requestPermissions(request("pending", "usr_s"), superadmin).canPayNow).toBe(false);
   });
 
   it("sorts pending first and picks approvable rows for bulk approve", () => {

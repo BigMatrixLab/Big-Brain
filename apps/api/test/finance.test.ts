@@ -183,12 +183,13 @@ describe("expense requests", () => {
     expect(options.heads).not.toContain("Salary");
     request = await json<ExpenseRequest>("POST", "/api/v1/me/expense-requests", {
       as: MISBAH,
-      body: { purpose: "Domain renewal for the demo site", amountPoisha: 4_500_00, expenseDate: "2026-11-17", projectId: "prj_scriptor", suggestedHead: "Software", receipt: { name: "domain.pdf", sizeBytes: 90_000, contentType: "application/pdf" } },
+      body: { purpose: "Domain renewal for the demo site", amountPoisha: 4_500_00, expenseDate: "2026-11-17", category: "other", projectId: "prj_scriptor", suggestedHead: "Software", receipt: { name: "domain.pdf", sizeBytes: 90_000, contentType: "application/pdf" } },
     });
     expect(request.status).toBe("pending");
     expect(request.reference).toBe("EXP-0206");
     expect(request.project?.name).toBe("Scriptor");
     expect(request.receipt.name).toBe("domain.pdf");
+    expect(request).toMatchObject({ category: "other", projectOther: null, suggestedHead: "Software" });
     const notes = await db().select().from(schema.notifications).where(eq(schema.notifications.kind, "expense_submitted")).all();
     expect(notes.map((n) => n.userId).sort()).toEqual([MONIR, TANVIR]);
     const mine = await json<ExpenseRequest[]>("GET", "/api/v1/me/expense-requests", { as: MISBAH });
@@ -196,7 +197,7 @@ describe("expense requests", () => {
     // Not one of her projects.
     const bad = await errorOf("POST", "/api/v1/me/expense-requests", {
       as: MISBAH,
-      body: { purpose: "Field trip", amountPoisha: 1_000, expenseDate: "2026-11-17", projectId: "prj_monsoon", receipt: { name: "r.jpg", sizeBytes: 1, contentType: "image/jpeg" } },
+      body: { purpose: "Field trip", amountPoisha: 1_000, expenseDate: "2026-11-17", category: "data_collection", projectId: "prj_monsoon", receipt: { name: "r.jpg", sizeBytes: 1, contentType: "image/jpeg" } },
     });
     expect(bad.body.error.details).toHaveProperty("projectId");
   });
@@ -204,7 +205,7 @@ describe("expense requests", () => {
   it("lets the requester withdraw and restore while pending", async () => {
     const extra = await json<ExpenseRequest>("POST", "/api/v1/me/expense-requests", {
       as: MISBAH,
-      body: { purpose: "Parking", amountPoisha: 500_00, expenseDate: "2026-11-17", receipt: { name: "p.jpg", sizeBytes: 1, contentType: "image/jpeg" } },
+      body: { purpose: "Parking", amountPoisha: 500_00, expenseDate: "2026-11-17", category: "transportation", projectOther: "Client meeting", receipt: { name: "p.jpg", sizeBytes: 1, contentType: "image/jpeg" } },
     });
     const res = await call("DELETE", `/api/v1/me/expense-requests/${extra.id}`, { as: MISBAH });
     expect(res.status).toBe(204);
@@ -219,7 +220,7 @@ describe("expense requests", () => {
   it("refuses an approval by the requester, then approves, rejects and pays", async () => {
     const own = await json<ExpenseRequest>("POST", "/api/v1/me/expense-requests", {
       as: TANVIR,
-      body: { purpose: "Taxi to the bank", amountPoisha: 800_00, expenseDate: "2026-11-17", receipt: { name: "t.jpg", sizeBytes: 1, contentType: "image/jpeg" } },
+      body: { purpose: "Taxi to the bank", amountPoisha: 800_00, expenseDate: "2026-11-17", category: "transportation", projectOther: "Bank visit", receipt: { name: "t.jpg", sizeBytes: 1, contentType: "image/jpeg" } },
     });
     const self = await errorOf("POST", `/api/v1/expense-requests/${own.id}/approve`, { as: TANVIR });
     expect(self.status).toBe(403);
@@ -268,13 +269,90 @@ describe("expense requests", () => {
     const byProject = await json<ExpenseRequest[]>("GET", "/api/v1/expense-requests?project=prj_ledger", { as: TANVIR });
     expect(byProject.every((r) => r.project?.id === "prj_ledger")).toBe(true);
   });
+
+  it("needs a category, and a project or Other with a note", async () => {
+    const base = { purpose: "Bus fares", amountPoisha: 300_00, expenseDate: "2026-11-17", category: "transportation", receipt: { name: "b.jpg", sizeBytes: 1, contentType: "image/jpeg" } };
+    const noCategory = await errorOf("POST", "/api/v1/me/expense-requests", { as: MISBAH, body: { ...base, category: undefined, projectId: "prj_scriptor" } });
+    expect(noCategory.body.error.details).toHaveProperty("category");
+    const salary = await errorOf("POST", "/api/v1/me/expense-requests", { as: MISBAH, body: { ...base, category: "salary", projectId: "prj_scriptor" } });
+    expect(salary.body.error.details).toHaveProperty("category");
+    for (const body of [base, { ...base, projectOther: "  " }, { ...base, projectId: "prj_scriptor", projectOther: "Office" }]) {
+      const bad = await errorOf("POST", "/api/v1/me/expense-requests", { as: MISBAH, body });
+      expect(bad.status).toBe(400);
+      expect(bad.body.error.details).toHaveProperty("projectOther");
+    }
+    const other = await json<ExpenseRequest>("POST", "/api/v1/me/expense-requests", { as: MISBAH, body: { ...base, projectOther: "  Office move  " } });
+    expect(other).toMatchObject({ project: null, projectOther: "Office move", category: "transportation", suggestedHead: "Travel" });
+    await call("DELETE", `/api/v1/me/expense-requests/${other.id}`, { as: MISBAH });
+  });
+
+  it("pays a pending request right away, approving it in the same batch, never the requester's own", async () => {
+    const sheet = await json<FundSheet>("GET", "/api/v1/funds/fund_lab_grant", { as: TANVIR });
+    const travel = sheet.fund.heads.find((h) => h.name === "Travel");
+    if (!travel) throw new Error("head missing");
+    const paid = await json<ExpenseRequest>("POST", "/api/v1/expense-requests/exp_201/mark-paid", { as: TANVIR, body: { fundId: "fund_lab_grant", budgetHeadId: travel.id } });
+    expect(paid).toMatchObject({ status: "paid", decidedBy: { id: TANVIR }, paidFrom: { budgetHeadId: travel.id } });
+    expect(paid.decidedAt).not.toBeNull();
+    const history = await db().select().from(schema.expenseRequestHistory).where(eq(schema.expenseRequestHistory.expenseRequestId, "exp_201")).all();
+    expect(history.map((h) => h.action)).toEqual(expect.arrayContaining(["approved", "paid"]));
+    const after = await json<FundSheet>("GET", "/api/v1/funds/fund_lab_grant", { as: TANVIR });
+    expect(after.fund.spentPoisha - sheet.fund.spentPoisha).toBe(paid.amountPoisha);
+
+    const own = await json<ExpenseRequest>("POST", "/api/v1/me/expense-requests", {
+      as: TANVIR,
+      body: { purpose: "Courier", amountPoisha: 200_00, expenseDate: "2026-11-17", category: "other", projectOther: "Bank papers", receipt: { name: "c.jpg", sizeBytes: 1, contentType: "image/jpeg" } },
+    });
+    const self = await errorOf("POST", `/api/v1/expense-requests/${own.id}/mark-paid`, { as: TANVIR, body: { fundId: FUND, budgetHeadId: travel.id } });
+    expect(self.status).toBe(403);
+    expect((await json<ExpenseRequest>("GET", `/api/v1/expense-requests/${own.id}`, { as: TANVIR })).status).toBe("pending");
+  });
+});
+
+interface AccountBody {
+  rows: { person: { id: string }; project: { id: string; name: string } | null; totalPoisha: number; paidPoisha: number; duePoisha: number; requests: number }[];
+  totalPoisha: number;
+  paidPoisha: number;
+  duePoisha: number;
+}
+
+describe("expense accounts", () => {
+  it("keeps each member's total, paid and due per project, apart from salary", async () => {
+    // Misbah on Scriptor: EXP-0176 paid 1,850 and EXP-0206 paid 4,500 (above); EXP-0198 approved 3,200. Pending and rejected do not count.
+    const mine = await json<AccountBody>("GET", "/api/v1/me/expense-account", { as: MISBAH });
+    expect(mine).toMatchObject({ totalPoisha: 9_550_00, paidPoisha: 6_350_00, duePoisha: 3_200_00 });
+    expect(mine.rows).toEqual([expect.objectContaining({ project: { id: "prj_scriptor", name: "Scriptor" }, requests: 3 })]);
+  });
+
+  it("lists every member by project for Superadmins only, Other last, and audits the view", async () => {
+    const all = await json<AccountBody>("GET", "/api/v1/expense-accounts", { as: TANVIR });
+    const names = all.rows.map((r) => r.project?.name ?? "Other");
+    const projectNames = names.slice(0, names.indexOf("Other"));
+    expect(names.at(-1)).toBe("Other");
+    expect(projectNames).toEqual([...projectNames].sort((a, b) => a.localeCompare(b)));
+    expect(all.totalPoisha).toBe(all.rows.reduce((n, r) => n + r.totalPoisha, 0));
+    expect(all.paidPoisha + all.duePoisha).toBe(all.totalPoisha);
+    for (const r of all.rows) expect(r.paidPoisha + r.duePoisha).toBe(r.totalPoisha);
+    const other = await json<AccountBody>("GET", "/api/v1/expense-accounts?project=other", { as: TANVIR });
+    expect(other.rows.every((r) => r.project === null)).toBe(true);
+    expect(other.rows.some((r) => r.person.id === "usr_rafi")).toBe(true);
+    const views = await db().select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "finance.record_viewed"), eq(schema.auditLog.targetLabel, "Expense accounts"))).all();
+    expect(views.length).toBeGreaterThanOrEqual(2);
+    expect((await call("GET", "/api/v1/me/expense-account")).status).toBe(401);
+  });
+
+  it("splits overview spending by project and sheet category", async () => {
+    const overview = await json<FinanceOverview>("GET", "/api/v1/finance/overview", { as: TANVIR });
+    expect(overview.byProject.reduce((n, p) => n + p.totalPoisha, 0)).toBe(overview.spentPoisha);
+    for (const p of overview.byProject) expect(Object.values(p.byCategory).reduce((n, v) => n + v, 0)).toBe(p.totalPoisha);
+    expect(overview.byProject.at(-1)?.project).toBeNull();
+  });
 });
 
 describe("permissions and audit", () => {
   it("gives Members not_found on others' requests and forbidden on funds", async () => {
     expect((await errorOf("GET", "/api/v1/expense-requests/exp_201", { as: MISBAH })).status).toBe(404);
     expect((await json<ExpenseRequest>("GET", "/api/v1/expense-requests/exp_198", { as: MISBAH })).requester.id).toBe(MISBAH);
-    for (const path of ["/api/v1/funds", `/api/v1/funds/${FUND}`, "/api/v1/finance/overview", "/api/v1/finance/months", `/api/v1/funds/${FUND}/export?format=csv`, "/api/v1/expense-requests"]) {
+    for (const path of ["/api/v1/funds", `/api/v1/funds/${FUND}`, "/api/v1/finance/overview", "/api/v1/finance/months", `/api/v1/funds/${FUND}/export?format=csv`, "/api/v1/expense-requests", "/api/v1/expense-accounts"]) {
       for (const as of [MISBAH, FARHAN]) expect((await errorOf("GET", path, { as })).status).toBe(403);
     }
     expect((await errorOf("POST", `/api/v1/funds/${FUND}/transactions`, { as: FARHAN, body: { direction: "income", occurredOn: "2026-11-05", description: "x", amountPoisha: 100 } })).status).toBe(403);
@@ -303,7 +381,8 @@ describe("export", () => {
     const out = await json<FundExport>("GET", "/api/v1/funds/fund_lab_grant/export?format=csv", { as: TANVIR });
     expect(out.fileName).toBe("lab-research-grant-2026-2026-11-18.csv");
     const lines = out.csv.trimEnd().split("\r\n");
-    expect(lines[0]).toBe("Date,Type,Budget head,Description,Paid to or from,Project,Entered by,Amount (BDT),Status");
+    expect(lines[0]).toBe("Expense ID,Date,Type,Category,Budget head,Description,Vendor / payee,Project,Receipt ref,Entered by,Amount (BDT),Status");
+    expect(lines.some((l) => /^EXP-LAB-\d{3},.*,Expense,Transportation,Travel,/.test(l))).toBe(true);
     expect(lines.some((l) => l.endsWith(",Voided"))).toBe(true);
     expect(lines.some((l) => l.endsWith(",Closed month"))).toBe(true);
     const sheet = await json<FundSheet>("GET", "/api/v1/funds/fund_lab_grant", { as: TANVIR });
@@ -349,5 +428,83 @@ describe("dashboard services", () => {
     expect(pending.waiting).toHaveLength(2);
     expect((pending.waiting[0]?.submittedAt ?? "") <= (pending.waiting[1]?.submittedAt ?? "")).toBe(true);
     expect(Number.isSafeInteger(pending.totalPoisha)).toBe(true);
+  });
+});
+
+describe("funds as grant sheets", () => {
+  const body = {
+    name: "HealthTech remote patient monitoring",
+    type: "grant",
+    source: "National Institutes of Health",
+    entityId: "lab",
+    totalPoisha: 2_25_000_00,
+    startsOn: "2026-02-01",
+    endsOn: "2027-01-31",
+    code: "ht",
+    projectId: "prj_monsoon",
+    piUserId: MONIR,
+    assistantIds: [NADIA, "usr_ayesha"],
+    awardId: "NIH-R01-HT-2026",
+  };
+
+  it("creates a grant with the sheet's five categories, people and project, for Superadmins only", async () => {
+    for (const as of [MISBAH, FARHAN]) expect((await errorOf("POST", "/api/v1/funds", { as, body })).status).toBe(403);
+    const fund = await json<Fund>("POST", "/api/v1/funds", { as: TANVIR, body });
+    expect(fund).toMatchObject({ code: "HT", awardId: "NIH-R01-HT-2026", status: "active", project: { id: "prj_monsoon" }, pi: { id: MONIR } });
+    expect(fund.assistants.map((p) => p.id)).toEqual([NADIA, "usr_ayesha"]);
+    expect(fund.heads.map((h) => h.name)).toEqual(expect.arrayContaining(["RA salary", "Equipment", "Data collection", "Transportation", "Others"]));
+    expect((await errorOf("POST", "/api/v1/funds", { as: TANVIR, body })).body.error.code).toBe("conflict");
+    expect((await errorOf("POST", "/api/v1/funds", { as: TANVIR, body: { ...body, code: "X", endsOn: "2026-01-01" } })).status).toBe(400);
+    expect(await auditActions()).toContain("finance.fund_created");
+  });
+
+  it("numbers expenses per fund and keeps the receipt ref", async () => {
+    const funds = await json<Fund[]>("GET", "/api/v1/funds", { as: TANVIR });
+    const fund = funds.find((f) => f.code === "HT");
+    if (!fund) throw new Error("fund missing");
+    const data = fund.heads.find((h) => h.name === "Data collection");
+    if (!data) throw new Error("head missing");
+    const add = (description: string) =>
+      json<FinanceTransaction>("POST", `/api/v1/funds/${fund.id}/transactions`, {
+        as: TANVIR,
+        body: { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: data.id, description, counterparty: "Survey team", amountPoisha: 12_000_00, receiptRef: "RCP-2001" },
+      });
+    const first = await add("Household survey, Sunamganj");
+    const second = await add("Household survey, Sylhet");
+    expect(first).toMatchObject({ expenseNo: "EXP-HT-001", receiptRef: "RCP-2001", budgetHeadName: "Data collection" });
+    expect(second.expenseNo).toBe("EXP-HT-002");
+    const income = await json<FinanceTransaction>("POST", `/api/v1/funds/${fund.id}/transactions`, { as: TANVIR, body: { direction: "income", occurredOn: "2026-11-10", description: "Instalment 1", amountPoisha: 50_000_00 } });
+    expect(income.expenseNo).toBeNull();
+  });
+
+  it("changes details, people and budgets; seeded expenses carry their numbers", async () => {
+    const before = await json<FundSheet>("GET", "/api/v1/funds/fund_lab_seed", { as: TANVIR });
+    expect(before.transactions.some((t) => t.direction === "expense" && t.expenseNo?.startsWith("EXP-SEED-"))).toBe(true);
+    const equipment = before.fund.heads.find((h) => h.name === "Equipment");
+    if (!equipment) throw new Error("head missing");
+    const updated = await json<Fund>("PATCH", "/api/v1/funds/fund_lab_seed", {
+      as: TANVIR,
+      body: {
+        name: before.fund.name,
+        type: before.fund.type,
+        source: before.fund.source,
+        entityId: before.fund.entityId,
+        totalPoisha: before.fund.totalPoisha,
+        startsOn: before.fund.startsOn,
+        endsOn: before.fund.endsOn,
+        code: "SEED",
+        piName: "Dr Outside Reviewer",
+        assistantIds: ["usr_tahmina"],
+        heads: [{ id: equipment.id, name: "Equipment", allocatedPoisha: 11_00_000_00 }, { name: "Transportation", allocatedPoisha: 50_000_00 }],
+      },
+    });
+    expect(updated).toMatchObject({ pi: null, piName: "Dr Outside Reviewer" });
+    expect(updated.assistants.map((p) => p.id)).toEqual(["usr_tahmina"]);
+    expect(updated.heads.find((h) => h.id === equipment.id)?.allocatedPoisha).toBe(11_00_000_00);
+    expect(updated.heads.some((h) => h.name === "Transportation")).toBe(true);
+    expect(await auditActions()).toContain("finance.fund_edited");
+    const history = await db().select().from(schema.fundHistory).where(eq(schema.fundHistory.fundId, "fund_lab_seed")).all();
+    expect(history.some((h) => h.action === "edited")).toBe(true);
+    expect((await errorOf("PATCH", "/api/v1/funds/fund_lab_seed", { as: MISBAH, body: { ...body, code: null } })).status).toBe(403);
   });
 });

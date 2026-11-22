@@ -2,6 +2,8 @@ import type {
   BudgetHeadName,
   DayKey,
   EntityId,
+  ExpenseAccount,
+  ExpenseAccountQuery,
   ExpenseRequest,
   ExpenseRequestFormOptions,
   ExpenseRequestInput,
@@ -16,6 +18,8 @@ import type {
   Fund,
   FundExport,
   FundSheet,
+  FundInput,
+  FundStatus,
   FundType,
   MarkPaidInput,
   MonthKey,
@@ -25,7 +29,7 @@ import type {
   SalaryMonth,
   TransactionInput,
 } from "@big-brain/types";
-import { dhakaDayKey, formatTaka } from "@big-brain/shared";
+import { categoryOfHead, dhakaDayKey, EXPENSE_CATEGORY_LABEL, expenseAccounts, formatTaka, headOfCategory, REQUEST_CATEGORIES, requestCategoryOf, spendingByProject } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
 import { uploadFile } from "../files";
@@ -33,6 +37,7 @@ import { rememberBlob } from "../mock/blobs";
 import { FIXTURE_NOW, people, personRef, projectSeeds } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, requireLevel, viewer } from "../mock/transport";
 import { ApiError } from "../errors";
+import { httpFundWriteApi, mockFundWriteApi, type FundWriteApi } from "./finance-funds";
 
 /**
  * Finance. Superadmins have full access; everyone else (Member and Admin)
@@ -44,7 +49,7 @@ import { ApiError } from "../errors";
  * and payslips. Viewing your own requests or salary is not audited.
  * Closed months: any change dated in a closed month is refused with 409 `conflict`.
  */
-export interface FinanceApi {
+export interface FinanceApi extends FundWriteApi {
   /** Superadmin. All funds combined for the entity filter, last six months and their status. Audited view. */
   overview(query?: { entity?: FinanceEntityFilter }): Promise<FinanceOverview>;
   /** Superadmin. Funds with their budget heads and totals. Audited view. */
@@ -79,11 +84,19 @@ export interface FinanceApi {
   approveRequest(id: string): Promise<ExpenseRequest>;
   /** Superadmin. Pending only; the reason is shown to the requester. */
   rejectRequest(id: string, reason: string): Promise<ExpenseRequest>;
-  /** Superadmin. Approved only. Records the expense in the fund and head, dated today. */
+  /**
+   * Superadmin. Records the expense in the fund and head, dated today. An approved request is paid;
+   * a pending one is approved and paid in one step ("Pay now"), never by the requester.
+   */
   markPaid(id: string, input: MarkPaidInput): Promise<ExpenseRequest>;
   /** The requester withdraws a pending request. Soft delete; `restoreRequest` undoes it. */
   withdrawRequest(id: string): Promise<void>;
   restoreRequest(id: string): Promise<ExpenseRequest>;
+
+  /** The signed-in person's expense account per project: total, paid and due. Separate from salary. */
+  myAccount(): Promise<ExpenseAccount>;
+  /** Superadmin. Every member's expense account per project, sorted by project. Audited view. */
+  allAccounts(query?: ExpenseAccountQuery): Promise<ExpenseAccount>;
 
   /** The signed-in person's salary months, newest first. Private: never logged. */
   mySalary(): Promise<SalaryMonth[]>;
@@ -150,11 +163,14 @@ export function closedThroughOf(months: readonly Pick<FinanceMonth, "month" | "s
 
 export type RequestAction = "approve" | "reject" | "markPaid" | "withdraw";
 
-/** Which status an action moves a request to, or null when it is not allowed from `status`. */
+/**
+ * Which status an action moves a request to, or null when it is not allowed from `status`.
+ * Paying a pending request approves and pays it in one step ("Pay now").
+ */
 export function nextRequestStatus(status: ExpenseRequestStatus, action: RequestAction): ExpenseRequestStatus | "withdrawn" | null {
   if (action === "approve") return status === "pending" ? "approved" : null;
   if (action === "reject") return status === "pending" ? "rejected" : null;
-  if (action === "markPaid") return status === "approved" ? "paid" : null;
+  if (action === "markPaid") return status === "approved" || status === "pending" ? "paid" : null;
   return status === "pending" ? "withdrawn" : null;
 }
 
@@ -171,25 +187,28 @@ function csvAmount(poisha: number): string {
 
 /** The fund sheet as CSV. Voided rows are listed but left out of the totals. */
 export function fundCsv(sheet: FundSheet): string {
-  const header = ["Date", "Type", "Budget head", "Description", "Paid to or from", "Project", "Entered by", "Amount (BDT)", "Status"];
+  const header = ["Expense ID", "Date", "Type", "Category", "Budget head", "Description", "Vendor / payee", "Project", "Receipt ref", "Entered by", "Amount (BDT)", "Status"];
   const rows = [...sheet.transactions]
     .sort((a, b) => a.occurredOn.localeCompare(b.occurredOn) || a.createdAt.localeCompare(b.createdAt))
     .map((t) => [
+      t.expenseNo ?? "",
       t.occurredOn,
       t.direction === "income" ? "Income" : "Expense",
+      t.direction === "income" ? "" : EXPENSE_CATEGORY_LABEL[categoryOfHead(t.budgetHeadName)],
       t.budgetHeadName ?? "",
       t.description,
       t.counterparty ?? "",
       t.project?.name ?? "",
+      t.receiptRef ?? t.receipt?.name ?? "",
       t.createdBy.name,
       csvAmount(t.direction === "income" ? t.amountPoisha : -t.amountPoisha),
       t.voidedAt ? "Voided" : isDayLocked(t.occurredOn, sheet.closedMonths) ? "Closed month" : "Open",
     ]);
   const f = sheet.fund;
   const totals = [
-    ["", "", "", "Total received", "", "", "", csvAmount(f.receivedPoisha), ""],
-    ["", "", "", "Total spent", "", "", "", csvAmount(-f.spentPoisha), ""],
-    ["", "", "", "Balance", "", "", "", csvAmount(f.balancePoisha), ""],
+    ["", "", "", "", "", "Total received", "", "", "", "", csvAmount(f.receivedPoisha), ""],
+    ["", "", "", "", "", "Total expenses disbursed", "", "", "", "", csvAmount(-f.spentPoisha), ""],
+    ["", "", "", "", "", "Balance", "", "", "", "", csvAmount(f.balancePoisha), ""],
   ];
   return [header, ...rows, ...totals].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
@@ -221,6 +240,30 @@ interface FundSeed {
   startsOn: DayKey;
   endsOn: DayKey;
   heads: [BudgetHeadName, number][];
+  code?: string;
+  projectId?: string;
+  piUserId?: string;
+  assistantIds?: string[];
+  awardId?: string;
+}
+
+/** A fund as the mock stores it: the seed's details, with people kept as ids. */
+export interface FundRowMock {
+  id: string;
+  name: string;
+  type: FundType;
+  source: string;
+  entityId: EntityId;
+  totalPoisha: number;
+  startsOn: DayKey;
+  endsOn: DayKey;
+  status: FundStatus;
+  code: string | null;
+  projectId: string | null;
+  piUserId: string | null;
+  piName: string | null;
+  assistantIds: string[];
+  awardId: string | null;
 }
 
 const FUND_SEEDS: FundSeed[] = [
@@ -234,6 +277,7 @@ const FUND_SEEDS: FundSeed[] = [
     startsOn: "2026-01-01",
     endsOn: "2026-12-31",
     heads: [["Salary", lakh(36)], ["Software", lakh(4)], ["Office", lakh(7.5)], ["Travel", lakh(2.5)], ["Equipment", lakh(6)]],
+    code: "SOL",
   },
   {
     id: "fund_sol_delta",
@@ -245,6 +289,8 @@ const FUND_SEEDS: FundSeed[] = [
     startsOn: "2026-05-01",
     endsOn: "2027-02-28",
     heads: [["Salary", lakh(10)], ["Software", lakh(1.4)], ["Travel", lakh(1.2)], ["Equipment", lakh(2.5)]],
+    code: "DLT",
+    projectId: "prj_ledger",
   },
   {
     id: "fund_lab_grant",
@@ -256,6 +302,11 @@ const FUND_SEEDS: FundSeed[] = [
     startsOn: "2026-01-01",
     endsOn: "2026-12-31",
     heads: [["Salary", lakh(20)], ["Equipment", lakh(12)], ["Field work", lakh(6)], ["Travel", lakh(3.4)]],
+    code: "LAB",
+    projectId: "prj_monsoon",
+    piUserId: "usr_monir",
+    assistantIds: ["usr_nadia", "usr_ayesha"],
+    awardId: "ICT-INNOV-2026-014",
   },
   {
     id: "fund_lab_seed",
@@ -267,6 +318,9 @@ const FUND_SEEDS: FundSeed[] = [
     startsOn: "2026-04-01",
     endsOn: "2027-03-31",
     heads: [["Equipment", lakh(10)], ["Software", lakh(4)], ["Office", lakh(3)], ["Field work", lakh(4)]],
+    code: "SEED",
+    projectId: "prj_bangla_nlp",
+    piUserId: "usr_tahmina",
   },
 ];
 
@@ -381,7 +435,7 @@ export interface HeadRow {
 }
 
 export interface FinanceStore {
-  funds: (Omit<FundSeed, "heads" | "total"> & { totalPoisha: number })[];
+  funds: FundRowMock[];
   heads: HeadRow[];
   transactions: FinanceTransaction[];
   months: MonthRow[];
@@ -398,13 +452,15 @@ function seedTransactions(heads: HeadRow[]): FinanceTransaction[] {
   const rafi = personRef("usr_rafi");
   const out: FinanceTransaction[] = [];
   let n = 0;
-  const push = (t: Omit<FinanceTransaction, "id" | "createdAt" | "voidedAt" | "voidedBy" | "voidReason" | "expenseRequestId" | "createdBy"> & { createdBy?: PersonRef }) => {
+  const push = (t: Omit<FinanceTransaction, "id" | "createdAt" | "voidedAt" | "voidedBy" | "voidReason" | "expenseRequestId" | "createdBy" | "expenseNo" | "receiptRef"> & { createdBy?: PersonRef }) => {
     n += 1;
     out.push({
       id: `txn_${String(n).padStart(4, "0")}`,
       createdAt: stamp(t.occurredOn, 15),
       createdBy: t.createdBy ?? (n % 4 === 0 ? rafi : tanvir),
       expenseRequestId: null,
+      expenseNo: null,
+      receiptRef: null,
       voidedAt: null,
       voidedBy: null,
       voidReason: null,
@@ -457,7 +513,7 @@ function seedTransactions(heads: HeadRow[]): FinanceTransaction[] {
   return out;
 }
 
-type RequestSeed = [id: number, requester: string, purpose: string, amountTaka: number, expenseDate: DayKey, project: string | null, head: BudgetHeadName | null, status: ExpenseRequestStatus, extra?: { reason?: string; payFund?: string; daysToDecide?: number }];
+type RequestSeed = [id: number, requester: string, purpose: string, amountTaka: number, expenseDate: DayKey, project: string | null, head: BudgetHeadName | null, status: ExpenseRequestStatus, extra?: { reason?: string; payFund?: string; daysToDecide?: number; other?: string }];
 
 const REQUEST_SEEDS: RequestSeed[] = [
   [168, "usr_nadia", "Sample bottles and labels", 2_350, "2026-06-11", "prj_monsoon", "Field work", "paid", { payFund: "fund_lab_grant" }],
@@ -472,6 +528,7 @@ const REQUEST_SEEDS: RequestSeed[] = [
   [198, "usr_misbah", "Figma seat for one month", 3_200, "2026-11-09", "prj_scriptor", "Software", "approved"],
   [201, "usr_nadia", "Bus fares to Sunamganj", 2_640, "2026-11-12", "prj_monsoon", "Travel", "pending"],
   [202, "usr_farhan", "Load testing tool, one month", 8_750, "2026-11-13", "prj_scriptor", "Software", "pending"],
+  [203, "usr_rafi", "Mobile data for the staff survey calls", 1_500, "2026-11-14", null, "Field work", "approved", { other: "Company staff survey" }],
   [204, "usr_ayesha", "Lab reagents", 12_500, "2026-11-16", "prj_monsoon", "Equipment", "pending"],
   [205, "usr_misbah", "Lunch for the Ledger Mobile user test", 4_150, "2026-11-17", "prj_ledger", "Office", "pending"],
 ];
@@ -497,6 +554,8 @@ function seedRequests(heads: HeadRow[], funds: FinanceStore["funds"], transactio
       requester: personRef(requesterId),
       entityId: (seed?.entityId as EntityId | undefined) ?? entityOfPerson(requesterId),
       project,
+      projectOther: project ? null : (extra.other ?? "General company expense"),
+      category: requestCategoryOf(null, head),
       suggestedHead: head,
       receipt: receiptFor(purpose, num),
       status,
@@ -528,6 +587,8 @@ function seedRequests(heads: HeadRow[], funds: FinanceStore["funds"], transactio
           createdBy: tanvir,
           createdAt: stamp(paidOn, 16),
           expenseRequestId: row.id,
+          expenseNo: null,
+          receiptRef: row.reference,
           voidedAt: null,
           voidedBy: null,
           voidReason: null,
@@ -566,10 +627,21 @@ function seedMonths(): MonthRow[] {
 }
 
 export function createStore(): FinanceStore {
-  const funds = FUND_SEEDS.map(({ heads: _heads, total, ...rest }) => ({ ...rest, totalPoisha: total }));
+  const funds: FundRowMock[] = FUND_SEEDS.map(({ heads: _heads, total, code, projectId, piUserId, assistantIds, awardId, ...rest }) => ({
+    ...rest,
+    totalPoisha: total,
+    status: "active",
+    code: code ?? null,
+    projectId: projectId ?? null,
+    piUserId: piUserId ?? null,
+    piName: null,
+    assistantIds: assistantIds ?? [],
+    awardId: awardId ?? null,
+  }));
   const heads: HeadRow[] = FUND_SEEDS.flatMap((f) => f.heads.map(([name, allocated]) => ({ id: headId(f.id, name), fundId: f.id, name, allocatedPoisha: allocated })));
   const transactions = seedTransactions(heads);
   const requests = seedRequests(heads, funds, transactions);
+  for (const f of funds) if (f.code) numberMissing(transactions, f.id, f.code);
   return { funds, heads, transactions, months: seedMonths(), requests, nextReference: 206 };
 }
 
@@ -600,13 +672,41 @@ function toHead(row: HeadRow): FinanceBudgetHead {
   return { ...row, ...headTotals(row, db().transactions) };
 }
 
-function toFund(row: FinanceStore["funds"][number]): Fund {
+function toFund(row: FundRowMock): Fund {
   const s = db();
+  const { assistantIds, piUserId, projectId, ...rest } = row;
   return {
-    ...row,
+    ...rest,
     ...fundTotals(row.id, s.transactions),
     heads: s.heads.filter((h) => h.fundId === row.id).map(toHead),
+    project: projectRef(projectId),
+    pi: piUserId ? personRef(piUserId) : null,
+    piName: piUserId ? null : row.piName,
+    assistants: assistantIds.map((id) => personRef(id)),
   };
+}
+
+/** "EXP-HT-007". */
+export function expenseNumber(code: string, n: number): string {
+  return `EXP-${code}-${String(n).padStart(3, "0")}`;
+}
+
+function lastExpenseNumber(transactions: readonly FinanceTransaction[], fundId: string): number {
+  return transactions.filter((t) => t.fundId === fundId && t.expenseNo).reduce((max, t) => Math.max(max, Number(/(\d+)$/.exec(t.expenseNo ?? "")?.[1] ?? 0)), 0);
+}
+
+/** Numbers every unnumbered expense of a fund, oldest first, after the last number used (same rule as the API). */
+function numberMissing(transactions: FinanceTransaction[], fundId: string, code: string): void {
+  let n = lastExpenseNumber(transactions, fundId);
+  const missing = transactions
+    .filter((t) => t.fundId === fundId && t.direction === "expense" && !t.expenseNo)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  for (const t of missing) t.expenseNo = expenseNumber(code, ++n);
+}
+
+function nextExpenseNo(fundId: string): string | null {
+  const fund = db().funds.find((f) => f.id === fundId);
+  return fund?.code ? expenseNumber(fund.code, lastExpenseNumber(db().transactions, fundId) + 1) : null;
 }
 
 function fundRow(id: string) {
@@ -647,6 +747,7 @@ function applyInput(t: FinanceTransaction, input: TransactionInput, head: HeadRo
   t.counterparty = input.counterparty?.trim() || null;
   t.amountPoisha = input.amountPoisha;
   t.project = projectRef(input.projectId);
+  if (input.receiptRef !== undefined) t.receiptRef = input.receiptRef?.trim() || null;
   // Left out means "keep the receipt it has"; null removes it.
   if (input.receipt !== undefined) t.receipt = mockReceipt(input.receipt);
 }
@@ -683,6 +784,12 @@ function overviewFor(entity: FinanceEntityFilter = "all"): FinanceOverview {
     funds,
     months,
     byHead: [...byHead.values()],
+    byProject: spendingByProject(
+      s.transactions
+        .filter((t) => fundIds.includes(t.fundId) && t.direction === "expense" && !t.voidedAt)
+        .map((t) => ({ projectId: t.project?.id ?? null, head: t.budgetHeadName, amountPoisha: t.amountPoisha })),
+      projectRef,
+    ),
     closedThrough: closedThroughOf(months),
   };
 }
@@ -690,7 +797,7 @@ function overviewFor(entity: FinanceEntityFilter = "all"): FinanceOverview {
 function emptyOverview(entity: FinanceEntityFilter = "all"): FinanceOverview {
   // No funds, but months keep their real status so close and reopen still make sense.
   const months = db().months.map((m) => toMonth(m, []));
-  return { entity, receivedPoisha: 0, spentPoisha: 0, balancePoisha: 0, spentThisMonthPoisha: 0, spentLastMonthPoisha: 0, pendingRequests: 0, pendingRequestsPoisha: 0, funds: [], months, byHead: [], closedThrough: closedThroughOf(months) };
+  return { entity, receivedPoisha: 0, spentPoisha: 0, balancePoisha: 0, spentThisMonthPoisha: 0, spentLastMonthPoisha: 0, pendingRequests: 0, pendingRequestsPoisha: 0, funds: [], months, byHead: [], byProject: [], closedThrough: closedThroughOf(months) };
 }
 
 function publicRequest(row: RequestRow): ExpenseRequest {
@@ -719,9 +826,22 @@ function formOptionsFor(): ExpenseRequestFormOptions {
   const mine = hasLevel("admin", who) ? active : active.filter((p) => (p.memberIds as readonly string[]).includes(who.id));
   return {
     projects: mine.map((p) => ({ id: p.id, name: p.name, entityId: p.entityId as EntityId })),
+    categories: [...REQUEST_CATEGORIES],
     heads: ["Travel", "Equipment", "Software", "Office", "Field work"],
   };
 }
+
+/** Member expense accounts from the store, optionally narrowed (same rules as the API). */
+function accountFor(keep: (r: RequestRow) => boolean): ExpenseAccount {
+  const { rows, totals } = expenseAccounts(
+    db()
+      .requests.filter((r) => !r.withdrawnAt && keep(r))
+      .map((r) => ({ person: r.requester, project: r.project, status: r.status, amountPoisha: r.amountPoisha })),
+  );
+  return { rows, totalPoisha: totals.totalPoisha, paidPoisha: totals.paidPoisha, duePoisha: totals.duePoisha };
+}
+
+const EMPTY_ACCOUNT: ExpenseAccount = { rows: [], totalPoisha: 0, paidPoisha: 0, duePoisha: 0 };
 
 const MAX_REQUEST_POISHA = lakh(5);
 
@@ -787,6 +907,7 @@ export function salaryMonthsFor(personId: string): SalaryMonth[] {
 
 export function mockFinanceApi(): FinanceApi {
   return {
+    ...mockFundWriteApi({ store: db, toFund, numberMissing }),
     overview: (query = {}) => {
       return mockList(
         () => {
@@ -847,6 +968,8 @@ export function mockFinanceApi(): FinanceApi {
           createdBy: personRef(viewer().id),
           createdAt: nowIso(),
           expenseRequestId: null,
+          expenseNo: input.direction === "expense" ? nextExpenseNo(fundId) : null,
+          receiptRef: null,
           voidedAt: null,
           voidedBy: null,
           voidReason: null,
@@ -864,6 +987,8 @@ export function mockFinanceApi(): FinanceApi {
         const head = validateTransaction(t.fundId, input);
         refuseIfClosed(input.occurredOn);
         applyInput(t, input, head);
+        // Income turned into an expense gets a number; a number once given is kept.
+        if (t.direction === "expense" && !t.expenseNo) t.expenseNo = nextExpenseNo(t.fundId);
         return t;
       }),
     voidTransaction: (id, reason) =>
@@ -974,6 +1099,11 @@ export function mockFinanceApi(): FinanceApi {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(input.expenseDate)) invalid("Pick the day you spent the money.", { expenseDate: "required" });
         if (input.expenseDate > latestAllowedDay()) invalid("The date cannot be in the future.", { expenseDate: "future" });
         if (!input.receipt?.name) invalid("Attach the receipt.", { receipt: "required" });
+        if (!(REQUEST_CATEGORIES as readonly string[]).includes(input.category)) invalid("Pick what the money is for: Data collection, Transportation, Equipment or Others.", { category: "required" });
+        const other = input.projectOther?.trim() ?? "";
+        if (input.projectId && other) invalid("Pick a project or Other, not both.", { projectOther: "custom" });
+        if (!input.projectId && other.length < 2) invalid("Pick a project, or choose Other and say what the money is for.", { projectOther: "custom" });
+        if (other.length > 120) invalid("Keep it under 120 characters.", { projectOther: "max" });
         const options = formOptionsFor();
         const project = input.projectId ? options.projects.find((p) => p.id === input.projectId) : undefined;
         if (input.projectId && !project) invalid("Pick one of your projects.", { projectId: "not_member" });
@@ -989,7 +1119,9 @@ export function mockFinanceApi(): FinanceApi {
           requester: personRef(who.id),
           entityId: project?.entityId ?? who.entityIds[0] ?? "solutions",
           project: project ? { id: project.id, name: project.name } : null,
-          suggestedHead: input.suggestedHead ?? null,
+          projectOther: project ? null : other,
+          category: input.category,
+          suggestedHead: input.suggestedHead ?? headOfCategory(input.category),
           receipt: mockReceipt(input.receipt) ?? input.receipt,
           status: "pending",
           decidedBy: null,
@@ -1025,6 +1157,8 @@ export function mockFinanceApi(): FinanceApi {
     markPaid: (id, input) =>
       mockWrite(() => {
         const row = decidableRow(id, "markPaid");
+        const payNow = row.status === "pending";
+        if (payNow && row.requester.id === viewer().id) throw new ApiError("forbidden", "You cannot pay your own request. Another Superadmin must approve it.", 403);
         const s = db();
         const fund = s.funds.find((f) => f.id === input.fundId);
         if (!fund) invalid("Pick the fund it was paid from.", { fundId: "required" });
@@ -1046,11 +1180,17 @@ export function mockFinanceApi(): FinanceApi {
           createdBy: personRef(viewer().id),
           createdAt: nowIso(),
           expenseRequestId: row.id,
+          expenseNo: nextExpenseNo(fund.id),
+          receiptRef: row.reference,
           voidedAt: null,
           voidedBy: null,
           voidReason: null,
         };
         s.transactions.push(txn);
+        if (payNow) {
+          row.decidedBy = personRef(viewer().id);
+          row.decidedAt = txn.createdAt;
+        }
         row.status = "paid";
         row.paidAt = txn.createdAt;
         row.paidFrom = { fundId: fund.id, fundName: fund.name, budgetHeadId: head.id, budgetHeadName: head.name };
@@ -1071,6 +1211,30 @@ export function mockFinanceApi(): FinanceApi {
         row.withdrawnAt = null;
         return publicRequest(row);
       }),
+
+    myAccount: () =>
+      mockList(
+        () => {
+          const who = viewer();
+          return accountFor((r) => r.requester.id === who.id);
+        },
+        () => EMPTY_ACCOUNT,
+      ),
+    allAccounts: (query = {}) =>
+      mockList(
+        () => {
+          requireLevel("superadmin", "Only Superadmins can see everyone's expense accounts.");
+          return accountFor(
+            (r) =>
+              matchesEntity(r.entityId, query.entity) &&
+              (!query.projectId || (query.projectId === "other" ? r.project === null : r.project?.id === query.projectId)),
+          );
+        },
+        () => {
+          requireLevel("superadmin", "Only Superadmins can see everyone's expense accounts.");
+          return EMPTY_ACCOUNT;
+        },
+      ),
 
     mySalary: () => mockList(() => salaryMonthsFor(viewer().id), () => []),
     payslip: (id) =>
@@ -1108,6 +1272,7 @@ async function withUpload<T extends { receipt?: FinanceFile | null }>(http: Http
 
 export function httpFinanceApi(http: Http): FinanceApi {
   return {
+    ...httpFundWriteApi(http),
     overview: (query = {}) => http.get(`/v1/finance/overview${qs({ entity: query.entity })}`),
     funds: (query = {}) => http.get(`/v1/funds${qs({ entity: query.entity })}`),
     fund: (id) => http.get(`/v1/funds/${enc(id)}`),
@@ -1128,6 +1293,8 @@ export function httpFinanceApi(http: Http): FinanceApi {
     markPaid: (id, input) => http.post(`/v1/expense-requests/${enc(id)}/mark-paid`, input),
     withdrawRequest: (id) => http.delete(`/v1/me/expense-requests/${enc(id)}`),
     restoreRequest: (id) => http.post(`/v1/me/expense-requests/${enc(id)}/restore`),
+    myAccount: () => http.get("/v1/me/expense-account"),
+    allAccounts: (query = {}) => http.get(`/v1/expense-accounts${qs({ entity: query.entity, project: query.projectId })}`),
     mySalary: () => http.get("/v1/me/salary"),
     payslip: (id) => http.get(`/v1/me/salary/${enc(id)}`),
   };

@@ -12,12 +12,17 @@ import { remainingText } from "../lib/finance-view";
 export interface MarkPaidModalProps {
   request: ExpenseRequest | null;
   onClose: () => void;
-  onPaid: (request: ExpenseRequest) => void;
+  /** `approvedToo` is true when a pending request was approved and paid in one step. */
+  onPaid: (request: ExpenseRequest, approvedToo: boolean) => void;
 }
 
-/** Picks the fund and budget head an approved request is paid from, then records the payment. */
+/**
+ * Picks the fund and budget head a request is paid from, then records the payment.
+ * An approved request is paid; a pending one is approved and paid in one step ("Pay now").
+ */
 export function MarkPaidModal({ request, onClose, onPaid }: MarkPaidModalProps) {
   const open = request !== null;
+  const payNow = request?.status === "pending";
   const funds = useResource(() => (open ? api.finance.funds() : Promise.resolve([] as Fund[])), [open]);
   const [fundId, setFundId] = useState("");
   const [headId, setHeadId] = useState("");
@@ -50,7 +55,7 @@ export function MarkPaidModal({ request, onClose, onPaid }: MarkPaidModalProps) 
       return;
     }
     const done = await pay(request.id, fund.id, head.id);
-    if (done) onPaid(done);
+    if (done) onPaid(done, payNow);
   };
 
   return (
@@ -59,14 +64,14 @@ export function MarkPaidModal({ request, onClose, onPaid }: MarkPaidModalProps) 
       onClose={onClose}
       icon={Banknote}
       iconTone="success"
-      title={request ? `Mark ${request.reference} paid?` : "Mark paid"}
+      title={request ? (payNow ? `Approve and pay ${request.reference}?` : `Mark ${request.reference} paid?`) : "Mark paid"}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="solid" icon={Banknote} onClick={confirm} busy={payState.busy} busyLabel="Recording..." disabled={funds.status !== "ready"}>
-            Mark paid
+            {payNow ? "Approve and pay" : "Mark paid"}
           </Button>
         </>
       }
@@ -74,7 +79,9 @@ export function MarkPaidModal({ request, onClose, onPaid }: MarkPaidModalProps) 
       {request ? (
         <div className="flex flex-col gap-4">
           <p className="m-0">
-            {formatTaka(request.amountPoisha)} to {request.requester.name}. This records an expense dated today in the fund you pick, and {request.requester.name.split(" ")[0]} sees the request as paid.
+            {formatTaka(request.amountPoisha)} to {request.requester.name}
+            {request.project ? ` for ${request.project.name}` : request.projectOther ? ` for ${request.projectOther}` : ""}.{" "}
+            {payNow ? "This approves the request and records" : "This records"} an expense dated today in the fund you pick, and {request.requester.name.split(" ")[0]} sees the request as paid.
           </p>
           {funds.status === "loading" ? (
             <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading funds">

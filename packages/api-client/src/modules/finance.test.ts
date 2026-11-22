@@ -88,7 +88,7 @@ describe("pure finance rules", () => {
     expect(nextRequestStatus("pending", "approve")).toBe("approved");
     expect(nextRequestStatus("pending", "reject")).toBe("rejected");
     expect(nextRequestStatus("pending", "withdraw")).toBe("withdrawn");
-    expect(nextRequestStatus("pending", "markPaid")).toBeNull();
+    expect(nextRequestStatus("pending", "markPaid")).toBe("paid");
     expect(nextRequestStatus("approved", "markPaid")).toBe("paid");
     expect(nextRequestStatus("approved", "approve")).toBeNull();
     expect(nextRequestStatus("approved", "withdraw")).toBeNull();
@@ -217,7 +217,10 @@ describe("fund sheet totals (mock)", () => {
     const lines = csv.trim().split("\r\n");
     expect(lines[0]).toContain("Amount (BDT)");
     expect(lines).toHaveLength(1 + sheet.transactions.length + 3);
-    expect(lines.at(-1)).toContain(`Balance,,,,${(sheet.fund.balancePoisha / 100).toFixed(2)}`);
+    expect(lines.at(-1)).toContain(`Balance,,,,,${(sheet.fund.balancePoisha / 100).toFixed(2)}`);
+    // Expense rows carry the sheet's Expense ID and category.
+    const expense = lines.find((l) => l.startsWith("EXP-DLT-"));
+    expect(expense).toBeDefined();
   });
 });
 
@@ -259,19 +262,18 @@ describe("closed months (mock)", () => {
 });
 
 describe("expense requests (mock)", () => {
-  const input = { purpose: "Bus fares to the client site", amountPoisha: 1_250_50, expenseDate: "2026-11-16", projectId: "prj_scriptor", suggestedHead: "Travel" as const, receipt };
+  const input = { purpose: "Bus fares to the client site", amountPoisha: 1_250_50, expenseDate: "2026-11-16", category: "transportation" as const, projectId: "prj_scriptor", receipt };
 
   it("runs submit, approve and mark paid, and records the expense in the fund", async () => {
     as(MEMBER);
     const submitted = await api.finance.submitRequest(input);
-    expect(submitted).toMatchObject({ status: "pending", reference: "EXP-0206", entityId: "solutions", requester: { id: MEMBER } });
+    expect(submitted).toMatchObject({ status: "pending", reference: "EXP-0206", entityId: "solutions", requester: { id: MEMBER }, category: "transportation", suggestedHead: "Travel", projectOther: null });
     expect((await api.finance.myRequests())[0]?.id).toBe(submitted.id);
 
     as(SUPERADMIN);
     const pendingFirst = await api.finance.allRequests();
     const statuses = pendingFirst.map((r) => r.status);
     expect(statuses.indexOf("approved")).toBeGreaterThan(statuses.lastIndexOf("pending"));
-    expect(await errorCode(api.finance.markPaid(submitted.id, { fundId: "fund_sol_operating", budgetHeadId: "head_sol_operating_travel" }))).toBe("conflict");
     const approved = await api.finance.approveRequest(submitted.id);
     expect(approved).toMatchObject({ status: "approved", decidedBy: { id: SUPERADMIN } });
     expect(await errorCode(api.finance.approveRequest(submitted.id))).toBe("conflict");
@@ -295,7 +297,7 @@ describe("expense requests (mock)", () => {
   });
 
   it("does not let a Superadmin approve their own request", async () => {
-    const own = await api.finance.submitRequest({ ...input, projectId: null });
+    const own = await api.finance.submitRequest({ ...input, projectId: null, projectOther: "Team lunch" });
     expect(await errorCode(api.finance.approveRequest(own.id))).toBe("forbidden");
   });
 
@@ -308,6 +310,30 @@ describe("expense requests (mock)", () => {
     expect(await errorCode(api.finance.submitRequest({ ...input, receipt: { name: "", sizeBytes: 0, contentType: "" } }))).toBe("invalid_input");
   });
 
+  it("needs a category, and a project or Other with a note", async () => {
+    as(MEMBER);
+    // @ts-expect-error a missing category is what the server must refuse
+    expect(await errorCode(api.finance.submitRequest({ ...input, category: undefined }))).toBe("invalid_input");
+    expect(await errorCode(api.finance.submitRequest({ ...input, projectId: null }))).toBe("invalid_input");
+    expect(await errorCode(api.finance.submitRequest({ ...input, projectId: null, projectOther: "   " }))).toBe("invalid_input");
+    expect(await errorCode(api.finance.submitRequest({ ...input, projectOther: "Office internet" }))).toBe("invalid_input");
+    const other = await api.finance.submitRequest({ ...input, projectId: null, projectOther: "  Office internet bill  ", category: "other" });
+    expect(other).toMatchObject({ project: null, projectOther: "Office internet bill", category: "other", suggestedHead: null });
+  });
+
+  it("pays a pending request right away, approving it in the same step", async () => {
+    const before = (await api.finance.fund("fund_lab_grant")).fund;
+    const paid = await api.finance.markPaid("exp_201", { fundId: "fund_lab_grant", budgetHeadId: "head_lab_grant_travel" });
+    expect(paid).toMatchObject({ status: "paid", decidedBy: { id: SUPERADMIN }, paidFrom: { fundId: "fund_lab_grant", budgetHeadName: "Travel" } });
+    expect((await api.finance.fund("fund_lab_grant")).fund.spentPoisha - before.spentPoisha).toBe(paid.amountPoisha);
+    expect(await errorCode(api.finance.markPaid("exp_201", { fundId: "fund_lab_grant", budgetHeadId: "head_lab_grant_travel" }))).toBe("conflict");
+  });
+
+  it("never lets a Superadmin pay their own pending request", async () => {
+    const own = await api.finance.submitRequest(input);
+    expect(await errorCode(api.finance.markPaid(own.id, { fundId: "fund_sol_operating", budgetHeadId: "head_sol_operating_travel" }))).toBe("forbidden");
+    await expect(api.finance.getRequest(own.id)).resolves.toMatchObject({ status: "pending" });
+  });
   it("lets the requester withdraw a pending request and undo it", async () => {
     as(MEMBER);
     const pending = (await api.finance.myRequests()).find((r) => r.status === "pending")!;
@@ -334,5 +360,96 @@ describe("expense requests (mock)", () => {
     expect(options.projects.map((p) => p.id).sort()).toEqual(["prj_ledger", "prj_scriptor"]);
     as(ADMIN);
     expect((await api.finance.requestFormOptions()).projects.length).toBe(4);
+  });
+});
+
+describe("expense accounts (mock)", () => {
+  it("keeps total, paid and due per project, from approved and paid requests only", async () => {
+    as(MEMBER);
+    const account = await api.finance.myAccount();
+    // Misbah: EXP-0176 paid 1,850 and EXP-0198 approved 3,200 on Scriptor; rejected and pending ones do not count.
+    expect(account).toMatchObject({ totalPoisha: 5_050_00, paidPoisha: 1_850_00, duePoisha: 3_200_00 });
+    expect(account.rows).toEqual([expect.objectContaining({ project: { id: "prj_scriptor", name: "Scriptor" }, totalPoisha: 5_050_00, paidPoisha: 1_850_00, duePoisha: 3_200_00, requests: 2 })]);
+  });
+
+  it("moves an approved amount from due to paid when it is paid", async () => {
+    as(SUPERADMIN);
+    await api.finance.approveRequest("exp_204");
+    as("usr_ayesha");
+    const approved = await api.finance.myAccount();
+    const monsoonBefore = approved.rows.find((r) => r.project?.id === "prj_monsoon")!;
+    expect(monsoonBefore.duePoisha).toBe(12_500_00);
+    as(SUPERADMIN);
+    await api.finance.markPaid("exp_204", { fundId: "fund_lab_grant", budgetHeadId: "head_lab_grant_equipment" });
+    as("usr_ayesha");
+    const monsoonAfter = (await api.finance.myAccount()).rows.find((r) => r.project?.id === "prj_monsoon")!;
+    expect(monsoonAfter).toMatchObject({ duePoisha: 0, paidPoisha: monsoonBefore.paidPoisha + 12_500_00, totalPoisha: monsoonBefore.totalPoisha });
+  });
+
+  it("lists every member by project for Superadmins only, Other last", async () => {
+    as(MEMBER);
+    expect(await errorCode(api.finance.allAccounts())).toBe("forbidden");
+    as(ADMIN);
+    expect(await errorCode(api.finance.allAccounts())).toBe("forbidden");
+    as(SUPERADMIN);
+    const all = await api.finance.allAccounts();
+    const names = all.rows.map((r) => r.project?.name ?? "Other");
+    expect(names.at(-1)).toBe("Other");
+    expect(names.slice(0, -1)).toEqual([...names.slice(0, -1)].sort((a, b) => a.localeCompare(b)));
+    expect(all.totalPoisha).toBe(all.rows.reduce((n, r) => n + r.totalPoisha, 0));
+    expect(all.duePoisha + all.paidPoisha).toBe(all.totalPoisha);
+    const other = await api.finance.allAccounts({ projectId: "other" });
+    expect(other.rows).toEqual([expect.objectContaining({ project: null, person: expect.objectContaining({ id: "usr_rafi" }), duePoisha: 1_500_00 })]);
+  });
+});
+
+describe("spending by project (mock)", () => {
+  it("splits every counted expense into a project and a sheet category", async () => {
+    as(SUPERADMIN);
+    const overview = await api.finance.overview();
+    const sum = overview.byProject.reduce((n, p) => n + p.totalPoisha, 0);
+    expect(sum).toBe(overview.spentPoisha);
+    for (const p of overview.byProject) expect(Object.values(p.byCategory).reduce((n, v) => n + v, 0)).toBe(p.totalPoisha);
+    expect(overview.byProject.at(-1)?.project).toBeNull();
+  });
+});
+
+describe("funds as grant sheets (mock)", () => {
+  const body = {
+    name: "HealthTech remote patient monitoring",
+    type: "grant" as const,
+    source: "National Institutes of Health",
+    entityId: "lab" as const,
+    totalPoisha: 2_25_000_00,
+    startsOn: "2026-02-01",
+    endsOn: "2027-01-31",
+    code: "ht",
+    projectId: "prj_monsoon",
+    piUserId: "usr_monir",
+    assistantIds: ["usr_nadia", "usr_ayesha"],
+    awardId: "NIH-R01-HT-2026",
+  };
+
+  it("creates a grant with the sheet categories and numbers its expenses", async () => {
+    as(MEMBER);
+    expect(await errorCode(api.finance.createFund(body))).toBe("forbidden");
+    as(SUPERADMIN);
+    const fund = await api.finance.createFund(body);
+    expect(fund).toMatchObject({ code: "HT", pi: { id: "usr_monir" }, project: { id: "prj_monsoon" } });
+    expect(fund.heads.map((h) => h.name)).toEqual(["RA salary", "Equipment", "Data collection", "Transportation", "Others"]);
+    expect(await errorCode(api.finance.createFund(body))).toBe("conflict");
+    const head = fund.heads[2]!;
+    const first = await api.finance.addTransaction(fund.id, { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: head.id, description: "Survey", amountPoisha: 100_00, receiptRef: "RCP-1" });
+    const second = await api.finance.addTransaction(fund.id, { direction: "expense", occurredOn: "2026-11-10", budgetHeadId: head.id, description: "Survey 2", amountPoisha: 100_00 });
+    expect([first.expenseNo, first.receiptRef, second.expenseNo]).toEqual(["EXP-HT-001", "RCP-1", "EXP-HT-002"]);
+  });
+
+  it("numbers seeded expenses from the fund code and changes details", async () => {
+    const { transactions, fund } = await api.finance.fund("fund_lab_grant");
+    expect(transactions.filter((t) => t.direction === "expense").every((t) => t.expenseNo?.startsWith("EXP-LAB-"))).toBe(true);
+    expect(fund).toMatchObject({ code: "LAB", pi: { id: "usr_monir" }, awardId: "ICT-INNOV-2026-014" });
+    const updated = await api.finance.updateFund(fund.id, { ...body, code: "LAB", heads: [{ name: "Others", allocatedPoisha: 10_000_00 }] });
+    expect(updated.heads.some((h) => h.name === "Others" && h.allocatedPoisha === 10_000_00)).toBe(true);
+    expect(updated.name).toBe(body.name);
   });
 });

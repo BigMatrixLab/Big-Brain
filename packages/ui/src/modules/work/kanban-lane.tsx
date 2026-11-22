@@ -16,6 +16,8 @@ export interface KanbanLaneData {
   name: string;
   /** Work-in-progress limit. Going over turns the count indigo. */
   wipLimit?: number | null;
+  /** A short figure beside the count, such as the lane's total: "৳41.8 lakh". */
+  meta?: string;
 }
 
 /** An extra lane action for the lane menu ("Set limit", "Archive lane"). */
@@ -236,6 +238,7 @@ export function KanbanLane({
             <span aria-hidden>{countText}</span>
             <span className="bb-sr">{countLabel}</span>
           </span>
+          {lane.meta ? <span className="bb-mono type-meta ml-2 font-normal text-text-muted">{lane.meta}</span> : null}
         </h3>
         <span className="bb-lane__tools">
           {collapsed && onCollapsedChange ? (

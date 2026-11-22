@@ -1,5 +1,7 @@
 import type { ExpenseRequest, PersonRef } from "@big-brain/types";
+import { EXPENSE_CATEGORY_LABEL } from "@big-brain/shared";
 import type { ExpensePerson, ExpenseRequestData } from "@big-brain/ui";
+import { requestTargetLabel } from "../lib/finance-view";
 
 function person(ref: PersonRef): ExpensePerson {
   return { id: ref.id, name: ref.name, role: { name: ref.role.name, color: ref.role.color } };
@@ -16,7 +18,9 @@ export function toRequestData(r: ExpenseRequest): ExpenseRequestData {
     requester: person(r.requester),
     expenseDate: `${r.expenseDate}T12:00:00+06:00`,
     submittedAt: r.submittedAt,
-    project: r.project ?? undefined,
+    // Requests without a project show their Other note in the same place.
+    project: r.project ?? { id: "other", name: requestTargetLabel(r) },
+    category: EXPENSE_CATEGORY_LABEL[r.category],
     budgetHead,
     receipt: { name: r.receipt.name, sizeBytes: r.receipt.sizeBytes, contentType: r.receipt.contentType },
     status: r.status,
