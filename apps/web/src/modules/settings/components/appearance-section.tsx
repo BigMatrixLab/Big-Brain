@@ -13,7 +13,7 @@ import { themePreviewSrc } from "../lib/theme-previews";
 
 const THEMES: Array<{ value: Theme; label: string; text: string }> = [
   { value: "standard", label: "Standard", text: "Calm and rounded. Light, dark or follows your device." },
-  { value: "fui", label: "FUI", text: "Futuristic HUD, with chamfered grey panels. Dark only." },
+  { value: "fui", label: "FUI", text: "Futuristic HUD, with chamfered grey panels. Light, dark or follows your device." },
 ];
 
 const MODES: Array<{ value: Mode; label: string; icon: typeof Sun }> = [
@@ -80,8 +80,8 @@ export function AppearanceSection() {
             <div>
               <dt>Light or dark</dt>
               <dd>
-                {isFui ? "Dark" : MODES.find((m) => m.value === mode)?.label}
-                {isFui ? <small>FUI only</small> : mode === "auto" ? <small>follows device</small> : null}
+                {MODES.find((m) => m.value === mode)?.label}
+                {mode === "auto" ? <small>follows device</small> : null}
               </dd>
             </div>
             <div>
@@ -127,15 +127,13 @@ export function AppearanceSection() {
             </span>
             <SegmentedControl
               label="Light or dark"
-              value={isFui ? "dark" : mode}
+              value={mode}
               onValueChange={chooseMode}
-              options={MODES.map((m) => ({ ...m, disabled: isFui }))}
+              options={MODES}
               className="self-start"
             />
             <p className="bb-muted type-meta m-0">
-              {isFui
-                ? "FUI is dark only. Your Standard choice is kept for when you switch back."
-                : mode === "auto"
+              {mode === "auto"
                   ? "Auto follows your device's light or dark setting."
                   : `Always ${mode}, whatever your device is set to.`}
             </p>

@@ -1,0 +1,49 @@
+/* FUI light mode: the hand-written part.
+   The neutrals are flipped automatically by apps/web/scripts/fui-light.mjs
+   when the themes are synced. These rules fix what a flip cannot: saturated
+   colours used as text, which are made for a dark page. "@light" stands for
+   the light-mode root (explicit, or auto on a light device). */
+
+@light {
+  /* Accent text, links and live marks: the accent darkened so it reads on a light page. Fills keep the bright accent. */
+  --hud-green-text: color-mix(in oklab, var(--hud-green) 58%, black);
+  --hud-green-bright: color-mix(in oklab, var(--hud-green) 80%, black);
+  --accent-text: var(--hud-green-text);
+  /* Traffic lights, a shade deeper, for text and thin marks. */
+  --success: color-mix(in oklab, var(--hud-go) 72%, black);
+  --attention: color-mix(in oklab, var(--hud-wait) 74%, black);
+  --danger: color-mix(in oklab, var(--hud-stop) 82%, black);
+  --hud-red-text: var(--danger);
+  /* Role colours, made for dark: deepen them for names and marks. */
+  --role-superadmin: #9a7400;
+  --role-researcher: #2457b3;
+  --role-research-assistant: #b23a72;
+  --role-software-developer: #6b3fb8;
+  /* Chart parts with a meaning. */
+  --chart-success: var(--success);
+  --chart-attention: var(--attention);
+  --chart-danger: var(--danger);
+}
+
+/* Role marks lift colours towards white on dark; on light they deepen instead. */
+@light :is(.bb-avatar, .bb-role, .bb-name) { --role-lit: color-mix(in oklab, var(--role, var(--hud-frame)) 80%, black); }
+
+/* Glows read as smudges on a light page: keep them faint. */
+@light .bb-opsstage__outline { text-shadow: none; }
+@light .bb-opsstage__rain { opacity: 0.18; }
+
+/* Stripes, the red band and red tints, softer on a light page. */
+@light {
+  --hud-stripe: rgba(30, 50, 50, 0.045);
+  --hud-stripe-dim: rgba(30, 50, 50, 0.03);
+  --hud-band-alert: rgba(212, 20, 47, 0.14);
+  --hud-band-alert-text: #8a1424;
+  --hud-stop-soft: rgba(220, 40, 50, 0.1);
+}
+
+/* The organisation logos sit on white tiles in both modes (the logos are made for white). */
+@light .bb-opsstage__org { background: #ffffff; box-shadow: inset 0 0 0 1px var(--hud-line); }
+/* The closable modal's band behind the close button: a soft red wash on light, and a red cross. */
+@light .bb-modal:not(.bb-modal--alert) .bb-modal__head::before { background: linear-gradient(90deg, transparent 0%, rgba(212, 20, 47, 0.05) 35%, rgba(212, 20, 47, 0.18) 100%); }
+@light .bb-modal__head .bb-btn--ghost { color: var(--danger); }
+@light .bb-modal__head .bb-btn--ghost:hover { background: var(--danger); color: #ffffff; }
