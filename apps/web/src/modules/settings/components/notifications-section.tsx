@@ -85,7 +85,7 @@ function DevicePush() {
               </span>
               <DeviceTag state={state} />
             </span>
-            <span className="type-meta text-text-muted">{deviceText(state)}</span>
+            <span className="bb-note">{deviceText(state)}</span>
           </div>
           {state === "supported" ? (
             <Button icon={Bell} onClick={() => void enable()} busy={busy} busyLabel="Asking the browser...">
@@ -112,15 +112,15 @@ function DevicePush() {
 function deviceText(state: DeviceState): string {
   switch (state) {
     case "checking":
-      return "Checking what this browser supports...";
+      return "Checking this browser...";
     case "on":
-      return "Big-Matrix Ops can send push notifications to this browser.";
+      return "Alerts reach this browser";
     case "supported":
-      return "This browser can show notifications even when Big-Matrix Ops is closed.";
+      return "Works even when the app is closed";
     case "needs-install":
-      return "On iPhone, push works after you add Big-Matrix Ops to your Home Screen.";
+      return "On iPhone, add the app to your Home Screen first";
     default:
-      return "This browser cannot show push notifications. In-app and email still reach you.";
+      return "Not on this browser. In-app and email still reach you";
   }
 }
 

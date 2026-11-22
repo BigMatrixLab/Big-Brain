@@ -1127,3 +1127,16 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] :is(.bb-logfacts > div, .bb-statfacts > div, .bb-profile__facts > div, .bb-checks > li, .bb-codelist > li) {
   clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
 }
+
+/* A short status line under a readout: muted small text (Standard); a HUD info line with the square marker (FUI). */
+.bb-note { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+[data-theme="fui"] .bb-note { font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-note::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(190, 200, 200, 0.7); }
+
+/* Rank bars (MiniRanks): Standard keeps the continuous bar; FUI shows whole slanted cells,
+   lit in the row's colour, on dim slanted cells. */
+.bb-mini__levels { display: none; }
+[data-theme="fui"] .bb-mini__rank .bb-mini__track { display: none; }
+[data-theme="fui"] .bb-mini__levels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; min-width: 0; padding: 0 3px; }
+[data-theme="fui"] .bb-mini__levels > i { display: block; height: 9px; transform: skewX(-24deg); background: rgba(150, 175, 175, 0.12); }
+[data-theme="fui"] .bb-mini__levels > i.is-on { background: var(--part); box-shadow: 0 0 6px color-mix(in srgb, var(--part) 50%, transparent); }

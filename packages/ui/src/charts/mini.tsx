@@ -141,6 +141,9 @@ export interface MiniRanksProps {
   className?: string;
 }
 
+/** Cells in a rank bar (FUI). */
+const RANK_CELLS = 6;
+
 /** Top few items as short horizontal bars with their counts: "Scriptor ▮▮▮ 3". */
 export function MiniRanks({ rows, label, limit = 3, tone = "danger", keepOrder = false, max: maxProp, showMore = true, colorBy = "tone", className }: MiniRanksProps) {
   const sorted = keepOrder ? rows.slice() : rows.slice().sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
@@ -155,6 +158,12 @@ export function MiniRanks({ rows, label, limit = 3, tone = "danger", keepOrder =
           <span className="bb-mini__name">{r.label}</span>
           <span className="bb-mini__track">
             <i style={{ width: `${(r.value / max) * 100}%` }} />
+          </span>
+          {/* FUI draws whole slanted cells instead of the continuous bar (any value above 0 lights at least one). */}
+          <span className="bb-mini__levels">
+            {Array.from({ length: RANK_CELLS }, (_, k) => (
+              <i key={k} className={k < (r.value > 0 ? Math.max(1, Math.round((r.value / max) * RANK_CELLS)) : 0) ? "is-on" : undefined} />
+            ))}
           </span>
           <b>{r.value}</b>
         </span>
