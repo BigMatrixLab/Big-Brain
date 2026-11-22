@@ -126,6 +126,7 @@ export function SignInPrompts() {
         title={weeks.length === 1 ? "One Log Book week is missing" : `${weeks.length} Log Book weeks are missing`}
         icon={BookOpen}
         iconTone="danger"
+        className="bb-modal--attention"
         closeLabel="Remind me next time"
         footer={
           <>

@@ -67,7 +67,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       ref={ref}
       role={urgent ? undefined : "region"}
       aria-labelledby={urgent ? undefined : titleId}
-      className={cx("bb-alert min-w-0", className)}
+      className={cx("bb-alert min-w-0", tone === "danger" && "bb-alert--danger", className)}
       style={{ ...toneStyle(tone), ...style }}
       {...rest}
     >

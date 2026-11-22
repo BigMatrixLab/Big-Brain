@@ -29,7 +29,7 @@ export const appearanceBody = z.object({
   accent: z
     .object({
       standard: z.enum(["amber", "blue", "violet", "pink", "teal", "graphite"], { error: "Choose one of the Standard colours." }),
-      fui: z.enum(["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "sand", "steel"], { error: "Choose one of the FUI colours." }),
+      fui: z.enum(["green", "cyan", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "mint", "radium", "arc", "fuchsia"], { error: "Choose one of the FUI colours." }),
     })
     .optional(),
   sounds: z.boolean({ error: "Choose whether sounds are on." }),

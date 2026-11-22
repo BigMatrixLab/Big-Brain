@@ -49,7 +49,7 @@ Set two attributes on `<html>` and load one theme's stylesheets:
 People choose a primary colour per theme in Settings > Appearance. Each theme's `tokens.json` lists its options under `accents` (id, name, swatch, contrast note and the tokens it overrides); `pnpm tokens` turns them into `:root[data-accent="id"]` rules in `tokens.css`. The app sets `data-accent` on `<html>` before first paint, next to `data-theme`.
 
 - Standard: amber (default), blue, violet, pink, teal, graphite. Each overrides `accent`, `accent-text`, `accent-soft`, `on-accent` and `ring-focus` in light and dark. Green (done) and indigo (attention) are left out.
-- FUI: signal green (default), cyan, ice blue, electric blue, violet, teal, lime, amber, magenta, plasma orange, lemon, purple, sakura pink, sand, steel. Each overrides the `--hud-green` family; done stays green.
+- FUI: signal green (default), cyan, teal, lime, amber, magenta, plasma orange, lemon, purple, sakura pink, mint, radium, arc blue, fuchsia. Each overrides the `--hud-green` family; done stays green.
 - The ids are also in `STANDARD_ACCENTS` and `FUI_ACCENTS` (`@big-brain/types`), the API validation and the `user` table; `apps/web/src/shared/theme/appearance.test.ts` checks the lists match.
 - The logo (`.bb-logo`) is the PNG used as a mask, filled with the accent, so it follows the choice. The browser tab icon is redrawn in the accent too (`apps/web/src/shared/theme/accent-favicon.tsx`). Installed-app and home-screen icons are fixed files and stay green.
 
