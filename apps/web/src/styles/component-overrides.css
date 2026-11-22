@@ -1036,11 +1036,16 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-phone__country .bb-ico { color: var(--text-label); }
 [data-theme="fui"] .bb-phone__flag { border-radius: 0; }
 
-/* FUI menus: the row under the mouse looks like a Select option (the People page's Role list):
-   the hover fill with light text. Only the chosen row takes the pale fill and dark text. */
-[data-theme="fui"] .bb-menu[data-glide] .bb-menu__item.is-active:not([aria-checked="true"]) { color: var(--hud-text); }
-[data-theme="fui"] .bb-menu[data-glide] .bb-menu__item.is-active:not([aria-checked="true"])::after { display: none; }
-[data-theme="fui"] .bb-menu[data-glide] .bb-menu__item.is-active:not([aria-checked="true"]) .bb-ico { color: var(--text-muted) !important; }
+/* Menus: the row under the mouse or keyboard (.is-focus) has the hover fill with light text,
+   like a Select option (the People page's Role list). Only the chosen option (a checked radio)
+   takes the pale fill, and then its label, description and icons all turn dark so they read on it. */
+.bb-menu__item.is-focus { background: var(--accent-soft); }
+[data-theme="fui"] .bb-menu__item.is-focus { background: var(--hud-btn); color: var(--hud-text); }
+.bb-menu[data-glide] .bb-menu__item.is-focus:not(:focus-visible) { background: transparent; }
+[data-theme="fui"] .bb-menu__item.is-focus .bb-ico { color: var(--text-muted); }
+[data-theme="fui"] .bb-menu__item.is-focus .bb-menu__text small { color: var(--text-muted); }
+[data-theme="fui"] .bb-menu__item[role="menuitemradio"][aria-checked="true"] { color: var(--hud-on-select); }
+[data-theme="fui"] .bb-menu__item[role="menuitemradio"][aria-checked="true"] :is(.bb-ico, small, .bb-menu__check) { color: var(--hud-on-select) !important; }
 
 /* FUI avatars with a photo: the photo fills the cut shape, with no frame line or inner gap;
    no role bar under it either. */
@@ -1210,12 +1215,12 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-endsat__label { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
 [data-theme="fui"] .bb-endsat__time { font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--accent-text); }
 
-/* FUI colour picker: 15 colours fill whole rows instead of wrapping 11 + 4.
-   One row of 15 when the card is wide, then 5 by 3, then 3 by 5 on phones. */
+/* FUI colour picker: 14 colours fill whole rows instead of wrapping unevenly.
+   One row of 14 when the card is wide, then 7 by 2, then 2 by 7 on phones. */
 [data-theme="fui"] fieldset:has(> .bb-swatches) { container-type: inline-size; }
-[data-theme="fui"] .bb-swatches { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@container (min-width: 420px) { [data-theme="fui"] .bb-swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-@container (min-width: 960px) { [data-theme="fui"] .bb-swatches { grid-template-columns: repeat(15, minmax(0, 1fr)); } }
+[data-theme="fui"] .bb-swatches { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 420px) { [data-theme="fui"] .bb-swatches { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@container (min-width: 900px) { [data-theme="fui"] .bb-swatches { grid-template-columns: repeat(14, minmax(0, 1fr)); } }
 [data-theme="fui"] .bb-swatch__name { overflow-wrap: anywhere; }
 
 /* Cards without the green REF code (the sign-in card, modals): the bright
@@ -1316,5 +1321,10 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
    hatched top-right outline turns into the red tape instead. */
 [data-theme="fui"] .bb-stat .bb-tape { display: none; }
 [data-theme="fui"] .bb-stat.bb-cut:has(.bb-tape) {
+  --bb-hatch-r: repeating-linear-gradient(315deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 30%, transparent) 3px 6px);
+}
+
+/* Attention modals (FUI): the hatched top-right outline is the red tape too, matching the left edge. */
+[data-theme="fui"] .bb-modal--attention.bb-cut {
   --bb-hatch-r: repeating-linear-gradient(315deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 30%, transparent) 3px 6px);
 }

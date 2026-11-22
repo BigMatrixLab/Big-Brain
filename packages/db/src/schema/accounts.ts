@@ -46,7 +46,7 @@ export const users = sqliteTable(
     theme: text("theme", { enum: ["standard", "fui"] }).notNull().default("standard"),
     colorMode: text("color_mode", { enum: ["auto", "light", "dark"] }).notNull().default("auto"),
     accentStandard: text("accent_standard", { enum: ["amber", "blue", "violet", "pink", "teal", "graphite"] }).notNull().default("amber"),
-    accentFui: text("accent_fui", { enum: ["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "sand", "steel"] }).notNull().default("green"),
+    accentFui: text("accent_fui", { enum: ["green", "cyan", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "mint", "radium", "arc", "fuchsia"] }).notNull().default("green"),
     soundsOn: integer("sounds_on", { mode: "boolean" }).notNull().default(false),
     invitedAt: integer("invited_at"),
     deactivatedAt: integer("deactivated_at"),

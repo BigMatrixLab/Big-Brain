@@ -317,11 +317,13 @@ export function Menu({
         aria-checked={check ? check.checked : undefined}
         aria-disabled={item.disabled || undefined}
         aria-keyshortcuts={shortcut}
+        data-glide-hover={i === active ? "" : undefined}
         tabIndex={-1}
         className={cx(
           "bb-menu__item",
           action?.danger && "bb-menu__item--danger",
-          i === active && "is-active",
+          // The row under the mouse or keyboard: the hover fill, like a Select option. The pale fill is only for the chosen one.
+          i === active && "is-focus",
           item.description && "h-auto min-h-8 py-1",
           item.disabled && "cursor-not-allowed opacity-[var(--opacity-disabled)]",
         )}
