@@ -72,9 +72,10 @@ export function DataRain({ className }: { className?: string }) {
 
     const readColours = () => {
       const style = getComputedStyle(canvas);
-      accent = style.getPropertyValue("--accent").trim() || accent;
+      // A theme can set its own rain colours (FUI light uses a deep trail and a dark head); otherwise the accent.
+      accent = style.getPropertyValue("--rain-ink").trim() || style.getPropertyValue("--accent").trim() || accent;
       // The head is the accent lifted towards white (worked out here: canvas colours do not take color-mix()).
-      head = lighten(accent, 0.35);
+      head = style.getPropertyValue("--rain-head").trim() || lighten(accent, 0.35);
     };
 
     const resize = () => {

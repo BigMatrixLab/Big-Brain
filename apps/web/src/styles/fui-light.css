@@ -16,10 +16,19 @@
   --role-researcher: #2457b3;
   --role-research-assistant: #b23a72;
   --role-software-developer: #6b3fb8;
-  /* Chart parts with a meaning: the same vivid palette as dark (signal green, amber, red), a little deeper so fills show on the light page. */
-  --chart-success: #0fbf7f;
-  --chart-attention: #f0aa00;
-  --chart-danger: #e83a3a;
+  /* Charts have their own light palette, not the dark neons: deep jewel tones,
+     each at least 3:1 on the light panel (#eaedf0) so bars and slices read.
+     Dark: signal green, cyan, amber, lavender, orange, sea teal.
+     Light: emerald, ocean blue, deep amber, indigo, vermilion, deep teal. */
+  --chart-1: #05895d;
+  --chart-2: #0a78b8;
+  --chart-3: #b87400;
+  --chart-4: #6a4fe0;
+  --chart-5: #d24a14;
+  --chart-6: #0f8079;
+  --chart-success: #05895d;
+  --chart-attention: #b87400;
+  --chart-danger: #d42f2f;
 }
 
 /* Role marks lift colours towards white on dark; on light they deepen instead. */
@@ -27,7 +36,10 @@
 
 /* Glows read as smudges on a light page: keep them faint. */
 @light .bb-opsstage__outline { text-shadow: none; }
-@light .bb-opsstage__rain { opacity: 0.18; }
+/* The data rain on a light page: the accent's deep text shade for the trail and near-black heads, stronger than in dark. */
+@light .bb-opsstage__rain { opacity: 0.55; }
+@media (min-width: 1024px) { @light .bb-opsstage__rain { opacity: 0.7; } }
+@light .bb-opsstage__raincanvas { --rain-ink: var(--hud-green-text); --rain-head: var(--hud-green-bright); }
 
 /* Stripes, the red band and red tints, softer on a light page. */
 @light {
@@ -47,3 +59,6 @@
 @light .bb-modal__head .bb-btn--ghost:hover { background: var(--danger); color: #ffffff; }
 /* The colour picker shows each colour as the active mode uses it: dark shades in dark mode, the light set in light mode. */
 @light .bb-swatch { --swatch: var(--swatch-l); --swatch-ink: var(--swatch-ink-l); }
+/* Chart glows are for dark; on a light page a soft halo is enough. */
+@light .bb-mini__col i { filter: none; }
+@light :is(.bb-mini__levels > i.is-on, .bb-mini__cells i.is-on, .bb-cells > i.is-on, .bb-stack__bar i, .bb-segbar i.on) { box-shadow: 0 0 3px color-mix(in srgb, var(--part, var(--tone, var(--accent))) 30%, transparent); }
