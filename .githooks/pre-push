@@ -3,8 +3,21 @@
 # is unavailable for this repository. Takes a few minutes.
 # Full suite with the browser tests: pnpm check
 
+# npm's `pnpm` launcher on Windows converts its own path with the first `cygpath`
+# on PATH. Another one (Anaconda ships one) turns /c/Users/... into a wrong path,
+# so when that launcher is found, run the pnpm executable next to it directly.
+run_pnpm() {
+  shim=$(command -v pnpm 2>/dev/null)
+  exe="$(dirname "$shim")/node_modules/pnpm/pnpm.exe"
+  if [ -n "$shim" ] && [ -f "$exe" ]; then
+    "$exe" "$@"
+  else
+    pnpm "$@"
+  fi
+}
+
 echo "Before pushing: typecheck and tests (pnpm check:fast)..."
-if ! pnpm check:fast; then
+if ! run_pnpm check:fast; then
   echo ""
   echo "Push stopped: checks failed. Fix the errors above, then push again."
   exit 1
