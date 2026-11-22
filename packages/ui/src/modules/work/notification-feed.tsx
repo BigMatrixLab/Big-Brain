@@ -318,25 +318,26 @@ function NotificationRow({ item, now, onOpen, onAction, busyAction }: Notificati
             {item.resolved}
           </div>
         )}
-        {actions.length > 0 && onAction && (
-          <div className="bb-notif__actions">
-            {actions.map((action) => (
-              <Button
-                key={action.id}
-                variant={action.primary ? "secondary" : "ghost"}
-                size="sm"
-                icon={action.icon}
-                busy={busyAction === action.id}
-                busyLabel={`${action.label}...`}
-                disabled={Boolean(busyAction) && busyAction !== action.id}
-                onClick={() => onAction(action)}
-              >
-                {action.label}
-              </Button>
-            ))}
-          </div>
-        )}
       </div>
+      {/* Inline actions sit at the row's end, as real buttons, centred against the text. */}
+      {actions.length > 0 && onAction && (
+        <div className="bb-notif__actions bb-notif__actions--end">
+          {actions.map((action) => (
+            <Button
+              key={action.id}
+              variant={action.primary ? "solid" : "secondary"}
+              size="sm"
+              icon={action.icon}
+              busy={busyAction === action.id}
+              busyLabel={`${action.label}...`}
+              disabled={Boolean(busyAction) && busyAction !== action.id}
+              onClick={() => onAction(action)}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

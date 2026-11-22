@@ -1262,3 +1262,59 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-sheet, .bb-sheet__sticky, :root:not([data-theme="fui"]) .bb-modal { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   [data-theme="fui"] .bb-modal.bb-cut { --bb-fill: var(--surface); }
 }
+
+/* ---------- Hazard tape: anything that needs attention ----------
+   The card's own left edge becomes the tape: red hatching at the frame's
+   135deg, in the danger colour and a see-through shade of it (no white), so
+   it reads as part of the card. It fades in and out at its ends, and a faint
+   red wash spreads from it into the card. Used on danger alerts, red stat
+   figures above zero, and the missing Log Book week modal. */
+:root {
+  --bb-tape: repeating-linear-gradient(135deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 30%, transparent) 3px 6px);
+  --bb-tape-fade: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  --bb-tape-wash: linear-gradient(90deg, color-mix(in srgb, var(--danger) 14%, transparent), transparent 42%);
+}
+
+/* Stat cards: the tape lies on the frame's left line, from the top to just above the bracket. */
+.bb-tape { position: absolute; left: 0; top: 10px; bottom: 10px; z-index: 1; width: 4px; border-radius: 2px; background: var(--bb-tape);
+  -webkit-mask-image: var(--bb-tape-fade); mask-image: var(--bb-tape-fade); pointer-events: none; }
+.bb-tape::after { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 120px; background: var(--bb-tape-wash); }
+[data-theme="fui"] .bb-tape { left: calc(-1 * var(--bb-t, 3px)); top: 0; bottom: calc(min(30%, 64px) + 3px); width: var(--bb-t, 3px); border-radius: 0;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--danger) 45%, transparent)); }
+[data-theme="fui"] .bb-tape::after { left: var(--bb-t, 3px); }
+
+/* Alerts: the tape is the alert's left edge, and the wash blends it into the red fill. */
+.bb-alert.bb-alert--danger { position: relative; box-shadow: none; border-left: 0; padding-left: calc(var(--space-4) + 4px);
+  background-image: var(--bb-tape-wash); }
+.bb-alert.bb-alert--danger::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 12px 0 0 12px; background: var(--bb-tape); pointer-events: none; }
+[data-theme="fui"] .bb-alert.bb-alert--danger::before { width: 3px; border-radius: 0; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--danger) 45%, transparent)); }
+
+/* The missing-week modal: the tape is the modal's own left edge. FUI lays it on the
+   frame's muted side line (from under the header to just above the bracket);
+   Standard runs it down the modal's left edge. The body keeps the red wash. */
+/* A round wash from the tape, fading up and down too, so it has no hard edges at the header and footer. */
+.bb-modal--attention > .bb-modal__body { background-image: radial-gradient(70% 85% at 0 50%, color-mix(in srgb, var(--danger) 13%, transparent), transparent); }
+.bb-modal--attention > .bb-modal__body::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; z-index: 1; width: 4px; background: var(--bb-tape);
+  -webkit-mask-image: var(--bb-tape-fade); mask-image: var(--bb-tape-fade); pointer-events: none; }
+[data-theme="fui"] .bb-modal--attention > .bb-modal__body::before {
+  left: calc(-1 * var(--bb-t)); top: calc(var(--bb-top) - var(--bb-t)); bottom: calc(min(30%, 64px) + var(--bb-gap) - var(--bb-t)); width: var(--bb-t);
+  -webkit-mask-image: none; mask-image: none; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--danger) 45%, transparent)); }
+/* "View as table" under a chart: clear of the chart, not touching it. */
+.bb-chart__toggle.bb-chart__toggle { margin-top: 16px; }
+/* In chart cards the toggle is pushed to the bottom (margin-top: auto), so the space goes on whatever sits above it. */
+.bb-chart > :has(+ .bb-chart__toggle) { margin-bottom: 16px; }
+
+/* Notification rows: inline actions (Mark read) at the row's end, centred. */
+.bb-notif:has(> .bb-notif__actions--end) { align-items: center; }
+.bb-notif__actions.bb-notif__actions--end { flex: none; margin: 0 0 0 auto; align-self: center; }
+@media (max-width: 479px) {
+  .bb-notif:has(> .bb-notif__actions--end) { flex-wrap: wrap; }
+  .bb-notif__actions.bb-notif__actions--end { width: 100%; justify-content: flex-end; }
+}
+
+/* FUI stat cards that need attention: no tape on the left; the frame's own
+   hatched top-right outline turns into the red tape instead. */
+[data-theme="fui"] .bb-stat .bb-tape { display: none; }
+[data-theme="fui"] .bb-stat.bb-cut:has(.bb-tape) {
+  --bb-hatch-r: repeating-linear-gradient(315deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 30%, transparent) 3px 6px);
+}

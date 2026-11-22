@@ -106,8 +106,11 @@ export function StatCard({
   }
 
   const TrendIcon = trend ? TREND_ICON[trend.direction] : undefined;
+  // Something to act on (a red figure above zero, or a card marked as an alert) gets the hazard tape on its left edge.
+  const attention = (tone === "danger" && value !== 0 && value !== "0" && value !== "") || Boolean(className?.includes("bb-stat--alert"));
   const body = (
     <>
+      {attention ? <span className="bb-tape" aria-hidden /> : null}
       <div className="bb-stat__head flex items-center gap-2.5">
         {Icon && (
           <span
