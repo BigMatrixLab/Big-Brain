@@ -7,7 +7,7 @@ const meeting: IcsMeeting = {
   start: "2026-11-18T05:00:00.000Z",
   end: "2026-11-18T06:00:00.000Z",
   kind: "in-person",
-  place: "Solutions meeting room, 3rd floor",
+  place: "Company meeting room, 3rd floor",
   link: null,
   agenda: "Status of the PDF export fix.\nAny blockers; questions.",
   status: "scheduled",
@@ -55,7 +55,7 @@ describe("buildIcs", () => {
     expect(lines).toContain("DTEND:20261118T060000Z");
     expect(lines).toContain("DTSTAMP:20261118T043000Z");
     expect(lines).toContain("SUMMARY:Scriptor weekly sync");
-    expect(lines).toContain("LOCATION:Solutions meeting room\\, 3rd floor");
+    expect(lines).toContain("LOCATION:Company meeting room\\, 3rd floor");
     expect(lines).toContain("STATUS:CONFIRMED");
     expect(lines.find((l) => l.startsWith("DESCRIPTION:"))).toContain("Any blockers\\; questions.");
     expect(lines).toContain("URL:https://example.test/meetings/view/?id=mtg_sync");

@@ -31,7 +31,7 @@ This document states what Big Brain must do and the limits it must work within. 
 
 ### 1.2 Scope
 
-Big Brain is one invite-only web platform for **Big-Matrix Solutions** ("Solutions") and **Big-Matrix R&D Lab** ("Lab"). It holds accounts, roles, projects, meetings, chat, the weekly Log Book, finance, official documents, dashboards and notifications in one place, so it works as the company's shared memory.
+Big Brain is one invite-only web platform for **Big-Matrix Solutions** ("Company") and **Big-Matrix R&D Lab** ("Lab"). It holds accounts, roles, projects, meetings, chat, the weekly Log Book, finance, official documents, dashboards and notifications in one place, so it works as the company's shared memory.
 
 It runs entirely on Cloudflare's free plan.
 
@@ -55,7 +55,7 @@ This SRS consolidates the documents below. Where they disagree, the order of pre
 
 | Term | Meaning |
 | --- | --- |
-| Entity | Solutions or Lab. Projects, funds and documents carry an entity tag (Solutions, Lab or both). |
+| Entity | Company or Lab. Projects, funds and documents carry an entity tag (Company, Lab or both). |
 | Role | A person's designation and badge colour, for example Researcher. One per person. |
 | Permission level | What a person may do: Member, Admin or Superadmin. Separate from role. |
 | Lead, Overseer | Project roles with equal powers inside a project. One Overseer, one or more Leads. |
@@ -257,7 +257,7 @@ See section 7 for the full list. The defining ones: Cloudflare free plan limits 
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-DASH-01 | Every person shall have a Home page: greeting, their cards overdue or due within 7 days, this week's Log Book state, meetings today and in the next 7 days, and notifications. Superadmins also see approvals waiting. | Must |
-| FR-DASH-02 | Admins and Superadmins shall have one entity dashboard with an entity filter (All, Solutions, Lab) and entity badges. | Must |
+| FR-DASH-02 | Admins and Superadmins shall have one entity dashboard with an entity filter (All, Company, Lab) and entity badges. | Must |
 | FR-DASH-03 | The dashboard shall show active projects (status, Leads, Overseer), overdue cards, the Log Book grid for the last 6 weeks, meetings in the next 7 days and the team. | Must |
 | FR-DASH-04 | Superadmins only shall also see the finance summary, expense requests waiting and recently issued documents. | Must |
 
@@ -340,7 +340,7 @@ Inside a project, Leads and the Overseer manage members, boards, settings and me
 | IF-UI-07 | Forms: visible labels, validate on blur, error text says how to fix it, clear the error as soon as it is fixed. |
 | IF-UI-08 | Status always shows an icon and a word as well as a colour. |
 | IF-UI-09 | Money shows as taka with lakh grouping (`৳1,25,000.00`) in tabular mono figures. Dates show as "Thu 20 Nov 2026"; times in Dhaka time. |
-| IF-UI-10 | Copy uses sentence case, entity names "Solutions" and "Lab", plain module names, and no em dashes. |
+| IF-UI-10 | Copy uses sentence case, entity names "Company" and "Lab", plain module names, and no em dashes. |
 | IF-UI-11 | Layouts shall work at desktop (1280px) and phone (390px) widths with no sideways scrolling. |
 
 ### 4.2 Software interfaces
@@ -544,7 +544,7 @@ A release meets this SRS when:
 | Production domain | Superadmins | Deploy, email links, push |
 | Brevo "from" address | Superadmins | All email |
 | Real team list for seed data | Superadmins | Go-live |
-| Letterhead templates for Solutions and Lab | Design | Issuing real documents |
+| Letterhead templates for Company and Lab | Design | Issuing real documents |
 | Off-site backup (decision 0007) | Engineering | Entering real finance data |
 | Chat API choices still to confirm (see `docs/07-api/README.md`) | Engineering | Chat backend |
 | Endpoints marked *planned* in the API contract (funds and budget head editing, salary setup and payments, document revisions, saved messages, chat export, channel management) | Engineering | Full launch scope |

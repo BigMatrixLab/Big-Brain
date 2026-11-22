@@ -27,7 +27,7 @@ function validate(draft: Draft): Errors {
   if (!draft.name.trim()) errors.name = "Enter the person's full name.";
   if (!EMAIL.test(draft.email.trim())) errors.email = "Enter a work email, such as name@big-matrix.com.";
   if (!draft.roleId) errors.roleId = "Choose a role. You can create a new one on the Roles page.";
-  if (draft.entityIds.length === 0) errors.entityIds = "Choose Solutions, Lab or both.";
+  if (draft.entityIds.length === 0) errors.entityIds = "Choose Company, Lab or both.";
   return errors;
 }
 
@@ -162,7 +162,7 @@ export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProp
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby={fieldError("entityIds") ? `${formId}-entities-error` : undefined}>
           <legend className="bb-label mb-2.5 p-0">Entities</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <Checkbox label={<EntityWord icon={Building2} word="Solutions" />} checked={draft.entityIds.includes("solutions")} onCheckedChange={(on) => toggleEntity("solutions", on)} />
+            <Checkbox label={<EntityWord icon={Building2} word="Company" />} checked={draft.entityIds.includes("solutions")} onCheckedChange={(on) => toggleEntity("solutions", on)} />
             <Checkbox label={<EntityWord icon={FlaskConical} word="Lab" />} checked={draft.entityIds.includes("lab")} onCheckedChange={(on) => toggleEntity("lab", on)} />
           </div>
           {fieldError("entityIds") ? (

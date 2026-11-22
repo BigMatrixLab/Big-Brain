@@ -14,7 +14,7 @@ test.describe("Issue a document", () => {
 
     // 2. Entity
     await expect(main(page).getByRole("heading", { name: "Step 2 of 5: Choose the issuing entity" })).toBeVisible();
-    await main(page).getByRole("radio", { name: "Solutions" }).check();
+    await main(page).getByRole("radio", { name: "Company" }).check();
     await main(page).getByRole("button", { name: "Continue" }).click();
 
     // 3. Person

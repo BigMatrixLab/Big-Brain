@@ -26,7 +26,7 @@ import { PageHeader } from "@/shell/page-header";
 <PageHeader
   title="Scriptor"
   breadcrumbs={[{ label: "Projects", href: routes.projects }]}
-  description="Solutions · 6 members"
+  description="Company · 6 members"
   actions={<Button variant="solid" icon={Plus}>New card</Button>}
 />
 ```
@@ -62,7 +62,7 @@ export default function TeamLogBookPage() {
 
 `fallback={null}` hides a section instead of showing the no-access state. Hiding is a courtesy; the API checks every request.
 
-**Entity filter.** Admins and Superadmins get All, Solutions and Lab in the toolbar, remembered in the browser. Pages that filter by entity read it and pass it to the API; for Members it is always `"all"`.
+**Entity filter.** Admins and Superadmins get All, Company and Lab in the toolbar, remembered in the browser. Pages that filter by entity read it and pass it to the API; for Members it is always `"all"`.
 
 ```tsx
 import { useEntityFilter } from "@/shell/entity-filter";

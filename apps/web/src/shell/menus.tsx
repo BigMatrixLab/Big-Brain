@@ -29,7 +29,7 @@ function useSignOut(): () => void {
 }
 
 const LEVEL_WORD = { member: "Member", admin: "Admin", superadmin: "Superadmin" } as const;
-const ENTITY_WORD = { solutions: "Solutions", lab: "Lab" } as const;
+const ENTITY_WORD = { solutions: "Company", lab: "Lab" } as const;
 
 /** Your settings by section, then Sign out on its own. */
 function useProfileItems(): MenuEntry[] {

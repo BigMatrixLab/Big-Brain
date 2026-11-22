@@ -6,7 +6,7 @@ export type EntityId = "solutions" | "lab";
 
 export interface Entity {
   id: EntityId;
-  /** Short name used across the UI: "Solutions" or "Lab". */
+  /** Short name used across the UI: "Company" or "Lab". */
   name: string;
   legalName: string;
 }

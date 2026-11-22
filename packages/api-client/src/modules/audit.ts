@@ -44,7 +44,7 @@ export function seed(): AuditEntry[] {
     { at: hoursFromNow(-19), actor: monir, action: "document.issued", target: { type: "document", id: "doc_sol_118", label: "Experience letter SOL-2026-118" }, details: "Issued to Imran Hossain", ...mac },
     { at: hoursFromNow(-26), actor: tanvir, action: "person.invited", target: person("usr_ruma"), details: "Research Assistant, Member, Lab", ...office },
     { at: hoursFromNow(-30), actor: tanvir, action: "person.password_reset", target: person("usr_imran"), details: "Temporary password emailed", ...office },
-    { at: hoursFromNow(-44), actor: tanvir, action: "finance.transaction_created", target: { type: "fund", id: "fund_sol_ops", label: "Solutions operations fund" }, details: "Expense added under Software", ...office },
+    { at: hoursFromNow(-44), actor: tanvir, action: "finance.transaction_created", target: { type: "fund", id: "fund_sol_ops", label: "Company operations fund" }, details: "Expense added under Software", ...office },
     { at: hoursFromNow(-50), actor: monir, action: "document.viewed", target: { type: "document", id: "doc_lab_052", label: "Salary certificate LAB-2026-052" }, details: "Viewed Nadia Karim's document", ...mac },
     { at: hoursFromNow(-70), actor: tanvir, action: "session.revoked", target: person("usr_karim"), details: "Signed out Chrome on Android", ...phone },
     { at: hoursFromNow(-96), actor: tanvir, action: "person.level_changed", target: person("usr_rafi"), details: "Member to Admin", ...office },
@@ -59,9 +59,9 @@ export function seed(): AuditEntry[] {
     { at: hoursFromNow(-262), actor: tanvir, action: "finance.expense_decided", target: { type: "expense", id: "exp_181", label: "Expense request EXP-181" }, details: "Rejected", ...phone },
     { at: hoursFromNow(-290), actor: monir, action: "document.revised", target: { type: "document", id: "doc_sol_101", label: "Offer letter SOL-2026-101" }, details: "Revision 2", ...mac },
     { at: hoursFromNow(-310), actor: tanvir, action: "role.created", target: { type: "role", id: "role_designer", label: "Designer" }, details: "Default level Member", ...office },
-    { at: hoursFromNow(-330), actor: tanvir, action: "person.invited", target: person("usr_karim"), details: "Designer, Member, Solutions", ...office },
-    { at: hoursFromNow(-360), actor: tanvir, action: "finance.record_viewed", target: { type: "fund", id: "fund_sol_ops", label: "Solutions operations fund" }, details: "Downloaded the fund sheet", ...office },
-    { at: hoursFromNow(-400), actor: tanvir, action: "person.entities_changed", target: person("usr_rafi"), details: "Solutions to Solutions and Lab", ...office },
+    { at: hoursFromNow(-330), actor: tanvir, action: "person.invited", target: person("usr_karim"), details: "Designer, Member, Company", ...office },
+    { at: hoursFromNow(-360), actor: tanvir, action: "finance.record_viewed", target: { type: "fund", id: "fund_sol_ops", label: "Company operations fund" }, details: "Downloaded the fund sheet", ...office },
+    { at: hoursFromNow(-400), actor: tanvir, action: "person.entities_changed", target: person("usr_rafi"), details: "Company to Company and Lab", ...office },
     { at: hoursFromNow(-430), actor: monir, action: "finance.month_reopened", target: { type: "month", id: "month_2026_09", label: "September 2026" }, details: "Late invoice for Lab", ...mac },
     { at: hoursFromNow(-436), actor: monir, action: "finance.month_closed", target: { type: "month", id: "month_2026_09", label: "September 2026" }, details: "Closed again after the fix", ...mac },
     { at: hoursFromNow(-480), actor: tanvir, action: "session.revoked_all", target: person("usr_jamal"), details: "Signed out of 2 sessions", ...office },
@@ -69,7 +69,7 @@ export function seed(): AuditEntry[] {
     { at: hoursFromNow(-560), actor: tanvir, action: "document.issued", target: { type: "document", id: "doc_lab_050", label: "NOC LAB-2026-050" }, details: "Issued to Ayesha Rahman", ...office },
     { at: hoursFromNow(-600), actor: monir, action: "person.level_changed", target: person("usr_farhan"), details: "Member to Admin", ...mac },
     { at: hoursFromNow(-640), actor: tanvir, action: "finance.expense_decided", target: { type: "expense", id: "exp_176", label: "Expense request EXP-176" }, details: "Marked paid", ...office },
-    { at: hoursFromNow(-690), actor: tanvir, action: "person.invited", target: person("usr_imran"), details: "Software Developer, Member, Solutions", ...office },
+    { at: hoursFromNow(-690), actor: tanvir, action: "person.invited", target: person("usr_imran"), details: "Software Developer, Member, Company", ...office },
   ];
   return rows.map((row, i) => ({ id: `aud_seed_${String(i).padStart(3, "0")}`, ...row }));
 }

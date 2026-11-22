@@ -19,7 +19,7 @@ export const KIND_FOR_TYPE: Record<DocumentTypeId, DocumentKind> = {
 };
 
 export const ENTITY_LABEL: Record<EntityId, { name: string; legalName: string; icon: LucideIcon }> = {
-  solutions: { name: "Solutions", legalName: "Big-Matrix Solutions", icon: Building2 },
+  solutions: { name: "Company", legalName: "Big-Matrix Solutions", icon: Building2 },
   lab: { name: "Lab", legalName: "Big-Matrix R&D Lab", icon: FlaskConical },
 };
 

@@ -69,7 +69,7 @@ export default function ProjectsListPage() {
       <PageHeader
         title="Projects"
         description={[
-          entity === "all" ? "Solutions and Lab" : entity === "solutions" ? "Solutions" : "Lab",
+          entity === "all" ? "Company and Lab" : entity === "solutions" ? "Company" : "Lab",
           canCreate ? "Every project" : "Projects you belong to",
         ]}
         actions={

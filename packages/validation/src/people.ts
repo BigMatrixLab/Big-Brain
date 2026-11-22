@@ -3,8 +3,8 @@ import { z } from "zod";
 // Not imported from ./index: index re-exports this file, and a cycle would leave these undefined at load.
 const levelField = z.enum(["member", "admin", "superadmin"], { error: "Choose Member, Admin or Superadmin." });
 const entityIdsField = z
-  .array(z.enum(["solutions", "lab"], { error: "Choose Solutions, Lab or both." }), { error: "Choose Solutions, Lab or both." })
-  .min(1, "Choose Solutions, Lab or both.");
+  .array(z.enum(["solutions", "lab"], { error: "Choose Company, Lab or both." }), { error: "Choose Company, Lab or both." })
+  .min(1, "Choose Company, Lab or both.");
 const hex = z.string({ error: "Enter the colour as a hex code, such as #0e7490." }).regex(/^#[0-9a-fA-F]{6}$/, "Enter the colour as a hex code, such as #0e7490.");
 
 // Validation schemas for the people module (docs/07-api, "Accounts & Security" and "Roles & People").
@@ -29,7 +29,7 @@ export const appearanceBody = z.object({
   accent: z
     .object({
       standard: z.enum(["amber", "blue", "violet", "pink", "teal", "graphite"], { error: "Choose one of the Standard colours." }),
-      fui: z.enum(["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta"], { error: "Choose one of the FUI colours." }),
+      fui: z.enum(["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "sand", "steel"], { error: "Choose one of the FUI colours." }),
     })
     .optional(),
   sounds: z.boolean({ error: "Choose whether sounds are on." }),

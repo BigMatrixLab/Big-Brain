@@ -108,7 +108,7 @@ export function MarkPaidModal({ request, onClose, onPaid }: MarkPaidModalProps) 
                   const next = list.find((f) => f.id === event.target.value);
                   setHeadId(next?.heads.find((h) => h.name === (head?.name ?? request.suggestedHead))?.id ?? "");
                 }}
-                options={list.map((f) => ({ value: f.id, label: `${f.name} (${f.entityId === "lab" ? "Lab" : "Solutions"})` }))}
+                options={list.map((f) => ({ value: f.id, label: `${f.name} (${f.entityId === "lab" ? "Lab" : "Company"})` }))}
               />
               <Select
                 label="Budget head"

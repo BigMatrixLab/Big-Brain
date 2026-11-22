@@ -218,7 +218,7 @@ export default function ChatPage() {
                   </Button>
                 }
               >
-                Start a message with anyone at Solutions or Lab. Project channels appear when you join a project.
+                Start a message with anyone at Company or Lab. Project channels appear when you join a project.
               </EmptyState>
             </div>
           ) : null}

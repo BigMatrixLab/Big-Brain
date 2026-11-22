@@ -1,9 +1,9 @@
 import type { ActivityEvent, EntityId, Project, ProjectMember, ProjectRole } from "@big-brain/types";
 import { displayDayKey } from "@big-brain/shared";
 
-const ENTITY_NAMES: Record<EntityId, string> = { solutions: "Solutions", lab: "Lab" };
+const ENTITY_NAMES: Record<EntityId, string> = { solutions: "Company", lab: "Lab" };
 
-/** "Solutions", "Lab" or "Solutions and Lab". */
+/** "Company", "Lab" or "Company and Lab". */
 export function entityLabel(ids: readonly EntityId[]): string {
   const names = (["solutions", "lab"] as const).filter((id) => ids.includes(id)).map((id) => ENTITY_NAMES[id]);
   return names.join(" and ");
@@ -22,9 +22,9 @@ export function entityIdsFor(choice: EntityChoice): EntityId[] {
 }
 
 export const ENTITY_OPTIONS: { value: EntityChoice; label: string }[] = [
-  { value: "solutions", label: "Solutions" },
+  { value: "solutions", label: "Company" },
   { value: "lab", label: "Lab" },
-  { value: "both", label: "Solutions and Lab" },
+  { value: "both", label: "Company and Lab" },
 ];
 
 export const PROJECT_ROLE_LABEL: Record<ProjectRole, string> = { lead: "Lead", overseer: "Overseer", member: "Member" };

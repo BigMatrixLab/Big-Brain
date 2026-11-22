@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { PanelLeft } from "lucide-react";
 import { cx, IconButton, useGlide } from "@big-brain/ui";
 import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
-import { useViewer } from "@/shared/session/viewer";
 import { SidebarClock } from "./dhaka-clock";
 import { ProfileMenu } from "./menus";
 import { useShell } from "./shell-context";
@@ -31,11 +30,8 @@ export function useNavCount(item: NavItem): number | null {
   return null;
 }
 
-/** "Solutions", "Lab" or "Solutions and Lab", from the person's entities. */
-function entityLine(entityIds: string[]): string {
-  const names = entityIds.map((id) => (id === "lab" ? "Lab" : "Solutions"));
-  return names.length > 1 ? names.join(" and ") : (names[0] ?? "");
-}
+/** The line under the product name in the sidebar. */
+const SLOGAN = "Mission control for work";
 
 /**
  * The Big-Matrix Ops logo (brand/logo/big-brain-logo.png, exported to
@@ -64,7 +60,6 @@ export function SidebarToggle() {
 
 /** Main navigation for tablets and desktops (768px and up). Phones get the tab bar. */
 export function Sidebar({ nav }: { nav: NavItem[] }) {
-  const { viewer } = useViewer();
   const pathname = usePathname() ?? "/";
   const [mode] = useSidebarMode();
   const rail = mode === "rail";
@@ -94,7 +89,7 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
           {rail ? null : (
             <span className="flex min-w-0 flex-col leading-tight">
               <span>Big-Matrix Ops</span>
-              <span className="bb-muted truncate text-[12px] font-normal tracking-normal normal-case">{entityLine(viewer.entityIds)}</span>
+              <span className="bb-muted truncate text-[12px] font-normal tracking-normal normal-case">{SLOGAN}</span>
             </span>
           )}
         </Link>

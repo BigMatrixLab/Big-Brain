@@ -331,7 +331,7 @@ function seeds(): Seed[] {
       items: [item("Order two spare humidity probes", "nadia", "2026-11-16", "ayesha")],
     },
     {
-      id: "mtg_web_handover", title: "Website refresh handover", day: -3, from: "12:00", to: "12:30", kind: "in-person", where: "Solutions meeting room",
+      id: "mtg_web_handover", title: "Website refresh handover", day: -3, from: "12:00", to: "12:30", kind: "in-person", where: "Company meeting room",
       project: "prj_website", organizer: "karim", invitees: inv("imran"),
       agenda: "Hand over the site's source and hosting notes.",
       cancelled: { reason: "The project is archived. The handover notes are in its files.", hoursAgo: 96 },
@@ -370,7 +370,7 @@ function seeds(): Seed[] {
       project: "prj_scriptor", organizer: "farhan", invitees: inv("misbah imran karim"),
     },
     {
-      id: "mtg_sync", title: "Scriptor weekly sync", day: 0, from: "11:00", to: "12:00", kind: "in-person", where: "Solutions meeting room",
+      id: "mtg_sync", title: "Scriptor weekly sync", day: 0, from: "11:00", to: "12:00", kind: "in-person", where: "Company meeting room",
       project: "prj_scriptor", organizer: "farhan", invitees: inv("misbah imran karim rafi"),
       agenda: "Status of the PDF export fix.\nComments on documents: scope and first cards.\nAny blockers.",
       posted: true, repeat: weekly(),
@@ -413,7 +413,7 @@ function seeds(): Seed[] {
     {
       id: "mtg_townhall", title: "Company town hall", day: 5, from: "11:00", to: "12:00", kind: "in-person", where: "Main office, ground floor hall",
       entity: null, organizer: "tanvir", invitees: inv("monir farhan rafi sadia ayesha tahmina nadia misbah imran karim"),
-      agenda: "Welcome from Dr Monir Uddin.\nQuarter in numbers for Solutions and Lab.\nBig-Matrix Ops roll-out and what changes for you.\nQuestions.",
+      agenda: "Welcome from Dr Monir Uddin.\nQuarter in numbers for Company and Lab.\nBig-Matrix Ops roll-out and what changes for you.\nQuestions.",
       repeat: { frequency: "monthly", interval: 1, until: null, count: 6 },
     },
     {
@@ -424,7 +424,7 @@ function seeds(): Seed[] {
     {
       id: "mtg_review", title: "Lab quarterly review", day: 8, from: "15:00", to: "16:30", kind: "in-person", where: "Lab meeting room",
       entity: "lab", organizer: "rafi", invitees: inv("monir tanvir ayesha tahmina nadia farhan misbah"),
-      agenda: "Results from Monsoon Sensors and Bangla NLP Corpus.\nTools the Solutions team built for the Lab.\nBudget for next quarter.",
+      agenda: "Results from Monsoon Sensors and Bangla NLP Corpus.\nTools the Company team built for the Lab.\nBudget for next quarter.",
     },
   ];
 }

@@ -18,7 +18,7 @@ export type RoleRow = typeof schema.roles.$inferSelect;
 export const REVOKED_MARK = "invite_revoked";
 
 export const LEVEL_WORD: Record<Level, string> = { member: "Member", admin: "Admin", superadmin: "Superadmin" };
-export const ENTITY_NAME: Record<string, string> = { solutions: "Solutions", lab: "Lab" };
+export const ENTITY_NAME: Record<string, string> = { solutions: "Company", lab: "Lab" };
 
 export function entityWords(ids: readonly string[]): string {
   const names = ids.map((id) => ENTITY_NAME[id] ?? id);

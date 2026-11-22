@@ -322,7 +322,7 @@ function Approvals({ onOpen, onChanged }: { onOpen: (id: string) => void; onChan
         <span className="flex min-w-[12rem] flex-col">
           <span className="text-text">{r.purpose}</span>
           <span className="bb-muted type-meta">
-            {[r.project?.name ?? "No project", r.entityId === "lab" ? "Lab" : "Solutions", r.suggestedHead].filter(Boolean).join(" · ")}
+            {[r.project?.name ?? "No project", r.entityId === "lab" ? "Lab" : "Company", r.suggestedHead].filter(Boolean).join(" · ")}
           </span>
         </span>
       ),

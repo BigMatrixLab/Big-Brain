@@ -184,7 +184,7 @@ function freshInvites(): Record<string, MockInvite> {
         name: "Shirin Sultana",
         email: "shirin@big-matrix.com",
         roleName: roles.projectManager.name,
-        entityNames: ["Solutions", "Lab"],
+        entityNames: ["Company", "Lab"],
         level: "admin",
       },
       expiresInDays: 6,

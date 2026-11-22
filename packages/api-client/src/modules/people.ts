@@ -294,8 +294,8 @@ function entityWords(ids: EntityId[]): string {
 
 function checkEntities(ids: EntityId[]): EntityId[] {
   const unique = [...new Set(ids)];
-  if (unique.length === 0) invalid("Choose Solutions, Lab or both.", { field: "entityIds" });
-  if (unique.some((id) => !ENTITY_IDS.includes(id))) invalid("Choose Solutions, Lab or both.", { field: "entityIds" });
+  if (unique.length === 0) invalid("Choose Company, Lab or both.", { field: "entityIds" });
+  if (unique.some((id) => !ENTITY_IDS.includes(id))) invalid("Choose Company, Lab or both.", { field: "entityIds" });
   return ENTITY_IDS.filter((id) => unique.includes(id));
 }
 

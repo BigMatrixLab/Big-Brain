@@ -226,7 +226,7 @@ interface FundSeed {
 const FUND_SEEDS: FundSeed[] = [
   {
     id: "fund_sol_operating",
-    name: "Solutions operating fund",
+    name: "Company operating fund",
     type: "internal",
     source: "Client receipts and retained earnings",
     entityId: "solutions",

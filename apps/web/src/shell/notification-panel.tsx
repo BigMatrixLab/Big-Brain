@@ -84,7 +84,7 @@ function NotificationPanelBody() {
 
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-surface px-4 pt-3 pb-2">
+      <div className="bb-sheet__sticky sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-2">
         {/* The top bar's tabs (cut corners in FUI). */}
         <SegmentedControl<Filter>
           look="tabs"

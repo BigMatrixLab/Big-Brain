@@ -144,7 +144,7 @@ const MISSING_DRAFT_LINES: Record<string, Record<number, number>> = {
 const LINE_POOLS: Record<string, string[]> = {
   usr_tanvir: [
     "Reviewed the Q4 budget heads with the finance team",
-    "Approved {n} expense requests for Solutions and Lab",
+    "Approved {n} expense requests for Company and Lab",
     "Met the Lab leads about the Monsoon Sensors procurement delay",
     "Interviewed two candidates for the research assistant post",
     "Signed the office lease renewal for Banani",
@@ -182,7 +182,7 @@ const LINE_POOLS: Record<string, string[]> = {
     "Renewed the office internet contract",
     "Arranged transport for the Sylhet field trip",
     "Ordered {n} new chairs for the Lab room",
-    "Filed the trade licence renewal for Solutions",
+    "Filed the trade licence renewal for Company",
     "Onboarded Ruma: laptop, email and ID card",
     "Updated the leave register for November",
     "Organised the quarterly team lunch",

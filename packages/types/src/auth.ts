@@ -66,7 +66,7 @@ export interface Invite {
   name: string;
   email: string;
   roleName: string;
-  /** Short entity names: "Solutions", "Lab". */
+  /** Short entity names: "Company", "Lab". */
   entityNames: string[];
   /** Permission level. Admins and Superadmins must set up two-step sign-in. */
   level: Level;

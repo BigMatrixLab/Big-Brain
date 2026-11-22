@@ -31,7 +31,7 @@ export function LevelLabel({ level, className }: { level: Level; className?: str
 
 const ENTITY_ICON = { solutions: Building2, lab: FlaskConical } as const;
 
-/** Solutions and Lab with their icons, in a fixed order. */
+/** Company and Lab with their icons, in a fixed order. */
 export function EntityList({ ids, className }: { ids: readonly EntityId[]; className?: string }) {
   const shown = (["solutions", "lab"] as const).filter((id) => ids.includes(id));
   return (

@@ -83,7 +83,7 @@ function balanceColumns<T>(items: readonly T[], size: (item: T) => number): [T[]
 }
 
 function scopeName(entity: EntityFilter): string {
-  return entity === "all" ? "Solutions and Lab" : ENTITY_NAME[entity];
+  return entity === "all" ? "Company and Lab" : ENTITY_NAME[entity];
 }
 
 function EntityDashboardView() {

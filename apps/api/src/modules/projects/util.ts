@@ -28,7 +28,7 @@ export function idsToScope(ids: readonly EntityId[]): EntityScope {
 }
 
 export function entityWords(ids: readonly EntityId[]): string {
-  return ids.map((e) => (e === "lab" ? "Lab" : "Solutions")).join(" and ");
+  return ids.map((e) => (e === "lab" ? "Lab" : "Company")).join(" and ");
 }
 
 export function roleWord(role: ProjectRole): string {

@@ -4,7 +4,7 @@ import type { Entity, Person, Role } from "@big-brain/types";
 // Shared by every module's mock. Module-specific data lives in modules/<module>.ts.
 
 export const entities: Entity[] = [
-  { id: "solutions", name: "Solutions", legalName: "Big-Matrix Solutions" },
+  { id: "solutions", name: "Company", legalName: "Big-Matrix Solutions" },
   { id: "lab", name: "Lab", legalName: "Big-Matrix R&D Lab" },
 ];
 

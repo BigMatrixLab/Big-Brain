@@ -121,7 +121,7 @@ export const STANDARD_ACCENTS = ["amber", "blue", "violet", "pink", "teal", "gra
 export type StandardAccent = (typeof STANDARD_ACCENTS)[number];
 
 /** Accent colours offered in FUI. Signal green is the default. Values live in themes/fui/tokens.json. */
-export const FUI_ACCENTS = ["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta"] as const;
+export const FUI_ACCENTS = ["green", "cyan", "ice", "blue", "violet", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "sand", "steel"] as const;
 export type FuiAccent = (typeof FUI_ACCENTS)[number];
 
 /** Each theme remembers its own accent, so switching theme keeps both choices. */

@@ -107,7 +107,7 @@ export function Sheet({ open, onClose, title, side = "right", headerActions, chi
         onKeyDown={onKeyDown}
         // Where it sits and how it moves is in the theme CSS (.bb-sheet--right,
         // .bb-sheet--bottom): a side sheet on wider screens, a bottom sheet on phones.
-        className={cx("bb-sheet fixed flex flex-col bg-surface text-text shadow-sheet outline-none fui:border-accent", `bb-sheet--${side}`, className)}
+        className={cx("bb-sheet fixed flex flex-col text-text shadow-sheet outline-none fui:border-accent", `bb-sheet--${side}`, className)}
       >
         <span aria-hidden className="bb-sheet__grip" />
         <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3">

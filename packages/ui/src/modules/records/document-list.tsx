@@ -119,7 +119,7 @@ export const DOCUMENT_KIND_LOOK: Record<DocumentKind, KindLook> = {
   upload: { icon: Paperclip, tone: "var(--text-muted)" },
 };
 
-const ENTITY_NAME: Record<RecordsEntity, string> = { solutions: "Solutions", lab: "Lab" };
+const ENTITY_NAME: Record<RecordsEntity, string> = { solutions: "Company", lab: "Lab" };
 
 function refLine(doc: DocumentItem): string {
   return [

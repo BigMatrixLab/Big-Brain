@@ -2,13 +2,13 @@ import type { Letterhead } from "../letterhead-types";
 
 /**
  * PLACEHOLDER letterhead for Big-Matrix Solutions. The real one (logo, colours,
- * address, footer) comes from the Solutions brand files (HANDOFF.md, "Still open").
+ * address, footer) comes from the Company brand files (HANDOFF.md, "Still open").
  * Replace the values here; the layout reads only this object.
  */
 export const solutionsLetterhead: Letterhead = {
   entityId: "solutions",
   legalName: "Big-Matrix Solutions",
-  shortName: "Solutions",
+  shortName: "Company",
   monogram: "BMS",
   markStyle: "solid",
   tagline: "Software and digital services",

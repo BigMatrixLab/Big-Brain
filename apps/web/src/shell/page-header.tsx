@@ -102,7 +102,7 @@ export interface PageHeaderProps {
   /** Parent pages, shown in the toolbar before the title: [{ label: "Projects", href: routes.projects }]. */
   breadcrumbs?: PageCrumb[];
   /**
-   * One line under the title. A list (["Solutions and Lab", "Week 47", date])
+   * One line under the title. A list (["Company and Lab", "Week 47", date])
    * is a readout: FUI shows each part as a segment, Standard joins them with "·".
    */
   description?: ReactNode | ReactNode[];

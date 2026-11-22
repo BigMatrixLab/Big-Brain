@@ -175,8 +175,8 @@ function People() {
         title="People"
         description={
           isSuperadmin
-            ? "Everyone at Solutions and Lab. Invite people, set roles and levels, and manage sign-in."
-            : "Everyone at Solutions and Lab. Only Superadmins can invite people or change accounts."
+            ? "Everyone at Company and Lab. Invite people, set roles and levels, and manage sign-in."
+            : "Everyone at Company and Lab. Only Superadmins can invite people or change accounts."
         }
         actions={
           isSuperadmin ? (

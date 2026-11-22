@@ -245,7 +245,7 @@ export const CHANNEL_SEEDS: Omit<StoredChannel, "createdAt">[] = [
     archived: "archived" in p && p.archived === true,
     postLevel: "member" as const,
   })),
-  { id: "ch_general", kind: "company", name: "general", topic: "Company-wide news and questions, for Solutions and Lab.", projectId: null, entityId: null, memberIds: null, archived: false, postLevel: "member" },
+  { id: "ch_general", kind: "company", name: "general", topic: "Company-wide news and questions, for Company and Lab.", projectId: null, entityId: null, memberIds: null, archived: false, postLevel: "member" },
   { id: "ch_announcements", kind: "company", name: "announcements", topic: "Official notices from management.", projectId: null, entityId: null, memberIds: null, archived: false, postLevel: "admin" },
   { id: "ch_lab_general", kind: "company", name: "lab-general", topic: "Everything at the Lab that is not a project.", projectId: null, entityId: "lab", memberIds: null, archived: false, postLevel: "member" },
   { id: "ch_random", kind: "company", name: "random", topic: "Tea, lunch, cricket and everything else.", projectId: null, entityId: null, memberIds: null, archived: false, postLevel: "member" },
@@ -371,7 +371,7 @@ export const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
   ],
   ch_announcements: [
     ["usr_monir", -98, "Big-Matrix Ops is now our workspace for projects, chat and Log Books. Please stop using the old WhatsApp groups for work by 1 December.", { pinned: true }],
-    ["usr_tanvir", -26.5, "Office holiday: 16 December, Victory Day. Solutions and Lab are both closed."],
+    ["usr_tanvir", -26.5, "Office holiday: 16 December, Victory Day. Company and Lab are both closed."],
     ["usr_sadia", -4, "Ruma Begum joins the Lab as a Research Assistant on Sunday 22 Nov. Please make her welcome."],
   ],
   ch_lab_general: [
@@ -400,7 +400,7 @@ export const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
     ["usr_farhan", -2.3, "Coming in 5"],
   ],
   ch_leads: [
-    ["usr_tanvir", -50, "Q4 hiring: one more developer for Solutions and a research assistant for the Lab. Ruma starts on Sunday."],
+    ["usr_tanvir", -50, "Q4 hiring: one more developer for Company and a research assistant for the Lab. Ruma starts on Sunday."],
     ["usr_monir", -49.8, "Approved. Farhan, please share the developer job post draft by Thursday."],
     ["usr_farhan", -24, "The draft is in the shared folder. The salary band matches the Finance sheet."],
     ["usr_rafi", -5, "Scriptor demo tomorrow, we're in good shape. Risk: Safari export is not tested yet."],

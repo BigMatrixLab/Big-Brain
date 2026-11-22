@@ -526,7 +526,7 @@ function AccessPanel({ person, roles, canEdit, onChanged }: { person: PersonAcco
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Entities">
             {(
               [
-                ["solutions", "Solutions", Building2, "var(--chart-2)"],
+                ["solutions", "Company", Building2, "var(--chart-2)"],
                 ["lab", "Lab", FlaskConical, "var(--chart-4)"],
               ] as const
             ).map(([entity, word, Icon, colour]) => {

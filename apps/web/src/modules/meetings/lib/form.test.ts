@@ -37,7 +37,7 @@ describe("validating the meeting form", () => {
     const errors = validateDraft(valid({ title: " ", endTime: "14:00", link: "meet.google.com/x", inviteeIds: [] }), rules);
     expect(errors).toEqual({
       title: "Enter a title, for example \"Scriptor weekly sync\".",
-      endTime: "Choose an end time after the start time.",
+      endTime: "Choose how long the meeting lasts.",
       link: "Paste the meeting link, starting with https://.",
       inviteeIds: "Invite at least one person.",
     });

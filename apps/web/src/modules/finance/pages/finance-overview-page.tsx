@@ -91,7 +91,7 @@ function Overview() {
   if (overview.status === "ready") last.current = overview.data;
   if (overview.status === "error" || last.current?.entity !== entity) last.current = overview.status === "ready" ? overview.data : null;
   const entityName = ENTITY_FILTER_OPTIONS.find((o) => o.value === entity)?.label ?? "All";
-  const description = entity === "all" ? "All funds for Solutions and Lab, combined." : `Funds tagged ${entityName}. Change the entity in the toolbar.`;
+  const description = entity === "all" ? "All funds for Company and Lab, combined." : `Funds tagged ${entityName}. Change the entity in the toolbar.`;
 
   if (overview.status === "error") {
     if (overview.error.code === "forbidden") return <FinanceNoAccess />;

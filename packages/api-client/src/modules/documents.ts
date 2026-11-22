@@ -263,7 +263,7 @@ export interface Seed {
 }
 
 export const SEEDS: Seed[] = [
-  // Solutions
+  // Company
   { id: "doc_s01", typeId: "appointment-letter", entityId: "solutions", personId: "usr_misbah", ref: "BMS/HR/2025/0058", issued: "2025-03-02T05:10:00Z", issuedBy: "usr_tanvir", fields: { position: "Software Developer", joiningDate: "2025-03-02", monthlySalary: 65_000_00, workLocation: "Dhaka office", probationEnds: "2025-06-01" } },
   { id: "doc_s02", typeId: "payslip", entityId: "solutions", personId: "usr_misbah", ref: "BMS/FIN/2026/0112", issued: "2026-10-01T04:00:00Z", issuedBy: "usr_sadia", fields: { payMonth: "2026-09", position: "Software Developer", ...salarySplit(75_000_00), deductions: 2_500_00 } },
   { id: "doc_s03", typeId: "payslip", entityId: "solutions", personId: "usr_misbah", ref: "BMS/FIN/2026/0128", issued: "2026-11-01T04:00:00Z", issuedBy: "usr_sadia", fields: { payMonth: "2026-10", position: "Software Developer", ...salarySplit(75_000_00), deductions: 2_500_00 } },

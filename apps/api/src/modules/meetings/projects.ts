@@ -33,7 +33,7 @@ export class ProjectResolver {
         .then((a): ProjectCtx => ({
           id: a.projectId,
           name: a.name,
-          // "both" projects have no single entity; the UI groups them with Solutions.
+          // "both" projects have no single entity; the UI groups them with Company.
           entityId: a.entityScope === "lab" ? "lab" : "solutions",
           archived: a.archived,
           isMember: a.isMember,

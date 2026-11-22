@@ -40,7 +40,7 @@ export function ProjectCard({ project }: { project: Project }) {
   const overdue = project.overdueCardCount;
   const open = project.openCardCount;
   const info = [
-    project.entityIds.includes("solutions") ? "Solutions" : null,
+    project.entityIds.includes("solutions") ? "Company" : null,
     project.entityIds.includes("lab") ? "Lab" : null,
     project.myRole ? ROLE_WORD[project.myRole] : null,
     project.status === "archived" ? "Archived" : null,

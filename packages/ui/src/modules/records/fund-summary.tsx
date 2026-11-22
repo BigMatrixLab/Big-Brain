@@ -60,7 +60,7 @@ export interface FundSummaryProps {
 }
 
 const ENTITY: Record<RecordsEntity, { name: string; icon: LucideIcon }> = {
-  solutions: { name: "Solutions", icon: Building2 },
+  solutions: { name: "Company", icon: Building2 },
   lab: { name: "Lab", icon: FlaskConical },
 };
 

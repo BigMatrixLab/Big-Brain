@@ -9,9 +9,9 @@ import { displayDayKey, formatShortDate, formatTimeRange, logWeekNumber } from "
 
 const DAY_MS = 86_400_000;
 
-export const ENTITY_NAME: Record<EntityId, string> = { solutions: "Solutions", lab: "Lab" };
+export const ENTITY_NAME: Record<EntityId, string> = { solutions: "Company", lab: "Lab" };
 
-/** "Solutions", "Lab", or "Solutions and Lab" for a company-wide item. */
+/** "Company", "Lab", or "Company and Lab" for a company-wide item. */
 export function entityNames(ids: readonly EntityId[]): string {
   const names = (["solutions", "lab"] as const).filter((id) => ids.includes(id)).map((id) => ENTITY_NAME[id]);
   return names.join(" and ");

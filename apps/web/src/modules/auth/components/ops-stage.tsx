@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight, FolderKanban, Users, Wallet } from "lucide-react";
 import { countryForTimeZone } from "../lib/time-zone-country";
+import { DataRain } from "./data-rain";
 
 const AREAS: { icon: LucideIcon; name: string }[] = [
   { icon: Users, name: "Human resources" },
@@ -17,32 +18,6 @@ const COMPANIES = [
   { name: "Big-Matrix Solutions", href: "https://big-matrix.com/", logo: "/brand/big-matrix-solutions.png", width: 720, height: 189 },
   { name: "Big-Matrix R&D Lab", href: "https://lab.big-matrix.com/", logo: "/brand/big-matrix-lab.png", width: 720, height: 156 },
 ];
-
-/** Glyphs for the data rain: binary, Bangla digits and hex. */
-const GLYPHS = "0101০১২৩৪৫৬৭৮৯ABCDEF";
-
-/**
- * The falling columns, from a fixed seed so the static export and the
- * browser draw the same thing.
- */
-const RAIN = (() => {
-  let seed = 11;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  const count = 34;
-  return Array.from({ length: count }, (_, i) => ({
-    style: {
-      "--x": `${((i + 0.2 + rand() * 0.6) / count) * 100}%`,
-      "--h": `${24 + rand() * 40}vh`,
-      "--t": `${6 + rand() * 9}s`,
-      "--d": `${-rand() * 15}s`,
-      "--o": `${0.35 + rand() * 0.65}`,
-    } as CSSProperties,
-    text: Array.from({ length: 52 }, () => GLYPHS[Math.floor(rand() * GLYPHS.length)]).join(""),
-  }));
-})();
 
 interface Clock {
   /** "2:05", 12-hour like the rest of the app. */
@@ -105,11 +80,7 @@ export function OpsStage({ children }: { children: ReactNode }) {
     <div className="bb-opsstage">
       <div aria-hidden className="bb-opsstage__bg" />
       <div aria-hidden className="bb-opsstage__rain">
-        {RAIN.map((column, index) => (
-          <span key={index} style={column.style}>
-            {column.text}
-          </span>
-        ))}
+        <DataRain className="bb-opsstage__raincanvas" />
       </div>
 
       <header className="bb-opsstage__bar">

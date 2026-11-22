@@ -9,7 +9,7 @@ Translucent toolbar with a blur, 52px. Tools on the right are icon buttons with 
 ## UX rules
 
 - Keep it to the tools people use every day. Everything else goes to the profile menu.
-- The entity filter (All, Solutions, Lab) changes every dashboard below it, so it sits here once rather than on each page.
+- The entity filter (All, Company, Lab) changes every dashboard below it, so it sits here once rather than on each page.
 - Show Dhaka time and date because deadlines (Log Book Thursday, Friday reminder) use it.
 
 ## Accessibility

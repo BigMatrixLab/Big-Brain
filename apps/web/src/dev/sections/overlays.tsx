@@ -533,7 +533,7 @@ function SegmentedSpecimen() {
           onValueChange={setEntity}
           options={[
             { value: "all", label: "All" },
-            { value: "solutions", label: "Solutions", icon: Building2 },
+            { value: "solutions", label: "Company", icon: Building2 },
             { value: "lab", label: "Lab", icon: FlaskConical },
           ]}
         />

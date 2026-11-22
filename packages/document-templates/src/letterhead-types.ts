@@ -5,7 +5,7 @@ export interface Letterhead {
   entityId: EntityId;
   /** "Big-Matrix Solutions". */
   legalName: string;
-  /** "Solutions". */
+  /** "Company". */
   shortName: string;
   /** Letters in the mark until a logo exists: "BMS". */
   monogram: string;

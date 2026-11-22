@@ -20,6 +20,7 @@ import { useFieldId } from "../lib/use-id";
 import { Field, fieldDescribedBy, fieldTone, inputToneClass, type FieldBaseProps } from "./field";
 import { useBlurValidation, useControllableValue } from "./use-controllable";
 import { DateCalendar, addDays } from "./date-calendar";
+import { TimeWheel, displayTime } from "./time-wheel";
 
 export interface DateQuickPick {
   label: string;
@@ -96,20 +97,11 @@ function useInputBox(ref: RefObject<HTMLInputElement | null>, active: boolean): 
   return box;
 }
 
-/** Time fields still use the browser's picker; dates use DateCalendar. */
-function openPicker(input: HTMLInputElement | null): void {
-  try {
-    input?.showPicker?.();
-  } catch {
-    // showPicker needs a user gesture and is missing in older browsers; typing still works.
-  }
-}
-
 /**
  * Date or time input. At rest it reads "Thu 20 Nov 2026"; while focused it
- * shows the browser's editable fields so people can type. Dates open the
- * theme's month calendar (DateCalendar) on click or Alt+Down; times keep the
- * browser's picker.
+ * shows the browser's editable fields so people can type. On click or
+ * Alt+Down, dates open the theme's month calendar (DateCalendar) and times the
+ * time wheels (TimeWheel). At rest a time reads "3:00 PM".
  * Values are "YYYY-MM-DD" (or "HH:MM"), in Dhaka time.
  * Spec: design/components/standard/DateField.
  */
@@ -157,7 +149,7 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
   const calendarId = `${id}-calendar`;
 
   const isDate = type === "date";
-  const show = (v: string) => (isDate ? displayDay(v) : v);
+  const show = (v: string) => (isDate ? displayDay(v) : displayTime(v));
   const rangeError = (v: string): string | undefined => {
     if (!v) return undefined;
     if (min && v < min) return `Choose ${show(min)} or later.`;
@@ -199,18 +191,14 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
   };
 
   const handleClick = (event: MouseEvent<HTMLInputElement>) => {
-    if (editable) {
-      if (isDate) setCalendar((c) => c ?? { grid: false });
-      else openPicker(event.currentTarget);
-    }
+    if (editable) setCalendar((c) => c ?? { grid: false });
     onClick?.(event);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (editable && event.altKey && event.key === "ArrowDown") {
       event.preventDefault();
-      if (isDate) setCalendar({ grid: true });
-      else openPicker(event.currentTarget);
+      setCalendar({ grid: true });
     } else if (calendar && event.key === "Escape") {
       // Shut the calendar only, not a dialog around the field.
       event.preventDefault();
@@ -268,9 +256,9 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
       <div ref={controlRef} className="bb-control relative">
         <Icon className="bb-ico" aria-hidden />
         <input
-          aria-haspopup={isDate && editable ? "dialog" : undefined}
-          aria-expanded={isDate && editable ? calendar !== null : undefined}
-          aria-keyshortcuts={isDate && editable ? "Alt+ArrowDown" : undefined}
+          aria-haspopup={editable ? "dialog" : undefined}
+          aria-expanded={editable ? calendar !== null : undefined}
+          aria-keyshortcuts={editable ? "Alt+ArrowDown" : undefined}
           ref={inputRef}
           id={id}
           className={cx(
@@ -318,6 +306,16 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
             max={max}
             today={today ?? dhakaDayKey(Date.now())}
             focusGrid={calendar.grid}
+            clearable={!rest.required}
+            onSelect={set}
+            onClose={closeCalendar}
+          />
+        ) : null}
+        {calendar && !isDate && editable ? (
+          <TimeWheel
+            anchorRef={controlRef}
+            value={/^\d{2}:\d{2}$/.test(value) ? value : ""}
+            focusWheel={calendar.grid}
             clearable={!rest.required}
             onSelect={set}
             onClose={closeCalendar}

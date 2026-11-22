@@ -22,7 +22,7 @@ export const projectListQuery = z.object({
   q: z.string().max(100).optional(),
 });
 
-const entityList = z.array(entityId).min(1, "Choose Solutions, Lab or both.").max(2);
+const entityList = z.array(entityId).min(1, "Choose Company, Lab or both.").max(2);
 
 export const projectCreateBody = z.object({
   name: text("project name", 80),

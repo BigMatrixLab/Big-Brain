@@ -668,7 +668,7 @@ function cleanName(raw: string | undefined, what: string, max = 80): string {
 
 function checkEntities(ids: EntityId[] | undefined): EntityId[] {
   const list = [...new Set(ids ?? [])].filter((e): e is EntityId => e === "solutions" || e === "lab");
-  if (list.length === 0) invalid("Choose Solutions, Lab or both.", { field: "entityIds" });
+  if (list.length === 0) invalid("Choose Company, Lab or both.", { field: "entityIds" });
   return list;
 }
 
@@ -755,7 +755,7 @@ function updateProject(id: string, input: ProjectUpdateInput): Project {
     const entityIds = checkEntities(input.entityIds);
     if (entityIds.join() !== p.entityIds.join()) {
       p.entityIds = entityIds;
-      changes.push(`tagged the project ${entityIds.map((e) => (e === "lab" ? "Lab" : "Solutions")).join(" and ")}`);
+      changes.push(`tagged the project ${entityIds.map((e) => (e === "lab" ? "Lab" : "Company")).join(" and ")}`);
     }
   }
   for (const summary of changes) record(p, "project_updated", summary);

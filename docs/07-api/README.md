@@ -94,7 +94,7 @@ Client module: `people`. `/api/v1/people` is the directory every signed-in perso
 | --- | --- | --- | --- |
 | GET | `/api/v1/people` | M | People directory (name, role, colour, entities) for pickers and profiles |
 | GET | `/api/v1/people/:id` | M | One person's profile |
-| GET | `/api/v1/entities` | M | Solutions and Lab |
+| GET | `/api/v1/entities` | M | Company and Lab |
 | GET | `/api/v1/users?q=&roleId=&level=&entityId=&status=` | A | Accounts with email, level, status and 2FA state |
 | GET | `/api/v1/users/:id` | A | One account |
 | PATCH | `/api/v1/users/:id/role` | S | Body `{ roleId }` or `{ level }`. Change role or permission level. The last active Superadmin cannot lose that level. *Audited* |

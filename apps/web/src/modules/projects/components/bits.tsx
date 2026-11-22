@@ -17,11 +17,11 @@ export function FileIcon({ mimeType, name, className }: { mimeType: string; name
   );
 }
 
-/** Solutions and Lab as chips with their icons. */
+/** Company and Lab as chips with their icons. */
 export function EntityTags({ ids, className }: { ids: readonly EntityId[]; className?: string }) {
   return (
     <span className={cx("inline-flex flex-wrap gap-1.5", className)}>
-      {ids.includes("solutions") && <Chip icon={Building2} label="Solutions" />}
+      {ids.includes("solutions") && <Chip icon={Building2} label="Company" />}
       {ids.includes("lab") && <Chip icon={FlaskConical} label="Lab" />}
     </span>
   );

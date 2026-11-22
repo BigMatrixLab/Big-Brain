@@ -70,6 +70,15 @@ export function addMinutesToTime(time: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
+/** The end "HH:MM" of something minutes long starting at 	ime; "" when it would pass midnight or the start is not a time. */
+export function endAfter(time: string, minutes: number): string {
+  const t = TIME.exec(time);
+  if (!t) return "";
+  const total = Number(t[1]) * 60 + Number(t[2]) + minutes;
+  if (total > 23 * 60 + 59) return "";
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
 /** Minutes from one "HH:MM" to another on the same day; null if either is not a time. */
 export function minutesBetween(start: string, end: string): number | null {
   const a = TIME.exec(start);

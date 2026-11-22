@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link as LinkIcon, MapPin, TriangleAlert } from "lucide-react";
 import type { Meeting, MeetingConflict, MeetingPlanningOptions, MeetingScope, PersonRef } from "@big-brain/types";
 import { dhakaDayKey } from "@big-brain/shared";
-import { Alert, Button, Checkbox, DateField, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
+import { Alert, Button, Checkbox, DateField, DurationField, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
@@ -24,7 +24,7 @@ import {
   type MeetingDraft,
 } from "../lib/form";
 import { dhakaWeekdayName, describeRecurrence, type RepeatChoice, type RepeatDraft } from "../lib/recurrence";
-import { addMinutesToTime, formatTimeRange, minutesBetween } from "../lib/time";
+import { endAfter, formatTimeRange, minutesBetween } from "../lib/time";
 import { PeoplePicker } from "./people-picker";
 import { useDebounced } from "./use-debounced";
 
@@ -73,7 +73,11 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
   });
   const [errors, setErrors] = useState<DraftErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const autoEnd = useRef(!editing);
+  // The form asks for a length; the end time is the start plus it.
+  const [length, setLength] = useState(() => {
+    const m = minutesBetween(draft.startTime, draft.endTime);
+    return m && m > 0 ? m : 60;
+  });
   const [scope, setScope] = useState<MeetingScope>("this");
   const series = meeting?.series ?? null;
   const repeatEditable = !series || scope === "following";
@@ -98,11 +102,8 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
   const set = <K extends keyof MeetingDraft>(key: K, value: MeetingDraft[K]) => {
     setDraft((current) => {
       const next = { ...current, [key]: value };
-      // Keep the length when the start moves, until the end is changed by hand.
-      if (key === "startTime" && autoEnd.current) {
-        const length = minutesBetween(current.startTime, current.endTime);
-        next.endTime = addMinutesToTime(value as string, length && length > 0 ? length : 60);
-      }
+      // Moving the start keeps the length.
+      if (key === "startTime") next.endTime = endAfter(value as string, length);
       if (key === "projectId") {
         const nextProject = options.projects.find((p) => p.id === value);
         if (nextProject) next.inviteeIds = current.inviteeIds.filter((id) => nextProject.memberIds.includes(id));
@@ -110,7 +111,6 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
       }
       return next;
     });
-    if (key === "endTime") autoEnd.current = false;
     // Clear an error as soon as it is fixed.
     const field = key as DraftField;
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
@@ -274,13 +274,25 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
               onValueChange={(v) => set("startTime", v)}
               onBlur={() => checkField("startTime")}
             />
-            <DateField
+            <DurationField
               id={FIELD_IDS.endTime}
-              type="time"
-              label="End"
-              value={draft.endTime}
+              label="Duration"
+              value={length}
               error={errors.endTime}
-              onValueChange={(v) => set("endTime", v)}
+              hint={
+                draft.endTime ? (
+                  // A small readout under the field: "Ends" as a label, the time as the value.
+                  <span className="bb-endsat">
+                    <span className="bb-endsat__label">Ends</span>
+                    <b className="bb-endsat__time">{clockTime(draft.endTime)}</b>
+                  </span>
+                ) : undefined
+              }
+              hintIcon={null}
+              onValueChange={(minutes) => {
+                setLength(minutes);
+                set("endTime", endAfter(draft.startTime, minutes));
+              }}
               onBlur={() => checkField("endTime")}
             />
           </div>
@@ -362,6 +374,12 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
       </form>
     </Sheet>
   );
+}
+
+/** "4:00 PM" for "16:00". */
+function clockTime(time: string): string {
+  const [h = 0, m = 0] = time.split(":").map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }
 
 function focusField(field: DraftField) {

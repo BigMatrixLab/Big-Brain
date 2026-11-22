@@ -14,6 +14,6 @@ Rules for every screen and component. Full reference: `docs/04-design/README.md`
 - Status always shows an icon and a word as well as a colour.
 - Targets at least 24px, 44px on touch screens. Visible focus ring on everything. Drag and drop and hover actions also work from the keyboard and a menu.
 - Money: taka with lakh grouping (`৳1,25,000.00`), mono tabular figures, from integer poisha. Dates: "Thu 20 Nov 2026"; times in Dhaka time.
-- Entities are called Solutions and Lab. Module names stay plain: Projects, Chat, Log Book, Finance, Documents, Meetings.
+- Entities are called Company and Lab. Module names stay plain: Projects, Chat, Log Book, Finance, Documents, Meetings.
 - No em dashes in UI copy. Sentence case everywhere in Standard (FUI uppercases labels through CSS, never in the text).
 - Do not add Material Design, Material icons or component libraries that impose their own look.

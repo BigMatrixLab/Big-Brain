@@ -117,7 +117,7 @@ function RadioSpecimen() {
       </States>
       <States label="Plain, uncontrolled">
         <RadioGroup legend="Entity" defaultValue="solutions">
-          <Radio value="solutions" label="Solutions" />
+          <Radio value="solutions" label="Company" />
           <Radio value="lab" label="Lab" />
           <Radio value="both" label="Both" />
         </RadioGroup>
@@ -143,7 +143,7 @@ function RadioSpecimen() {
           <Radio value="members" label="Specific members" />
         </RadioGroup>
         <RadioGroup legend="Entity (locked)" defaultValue="lab" disabled>
-          <Radio value="solutions" label="Solutions" icon={Building2} description="Client work." />
+          <Radio value="solutions" label="Company" icon={Building2} description="Client work." />
           <Radio value="lab" label="Lab" icon={FlaskConical} tone="role-researcher" description="Research projects." />
         </RadioGroup>
         <RadioGroup legend="Seat" defaultValue="member">

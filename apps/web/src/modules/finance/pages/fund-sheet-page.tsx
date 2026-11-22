@@ -267,7 +267,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
       <PageHeader
         title={fund.name}
         breadcrumbs={[{ label: "Finance", href: routes.finance }]}
-        description={`${fund.entityId === "lab" ? "Lab" : "Solutions"} · ${FUND_TYPE[fund.type] ?? fund.type} · ${fund.source} · ${formatDayKey(fund.startsOn)} to ${formatDayKey(fund.endsOn)}`}
+        description={`${fund.entityId === "lab" ? "Lab" : "Company"} · ${FUND_TYPE[fund.type] ?? fund.type} · ${fund.source} · ${formatDayKey(fund.startsOn)} to ${formatDayKey(fund.endsOn)}`}
         actions={
           <>
             <Button variant="secondary" icon={Download} onClick={download} busy={exportState.busy} busyLabel="Exporting...">

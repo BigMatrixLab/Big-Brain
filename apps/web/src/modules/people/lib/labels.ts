@@ -12,9 +12,9 @@ export const LEVEL_DESCRIPTION: Record<Level, string> = {
 
 export const STATUS_LABEL: Record<PersonStatus, string> = { active: "Active", invited: "Invited", deactivated: "Deactivated" };
 
-export const ENTITY_LABEL: Record<EntityId, string> = { solutions: "Solutions", lab: "Lab" };
+export const ENTITY_LABEL: Record<EntityId, string> = { solutions: "Company", lab: "Lab" };
 
-/** "Solutions", "Lab" or "Solutions and Lab". */
+/** "Company", "Lab" or "Company and Lab". */
 export function entityWords(ids: readonly EntityId[]): string {
   const names = (["solutions", "lab"] as const).filter((id) => ids.includes(id)).map((id) => ENTITY_LABEL[id]);
   return names.length === 2 ? `${names[0]} and ${names[1]}` : (names[0] ?? "No entity");

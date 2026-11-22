@@ -126,10 +126,12 @@ export function validateField(field: DraftField, draft: MeetingDraft, rules: Dra
       return undefined;
     }
     case "endTime": {
-      if (!draft.endTime) return "Choose an end time.";
+      // The form asks for a length; the end is the start plus it.
+      if (!draft.startTime) return undefined;
+      if (!draft.endTime) return "Choose a shorter length. The meeting must end by midnight.";
       const minutes = minutesBetween(draft.startTime, draft.endTime);
       if (minutes === null) return undefined;
-      if (minutes <= 0) return "Choose an end time after the start time.";
+      if (minutes <= 0) return "Choose how long the meeting lasts.";
       if (minutes > 12 * 60) return "Keep a meeting under 12 hours.";
       return undefined;
     }

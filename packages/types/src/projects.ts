@@ -33,7 +33,7 @@ export interface Project {
   /** Prefix of the card references: "SCR" in "SCR-42". */
   key: string;
   description: string;
-  /** Solutions, Lab or both. */
+  /** Company, Lab or both. */
   entityIds: EntityId[];
   status: ProjectStatus;
   members: ProjectMember[];

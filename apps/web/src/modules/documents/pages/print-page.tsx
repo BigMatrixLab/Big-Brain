@@ -85,7 +85,7 @@ export default function PrintPage() {
         {data && <ScaledDocument data={data} headingLevel={2} />}
         {doc.status === "ready" && !data && (
           <Alert tone="info" title="This draft has no entity yet" className="print:hidden">
-            Choose Solutions or Lab in the issue flow to see it on a letterhead.
+            Choose Company or Lab in the issue flow to see it on a letterhead.
           </Alert>
         )}
       </main>

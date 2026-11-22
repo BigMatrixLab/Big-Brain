@@ -193,7 +193,7 @@ function DocumentHub() {
         title="Document Hub"
         description={
           entity === "all"
-            ? "Every document issued by Solutions and Lab. Opening someone's document is recorded in the audit log."
+            ? "Every document issued by Company and Lab. Opening someone's document is recorded in the audit log."
             : `Every document issued by ${ENTITY_LABEL[entity].name}. Opening someone's document is recorded in the audit log.`
         }
         actions={

@@ -167,7 +167,7 @@ Use invented people, never real staff details. The previews use these, which you
 
 Projects (`projectSeeds` in `packages/api-client/src/mock/fixtures.ts`): Scriptor, Ledger Mobile, Monsoon Sensors, Bangla NLP Corpus, Website Refresh (archived).
 
-Entities: Big-Matrix Solutions ("Solutions") and Big-Matrix R&D Lab ("Lab"). Sample project: Scriptor. Emails: `name@big-matrix.com`.
+Entities: Big-Matrix Solutions ("Company") and Big-Matrix R&D Lab ("Lab"). Sample project: Scriptor. Emails: `name@big-matrix.com`.
 
 ## Still open
 
@@ -181,8 +181,8 @@ Needs a person (accounts and decisions):
 - Off-site backup (decision 0007 says none for now). Decide when to add one.
 - GitHub Actions: the first CI run failed before any step ran and left no log, which usually means Actions minutes or a spending limit for private repositories, or Actions turned off for the organisation. Check the repository's Actions settings and billing.
 - Logo and app icons: `apps/web/public/icons` holds temporary "BB" monogram icons.
-- Letterheads for Solutions and Lab: `packages/document-templates/src/{solutions,lab}/letterhead.ts` are plain placeholders ("Registered address to be confirmed").
-- Confirm assumptions made while building: document signatories (Solutions: COO, Lab: CEO); one Overseer per project picked from members; Clear clutter saved per conversation (the plan describes one personal switch); a Log Book entry edited after an on-time submission stays Submitted with the edit marked "After the deadline"; an expense request names a suggested budget head and the Superadmin picks the fund and head when paying; chat message ids start with their conversation id so flat `/v1/messages/:id` routes reach the right Durable Object; global chat search covers the 40 most recently active conversations to stay under the 50-subrequest limit.
+- Letterheads for Company and Lab: `packages/document-templates/src/{solutions,lab}/letterhead.ts` are plain placeholders ("Registered address to be confirmed").
+- Confirm assumptions made while building: document signatories (Company: COO, Lab: CEO); one Overseer per project picked from members; Clear clutter saved per conversation (the plan describes one personal switch); a Log Book entry edited after an on-time submission stays Submitted with the edit marked "After the deadline"; an expense request names a suggested budget head and the Superadmin picks the fund and head when paying; chat message ids start with their conversation id so flat `/v1/messages/:id` routes reach the right Durable Object; global chat search covers the 40 most recently active conversations to stay under the 50-subrequest limit.
 
 Engineering follow-ups:
 

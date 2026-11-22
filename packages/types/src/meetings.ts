@@ -91,7 +91,7 @@ export interface MeetingSummary {
   /** Video call link, for online meetings. */
   link: string | null;
   project: MeetingProjectRef | null;
-  /** Solutions, Lab, or null for both (a company town hall). */
+  /** Company, Lab, or null for both (a company town hall). */
   entityId: EntityId | null;
   organizer: PersonRef;
   /** Everyone invited except the organiser. */

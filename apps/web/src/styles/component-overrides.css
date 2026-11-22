@@ -66,12 +66,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
     -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.3) 45%, #000 80%);
     mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.3) 45%, #000 80%); }
 }
-.bb-opsstage__rain > span { position: absolute; left: var(--x); top: calc(-1 * var(--h)); width: 1ch; height: var(--h); overflow: hidden;
-  font-family: var(--font-mono); font-size: 14px; line-height: 17px; font-weight: 600; text-align: center; word-break: break-all;
-  color: var(--accent); opacity: var(--o); text-shadow: 0 0 8px var(--accent);
-  -webkit-mask-image: linear-gradient(transparent, rgba(0, 0, 0, 0.6) 60%, #000);
-  mask-image: linear-gradient(transparent, rgba(0, 0, 0, 0.6) 60%, #000);
-  animation: bb-ops-fall var(--t) linear var(--d) infinite; }
+/* The rain is drawn on a canvas (DataRain): one glyph per cell, each changing as it falls. */
+.bb-opsstage__raincanvas { display: block; width: 100%; height: 100%; }
 
 /* Readout bar */
 .bb-opsstage__bar { grid-area: bar; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
@@ -95,8 +91,11 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-opsstage__date { display: none !important; }
 }
 
-/* Card and hero. The card is opaque here, so the rain passes behind it. */
-.bb-opsstage .bb-signin.bb-cut { --bb-fill: var(--surface); --bb-cover: var(--surface); }
+/* Card and hero. The card is smoked glass here: the rain shows faintly through it, blurred, so the form stays easy to read. */
+.bb-opsstage .bb-signin.bb-cut { --bb-fill: color-mix(in srgb, var(--surface) 78%, transparent); --bb-cover: var(--surface); }
+/* (--bb-cover stays solid: it hides the hatching inside the top-right corner square.) */
+:root:not([data-theme="fui"]) .bb-opsstage .bb-signin { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.bb-opsstage .bb-signin.bb-cut::before { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .bb-opsstage__card { grid-area: card; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
 @media (min-width: 1024px) { .bb-opsstage__card { justify-content: flex-start; padding: 40px clamp(20px, 5vw, 80px) 40px 0; } }
 .bb-opsstage__hero { grid-area: hero; position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 24px clamp(20px, 6vw, 96px) 48px; }
@@ -141,7 +140,6 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-opsstage__track li { display: inline-flex; align-items: center; gap: 10px; padding-right: 22px; white-space: nowrap; }
 .bb-opsstage__track li::before { content: ""; flex: none; width: 6px; height: 6px; rotate: 45deg; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 
-@keyframes bb-ops-fall { to { transform: translateY(calc(100dvh + 100%)); } }
 @keyframes bb-ops-drift { to { transform: translate(-6vw, 8vh) scale(1.15); } }
 @keyframes bb-ops-blink { 50% { opacity: 0.3; } }
 @keyframes bb-ops-marquee { to { transform: translateX(-50%); } }
@@ -1140,3 +1138,127 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-mini__levels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; min-width: 0; padding: 0 3px; }
 [data-theme="fui"] .bb-mini__levels > i { display: block; height: 9px; transform: skewX(-24deg); background: rgba(150, 175, 175, 0.12); }
 [data-theme="fui"] .bb-mini__levels > i.is-on { background: var(--part); box-shadow: 0 0 6px color-mix(in srgb, var(--part) 50%, transparent); }
+
+/* Sidebar clock: the day's 24 hour cells are slanted like the rank and level meters;
+   hours gone are lit in the accent at half strength, the current hour glows. */
+[data-theme="fui"] .bb-clock__day { gap: 2px; height: 7px; margin-top: 4px; padding: 0 2px; }
+[data-theme="fui"] .bb-clock__day i { transform: skewX(-24deg); background: rgba(150, 175, 175, 0.12); }
+[data-theme="fui"] .bb-clock__day i.is-past { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+[data-theme="fui"] .bb-clock__day i.is-now { background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent); }
+/* Rail clock: its thin day bar gets slanted ends. */
+[data-theme="fui"] .bb-clock__bar { height: 4px; clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%); }
+
+/* ---------- Time wheels (TimeWheel, under a time DateField) ----------
+   Hour, minute and AM/PM drums that snap into one band. FUI lights the band
+   as a HUD bar: accent edge, corner brackets, glowing figures. */
+.bb-timewheel { width: 252px; }
+.bb-timewheel__body { position: relative; display: grid; grid-template-columns: 1fr 10px 1fr 1fr; align-items: stretch; margin: 4px 0 2px; }
+.bb-timewheel__band { position: absolute; left: 0; right: 0; border-radius: var(--radius-md, 0px); background: var(--surface-raised); pointer-events: none; }
+.bb-timewheel__colon { position: relative; display: grid; place-items: center; font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--text-muted); }
+.bb-wheel { position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none;
+  -webkit-mask: linear-gradient(transparent, #000 32%, #000 68%, transparent); mask: linear-gradient(transparent, #000 32%, #000 68%, transparent); }
+.bb-wheel::-webkit-scrollbar { display: none; }
+/* Keyboard focus: the wheel's own figure in the band gets an underline, so the fade stays. */
+.bb-wheel:focus-visible .bb-wheel__row.is-on { text-decoration: underline 2px var(--accent); text-underline-offset: 6px; }
+.bb-wheel__row { display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: transparent; color: var(--text-muted); scroll-snap-align: center;
+  font-family: var(--font-display); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; transform-origin: center; }
+.bb-wheel__row.is-on { color: var(--text); font-weight: 600; }
+.bb-wheel--period .bb-wheel__row { font-size: 16px; letter-spacing: 0.04em; }
+.bb-timewheel .bb-cal__foot { margin-top: 8px; }
+.bb-timewheel .bb-cal__link:last-child:not(:first-child) { margin-left: auto; }
+
+[data-theme="fui"] .bb-timewheel__band { border-radius: 0;
+  --tb: var(--accent);
+  background:
+    linear-gradient(var(--tb), var(--tb)) left top / 8px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left top / 1.5px 8px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right top / 8px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right top / 1.5px 8px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left bottom / 8px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left bottom / 1.5px 8px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right bottom / 8px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right bottom / 1.5px 8px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent) 6%, transparent) 50%, color-mix(in srgb, var(--accent) 16%, transparent)),
+    var(--hud-panel-raised);
+  /* A bar on both ends with the corner ticks, so the band reads [ ... ]. */
+  box-shadow: inset 3px 0 0 var(--accent), inset -3px 0 0 var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 18%, transparent); }
+[data-theme="fui"] .bb-timewheel__colon { font-weight: 400; color: var(--accent-text); animation: bb-blink 1s steps(1) infinite; }
+[data-theme="fui"] .bb-wheel__row { color: var(--hud-text-dim); font-size: 21px; font-weight: 400; font-stretch: 82%; letter-spacing: 0.02em; }
+[data-theme="fui"] .bb-wheel__row.is-on { color: var(--accent-text); font-weight: 500; text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
+[data-theme="fui"] .bb-wheel--period .bb-wheel__row { font-size: 14px; font-weight: 600; letter-spacing: 0.12em; }
+@keyframes bb-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { [data-theme="fui"] .bb-timewheel__colon { animation: none; } .bb-wheel { scroll-behavior: auto; } }
+/* Date calendar head (FUI): the hatching runs the full width behind the month and year. */
+[data-theme="fui"] .bb-cal__head { background: repeating-linear-gradient(135deg, var(--hud-band-hatch) 0 2px, var(--hud-band-hatch-gap) 2px 5px), var(--hud-band); }
+/* Duration field: a button that reads like an input, and the hours and minutes wheels. */
+.bb-durationfield { display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
+.bb-durationfield:disabled { cursor: not-allowed; }
+.bb-durationfield__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-durationfield__chev { position: static !important; flex: none; width: 14px; height: 14px; color: var(--text-muted); transition: transform 200ms; }
+.bb-durationfield[aria-expanded="true"] .bb-durationfield__chev { transform: rotate(180deg); }
+.bb-durationwheel { width: 220px; }
+.bb-durationwheel__body { grid-template-columns: 1fr 30px 1fr 36px; }
+.bb-durationwheel__unit { position: relative; display: grid; place-items: center start; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+[data-theme="fui"] .bb-durationwheel__unit { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); }
+.bb-durationwheel .bb-cal__foot { justify-content: flex-end; }
+
+/* "Ends 4:30 PM" under the meeting's Duration: a label and the time as a small readout. */
+.bb-endsat { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); }
+.bb-endsat__label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+.bb-endsat__time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+[data-theme="fui"] .bb-endsat { border-radius: 0; background: var(--hud-chip); box-shadow: inset 2px 0 0 var(--accent); clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); }
+[data-theme="fui"] .bb-endsat__label { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-endsat__time { font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--accent-text); }
+
+/* FUI colour picker: 15 colours fill whole rows instead of wrapping 11 + 4.
+   One row of 15 when the card is wide, then 5 by 3, then 3 by 5 on phones. */
+[data-theme="fui"] fieldset:has(> .bb-swatches) { container-type: inline-size; }
+[data-theme="fui"] .bb-swatches { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (min-width: 420px) { [data-theme="fui"] .bb-swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@container (min-width: 960px) { [data-theme="fui"] .bb-swatches { grid-template-columns: repeat(15, minmax(0, 1fr)); } }
+[data-theme="fui"] .bb-swatch__name { overflow-wrap: anywhere; }
+
+/* Cards without the green REF code (the sign-in card, modals): the bright
+   bottom-left bracket stops, then a gap as wide as the one on the left side
+   (--bb-gap), then the muted line. Same frame as the theme's, with the
+   muted bottom line starting --bb-gap later. */
+[data-theme="fui"] :is(.bb-modal, .bb-signin).bb-cut:not(.bb-modal--alert, .bb-panel--alert, .border-danger, .border-accent) {
+  --bb-frame:
+    var(--bb-tl) left top / calc(var(--hud-head-split) - var(--bb-gap)) var(--bb-t) no-repeat,
+    var(--bb-tlgap) left calc(var(--hud-head-split) - var(--bb-gap)) top 0 / var(--bb-gap) var(--bb-t) no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) left 0 top var(--bb-top) / var(--bb-t) calc(100% - var(--bb-top) - var(--bb-b1) - var(--bb-gap)) no-repeat,
+    linear-gradient(var(--hud-frame-bright), var(--hud-frame-bright)) left 0 bottom calc(var(--bb-c) - var(--bb-t)) / var(--bb-t) calc(var(--bb-b1) - var(--bb-c) + var(--bb-t)) no-repeat,
+    linear-gradient(45deg, transparent calc(var(--bb-c) * 0.7071 - 1px), var(--hud-frame-bright) 0 calc(var(--bb-c) * 0.7071 + var(--bb-t)), transparent 0) left bottom / var(--bb-s) var(--bb-s) no-repeat,
+    linear-gradient(var(--hud-frame-bright), var(--hud-frame-bright)) left calc(var(--bb-c) - var(--bb-t)) bottom 0 / calc(var(--bb-xb) - var(--bb-c) + var(--bb-t)) var(--bb-t) no-repeat,
+    linear-gradient(var(--bb-line), var(--bb-line)) right calc(var(--bb-c) - var(--bb-t)) bottom 0 / calc(100% - var(--bb-xb) - var(--bb-gap) - var(--bb-c) + var(--bb-t)) var(--bb-t) no-repeat,
+    linear-gradient(315deg, transparent calc(var(--bb-c) * 0.7071 - 1px), var(--bb-line) 0 calc(var(--bb-c) * 0.7071 + var(--bb-t)), transparent 0) right bottom / var(--bb-s) var(--bb-s) no-repeat,
+    linear-gradient(var(--bb-line), var(--bb-line)) right 0 bottom calc(var(--bb-c) - var(--bb-t)) / var(--bb-t) calc(100% - var(--bb-h1) - var(--bb-gap) - var(--bb-c) + var(--bb-t)) no-repeat,
+    linear-gradient(225deg, transparent calc(var(--bb-c) * 0.7071 - var(--bb-t) * 0.4142), var(--bb-cover) 0) right var(--bb-t) top var(--bb-t) / calc(var(--bb-yb) - var(--bb-t) + 1px) calc(var(--bb-yb) - var(--bb-t) + 1px) no-repeat,
+    var(--bb-hatch-r) right var(--bb-yb) top 0 / calc(100% - var(--bb-yb)) var(--bb-t) no-repeat,
+    var(--bb-hatch-r) right 0 top 0 / var(--bb-yb) var(--bb-yb) no-repeat,
+    var(--bb-hatch-r) right 0 top var(--bb-yb) / var(--bb-t) calc(var(--bb-h1) - var(--bb-yb)) no-repeat;
+}
+
+/* Behind every modal and side sheet: frosted glass. The page blurs and dims,
+   so the open dialog stands out but the page stays readable as context. */
+.bb-modal-backdrop { -webkit-backdrop-filter: blur(10px) saturate(125%); backdrop-filter: blur(10px) saturate(125%); }
+/* FUI's overlay was near-opaque; lighter, so the frost reads as glass instead of a black-out. */
+[data-theme="fui"] .bb-modal-backdrop { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+@media (prefers-reduced-transparency: reduce) {
+  .bb-modal-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-theme="fui"] .bb-modal-backdrop { background: var(--overlay); }
+}
+
+/* Modals and side sheets: smoked glass like the sign-in card, over the frosted page.
+   The panel is 80% opaque and blurs what is behind it, so text stays easy to read. */
+.bb-sheet { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/* A sticky row inside a sheet adds no fill of its own (it would stack on the sheet's and look brighter); it only blurs rows that scroll under it. */
+.bb-sheet__sticky { background: transparent; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+:root:not([data-theme="fui"]) .bb-modal { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/* FUI draws the modal's fill on its frame (::before); --bb-cover stays solid, it hides the hatching in the top-right corner. */
+[data-theme="fui"] .bb-modal.bb-cut { --bb-fill: color-mix(in srgb, var(--surface) 80%, transparent); }
+[data-theme="fui"] .bb-modal.bb-cut::before { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+@media (prefers-reduced-transparency: reduce) {
+  .bb-sheet, .bb-sheet__sticky, :root:not([data-theme="fui"]) .bb-modal { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-theme="fui"] .bb-modal.bb-cut { --bb-fill: var(--surface); }
+}

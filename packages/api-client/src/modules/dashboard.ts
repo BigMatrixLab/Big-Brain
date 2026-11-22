@@ -79,7 +79,7 @@ function toCard({ card, project }: CardView): DashboardCard {
     id: card.id,
     ref: card.ref,
     title: card.title,
-    // A project tagged both Solutions and Lab is listed under its first entity.
+    // A project tagged both Company and Lab is listed under its first entity.
     project: { id: project.id, name: project.name, entityId: project.entityIds[0] ?? "solutions" },
     laneName: card.laneName,
     dueAt: card.dueOn === null ? null : dueAtFromDay(card.dueOn),
@@ -297,7 +297,7 @@ const funds: DashboardFund[] = [
   }),
   fund({
     id: "fnd_solutions_operating",
-    name: "Solutions operating fund",
+    name: "Company operating fund",
     entityId: "solutions",
     kind: "Investment",
     totalPoisha: lakh(30),

@@ -196,7 +196,7 @@ export function NewChannelDialog({ open, onClose, onCreated }: NewChannelDialogP
         />
         <TextField label="Topic" optional value={topic} onValueChange={setTopic} placeholder="What this channel is for" maxLength={120} />
         <RadioGroup legend="Who can see it" value={visibility} onValueChange={(v) => setVisibility(v as "public" | "private")}>
-          <Radio value="public" label="Public" description="Everyone at Solutions and Lab can find and read it." icon={Hash} />
+          <Radio value="public" label="Public" description="Everyone at Company and Lab can find and read it." icon={Hash} />
           <Radio value="private" label="Private" description="Only the people you add. Superadmins cannot read it either." icon={Lock} />
         </RadioGroup>
         {visibility === "private" && (

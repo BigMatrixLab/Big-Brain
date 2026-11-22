@@ -12,7 +12,7 @@ const member = (id: string, name: string, projectRole: ProjectMember["projectRol
 describe("project helpers", () => {
   it("names entities", () => {
     expect(entityLabel(["lab"])).toBe("Lab");
-    expect(entityLabel(["lab", "solutions"])).toBe("Solutions and Lab");
+    expect(entityLabel(["lab", "solutions"])).toBe("Company and Lab");
     expect(entityChoice(["solutions", "lab"])).toBe("both");
     expect(entityIdsFor("both")).toEqual(["solutions", "lab"]);
     expect(entityIdsFor("lab")).toEqual(["lab"]);

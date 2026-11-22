@@ -18,7 +18,7 @@ const NOW = Date.parse("2026-11-18T04:30:00Z");
 describe("entityNames", () => {
   it("names one or both entities in a fixed order", () => {
     expect(entityNames(["lab"])).toBe("Lab");
-    expect(entityNames(["lab", "solutions"])).toBe("Solutions and Lab");
+    expect(entityNames(["lab", "solutions"])).toBe("Company and Lab");
   });
 });
 

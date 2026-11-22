@@ -12,7 +12,7 @@ Big Brain is the internal platform for **Big-Matrix Solutions** and **Big-Matrix
 
 ## The two entities
 
-Both organisations share one installation. Projects, funds and documents carry an entity tag (Solutions, Lab or both). Each entity has its own letterhead and document numbering. Only Admins and Superadmins see entity tags and the entity dashboard.
+Both organisations share one installation. Projects, funds and documents carry an entity tag (Company, Lab or both). Each entity has its own letterhead and document numbering. Only Admins and Superadmins see entity tags and the entity dashboard.
 
 ## Modules
 

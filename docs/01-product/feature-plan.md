@@ -26,7 +26,7 @@ Big Brain is one invite-only internal platform for both Big-Matrix Solutions and
 - **Invite only.** Nobody can sign up on their own; a Superadmin adds every account.
 - **Nothing is lost.** Soft delete, edit history and backups everywhere, because the data is critical.
 - **Least access.** People see only what their permission level and project membership allow.
-- **One platform, two entities.** Projects, finance and documents carry an entity tag (Solutions, Lab or both). Entities are only visible to Admins and Superadmins.
+- **One platform, two entities.** Projects, finance and documents carry an entity tag (Company, Lab or both). Entities are only visible to Admins and Superadmins.
 
 ## Roles & Permissions
 
@@ -118,7 +118,7 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 **Project basics**
 
 - Only Admins and Superadmins can create projects.
-- Each project has a name, description, entity tag (Solutions, Lab or both), status, members, one or more **Leads** and exactly one **Overseer**.
+- Each project has a name, description, entity tag (Company, Lab or both), status, members, one or more **Leads** and exactly one **Overseer**.
 - Leads and the Overseer have the same permissions inside the project: manage members, create and archive boards, edit project settings and call meetings.
 - Each project gets a chat channel automatically, and its members are added to it.
 
@@ -275,7 +275,7 @@ The Document Hub generates and stores official documents, each on the issuing en
 
 **Entity templates**
 
-- Solutions and Lab each have their own letterhead, logo, colors, footer, signatories and reference number format.
+- Company and Lab each have their own letterhead, logo, colors, footer, signatories and reference number format.
 - A document is issued by one entity, chosen when it is created.
 
 **Document types at launch**
@@ -308,7 +308,7 @@ The Document Hub generates and stores official documents, each on the issuing en
 
 ## Entity Dashboards
 
-One dashboard covers both entities, with an entity filter (All, Solutions, Lab) and entity badges on items. Only Admins and Superadmins can open it.
+One dashboard covers both entities, with an entity filter (All, Company, Lab) and entity badges on items. Only Admins and Superadmins can open it.
 
 **Shown to Admins and Superadmins**
 

@@ -221,7 +221,7 @@ function IssueFlow({ types, people, draft: savedDraft, header }: IssueFlowProps)
 
   const next = () => {
     if (step === 0 && !form.typeId) return setStepError("Choose a document type to continue.");
-    if (step === 1 && !form.entityId) return setStepError("Choose Solutions or Lab to continue.");
+    if (step === 1 && !form.entityId) return setStepError("Choose Company or Lab to continue.");
     if (step === 2 && !form.personId) return setStepError("Choose who the document is for.");
     if (step === 3 && type) {
       const problems = fieldErrors(type, form.fields);
@@ -715,7 +715,7 @@ function PreviewStep({
       <div className="mx-auto w-full max-w-[640px]">
         <ScaledDocument data={data} headingLevel={3} />
       </div>
-      <p className="bb-muted m-0 text-center type-meta">The letterhead is a placeholder until the Solutions and Lab brand files arrive.</p>
+      <p className="bb-muted m-0 text-center type-meta">The letterhead is a placeholder until the Company and Lab brand files arrive.</p>
     </div>
   );
 }

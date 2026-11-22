@@ -10,7 +10,7 @@ import { routes } from "@/shared/nav/routes";
 import { describeRecurrence } from "../lib/recurrence";
 import { formatDuration } from "../lib/time";
 
-const ENTITY_LABEL = { solutions: "Solutions", lab: "Lab" } as const;
+const ENTITY_LABEL = { solutions: "Company", lab: "Lab" } as const;
 
 /** "10:00 AM" as the clock and the AM/PM part, so the period can be set smaller. */
 function clock(at: string): { time: string; period: string } {

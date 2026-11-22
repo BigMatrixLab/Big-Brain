@@ -39,6 +39,6 @@ From Apple's Human Interface Guidelines, Nielsen Norman Group research and WCAG 
 - Tailwind CSS with our own components. No Material Design look, no Material icons.
 - Role colours come from the API and are shown as name colour plus a text badge.
 - Money in taka with lakh grouping (1,25,000), mono tabular figures. Dates like "Thu 20 Nov", times in Dhaka time.
-- Entity labels are **Solutions** and **Lab**.
+- Entity labels are **Company** and **Lab**.
 - No em dashes in UI copy.
 - Installable web app (PWA) that works on desktop and phone browsers.

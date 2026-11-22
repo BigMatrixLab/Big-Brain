@@ -11,7 +11,7 @@ export type EntityFilter = "all" | EntityId;
 
 export const ENTITY_FILTER_OPTIONS: { value: EntityFilter; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "solutions", label: "Solutions" },
+  { value: "solutions", label: "Company" },
   { value: "lab", label: "Lab" },
 ];
 
@@ -41,7 +41,7 @@ export function EntityFilterProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * The toolbar's entity filter (All, Solutions, Lab), remembered in this browser.
+ * The toolbar's entity filter (All, Company, Lab), remembered in this browser.
  *
  *   const { entity } = useEntityFilter();
  *   useResource(() => api.dashboard.get({ entity }), [entity]);
