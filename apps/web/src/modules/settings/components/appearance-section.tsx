@@ -11,9 +11,9 @@ import { ACCENT_OPTIONS } from "@/shared/theme/accents";
 import type { Mode, Theme } from "@/shared/theme/appearance";
 import { themePreviewSrc } from "../lib/theme-previews";
 
-const THEMES: Array<{ value: Theme; label: string; text: string }> = [
-  { value: "standard", label: "Standard", text: "Calm and rounded. Light, dark or follows your device." },
-  { value: "fui", label: "FUI", text: "Futuristic HUD, with chamfered grey panels. Light, dark or follows your device." },
+const THEMES: Array<{ value: Theme; label: string }> = [
+  { value: "standard", label: "Standard" },
+  { value: "fui", label: "FUI" },
 ];
 
 const MODES: Array<{ value: Mode; label: string; icon: typeof Sun }> = [
@@ -106,7 +106,6 @@ export function AppearanceSection() {
                 className="h-full items-start"
                 description={
                   <span className="flex flex-col gap-2.5">
-                    <span>{t.text}</span>
                     <img
                       src={themePreviewSrc(t.value)}
                       alt=""
@@ -132,15 +131,10 @@ export function AppearanceSection() {
               options={MODES}
               className="self-start"
             />
-            <p className="bb-muted type-meta m-0">
-              {mode === "auto"
-                  ? "Auto follows your device's light or dark setting."
-                  : `Always ${mode}, whatever your device is set to.`}
-            </p>
           </div>
 
           {/* Colour tiles: native radios (one tab stop, arrow keys), drawn by .bb-swatch in the theme CSS. */}
-          <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={`${colourId}-hint`}>
+          <fieldset className="m-0 min-w-0 border-0 p-0">
             <legend className="bb-label mb-2.5 p-0">Colour in {themeName}</legend>
             <div className="bb-swatches">
               {accentOptions.map((option) => (
@@ -164,9 +158,6 @@ export function AppearanceSection() {
                 </label>
               ))}
             </div>
-            <p id={`${colourId}-hint`} className="bb-muted type-meta m-0 mt-2.5">
-              Colours buttons, links, focus, the logo and the tab icon. Each theme keeps its own colour.
-            </p>
           </fieldset>
         </div>
       </Panel>
@@ -192,7 +183,6 @@ export function AppearanceSection() {
             onCheckedChange={chooseSounds}
           />
         )}
-        <p className="bb-muted type-meta m-0 pt-3">Sound effects people send in chat play only when you tap them.</p>
       </Panel>
     </div>
   );

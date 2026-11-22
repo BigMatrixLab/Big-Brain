@@ -11,7 +11,7 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { flipTokens, lightBlock, wrapNeutrals } from "./fui-light.mjs";
+import { flipTokens, lightAccents, lightBlock, wrapNeutrals } from "./fui-light.mjs";
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(appDir, "..", "..", "packages", "design-system", "themes");
@@ -30,7 +30,8 @@ for (const theme of ["standard", "fui"]) {
     const wrapped = wrapNeutrals(body);
     body = wrapped.css;
     const tokens = flipTokens(readFileSync(join(source, theme, "tokens.css"), "utf8"));
-    const hand = readFileSync(join(appDir, "src", "styles", "fui-light.css"), "utf8");
+    const accents = lightAccents(readFileSync(join(source, theme, "tokens.json"), "utf8"));
+    const hand = `${accents}\n${readFileSync(join(appDir, "src", "styles", "fui-light.css"), "utf8")}`;
     light = `\n${lightBlock(tokens, wrapped.vars, hand)}\n`;
   }
   writeFileSync(

@@ -68,7 +68,6 @@ export function SignInPage() {
     <OpsStage>
       <AuthCard
         title="Sign in to Big-Matrix Ops"
-        subtitle="Big-Matrix Solutions and R&D Lab"
         foot={
           <>
             <Lock className="bb-ico" aria-hidden />

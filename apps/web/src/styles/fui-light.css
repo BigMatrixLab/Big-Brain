@@ -5,10 +5,7 @@
    the light-mode root (explicit, or auto on a light device). */
 
 @light {
-  /* Accent text, links and live marks: the accent darkened so it reads on a light page. Fills keep the bright accent. */
-  --hud-green-text: color-mix(in oklab, var(--hud-green) 58%, black);
-  --hud-green-bright: color-mix(in oklab, var(--hud-green) 80%, black);
-  --accent-text: var(--hud-green-text);
+  /* Accent colours: each option's own light set, from tokens.json ("light"), written in by sync-themes. */
   /* Traffic lights, a shade deeper, for text and thin marks. */
   --success: color-mix(in oklab, var(--hud-go) 72%, black);
   --attention: color-mix(in oklab, var(--hud-wait) 74%, black);
@@ -19,10 +16,10 @@
   --role-researcher: #2457b3;
   --role-research-assistant: #b23a72;
   --role-software-developer: #6b3fb8;
-  /* Chart parts with a meaning. */
-  --chart-success: var(--success);
-  --chart-attention: var(--attention);
-  --chart-danger: var(--danger);
+  /* Chart parts with a meaning: the same vivid palette as dark (signal green, amber, red), a little deeper so fills show on the light page. */
+  --chart-success: #0fbf7f;
+  --chart-attention: #f0aa00;
+  --chart-danger: #e83a3a;
 }
 
 /* Role marks lift colours towards white on dark; on light they deepen instead. */
@@ -34,8 +31,9 @@
 
 /* Stripes, the red band and red tints, softer on a light page. */
 @light {
-  --hud-stripe: rgba(30, 50, 50, 0.045);
-  --hud-stripe-dim: rgba(30, 50, 50, 0.03);
+  /* Dark teal stripes, strong enough to read on the near-white page. */
+  --hud-stripe: rgba(40, 72, 72, 0.1);
+  --hud-stripe-dim: rgba(40, 72, 72, 0.07);
   --hud-band-alert: rgba(212, 20, 47, 0.14);
   --hud-band-alert-text: #8a1424;
   --hud-stop-soft: rgba(220, 40, 50, 0.1);
@@ -47,3 +45,5 @@
 @light .bb-modal:not(.bb-modal--alert) .bb-modal__head::before { background: linear-gradient(90deg, transparent 0%, rgba(212, 20, 47, 0.05) 35%, rgba(212, 20, 47, 0.18) 100%); }
 @light .bb-modal__head .bb-btn--ghost { color: var(--danger); }
 @light .bb-modal__head .bb-btn--ghost:hover { background: var(--danger); color: #ffffff; }
+/* The colour picker shows each colour as the active mode uses it: dark shades in dark mode, the light set in light mode. */
+@light .bb-swatch { --swatch: var(--swatch-l); --swatch-ink: var(--swatch-ink-l); }

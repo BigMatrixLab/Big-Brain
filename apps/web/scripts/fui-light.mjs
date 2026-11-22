@@ -159,3 +159,18 @@ export function lightBlock(tokenVars, wrapVars, handWritten) {
     `@media (prefers-color-scheme: light) {\n:root[data-mode="auto"] {\n${body}\n}\n${hand(':root[data-mode="auto"]')}\n}`,
   ].join("\n");
 }
+
+/**
+ * Light-mode accent colours from tokens.json: every option's "light" tokens, as
+ * "@light[data-accent=id]" rules (the default one also on "@light" itself).
+ */
+export function lightAccents(tokensJson) {
+  const options = JSON.parse(tokensJson).accents?.options ?? [];
+  const block = (sel, tokens) => `${sel} {\n${Object.entries(tokens).map(([k, v]) => `  --${k}: ${v};`).join("\n")}\n}`;
+  const def = JSON.parse(tokensJson).accents?.default;
+  return options
+    .filter((o) => o.light)
+    .flatMap((o) => [o.id === def ? block("@light", o.light) : null, block(`@light[data-accent="${o.id}"]`, o.light)])
+    .filter(Boolean)
+    .join("\n");
+}

@@ -27,6 +27,8 @@ interface RawOption {
   swatch: string;
   note: string;
   tokens?: Record<string, string | { light: string; dark: string }>;
+  /** FUI: the colour's light-mode set (FUI's tokens are dark; light mode replaces them). */
+  light?: Record<string, string>;
 }
 
 /**
@@ -43,10 +45,13 @@ const both = (v: Value, fallback: [string, string]): [string, string] =>
   v === undefined ? fallback : typeof v === "object" ? [v.light, v.dark] : [v, v];
 
 const pick = (theme: Theme, tokens: { accents: { options: RawOption[] } }): AccentOption[] =>
-  tokens.accents.options.map(({ id, name, note, tokens: values }) => {
+  tokens.accents.options.map(({ id, name, note, tokens: values, light }) => {
     const k = KEYS[theme];
-    const [swatch, swatchDark] = both(values?.[k.fill], k.fallback.fill);
-    const [ink, inkDark] = both(values?.[k.ink], k.fallback.ink);
+    let [swatch, swatchDark] = both(values?.[k.fill], k.fallback.fill);
+    let [ink, inkDark] = both(values?.[k.ink], k.fallback.ink);
+    // FUI's options are dark values with a separate light set: light swatch from it, dark from the tokens.
+    if (light?.[k.fill]) swatch = light[k.fill] ?? swatch;
+    if (light?.[k.ink]) ink = light[k.ink] ?? ink;
     return { id, name, note, swatch, swatchDark, ink, inkDark };
   });
 

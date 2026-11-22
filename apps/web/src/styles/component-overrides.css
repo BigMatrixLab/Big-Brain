@@ -1306,8 +1306,10 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   -webkit-mask-image: none; mask-image: none; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--danger) 45%, transparent)); }
 /* "View as table" under a chart: clear of the chart, not touching it. */
 .bb-chart__toggle.bb-chart__toggle { margin-top: 16px; }
-/* In chart cards the toggle is pushed to the bottom (margin-top: auto), so the space goes on whatever sits above it. */
-.bb-chart > :has(+ .bb-chart__toggle) { margin-bottom: 16px; }
+/* In chart cards the toggle is pushed to the bottom (margin-top: auto), so the space goes on the last visible part above it:
+   the same 6px gap as between the rows inside the card. A hidden screen-reader summary may sit in between; skip it. */
+.bb-chart > :not(.bb-sr):has(+ .bb-chart__toggle),
+.bb-chart > :not(.bb-sr):has(+ .bb-sr + .bb-chart__toggle) { margin-bottom: var(--bb-gap, 6px) !important; }
 
 /* Notification rows: inline actions (Mark read) at the row's end, centred. */
 .bb-notif:has(> .bb-notif__actions--end) { align-items: center; }
@@ -1342,3 +1344,18 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-opsstage__track li::before { box-shadow: none; }
 .bb-opsstage__ticker { opacity: 0.6; }
 .bb-opsstage__org:hover { box-shadow: 0 0 0 1px var(--accent); }
+
+/* FUI's colour picker shows the dark shades by default (light mode switches to the light set). */
+[data-theme="fui"] .bb-swatch { --swatch: var(--swatch-d); --swatch-ink: var(--swatch-ink-d); }
+
+/* FUI charts: one vivid palette for every chart, the one the KPI rank bars use
+   (signal green, cyan, amber, and the alert red), so "done / on track / submitted"
+   is the same signal green as the first chart colour instead of the paler status green. */
+[data-theme="fui"] {
+  --chart-success: #17d18e;
+  --chart-attention: #f5b81c;
+  --chart-danger: #f04545;
+}
+/* Every bar glows in its own colour, like the rank and level meters. */
+[data-theme="fui"] .bb-mini__col i { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--part) 40%, transparent)); }
+[data-theme="fui"] .bb-stack__bar i { box-shadow: 0 0 6px color-mix(in srgb, var(--part) 50%, transparent); }
