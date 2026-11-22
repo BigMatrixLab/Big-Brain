@@ -22,8 +22,8 @@ const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function inviteEmail(name: string, link: string) {
   return {
-    subject: "You are invited to Big Brain",
-    text: `Hi ${name},\n\nYou have been invited to Big Brain, the Big-Matrix workspace. Open this link to choose a password and set up your profile. It works once and expires in 7 days:\n\n${link}\n\nIf you were not expecting this, ignore this email.\n`,
+    subject: "You are invited to Big-Matrix Ops",
+    text: `Hi ${name},\n\nYou have been invited to Big-Matrix Ops, the Big-Matrix workspace. Open this link to choose a password and set up your profile. It works once and expires in 7 days:\n\n${link}\n\nIf you were not expecting this, ignore this email.\n`,
   };
 }
 

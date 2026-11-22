@@ -38,6 +38,8 @@ export interface PanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   bodyClassName?: string;
   /** "viewport": a long body stops at the bottom of the window and scrolls inside (FUI). See CardScroll. */
   fit?: "viewport";
+  /** The body's scroll arrow, or scrolling to the end, loads the next batch. See CardScroll. */
+  onReachEnd?: () => void;
 }
 
 const STORE_PREFIX = "bb.panel.";
@@ -89,6 +91,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
     storageKey,
     bodyClassName,
     fit,
+    onReachEnd,
     className,
     children,
     ...rest
@@ -157,7 +160,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
         ) : null}
       </div>
       <div id={bodyId} hidden={collapsed}>
-        <CardScroll className={cx("bb-panel__body", bodyClassName)} fit={fit}>
+        <CardScroll className={cx("bb-panel__body", bodyClassName)} fit={fit} onReachEnd={onReachEnd}>
           {children}
         </CardScroll>
         {footer ? <div className="bb-panel__foot">{footer}</div> : null}

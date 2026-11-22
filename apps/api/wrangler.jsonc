@@ -34,7 +34,7 @@
     "ENVIRONMENT": "development",
     "APP_URL": "http://localhost:8787",
     "DEV_WEB_ORIGIN": "http://localhost:3000",
-    "MAIL_FROM": "Big Brain <no-reply@big-matrix.com>",
+    "MAIL_FROM": "Big-Matrix Ops <no-reply@big-matrix.com>",
     "PBKDF2_ITERATIONS": "20000"
   },
   "observability": { "enabled": true }

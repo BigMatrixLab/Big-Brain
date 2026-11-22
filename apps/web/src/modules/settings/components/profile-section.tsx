@@ -2,15 +2,17 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ChevronRight, Lock, Mail, Phone, Trash2, User } from "lucide-react";
+import { ChevronRight, Lock, Mail, Trash2, User } from "lucide-react";
 import type { Person } from "@big-brain/types";
-import { Alert, Avatar, Button, FileDrop, LoadingRegion, Panel, RoleBadge, Skeleton, SkeletonText, TextField, useToast, type FileDropItem } from "@big-brain/ui";
+import { Alert, Avatar, Button, FileDrop, LoadingRegion, Panel, RoleBadge, RoleName, Skeleton, SkeletonText, TextField, useToast, type FileDropItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageError } from "@/shell/states";
 import { EntityList, LevelLabel } from "@/modules/people/components/person-badges";
+import { MetaChip } from "@/modules/logbook/components/meta-chip";
+import { PhoneField } from "@/shared/forms/phone-field";
 
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 const MAX_PHOTO = 2 * 1024 * 1024;
@@ -44,8 +46,11 @@ function ProfileSkeleton() {
   return (
     <LoadingRegion label="Loading your profile" className="flex flex-col gap-5 rounded-card border border-separator bg-surface p-5">
       <div className="flex items-center gap-4">
-        <Skeleton shape="avatar" width={56} />
-        <Skeleton shape="block" height={96} className="flex-1" />
+        <Skeleton shape="avatar" width={132} className="shrink-0" />
+        {/* min-w-0 keeps the block inside the card beside the fixed-width photo. */}
+        <div className="min-w-0 flex-1">
+          <Skeleton shape="block" height={96} />
+        </div>
       </div>
       <SkeletonText lines={["20%", "100%"]} />
       <SkeletonText lines={["20%", "100%"]} />
@@ -115,28 +120,44 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
 
   return (
     <div className="flex flex-col gap-5">
-      <Panel title="Photo" icon={User} headingLevel={3}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div className="flex items-center gap-3 sm:flex-col sm:items-center">
+      <Panel
+        title="Photo"
+        icon={User}
+        headingLevel={3}
+        actions={
+          person.avatarUrl ? (
+            <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void removePhoto()} busy={uploading.busy} busyLabel="Removing...">
+              Remove photo
+            </Button>
+          ) : undefined
+        }
+      >
+        {/* Like the person page: a large photo beside your name and badges, with the drop zone to change it. */}
+        <div className="bb-profile bb-profile--edit">
+          <span className="bb-profile__photo">
             <Avatar name={person.name} color={person.role.color} src={person.avatarUrl} size="lg" decorative={false} />
-            {person.avatarUrl ? (
-              <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void removePhoto()} busy={uploading.busy} busyLabel="Removing...">
-                Remove photo
-              </Button>
-            ) : null}
+          </span>
+          <div className="bb-profile__main">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <RoleName name={person.name} color={person.role.color} className="bb-profile__name" />
+              <span className="flex flex-wrap items-center gap-1.5">
+                <RoleBadge role={person.role} level={person.level} />
+                {person.title && person.title !== person.role.name ? <MetaChip>{person.title}</MetaChip> : null}
+              </span>
+            </div>
+            <FileDrop
+              className="min-w-0"
+              title="Drop a photo here"
+              accept={["image/png", "image/jpeg", "image/webp"]}
+              acceptLabel="PNG, JPG or WebP"
+              maxSize={MAX_PHOTO}
+              browseLabel="Choose a photo"
+              files={photoRow ? [photoRow] : []}
+              onFiles={(files) => void choosePhoto(files)}
+              onRemove={() => setPhotoRow(null)}
+              onRetry={() => photoRow?.file && void choosePhoto([photoRow.file])}
+            />
           </div>
-          <FileDrop
-            className="min-w-0 flex-1"
-            title="Drop a photo here"
-            accept={["image/png", "image/jpeg", "image/webp"]}
-            acceptLabel="PNG, JPG or WebP"
-            maxSize={MAX_PHOTO}
-            browseLabel="Choose a photo"
-            files={photoRow ? [photoRow] : []}
-            onFiles={(files) => void choosePhoto(files)}
-            onRemove={() => setPhotoRow(null)}
-            onRetry={() => photoRow?.file && void choosePhoto([photoRow.file])}
-          />
         </div>
       </Panel>
 
@@ -158,13 +179,8 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
             hint="Shown on cards, in chat and on documents."
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField
-              label="Phone"
+            <PhoneField
               optional
-              type="tel"
-              icon={Phone}
-              autoComplete="tel"
-              placeholder="+880 1712 345678"
               value={draft.phone}
               onValueChange={(v) => change("phone", v)}
               onBlur={() => blur("phone")}
@@ -211,19 +227,25 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
           ) : undefined
         }
       >
-        <dl className="bb-kv m-0">
-          <dt>Role</dt>
-          <dd>
-            <RoleBadge role={person.role} level={person.level} />
-          </dd>
-          <dt>Level</dt>
-          <dd>
-            <LevelLabel level={person.level} />
-          </dd>
-          <dt>Entities</dt>
-          <dd>
-            <EntityList ids={person.entityIds} />
-          </dd>
+        <dl className="bb-logfacts">
+          <div>
+            <dt>Role</dt>
+            <dd>
+              <RoleBadge role={person.role} level={person.level} />
+            </dd>
+          </div>
+          <div>
+            <dt>Level</dt>
+            <dd>
+              <LevelLabel level={person.level} />
+            </dd>
+          </div>
+          <div>
+            <dt>Entities</dt>
+            <dd>
+              <EntityList ids={person.entityIds} />
+            </dd>
+          </div>
         </dl>
       </Panel>
     </div>

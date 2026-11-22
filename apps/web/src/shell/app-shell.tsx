@@ -112,7 +112,7 @@ function Frame({ children }: { children: ReactNode }) {
 /** Full-page loading state while the signed-in person loads. */
 function ShellSkeleton() {
   return (
-    <LoadingRegion label="Loading Big Brain" className="flex min-h-dvh bg-bg fui:bg-transparent">
+    <LoadingRegion label="Loading Big-Matrix Ops" className="flex min-h-dvh bg-bg fui:bg-transparent">
       <div className="bb-sidebar hidden h-dvh shrink-0 gap-3 md:flex">
         <div className="flex items-center gap-2 px-2.5 pb-4">
           <Skeleton shape="tile" width={24} />
@@ -133,7 +133,7 @@ function ShellSkeleton() {
           <Skeleton shape="avatar" width={28} />
         </div>
         <div className="w-full min-w-0 px-4 pt-6 sm:px-6 md:px-8 md:pt-8">
-          <PageSkeleton label="Loading Big Brain" />
+          <PageSkeleton label="Loading Big-Matrix Ops" />
         </div>
       </div>
     </LoadingRegion>
@@ -144,12 +144,12 @@ function ShellSkeleton() {
 function ShellError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-bg p-4">
-      <h1 className="bb-sr">Big Brain</h1>
+      <h1 className="bb-sr">Big-Matrix Ops</h1>
       <div className="w-full max-w-md">
         <EmptyState
           alert
           icon={CircleAlert}
-          title="Could not open Big Brain"
+          title="Could not open Big-Matrix Ops"
           className="bb-empty--danger"
           headingLevel={2}
           panel

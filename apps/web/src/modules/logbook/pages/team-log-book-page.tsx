@@ -12,7 +12,8 @@ import {
   EmptyState,
   LoadingRegion,
   Matrix,
-  Modal,
+  MiniBars,
+  MiniRanks,
   Panel,
   RoleName,
   SearchField,
@@ -31,10 +32,13 @@ import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { ENTITY_FILTER_OPTIONS, useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
+import { Sheet } from "@/shell/sheet";
 import { NoAccess, PageError, RequireLevel } from "@/shell/states";
 import { useStoredValue } from "@/shell/storage";
+import { ROW_LINK } from "@/modules/dashboards/components/pieces";
+import { MissingWeekChips } from "../components/meta-chip";
 import { logBookHref } from "../lib/hrefs";
-import { countPeople, countWeeks, weekName, weekShortName } from "../lib/week-format";
+import { countPeople, countWeeks, weekShortName } from "../lib/week-format";
 
 type Range = "6" | "10";
 
@@ -57,13 +61,23 @@ function toMatrixPerson(row: LogBookGridRow): MatrixPerson {
   return { id: row.person.id, name: row.person.name, roleColor: row.person.role.color, weeks: row.states };
 }
 
+/** The missing weeks among the weeks shown, oldest first. */
+function missingShown(row: LogBookGridRow, weekIds: readonly string[]): string[] {
+  return weekIds.filter((id) => row.states[id] === "missing");
+}
+
 /** People with missing weeks, most first, each linking to their oldest missing week. */
-function MissingList({ rows, status }: { rows: LogBookGridRow[]; status: "loading" | "ready" }) {
+function MissingList({ rows, weekIds, status }: { rows: LogBookGridRow[]; weekIds: readonly string[]; status: "loading" | "ready" }) {
   const missing = rows
     .filter((r) => r.missingCount > 0)
     .sort((a, b) => b.missingCount - a.missingCount || a.person.name.localeCompare(b.person.name));
   return (
-    <Panel title="Missing weeks" icon={CircleAlert} iconTone="danger" bodyClassName="standard:p-2">
+    <Panel
+      title="Missing weeks"
+      icon={CircleAlert}
+      iconTone="danger"
+      bodyClassName="standard:px-1.5 standard:py-1.5"
+    >
       {status === "loading" ? (
         <LoadingRegion label="Loading missing weeks" className="flex flex-col gap-4 p-2">
           {[0, 1, 2].map((i) => (
@@ -75,23 +89,25 @@ function MissingList({ rows, status }: { rows: LogBookGridRow[]; status: "loadin
           Everyone shown has logged every week so far.
         </EmptyState>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        <ul className="m-0 flex list-none flex-col p-0" aria-label="People with missing weeks">
           {missing.map((row) => (
             <li key={row.person.id}>
               <NextLink
                 href={logBookHref({ personId: row.person.id, weekId: row.oldestMissingWeekId ?? undefined })}
-                className="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-text no-underline hover:bg-surface-raised focus-visible:shadow-focus focus-visible:outline-none"
+                className={`${ROW_LINK} bb-weekrow is-overdue`}
               >
                 <Avatar name={row.person.name} color={row.person.role.color} src={row.person.avatarUrl} size="sm" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <RoleName name={row.person.name} color={row.person.role.color} className="truncate type-ui font-semibold" />
-                  {row.oldestMissingWeekId && (
-                    <span className="bb-muted type-meta">Oldest is {weekName(row.oldestMissingWeekId).toLowerCase()}</span>
-                  )}
-                </span>
-                <StatusTag status="missing" onPanel>
-                  {row.missingCount} missing
-                </StatusTag>
+                {/* Name and count on the first line; the missing weeks as chips below. */}
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="bb-row__title type-ui truncate">
+                      <RoleName name={row.person.name} color={row.person.role.color} className="font-semibold" />
+                    </span>
+                    <StatusTag status="missing" onPanel className="shrink-0">
+                      {row.missingCount} missing
+                    </StatusTag>
+                  </span>
+                  <MissingWeekChips weekIds={missingShown(row, weekIds)} total={row.missingCount} label={weekShortName} />                </span>
               </NextLink>
             </li>
           ))}
@@ -107,7 +123,7 @@ interface RemindDialogProps {
   onClose: () => void;
 }
 
-/** Sending email cannot be undone, so it asks first and names everyone it goes to. */
+/** Sending email cannot be undone, so a side sheet asks first and names everyone it goes to. */
 function RemindDialog({ team, entityLabel, onClose }: RemindDialogProps) {
   const { toast } = useToast();
   const { entity } = useEntityFilter();
@@ -124,40 +140,55 @@ function RemindDialog({ team, entityLabel, onClose }: RemindDialogProps) {
     });
   };
   return (
-    <Modal
+    <Sheet
       open
       onClose={onClose}
       title={`Remind ${countPeople(people.length)}?`}
-      icon={Mail}
       footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button variant="secondary" onClick={onClose} data-autofocus>
             Cancel
           </Button>
           <Button variant="solid" icon={Mail} onClick={send} busy={state.busy} busyLabel="Sending...">
             Send reminders
           </Button>
-        </>
+        </div>
       }
     >
-      <p className="m-0">
-        Everyone {entityLabel ? `in ${entityLabel} ` : ""}with a missing week gets one email listing those weeks. The automatic
-        reminder already goes out every Friday at 10 AM, Dhaka time.
-      </p>
-      <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+      <div className="flex flex-col gap-3 p-4">
+      <dl className="bb-logfacts bb-logfacts--row">
+        <div>
+          <dt>People</dt>
+          <dd>{people.length}</dd>
+        </div>
+        <div>
+          <dt>Missing weeks</dt>
+          <dd>{people.reduce((sum, r) => sum + r.missingCount, 0)}</dd>
+        </div>
+        <div>
+          <dt>Auto reminder</dt>
+          <dd>
+            Fri <small>10 AM Dhaka</small>
+          </dd>
+        </div>
+      </dl>
+      <ul className="m-0 flex list-none flex-col p-0" aria-label={entityLabel ? `Reminders go to, in ${entityLabel}` : "Reminders go to"}>
         {people.map((row) => (
-          <li key={row.person.id} className="flex items-center justify-between gap-3 type-ui">
-            <RoleName name={row.person.name} color={row.person.role.color} />
-            <span className="bb-muted type-meta">{countWeeks(row.missingCount)}</span>
+          <li key={row.person.id} className="bb-remindrow">
+            <Avatar name={row.person.name} color={row.person.role.color} src={row.person.avatarUrl} size="sm" />
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <RoleName name={row.person.name} color={row.person.role.color} className="truncate type-ui font-semibold" />
+              <MissingWeekChips weekIds={missingShown(row, team.weeks.map((w) => w.weekId))} total={row.missingCount} label={weekShortName} />
+            </span>
           </li>
         ))}
-      </ul>
-      {state.error && (
-        <p className="m-0 mt-3 type-meta text-danger" role="alert">
+      </ul>      {state.error && (
+        <p className="m-0 type-meta text-danger" role="alert">
           {state.error.message}
         </p>
       )}
-    </Modal>
+      </div>
+    </Sheet>
   );
 }
 
@@ -230,6 +261,19 @@ function TeamLogBook() {
   }
 
   const summary = data?.summary;
+  const perWeek = (data?.weeks ?? []).map((w) => {
+    const states = (data?.rows ?? []).map((r) => r.states[w.weekId]).filter((s) => s && s !== "exempt" && s !== "future");
+    return {
+      id: w.weekId,
+      label: weekShortName(w.weekId),
+      counted: states.length,
+      logged: states.filter((s) => s === "submitted" || s === "late").length,
+      late: states.filter((s) => s === "late").length,
+    };
+  });
+  const topMissing = (data?.rows ?? [])
+    .filter((r) => r.missingCount > 0)
+    .map((r) => ({ id: r.person.id, label: r.person.name.split(" ")[0] ?? r.person.name, value: r.missingCount }));
   return (
     <>
       {header}
@@ -241,8 +285,17 @@ function TeamLogBook() {
           loading={!summary}
           value={summary?.submittedThisWeek ?? 0}
           of={`/ ${summary?.people ?? 0}`}
-          progress={summary && summary.people ? (summary.submittedThisWeek / summary.people) * 100 : 0}
           comparison={current ? `Due ${formatShortDhakaDate(current.end)}, 11:59 PM Dhaka` : undefined}
+          chart={
+            perWeek.length > 0 ? (
+              <MiniBars
+                bars={perWeek.map((w) => ({ id: w.id, label: w.label, value: w.counted > 0 ? w.logged / w.counted : 0 }))}
+                max={1}
+                highlight={perWeek.length - 1}
+                label={`Logged per week: ${perWeek.map((w) => `${w.label} ${w.logged} of ${w.counted}`).join(", ")}`}
+              />
+            ) : null
+          }
         />
         <StatCard
           label="Filled in late"
@@ -251,6 +304,15 @@ function TeamLogBook() {
           loading={!summary}
           value={summary?.lateThisWeek ?? 0}
           comparison="Missed weeks filled in this week"
+          chart={
+            perWeek.length > 0 ? (
+              <MiniBars
+                bars={perWeek.map((w) => ({ id: w.id, label: w.label, value: w.late, tone: "attention" as const }))}
+                highlight={perWeek.length - 1}
+                label={`Filled in late per week: ${perWeek.map((w) => `${w.label} ${w.late}`).join(", ")}`}
+              />
+            ) : null
+          }
         />
         <StatCard
           label="Missing"
@@ -260,13 +322,21 @@ function TeamLogBook() {
           value={summary?.peopleMissing ?? 0}
           of={summary?.peopleMissing === 1 ? "person" : "people"}
           comparison={summary ? `${countWeeks(summary.weeksMissing)} not logged in total` : undefined}
+          chart={topMissing.length > 0 ? <MiniRanks rows={topMissing} tone="danger" label="Most missing weeks by person" /> : null}
         />
       </section>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <Panel title="People by week" icon={Users} meta={scope}>
-          <div className="mb-4 flex flex-wrap items-end gap-3">
-            <SegmentedControl<Range> label="Weeks shown" value={range} onValueChange={setRange} options={RANGE_OPTIONS} />
+      {/* Same split as the Dashboard: the side card takes one third, as wide as Team. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <Panel className="lg:col-span-2" title="People by week" icon={Users} meta={scope}>
+          <div className="bb-gridtools mb-4 flex flex-wrap items-end gap-3">
+            {/* Same structure as Role and Search (a bb-field with its label), so the labels and controls line up. */}
+            <div className="bb-field">
+              <span className="bb-label" aria-hidden>
+                Weeks
+              </span>
+              <SegmentedControl<Range> label="Weeks shown" value={range} onValueChange={setRange} options={RANGE_OPTIONS} />
+            </div>
             <Select
               label="Role"
               icon={ListFilter}
@@ -320,10 +390,21 @@ function TeamLogBook() {
             }
           />
           {data && rows.length > 0 && (
-            <p className="bb-muted m-0 mt-3 type-meta">Choose a cell to open that person&apos;s log for the week. Arrow keys move, Enter opens.</p>
+            <p className="bb-gridhint m-0 mt-3">
+              <span>Choose a cell to open that log</span>
+              <span className="bb-gridhint__keys">
+                <kbd className="bb-kbd">←</kbd>
+                <kbd className="bb-kbd">↑</kbd>
+                <kbd className="bb-kbd">↓</kbd>
+                <kbd className="bb-kbd">→</kbd>
+                <span>move</span>
+                <kbd className="bb-kbd">Enter</kbd>
+                <span>open</span>
+              </span>
+            </p>
           )}
         </Panel>
-        <MissingList rows={rows} status={data ? "ready" : "loading"} />
+        <MissingList rows={rows} weekIds={(data?.weeks ?? []).map((w) => w.weekId)} status={data ? "ready" : "loading"} />
       </div>
       {reminding && data && <RemindDialog team={data} entityLabel={entityLabel} onClose={() => setReminding(false)} />}
     </>

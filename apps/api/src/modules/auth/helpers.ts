@@ -157,7 +157,7 @@ export async function deviceItems(
       outboxEmail(
         db,
         user.email,
-        "New sign-in to Big Brain",
+        "New sign-in to Big-Matrix Ops",
         `Hi ${user.name},\n\nYour account was just used to sign in from a new device: ${words}${city ? `, ${city}` : ""}.\n\nIf this was you, there is nothing to do. If it was not, change your password in Settings and ask a Superadmin to sign out your other sessions.\n`,
         now,
       ),

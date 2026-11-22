@@ -1,11 +1,12 @@
 "use client";
 
 import NextLink from "next/link";
-import { useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { cx, LoadingRegion, Skeleton } from "@big-brain/ui";
 
-/** The Big Brain logo at sign-in size, in the accent colour (.bb-logo in the theme CSS). */
+/** The Big-Matrix Ops logo at sign-in size, in the accent colour (.bb-logo in the theme CSS). */
 export function BrandMark() {
   return <span aria-hidden className="bb-logo h-14 w-[52px]" />;
 }
@@ -124,6 +125,58 @@ export function TextButton({ className, type = "button", ...rest }: ButtonHTMLAt
       className={cx("bb-link cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)", className)}
       {...rest}
     />
+  );
+}
+
+const DECODE_GLYPHS = "ABCDEF0123456789#%&*/<>";
+
+/**
+ * The way back in a card footer ("Back to sign in", "Use a different
+ * account"): a HUD target lock. Corner brackets frame it and spring out on
+ * hover or focus, a second chevron rewinds, and the label decodes through
+ * random glyphs like the sign-in data rain. The real label stays in the
+ * accessible name (and holds the width); the decoding copy is decoration.
+ * Looks: `.bb-authback`.
+ */
+export function BackLink({ href, children, onClick }: { href: string; children: string; onClick?: () => void }) {
+  const [shown, setShown] = useState(children);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearInterval(timer.current), []);
+
+  const decode = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    window.clearInterval(timer.current);
+    let frame = 0;
+    timer.current = window.setInterval(() => {
+      frame += 1;
+      const settled = frame;
+      if (settled >= children.length) {
+        window.clearInterval(timer.current);
+        setShown(children);
+        return;
+      }
+      setShown(
+        Array.from(children, (char, i) =>
+          i < settled || char === " " ? char : DECODE_GLYPHS[Math.floor(Math.random() * DECODE_GLYPHS.length)],
+        ).join(""),
+      );
+    }, 30);
+  };
+
+  return (
+    <NextLink href={href} onClick={onClick} onMouseEnter={decode} onFocus={decode} className="bb-authback">
+      <span aria-hidden className="bb-authback__chevrons">
+        <ChevronLeft className="bb-ico" aria-hidden />
+        <ChevronLeft className="bb-ico" aria-hidden />
+      </span>
+      <span className="bb-authback__label">
+        <span className="bb-authback__ghost">{children}</span>
+        <span aria-hidden className="bb-authback__glitch">
+          {shown}
+        </span>
+      </span>
+    </NextLink>
   );
 }
 

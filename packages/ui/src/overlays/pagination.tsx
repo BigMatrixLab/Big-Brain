@@ -1,11 +1,13 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef } from "react";
 import { cx } from "../lib/cx";
+import { useGlide } from "../lib/glide";
 import { describeRange, getPageItems } from "./page-items";
 
 // Layout only; Standard's CSS already does this, FUI's does not yet.
-const GLUE = "inline-flex items-center gap-1 disabled:cursor-not-allowed disabled:opacity-[var(--opacity-disabled)]";
+const GLUE = "bb-pages__step inline-flex items-center gap-1 disabled:cursor-not-allowed disabled:opacity-[var(--opacity-disabled)]";
 
 export interface PaginationProps {
   /** Current page, starting at 1. */
@@ -34,12 +36,14 @@ export function Pagination({
 }: PaginationProps) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(1, page), pageCount);
+  const navRef = useRef<HTMLElement>(null);
+  useGlide(navRef, "button:not(.bb-pages__step)");
   const go = (target: number) => {
     if (target !== current && target >= 1 && target <= pageCount) onPageChange(target);
   };
 
   return (
-    <nav aria-label="Pagination" className={cx("bb-pages flex-wrap", className)}>
+    <nav ref={navRef} aria-label="Pagination" className={cx("bb-pages flex-wrap", className)}>
       {/* Disabled rather than hidden on the first page, so the layout does not jump. */}
       <button type="button" className={GLUE} disabled={current === 1} onClick={() => go(current - 1)}>
         <ChevronLeft className="bb-ico" aria-hidden />

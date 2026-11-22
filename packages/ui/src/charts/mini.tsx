@@ -24,11 +24,13 @@ export interface MiniBarsProps {
   max?: number;
   /** Index of the bar to light (this week, today). */
   highlight?: number;
+  /** "category": bars without a tone take the chart palette in order. */
+  colorBy?: "tone" | "category";
   className?: string;
 }
 
 /** Column sparkline: one bar per period, the current one lit. */
-export function MiniBars({ bars, label, max, highlight, className }: MiniBarsProps) {
+export function MiniBars({ bars, label, max, highlight, colorBy = "tone", className }: MiniBarsProps) {
   const top = Math.max(1, max ?? Math.max(...bars.map((b) => b.value), 0));
   return (
     <div className={cx("bb-mini bb-mini--bars", className)} role="img" aria-label={label}>
@@ -38,7 +40,7 @@ export function MiniBars({ bars, label, max, highlight, className }: MiniBarsPro
           <span
             key={bar.id}
             className={cx("bb-mini__col", i === highlight && "is-on", bar.value === 0 && "is-zero")}
-            style={{ "--h": `${pct}%`, ...(bar.tone ? { "--part": partColor(i, bar.tone) } : {}) } as CSSProperties}
+            style={{ "--h": `${pct}%`, ...(bar.tone || colorBy === "category" ? { "--part": partColor(i, bar.tone) } : {}) } as CSSProperties}
             aria-hidden
           >
             <i />
@@ -134,11 +136,13 @@ export interface MiniRanksProps {
   max?: number;
   /** Show "+N more" under the rows. Turn off when the card already says how many. Default true. */
   showMore?: boolean;
+  /** "category": rows without a tone take the chart palette in order. */
+  colorBy?: "tone" | "category";
   className?: string;
 }
 
 /** Top few items as short horizontal bars with their counts: "Scriptor ▮▮▮ 3". */
-export function MiniRanks({ rows, label, limit = 3, tone = "danger", keepOrder = false, max: maxProp, showMore = true, className }: MiniRanksProps) {
+export function MiniRanks({ rows, label, limit = 3, tone = "danger", keepOrder = false, max: maxProp, showMore = true, colorBy = "tone", className }: MiniRanksProps) {
   const sorted = keepOrder ? rows.slice() : rows.slice().sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
   const top = sorted.slice(0, limit);
   const rest = sorted.length - top.length;
@@ -147,7 +151,7 @@ export function MiniRanks({ rows, label, limit = 3, tone = "danger", keepOrder =
   return (
     <div className={cx("bb-mini bb-mini--ranks", className)} role="img" aria-label={spoken} style={{ "--part": partColor(0, tone) } as CSSProperties}>
       {top.map((r, i) => (
-        <span key={r.id} className={cx("bb-mini__rank", r.value === 0 && "is-zero")} style={r.tone ? ({ "--part": partColor(i, r.tone) } as CSSProperties) : undefined} aria-hidden>
+        <span key={r.id} className={cx("bb-mini__rank", r.value === 0 && "is-zero")} style={r.tone || colorBy === "category" ? ({ "--part": partColor(i, r.tone) } as CSSProperties) : undefined} aria-hidden>
           <span className="bb-mini__name">{r.label}</span>
           <span className="bb-mini__track">
             <i style={{ width: `${(r.value / max) * 100}%` }} />

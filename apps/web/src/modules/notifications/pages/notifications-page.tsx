@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { AtSign, Bell, BookOpen, CircleCheck, ReceiptText, RotateCcw } from "lucide-react";
+import { AtSign, Bell, BookOpen, CircleCheck, ReceiptText } from "lucide-react";
 import type { Notification, NotificationFilter, Page } from "@big-brain/types";
-import { Alert, Button, EmptyState, NotificationFeed, Tabs, useToast } from "@big-brain/ui";
+import { Button, EmptyState, LoadMoreBar, NotificationFeed, Tabs, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -117,7 +117,7 @@ function NotificationCentre({ filter }: { filter: NotificationFilter }) {
   };
 
   const loadMore = async () => {
-    if (list.status !== "ready" || !list.data.nextCursor) return;
+    if (list.status !== "ready" || !list.data.nextCursor || more.busy) return;
     const next = await fetchMore(list.data.nextCursor);
     if (!next) return;
     list.setData((page) => {
@@ -149,38 +149,20 @@ function NotificationCentre({ filter }: { filter: NotificationFilter }) {
         onAction={(id, action) => (action === MARK_READ_ACTION ? markRead(id) : undefined)}
         onMarkAllRead={markAllRead}
         fit="viewport"
-        // The count and Load more sit inside the card, so the card can run down to the window's bottom edge.
+        onReachEnd={hasMore && !more.error ? () => void loadMore() : undefined}
+        // The count and Load more sit inside the card as a strip, like a fund card's "Ledger closed" bar.
         footer={
           list.status === "ready" ? (
-            <div className="bb-notifpage__foot flex w-full flex-col gap-3">
-              {more.error ? (
-                <Alert
-                  tone="danger"
-                  titleAs="div"
-                  urgent
-                  title="Could not load more notifications"
-                  className="w-full"
-                  actions={
-                    <Button size="sm" icon={RotateCcw} onClick={loadMore}>
-                      Retry
-                    </Button>
-                  }
-                >
-                  {more.error.message}
-                </Alert>
-              ) : null}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="bb-muted type-meta m-0" aria-live="polite">
-                  {total !== undefined ? `Showing ${loaded} of ${total}` : `Showing ${loaded}`}
-                </p>
-                {hasMore && !more.error ? (
-                  <Button size="sm" variant="secondary" onClick={loadMore} busy={more.busy} busyLabel="Loading...">
-                    Load more notifications
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          ) : undefined
+            <LoadMoreBar
+              shown={loaded}
+              total={total}
+              noun="notifications"
+              hasMore={hasMore}
+              onLoadMore={() => void loadMore()}
+              busy={more.busy}
+              error={more.error?.message}
+              icon={Bell}
+            />          ) : undefined
         }
       />
     </div>

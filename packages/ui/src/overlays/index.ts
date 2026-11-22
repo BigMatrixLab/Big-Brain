@@ -1,6 +1,7 @@
 // Overlays and navigation (HANDOFF.md Step 1).
 export * from "./panel";
 export * from "./modal";
+export { useExitAnimation } from "./exit";
 export * from "./toast";
 export * from "./alert";
 export * from "./menu";

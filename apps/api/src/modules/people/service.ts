@@ -129,7 +129,7 @@ export async function activeSuperadminCount(db: Db): Promise<number> {
 /** The last active Superadmin cannot lose that level or be deactivated (feature plan, Roles & Permissions). */
 export async function guardLastSuperadmin(db: Db, target: UserRow): Promise<void> {
   if (target.permissionLevel === "superadmin" && target.status === "active" && (await activeSuperadminCount(db)) <= 1) {
-    conflict(`${target.name} is the last Superadmin. Make someone else a Superadmin first, so Big Brain is never locked.`);
+    conflict(`${target.name} is the last Superadmin. Make someone else a Superadmin first, so Big-Matrix Ops is never locked.`);
   }
 }
 

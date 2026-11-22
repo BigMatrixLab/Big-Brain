@@ -1,4 +1,4 @@
-import { expect, main, people, setMock, test } from "../fixtures";
+import { chooseOption, expect, main, people, setMock, test } from "../fixtures";
 
 test.describe("Projects", () => {
   test("an Admin creates a project, adds a card and moves it with the keyboard", async ({ page }) => {
@@ -16,7 +16,7 @@ test.describe("Projects", () => {
     await expect(dialog.getByText("Choose who leads the project.")).toBeVisible();
 
     await dialog.getByLabel("Description").fill("Mapping the river port with drones.");
-    await dialog.getByLabel("Lead").selectOption({ label: "Farhan Mahmud, Software Developer" });
+    await chooseOption(page, dialog.getByRole("combobox", { name: "Lead" }), "Farhan Mahmud, Software Developer");
     await dialog.getByRole("button", { name: "Add members" }).click();
     await page.getByRole("menuitemcheckbox", { name: /Misbah Khan/ }).click();
     await page.keyboard.press("Escape");

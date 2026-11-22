@@ -1,4 +1,4 @@
-import { expect, main, people, setMock, test } from "../fixtures";
+import { chooseOption, expect, main, people, setMock, test } from "../fixtures";
 
 /** Three main pages, with what their empty and error states say. */
 const PAGES = [
@@ -56,7 +56,7 @@ test.describe("Empty and error states", () => {
 
     await page.getByRole("button", { name: "Help" }).press("Enter");
     await page.getByRole("menuitem", { name: /Mock data panel/ }).press("Enter");
-    await page.getByRole("region", { name: "Mock data panel" }).getByRole("combobox", { name: "Data" }).selectOption("normal");
+    await chooseOption(page, page.getByRole("region", { name: "Mock data panel" }).getByRole("combobox", { name: "Data" }), "Normal");
 
     await expect(main(page).getByRole("link", { name: "Scriptor" })).toBeVisible();
     await expect(main(page).getByRole("heading", { name: "Could not load projects" })).toHaveCount(0);

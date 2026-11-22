@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CalendarCheck, CircleDashed, Lock, LockOpen } from "lucide-react";
 import type { FinanceMonth } from "@big-brain/types";
 import { formatDate, formatTaka } from "@big-brain/shared";
-import { Alert, Button, Modal, Panel, StatusTag, TextArea, useToast } from "@big-brain/ui";
+import { Alert, Button, Modal, StatusTag, Table, TextArea, useToast, type TableColumn } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { monthLabel, monthOnly } from "../lib/finance-view";
@@ -78,69 +78,66 @@ export function MonthStatusPanel({ months, onChanged }: MonthStatusPanelProps) {
     onChanged();
   };
 
-  return (
-    <Panel
-      id="months"
-      className="scroll-mt-20"
-      title="Months"
-      icon={CalendarCheck}
-      headingLevel={2}
-      meta="Closed months cannot change"
-      bodyClassName="p-0!"
-    >
-      <ul className="m-0 list-none p-0" aria-label="Months and their status">
-        {ordered.map((m) => (
-          <li key={m.month} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-separator px-4 py-3 last:border-b-0">
-            <div className="flex min-w-[9rem] flex-1 flex-col">
-              <span className="type-ui font-semibold text-text">{monthLabel(m.month)}</span>
-              <span className="bb-muted type-meta">
-                {m.status === "closed" && m.closedAt
-                  ? `Closed ${formatDate(m.closedAt)}${m.closedBy ? ` by ${m.closedBy.name}` : ""}`
-                  : m.reopenedAt && m.reopenReason
-                    ? `Reopened: ${m.reopenReason}`
-                    : m.current
-                      ? "This month"
-                      : "Ended, not closed yet"}
-              </span>
-            </div>
-            <dl className="m-0 flex flex-wrap gap-x-5 gap-y-1">
-              <div className="flex flex-col">
-                <dt className="bb-muted type-meta">Income</dt>
-                <dd className="bb-mono m-0 tabular-nums text-text">{formatTaka(m.incomePoisha)}</dd>
-              </div>
-              <div className="flex flex-col">
-                <dt className="bb-muted type-meta">Spent</dt>
-                <dd className="bb-mono m-0 tabular-nums text-text">{formatTaka(m.expensePoisha)}</dd>
-              </div>
-            </dl>
-            <div className="flex min-w-[15rem] items-center justify-end gap-2 max-sm:min-w-0 max-sm:basis-full max-sm:justify-between">
-              <MonthTag month={m} />
-              {nextToClose?.month === m.month ? (
-                <Button variant="secondary" size="sm" icon={CalendarCheck} onClick={() => setClosing(m)}>
-                  Close {monthOnly(m.month)}
-                </Button>
-              ) : m.status === "closed" ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={LockOpen}
-                  onClick={() => {
-                    setReason("");
-                    setReasonError(undefined);
-                    reopenState.reset();
-                    setReopening(m);
-                  }}
-                  aria-label={`Reopen ${monthLabel(m.month)}`}
-                >
-                  Reopen...
-                </Button>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
+  const openCount = months.filter((m) => m.status === "open" && !m.current).length;
+  const startReopen = (m: FinanceMonth) => {
+    setReason("");
+    setReasonError(undefined);
+    reopenState.reset();
+    setReopening(m);
+  };
 
-      <Modal
+  // A table card like the Dashboard's Overdue cards: sortable columns, the action in the last cell.
+  const columns: TableColumn<FinanceMonth>[] = [
+    {
+      id: "month",
+      header: "Month",
+      sortValue: (m) => m.month,
+      cell: (m) => (
+        <span className="flex min-w-0 flex-col">
+          <span className="font-semibold">{monthLabel(m.month)}</span>
+          <span className="bb-muted type-meta">
+            {m.status === "closed" && m.closedAt
+              ? `Closed ${formatDate(m.closedAt)}${m.closedBy ? ` by ${m.closedBy.name}` : ""}`
+              : m.reopenedAt && m.reopenReason
+                ? `Reopened: ${m.reopenReason}`
+                : m.current
+                  ? "This month"
+                  : "Ended, not closed yet"}
+          </span>
+        </span>
+      ),
+    },
+    { id: "income", header: "Income", numeric: true, sortValue: (m) => m.incomePoisha, cell: (m) => formatTaka(m.incomePoisha) },
+    { id: "spent", header: "Spent", numeric: true, sortValue: (m) => m.expensePoisha, cell: (m) => formatTaka(m.expensePoisha) },
+    { id: "status", header: "Status", sortValue: (m) => (m.current ? 0 : m.status === "open" ? 1 : 2), cell: (m) => <MonthTag month={m} /> },
+    {
+      id: "action",
+      header: "Action",
+      align: "end",
+      cell: (m) =>
+        nextToClose?.month === m.month ? (
+          <Button variant="secondary" size="sm" icon={CalendarCheck} onClick={() => setClosing(m)}>
+            Close {monthOnly(m.month)}
+          </Button>
+        ) : m.status === "closed" ? (
+          <Button variant="ghost" size="sm" icon={LockOpen} onClick={() => startReopen(m)} aria-label={`Reopen ${monthLabel(m.month)}`}>
+            Reopen
+          </Button>
+        ) : null,
+    },
+  ];
+
+  return (
+    <section id="months" aria-label="Month-end closing" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
+      <h2 className="bb-section m-0 fui:hidden">Month-end closing</h2>
+      <Table
+        caption="Month-end closing, newest month first"
+        columns={columns}
+        rows={ordered}
+        getRowId={(m) => m.month}
+        defaultSort={{ columnId: "month", direction: "descending" }}
+        meta={`${months.length} months · ${openCount === 0 ? "all closed" : `${openCount} to close`} · closed months cannot change`}
+      />      <Modal
         open={closing !== null}
         onClose={() => {
           setClosing(null);
@@ -210,6 +207,6 @@ export function MonthStatusPanel({ months, onChanged }: MonthStatusPanelProps) {
           ) : null}
         </div>
       </Modal>
-    </Panel>
+    </section>
   );
 }

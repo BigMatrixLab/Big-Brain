@@ -110,7 +110,7 @@ export interface ChatMessageRecord {
   /** "system" is a join, leave or rename line. */
   kind: "message" | "system";
   systemEvent: ChatSystemEvent | null;
-  /** The person (or the Big Brain bot) who wrote it. Null for system lines. */
+  /** The person (or the Big-Matrix Ops bot) who wrote it. Null for system lines. */
   author: ChatPerson | null;
   /** Posted by an integration (reminders, card updates), not a person. */
   bot: boolean;

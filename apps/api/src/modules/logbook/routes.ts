@@ -139,8 +139,8 @@ routes.post("/v1/logbook/reminders", async (c) => {
     actorId: viewer.id,
     skipActor: false,
     email: {
-      subject: "Your Big Brain Log Book has weeks still missing",
-      text: "Some of your Log Book weeks are still missing. Open Big Brain, go to Log Book, and fill them in.",
+      subject: "Your Big-Matrix Ops Log Book has weeks still missing",
+      text: "Some of your Log Book weeks are still missing. Open Big-Matrix Ops, go to Log Book, and fill them in.",
     },
   });
   if (items.length > 0) {

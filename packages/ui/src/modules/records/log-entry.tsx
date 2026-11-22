@@ -8,9 +8,10 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { BookOpen, Check, CircleAlert, History, ListChecks, Plus, RotateCcw, SendHorizontal, X } from "lucide-react";
+import { AlarmClock, BookOpen, Check, CircleAlert, CircleCheck, CircleDashed, History, ListChecks, Plus, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { formatShortDate, formatTime, logWeekFor } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
+import { CardScroll } from "../../lib/card-scroll";
 
 /** HUD code for FUI ("LOG01"); Standard ignores it. */
 const CARD_CODE = { "--bb-code": '"LOG"' } as CSSProperties;
@@ -176,6 +177,41 @@ function SaveIndicator({
     );
   }
   return null;
+}
+
+/**
+ * When the week was submitted, as a readout: a tone mark, "Submitted" (or
+ * "Submitted late") over the date and time, and the edit count as a chip.
+ * Looks: `.bb-logstamp`.
+ */
+function SubmitStamp({ submittedAt, late, editCount }: { submittedAt?: DateInput; late: boolean; editCount?: number }) {
+  const Mark = submittedAt === undefined ? CircleDashed : late ? AlarmClock : CircleCheck;
+  return (
+    <span className={cx("bb-logstamp", submittedAt === undefined ? "is-open" : late ? "is-late" : "is-done")}>
+      <span aria-hidden className="bb-logstamp__mark">
+        <Mark className="bb-ico" aria-hidden />
+      </span>
+      <span className="bb-logstamp__read">
+        <span className="bb-logstamp__label">{submittedAt === undefined ? "Status" : late ? "Submitted late" : "Submitted"}</span>
+        <span className="bb-logstamp__value">
+          {submittedAt === undefined ? (
+            "Not submitted"
+          ) : (
+            <>
+              {formatShortDate(submittedAt)}
+              <span className="bb-sr">, </span> <small>{formatTime(submittedAt)}</small>
+            </>
+          )}
+        </span>
+      </span>
+      {editCount ? (
+        <span className="bb-logstamp__chip">
+          <History className="bb-ico" aria-hidden />
+          {editCount === 1 ? "1 edit" : `${editCount} edits`}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 /**
@@ -367,7 +403,7 @@ export function LogEntry({
             {status === "missing" ? "Missing weeks show in red on the Admin view." : "Lines appear here once they are written."}
           </EmptyState>
         ) : (
-          <div className="bb-panel__body">
+          <CardScroll className="bb-panel__body">
             <ul className="bb-bullets">
               {lines
                 .filter((l) => l.text.trim() !== "")
@@ -375,16 +411,13 @@ export function LogEntry({
                   <li key={l.id}>{l.text}</li>
                 ))}
             </ul>
-          </div>
+          </CardScroll>
         )}
         {(submittedAt !== undefined || onViewHistory) && (
-          <div className="bb-panel__foot flex-wrap justify-between">
-            <span className="bb-muted type-meta">
-              {submittedAt !== undefined ? `Submitted ${formatShortDate(submittedAt)}, ${formatTime(submittedAt)}` : "Not submitted"}
-              {editCount ? ` · Edited ${editCount} ${editCount === 1 ? "time" : "times"}` : ""}
-            </span>
+          <div className="bb-panel__foot bb-logfoot flex-wrap justify-between">
+            <SubmitStamp submittedAt={submittedAt} late={status === "late"} editCount={editCount} />
             {onViewHistory && (
-              <Button variant="ghost" size="sm" icon={History} onClick={onViewHistory}>
+              <Button variant="secondary" size="sm" icon={History} onClick={onViewHistory}>
                 View history
               </Button>
             )}
@@ -425,7 +458,7 @@ export function LogEntry({
   return (
     <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={`Log Book, ${weekLabel}`}>
       {head}
-      <div className="bb-panel__body">
+      <CardScroll className="bb-panel__body">
         <ul className="bb-bullets" aria-label="Lines">
           {lines.map((line, index) => (
             <LineInput
@@ -452,20 +485,18 @@ export function LogEntry({
         {!isSubmitted && weekOver && (
           <p className="bb-muted type-meta m-0 mt-1">This week ended on Thursday. Submitting now marks it Late.</p>
         )}
-      </div>
-      <div className="bb-panel__foot flex-wrap justify-between">
+      </CardScroll>
+      <div className="bb-panel__foot bb-logfoot flex-wrap justify-between">
         <span className="flex min-w-0 flex-wrap items-center gap-3">
           <SaveIndicator saveState={saveState} savedAt={savedAt} onRetrySave={onRetrySave} />
           {isSubmitted && submittedAt !== undefined && !saveState && (
-            <span className="bb-muted type-meta">
-              Submitted {formatShortDate(submittedAt)}, {formatTime(submittedAt)}
-            </span>
+            <SubmitStamp submittedAt={submittedAt} late={status === "late"} editCount={editCount} />
           )}
         </span>
         <span className="flex flex-wrap items-center gap-2">
           {isSubmitted ? (
             onViewHistory && (
-              <Button variant="ghost" size="sm" icon={History} onClick={onViewHistory}>
+              <Button variant="secondary" size="sm" icon={History} onClick={onViewHistory}>
                 View history
               </Button>
             )

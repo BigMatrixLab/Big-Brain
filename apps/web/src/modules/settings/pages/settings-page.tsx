@@ -1,10 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Bell, ChevronRight, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
-import { cx } from "@big-brain/ui";
+import { cx, useGlide } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { PageHeader } from "@/shell/page-header";
 import { AppearanceSection } from "../components/appearance-section";
@@ -38,15 +38,18 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
 export default function SettingsPage() {
   const chosen = parseSection(useSearchParams().get("tab"));
   const active = chosen ?? DEFAULT_SECTION;
+  const sectionsRef = useRef<HTMLUListElement>(null);
+  useGlide(sectionsRef, ".bb-nav");
   const meta = SETTINGS_SECTIONS.find((s) => s.id === active) ?? SETTINGS_SECTIONS[0];
 
   return (
     <>
-      <PageHeader title="Settings" description="Your profile, how Big Brain looks, what reaches you, and how you sign in." />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[220px_minmax(0,1fr)] md:items-start">
+      <PageHeader title="Settings" description="Your profile, how Big-Matrix Ops looks, what reaches you, and how you sign in." />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[248px_minmax(0,1fr)] md:items-start">
         <nav aria-label="Settings sections" className={cx(chosen !== null && "max-md:hidden", "md:sticky md:top-20")}>
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0 max-md:overflow-hidden max-md:rounded-card max-md:border max-md:border-separator max-md:bg-surface">
-            {SETTINGS_SECTIONS.map((section) => {
+          {/* Each section as a tile: its number, icon, name and what is in it. */}
+          <ul ref={sectionsRef} className="bb-settingsnav m-0 flex list-none flex-col gap-0.5 p-0 max-md:overflow-hidden max-md:rounded-card max-md:border max-md:border-separator max-md:bg-surface">
+            {SETTINGS_SECTIONS.map((section, index) => {
               const Icon = ICONS[section.id];
               const current = section.id === active;
               return (
@@ -55,16 +58,18 @@ export default function SettingsPage() {
                     href={routes.settings(section.id)}
                     aria-current={current ? "page" : undefined}
                     className={cx(
-                      "bb-nav max-md:h-auto max-md:min-h-14 max-md:rounded-none max-md:py-2.5",
+                      "bb-nav bb-settingsnav__item max-md:rounded-none",
                       current && "is-active",
                       // On phones the list is a menu of its own: nothing is "current" yet.
                       chosen === null && "max-md:[&.is-active]:bg-transparent max-md:[&.is-active]:font-normal max-md:[&.is-active_.bb-ico]:text-text-muted",
                     )}
                   >
-                    <Icon className="bb-ico" aria-hidden />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span>{section.label}</span>
-                      <span className="type-meta text-text-muted md:hidden">{section.description}</span>
+                    <span className="bb-settingsnav__tile" aria-hidden>
+                      <Icon className="bb-ico" aria-hidden />
+                    </span>
+                    <span className="bb-settingsnav__name min-w-0 flex-1 truncate">{section.label}</span>
+                    <span className="bb-settingsnav__code max-md:hidden" aria-hidden>
+                      {String(index + 1).padStart(2, "0")}
                     </span>
                     <ChevronRight className="bb-ico md:hidden" aria-hidden />
                   </Link>
@@ -79,12 +84,10 @@ export default function SettingsPage() {
             <ArrowLeft className="bb-ico" aria-hidden />
             All settings
           </Link>
-          <div className="flex flex-col gap-1">
-            <h2 id="settings-section-title" className="type-section m-0 text-text">
-              {meta.label}
-            </h2>
-            <p className="bb-muted m-0">{meta.description}</p>
-          </div>
+          {/* The menu shows which section is open; the heading stays for screen readers. */}
+          <h2 id="settings-section-title" className="bb-sr">
+            {meta.label}
+          </h2>
           {CONTENT[active]()}
         </section>
       </div>

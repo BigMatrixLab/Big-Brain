@@ -8,7 +8,7 @@
 // order declared first, so Tailwind utilities can still adjust a bb- element
 // and preflight never overrides the component styles.
 
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,3 +27,16 @@ for (const theme of ["standard", "fui"]) {
   );
 }
 console.log("Theme stylesheets copied to public/themes");
+
+// Country flags for the phone field (country-flag-icons, MIT), served as small static SVGs
+// so no flag set lands in a JavaScript bundle. Emoji flags do not show on Windows.
+const flagSource = join(appDir, "node_modules", "country-flag-icons", "3x2");
+const flagTarget = join(appDir, "public", "flags");
+mkdirSync(flagTarget, { recursive: true });
+let flags = 0;
+for (const file of readdirSync(flagSource)) {
+  if (!file.endsWith(".svg")) continue;
+  copyFileSync(join(flagSource, file), join(flagTarget, file));
+  flags += 1;
+}
+console.log(`${flags} country flags copied to public/flags`);

@@ -36,7 +36,7 @@ export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, p
     } as RequestInit;
     response = await doFetch(apiUrl(options.baseUrl, path), init);
   } catch {
-    throw new ApiError("network_error", "Could not reach Big Brain. Check your connection.", 0);
+    throw new ApiError("network_error", "Could not reach Big-Matrix Ops. Check your connection.", 0);
   }
   const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {

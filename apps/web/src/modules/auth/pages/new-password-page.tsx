@@ -2,12 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, KeyRound, RotateCcw } from "lucide-react";
+import { KeyRound, RotateCcw } from "lucide-react";
 import type { ApiError } from "@big-brain/api-client";
 import { Alert, Button } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
-import { AuthCard, StatusTile, TextLink } from "../components/auth-card";
+import { AuthCard, BackLink, StatusTile, TextLink } from "../components/auth-card";
 import { NewPasswordFields, useNewPasswordFields } from "../components/new-password-fields";
 import { safeNextPath, withNext } from "../lib/next-path";
 import { applyFieldErrors, checkAll, toApiError } from "../lib/use-field";
@@ -45,10 +45,7 @@ export function NewPasswordPage() {
       subtitle="You signed in with a temporary password. Choose your own to continue."
       foot={
         <>
-          <ArrowLeft className="bb-ico" aria-hidden />
-          <TextLink href={signInAgain} className="type-meta">
-            Use a different account
-          </TextLink>
+          <BackLink href={signInAgain}>Use a different account</BackLink>
         </>
       }
     >
@@ -72,7 +69,7 @@ export function NewPasswordPage() {
           </Alert>
         ) : null}
         <NewPasswordFields password={password} confirm={confirm} />
-        <Button type="submit" variant="solid" size="lg" busy={status !== "idle"} busyLabel={status === "opening" ? "Opening Big Brain..." : "Saving..."}>
+        <Button type="submit" variant="solid" size="lg" busy={status !== "idle"} busyLabel={status === "opening" ? "Opening Big-Matrix Ops..." : "Saving..."}>
           Save and continue
         </Button>
       </form>

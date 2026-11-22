@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Archive, BellOff, Hash, Lock, MessageSquare, Plus, SearchX, Users } from "lucide-react";
 import type { ChannelGroups, ChannelSummary } from "@big-brain/types";
-import { Avatar, Button, EmptyState, SearchField, cx } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, SearchField, cx, useGlide } from "@big-brain/ui";
 import { chatHref, filterChannels } from "../lib/chat-view";
 
 export interface ChannelListProps {
@@ -37,6 +37,9 @@ const SECTIONS: { key: SectionKey; title: string }[] = [
 export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: ChannelListProps) {
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
+  // The open conversation's fill and the hover fill slide between rows, across sections.
+  const listRef = useRef<HTMLDivElement>(null);
+  useGlide(listRef, ".bb-nav:not(.bb-chatlist__archived)");
   useEffect(() => setShowArchived(readShowArchived()), []);
   const toggleArchived = () => {
     const next = !showArchived;
@@ -80,7 +83,7 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
       </div>
 
       {/* Same 12px side inset as the search and the buttons above, so the rows line up with them. */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         {total === 0 ? (
           <EmptyState
             icon={MessageSquare}

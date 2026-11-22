@@ -106,6 +106,8 @@ export interface NotificationFeedProps {
   className?: string;
   /** "viewport": in FUI the list stops at the bottom of the window and scrolls inside the card. See CardScroll. */
   fit?: "viewport";
+  /** More items can be loaded: reaching the end of the list loads them (see CardScroll). */
+  onReachEnd?: () => void;
 }
 
 type Group = { key: string; label: string; items: NotificationItem[] };
@@ -150,6 +152,7 @@ export function NotificationFeed({
   footer,
   className,
   fit,
+  onReachEnd,
 }: NotificationFeedProps) {
   const headingId = `bbnf${useId().replace(/:/g, "")}`;
   const [busy, setBusy] = useState<Record<string, string>>({});
@@ -256,7 +259,7 @@ export function NotificationFeed({
           )}
         </span>
       </div>
-      <CardScroll className="bb-list__scroll" fit={fit}>
+      <CardScroll className="bb-list__scroll" fit={fit} onReachEnd={onReachEnd}>
         {body}
       </CardScroll>
       {footer ? <div className="bb-list__foot">{footer}</div> : null}

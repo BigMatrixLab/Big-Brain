@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -147,11 +147,12 @@ function DashboardBody({ data, now }: { data: EntityDashboard; now: number }) {
         </div>
         <TeamPanel team={data.team} scope={scope} />
       </div>
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:items-stretch">
+      {/* Each card keeps its own height: neither grows to match the one beside it. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <LogBookPanel data={data} />
         <Panel
           id="meetings"
-          className="bb-fill-lg scroll-mt-20"
+          className="scroll-mt-20"
           title="Meetings"
           headingLevel={2}
           icon={Calendar}
@@ -236,7 +237,7 @@ function meetingsByDay(meetings: readonly { start: string }[], now: number): { i
     const key = displayDayKey(at);
     return {
       id: key,
-      label: formatShortDate(at).slice(0, 1),
+      label: formatShortDate(at).slice(0, 3),
       value: meetings.filter((m) => displayDayKey(m.start) === key).length,
     };
   });
@@ -311,7 +312,7 @@ function Stats({ data }: { data: EntityDashboard }) {
             {stats.overdueCards > 0 ? `In ${plural(overdueByProject.size, "project")}` : "Everything on time"}
           </span>
         }
-        chart={overdueByProject.size > 0 ? <MiniRanks rows={[...overdueByProject.values()]} label="Overdue cards by project" showMore={false} /> : null}
+        chart={overdueByProject.size > 0 ? <MiniRanks rows={[...overdueByProject.values()]} colorBy="category" label="Overdue cards by project" showMore={false} /> : null}
       />
       <StatCard
         label="Log Book this week"
@@ -339,7 +340,11 @@ function Stats({ data }: { data: EntityDashboard }) {
         chart={
           weeks.length > 0 ? (
             <MiniBars
-              bars={weeks.map((w) => ({ id: w.id, label: w.label, value: w.counted > 0 ? w.logged / w.counted : 0 }))}
+              bars={weeks.map((w) => {
+                const share = w.counted > 0 ? w.logged / w.counted : 0;
+                // Traffic light per week: green from 90% logged, amber from 60%, red below.
+                return { id: w.id, label: w.label, value: share, tone: share >= 0.9 ? ("success" as const) : share >= 0.6 ? ("attention" as const) : ("danger" as const) };
+              })}
               max={1}
               highlight={weeks.length - 1}
               label={`Logged per week: ${weeks.map((w) => `${w.label} ${w.logged} of ${w.counted}`).join(", ")}`}
@@ -357,6 +362,7 @@ function Stats({ data }: { data: EntityDashboard }) {
         chart={
           <MiniBars
             bars={days}
+            colorBy="category"
             highlight={0}
             label={`Meetings per day, from today: ${days.map((d) => `${formatShortDayKey(d.id)} ${d.value}`).join(", ")}`}
           />
@@ -369,7 +375,7 @@ function Stats({ data }: { data: EntityDashboard }) {
         tone="muted"
         href={routes.people}
         footer={<span className="bb-muted">{invited > 0 ? `Active, ${invited} invited` : "Active people"}</span>}
-        chart={stats.teamCount > 0 ? <MiniRanks keepOrder showMore={false} tone="accent" max={stats.teamCount} label="Active people by level" rows={levels} /> : null}
+        chart={stats.teamCount > 0 ? <MiniRanks keepOrder showMore={false} colorBy="category" max={stats.teamCount} label="Active people by level" rows={levels} /> : null}
       />
     </section>
   );
@@ -613,6 +619,85 @@ function FinanceSection({ data }: { data: EntityDashboard }) {
   const approvals = data.approvals ?? [];
   const documents = data.recentDocuments ?? [];
   const scope = scopeName(data.entity);
+  const approvalsPanel = (
+    <Panel
+      title="Approvals waiting"
+      headingLevel={3}
+      icon={ReceiptText}
+      iconTone="attention"
+      meta={approvals.length > 0 ? plural(approvals.length, "request") : undefined}
+      actions={<ViewAllLink href={routes.expenseRequests} label="View all expense requests" />}
+    >
+      {approvals.length === 0 ? (
+        <EmptyState icon={CircleCheck} tone="success" title="No requests waiting">
+          New expense requests in {scope} show up here for approval.
+        </EmptyState>
+      ) : (
+        // List rows, as Home's Approvals: no cards inside the card.
+        <div className="flex flex-col gap-1">
+          <ul className="m-0 flex list-none flex-col p-0" aria-label="Expense requests waiting">
+            {approvals.map((request) => (
+              <li key={request.id}>
+                <Link href={routes.expenseRequest(request.id)} className={cx(ROW_LINK, "is-due-soon")}>
+                  <Avatar name={request.requester.name} color={request.requester.role.color} src={request.requester.avatarUrl} size="sm" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex min-w-0 items-baseline justify-between gap-3">
+                      <span className="bb-row__title type-ui truncate">
+                        <span className="font-semibold">{request.purpose}</span>
+                      </span>
+                      <span className="bb-row__amount bb-mono shrink-0 tabular-nums standard:type-ui">
+                        <span className="bb-sr">, </span>
+                        <span className="font-semibold">{formatTaka(request.amountPoisha)}</span>
+                      </span>
+                    </span>
+                    <span className="bb-row__meta bb-muted type-meta truncate">
+                      <span className="bb-row__ref bb-mono">{request.reference}</span>
+                      <span aria-hidden> · </span>
+                      <span className="bb-sr">, from </span>
+                      <RoleName name={request.requester.name} color={request.requester.role.color} />
+                      {request.project ? (
+                        <>
+                          <span aria-hidden> · </span>
+                          <span className="bb-sr">, for </span>
+                          {request.project.name}
+                        </>
+                      ) : null}
+                      <span aria-hidden> · </span>
+                      <span className="bb-sr">, sent </span>
+                      {formatShortDate(request.submittedAt)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="bb-rowtotal bb-muted m-0 flex flex-wrap justify-between gap-2 standard:type-meta standard:px-3 standard:pt-1 standard:pb-2">
+            <span>{plural(approvals.length, "request")} waiting</span>
+            <span className="bb-mono tabular-nums">{formatTaka(approvals.reduce((sum, r) => sum + r.amountPoisha, 0))}</span>
+          </p>
+        </div>
+      )}
+    </Panel>
+  );
+  const documentsCard = (
+    <DocumentList
+      title="Recent documents"
+      documents={documents.map(toDocumentItem)}
+      headAction={<ViewAllLink href={routes.documentHub} label="View all documents" />}
+      emptyTitle="No documents issued lately"
+      emptyText={`Documents issued in ${scope} in the last 14 days show up here.`}
+    />
+  );
+
+  // One set of two stacks for every card in the section: funds first, then
+  // approvals and documents. Each card goes to the shorter stack so far, so
+  // cards in a column follow one another with no gap between them.
+  const cards: { key: string; size: number; node: ReactNode }[] = [
+    ...funds.map((fund) => ({ key: fund.id, size: 4 + fund.heads.length, node: <FundCard fund={fund} /> })),
+    { key: "approvals", size: 3 + Math.max(1, approvals.length), node: approvalsPanel },
+    { key: "documents", size: 3 + Math.max(1, documents.length), node: documentsCard },
+  ];
+
   return (
     <Section id="finance" title="Finance and documents" actions={<ViewAllLink href={routes.finance} label="View all of Finance" />}>
       {funds.length === 0 ? (
@@ -628,86 +713,15 @@ function FinanceSection({ data }: { data: EntityDashboard }) {
         >
           Funds for {scope} show up here with their budget, spending and what is left.
         </EmptyState>
-      ) : (
-        // Two stacks, balanced by size (a fund grows with its budget heads), so a short fund never leaves a hole beside a long one.
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:items-stretch">
-          {balanceColumns(funds, (f) => 4 + f.heads.length).map((column, i) => (
-            <div key={i} className="flex min-w-0 flex-col gap-6">
-              {column.map((fund, j) => (
-                // The last fund in each column takes what is left, so both columns end level.
-                <FundCard key={fund.id} fund={fund} className={j === column.length - 1 ? "bb-fund--fill" : undefined} />
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="mt-3 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:items-stretch">
-        <Panel
-          title="Approvals waiting"
-          headingLevel={3}
-          icon={ReceiptText}
-          iconTone="attention"
-          meta={approvals.length > 0 ? plural(approvals.length, "request") : undefined}
-          actions={<ViewAllLink href={routes.expenseRequests} label="View all expense requests" />}
-        >
-          {approvals.length === 0 ? (
-            <EmptyState icon={CircleCheck} tone="success" title="No requests waiting">
-              New expense requests in {scope} show up here for approval.
-            </EmptyState>
-          ) : (
-            // List rows, as Home's Approvals: no cards inside the card.
-            <div className="flex flex-col gap-1">
-              <ul className="m-0 flex list-none flex-col p-0" aria-label="Expense requests waiting">
-                {approvals.map((request) => (
-                  <li key={request.id}>
-                    <Link href={routes.expenseRequest(request.id)} className={cx(ROW_LINK, "is-due-soon")}>
-                      <Avatar name={request.requester.name} color={request.requester.role.color} src={request.requester.avatarUrl} size="sm" />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex min-w-0 items-baseline justify-between gap-3">
-                          <span className="bb-row__title type-ui truncate">
-                            <span className="font-semibold">{request.purpose}</span>
-                          </span>
-                          <span className="bb-row__amount bb-mono shrink-0 tabular-nums standard:type-ui">
-                            <span className="bb-sr">, </span>
-                            <span className="font-semibold">{formatTaka(request.amountPoisha)}</span>
-                          </span>
-                        </span>
-                        <span className="bb-row__meta bb-muted type-meta truncate">
-                          <span className="bb-row__ref bb-mono">{request.reference}</span>
-                          <span aria-hidden> · </span>
-                          <span className="bb-sr">, from </span>
-                          <RoleName name={request.requester.name} color={request.requester.role.color} />
-                          {request.project ? (
-                            <>
-                              <span aria-hidden> · </span>
-                              <span className="bb-sr">, for </span>
-                              {request.project.name}
-                            </>
-                          ) : null}
-                          <span aria-hidden> · </span>
-                          <span className="bb-sr">, sent </span>
-                          {formatShortDate(request.submittedAt)}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="bb-rowtotal bb-muted m-0 flex flex-wrap justify-between gap-2 standard:type-meta standard:px-3 standard:pt-1 standard:pb-2">
-                <span>{plural(approvals.length, "request")} waiting</span>
-                <span className="bb-mono tabular-nums">{formatTaka(approvals.reduce((sum, r) => sum + r.amountPoisha, 0))}</span>
-              </p>
-            </div>
-          )}
-        </Panel>
-        <DocumentList
-          title="Recent documents"
-          documents={documents.map(toDocumentItem)}
-          headAction={<ViewAllLink href={routes.documentHub} label="View all documents" />}
-          className="bb-fill-lg"
-          emptyTitle="No documents issued lately"
-          emptyText={`Documents issued in ${scope} in the last 14 days show up here.`}
-        />
+      ) : null}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        {balanceColumns(cards, (card) => card.size).map((column, i) => (
+          <div key={i} className="flex min-w-0 flex-col gap-6">
+            {column.map((card) => (
+              <Fragment key={card.key}>{card.node}</Fragment>
+            ))}
+          </div>
+        ))}
       </div>
     </Section>
   );

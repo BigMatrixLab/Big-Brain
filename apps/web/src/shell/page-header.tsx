@@ -41,7 +41,7 @@ export function PageTitleProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Keeps the browser tab title on "Title · Big Brain". Next's metadata can write
+ * Keeps the browser tab title on "Title · Big-Matrix Ops". Next's metadata can write
  * the root title after the page's effect runs, so re-apply when <head> changes.
  */
 function useDocumentTitle(title: string | undefined): void {
@@ -65,15 +65,15 @@ export function usePageTitleState(): PageTitleContextValue {
   return value;
 }
 
-export const APP_NAME = "Big Brain";
+export const APP_NAME = "Big-Matrix Ops";
 
-/** "Projects · Big Brain". */
+/** "Projects · Big-Matrix Ops". */
 export function documentTitle(title: string): string {
   return title ? `${title} · ${APP_NAME}` : APP_NAME;
 }
 
 /**
- * Sets the toolbar title, breadcrumbs and the browser tab title ("Title · Big Brain")
+ * Sets the toolbar title, breadcrumbs and the browser tab title ("Title · Big-Matrix Ops")
  * without rendering anything. Most pages use `<PageHeader>` instead.
  */
 export function usePageTitle(title: string, options: { breadcrumbs?: PageCrumb[] } = {}): void {

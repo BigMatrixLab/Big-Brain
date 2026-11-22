@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { formatDate, formatDayKey, formatShortDate, formatTaka } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
+import { CardScroll } from "../../lib/card-scroll";
 
 /** HUD code for FUI ("EXP01"); Standard ignores it. */
 const CARD_CODE = { "--bb-code": '"EXP"' } as CSSProperties;
@@ -430,7 +431,7 @@ export function ExpenseRequest({
   return (
     <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={sectionLabel}>
       <ShellHead request={r} />
-      <div className="bb-panel__body flex flex-col gap-4">
+      <CardScroll className="bb-panel__body flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <Amount poisha={r.amountPoisha} />
           {details}
@@ -492,7 +493,7 @@ export function ExpenseRequest({
             </div>
           </form>
         )}
-      </div>
+      </CardScroll>
       {(onViewHistory || actionArea) && !(rejecting && nextAction === "decide" && actions === undefined) && (
         <div className="bb-panel__foot flex-wrap justify-between">
           {onViewHistory ? (

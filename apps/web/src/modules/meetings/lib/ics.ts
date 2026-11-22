@@ -46,7 +46,7 @@ export function icsFold(line: string): string {
 export interface IcsOptions {
   /** DTSTAMP. Defaults to the clock. */
   now?: string | number | Date;
-  /** Link to the meeting in Big Brain. */
+  /** Link to the meeting in Big-Matrix Ops. */
   url?: string;
 }
 
@@ -65,7 +65,7 @@ export function buildIcs(meeting: IcsMeeting, options: IcsOptions = {}): string 
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Big-Matrix//Big Brain//EN",
+    "PRODID:-//Big-Matrix//Big-Matrix Ops//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

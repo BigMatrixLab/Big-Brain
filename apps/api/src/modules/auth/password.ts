@@ -43,8 +43,8 @@ routes.post("/auth/forgot-password", async (c) => {
         outboxEmail(
           db,
           user.email,
-          "Reset your Big Brain password",
-          `Hi ${user.name},\n\nSomeone asked to reset the password for your Big Brain account. Open this link within 1 hour to choose a new one:\n\n${appLink(c.env, "/reset-password/", token)}\n\nIf you did not ask for this, ignore this email. Your password stays the same.\n`,
+          "Reset your Big-Matrix Ops password",
+          `Hi ${user.name},\n\nSomeone asked to reset the password for your Big-Matrix Ops account. Open this link within 1 hour to choose a new one:\n\n${appLink(c.env, "/reset-password/", token)}\n\nIf you did not ask for this, ignore this email. Your password stays the same.\n`,
           now,
         ),
       ]);

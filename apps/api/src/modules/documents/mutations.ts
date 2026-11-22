@@ -176,7 +176,7 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
       actorId: viewer.id,
       email: {
         subject: `${title} issued to you`,
-        text: `Hello ${person.name},\n\nYour ${title.toLowerCase()} has been issued with reference ${next.reference}.\nOpen Big Brain and go to Documents to view it.`,
+        text: `Hello ${person.name},\n\nYour ${title.toLowerCase()} has been issued with reference ${next.reference}.\nOpen Big-Matrix Ops and go to Documents to view it.`,
       },
     });
     const statements: BatchItem<"sqlite">[] = [

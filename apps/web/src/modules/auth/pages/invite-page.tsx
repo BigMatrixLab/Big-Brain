@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CircleAlert, CircleCheck, Clock, Mail, RotateCcw, Smartphone, User } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, Clock, Mail, RotateCcw, User } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
 import { formatDate } from "@big-brain/shared";
 import type { Invite, InviteProblem } from "@big-brain/types";
@@ -10,7 +10,8 @@ import { Alert, Button, FileDrop, Stepper, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
-import { AuthCard, AuthCardSkeleton, LinkButton, StatusTile, TextLink } from "../components/auth-card";
+import { PhoneField } from "@/shared/forms/phone-field";
+import { AuthCard, AuthCardSkeleton, BackLink, LinkButton, StatusTile, TextLink } from "../components/auth-card";
 import { NewPasswordFields, useNewPasswordFields } from "../components/new-password-fields";
 import { TwoFactorSetup } from "../components/two-factor-setup";
 import { phoneError, requiredError } from "../lib/forms";
@@ -43,7 +44,7 @@ export function InvitePage() {
   if (invite.status === "loading") return <AuthCardSkeleton label="Opening your invite" wide />;
   if (invite.error.code === "not_found") return <InviteLinkProblem reason={reasonOf(invite.error)} />;
   return (
-    <AuthCard title="Welcome to Big Brain" wide foot={<SignInLink />}>
+    <AuthCard title="Welcome to Big-Matrix Ops" wide foot={<SignInLink />}>
       <Alert
         tone="danger"
         urgent
@@ -68,10 +69,7 @@ function reasonOf(error: ApiError): InviteProblem {
 function SignInLink() {
   return (
     <>
-      <ArrowLeft className="bb-ico" aria-hidden />
-      <TextLink href={routes.signIn} className="type-meta">
-        Go to sign in
-      </TextLink>
+      <BackLink href={routes.signIn}>Go to sign in</BackLink>
     </>
   );
 }
@@ -171,7 +169,7 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
   );
 
   return (
-    <AuthCard wide title={`Welcome to Big Brain, ${firstName(invite.name)}`} subtitle={subtitle} foot={accepted ? undefined : <SignInLink />}>
+    <AuthCard wide title={`Welcome to Big-Matrix Ops, ${firstName(invite.name)}`} subtitle={subtitle} foot={accepted ? undefined : <SignInLink />}>
       <Stepper
         steps={STEPS}
         current={step}
@@ -217,10 +215,9 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
             autoComplete="name"
             hint="How colleagues see you in chat, cards and the Log Book."
           />
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <TextField {...phone.props} label="Phone" optional icon={Smartphone} type="tel" name="tel" autoComplete="tel" placeholder="+880 1712 345678" />
-            <TextField {...title.props} label="Job title" optional name="job-title" autoComplete="organization-title" placeholder={invite.roleName} />
-          </div>
+          {/* Full width: the country picker and the number need the room. */}
+          <PhoneField {...phone.props} optional name="tel" />
+          <TextField {...title.props} label="Job title" optional name="job-title" autoComplete="organization-title" placeholder={invite.roleName} />
           <div className="flex flex-col gap-1.5">
             <span className="bb-label fui:uppercase">
               Photo <span className="bb-field__opt">(optional)</span>
@@ -264,7 +261,7 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
           <TwoFactorSetup
             email={invite.email}
             showStepper={false}
-            finishLabel="Finish and open Big Brain"
+            finishLabel="Finish and open Big-Matrix Ops"
             onFinished={finish}
             secondaryAction={
               required ? null : (

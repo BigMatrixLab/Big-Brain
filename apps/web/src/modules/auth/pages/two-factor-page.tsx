@@ -29,7 +29,7 @@ export function TwoFactorPage() {
         </TextLink>
         <h1 className="type-page-title m-0 text-text">Two-step sign-in</h1>
         <p className="type-body m-0 text-text-muted">
-          After your password, Big Brain asks for a 6-digit code from an app on your phone. Someone who learns your password still cannot
+          After your password, Big-Matrix Ops asks for a 6-digit code from an app on your phone. Someone who learns your password still cannot
           get in.
         </p>
       </header>
@@ -81,7 +81,7 @@ export function TwoFactorPage() {
                 </LinkButton>
               }
             >
-              Next time you sign in, Big Brain asks for a code from your app. Keep your recovery codes safe.
+              Next time you sign in, Big-Matrix Ops asks for a code from your app. Keep your recovery codes safe.
             </EmptyState>
           ) : me.data.twoFactorEnabled && mode === "status" ? (
             <EmptyState

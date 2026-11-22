@@ -1,4 +1,4 @@
-import { expect, main, people, setMock, switchViewer, test } from "../fixtures";
+import { chooseOption, expect, main, people, setMock, switchViewer, test } from "../fixtures";
 
 const PURPOSE = "Bus fares to the Sylhet field site";
 
@@ -19,7 +19,7 @@ test.describe("Expense request", () => {
 
     await form.getByLabel("Purpose").fill(PURPOSE);
     await form.getByLabel("Amount").fill("1250.50");
-    await form.getByLabel("Project").selectOption({ label: "Scriptor" });
+    await chooseOption(page, form.getByRole("combobox", { name: "Project" }), "Scriptor");
     const chooser = page.waitForEvent("filechooser");
     await form.getByRole("button", { name: "Browse files" }).click();
     await (await chooser).setFiles({ name: "bus-tickets.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%mock\n") });
@@ -60,7 +60,7 @@ test.describe("Expense request", () => {
     await pay.getByRole("button", { name: "Mark paid" }).click();
     await expect(head).toHaveAttribute("aria-invalid", "true");
     await expect(pay.getByText("Pick the budget head the money came from.")).toBeVisible();
-    await head.selectOption({ index: 1 });
+    await chooseOption(page, head, { index: 1 });
     await pay.getByRole("button", { name: "Mark paid" }).click();
     await expect(pay).toBeHidden();
     await expect(sheet.getByRole("list", { name: "Request progress" })).toContainText("Paid");

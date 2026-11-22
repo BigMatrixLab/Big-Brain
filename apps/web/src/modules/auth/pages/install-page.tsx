@@ -24,13 +24,13 @@ const STATUS: Record<PushSupport, { tone: "success" | "attention" | "danger"; ic
     tone: "success",
     icon: Bell,
     title: "This device can get push notifications",
-    text: "Turn them on in Settings > Notifications. Installing Big Brain also gives it its own window and icon.",
+    text: "Turn them on in Settings > Notifications. Installing Big-Matrix Ops also gives it its own window and icon.",
   },
   "needs-install": {
     tone: "attention",
     icon: TriangleAlert,
-    title: "Add Big Brain to your Home Screen to get notifications",
-    text: "On iPhone and iPad, push notifications only work when Big Brain is opened from the Home Screen. Follow the steps below.",
+    title: "Add Big-Matrix Ops to your Home Screen to get notifications",
+    text: "On iPhone and iPad, push notifications only work when Big-Matrix Ops is opened from the Home Screen. Follow the steps below.",
   },
   unsupported: {
     tone: "danger",
@@ -40,7 +40,7 @@ const STATUS: Record<PushSupport, { tone: "success" | "attention" | "danger"; ic
   },
 };
 
-/** How to install Big Brain as an app, so push notifications work (especially on iPhone). */
+/** How to install Big-Matrix Ops as an app, so push notifications work (especially on iPhone). */
 export function InstallPage() {
   const [device, setDevice] = useState<DeviceStatus | null>(null);
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
@@ -67,8 +67,8 @@ export function InstallPage() {
   return (
     <AuthCard
       wide
-      title="Install Big Brain"
-      subtitle="Add Big Brain to your phone or computer so it opens like an app and can send you notifications."
+      title="Install Big-Matrix Ops"
+      subtitle="Add Big-Matrix Ops to your phone or computer so it opens like an app and can send you notifications."
       foot={<TextLink href={routes.home} className="type-meta">Go to Home</TextLink>}
     >
       <section aria-labelledby="install-device" className="flex flex-col gap-2">
@@ -80,7 +80,7 @@ export function InstallPage() {
             <Skeleton shape="block" height={64} />
           </LoadingRegion>
         ) : device.installed ? (
-          <Alert tone="success" icon={CircleCheck} title="Big Brain is installed on this device">
+          <Alert tone="success" icon={CircleCheck} title="Big-Matrix Ops is installed on this device">
             {device.push === "supported" ? "Push notifications can be turned on in Settings > Notifications." : STATUS[device.push].text}
           </Alert>
         ) : (
@@ -91,13 +91,13 @@ export function InstallPage() {
             actions={
               prompt ? (
                 <Button variant="solid" icon={Download} onClick={() => void install()}>
-                  Install Big Brain
+                  Install Big-Matrix Ops
                 </Button>
               ) : null
             }
           >
             {outcome === "accepted"
-              ? "Big Brain is installing. Open it from your Home Screen, Dock or Start menu."
+              ? "Big-Matrix Ops is installing. Open it from your Home Screen, Dock or Start menu."
               : outcome === "dismissed"
                 ? "Install was cancelled. You can install any time from this page or your browser's menu."
                 : STATUS[device.push].text}
@@ -106,14 +106,14 @@ export function InstallPage() {
       </section>
 
       <Guide icon={Smartphone} title="iPhone and iPad">
-        <li>Open Big Brain in Safari. Other browsers on iPhone cannot add it with notifications.</li>
+        <li>Open Big-Matrix Ops in Safari. Other browsers on iPhone cannot add it with notifications.</li>
         <li>
           Tap the <strong>Share</strong> button, the square with an arrow pointing up, at the bottom of the screen (top right on iPad).
         </li>
         <li>
           Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
         </li>
-        <li>Open Big Brain from the new icon on your Home Screen and sign in.</li>
+        <li>Open Big-Matrix Ops from the new icon on your Home Screen and sign in.</li>
         <li>
           Go to <strong>Settings &gt; Notifications</strong> and allow notifications when your iPhone asks.
         </li>
@@ -121,7 +121,7 @@ export function InstallPage() {
       <p className="type-meta m-0 -mt-2 text-text-muted">Needs iOS or iPadOS 16.4 or later.</p>
 
       <Guide icon={Smartphone} title="Android">
-        <li>Open Big Brain in Chrome.</li>
+        <li>Open Big-Matrix Ops in Chrome.</li>
         <li>
           Tap the menu (three dots) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
         </li>
@@ -131,7 +131,7 @@ export function InstallPage() {
       <Guide icon={Monitor} title="Computer">
         <li>
           In Chrome or Edge, click the install icon at the right of the address bar, or open the menu and choose{" "}
-          <strong>Install Big Brain</strong>.
+          <strong>Install Big-Matrix Ops</strong>.
         </li>
         <li>
           In Safari on a Mac (macOS Sonoma or later), choose <strong>File &gt; Add to Dock</strong>.

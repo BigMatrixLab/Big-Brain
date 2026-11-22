@@ -360,6 +360,28 @@ body { counter-reset: bb-card; }
 .bb-modal__head :is(h1, h2, h3, h4) { color: var(--hud-text-title) !important; }
 .bb-modal--alert .bb-modal__head :is(h1, h2, h3, h4) { color: var(--hud-band-alert-text) !important; }
 
+/* A modal that can be closed: a white bottom-left bracket, a
+   near-black-to-red band behind the close button, and a red close cross.
+   The hatched frame keeps the regular colours. Alert dialogs have no close
+   button and keep their plain red frame. */
+.bb-modal.bb-cut:not(.bb-modal--alert) {
+  --hud-frame-bright: #f2f4f4;
+}
+.bb-modal:not(.bb-modal--alert) .bb-modal__head { background: none; }
+/* The band fills the bar right of the title (grid columns 2 to the end),
+   so the gradient runs dark to red across the part that shows. */
+.bb-modal:not(.bb-modal--alert) .bb-modal__head::before {
+  --bb-leg: calc(var(--bb-c, 10px) - var(--bb-ht) * 0.5858);
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  grid-row: 1; grid-column: 2 / -1;
+  top: var(--bb-ht); right: var(--bb-ht); bottom: 0; left: calc(-1 * var(--space-3));
+  background: linear-gradient(90deg, #1d1216 0%, #2c121a 30%, #4a1522 65%, #74172a 100%);
+  clip-path: polygon(0 0, calc(100% - var(--bb-leg)) 0, 100% var(--bb-leg), 100% 100%, 0 100%);
+}
+.bb-modal__head .bb-btn--ghost { color: #ffffff; }
+.bb-modal__head .bb-btn--ghost .bb-ico { stroke-width: 3; }
+.bb-modal__head .bb-btn--ghost:hover { background: var(--hud-red-soft); color: #ffffff; }
+
 /* ---------- Buttons (.btn list buttons) ----------
    Square fills, label in Saira, a short tick at the bottom-right
    (.btn::after). Sentence case, as the concept's "Default", "Preset 01".

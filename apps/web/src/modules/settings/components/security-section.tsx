@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { CircleAlert, Copy, Download, KeyRound, QrCode, RefreshCw, Shield, ShieldCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed, Copy, Download, KeyRound, QrCode, RefreshCw, Shield, ShieldCheck } from "lucide-react";
 import type { SecurityOverview } from "@big-brain/types";
 import { formatDate } from "@big-brain/shared";
 import { Alert, Button, LoadingRegion, Modal, Panel, SkeletonItem, SkeletonText, StatusTag, TextField, useToast } from "@big-brain/ui";
@@ -11,7 +11,11 @@ import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { PageError } from "@/shell/states";
 import { ConfirmModal } from "@/modules/people/components/confirm-modal";
-import { confirmProblem, newPasswordProblem, passwordStrength, PASSWORD_MIN_LENGTH } from "../lib/password";
+import { confirmProblem, newPasswordProblem, passwordStrength, PASSWORD_MIN_LENGTH, type PasswordStrength } from "../lib/password";
+import { LevelMeter } from "./level-meter";
+
+/** Recovery codes in a fresh set. */
+const CODE_COUNT = 10;
 
 export function SecuritySection() {
   const security = useResource(() => api.people.security(), []);
@@ -96,16 +100,24 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
   const serverField = serverCurrent ?? serverNext;
   const strength = passwordStrength(draft.next);
   const nextError = errors.next ?? serverNext;
+  const level = draft.next ? STRENGTH[strength] : null;
+  const checks = [
+    { label: `At least ${PASSWORD_MIN_LENGTH} characters`, met: draft.next.length >= PASSWORD_MIN_LENGTH },
+    { label: "Different from your current one", met: draft.next.length > 0 && draft.next !== draft.current },
+    { label: "Both new entries match", met: draft.confirm.length > 0 && draft.confirm === draft.next },
+  ];
 
   return (
     <Panel title="Password" icon={KeyRound} headingLevel={3} meta={changedAt ? `Changed ${formatDate(changedAt)}` : undefined}>
-      <form noValidate onSubmit={submit} className="flex max-w-md flex-col gap-4">
+      {/* Current password on its own row, the two new entries side by side, then the strength and checks across the card. */}
+      <form noValidate onSubmit={submit} className="bb-pwform">
         {changing.error && !serverField ? (
-          <Alert tone="danger" title="Could not change your password" urgent>
+          <Alert tone="danger" title="Could not change your password" urgent className="bb-pwform__wide">
             {changing.error.message}
           </Alert>
         ) : null}
         <TextField
+          className="bb-pwform__wide"
           label="Current password"
           type="password"
           autoComplete="current-password"
@@ -122,8 +134,6 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
           onValueChange={(v) => update("next", v)}
           onBlur={() => blur("next")}
           error={nextError}
-          success={!nextError && strength === "strong" ? "Strong password." : undefined}
-          hint={`At least ${PASSWORD_MIN_LENGTH} characters. A short sentence you can remember works well.`}
         />
         <TextField
           label="Type the new password again"
@@ -134,7 +144,30 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
           onBlur={() => blur("confirm")}
           error={errors.confirm}
         />
-        <div>
+
+        {/* Once a new password is typed: the strength meter and the checks, lit as they pass. A guide; the API makes the final check. */}
+        {draft.next ? (
+          <div className="bb-pwform__wide bb-pwcheck" aria-label="Password checks" role="group">
+            <LevelMeter
+              label="Strength"
+              value={level?.label ?? "Weak"}
+              filled={level?.cells ?? 0}
+              total={3}
+              tone={level?.tone}
+              meterLabel={`Password strength: ${level?.label ?? "weak"}`}
+            />
+            <ul className="bb-checks">
+              {checks.map((check) => (
+                <li key={check.label} className={check.met ? "is-met" : undefined}>
+                  {check.met ? <CircleCheck className="bb-ico" aria-hidden /> : <CircleDashed className="bb-ico" aria-hidden />}
+                  <span>{check.label}</span>
+                  <span className="bb-sr">{check.met ? ", done" : ", not yet"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div className="bb-pwform__wide flex justify-end">
           <Button variant="solid" type="submit" busy={changing.busy} busyLabel="Changing...">
             Change password
           </Button>
@@ -143,6 +176,12 @@ function PasswordPanel({ changedAt, onChanged }: { changedAt: string | null; onC
     </Panel>
   );
 }
+
+const STRENGTH: Record<PasswordStrength, { label: string; cells: number; tone: string }> = {
+  weak: { label: "Weak", cells: 1, tone: "var(--chart-danger)" },
+  fair: { label: "Fair", cells: 2, tone: "var(--chart-attention)" },
+  strong: { label: "Strong", cells: 3, tone: "var(--chart-success)" },
+};
 
 function fieldMessage(value: unknown): string | undefined {
   return typeof value === "string" && value ? value : undefined;
@@ -155,18 +194,30 @@ function TwoFactorPanel({ security }: { security: SecurityOverview }) {
   return (
     <Panel title="Two-factor sign-in (2FA)" icon={Shield} headingLevel={3}>
       <div className="flex flex-col gap-3">
+        <dl className="bb-logfacts">
+          <div className={security.twoFactorEnabled ? "is-on" : security.twoFactorRequired ? "is-late" : undefined}>
+            <dt>Status</dt>
+            <dd>
+              {security.twoFactorEnabled ? (
+                <StatusTag tone="done" icon={ShieldCheck} onPanel>On</StatusTag>
+              ) : security.twoFactorRequired ? (
+                <StatusTag tone="red" icon={CircleAlert} onPanel>Off, required</StatusTag>
+              ) : (
+                <StatusTag tone="neutral" icon={Shield} onPanel>Off</StatusTag>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Second step</dt>
+            <dd>{methods.length > 0 ? methods.join(", ") : "None yet"}</dd>
+          </div>
+          <div>
+            <dt>For your level</dt>
+            <dd>{security.twoFactorRequired ? "Required" : <>Optional <small>recommended</small></>}</dd>
+          </div>
+        </dl>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="type-ui font-semibold text-text">Status</span>
-              {security.twoFactorEnabled ? (
-                <StatusTag tone="done" icon={ShieldCheck}>On</StatusTag>
-              ) : security.twoFactorRequired ? (
-                <StatusTag tone="red" icon={CircleAlert}>Off, required</StatusTag>
-              ) : (
-                <StatusTag tone="neutral" icon={Shield}>Off</StatusTag>
-              )}
-            </span>
             <span className="type-meta text-text-muted">
               {security.twoFactorEnabled
                 ? `You sign in with a password and ${methods.join(" or ").toLowerCase()}.`
@@ -214,7 +265,7 @@ function RecoveryCodesPanel({ security, onChanged }: { security: SecurityOvervie
   };
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([`Big Brain recovery codes\nEach code works once.\n\n${text}\n`], { type: "text/plain" }));
+    const url = URL.createObjectURL(new Blob([`Big-Matrix Ops recovery codes\nEach code works once.\n\n${text}\n`], { type: "text/plain" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "big-brain-recovery-codes.txt";
@@ -225,13 +276,18 @@ function RecoveryCodesPanel({ security, onChanged }: { security: SecurityOvervie
   return (
     <Panel title="Recovery codes" icon={KeyRound} headingLevel={3}>
       <div className="flex flex-col gap-3">
+        {/* Ten cells, one per code: green while plenty are left, amber at 3, red at none. */}
+        <LevelMeter
+          label="Codes left"
+          value={left}
+          unit={`of ${CODE_COUNT}`}
+          filled={left}
+          total={CODE_COUNT}
+          tone={left === 0 ? "var(--chart-danger)" : left <= 3 ? "var(--chart-attention)" : "var(--chart-success)"}
+          meterLabel={`${left} of ${CODE_COUNT} recovery codes left`}
+        />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-            <span className="type-ui font-semibold text-text">
-              {left} of 10 codes left
-            </span>
-            <span className="type-meta text-text-muted">Use one if you lose your phone. Each code works once.</span>
-          </span>
+          <span className="type-meta min-w-0 flex-1 basis-60 text-text-muted">Use one if you lose your phone. Each code works once.</span>
           <Button variant="secondary" icon={RefreshCw} onClick={() => setConfirmOpen(true)}>
             Regenerate codes
           </Button>
@@ -285,7 +341,8 @@ function RecoveryCodesPanel({ security, onChanged }: { security: SecurityOvervie
       >
         <div className="flex flex-col gap-3">
           <p className="m-0">Save them somewhere safe, such as a password manager. They are shown only once.</p>
-          <ol aria-label="Recovery codes" className="bb-mono m-0 grid list-none grid-cols-2 gap-2 rounded-control border border-separator bg-surface-raised p-3">
+          {/* Numbered cells, so a code can be crossed off on paper by its number. */}
+          <ol aria-label="Recovery codes" className="bb-codelist bb-mono">
             {codes?.map((code) => (
               <li key={code} className="type-ui select-all">
                 {code}

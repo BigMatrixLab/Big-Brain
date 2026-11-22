@@ -127,7 +127,7 @@ export async function noticeItems(c: Context<AppEnv>, viewer: Viewer, kind: Noti
     body,
     link: `/meetings/view/?id=${encodeURIComponent(rec.id)}`,
     actorId: viewer.id,
-    email: { subject: title, text: `${title}\n${body}\n\nOpen Big Brain to see the details.` },
+    email: { subject: title, text: `${title}\n${body}\n\nOpen Big-Matrix Ops to see the details.` },
     push: true,
   });
 }

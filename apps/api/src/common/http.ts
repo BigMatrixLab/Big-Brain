@@ -44,7 +44,7 @@ export const originGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
     });
   }
   if (origin !== undefined && !ok && STATE_CHANGING.has(c.req.method)) {
-    return c.json({ error: { code: "forbidden", message: "This request must come from Big Brain itself.", details: {} } }, 403);
+    return c.json({ error: { code: "forbidden", message: "This request must come from Big-Matrix Ops itself.", details: {} } }, 403);
   }
   await next();
   if (ok && origin !== own) {

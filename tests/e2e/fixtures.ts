@@ -143,11 +143,7 @@ export async function switchViewer(page: Page, personLabel: RegExp): Promise<voi
     await page.getByRole("button", { name: "Help" }).press("Enter");
     await page.getByRole("menuitem", { name: /Mock data panel/ }).press("Enter");
   }
-  const select = panel.getByRole("combobox", { name: "Signed in as" });
-  const option = select.getByRole("option", { name: personLabel });
-  const value = await option.getAttribute("value");
-  if (!value) throw new Error(`No mock person matches ${personLabel}`);
-  await select.selectOption(value);
+  await chooseOption(page, panel.getByRole("combobox", { name: "Signed in as" }), personLabel);
   await panel.getByRole("button", { name: "Close the mock data panel" }).click();
 }
 
@@ -173,3 +169,16 @@ export const test = base.extend<Fixtures>({
 });
 
 export { expect };
+
+/**
+ * Picks an option in a Select (the app's own dropdown, not a native select):
+ * opens it, then clicks the option by name, or by position with `{ index }`.
+ */
+export async function chooseOption(page: Page, combobox: Locator, option: string | RegExp | { index: number }): Promise<void> {
+  await combobox.click();
+  const list = page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  if (typeof option === "object" && "index" in option) await list.getByRole("option").nth(option.index).click();
+  else await list.getByRole("option", { name: option }).click();
+  await expect(list).toBeHidden();
+}

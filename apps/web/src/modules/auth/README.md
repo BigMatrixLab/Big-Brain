@@ -6,7 +6,7 @@ Accounts & Security: sign in, the second step (2FA), password reset, invites, tw
 
 | Route | Page component | Notes |
 | --- | --- | --- |
-| `/sign-in/?next=` | `pages/sign-in-page.tsx` | Email and password. `next` only accepts paths inside Big Brain (`lib/next-path.ts`). |
+| `/sign-in/?next=` | `pages/sign-in-page.tsx` | Email and password. `next` only accepts paths inside Big-Matrix Ops (`lib/next-path.ts`). |
 | `/sign-in/verify/` | `pages/verify-page.tsx` | Authenticator code, email code (30 s resend), recovery code, remember this device. |
 | `/sign-in/new-password/` | `pages/new-password-page.tsx` | After a Superadmin-issued temporary password. |
 | `/forgot-password/` | `pages/forgot-password-page.tsx` | Same answer for any email. |

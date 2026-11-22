@@ -1,7 +1,30 @@
-import { forwardRef, type SelectHTMLAttributes } from "react";
+"use client";
+
+import {
+  Children,
+  forwardRef,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
+} from "react";
+import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
 import { cx } from "../lib/cx";
+import { useGlide } from "../lib/glide";
 import { useFieldId } from "../lib/use-id";
+import { placePopover, type PopoverPlacement } from "../overlays/position";
+import { useIsClient } from "../overlays/dom";
 import { Field, fieldDescribedBy, fieldTone, type FieldBaseProps } from "./field";
 
 export interface SelectOption {
@@ -10,43 +33,352 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-export interface SelectProps
-  extends Omit<FieldBaseProps, "success">,
-    Omit<SelectHTMLAttributes<HTMLSelectElement>, "className" | "multiple"> {
+type NativeProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "className" | "multiple" | "size">;
+
+export interface SelectControlProps extends NativeProps {
   /** Options to list. Or pass `<option>` children. */
   options?: SelectOption[];
   /** First option with an empty value, such as "Choose a budget head". */
   placeholder?: string;
   /** Leading Lucide icon for the current value. */
   icon?: LucideIcon;
-  /** Class for the `<select>` itself. `className` goes on the field wrapper. */
+  /** Class for the visible button. */
   selectClassName?: string;
+  /** Class for the wrapper. */
+  className?: string;
+  /** Error or warning look on the button. */
+  tone?: "error" | "warning";
+}
+
+export interface SelectProps extends Omit<FieldBaseProps, "success">, Omit<SelectControlProps, "className" | "tone"> {}
+
+/** "<option value='a'>Alpha</option>" children as options, so both ways of listing work. */
+function textOf(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((child) => (typeof child === "string" || typeof child === "number" ? String(child) : isValidElement<{ children?: ReactNode }>(child) ? textOf(child.props.children) : ""))
+    .join("");
+}
+
+function optionsFrom(children: ReactNode): SelectOption[] {
+  const out: SelectOption[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return;
+    const el = child as ReactElement<{ value?: string | number; disabled?: boolean; children?: ReactNode }>;
+    if (el.type === "option") {
+      const label = textOf(el.props.children);
+      out.push({ value: el.props.value !== undefined ? String(el.props.value) : label, label, disabled: el.props.disabled });
+    } else if (el.props.children) {
+      out.push(...optionsFrom(el.props.children));
+    }
+  });
+  return out;
+}
+
+function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
+  if (typeof ref === "function") ref(value);
+  else if (ref) (ref as { current: T | null }).current = value;
 }
 
 /**
- * One choice from six to 15 options, on a native select.
- * Fewer options: use Radio or SegmentedControl. More: a searchable Menu.
- * Spec: design/components/standard/Select.
+ * The dropdown without its label: a button showing the choice and a listbox
+ * that opens under it, the same in every browser and theme. The selected
+ * fill and the hover fill slide between options (useGlide).
+ *
+ * A hidden native `<select>` keeps the value, so `name`, forms, `ref` and
+ * `onChange(event)` with `event.target.value` work as before: choosing an
+ * option sets it and fires a real change event.
  */
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
+export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(function SelectControl(
   {
-    label,
-    optional,
-    hint,
-    hintIcon,
-    error,
-    warning,
-    labelAction,
-    className,
-    selectClassName,
-    id: givenId,
     options,
     placeholder,
     icon: Icon,
+    selectClassName,
+    className,
+    tone,
     children,
+    id: givenId,
+    value,
+    defaultValue,
+    onChange,
+    onBlur,
+    onFocus,
+    disabled,
+    name,
+    required,
+    form,
+    autoFocus,
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledBy,
     "aria-describedby": ariaDescribedBy,
+    "aria-invalid": ariaInvalid,
     ...rest
   },
+  ref,
+) {
+  const isClient = useIsClient();
+  const autoId = useId();
+  const id = givenId ?? `${autoId}-select`;
+  const listId = `${id}-list`;
+  const optionId = (i: number) => `${id}-opt-${i}`;
+
+  const list: SelectOption[] = [
+    ...(placeholder !== undefined ? [{ value: "", label: placeholder }] : []),
+    ...(options ?? []),
+    ...optionsFrom(children),
+  ];
+  const controlled = value !== undefined;
+  const [inner, setInner] = useState(() =>
+    defaultValue !== undefined ? String(defaultValue) : (list.find((o) => !o.disabled)?.value ?? ""),
+  );
+  const current = controlled ? String(value) : inner;
+  const selectedIndex = list.findIndex((o) => o.value === current);
+  const selected = list[selectedIndex];
+
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [placement, setPlacement] = useState<PopoverPlacement | null>(null);
+  const nativeRef = useRef<HTMLSelectElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const typed = useRef({ text: "", timer: 0 });
+  useGlide(listRef, '[role="option"]', open && isClient);
+
+  const enabledFrom = (start: number, step: 1 | -1): number => {
+    for (let i = start; i >= 0 && i < list.length; i += step) if (!list[i]?.disabled) return i;
+    return -1;
+  };
+
+  const show = () => {
+    if (disabled) return;
+    setPlacement(null);
+    setActive(selectedIndex >= 0 ? selectedIndex : enabledFrom(0, 1));
+    setOpen(true);
+  };
+  const hide = useCallback((focusTrigger: boolean) => {
+    setOpen(false);
+    if (focusTrigger) triggerRef.current?.focus();
+  }, []);
+
+  const choose = (index: number) => {
+    const option = list[index];
+    const native = nativeRef.current;
+    if (!option || option.disabled || !native) return;
+    hide(true);
+    if (option.value === current) return;
+    // Set the hidden select the way a person would, so React's onChange runs with a real event.
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+    setter?.call(native, option.value);
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  // Place under the trigger (above when there is no room) and follow scrolling.
+  useLayoutEffect(() => {
+    if (!open || !isClient) return;
+    const place = () => {
+      const t = triggerRef.current?.getBoundingClientRect();
+      const l = listRef.current;
+      if (!t || !l) return;
+      setPlacement(placePopover(t, { width: Math.max(l.offsetWidth, t.width), height: l.scrollHeight }, { width: window.innerWidth, height: window.innerHeight }));
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, isClient, list.length]);
+
+  // Focus the list once placed; keep the active option in view.
+  useEffect(() => {
+    if (open && placement) listRef.current?.focus({ preventScroll: true });
+  }, [open, placement]);
+  useEffect(() => {
+    if (open && active >= 0) document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
+    // optionId only depends on id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, active]);
+
+  // Close on a press outside the list and the button.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (listRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      hide(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open, hide]);
+
+  const typeAhead = (key: string) => {
+    window.clearTimeout(typed.current.timer);
+    typed.current.text += key.toLocaleLowerCase();
+    typed.current.timer = window.setTimeout(() => (typed.current.text = ""), 600);
+    const start = open ? active : selectedIndex;
+    const order = [...list.keys()].slice(start + 1).concat([...list.keys()].slice(0, start + 1));
+    return order.find((i) => !list[i]?.disabled && list[i]!.label.toLocaleLowerCase().startsWith(typed.current.text)) ?? -1;
+  };
+
+  const onTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
+      event.preventDefault();
+      show();
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const hit = typeAhead(event.key);
+      if (hit >= 0) choose(hit);
+    }
+  };
+
+  const onListKeyDown = (event: ReactKeyboardEvent<HTMLUListElement>) => {
+    const { key } = event;
+    // The list is portalled, but React bubbles its keys to a Sheet or Modal around the field.
+    if (key === "Escape" || key === "Tab") {
+      event.preventDefault();
+      event.stopPropagation();
+      hide(true);
+    } else if (key === "ArrowDown" || key === "ArrowUp") {
+      event.preventDefault();
+      const next = key === "ArrowDown" ? enabledFrom(active + 1, 1) : enabledFrom(active - 1, -1);
+      if (next >= 0) setActive(next);
+    } else if (key === "Home" || key === "End") {
+      event.preventDefault();
+      const next = key === "Home" ? enabledFrom(0, 1) : enabledFrom(list.length - 1, -1);
+      if (next >= 0) setActive(next);
+    } else if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      choose(active);
+    } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const hit = typeAhead(key);
+      if (hit >= 0) setActive(hit);
+    }
+  };
+
+  const isPlaceholder = placeholder !== undefined && current === "";
+
+  return (
+    <div className={cx("bb-select", Icon && "bb-control", className)}>
+      {Icon ? <Icon className="bb-ico" aria-hidden /> : null}
+      <button
+        ref={triggerRef}
+        type="button"
+        id={id}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
+        aria-required={required || undefined}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        className={cx(
+          "bb-input bb-select__trigger",
+          // Themes only dim disabled `.bb-input`; use the same token here.
+          "disabled:opacity-(--opacity-disabled)",
+          Icon && "pl-[38px]",
+          tone === "error" && "bb-input--error border-danger",
+          tone === "warning" && "border-attention",
+          isPlaceholder && "is-placeholder",
+          selectClassName,
+        )}
+        onClick={() => (open ? hide(false) : show())}
+        onKeyDown={onTriggerKeyDown}
+        onFocus={onFocus as unknown as (event: ReactFocusEvent<HTMLButtonElement>) => void}
+        onBlur={(event) => {
+          // Moving into the list is not leaving the field.
+          if (event.relatedTarget instanceof Node && listRef.current?.contains(event.relatedTarget)) return;
+          (onBlur as unknown as ((event: ReactFocusEvent<HTMLButtonElement>) => void) | undefined)?.(event);
+        }}
+      >
+        <span className="bb-select__value">{selected?.label ?? placeholder ?? ""}</span>
+      </button>
+      <select
+        ref={(node) => {
+          nativeRef.current = node;
+          setRef(ref, node);
+        }}
+        className="bb-select__native"
+        tabIndex={-1}
+        aria-hidden
+        value={current}
+        name={name}
+        required={required}
+        form={form}
+        disabled={disabled}
+        onChange={(event) => {
+          if (!controlled) setInner(event.target.value);
+          onChange?.(event);
+        }}
+        // Code that focuses the select (an error summary) lands on the button.
+        onFocus={() => triggerRef.current?.focus()}
+        {...rest}
+      >
+        {list.map((option, i) => (
+          <option key={`${option.value}-${i}`} value={option.value} disabled={option.disabled}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {open && isClient
+        ? createPortal(
+            <ul
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              data-bb-overlay=""
+              aria-labelledby={ariaLabelledBy ?? id}
+              aria-activedescendant={active >= 0 ? optionId(active) : undefined}
+              tabIndex={-1}
+              className="bb-menu bb-listbox fixed z-[70] m-0 list-none overflow-y-auto outline-none"
+              style={{
+                top: placement?.top ?? 0,
+                left: placement?.left ?? 0,
+                minWidth: triggerRef.current?.offsetWidth,
+                maxHeight: placement ? Math.min(placement.maxHeight, 320) : undefined,
+                visibility: placement ? undefined : "hidden",
+              }}
+              onKeyDown={onListKeyDown}
+              onBlur={(event) => {
+                if (event.relatedTarget instanceof Node && (listRef.current?.contains(event.relatedTarget) || event.relatedTarget === triggerRef.current)) return;
+                hide(false);
+              }}
+            >
+              {list.map((option, i) => (
+                <li
+                  key={`${option.value}-${i}`}
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={i === selectedIndex}
+                  aria-disabled={option.disabled || undefined}
+                  data-glide-hover={i === active ? "" : undefined}
+                  className={cx("bb-menu__item bb-listbox__option", option.disabled && "is-disabled", option.value === "" && placeholder !== undefined && "is-placeholder")}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onPointerEnter={() => !option.disabled && setActive(i)}
+                  onClick={() => choose(i)}
+                >
+                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  {i === selectedIndex ? <Check className="bb-ico bb-listbox__check" aria-hidden /> : null}
+                </li>
+              ))}
+            </ul>,
+            document.body,
+          )
+        : null}
+    </div>
+  );
+});
+
+/**
+ * One choice from a list, with its label, hint and error.
+ * Fewer than six options: use Radio or SegmentedControl. Many more: a searchable Menu.
+ * Spec: design/components/standard/Select.
+ */
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
+  { label, optional, hint, hintIcon, error, warning, labelAction, className, id: givenId, "aria-describedby": ariaDescribedBy, ...rest },
   ref,
 ) {
   const id = useFieldId(givenId);
@@ -63,33 +395,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       labelAction={labelAction}
       className={className}
     >
-      <div className={cx("bb-select", Icon && "bb-control")}>
-        {Icon ? <Icon className="bb-ico" aria-hidden /> : null}
-        <select
-          ref={ref}
-          id={id}
-          className={cx(
-            // Themes only dim disabled `.bb-input`; use the same token here.
-            "disabled:opacity-(--opacity-disabled)",
-            Icon && "pl-[38px]",
-            // `.bb-select select` sets its own border, so the tone uses the token border.
-            tone === "error" && "bb-input--error border-danger",
-            tone === "warning" && "border-attention",
-            selectClassName,
-          )}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={fieldDescribedBy(id, { error, warning, hint }, [ariaDescribedBy])}
-          {...rest}
-        >
-          {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-          {options?.map((option) => (
-            <option key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}
-            </option>
-          ))}
-          {children}
-        </select>
-      </div>
+      <SelectControl
+        ref={ref}
+        id={id}
+        tone={tone === "error" ? "error" : tone === "warning" ? "warning" : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={fieldDescribedBy(id, { error, warning, hint }, [ariaDescribedBy])}
+        {...rest}
+      />
     </Field>
   );
 });

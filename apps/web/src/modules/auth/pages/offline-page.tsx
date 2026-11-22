@@ -9,7 +9,7 @@ import { AuthCard, StatusTile } from "../components/auth-card";
 const STILL_WORKS = [
   { icon: CloudCheck, text: "Everything you saved before the connection dropped is safe on the server." },
   { icon: Bell, text: "Notifications you missed arrive as soon as you are back online." },
-  { icon: Settings, text: "Big Brain stays installed on this device, with your theme and settings." },
+  { icon: Settings, text: "Big-Matrix Ops stays installed on this device, with your theme and settings." },
 ];
 
 /** Shown by the service worker when a page cannot load without a connection. */
@@ -43,7 +43,7 @@ export function OfflinePage() {
       subtitle={
         online
           ? "The connection is back. Try again to load the page."
-          : "Big Brain needs a connection to load this page. Check your Wi-Fi or mobile data."
+          : "Big-Matrix Ops needs a connection to load this page. Check your Wi-Fi or mobile data."
       }
     >
       <div className="flex flex-col gap-2">

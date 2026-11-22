@@ -145,7 +145,7 @@ export default function VerifyPage() {
   const [error, setError] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    document.title = "Verify a document · Big Brain";
+    document.title = "Verify a document · Big-Matrix Ops";
   }, []);
   useEffect(() => setValue(reference), [reference]);
 

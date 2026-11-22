@@ -20,6 +20,7 @@ import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import { Check, Search } from "lucide-react";
 import { cx } from "../lib/cx";
+import { useGlide } from "../lib/glide";
 import { useIsClient } from "./dom";
 import { isPrintableKey, nextRovingIndex, typeaheadMatch } from "./keyboard";
 import { placePopover, type PopoverPlacement } from "./position";
@@ -141,6 +142,7 @@ export function Menu({
   const [placement, setPlacement] = useState<PopoverPlacement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  useGlide(menuRef, ".bb-menu__item", open && isClient);
   const searchRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const typed = useRef({ text: "", timer: 0 });
@@ -183,7 +185,9 @@ export function Menu({
       const t = triggerRef.current?.getBoundingClientRect();
       const m = menuRef.current;
       if (!t || !m) return;
-      const size = { width: m.offsetWidth, height: m.scrollHeight };
+      // A menu can cap its own height in CSS with `--menu-max` (px); place it by that height, not the whole list's.
+      const cap = parseFloat(getComputedStyle(m).getPropertyValue("--menu-max"));
+      const size = { width: m.offsetWidth, height: Number.isFinite(cap) ? Math.min(m.scrollHeight, cap) : m.scrollHeight };
       setPlacement(placePopover(t, size, { width: window.innerWidth, height: window.innerHeight }, { align }));
     };
     place();

@@ -3,7 +3,7 @@ import { formatDate } from "@big-brain/shared";
 /** Plain-text file with the recovery codes, made in the browser. Nothing is sent anywhere. */
 export function recoveryCodesText(codes: string[], email: string | undefined, now: Date = new Date()): string {
   const lines = [
-    "Big Brain recovery codes",
+    "Big-Matrix Ops recovery codes",
     email ? `Account: ${email}` : null,
     `Created: ${formatDate(now)}`,
     "",

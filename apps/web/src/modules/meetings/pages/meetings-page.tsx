@@ -7,6 +7,7 @@ import { Calendar, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-
 import type { MeetingPlanningOptions, MeetingSummary } from "@big-brain/types";
 import { displayDayKey, displayHour, formatShortDate } from "@big-brain/shared";
 import {
+  CardScroll,
   Button,
   EmptyState,
   LoadingRegion,
@@ -292,16 +293,20 @@ function MeetingList({ view, list, now, projectName, onClearProject, onCreate }:
               , {group.items.length} {group.items.length === 1 ? "meeting" : "meetings"}
             </span>
           </h3>
-          <ul className="bb-panel bb-cut m-0 list-none p-0">
-            {group.items.map((meeting) => (
-              <MeetingRow
-                key={meeting.id}
-                meeting={meeting}
-                now={now}
-                past={view === "past"}
-              />
-            ))}
-          </ul>
+          <div className="bb-panel bb-cut">
+            <CardScroll>
+              <ul className="m-0 list-none p-0">
+                {group.items.map((meeting) => (
+                  <MeetingRow
+                    key={meeting.id}
+                    meeting={meeting}
+                    now={now}
+                    past={view === "past"}
+                  />
+                ))}
+              </ul>
+            </CardScroll>
+          </div>
         </section>
       ))}
     </div>

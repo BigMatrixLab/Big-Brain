@@ -32,7 +32,7 @@ wsRoutes.get("/ws/conversations/:id", async (c) => {
   if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
     throw new HttpError("invalid_input", "This address is for live updates. Open it from the app.", 426);
   }
-  if (!originAllowed(c)) throw new HttpError("forbidden", "This connection must come from Big Brain itself.", 403);
+  if (!originAllowed(c)) throw new HttpError("forbidden", "This connection must come from Big-Matrix Ops itself.", 403);
   const viewer = requireViewer(c);
   const { conv } = await requireAccess(c, viewer, c.req.param("id"));
   const headers = new Headers(c.req.raw.headers);

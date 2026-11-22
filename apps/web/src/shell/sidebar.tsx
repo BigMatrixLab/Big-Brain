@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeft } from "lucide-react";
-import { cx, IconButton } from "@big-brain/ui";
+import { cx, IconButton, useGlide } from "@big-brain/ui";
 import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { SidebarClock } from "./dhaka-clock";
@@ -38,7 +38,7 @@ function entityLine(entityIds: string[]): string {
 }
 
 /**
- * The Big Brain logo (brand/logo/big-brain-logo.png, exported to
+ * The Big-Matrix Ops logo (brand/logo/big-brain-logo.png, exported to
  * public/brand/logo.png), drawn in the person's accent colour by the theme
  * CSS (.bb-logo).
  */
@@ -68,6 +68,9 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname() ?? "/";
   const [mode] = useSidebarMode();
   const rail = mode === "rail";
+  // The current page's fill and the hover fill slide between links.
+  const listRef = useRef<HTMLDivElement>(null);
+  useGlide(listRef, ".bb-nav");
 
   return (
     <nav
@@ -85,12 +88,12 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
             "bb-sidebar__brand min-w-0 flex-1 rounded-control p-0 text-text no-underline focus-visible:shadow-focus",
             rail ? "justify-center" : "pl-2.5",
           )}
-          aria-label={rail ? "Big Brain, Home" : undefined}
+          aria-label={rail ? "Big-Matrix Ops, Home" : undefined}
         >
           <BrandMark />
           {rail ? null : (
             <span className="flex min-w-0 flex-col leading-tight">
-              <span>Big Brain</span>
+              <span>Big-Matrix Ops</span>
               <span className="bb-muted truncate text-[12px] font-normal tracking-normal normal-case">{entityLine(viewer.entityIds)}</span>
             </span>
           )}
@@ -98,7 +101,7 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
       </div>
 
       {/* The rail list spans the sidebar exactly, so its icons sit on the same centre line as the logo. */}
-      <div className={cx("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", rail ? "w-full items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "-mx-1 px-1")}>
+      <div ref={listRef} className={cx("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", rail ? "w-full items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "-mx-1 px-1")}>
         {/* Notifications and Settings follow straight after the main items. */}
         <ul className={cx("m-0 flex list-none flex-col gap-0.5 p-0", rail && "items-center")}>
           {[...nav, ...secondaryNav].map((item) => (
@@ -131,7 +134,10 @@ function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; cu
       aria-current={current ? "page" : undefined}
       aria-label={rail ? `${item.label}${srCount}` : undefined}
     >
-      <Icon className="bb-ico" aria-hidden />
+      {/* The icon on a small tile, like the Settings section list. */}
+      <span className="bb-navtile" aria-hidden>
+        <Icon className="bb-ico" aria-hidden />
+      </span>
       {rail ? (
         countText ? (
           <span className="bb-badge-count top-0 right-0" aria-hidden>

@@ -2,19 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, BellOff, CircleCheck, Smartphone } from "lucide-react";
+import { Bell, BellOff, CircleCheck, Info, Lock, Minus, Smartphone } from "lucide-react";
 import type { NotificationChannel, NotificationPrefCell, NotificationPrefRow } from "@big-brain/types";
-import { Alert, Button, LoadingRegion, Panel, SkeletonItem, StatusTag, Switch, Table, useToast, type TableColumn } from "@big-brain/ui";
+import { Alert, Button, LoadingRegion, Panel, SkeletonItem, StatusTag, Switch, Table, Tooltip, cx, useToast, type TableColumn } from "@big-brain/ui";
+import { LevelMeter } from "./level-meter";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { pushSupport, subscribeToPush, type PushSupport } from "@/shared/pwa/push";
 import { PageError } from "@/shell/states";
 
-const CHANNELS: Array<{ id: NotificationChannel; label: string }> = [
-  { id: "inApp", label: "In-app" },
-  { id: "email", label: "Email" },
-  { id: "push", label: "Push" },
+// Each channel keeps one chart colour, so its meter and its column read together.
+const CHANNELS: Array<{ id: NotificationChannel; label: string; tone: string }> = [
+  { id: "inApp", label: "In-app", tone: "var(--chart-1)" },
+  { id: "email", label: "Email", tone: "var(--chart-2)" },
+  { id: "push", label: "Push", tone: "var(--chart-4)" },
 ];
 
 export function NotificationsSection() {
@@ -52,7 +54,7 @@ function DevicePush() {
         const blocked = typeof Notification !== "undefined" && Notification.permission === "denied";
         setProblem(
           blocked
-            ? "Notifications are blocked for Big Brain. Allow them in your browser's site settings, then try again."
+            ? "Notifications are blocked for Big-Matrix Ops. Allow them in your browser's site settings, then try again."
             : "This browser did not turn on notifications. Try again, or use another browser.",
         );
         return;
@@ -71,9 +73,16 @@ function DevicePush() {
     <Panel title="This device" icon={Smartphone} headingLevel={3}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="type-ui font-semibold text-text">Push notifications</span>
+          {/* A stamp like the Log Book's: a tile, "Push on this device" over its state. */}
+          <div className="flex min-w-0 flex-1 basis-60 flex-col gap-2">
+            <span className={cx("bb-logstamp", state === "on" ? undefined : state === "needs-install" ? "is-late" : "is-open")}>
+              <span className="bb-logstamp__mark" aria-hidden>
+                {state === "on" ? <Bell className="bb-ico" aria-hidden /> : state === "checking" ? <Smartphone className="bb-ico" aria-hidden /> : <BellOff className="bb-ico" aria-hidden />}
+              </span>
+              <span className="bb-logstamp__read">
+                <span className="bb-logstamp__label">Push on this device</span>
+                <span className="bb-logstamp__value">{deviceWord(state)}</span>
+              </span>
               <DeviceTag state={state} />
             </span>
             <span className="type-meta text-text-muted">{deviceText(state)}</span>
@@ -105,13 +114,28 @@ function deviceText(state: DeviceState): string {
     case "checking":
       return "Checking what this browser supports...";
     case "on":
-      return "Big Brain can send push notifications to this browser.";
+      return "Big-Matrix Ops can send push notifications to this browser.";
     case "supported":
-      return "This browser can show notifications even when Big Brain is closed.";
+      return "This browser can show notifications even when Big-Matrix Ops is closed.";
     case "needs-install":
-      return "On iPhone, push works after you add Big Brain to your Home Screen.";
+      return "On iPhone, push works after you add Big-Matrix Ops to your Home Screen.";
     default:
       return "This browser cannot show push notifications. In-app and email still reach you.";
+  }
+}
+
+function deviceWord(state: DeviceState): string {
+  switch (state) {
+    case "checking":
+      return "Checking...";
+    case "on":
+      return "Receiving";
+    case "supported":
+      return "Not turned on";
+    case "needs-install":
+      return "Install first";
+    default:
+      return "Not available";
   }
 }
 
@@ -167,35 +191,45 @@ function Preferences() {
     {
       id: "event",
       header: "Event",
-      cell: (row) => (
-        <span className="flex min-w-48 flex-col">
-          <span className="type-ui font-semibold text-text">{row.label}</span>
-          <span className="type-meta text-text-muted">{row.description}</span>
-        </span>
-      ),
+      cell: (row) => <EventName row={row} />,
     },
-    ...CHANNELS.map((channel) => ({ id: channel.id, header: channel.label, align: "center" as const, width: "112px", cell: (row: NotificationPrefRow) => cell(row, channel, false) })),
+    ...CHANNELS.map((channel) => ({ id: channel.id, header: channel.label, width: "112px", cell: (row: NotificationPrefRow) => cell(row, channel, false) })),
   ];
 
+  const onCount = prefs.data.reduce((sum, row) => sum + CHANNELS.filter((c) => row[c.id].state === "on" || row[c.id].state === "always").length, 0);
+
   return (
-    <Panel title="What reaches you" icon={Bell} headingLevel={3} bodyClassName="p-0">
+    <Panel title="What reaches you" icon={Bell} headingLevel={3} bodyClassName="p-0" meta={`${onCount} on`}>
+      {/* Each channel as a meter: one cell per event it can carry, lit when it is on. */}
+      <div className="bb-levelmeters border-b border-separator p-4">
+        {CHANNELS.map((channel) => {
+          const open = prefs.data.filter((r) => r[channel.id].state !== "unavailable");
+          const on = open.filter((r) => r[channel.id].state !== "off").length;
+          return (
+            <LevelMeter
+              key={channel.id}
+              label={channel.label}
+              value={on}
+              unit={`of ${open.length} on`}
+              filled={on}
+              total={open.length}
+              tone={channel.tone}
+              meterLabel={`${channel.label}: ${on} of ${open.length} events on`}
+            />
+          );
+        })}
+      </div>
       <div className="hidden md:block">
         <Table caption="Notification settings by event and channel" columns={columns} rows={prefs.data} getRowId={(r) => r.event} className="[&_.bb-tablewrap]:rounded-none [&_.bb-tablewrap]:border-0" />
       </div>
       <ul className="m-0 flex list-none flex-col p-0 md:hidden">
         {prefs.data.map((row) => (
           <li key={row.event} className="flex flex-col gap-2 border-separator px-4 py-3 not-first:border-t">
-            <span className="flex flex-col">
-              <span className="type-ui font-semibold text-text">{row.label}</span>
-              <span className="type-meta text-text-muted">{row.description}</span>
-            </span>
+            <EventName row={row} />
             <span className="flex flex-wrap gap-x-5 gap-y-2">{CHANNELS.map((channel) => <span key={channel.id}>{cell(row, channel, true)}</span>)}</span>
           </li>
         ))}
       </ul>
-      <p className="bb-muted type-meta m-0 border-t border-separator px-4 py-3">
-        Changes save at once. Push goes to every device where you turned it on. Account emails, such as invites and password resets, always arrive.
-      </p>
     </Panel>
   );
 }
@@ -215,17 +249,18 @@ function PrefCell({
 }) {
   const value: NotificationPrefCell = row[channel.id];
   if (value.state === "unavailable") {
+    // Not sent on this channel: a quiet dash, the words for screen readers.
     return (
-      <span className="type-meta inline-flex items-center gap-1 text-text-muted">
-        {withLabel ? `${channel.label}: ` : ""}
-        <span aria-hidden={!withLabel}>Not sent</span>
-        {!withLabel ? <span className="bb-sr">{`${channel.label} not sent for ${row.label}`}</span> : null}
+      <span className="bb-prefna inline-flex items-center gap-1.5">
+        {withLabel ? <span className="type-meta text-text-muted" aria-hidden>{channel.label}</span> : null}
+        <Minus className="bb-ico" aria-hidden />
+        <span className="bb-sr">{`${channel.label} not sent for ${row.label}`}</span>
       </span>
     );
   }
   const always = value.state === "always";
-  return (
-    <span className="inline-flex flex-col items-center gap-0.5">
+  const toggle = (
+    <span className="inline-flex items-center gap-1">
       <Switch
         label={withLabel ? channel.label : undefined}
         aria-label={`${channel.label} for ${row.label}${always ? `, always on: ${value.note ?? ""}` : ""}`}
@@ -234,7 +269,23 @@ function PrefCell({
         aria-busy={busy || undefined}
         onCheckedChange={onToggle}
       />
-      {always && value.note ? <span className="type-meta text-text-muted">{value.note}</span> : null}
+      {always ? <Lock className="bb-ico bb-prefnote" aria-hidden /> : null}
+    </span>
+  );
+  // Always on: a lock beside the switch, and why in a tooltip ("Shown at sign-in").
+  return always && value.note ? <Tooltip content={`Always on: ${value.note}`} describe={false}>{toggle}</Tooltip> : toggle;
+}
+
+/** The event's name; what it covers is one tap away, in a tooltip on the info button. */
+function EventName({ row }: { row: NotificationPrefRow }) {
+  return (
+    <span className="flex min-w-40 items-center gap-1">
+      <span className="type-ui font-semibold text-text">{row.label}</span>
+      <Tooltip content={row.description} describe={false}>
+        <button type="button" className="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm bb-prefinfo" aria-label={`About ${row.label}: ${row.description}`}>
+          <Info className="bb-ico" aria-hidden />
+        </button>
+      </Tooltip>
     </span>
   );
 }

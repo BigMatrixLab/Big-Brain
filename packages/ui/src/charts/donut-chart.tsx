@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../lib/cx";
 import { ChartDataTable, ChartFrame, useRovingMarks, type ChartStatus } from "./chart-parts";
 import { partColor, percentOf, type ChartTone } from "./tones";
+import { ChartReadouts, type ChartReadout } from "./readouts";
 
 export interface DonutDatum {
   id: string;
@@ -22,6 +23,14 @@ export interface DonutChartProps {
   centerLabel?: string;
   /** Accessible summary. Defaults to every part with its value and share. */
   summary?: string;
+  /**
+   * What the centre shows when nothing is hovered: the formatted total
+   * (default, for short counts), or the largest part's share and name. Long
+   * totals such as money read better as a readout above the ring.
+   */
+  center?: "total" | "largest";
+  /** Big figures across the top of the chart. */
+  readouts?: readonly ChartReadout[];
   /** Ring size in pixels. Default 168. */
   size?: number;
   status?: ChartStatus;
@@ -46,6 +55,8 @@ export function DonutChart({
   data,
   formatValue = String,
   centerLabel = "total",
+  center = "total",
+  readouts,
   summary,
   size = 168,
   status = "ready",
@@ -59,6 +70,12 @@ export function DonutChart({
   const drawn = parts.filter((p) => p.value > 0);
   const marks = useRovingMarks(drawn.length);
   const active = marks.active !== null ? drawn[marks.active] : undefined;
+  const largest = drawn.reduce<(typeof drawn)[number] | undefined>((top, p) => (!top || p.value > top.value ? p : top), undefined);
+  const shown = active ?? (center === "largest" ? largest : undefined);
+  const centerText = shown ? `${shown.share}%` : formatValue(total);
+  const centerWord = shown ? shown.label : centerLabel;
+  // The centre is 92 units wide inside the ring; long text is squeezed to fit, never drawn over the ring.
+  const fit = (text: string, perChar: number, max: number) => (text.length * perChar > max ? { textLength: max, lengthAdjust: "spacingAndGlyphs" as const } : {});
 
   let start = 0;
   const arcs = drawn.map((p) => {
@@ -98,6 +115,7 @@ export function DonutChart({
       tableToggle={{ open: tableOpen, onToggle: () => setTableOpen((o) => !o) }}
       className={cx("bb-donut", className)}
     >
+      {readouts && readouts.length > 0 ? <ChartReadouts items={readouts} /> : null}
       <div className="bb-donut__body">
         <svg width={size} height={size} viewBox="0 0 160 160" role="group" aria-label={summary ?? autoSummary} className="bb-donut__ring">
           <g aria-hidden>
@@ -128,11 +146,11 @@ export function DonutChart({
             );
           })}
           <circle className="gaps" cx="80" cy="80" r="62" pathLength={100} transform="rotate(-90 80 80)" aria-hidden />
-          <text className="bb-donut__total" x="80" y="82" textAnchor="middle" aria-hidden>
-            {active ? `${active.share}%` : formatValue(total)}
+          <text className="bb-donut__total" x="80" y="84" textAnchor="middle" aria-hidden {...fit(centerText, 14, 84)}>
+            {centerText}
           </text>
-          <text className="bb-donut__unit fui:uppercase" x="80" y="100" textAnchor="middle" aria-hidden>
-            {active ? active.label : centerLabel}
+          <text className="bb-donut__unit fui:uppercase" x="80" y="102" textAnchor="middle" aria-hidden {...fit(centerWord, 7, 76)}>
+            {centerWord}
           </text>
         </svg>
         {legend}

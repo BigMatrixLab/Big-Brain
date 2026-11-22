@@ -8,7 +8,7 @@ test.describe("Invite and first sign-in", () => {
   test("Ruma sets a password and profile, skips 2FA and lands on Home @phone", async ({ page }) => {
     await page.goto(`/invite/?token=${credentials.inviteToken}`);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome to Big Brain, Ruma" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Welcome to Big-Matrix Ops, Ruma" })).toBeVisible();
     const progress = page.getByRole("list", { name: "Account setup progress" });
     await expect(progress.getByRole("listitem").first()).toContainText("current step");
     await expect(page.getByLabel("Work email")).toHaveValue("ruma@big-matrix.com");
@@ -33,7 +33,7 @@ test.describe("Invite and first sign-in", () => {
 
     // Step 3: two-step sign-in is optional for a Member.
     await expect(progress.getByRole("listitem").nth(2)).toContainText("current step");
-    await expect(page.getByRole("img", { name: "QR code to add Big Brain to your authenticator app" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "QR code to add Big-Matrix Ops to your authenticator app" })).toBeVisible();
     await page.getByRole("button", { name: "Set up later" }).click();
 
     await expect(page).toHaveURL(/\/$/);

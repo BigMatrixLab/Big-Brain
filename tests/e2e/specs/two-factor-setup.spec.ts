@@ -10,7 +10,7 @@ test.describe("2FA setup", () => {
     const progress = setup.getByRole("list", { name: "Two-step sign-in setup progress" });
 
     // Part 1: QR code and the key to type instead.
-    await expect(setup.getByRole("img", { name: "QR code to add Big Brain to your authenticator app" })).toBeVisible();
+    await expect(setup.getByRole("img", { name: "QR code to add Big-Matrix Ops to your authenticator app" })).toBeVisible();
     await expect(setup.getByRole("button", { name: "Copy key" })).toBeVisible();
     await setup.getByRole("button", { name: "Continue to the code" }).click();
 

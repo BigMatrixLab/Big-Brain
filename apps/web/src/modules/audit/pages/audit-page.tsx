@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, Download, History, SearchX } from "lucide-react";
+import { Download, History, SearchX } from "lucide-react";
 import type { AuditAction, AuditEntry, AuditQuery, Page } from "@big-brain/types";
 import { dhakaDayKey } from "@big-brain/shared";
-import { Button, DateField, EmptyState, SearchField, Select, Table, useToast } from "@big-brain/ui";
+import { Button, DateField, EmptyState, SearchField, Select, Table, useToast, LoadMoreBar } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { PageHeader } from "@/shell/page-header";
@@ -66,7 +66,7 @@ function AuditLog() {
   };
 
   const onLoadMore = async () => {
-    if (log.status !== "ready" || !log.data.nextCursor) return;
+    if (log.status !== "ready" || !log.data.nextCursor || more.busy) return;
     const next = await loadMore(log.data.nextCursor);
     if (next) log.setData((current) => ({ items: [...current.items, ...next.items], nextCursor: next.nextCursor, total: next.total }));
   };
@@ -90,7 +90,7 @@ function AuditLog() {
         title="Audit log"
         description="Sensitive actions, newest first: who, what, when and from where. Nobody can edit it."
         actions={
-          <Button icon={Download} onClick={() => void onExport()} busy={exporting.busy} busyLabel="Exporting..." disabled={log.status !== "ready" || total === 0}>
+          <Button variant="secondary" icon={Download} onClick={() => void onExport()} busy={exporting.busy} busyLabel="Exporting..." disabled={log.status !== "ready" || total === 0}>
             Export CSV
           </Button>
         }
@@ -152,6 +152,23 @@ function AuditLog() {
         loadingRows={10}
         compact
         clientSort={false}
+        // The card stops at the window's bottom; reaching the end of the rows loads the next 25.
+        fit="viewport"
+        onReachEnd={log.status === "ready" && log.data.nextCursor && !more.error ? () => void onLoadMore() : undefined}
+        footer={
+          log.status === "ready" && log.data.items.length > 0 ? (
+            <LoadMoreBar
+              shown={shown}
+              total={total}
+              noun="entries"
+              next={Math.min(PAGE_SIZE, total - shown)}
+              hasMore={log.data.nextCursor !== null}
+              onLoadMore={() => void onLoadMore()}
+              busy={more.busy}
+              error={more.error?.message}
+            />
+          ) : undefined
+        }
         error={log.status === "error" ? <PageError error={log.error} onRetry={log.reload} title="Could not load the audit log" /> : null}
         empty={
           filtered ? (
@@ -173,19 +190,6 @@ function AuditLog() {
           )
         }
       />
-
-      {log.status === "ready" && log.data.nextCursor ? (
-        <div className="mt-4 flex flex-col items-center gap-2">
-          <Button variant="secondary" icon={ChevronDown} onClick={() => void onLoadMore()} busy={more.busy} busyLabel="Loading...">
-            Load {Math.min(PAGE_SIZE, total - shown)} more
-          </Button>
-          {more.error ? (
-            <p role="alert" className="type-meta m-0 text-danger">
-              {more.error.message} Try again.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
     </>
   );
 }

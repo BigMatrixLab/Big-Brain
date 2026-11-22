@@ -84,7 +84,7 @@ export class Dispatcher extends DurableObject<Env> {
       console.log(`[mail] to=${to} subject=${payload.subject}`);
       return;
     }
-    const from = parseFrom(this.env.MAIL_FROM ?? "Big Brain <no-reply@example.com>");
+    const from = parseFrom(this.env.MAIL_FROM ?? "Big-Matrix Ops <no-reply@example.com>");
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": this.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
@@ -96,5 +96,5 @@ export class Dispatcher extends DurableObject<Env> {
 
 function parseFrom(value: string): { name: string; email: string } {
   const match = /^(.*)<(.+)>$/.exec(value.trim());
-  return match ? { name: match[1]!.trim() || "Big Brain", email: match[2]!.trim() } : { name: "Big Brain", email: value.trim() };
+  return match ? { name: match[1]!.trim() || "Big-Matrix Ops", email: match[2]!.trim() } : { name: "Big-Matrix Ops", email: value.trim() };
 }

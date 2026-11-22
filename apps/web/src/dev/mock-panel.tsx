@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { cloneElement, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { FlaskConical, KeyRound, X } from "lucide-react";
+import { SelectControl, type SelectControlProps } from "@big-brain/ui";
 import {
   getMockSettings,
   mockPeople,
@@ -74,7 +75,7 @@ export function MockPanel({ trigger = "floating" }: { trigger?: "floating" | "me
       </div>
       <div className="bb-panel__body flex flex-col gap-3">
         <Field label="Signed in as">
-          <select value={mock.viewerId} onChange={(e) => setMockSettings({ viewerId: e.target.value })}>
+          <SelectControl value={mock.viewerId} onChange={(e) => setMockSettings({ viewerId: e.target.value })}>
             {mockPeople
               .filter((p) => p.status === "active")
               .map((p) => (
@@ -82,35 +83,35 @@ export function MockPanel({ trigger = "floating" }: { trigger?: "floating" | "me
                   {p.name} ({p.role.name}, {LEVEL[p.level]})
                 </option>
               ))}
-          </select>
+          </SelectControl>
         </Field>
         <Field label="Data">
-          <select value={mock.scenario} onChange={(e) => setMockSettings({ scenario: e.target.value as MockScenario })}>
+          <SelectControl value={mock.scenario} onChange={(e) => setMockSettings({ scenario: e.target.value as MockScenario })}>
             <option value="normal">Normal</option>
             <option value="empty">Empty lists</option>
             <option value="error">Server error</option>
-          </select>
+          </SelectControl>
         </Field>
         <Field label="Delay">
-          <select value={mock.delayMs} onChange={(e) => setMockSettings({ delayMs: Number(e.target.value) })}>
+          <SelectControl value={mock.delayMs} onChange={(e) => setMockSettings({ delayMs: Number(e.target.value) })}>
             <option value={0}>None</option>
             <option value={300}>300 ms</option>
             <option value={1500}>1.5 s (check loading states)</option>
-          </select>
+          </SelectControl>
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Theme">
-            <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+            <SelectControl value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
               <option value="standard">Standard</option>
               <option value="fui">FUI</option>
-            </select>
+            </SelectControl>
           </Field>
           <Field label="Mode">
-            <select value={mode} disabled={theme === "fui"} onChange={(e) => setMode(e.target.value as Mode)}>
+            <SelectControl value={mode} disabled={theme === "fui"} onChange={(e) => setMode(e.target.value as Mode)}>
               <option value="auto">Auto</option>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
-            </select>
+            </SelectControl>
           </Field>
         </div>
         <button
@@ -130,12 +131,16 @@ export function MockPanel({ trigger = "floating" }: { trigger?: "floating" | "me
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** A labelled dropdown in the panel: the same SelectControl as everywhere else. */
+function Field({ label, children }: { label: string; children: React.ReactElement<SelectControlProps> }) {
+  const id = useId();
   return (
-    <label className="bb-field min-w-0">
-      <span className="bb-label">{label}</span>
-      <span className="bb-select">{children}</span>
-    </label>
+    <div className="bb-field min-w-0">
+      <label className="bb-label" htmlFor={id}>
+        {label}
+      </label>
+      {cloneElement(children, { id })}
+    </div>
   );
 }
 

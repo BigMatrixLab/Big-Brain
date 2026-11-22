@@ -194,7 +194,7 @@ routes.post("/auth/two-factor/send-email-code", async (c) => {
       .update(schema.sessions)
       .set({ emailCodeHash: await emailCodeHash(row.id, code), emailCodeExpiresAt: now + 10 * 60_000, emailCodeSentAt: now })
       .where(eq(schema.sessions.id, row.id)),
-    outboxEmail(db, user.email, "Your Big Brain sign-in code", `Your sign-in code is ${code}. It works for 10 minutes. If you did not try to sign in, change your password.\n`, now),
+    outboxEmail(db, user.email, "Your Big-Matrix Ops sign-in code", `Your sign-in code is ${code}. It works for 10 minutes. If you did not try to sign in, change your password.\n`, now),
   ]);
   kickDispatcher(c.env, c.executionCtx);
   return c.json<EmailCodeSent>({ sentTo: maskEmail(user.email), resendInSeconds: RESEND_SECONDS });

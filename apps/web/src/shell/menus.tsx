@@ -11,7 +11,7 @@ import { useShell } from "./shell-context";
 import { SHELL_KEYS } from "./storage";
 
 /** Placeholder until the feedback address is decided (HANDOFF.md, Still open). */
-export const FEEDBACK_MAILTO = "mailto:feedback@big-matrix.com?subject=Big%20Brain%20feedback";
+export const FEEDBACK_MAILTO = "mailto:feedback@big-matrix.com?subject=Big-Matrix%20Ops%20feedback";
 
 function useSignOut(): () => void {
   const router = useRouter();

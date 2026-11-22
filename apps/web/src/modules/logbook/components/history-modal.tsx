@@ -1,13 +1,15 @@
 "use client";
 
-import { AlarmClock, CircleAlert, History, Minus, Plus, RotateCcw } from "lucide-react";
+import { AlarmClock, CircleAlert, History, Minus, Pencil, Plus, RotateCcw, SendHorizontal } from "lucide-react";
 import { formatShortDate, formatTime } from "@big-brain/shared";
 import type { LogBookVersion } from "@big-brain/types";
-import { Button, EmptyState, LoadingRegion, Modal, RoleName, SkeletonText, StatusTag, cx } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, LoadingRegion, RoleName, SkeletonText, StatusTag, cx } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
-import { diffLines, summariseChanges, type LineChange } from "../lib/diff-lines";
-import { countLines, weekName, weekRange } from "../lib/week-format";
+import { Sheet } from "@/shell/sheet";
+import { diffLines, type LineChange } from "../lib/diff-lines";
+import { countLines, weekRange, weekShortName } from "../lib/week-format";
+import { MetaChip } from "./meta-chip";
 
 export interface HistoryModalProps {
   weekId: string;
@@ -19,19 +21,10 @@ export interface HistoryModalProps {
 function ChangeLine({ change }: { change: LineChange }) {
   const Icon = change.kind === "added" ? Plus : change.kind === "removed" ? Minus : null;
   return (
-    <li
-      className={cx(
-        "flex items-start gap-2 rounded-chip px-2 py-1 type-ui",
-        change.kind === "added" && "bg-success-soft text-text",
-        change.kind === "removed" && "bg-danger-soft text-text line-through",
-        change.kind === "same" && "text-text-muted",
-      )}
-    >
-      {Icon ? (
-        <Icon className={cx("bb-ico mt-[3px] shrink-0", change.kind === "added" ? "text-success" : "text-danger")} aria-hidden />
-      ) : (
-        <span className="bb-ico mt-[3px] shrink-0" aria-hidden />
-      )}
+    <li className={cx("bb-history__line", `is-${change.kind}`)}>
+      <span aria-hidden className="bb-history__marker">
+        {Icon ? <Icon className="bb-ico" aria-hidden /> : null}
+      </span>
       <span className="min-w-0">
         {change.kind !== "same" && <span className="bb-sr">{change.kind === "added" ? "Added: " : "Removed: "}</span>}
         {change.text}
@@ -40,90 +33,153 @@ function ChangeLine({ change }: { change: LineChange }) {
   );
 }
 
-function VersionItem({ version, previous }: { version: LogBookVersion; previous?: LogBookVersion }) {
+function VersionItem({ version, previous, latest }: { version: LogBookVersion; previous?: LogBookVersion; latest: boolean }) {
   const changes = previous ? diffLines(previous.lines, version.lines) : version.lines.map((text) => ({ kind: "same" as const, text }));
-  const verb = version.kind === "submitted" ? "Submitted" : "Edited";
+  const added = changes.filter((c) => c.kind === "added").length;
+  const removed = changes.filter((c) => c.kind === "removed").length;
+  const submitted = version.kind === "submitted";
   return (
-    <li className="flex flex-col gap-2 rounded-control border border-separator p-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h3 className="m-0 type-ui font-semibold text-text">Version {version.number}</h3>
-        {version.afterDeadline && (
-          <StatusTag tone="amber" icon={AlarmClock}>
-            After the deadline
-          </StatusTag>
-        )}
+    <li className={cx("bb-history__item", latest && "is-latest")}>
+      <span aria-hidden className="bb-history__node">
+        V{version.number}
+      </span>
+      <div className="bb-history__card">
+        <div className="bb-history__head">
+          <h3 className="bb-history__title">
+            <span className="bb-sr">Version {version.number}, </span>
+            {submitted ? <SendHorizontal className="bb-ico" aria-hidden /> : <Pencil className="bb-ico" aria-hidden />}
+            {submitted ? "Submitted" : "Edited"}
+          </h3>
+          <span className="flex flex-wrap items-center gap-1">
+            {latest ? <MetaChip tone="accent">Current</MetaChip> : null}
+            {version.afterDeadline ? (
+              <StatusTag tone="amber" icon={AlarmClock}>
+                Late
+              </StatusTag>
+            ) : null}
+          </span>
+        </div>
+        <div className="bb-history__meta">
+          <Avatar name={version.by.name} color={version.by.role.color} src={version.by.avatarUrl} size="sm" />
+          <span className="flex min-w-0 flex-col">
+            <RoleName name={version.by.name} color={version.by.role.color} className="truncate type-ui font-semibold" />
+            <span className="bb-history__time">
+              {formatShortDate(version.at)} <small>{formatTime(version.at)}</small>
+            </span>
+          </span>
+        </div>
+        <span className="flex flex-wrap gap-1">
+          {previous ? (
+            <>
+              {added > 0 ? (
+                <MetaChip icon={Plus} tone="success">
+                  {added} added
+                </MetaChip>
+              ) : null}
+              {removed > 0 ? (
+                <MetaChip icon={Minus} tone="danger">
+                  {removed} removed
+                </MetaChip>
+              ) : null}
+              {added === 0 && removed === 0 ? <MetaChip tone="muted">No changes</MetaChip> : null}
+            </>
+          ) : (
+            <MetaChip>{countLines(version.lines.length)}</MetaChip>
+          )}
+        </span>
+        <ul className="bb-history__lines" aria-label={`Lines in version ${version.number}`}>
+          {changes.map((change, i) => (
+            <ChangeLine key={`${change.kind}-${i}`} change={change} />
+          ))}
+        </ul>
       </div>
-      <p className="bb-muted m-0 type-meta">
-        {verb} {formatShortDate(version.at)}, {formatTime(version.at)} by <RoleName name={version.by.name} color={version.by.role.color} />
-        {" · "}
-        {previous ? summariseChanges(changes) : countLines(version.lines.length)}
-      </p>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={`Lines in version ${version.number}`}>
-        {changes.map((change, i) => (
-          <ChangeLine key={`${change.kind}-${i}`} change={change} />
-        ))}
-      </ul>
     </li>
   );
 }
 
 /**
- * Every submitted version of a week's log, newest first, with what changed.
+ * Every submitted version of a week's log, newest first, with what changed,
+ * as a timeline in a side sheet (a bottom sheet on phones).
  * The writer, Admins and Superadmins can open it; the API checks.
  */
 export function HistoryModal({ weekId, personId, onClose }: HistoryModalProps) {
   const history = useResource(() => api.logBook.history({ weekId, personId }), [weekId, personId]);
   const versions = history.status === "ready" ? history.data : [];
   const newestFirst = [...versions].reverse();
+  const newest = newestFirst[0];
 
   return (
-    <Modal
+    <Sheet
       open
       onClose={onClose}
       title="Edit history"
-      icon={History}
-      className="max-w-xl"
+      className="sm:max-w-[480px]"
       footer={
-        <Button variant="secondary" onClick={onClose}>
-          Close history
-        </Button>
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onClose}>
+            Close history
+          </Button>
+        </div>
       }
     >
-      <p className="bb-muted m-0 mb-3">
-        {weekName(weekId)} · {weekRange(weekId)}. Every submitted version is kept, newest first.
-      </p>
-      {history.status === "loading" && (
-        <LoadingRegion label="Loading history" className="flex flex-col gap-4">
-          <SkeletonText lines={["30%", "90%", "70%"]} />
-          <SkeletonText lines={["30%", "80%"]} />
-        </LoadingRegion>
-      )}
-      {history.status === "error" && (
-        <EmptyState
-          alert
-          icon={CircleAlert}
-          title="Could not load the history"
-          action={
-            <Button icon={RotateCcw} onClick={history.reload}>
-              Retry
-            </Button>
-          }
-        >
-          {history.error.message}
-        </EmptyState>
-      )}
-      {history.status === "ready" && versions.length === 0 && (
-        <EmptyState icon={History} title="No versions yet">
-          History starts when the log is submitted. Drafts are not kept as versions.
-        </EmptyState>
-      )}
-      {newestFirst.length > 0 && (
-        <ol className="m-0 flex list-none flex-col gap-3 p-0">
-          {newestFirst.map((version) => (
-            <VersionItem key={version.id} version={version} previous={versions[version.number - 2]} />
-          ))}
-        </ol>
-      )}
-    </Modal>
+      <div className="flex flex-col gap-4 p-4">
+        <dl className="bb-logfacts bb-logfacts--row">
+          <div>
+            <dt>Week</dt>
+            <dd>
+              {weekShortName(weekId)} <small>{weekRange(weekId)}</small>
+            </dd>
+          </div>
+          <div>
+            <dt>Versions</dt>
+            <dd>{history.status === "ready" ? versions.length : "-"}</dd>
+          </div>
+          <div>
+            <dt>Last change</dt>
+            <dd>
+              {newest ? (
+                <>
+                  {formatShortDate(newest.at)} <small>{formatTime(newest.at)}</small>
+                </>
+              ) : (
+                "-"
+              )}
+            </dd>
+          </div>
+        </dl>
+        {history.status === "loading" && (
+          <LoadingRegion label="Loading history" className="flex flex-col gap-4">
+            <SkeletonText lines={["30%", "90%", "70%"]} />
+            <SkeletonText lines={["30%", "80%"]} />
+          </LoadingRegion>
+        )}
+        {history.status === "error" && (
+          <EmptyState
+            alert
+            icon={CircleAlert}
+            title="Could not load the history"
+            action={
+              <Button icon={RotateCcw} onClick={history.reload}>
+                Retry
+              </Button>
+            }
+          >
+            {history.error.message}
+          </EmptyState>
+        )}
+        {history.status === "ready" && versions.length === 0 && (
+          <EmptyState icon={History} title="No versions yet">
+            History starts when the log is submitted.
+          </EmptyState>
+        )}
+        {newestFirst.length > 0 && (
+          <ol className="bb-history" aria-label="Versions, newest first">
+            {newestFirst.map((version, i) => (
+              <VersionItem key={version.id} version={version} previous={versions[version.number - 2]} latest={i === 0} />
+            ))}
+          </ol>
+        )}
+      </div>
+    </Sheet>
   );
 }

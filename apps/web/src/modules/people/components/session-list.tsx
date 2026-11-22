@@ -1,9 +1,11 @@
 "use client";
 
-import { CircleCheck, LogOut, MapPin, Monitor, Smartphone } from "lucide-react";
+import { CalendarCheck, CircleCheck, Clock, LogOut, MapPin, Monitor, Smartphone } from "lucide-react";
 import type { AccountSession } from "@big-brain/types";
 import { formatDate, formatRelative } from "@big-brain/shared";
 import { Button, StatusTag, cx } from "@big-brain/ui";
+import { MetaChip } from "@/modules/logbook/components/meta-chip";
+import { ROW_LINK } from "@/modules/dashboards/components/pieces";
 
 const DEVICE_ICON = { desktop: Monitor, phone: Smartphone, tablet: Smartphone } as const;
 
@@ -30,45 +32,55 @@ export interface SessionListProps {
   className?: string;
 }
 
-/** Devices signed in to an account: device, browser, city, last active; this device marked. */
+/**
+ * Devices signed in to an account, as list rows like Home and the Dashboard:
+ * a device tile, the browser and device, and the facts as chips (city, last
+ * active, signed in). This device gets a green bar and tag.
+ */
 export function SessionList({ sessions, onRevoke, busyId, className }: SessionListProps) {
   return (
-    <ul className={cx("m-0 flex list-none flex-col p-0", className)}>
+    <ul className={cx("m-0 flex list-none flex-col p-0", className)} aria-label="Signed-in devices">
       {sessions.map((session) => {
-        const Icon = DEVICE_ICON[session.device];
+        const Icon = DEVICE_ICON[session.device] ?? Monitor;
         const name = sessionName(session);
+        const recent = Date.now() - Date.parse(session.lastActiveAt) < 2 * 60_000;
         return (
-          <li key={session.id} className="flex flex-wrap items-center gap-3 border-separator py-3 not-first:border-t">
-            <span className="bb-icon-tile bb-icon-tile--sm" aria-hidden>
+          <li key={session.id} className={cx(ROW_LINK, "bb-sessionrow", session.current ? "is-done" : recent ? "is-due-soon" : undefined)}>
+            <span className="bb-sessionrow__device" aria-hidden>
               <Icon className="bb-ico" aria-hidden />
             </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="type-ui font-semibold text-text">{name}</span>
-                {session.current ? <StatusTag tone="done" icon={CircleCheck}>This device</StatusTag> : null}
-              </span>
-              <span className="type-meta flex flex-wrap items-center gap-x-2 text-text-muted">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="bb-ico" aria-hidden />
-                  {session.city}
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <span className="bb-row__title type-ui truncate">
+                  <span className="font-semibold">{name}</span>
                 </span>
-                <span aria-hidden>·</span>
-                <span>{session.current ? "Active now" : activeWords(session.lastActiveAt)}</span>
+                {session.current ? (
+                  <StatusTag tone="done" icon={CircleCheck} onPanel>
+                    This device
+                  </StatusTag>
+                ) : null}
               </span>
-              <span className="type-meta text-text-muted">Signed in {formatDate(session.signedInAt)}</span>
+              <span className="flex flex-wrap gap-1">
+                <MetaChip icon={Clock} tone={session.current || recent ? "success" : undefined}>
+                  {session.current ? "Active now" : activeWords(session.lastActiveAt)}
+                </MetaChip>
+                <MetaChip icon={MapPin}>{session.city}</MetaChip>
+                <MetaChip icon={CalendarCheck}>Since {formatDate(session.signedInAt)}</MetaChip>
+                <MetaChip className="bb-mono max-sm:hidden">{session.ip}</MetaChip>
+              </span>
             </span>
-            {onRevoke && !session.current ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={LogOut}
-                busy={busyId === session.id}
-                busyLabel="Signing out..."
-                aria-label={`Sign out ${name}`}
-                onClick={() => onRevoke(session)}
-              >
-                Sign out
-              </Button>
+            {!session.current && onRevoke ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={LogOut}
+                    busy={busyId === session.id}
+                    busyLabel="Signing out..."
+                    aria-label={`Sign out ${name}`}
+                    onClick={() => onRevoke(session)}
+                  >
+                    Sign out
+                  </Button>
             ) : null}
           </li>
         );

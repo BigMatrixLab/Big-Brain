@@ -13,7 +13,7 @@ export {
 export { useBlurValidation, useControllableValue } from "./use-controllable";
 export { TextField, type TextFieldProps } from "./text-field";
 export { TextArea, type TextAreaProps } from "./text-area";
-export { Select, type SelectOption, type SelectProps } from "./select";
+export { Select, SelectControl, type SelectOption, type SelectProps, type SelectControlProps } from "./select";
 export { SearchField, type SearchFieldProps } from "./search-field";
 export { MoneyField, type BudgetRemaining, type MoneyFieldProps } from "./money-field";
 export { amountInWords } from "./money-words";

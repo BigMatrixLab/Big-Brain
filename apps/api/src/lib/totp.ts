@@ -71,7 +71,7 @@ export async function verifyTotp(secret: string, code: string, at = Date.now()):
   return false;
 }
 
-export function otpauthUrl(secret: string, email: string, issuer = "Big Brain"): string {
+export function otpauthUrl(secret: string, email: string, issuer = "Big-Matrix Ops"): string {
   const label = encodeURIComponent(`${issuer}:${email}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

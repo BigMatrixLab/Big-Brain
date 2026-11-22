@@ -91,7 +91,7 @@ export function TwoFactorSetup({
             Scan this QR code with your authenticator app
           </Heading>
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-            <QrCode value={setup.data.otpauthUrl} label="QR code to add Big Brain to your authenticator app" className="size-[200px] shrink-0" />
+            <QrCode value={setup.data.otpauthUrl} label="QR code to add Big-Matrix Ops to your authenticator app" className="size-[200px] shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <p className="type-body m-0 text-text-muted">
                 Open an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password, add an account and scan the

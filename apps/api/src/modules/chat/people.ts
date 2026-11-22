@@ -34,7 +34,7 @@ export function toChatPerson(origin: string, user: UserRow, role: RoleRow, demo:
   return person;
 }
 
-/** ChatPersons by id. The Big Brain bot is built in; unknown ids become "Former member". */
+/** ChatPersons by id. The Big-Matrix Ops bot is built in; unknown ids become "Former member". */
 export async function loadChatPeople(db: Db, origin: string, ids: readonly string[], demo: boolean): Promise<Map<string, ChatPerson>> {
   const unique = [...new Set(ids.filter(Boolean))];
   const out = new Map<string, ChatPerson>();

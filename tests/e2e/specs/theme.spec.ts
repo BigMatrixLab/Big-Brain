@@ -46,7 +46,7 @@ test.describe("Themes", () => {
     await setTheme(page, "fui", "dark");
     await page.goto("/sign-in/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "fui");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Big Brain" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Big-Matrix Ops" })).toBeVisible();
   });
 
   test("Standard dark from storage sets data-mode", async ({ page }) => {

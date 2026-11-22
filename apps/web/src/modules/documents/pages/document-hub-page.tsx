@@ -7,6 +7,7 @@ import { CircleAlert, CircleX, Download, Ellipsis, Eye, FileText, Pencil, Plus, 
 import { formatDate } from "@big-brain/shared";
 import type { DocumentRecord, DocumentStatus, DocumentTypeId } from "@big-brain/types";
 import {
+  CardScroll,
   Button,
   DOCUMENT_KIND_LOOK,
   EmptyState,
@@ -252,7 +253,9 @@ function DocumentHub() {
       </div>
 
       {documents.status === "ready" && documents.data.length > 0 && (
-        <ul className="bb-panel bb-cut m-0 list-none p-0 md:hidden" aria-label="Documents">
+        <div className="bb-panel bb-cut md:hidden">
+        <CardScroll>
+        <ul className="m-0 list-none p-0" aria-label="Documents">
           {documents.data.map((doc) => (
             <li key={doc.id} className="flex flex-col gap-2 border-t border-separator px-4 py-3 first:border-t-0">
               <div className="flex items-start justify-between gap-2">
@@ -274,6 +277,8 @@ function DocumentHub() {
             </li>
           ))}
         </ul>
+        </CardScroll>
+        </div>
       )}
 
       <div className={documents.status === "ready" && documents.data.length > 0 ? "hidden md:block" : undefined}>

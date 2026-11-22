@@ -11,7 +11,7 @@ export const PAPER = {
   muted: "#5f5f66",
   rule: "#d9d9de",
   tint: "#f6f6f8",
-  /** Big Brain amber, the placeholder brand colour until the brand files arrive. */
+  /** Big-Matrix Ops amber, the placeholder brand colour until the brand files arrive. */
   brand: "#f5a524",
   /** Amber dark enough for text and thin lines on white. */
   brandText: "#b45309",

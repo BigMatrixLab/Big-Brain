@@ -283,7 +283,7 @@ function activeSuperadmins(): StoredPerson[] {
 /** The last active Superadmin cannot lose that level or be deactivated (feature plan, Roles & Permissions). */
 function guardLastSuperadmin(target: StoredPerson): void {
   if (target.level === "superadmin" && target.status === "active" && activeSuperadmins().length <= 1) {
-    conflict(`${target.name} is the last Superadmin. Make someone else a Superadmin first, so Big Brain is never locked.`);
+    conflict(`${target.name} is the last Superadmin. Make someone else a Superadmin first, so Big-Matrix Ops is never locked.`);
   }
 }
 

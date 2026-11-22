@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { cx } from "@big-brain/ui";
+import { cx, useExitAnimation } from "@big-brain/ui";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -33,7 +33,8 @@ export interface SheetProps {
 
 /**
  * A side or bottom sheet: modal, focus kept inside, Escape and the backdrop
- * close it, focus returns to the opener. Used by the notification panel and
+ * close it, focus returns to the opener. On phones every side sheet opens
+ * from the bottom. Used by the notification panel and
  * the phone "More" menu. No `bb-` component exists for it yet; it borrows the
  * modal backdrop and token utilities.
  */
@@ -41,6 +42,9 @@ export function Sheet({ open, onClose, title, side = "right", headerActions, chi
   const isClient = useIsClient();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Slides out the way it came in, however it closes. Opening is CSS (.bb-sheet).
+  useExitAnimation(rootRef, open && isClient);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -84,8 +88,9 @@ export function Sheet({ open, onClose, title, side = "right", headerActions, chi
 
   return createPortal(
     <div
+      ref={rootRef}
       data-bb-overlay=""
-      className="bb-modal-backdrop fixed inset-0 z-50 block rounded-none p-0"
+      className="bb-modal-backdrop bb-sheet-backdrop fixed inset-0 z-50 block rounded-none p-0"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           event.preventDefault();
@@ -100,14 +105,11 @@ export function Sheet({ open, onClose, title, side = "right", headerActions, chi
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={cx(
-          "fixed flex flex-col bg-surface text-text shadow-sheet outline-none transition-[translate,opacity] duration-200 fui:border-accent",
-          side === "right"
-            ? "inset-y-0 right-0 w-full max-w-[420px] border-l border-separator starting:translate-x-6 starting:opacity-0"
-            : "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-sheet border-t border-separator pb-[env(safe-area-inset-bottom)] starting:translate-y-6 starting:opacity-0",
-          className,
-        )}
+        // Where it sits and how it moves is in the theme CSS (.bb-sheet--right,
+        // .bb-sheet--bottom): a side sheet on wider screens, a bottom sheet on phones.
+        className={cx("bb-sheet fixed flex flex-col bg-surface text-text shadow-sheet outline-none fui:border-accent", `bb-sheet--${side}`, className)}
       >
+        <span aria-hidden className="bb-sheet__grip" />
         <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3">
           <h2 id={titleId} className="bb-section min-w-0 truncate">
             {title}

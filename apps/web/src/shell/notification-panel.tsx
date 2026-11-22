@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, CircleAlert, CircleCheck, RotateCcw, Settings } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, CircleAlert, CircleCheck, RotateCcw, Settings } from "lucide-react";
 import type { Notification } from "@big-brain/types";
-import { formatRelative } from "@big-brain/shared";
-import { Button, EmptyState, LoadingRegion, SegmentedControl, SkeletonItem, useToast } from "@big-brain/ui";
+import { formatTime } from "@big-brain/shared";
+import { Button, EmptyState, LoadingRegion, SegmentedControl, SkeletonItem, cx, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -37,8 +37,10 @@ export function NotificationPanel() {
         </Link>
       }
       footer={
-        <Link className="bb-link" href={routes.notifications} onClick={close}>
+        // The Home Notifications card's foot link: full width with an arrow (FUI), a text link in Standard.
+        <Link className="bb-list__footlink bb-link standard:type-ui" href={routes.notifications} onClick={close}>
           View all notifications
+          <ChevronRight className="bb-ico" aria-hidden />
         </Link>
       }
     >
@@ -83,7 +85,10 @@ function NotificationPanelBody() {
   return (
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-surface px-4 pt-3 pb-2">
+        {/* The top bar's tabs (cut corners in FUI). */}
         <SegmentedControl<Filter>
+          look="tabs"
+          optionClassName="h-8 fui:h-7"
           label="Show"
           value={filter}
           onValueChange={setFilter}
@@ -92,7 +97,7 @@ function NotificationPanelBody() {
             { value: "unread", label: "Unread" },
           ]}
         />
-        <Button variant="ghost" size="sm" icon={CheckCheck} onClick={markAllRead} disabled={unreadCount === 0}>
+        <Button variant="secondary" size="sm" icon={CheckCheck} onClick={markAllRead} disabled={unreadCount === 0}>
           Mark all read
         </Button>
       </div>
@@ -137,17 +142,23 @@ function NotificationPanelBody() {
   );
 }
 
+/** Day groups like Home's Meetings card: an info bar with the day and a count, then list rows. */
 function NotificationList({ items, onOpen }: { items: Notification[]; onOpen: (item: Notification) => void }) {
   const now = Date.now();
   return (
     <div className="flex flex-col">
       {groupByDay(items, now).map((group) => (
-        <section key={group.key} aria-label={group.label}>
-          <h3 className="bb-label bb-notif__group m-0">{group.label}</h3>
+        <section key={group.key} aria-label={group.label} className="min-w-0">
+          <h3 className="bb-label bb-row-group m-0 mb-1">
+            {group.label}
+            <span className="bb-row-group__count standard:hidden" aria-hidden>
+              {String(group.items.length).padStart(2, "0")}
+            </span>
+          </h3>
           <ul className="m-0 flex list-none flex-col p-0">
             {group.items.map((item) => (
               <li key={item.id}>
-                <NotificationRow item={item} now={now} onOpen={onOpen} />
+                <NotificationRow item={item} onOpen={onOpen} />
               </li>
             ))}
           </ul>
@@ -157,32 +168,41 @@ function NotificationList({ items, onOpen }: { items: Notification[]; onOpen: (i
   );
 }
 
-function NotificationRow({ item, now, onOpen }: { item: Notification; now: number; onOpen: (item: Notification) => void }) {
+const ROW =
+  "bb-listrow bb-listrow--meeting flex min-h-11 items-start gap-3 text-text no-underline focus-visible:shadow-focus focus-visible:outline-none standard:rounded-control standard:px-3 standard:py-2.5 standard:hover:bg-surface-raised";
+
+/** A row like a meeting: the time on the left, the text, then the kind and details. Unread rows get the green bar. */
+function NotificationRow({ item, onOpen }: { item: Notification; onOpen: (item: Notification) => void }) {
   const meta = NOTIFICATION_KINDS[item.kind];
   const Icon = meta.icon;
   const unread = item.readAt === null;
   const { actor, rest } = splitActor(item.title, item.actor?.name);
+  const time = formatTime(item.createdAt);
   const content = (
     <>
-      <span className="bb-icon-tile bb-icon-tile--round" style={kindToneStyle(item.kind)} aria-hidden>
-        <Icon className="bb-ico" aria-hidden />
+      <span className="bb-row__time bb-mono w-16 shrink-0 tabular-nums fui:w-[76px] standard:type-meta standard:pt-0.5 standard:text-text-muted">
+        <time dateTime={item.createdAt}>
+          {time.slice(0, -3)}
+          <small> {time.slice(-2)}</small>
+        </time>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="bb-notif__text">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="bb-row__title type-ui line-clamp-2">
           {unread ? <span className="bb-sr">Unread: </span> : null}
-          {actor ? <b>{actor}</b> : null}
+          {actor ? <span className="font-semibold">{actor}</span> : null}
           {rest}
         </span>
-        {item.body ? <span className="bb-notif__time line-clamp-1 text-text-muted">{item.body}</span> : null}
-        <span className="bb-notif__time">
-          <time dateTime={item.createdAt}>{formatRelative(item.createdAt, now)}</time>
-          <span aria-hidden> · </span>
-          {meta.word}
+        <span className="bb-row__meta bb-muted type-meta flex min-w-0 items-center gap-1">
+          <Icon className="bb-ico size-3.5 shrink-0" style={{ ...kindToneStyle(item.kind), color: "var(--tone)" }} aria-hidden />
+          <span className="truncate">
+            {meta.word}
+            {item.body ? `, ${item.body}` : ""}
+          </span>
         </span>
       </span>
     </>
   );
-  const className = `bb-notif ${unread ? "is-unread" : ""} text-text no-underline focus-visible:shadow-focus`;
+  const className = cx(ROW, unread && "is-done");
   if (!item.link) return <div className={className}>{content}</div>;
   return (
     <Link href={item.link} className={className} onClick={() => onOpen(item)}>

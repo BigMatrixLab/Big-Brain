@@ -1,6 +1,8 @@
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
 import { bands, fitLabel, linearScale } from "./chart-scale";
+import { partColor } from "./tones";
+import { PlusGrid } from "./plus-grid";
 
 export interface BarSeries {
   id: string;
@@ -25,6 +27,8 @@ export interface BarChartProps {
   sortByValue?: boolean;
   /** Accessible summary. Defaults to every category with its value. */
   summary?: string;
+  /** "category": each category gets its own palette colour (single series only). Default: one colour per series. */
+  colorBy?: "series" | "category";
   /** Chart height in pixels, labels included. Default 170. */
   height?: number;
   status?: ChartStatus;
@@ -56,6 +60,7 @@ export function BarChart({
   formatValue = String,
   formatBarLabel,
   sortByValue = true,
+  colorBy = "series",
   summary,
   height = 170,
   status = "ready",
@@ -141,12 +146,15 @@ export function BarChart({
               <rect className="seg-gap" x="0" y="4" width="4" height="1" />
             </pattern>
           </defs>
+          {/* As sparse as the line chart: four rows of squares over the plot. */}
+          <PlusGrid id={`${patternId}-grid`} x={left} y={top} width={right - left} height={baseline - top} size={(baseline - top) / 4} />
           <line className="axis" x1={left} y1={baseline} x2={right} y2={baseline} aria-hidden />
           {flat.map((b, index) => {
             const x = xOf(b.ci, b.si);
             const barTop = y(b.value);
             const h = Math.max(0, baseline - barTop);
             const on = marks.active === index;
+            const hue = colorBy === "category" && !grouped ? partColor(b.ci) : undefined;
             return (
               <g key={`${b.category.id}-${b.series.id}`}>
                 <rect aria-hidden className="bar-track" x={x} y={top} width={barWidth} height={Math.max(0, baseline - top)} />
@@ -158,12 +166,12 @@ export function BarChart({
                   width={barWidth}
                   height={h}
                   rx={Math.min(6, h / 2, barWidth / 2)}
-                  style={{ ...(b.si > 1 ? EXTRA_FILL : {}), opacity: marks.active !== null && !on ? 0.55 : undefined }}
+                  style={{ ...(b.si > 1 ? EXTRA_FILL : {}), ...(hue ? { fill: hue } : {}), opacity: marks.active !== null && !on ? 0.55 : undefined }}
                 />
                 {h > 0 && (
                   <>
                     <rect aria-hidden className="bar-seg" x={x} y={barTop} width={barWidth} height={h} fill={`url(#${patternId})`} />
-                    <rect aria-hidden className={b.si === 0 ? "bar-cap" : "bar-cap bar-cap--2"} x={x} y={barTop} width={barWidth} height={Math.min(3, h)} />
+                    <rect aria-hidden className={b.si === 0 ? "bar-cap" : "bar-cap bar-cap--2"} x={x} y={barTop} width={barWidth} height={Math.min(3, h)} style={hue ? { fill: hue, ["--bar-glow" as string]: hue } : undefined} />
                   </>
                 )}
                 <text aria-hidden x={x + barWidth / 2} y={barTop - 6} textAnchor="middle" className={grouped ? undefined : "font-semibold"}>

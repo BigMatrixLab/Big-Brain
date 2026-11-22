@@ -2,22 +2,19 @@
 
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CircleAlert, CircleCheck, KeyRound, RotateCcw } from "lucide-react";
+import { CircleAlert, CircleCheck, KeyRound, RotateCcw } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
 import { Alert, Button } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
-import { AuthCard, AuthCardSkeleton, LinkButton, StatusTile, TextLink } from "../components/auth-card";
+import { AuthCard, AuthCardSkeleton, BackLink, LinkButton, StatusTile } from "../components/auth-card";
 import { NewPasswordFields, useNewPasswordFields } from "../components/new-password-fields";
 import { applyFieldErrors, checkAll, toApiError } from "../lib/use-field";
 
 const backToSignIn = (
   <>
-    <ArrowLeft className="bb-ico" aria-hidden />
-    <TextLink href={routes.signIn} className="type-meta">
-      Back to sign in
-    </TextLink>
+    <BackLink href={routes.signIn}>Back to sign in</BackLink>
   </>
 );
 

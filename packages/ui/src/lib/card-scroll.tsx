@@ -16,16 +16,34 @@ export interface CardScrollProps {
    * content keeps its own height. Standard sets no cap and ignores it.
    */
   fit?: "viewport";
+  /**
+   * More rows can be loaded. Reaching the end of the body (scrolling, or the
+   * arrow) calls it once, and at the end the arrow loads instead of jumping
+   * back to the top. Leave out when everything is loaded.
+   */
+  onReachEnd?: () => void;
 }
 
 /** Smallest body height a viewport-fitted card gets, so it stays usable on short windows. */
 const FIT_MIN = 160;
 
-/** Sets `--bb-fit-max` on the body: window height minus its top on the page, the card's foot and the page's bottom padding. */
-function useViewportFit(viewRef: { current: HTMLDivElement | null }, active: boolean) {
+/**
+ * Sets `--bb-fit-max` on the body. The room is the window height minus the
+ * body's top on the page, the card's foot and the page's bottom padding.
+ * - "viewport": the body takes exactly that room (at least FIT_MIN).
+ * - "grow" (every other card): the cap is the theme's --bb-card-max (640px
+ *   on PC, less on tablets and phones); when the window has more room below
+ *   the card than that, a long card grows into it, down to the window's
+ *   bottom. Cards further down the page have no room left and keep the cap.
+ * The room is measured from the card's place on the page, not the scroll
+ * position, so cards do not change height while scrolling.
+ */
+function useViewportFit(viewRef: { current: HTMLDivElement | null }, mode: "viewport" | "grow") {
   useEffect(() => {
     const view = viewRef.current;
-    if (!active || !view || typeof ResizeObserver === "undefined") return;
+    if (!view || typeof ResizeObserver === "undefined") return;
+    // A body inside another card body scrolls with its parent.
+    if (view.parentElement?.closest(".bb-cardscroll")) return;
     const card = view.closest<HTMLElement>(".bb-panel, .bb-tablecard, .bb-list") ?? view.parentElement ?? view;
     const page = view.closest<HTMLElement>("main") ?? document.body;
     let frame = 0;
@@ -37,8 +55,14 @@ function useViewportFit(viewRef: { current: HTMLDivElement | null }, active: boo
         // Everything of the card under the body: the arrow bar when shown, the foot, the frame.
         const below = card.getBoundingClientRect().bottom - box.bottom;
         const pad = parseFloat(getComputedStyle(page).paddingBottom) || 0;
-        const room = Math.max(FIT_MIN, Math.floor(window.innerHeight - top - below - pad));
-        const next = `${room}px`;
+        const room = Math.floor(window.innerHeight - top - below - pad);
+        let next: string;
+        if (mode === "viewport") next = `${Math.max(FIT_MIN, room)}px`;
+        else {
+          const cap = parseFloat(getComputedStyle(view).getPropertyValue("--bb-card-max"));
+          if (!Number.isFinite(cap)) return;
+          next = `${Math.max(cap, room)}px`;
+        }
         if (view.style.getPropertyValue("--bb-fit-max") !== next) view.style.setProperty("--bb-fit-max", next);
       });
     };
@@ -54,7 +78,7 @@ function useViewportFit(viewRef: { current: HTMLDivElement | null }, active: boo
       window.removeEventListener("resize", fit);
       view.style.removeProperty("--bb-fit-max");
     };
-  }, [viewRef, active]);
+  }, [viewRef, mode]);
 }
 
 /**
@@ -64,14 +88,21 @@ function useViewportFit(viewRef: { current: HTMLDivElement | null }, active: boo
  * so the body never overflows and no bar is shown. Wheel, touch and
  * keyboard scrolling work as usual.
  */
-export const CardScroll = forwardRef<HTMLDivElement, CardScrollProps>(function CardScroll({ children, className, style, id, fit }, ref) {
+export const CardScroll = forwardRef<HTMLDivElement, CardScrollProps>(function CardScroll({ children, className, style, id, fit, onReachEnd }, ref) {
   const viewRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => viewRef.current as HTMLDivElement);
-  useViewportFit(viewRef, fit === "viewport");
+  useViewportFit(viewRef, fit === "viewport" ? "viewport" : "grow");
   const autoId = useId();
   const viewId = id ?? `${autoId}-view`;
   const [overflow, setOverflow] = useState(false);
   const [atEnd, setAtEnd] = useState(false);
+  const reachEnd = useRef(onReachEnd);
+  reachEnd.current = onReachEnd;
+  const canLoad = onReachEnd !== undefined;
+  // Load the next batch once each time the end is reached; new rows move the end away again.
+  useEffect(() => {
+    if (atEnd && canLoad) reachEnd.current?.();
+  }, [atEnd, canLoad]);
 
   const measure = useCallback(() => {
     const view = viewRef.current;
@@ -104,7 +135,8 @@ export const CardScroll = forwardRef<HTMLDivElement, CardScrollProps>(function C
     const view = viewRef.current;
     if (!view) return;
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (atEnd) view.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    if (atEnd && reachEnd.current) reachEnd.current();
+    else if (atEnd) view.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
     else view.scrollBy({ top: Math.round(view.clientHeight * 0.8), behavior: smooth ? "smooth" : "auto" });
   };
 
@@ -116,10 +148,10 @@ export const CardScroll = forwardRef<HTMLDivElement, CardScrollProps>(function C
       {overflow ? (
         <button
           type="button"
-          className={cx("bb-cardscroll__arrow", atEnd && "is-end")}
+          className={cx("bb-cardscroll__arrow", atEnd && !canLoad && "is-end")}
           aria-controls={viewId}
-          aria-label={atEnd ? "Back to the top" : "Scroll down"}
-          title={atEnd ? "Back to the top" : "Scroll down"}
+          aria-label={atEnd ? (canLoad ? "Load more" : "Back to the top") : "Scroll down"}
+          title={atEnd ? (canLoad ? "Load more" : "Back to the top") : "Scroll down"}
           onClick={step}
         />
       ) : null}

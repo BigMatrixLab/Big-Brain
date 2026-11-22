@@ -16,3 +16,4 @@ export {
 export type { ChartTone } from "./tones";
 export type { ChartStatus } from "./chart-parts";
 export { bands, fitLabel, labelInterval, linearScale, niceStep, niceTicks, pointPositions, segments, type Band } from "./chart-scale";
+export { ChartReadouts, type ChartReadout } from "./readouts";

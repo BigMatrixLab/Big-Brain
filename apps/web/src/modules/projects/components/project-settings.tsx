@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Archive, Settings, Undo2, UserPlus, Users, X } from "lucide-react";
 import type { Project, ProjectRole } from "@big-brain/types";
-import { Alert, Avatar, Button, cx, IconButton, Menu, Panel, RoleBadge, Select, TextArea, TextField, useToast } from "@big-brain/ui";
+import { Alert, Avatar, Button, cx, IconButton, Menu, Panel, RoleBadge, Select, SelectControl, TextArea, TextField, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
@@ -182,26 +182,20 @@ function MembersPanel({ project, onChange }: ProjectSettingsProps) {
               {m.person.id === viewer.id ? <span className="type-meta text-text-muted">You</span> : null}
             </span>
             <span className="flex items-center gap-1">
-              <span className="bb-select w-36">
-                <select
-                  aria-label={`Project role for ${m.person.name}`}
-                  value={m.projectRole}
-                  disabled={archived}
-                  onChange={(e) => {
-                    const role = e.target.value as ProjectRole;
-                    void act(
-                      () => api.projects.setMemberRole(project.id, m.person.id, role),
-                      () => toast({ title: `${m.person.name} is now ${PROJECT_ROLE_LABEL[role]}` }),
-                    );
-                  }}
-                >
-                  {(["lead", "overseer", "member"] as const).map((r) => (
-                    <option key={r} value={r}>
-                      {PROJECT_ROLE_LABEL[r]}
-                    </option>
-                  ))}
-                </select>
-              </span>
+              <SelectControl
+                className="w-36"
+                aria-label={`Project role for ${m.person.name}`}
+                value={m.projectRole}
+                disabled={archived}
+                options={(["lead", "overseer", "member"] as const).map((r) => ({ value: r, label: PROJECT_ROLE_LABEL[r] }))}
+                onChange={(e) => {
+                  const role = e.target.value as ProjectRole;
+                  void act(
+                    () => api.projects.setMemberRole(project.id, m.person.id, role),
+                    () => toast({ title: `${m.person.name} is now ${PROJECT_ROLE_LABEL[role]}` }),
+                  );
+                }}
+              />
               {archived ? null : (
                 <IconButton
                   label={`Remove ${m.person.name} from the project`}

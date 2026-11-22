@@ -23,6 +23,7 @@ import {
 import type { FinanceTransaction, FundSheet, TransactionDirection } from "@big-brain/types";
 import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
 import {
+  CardScroll,
   Alert,
   Button,
   EmptyState,
@@ -315,6 +316,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
               Add heads such as salary, equipment and travel to track spending against them.
             </EmptyState>
           ) : (
+            <CardScroll>
             <ul className="m-0 grid list-none grid-cols-1 gap-x-8 gap-y-5 p-4 pt-2 lg:grid-cols-2">
               {fund.heads.map((head) => (
                 <li key={head.id} className="flex min-w-0 flex-col gap-2">
@@ -334,6 +336,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
                 </li>
               ))}
             </ul>
+            </CardScroll>
           )}
         </section>
 

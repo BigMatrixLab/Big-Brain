@@ -30,7 +30,7 @@ export default function PrintPage() {
   const printed = useRef(false);
 
   useEffect(() => {
-    if (doc.status === "ready") document.title = `${doc.data.title}${doc.data.referenceNumber ? ` ${doc.data.referenceNumber}` : ""} · Big Brain`;
+    if (doc.status === "ready") document.title = `${doc.data.title}${doc.data.referenceNumber ? ` ${doc.data.referenceNumber}` : ""} · Big-Matrix Ops`;
   }, [doc.status, doc.data]);
 
   useEffect(() => {

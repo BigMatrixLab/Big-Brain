@@ -3,17 +3,17 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Building2, FlaskConical, History, KeyRound, LogOut, Mail, Monitor, RotateCcw, Shield, ShieldCheck, User, UserX } from "lucide-react";
+import { AtSign, BookOpen, Building2, CalendarCheck, Clock, FlaskConical, History, KeyRound, LogOut, Mail, Monitor, RotateCcw, Shield, ShieldCheck, User, UserX } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
-import type { AccountSession, AuditEntry, EntityId, Level, Page, PersonAccount, RoleSummary } from "@big-brain/types";
+import type { AccountSession, AuditEntry, EntityId, Level, LogBookWeekSummary, Page, PersonAccount, RoleSummary } from "@big-brain/types";
 import { formatDate, formatDateTime, formatRelative } from "@big-brain/shared";
 import {
   Alert,
   Avatar,
   Button,
-  Checkbox,
   EmptyState,
   LoadingRegion,
+  MiniBars,
   Panel,
   RoleBadge,
   RoleName,
@@ -21,6 +21,9 @@ import {
   Skeleton,
   SkeletonItem,
   SkeletonText,
+  StatCard,
+  StatusTag,
+  cx,
   useToast,
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -29,11 +32,14 @@ import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { PageError, RequireLevel } from "@/shell/states";
-import { AuditMiniList } from "@/modules/audit/components/audit-parts";
+import { AuditActionLabel } from "@/modules/audit/components/audit-parts";
+import { ROW_LINK, ViewAllFoot, ViewAllLink } from "@/modules/dashboards/components/pieces";
+import { MetaChip } from "@/modules/logbook/components/meta-chip";
+import { weekShortName } from "@/modules/logbook/lib/week-format";
 import { ConfirmModal } from "../components/confirm-modal";
 import { AccountStatusTag, EntityList, LevelLabel, TwoFactorTag } from "../components/person-badges";
 import { SessionList, sessionName } from "../components/session-list";
-import { LEVEL_LABEL, LEVELS, entityWords, needsTwoFactor, shortName } from "../lib/labels";
+import { LEVEL_LABEL, LEVELS, STATUS_LABEL, entityWords, needsTwoFactor, shortName } from "../lib/labels";
 
 export default function PersonPage() {
   return (
@@ -60,6 +66,7 @@ function Person() {
   const roles = useResource(() => (isSuperadmin ? api.people.roles() : Promise.resolve<RoleSummary[]>([])), [isSuperadmin]);
   const sessions = useResource(() => (isSuperadmin && id ? api.people.sessions(id) : Promise.resolve<AccountSession[]>([])), [id, isSuperadmin]);
   const activity = useResource(() => (isSuperadmin && id ? api.audit.list({ personId: id, limit: 8 }) : Promise.resolve(EMPTY_PAGE)), [id, isSuperadmin]);
+  const weeks = useResource(() => (id ? api.logBook.weeks({ personId: id, count: 10 }) : Promise.resolve<LogBookWeekSummary[]>([])), [id]);
 
   if (account.status === "loading") return <PersonSkeleton />;
   if (account.status === "error") return <PersonError error={account.error} onRetry={account.reload} />;
@@ -82,23 +89,165 @@ function Person() {
         description={person.title ?? person.role.name}
       />
       <StatusBanner person={person} canAct={isSuperadmin && !isSelf} onChanged={changed} />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <ProfilePanel person={person} />
-          <AccessPanel person={person} roles={roles.status === "ready" ? roles.data : []} canEdit={isSuperadmin} onChanged={changed} />
-          {isSuperadmin ? <SessionsPanel person={person} isSelf={isSelf} sessions={sessions} onChanged={() => { sessions.reload(); activity.reload(); }} /> : null}
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          {isSuperadmin ? <ActionsPanel person={person} isSelf={isSelf} onChanged={changed} onAudited={activity.reload} /> : null}
-          {isSuperadmin ? <ActivityPanel activity={activity} /> : null}
-          {!isSuperadmin ? (
-            <Alert tone="info" title="View only">
-              Only Superadmins can change roles, levels or accounts.
-            </Alert>
-          ) : null}
+      <div className="flex flex-col gap-5">
+        <Summary person={person} sessions={isSuperadmin ? sessions : null} weeks={weeks} />
+        {/* Same split as the Dashboard: the side column takes one third. Each card keeps its own height. */}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
+            <ProfilePanel person={person} />
+            <AccessPanel person={person} roles={roles.status === "ready" ? roles.data : []} canEdit={isSuperadmin} onChanged={changed} />
+            {isSuperadmin ? <SessionsPanel person={person} isSelf={isSelf} sessions={sessions} onChanged={() => { sessions.reload(); activity.reload(); }} /> : null}
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
+            {isSuperadmin ? <ActionsPanel person={person} isSelf={isSelf} onChanged={changed} onAudited={activity.reload} /> : null}
+            {isSuperadmin ? <ActivityPanel activity={activity} /> : null}
+            {!isSuperadmin ? (
+              <Alert tone="info" title="View only">
+                Only Superadmins can change roles, levels or accounts.
+              </Alert>
+            ) : null}
+          </div>
         </div>
       </div>
     </>
+  );
+}
+
+const WEEK_TONE = { submitted: "success", late: "attention", missing: "danger", draft: "muted" } as const;
+
+/** The KPI row, as on the Dashboard and Finance: account, last active and the Log Book, each with facts or a small chart. */
+function Summary({
+  person,
+  sessions,
+  weeks,
+}: {
+  person: PersonAccount;
+  sessions: ResourceResult<AccountSession[]> | null;
+  weeks: ResourceResult<LogBookWeekSummary[]>;
+}) {
+  const first = shortName(person.name);
+  const list = sessions?.status === "ready" ? sessions.data : [];
+  const latest = [...list].sort((a, b) => Date.parse(b.lastActiveAt) - Date.parse(a.lastActiveAt))[0];
+  const phones = list.filter((s) => s.device !== "desktop").length;
+  const history = weeks.status === "ready" ? [...weeks.data].reverse().filter((w) => w.status !== "exempt") : [];
+  const counted = history.filter((w) => w.status !== "draft");
+  const onTime = counted.filter((w) => w.status === "submitted").length;
+  const missing = counted.filter((w) => w.status === "missing").length;
+  const late = counted.filter((w) => w.status === "late").length;
+
+  return (
+    <section aria-label="Summary" className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+      <StatCard
+        className="bb-stat--stack"
+        label="Account"
+        icon={User}
+        tone={person.status === "active" ? "success" : person.status === "invited" ? "attention" : "muted"}
+        value={STATUS_LABEL[person.status]}
+        footer={
+          <span className="bb-muted">
+            {person.status === "invited" ? `Invited ${formatDate(person.invitedAt ?? person.joinedAt)}` : `Joined ${formatDate(person.joinedAt)}`}
+          </span>
+        }
+        chart={
+          <dl className="bb-statfacts">
+            <div>
+              <dt>Two-step sign-in</dt>
+              <dd>
+                <TwoFactorTag enabled={person.twoFactorEnabled} level={person.level} onPanel />
+              </dd>
+            </div>
+            <div>
+              <dt>Level</dt>
+              <dd>
+                <LevelLabel level={person.level} />
+              </dd>
+            </div>
+            <div>
+              <dt>Entities</dt>
+              <dd>
+                <EntityList ids={person.entityIds} />
+              </dd>
+            </div>
+          </dl>
+        }
+      />
+      <StatCard
+        className="bb-stat--stack"
+        label="Last active"
+        icon={Clock}
+        tone={person.lastActiveAt ? "accent" : "muted"}
+        value={person.lastActiveAt ? formatRelative(person.lastActiveAt) : "Never"}
+        footer={<span className="bb-muted">{person.lastActiveAt ? formatDateTime(person.lastActiveAt) : `${first} has not signed in yet`}</span>}
+        chart={
+          <dl className="bb-statfacts">
+            <div>
+              <dt>Signed-in devices</dt>
+              <dd>{person.sessionCount}</dd>
+            </div>
+            {sessions ? (
+              <>
+                <div>
+                  <dt>Devices</dt>
+                  <dd>
+                    {list.length - phones} <small>{list.length - phones === 1 ? "computer" : "computers"}</small> {phones} <small>{phones === 1 ? "phone" : "phones"}</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Latest place</dt>
+                  <dd>{latest ? latest.city : "-"}</dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+        }
+      />
+      {person.logBookExempt ? (
+        <StatCard
+          className="bb-stat--stack"
+          label="Log Book"
+          icon={BookOpen}
+          tone="muted"
+          value="Exempt"
+          footer={<span className="bb-muted">The CEO does not write a weekly log</span>}
+        />
+      ) : (
+        <StatCard
+          className="bb-stat--stack"
+          label="Log Book"
+          icon={BookOpen}
+          tone={missing > 0 ? "danger" : late > 0 ? "attention" : "success"}
+          href={routes.logBookPerson(person.id)}
+          loading={weeks.status === "loading"}
+          value={onTime}
+          of={`/ ${counted.length} on time`}
+          footer={
+            missing > 0 || late > 0 ? (
+              <span className="contents">
+                {missing > 0 ? <StatusTag status="missing">{missing} missing</StatusTag> : null}
+                {late > 0 ? <StatusTag status="late">{late} late</StatusTag> : null}
+              </span>
+            ) : (
+              <span className="bb-muted">Every week on time</span>
+            )
+          }
+          chart={
+            history.length > 0 ? (
+              <MiniBars
+                bars={history.map((w) => ({
+                  id: w.weekId,
+                  label: weekShortName(w.weekId),
+                  value: w.status === "draft" ? 0.4 : 1,
+                  tone: WEEK_TONE[w.status as keyof typeof WEEK_TONE] ?? "muted",
+                }))}
+                max={1}
+                highlight={history.length - 1}
+                label={`Log Book, last ${history.length} weeks: ${history.map((w) => `${weekShortName(w.weekId)} ${w.status}`).join(", ")}`}
+              />
+            ) : null
+          }
+        />
+      )}
+    </section>
   );
 }
 
@@ -142,51 +291,57 @@ function PersonSkeleton() {
   );
 }
 
-function KeyValue({ items }: { items: Array<[label: string, value: ReactNode]> }) {
-  return (
-    <dl className="bb-kv m-0 max-sm:grid-cols-1 max-sm:gap-y-1">
-      {items.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="max-sm:mt-2">{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 function ProfilePanel({ person }: { person: PersonAccount }) {
+  const joinedLabel = person.status === "invited" ? "Invited" : "Joined";
+  const joinedAt = person.status === "invited" ? (person.invitedAt ?? person.joinedAt) : person.joinedAt;
   return (
     <Panel title="Profile" icon={User}>
-      <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-4">
+      {/* A large photo beside the name and contact details, so the card has no empty block. */}
+      <div className="bb-profile">
+        <span className="bb-profile__photo">
           <Avatar name={person.name} color={person.role.color} src={person.avatarUrl} size="lg" />
-          <div className="flex min-w-0 flex-col gap-1">
-            <RoleName name={person.name} color={person.role.color} className="type-section" />
-            <span className="flex flex-wrap items-center gap-2">
+        </span>
+        <div className="bb-profile__main">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <RoleName name={person.name} color={person.role.color} className="bb-profile__name" />
+            <span className="flex flex-wrap items-center gap-1.5">
               <RoleBadge role={person.role} level={person.level} />
-              {person.title ? <span className="bb-muted type-meta">{person.title}</span> : null}
+              <AccountStatusTag status={person.status} onPanel />
+              {person.title && person.title !== person.role.name ? <MetaChip>{person.title}</MetaChip> : null}
             </span>
           </div>
+          <dl className="bb-profile__facts">
+            <div>
+              <dt>
+                <AtSign className="bb-ico" aria-hidden />
+                Email
+              </dt>
+              <dd>
+                <a className="bb-link" href={`mailto:${person.email}`}>
+                  {person.email}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <User className="bb-ico" aria-hidden />
+                Phone
+              </dt>
+              <dd>{person.phone ?? <span className="text-text-muted">Not added</span>}</dd>
+            </div>
+            <div>
+              <dt>
+                <CalendarCheck className="bb-ico" aria-hidden />
+                {joinedLabel}
+              </dt>
+              <dd>{formatDate(joinedAt)}</dd>
+            </div>
+          </dl>
         </div>
-        <KeyValue
-          items={[
-            ["Email", <a key="e" className="bb-link break-all" href={`mailto:${person.email}`}>{person.email}</a>],
-            ["Phone", person.phone ?? <span className="text-text-muted">Not added</span>],
-            ["Status", <AccountStatusTag key="s" status={person.status} />],
-            ["2FA", <TwoFactorTag key="t" enabled={person.twoFactorEnabled} level={person.level} />],
-            ["Joined", person.status === "invited" ? <span className="text-text-muted">Invited {formatDate(person.invitedAt ?? person.joinedAt)}</span> : formatDate(person.joinedAt)],
-            [
-              "Last active",
-              person.lastActiveAt ? <time dateTime={person.lastActiveAt} title={formatDateTime(person.lastActiveAt)}>{formatRelative(person.lastActiveAt)}</time> : <span className="text-text-muted">Never signed in</span>,
-            ],
-          ]}
-        />
       </div>
     </Panel>
   );
 }
-
 function StatusBanner({ person, canAct, onChanged }: { person: PersonAccount; canAct: boolean; onChanged: (p: PersonAccount) => void }) {
   const { toast } = useToast();
   const [reactivate, reactivating] = useAction(() => api.people.reactivate(person.id));
@@ -270,13 +425,26 @@ function AccessPanel({ person, roles, canEdit, onChanged }: { person: PersonAcco
   if (!canEdit) {
     return (
       <Panel title="Role and access" icon={ShieldCheck}>
-        <KeyValue
-          items={[
-            ["Role", <RoleBadge key="r" role={person.role} level={person.level} />],
-            ["Level", <LevelLabel key="l" level={person.level} />],
-            ["Entities", <EntityList key="n" ids={person.entityIds} />],
-          ]}
-        />
+        <dl className="bb-logfacts">
+          <div>
+            <dt>Role</dt>
+            <dd>
+              <RoleBadge role={person.role} level={person.level} />
+            </dd>
+          </div>
+          <div>
+            <dt>Level</dt>
+            <dd>
+              <LevelLabel level={person.level} />
+            </dd>
+          </div>
+          <div>
+            <dt>Entities</dt>
+            <dd>
+              <EntityList ids={person.entityIds} />
+            </dd>
+          </div>
+        </dl>
       </Panel>
     );
   }
@@ -330,7 +498,7 @@ function AccessPanel({ person, roles, canEdit, onChanged }: { person: PersonAcco
   const onlyEntity = person.entityIds.length === 1 ? person.entityIds[0] : undefined;
 
   return (
-    <Panel title="Role and access" icon={ShieldCheck} meta={<span className="max-sm:hidden">Changes apply at once</span>}>
+    <Panel title="Role and access" icon={ShieldCheck} meta="Changes apply at once">
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
@@ -355,29 +523,40 @@ function AccessPanel({ person, roles, canEdit, onChanged }: { person: PersonAcco
         </div>
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="bb-label mb-2.5 p-0">Entities</legend>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Entities">
             {(
               [
-                ["solutions", "Solutions", Building2],
-                ["lab", "Lab", FlaskConical],
+                ["solutions", "Solutions", Building2, "var(--chart-2)"],
+                ["lab", "Lab", FlaskConical, "var(--chart-4)"],
               ] as const
-            ).map(([entity, word, Icon]) => (
-              <Checkbox
-                key={entity}
-                label={
-                  <span className="inline-flex items-center gap-1.5">
-                    <Icon className="bb-ico text-text-muted" aria-hidden />
-                    {word}
+            ).map(([entity, word, Icon, colour]) => {
+              const on = person.entityIds.includes(entity);
+              const locked = onlyEntity === entity;
+              return (
+                <button
+                  key={entity}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  aria-disabled={locked || entityState.busy || undefined}
+                  title={locked ? "Everyone needs at least one entity" : undefined}
+                  className={cx("bb-entitytile", on && "is-on", locked && "is-locked")}
+                  style={{ ["--ent" as string]: colour }}
+                  onClick={() => {
+                    if (!locked && !entityState.busy) void toggleEntity(entity, !on);
+                  }}
+                >
+                  <span className="bb-entitytile__swatch" aria-hidden>
+                    <Icon className="bb-ico" aria-hidden />
                   </span>
-                }
-                checked={person.entityIds.includes(entity)}
-                disabled={entityState.busy || onlyEntity === entity}
-                onCheckedChange={(on) => void toggleEntity(entity, on)}
-              />
-            ))}
-          </div>
-          <p className="bb-muted type-meta m-0">
-            {entityState.error ? entityState.error.message : "Everyone belongs to at least one entity. Entities decide which projects, finance and documents they see."}
+                  <span className="bb-entitytile__name">{word}</span>
+                  {locked ? <span className="bb-entitytile__note">Required</span> : null}
+                  <span className="bb-entitytile__check" aria-hidden />
+                </button>
+              );
+            })}
+          </div>          <p className="bb-muted type-meta m-0">
+            {entityState.error ? entityState.error.message : "At least one. Decides which projects, finance and documents they see."}
           </p>
         </fieldset>
       </div>
@@ -448,11 +627,7 @@ function SessionsPanel({
               Sign out everywhere
             </Button>
           ) : null}
-          {isSelf ? (
-            <p className="bb-muted type-meta m-0 pt-2">
-              To end your own sessions, use <Link href={routes.settings("sessions")} className="bb-link">Settings, Sessions</Link>.
-            </p>
-          ) : null}
+          {isSelf ? <ViewAllFoot href={routes.settings("sessions")}>Manage your sessions</ViewAllFoot> : null}
         </>
       )}
       <ConfirmModal
@@ -507,13 +682,10 @@ function ActionsPanel({ person, isSelf, onChanged, onAudited }: { person: Person
   if (isSelf) {
     return (
       <Panel title="Account actions" icon={KeyRound}>
-        <p className="bb-muted m-0">
-          These are for other people&apos;s accounts. Change your own password and 2FA in{" "}
-          <Link href={routes.settings("security")} className="bb-link">
-            Settings, Security
-          </Link>
-          .
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="bb-muted m-0 type-meta">These are for other people&apos;s accounts.</p>
+          <ViewAllFoot href={routes.settings("security")}>Change your password and 2FA</ViewAllFoot>
+        </div>
       </Panel>
     );
   }
@@ -542,12 +714,13 @@ function ActionsPanel({ person, isSelf, onChanged, onAudited }: { person: Person
     });
   };
 
-  const rows: Array<{ key: string; title: string; text: string; action: ReactNode }> = [];
+  const rows: Array<{ key: string; title: string; text: string; icon: typeof KeyRound; tone?: string; action: ReactNode }> = [];
   if (person.status === "active") {
     rows.push({
       key: "password",
       title: "Reset password",
-      text: `Emails ${first} a temporary password. You never see it.`,
+      text: "Emails a one-time password",
+      icon: KeyRound,
       action: (
         <Button size="sm" icon={KeyRound} onClick={() => setPending("password")}>
           Reset password
@@ -559,7 +732,9 @@ function ActionsPanel({ person, isSelf, onChanged, onAudited }: { person: Person
     rows.push({
       key: "twofa",
       title: "Reset 2FA",
-      text: "For a lost phone and lost recovery codes.",
+      text: "Lost phone or recovery codes",
+      icon: Shield,
+      tone: "is-due-soon",
       action: (
         <Button size="sm" icon={Shield} onClick={() => setPending("twofa")}>
           Reset 2FA
@@ -571,7 +746,9 @@ function ActionsPanel({ person, isSelf, onChanged, onAudited }: { person: Person
     rows.push({
       key: "deactivate",
       title: "Deactivate",
-      text: "Ends every session and blocks sign-in. Nothing is deleted; you can reactivate.",
+      text: "Blocks sign-in. Reversible",
+      icon: UserX,
+      tone: "is-overdue",
       action: (
         <Button size="sm" variant="danger" icon={UserX} busy={deactivateState.busy} busyLabel="Deactivating..." onClick={() => void runDeactivate()}>
           Deactivate
@@ -583,18 +760,28 @@ function ActionsPanel({ person, isSelf, onChanged, onAudited }: { person: Person
   return (
     <Panel title="Account actions" icon={KeyRound}>
       {rows.length === 0 ? (
-        <p className="bb-muted m-0">Reactivate the account to reset its password or 2FA.</p>
+        <EmptyState icon={UserX} title="Account is deactivated" headingLevel={4}>
+          Reactivate it to reset the password or 2FA.
+        </EmptyState>
       ) : (
-        <ul className="m-0 flex list-none flex-col p-0">
-          {rows.map((row) => (
-            <li key={row.key} className="flex flex-wrap items-center gap-3 border-separator py-3 not-first:border-t first:pt-0">
-              <span className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-                <span className="type-ui font-semibold text-text">{row.title}</span>
-                <span className="type-meta text-text-muted">{row.text}</span>
-              </span>
-              {row.action}
-            </li>
-          ))}
+        <ul className="m-0 flex list-none flex-col p-0" aria-label="Account actions">
+          {rows.map((row) => {
+            const Icon = row.icon;
+            return (
+              <li key={row.key} className={cx(ROW_LINK, "bb-actionrow", row.tone)}>
+                <span className="bb-sessionrow__device" aria-hidden>
+                  <Icon className="bb-ico" aria-hidden />
+                </span>
+                <span className="flex min-w-0 flex-1 basis-32 flex-col gap-0.5">
+                  <span className="bb-row__title type-ui">
+                    <span className="font-semibold">{row.title}</span>
+                  </span>
+                  <span className="bb-row__meta bb-muted type-meta">{row.text}</span>
+                </span>
+                {row.action}
+              </li>
+            );
+          })}
         </ul>
       )}
       {deactivateState.error ? (
@@ -640,7 +827,7 @@ function ActionsPanel({ person, isSelf, onChanged, onAudited }: { person: Person
         }}
       >
         {first}&apos;s authenticator app, email codes and recovery codes stop working.{" "}
-        {needsTwoFactor(person.level) ? `As ${LEVEL_LABEL[person.level] === "Admin" ? "an Admin" : "a Superadmin"}, ${first} must set up 2FA again before using Big Brain.` : `${first} can set it up again any time.`}
+        {needsTwoFactor(person.level) ? `As ${LEVEL_LABEL[person.level] === "Admin" ? "an Admin" : "a Superadmin"}, ${first} must set up 2FA again before using Big-Matrix Ops.` : `${first} can set it up again any time.`}
       </ConfirmModal>
     </Panel>
   );
@@ -651,11 +838,8 @@ function ActivityPanel({ activity }: { activity: ResourceResult<Page<AuditEntry>
     <Panel
       title="Recent activity"
       icon={History}
-      actions={
-        <Link href={routes.audit} className="bb-link type-meta">
-          Open audit log
-        </Link>
-      }
+      actions={<ViewAllLink href={routes.audit} label="View all of the audit log" />}
+      bodyClassName="standard:px-1.5 standard:py-1.5"
     >
       {activity.status === "loading" ? (
         <LoadingRegion label="Loading recent activity" className="flex flex-col gap-3 py-2">
@@ -669,7 +853,24 @@ function ActivityPanel({ activity }: { activity: ResourceResult<Page<AuditEntry>
           Role changes, resets and sign-outs for this person show here.
         </EmptyState>
       ) : (
-        <AuditMiniList entries={activity.data.items} />
+        <ul className="m-0 flex list-none flex-col p-0" aria-label="Recent activity">
+          {activity.data.items.map((entry) => (
+            <li key={entry.id} className={cx(ROW_LINK, "items-start")}>
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <AuditActionLabel entry={entry} className="bb-row__title type-ui font-semibold" />
+                <span className="bb-row__meta bb-muted type-meta">{entry.details}</span>
+                <span className="flex flex-wrap gap-1">
+                  <MetaChip icon={Clock}>
+                    <time dateTime={entry.at} title={formatDateTime(entry.at)}>
+                      {formatRelative(entry.at)}
+                    </time>
+                  </MetaChip>
+                  <MetaChip icon={User}>{entry.actor.name}</MetaChip>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Panel>
   );

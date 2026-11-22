@@ -155,8 +155,8 @@ routes.post("/v1/users/:id/reset-password", async (c) => {
     outboxEmail(
       db,
       target.email,
-      "Your temporary Big Brain password",
-      `Hi ${target.name},\n\nA Superadmin reset your Big Brain password. Sign in with this temporary password, then choose your own:\n\n${password}\n\nIt works once and expires in 24 hours. If you did not expect this, tell a Superadmin.\n`,
+      "Your temporary Big-Matrix Ops password",
+      `Hi ${target.name},\n\nA Superadmin reset your Big-Matrix Ops password. Sign in with this temporary password, then choose your own:\n\n${password}\n\nIt works once and expires in 24 hours. If you did not expect this, tell a Superadmin.\n`,
       now,
     ),
     auditPerson(db, c, viewer, "person.password_reset", target, "Temporary password emailed. Works once, expires in 24 hours"),

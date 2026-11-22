@@ -9,6 +9,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { AuthCard, TextLink } from "../components/auth-card";
+import { OpsStage } from "../components/ops-stage";
 import { NEW_PASSWORD_ROUTE } from "../lib/auth-routes";
 import { emailError, requiredError, triesLeft } from "../lib/forms";
 import { safeNextPath, withNext } from "../lib/next-path";
@@ -62,86 +63,89 @@ export function SignInPage() {
   const busy = status !== "idle";
   const attemptsLeft = typeof problem?.details.attemptsLeft === "number" ? problem.details.attemptsLeft : undefined;
 
+  // The full-screen stage around the card: status bar, product name, orbit map and ticker.
   return (
-    <AuthCard
-      title="Sign in to Big Brain"
-      subtitle="Big-Matrix Solutions and R&D Lab"
-      foot={
-        <>
-          <Lock className="bb-ico" aria-hidden />
-          Accounts are by invitation. Ask your administrator.
-        </>
-      }
-    >
-      <form noValidate onSubmit={submit} className="flex flex-col gap-3.5" aria-describedby={problem ? "sign-in-problem" : undefined}>
-        {problem ? (
-          <div id="sign-in-problem">
-            {problem.code === "invalid_input" ? (
-              <Alert tone="danger" urgent title="Email or password is wrong">
-                Check both and try again.
-                {attemptsLeft !== undefined ? ` ${capitalise(triesLeft(attemptsLeft))} before a 15-minute pause.` : null}
-              </Alert>
-            ) : problem.code === "rate_limited" ? (
-              <Alert
-                tone="danger"
-                urgent
-                title="Sign-in is paused"
-                actions={<TextLink href={routes.forgotPassword}>Reset your password</TextLink>}
-              >
-                {problem.message} If you forgot your password, you can reset it now.
-              </Alert>
-            ) : (
-              <Alert
-                tone="danger"
-                urgent
-                title="Could not sign you in"
-                actions={
-                  <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void submit()}>
-                    Retry
-                  </Button>
-                }
-              >
-                {problem.message}
-              </Alert>
-            )}
-          </div>
-        ) : session.status === "ready" && session.data.signedIn && status === "idle" ? (
-          <Alert tone="info" title="You are already signed in" actions={<TextLink href={routes.home}>Go to Home</TextLink>}>
-            Sign in below to switch to another account.
-          </Alert>
-        ) : null}
+    <OpsStage>
+      <AuthCard
+        title="Sign in to Big-Matrix Ops"
+        subtitle="Big-Matrix Solutions and R&D Lab"
+        foot={
+          <>
+            <Lock className="bb-ico" aria-hidden />
+            Accounts are by invitation. Ask your administrator.
+          </>
+        }
+      >
+        <form noValidate onSubmit={submit} className="flex flex-col gap-3.5" aria-describedby={problem ? "sign-in-problem" : undefined}>
+          {problem ? (
+            <div id="sign-in-problem">
+              {problem.code === "invalid_input" ? (
+                <Alert tone="danger" urgent title="Email or password is wrong">
+                  Check both and try again.
+                  {attemptsLeft !== undefined ? ` ${capitalise(triesLeft(attemptsLeft))} before a 15-minute pause.` : null}
+                </Alert>
+              ) : problem.code === "rate_limited" ? (
+                <Alert
+                  tone="danger"
+                  urgent
+                  title="Sign-in is paused"
+                  actions={<TextLink href={routes.forgotPassword}>Reset your password</TextLink>}
+                >
+                  {problem.message} If you forgot your password, you can reset it now.
+                </Alert>
+              ) : (
+                <Alert
+                  tone="danger"
+                  urgent
+                  title="Could not sign you in"
+                  actions={
+                    <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void submit()}>
+                      Retry
+                    </Button>
+                  }
+                >
+                  {problem.message}
+                </Alert>
+              )}
+            </div>
+          ) : session.status === "ready" && session.data.signedIn && status === "idle" ? (
+            <Alert tone="info" title="You are already signed in" actions={<TextLink href={routes.home}>Go to Home</TextLink>}>
+              Sign in below to switch to another account.
+            </Alert>
+          ) : null}
 
-        <TextField
-          {...email.props}
-          label="Work email"
-          type="email"
-          icon={Mail}
-          name="email"
-          autoComplete="username email"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder="name@big-matrix.com"
-          autoFocus
-        />
-        <TextField
-          {...password.props}
-          label="Password"
-          type="password"
-          icon={Lock}
-          name="password"
-          autoComplete="current-password"
-          labelAction={
-            <TextLink href={routes.forgotPassword} className="type-meta">
-              Forgot password?
-            </TextLink>
-          }
-        />
-        <Button type="submit" variant="solid" size="lg" busy={busy} busyLabel={status === "opening" ? "Opening Big Brain..." : "Signing in..."}>
-          Sign in
-        </Button>
-      </form>
-    </AuthCard>
+          <TextField
+            {...email.props}
+            label="Work email"
+            type="email"
+            icon={Mail}
+            name="email"
+            autoComplete="username email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="name@big-matrix.com"
+            autoFocus
+          />
+          <TextField
+            {...password.props}
+            label="Password"
+            type="password"
+            icon={Lock}
+            name="password"
+            autoComplete="current-password"
+            labelAction={
+              <TextLink href={routes.forgotPassword} className="type-meta">
+                Forgot password?
+              </TextLink>
+            }
+          />
+          <Button type="submit" variant="solid" size="lg" busy={busy} busyLabel={status === "opening" ? "Opening Big-Matrix Ops..." : "Signing in..."}>
+            Sign in
+          </Button>
+        </form>
+      </AuthCard>
+    </OpsStage>
   );
 }
 

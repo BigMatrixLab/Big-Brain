@@ -156,7 +156,7 @@ export function SignInPrompts() {
   );
 }
 
-/** Admins and Superadmins must set up 2FA before using Big Brain. Only one way out. */
+/** Admins and Superadmins must set up 2FA before using Big-Matrix Ops. Only one way out. */
 function Required2fa({ onSetUp }: { onSetUp: () => void }) {
   return (
     <Modal
@@ -175,7 +175,7 @@ function Required2fa({ onSetUp }: { onSetUp: () => void }) {
       }
     >
       <p className="m-0">
-        Admins and Superadmins must use two-factor authentication. Set it up now to keep using Big Brain. It takes about two
+        Admins and Superadmins must use two-factor authentication. Set it up now to keep using Big-Matrix Ops. It takes about two
         minutes.
       </p>
     </Modal>

@@ -5,7 +5,7 @@ import { cx } from "../lib/cx";
 export interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
   /**
-   * A link that leaves Big Brain: opens in a new tab, ends with an arrow and
+   * A link that leaves Big-Matrix Ops: opens in a new tab, ends with an arrow and
    * tells screen readers "(opens in a new tab)".
    */
   external?: boolean;

@@ -20,7 +20,7 @@ import { ThemeProvider } from "@/shared/theme/theme-provider";
 import { ServiceWorker } from "@/shared/pwa/service-worker";
 
 export const metadata: Metadata = {
-  title: { default: "Big Brain", template: "%s · Big Brain" },
+  title: { default: "Big-Matrix Ops", template: "%s · Big-Matrix Ops" },
   description: "Company brain for Big-Matrix Solutions and Big-Matrix R&D Lab",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     ],
     apple: "/icons/apple-touch-icon.png",
   },
-  appleWebApp: { capable: true, title: "Big Brain", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Big-Matrix Ops", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

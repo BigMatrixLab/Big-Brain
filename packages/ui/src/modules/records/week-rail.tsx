@@ -1,9 +1,8 @@
 import { useMemo } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleDashed, Clock, Pencil } from "lucide-react";
-import { logWeekFor } from "@big-brain/shared";
+import { logWeekFor, shiftLogWeek } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
-import { IconButton } from "../../actions/icon-button";
 import { Skeleton } from "../../display/loader";
 import { logWeekDayStates, logWeekLabel, logWeekNumber, type LogDay, type LogDayState } from "./records-format";
 
@@ -90,6 +89,8 @@ export function WeekRail({
   const weekOver = nowMs > week.end.getTime();
   const label = logWeekLabel(week);
   const hasNav = Boolean(onPreviousWeek || onNextWeek);
+  const previousNumber = logWeekNumber(shiftLogWeek(week, -1));
+  const nextNumber = logWeekNumber(shiftLogWeek(week, 1));
 
   const note = submitted
     ? "Submitted · Dhaka time"
@@ -100,28 +101,48 @@ export function WeekRail({
   return (
     <div className={cx("flex min-w-0 flex-col gap-2.5", className)}>
       {hasNav && (
-        <div className="flex items-center justify-between gap-2">
-          <IconButton
-            label="Previous week"
-            icon={ChevronLeft}
-            size="sm"
+        // A labelled navigator: each side names the week it goes to, so the
+        // way to another week is obvious. Looks: .bb-weeknav.
+        <div className="bb-weeknav">
+          <button
+            type="button"
+            className="bb-weeknav__step bb-weeknav__step--prev"
+            aria-label={`Previous week, week ${previousNumber}`}
             onClick={onPreviousWeek}
             disabled={previousDisabled || !onPreviousWeek}
-          />
-          <span className="flex min-w-0 flex-col items-center text-center" aria-live="polite">
-            <span className="bb-label">{label}</span>
-            {isCurrent && <span className="bb-muted type-meta">This week</span>}
+          >
+            <span aria-hidden className="bb-weeknav__arrow">
+              <ChevronLeft className="bb-ico" aria-hidden />
+            </span>
+            <span className="bb-weeknav__text">
+              <span className="bb-weeknav__dir">Previous</span>
+              <span className="bb-weeknav__wk">Week {previousNumber}</span>
+            </span>
+          </button>
+          <span className="bb-weeknav__now" aria-live="polite">
+            <span className="bb-weeknav__title">
+              Week {logWeekNumber(week)}
+              {isCurrent ? <span className="bb-weeknav__badge">This week</span> : null}
+            </span>
+            <span className="bb-weeknav__dates">{label}</span>
           </span>
-          <IconButton
-            label="Next week"
-            icon={ChevronRight}
-            size="sm"
+          <button
+            type="button"
+            className="bb-weeknav__step bb-weeknav__step--next"
+            aria-label={`Next week, week ${nextNumber}`}
             onClick={onNextWeek}
             disabled={(nextDisabled ?? isCurrentOrLater) || !onNextWeek}
-          />
+          >
+            <span className="bb-weeknav__text">
+              <span className="bb-weeknav__dir">{isCurrentOrLater ? "Not open yet" : "Next"}</span>
+              <span className="bb-weeknav__wk">Week {nextNumber}</span>
+            </span>
+            <span aria-hidden className="bb-weeknav__arrow">
+              <ChevronRight className="bb-ico" aria-hidden />
+            </span>
+          </button>
         </div>
-      )}
-      {loading ? (
+      )}      {loading ? (
         <div className="bb-weekrail w-full min-w-0" role="status" aria-busy="true" aria-label="Loading week">
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} shape="block" height={54} className="rounded-control" />

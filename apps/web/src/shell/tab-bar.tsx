@@ -1,11 +1,12 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ellipsis, FlaskConical, Mail, Smartphone } from "lucide-react";
 import { openMockPanel } from "@/dev/mock-panel";
 import { api } from "@/shared/api/client";
-import { cx } from "@big-brain/ui";
+import { cx, useGlide } from "@big-brain/ui";
 import { isCurrent, routes, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { FEEDBACK_MAILTO } from "./menus";
 import { useShell } from "./shell-context";
@@ -27,13 +28,15 @@ export function TabBar({ nav }: { nav: NavItem[] }) {
   const { overlay, open } = useShell();
   const { tabs, more } = splitTabs(nav);
   const moreCurrent = more.some((item) => isCurrent(item, pathname));
+  const listRef = useRef<HTMLUListElement>(null);
+  useGlide(listRef, ".bb-tabbar__item");
 
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-separator bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <ul className="m-0 grid list-none p-0" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+      <ul ref={listRef} className="bb-tabbar m-0 grid list-none p-0" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
         {tabs.map((item) => (
           <li key={item.label}>
             <Tab item={item} current={isCurrent(item, pathname)} />
@@ -45,6 +48,7 @@ export function TabBar({ nav }: { nav: NavItem[] }) {
             className={tabClass(moreCurrent)}
             aria-haspopup="dialog"
             aria-expanded={overlay === "more"}
+            aria-current={moreCurrent ? "page" : undefined}
             onClick={() => open("more")}
           >
             <Ellipsis className="bb-ico size-5" aria-hidden />
@@ -61,7 +65,7 @@ const labelClass = "type-label max-w-full truncate px-1 fui:uppercase";
 
 function tabClass(current: boolean): string {
   return cx(
-    "relative flex h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent text-text-muted no-underline focus-visible:shadow-focus",
+    "bb-tabbar__item relative flex h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent text-text-muted no-underline focus-visible:shadow-focus",
     current && "text-accent-text",
   );
 }
@@ -90,8 +94,12 @@ export function MoreSheet({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname() ?? "/";
   const { overlay, close } = useShell();
   const { more } = splitTabs(nav);
+  const listRef = useRef<HTMLDivElement>(null);
+  useGlide(listRef, ".bb-nav", overlay === "more");
+
   return (
     <Sheet open={overlay === "more"} onClose={close} title="More" side="bottom">
+      <div ref={listRef}>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-2">
         {more.map((item) => (
           <li key={item.label}>
@@ -129,6 +137,7 @@ export function MoreSheet({ nav }: { nav: NavItem[] }) {
           </li>
         )}
       </ul>
+      </div>
     </Sheet>
   );
 }

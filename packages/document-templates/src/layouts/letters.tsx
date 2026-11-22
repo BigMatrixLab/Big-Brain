@@ -73,7 +73,7 @@ export const appointmentLetter: DocumentLayout = {
           ]}
         />
         <p>
-          Your other terms of employment follow the company&apos;s HR policy, which you can read at any time in Big Brain.
+          Your other terms of employment follow the company&apos;s HR policy, which you can read at any time in Big-Matrix Ops.
           Please sign and return a copy of this letter to confirm.
         </p>
       </>

@@ -221,7 +221,7 @@ describe("two-step setup", () => {
     const setup = await auth.startTwoFactorSetup();
     expect(setup.secret).toMatch(/^[A-Z2-7]{32}$/);
     expect(setup.otpauthUrl).toContain(`secret=${setup.secret}`);
-    expect(setup.otpauthUrl).toMatch(/^otpauth:\/\/totp\/Big%20Brain%3Amisbah%40big-matrix\.com\?/);
+    expect(setup.otpauthUrl).toMatch(/^otpauth:\/\/totp\/Big-Matrix%20Ops%3Amisbah%40big-matrix\.com\?/);
 
     expect((await failure(auth.confirmTwoFactor({ code: "111111" }))).code).toBe("invalid_input");
     const { recoveryCodes } = await auth.confirmTwoFactor({ code: MOCK_AUTH.code });

@@ -413,7 +413,7 @@ function seeds(): Seed[] {
     {
       id: "mtg_townhall", title: "Company town hall", day: 5, from: "11:00", to: "12:00", kind: "in-person", where: "Main office, ground floor hall",
       entity: null, organizer: "tanvir", invitees: inv("monir farhan rafi sadia ayesha tahmina nadia misbah imran karim"),
-      agenda: "Welcome from Dr Monir Uddin.\nQuarter in numbers for Solutions and Lab.\nBig Brain roll-out and what changes for you.\nQuestions.",
+      agenda: "Welcome from Dr Monir Uddin.\nQuarter in numbers for Solutions and Lab.\nBig-Matrix Ops roll-out and what changes for you.\nQuestions.",
       repeat: { frequency: "monthly", interval: 1, until: null, count: 6 },
     },
     {

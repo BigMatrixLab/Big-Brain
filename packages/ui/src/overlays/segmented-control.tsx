@@ -3,6 +3,7 @@
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
+import { useGlide } from "../lib/glide";
 import { nextRovingIndex } from "./keyboard";
 
 export interface SegmentedOption<V extends string = string> {
@@ -43,6 +44,8 @@ export function SegmentedControl<V extends string = string>({
 }: SegmentedControlProps<V>) {
   const tabs = look === "tabs";
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const groupRef = useRef<HTMLDivElement>(null);
+  useGlide(groupRef, "button");
   const selectedIndex = options.findIndex((option) => option.value === value);
   const tabStop = selectedIndex >= 0 ? selectedIndex : options.findIndex((option) => !option.disabled);
 
@@ -62,7 +65,7 @@ export function SegmentedControl<V extends string = string>({
   };
 
   return (
-    <div role="group" aria-label={label} className={cx(tabs ? "bb-tabs" : "bb-segctrl", "max-w-full", className)} onKeyDown={onKeyDown}>
+    <div ref={groupRef} role="group" aria-label={label} className={cx(tabs ? "bb-tabs" : "bb-segctrl", "max-w-full", className)} onKeyDown={onKeyDown}>
       {options.map(({ value: optionValue, label: optionLabel, icon: Icon, disabled }, i) => (
         <button
           key={optionValue}

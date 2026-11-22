@@ -1,6 +1,9 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
-import { labelInterval, linearScale, niceTicks, pointPositions, segments } from "./chart-scale";
+import { linearScale, niceTicks, pointPositions, segments } from "./chart-scale";
+import { ChartReadouts, type ChartReadout } from "./readouts";
+import { partColor, type ChartTone } from "./tones";
+import { PlusGrid } from "./plus-grid";
 
 export interface LineSeries {
   id: string;
@@ -8,6 +11,8 @@ export interface LineSeries {
   label: string;
   /** One value per x label; null leaves a gap. Money is integer poisha. */
   values: readonly (number | null)[];
+  /** A colour with a meaning: money in (success), money out (attention). Default: the theme's main and grey lines. */
+  tone?: ChartTone;
 }
 
 export interface LineChartProps {
@@ -18,8 +23,8 @@ export interface LineChartProps {
   /** Longer labels for tooltips and the table, for example "June 2026". Defaults to `labels`. */
   fullLabels?: readonly string[];
   /**
-   * Series in draw order. The first is the solid amber line with points; the
-   * second is the dashed plan line. More series get other token colours and dashes.
+   * Series in draw order. The first is the main line, with a soft fade under
+   * it; the second is the grey comparison line. More series get other colours.
    */
   series: readonly LineSeries[];
   /** Sentence that summarises the trend; it is the chart's accessible name. */
@@ -28,9 +33,16 @@ export interface LineChartProps {
   formatValue?: (value: number) => string;
   /** Formats axis ticks, for example poisha to thousands of taka. Defaults to `formatValue`. */
   formatTick?: (value: number) => string;
-  /** Emphasise the last point (the current month). Default true. */
+  /** Big figures across the top of the chart. */
+  readouts?: readonly ChartReadout[];
+  /**
+   * The difference shown at the foot of the tooltip: `of[0]` minus `of[1]`
+   * (series ids). A positive difference shows green, a negative one red.
+   */
+  difference?: { label: string; of: readonly [string, string] };
+  /** Kept for older callers; the latest point is always marked. */
   highlightLast?: boolean;
-  /** Chart height in pixels, axis labels included. Default 170. */
+  /** Plot height in pixels, axis labels included. Default 220. */
   height?: number;
   status?: ChartStatus;
   /** Shown when every value is missing. */
@@ -40,32 +52,28 @@ export interface LineChartProps {
 }
 
 const EXTRA_STYLES: CSSProperties[] = [
-  { fill: "none", stroke: "var(--success)", strokeWidth: 2, strokeDasharray: "1 4", strokeLinecap: "round" },
-  { fill: "none", stroke: "var(--danger)", strokeWidth: 2, strokeDasharray: "8 4" },
+  { fill: "none", stroke: "var(--success)", strokeWidth: 1.5 },
+  { fill: "none", stroke: "var(--danger)", strokeWidth: 1.5, strokeDasharray: "6 4" },
 ];
+
+const SERIES_COLOR = ["var(--accent-text)", "var(--text-label)"];
+
+function colorOf(index: number, tone?: ChartTone): string {
+  if (tone) return partColor(0, tone);
+  return SERIES_COLOR[index] ?? (EXTRA_STYLES[(index - 2) % EXTRA_STYLES.length]?.stroke as string) ?? "var(--text-muted)";
+}
 
 function seriesClass(index: number): string | undefined {
   return index === 0 ? "series" : index === 1 ? "series-2" : undefined;
 }
 
-function LegendSample({ index }: { index: number }) {
-  const style: CSSProperties =
-    index === 0
-      ? { stroke: "var(--accent-text)", strokeWidth: 2.5 }
-      : index === 1
-        ? { stroke: "var(--text-muted)", strokeWidth: 1.5, strokeDasharray: "4 3" }
-        : (EXTRA_STYLES[(index - 2) % EXTRA_STYLES.length] ?? {});
-  return (
-    <svg width="18" height="6" aria-hidden>
-      <line x1="0" y1="3" x2="18" y2="3" style={style} />
-    </svg>
-  );
-}
-
 /**
  * LineChart. Spec: design/components/standard/LineChart.
- * Hand-written SVG that fills its container's width. Hover or focus a month
- * (Tab, then arrow keys) for a tooltip; "View as table" shows the numbers.
+ * Hand-written SVG that fills its container's width: readouts on top, the
+ * main line over a soft fade, a grey comparison line, dashed column guides
+ * and the value axis on the right. Hover or focus a column (Tab, then arrow
+ * keys) for the crosshair and a tooltip with every value and the difference;
+ * "View as table" shows the numbers.
  */
 export function LineChart({
   title,
@@ -75,8 +83,9 @@ export function LineChart({
   summary,
   formatValue = String,
   formatTick,
-  highlightLast = true,
-  height = 170,
+  readouts,
+  difference,
+  height = 220,
   status = "ready",
   empty,
   error,
@@ -91,17 +100,16 @@ export function LineChart({
 
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   const isEmpty = count === 0 || all.length === 0;
-  const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all));
+  const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all), 4);
   const tickLabels = ticks.map(tick);
   const longest = Math.max(...tickLabels.map((t) => t.length));
 
-  const plotTop = 20;
-  const plotBottom = height - 20;
-  const left = Math.max(28, Math.round(longest * 6.2 + 14));
-  const right = width - 8;
+  const plotTop = 16;
+  const plotBottom = height - 26;
+  const left = 4;
+  const right = width - Math.max(34, Math.round(longest * 7 + 14));
   const y = linearScale([ticks[0] ?? 0, ticks[ticks.length - 1] ?? 1], [plotBottom, plotTop]);
-  const xs = pointPositions(count, left, right, 20);
-  const every = labelInterval(count, right - left, 34);
+  const xs = pointPositions(count, left, right, 18);
   const step = count > 1 ? (xs[1] ?? 0) - (xs[0] ?? 0) : right - left;
   const nameOf = (i: number) => fullLabels?.[i] ?? labels[i] ?? "";
 
@@ -113,7 +121,7 @@ export function LineChart({
       <span className="bb-legend">
         {series.map((s, i) => (
           <span key={s.id}>
-            <LegendSample index={i} />
+            <i className="bb-legend__bar" style={{ background: colorOf(i, s.tone) }} aria-hidden />
             {s.label}
           </span>
         ))}
@@ -123,73 +131,87 @@ export function LineChart({
   const active = marks.active;
   const activeX = active !== null ? xs[active] : undefined;
   const primary = series[0];
-  const activeValue = active !== null ? primary?.values[active] : undefined;
-  // The area under the first series (FUI only), one polygon per unbroken run.
-  const areaRuns = primary
-    ? segments(primary.values.map((v, i) => (v === null ? null : { x: xs[i] ?? 0, y: y(v) })))
-    : [];
+  // A fill under every line, each in its own colour; the main line's is the strongest.
+  const areas = series.map((s) => segments(s.values.map((v, i) => (v === null ? null : { x: xs[i] ?? 0, y: y(v) }))));
+  // Grid squares one value step tall, so the horizontal lines sit on the ticks.
+  const cell = ticks.length > 1 ? (plotBottom - plotTop) / (ticks.length - 1) : 32;
   const lastIndex = primary ? primary.values.reduce<number>((at, v, i) => (v === null ? at : i), -1) : -1;
   const lastValue = lastIndex >= 0 ? primary?.values[lastIndex] : null;
+
+  const diffAt = (i: number): number | null => {
+    if (!difference) return null;
+    const a = series.find((s) => s.id === difference.of[0])?.values[i];
+    const b = series.find((s) => s.id === difference.of[1])?.values[i];
+    return a == null || b == null ? null : a - b;
+  };
+  const activeDiff = active !== null ? diffAt(active) : null;
+  const topValue = active !== null ? Math.max(...series.map((s) => s.values[active] ?? -Infinity)) : null;
 
   return (
     <ChartFrame
       title={title}
-      legend={legend}
+      // With readouts on top, the legend sits under them, right above the lines.
+      legend={readouts && readouts.length > 0 ? undefined : legend}
       status={status}
       isEmpty={isEmpty}
       empty={empty}
       error={error}
       height={height}
       tableToggle={{ open: tableOpen, onToggle: () => setTableOpen((o) => !o) }}
-      className={className}
+      className={["bb-linechart", className].filter(Boolean).join(" ")}
     >
+      {readouts && readouts.length > 0 ? (
+        <>
+          <ChartReadouts items={readouts} />
+          {legend ? <div className="bb-linechart__legend">{legend}</div> : null}
+        </>
+      ) : null}
       <div ref={wrapRef} className="relative w-full">
-        {/* FUI: a fine grid and scan behind the plot. */}
-        <span className="bb-chart__plot" aria-hidden style={{ left, top: plotTop - 10, width: Math.max(0, right - left), height: plotBottom - plotTop + 10 }} />
-        <svg
-          width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
-          role="group"
-          aria-label={summary}
-          className="relative block overflow-visible"
-        >
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={summary} className="relative block overflow-visible">
           <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" className="area-top" />
-              <stop offset="1" className="area-bottom" />
-            </linearGradient>
-          </defs>
-          <g aria-hidden>
-            {xs.map((x, i) => (
-              <line key={`v${i}`} className="vgrid" x1={x} y1={plotTop - 10} x2={x} y2={plotBottom} />
+            {series.map((s, i) => (
+              <linearGradient key={s.id} id={`${gradientId}-${i}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" style={{ stopColor: colorOf(i, s.tone), stopOpacity: i === 0 ? 0.26 : 0.16 }} />
+                <stop offset="1" style={{ stopColor: colorOf(i, s.tone), stopOpacity: 0 }} />
+              </linearGradient>
             ))}
-            {areaRuns.map((run, r) =>
-              run.length > 1 ? (
-                <polygon
-                  key={`area-${r}`}
-                  className="area"
-                  fill={`url(#${gradientId})`}
-                  points={[...run.map((p) => `${p.x},${p.y}`), `${run[run.length - 1]?.x},${y(0)}`, `${run[0]?.x},${y(0)}`].join(" ")}
-                />
-              ) : null,
-            )}
-            {ticks.map((t) => (t === 0 ? null : <line key={t} className="gridline" x1={left} y1={y(t)} x2={right} y2={y(t)} />))}
+          </defs>
+          <PlusGrid id={`${gradientId}-grid`} x={left} y={plotTop} width={right - left} height={plotBottom - plotTop} size={cell} />
+          <g aria-hidden>
+            {areas
+              .map((runs, i) => ({ runs, i }))
+              .reverse()
+              .map(({ runs, i }) =>
+                runs.map((run, r) =>
+                  run.length > 1 ? (
+                    <polygon
+                      key={`area-${i}-${r}`}
+                      className="area"
+                      fill={`url(#${gradientId}-${i})`}
+                      points={[...run.map((p) => `${p.x},${p.y}`), `${run[run.length - 1]?.x},${y(0)}`, `${run[0]?.x},${y(0)}`].join(" ")}
+                    />
+                  ) : null,
+                ),
+              )}
             <line className="axis" x1={left} y1={y(0)} x2={right} y2={y(0)} />
-            <line className="axis standard:hidden" x1={left} y1={plotTop - 10} x2={left} y2={plotBottom} />
+            {/* The value axis on the right, as figures only. */}
             {ticks.map((t, i) => (
-              <text key={t} x={left - 8} y={y(t) + 4} textAnchor="end">
+              <text key={t} className="bb-linechart__ytick" x={right + 10} y={y(t) + 4} textAnchor="start">
                 {tickLabels[i]}
               </text>
             ))}
-            {labels.map((label, i) =>
-              i % every === 0 || i === count - 1 ? (
-                <text key={`${label}-${i}`} x={xs[i]} y={height - 4} textAnchor="middle" className="fui:uppercase">
-                  {label}
-                </text>
-              ) : null,
-            )}
-            {activeX !== undefined && <line className="gridline crosshair" x1={activeX} y1={plotTop - 10} x2={activeX} y2={plotBottom} />}
+            {labels.map((label, i) => (
+              <text
+                key={`${label}-${i}`}
+                className={["bb-linechart__xtick fui:uppercase", active === i ? "is-on" : ""].join(" ")}
+                x={xs[i]}
+                y={height - 6}
+                textAnchor={i === 0 && count > 1 ? "start" : i === count - 1 && count > 1 ? "end" : "middle"}
+                dx={i === 0 && count > 1 ? -4 : i === count - 1 && count > 1 ? 4 : 0}
+              >
+                {label}
+              </text>
+            ))}
             {series
               .map((s, index) => ({ s, index }))
               .reverse()
@@ -198,84 +220,92 @@ export function LineChart({
                   <polyline
                     key={`${s.id}-${r}`}
                     className={seriesClass(index)}
-                    style={index > 1 ? EXTRA_STYLES[(index - 2) % EXTRA_STYLES.length] : undefined}
+                    style={s.tone ? { stroke: colorOf(index, s.tone), opacity: 1, ["--line-glow" as string]: colorOf(index, s.tone) } : index > 1 ? EXTRA_STYLES[(index - 2) % EXTRA_STYLES.length] : undefined}
                     points={run.join(" ")}
                   />
                 )),
               )}
-            {primary?.values.map((v, i) => {
-              if (v === null) return null;
-              const last = highlightLast && i === count - 1;
-              const on = active === i;
-              return (
-                <circle
-                  key={i}
-                  className="point"
-                  cx={xs[i]}
-                  cy={y(v)}
-                  r={on ? 5 : last ? 4.5 : 3.5}
-                  style={last || on ? { fill: "var(--accent)" } : undefined}
-                />
-              );
-            })}
-            {highlightLast && lastValue != null && <circle className="pulse" cx={xs[lastIndex]} cy={y(lastValue)} r={4} />}
+            {/* The latest point of the main line, so "now" is easy to find. */}
+            {lastValue != null && active === null ? (
+              <circle className="bb-linechart__now" cx={xs[lastIndex]} cy={y(lastValue)} r={4} style={primary?.tone ? { fill: colorOf(0, primary.tone) } : undefined} />
+            ) : null}
+            {/* Crosshair: a dashed line with a marker at each end, and a dot on every line. */}
+            {activeX !== undefined && active !== null ? (
+              <g className={["bb-linechart__cross", marks.focused ? "is-focus" : ""].join(" ")}>
+                <line x1={activeX} y1={plotTop - 6} x2={activeX} y2={plotBottom} />
+                <path d={`M${activeX - 4},${plotTop - 10} h8 l-4,6 z`} />
+                <path d={`M${activeX - 4},${plotBottom + 6} h8 l-4,-6 z`} />
+                {series.map((s, index) =>
+                  s.values[active] == null ? null : (
+                    <circle
+                      key={s.id}
+                      className={index === 0 ? "dot dot--main" : "dot"}
+                      cx={activeX}
+                      cy={y(s.values[active] as number)}
+                      r={index === 0 ? 5 : 4}
+                      style={s.tone || index > 0 ? { fill: colorOf(index, s.tone) } : undefined}
+                    />
+                  ),
+                )}
+              </g>
+            ) : null}
           </g>
           {xs.map((x, i) => {
-            const focusRing = marks.focused && active === i;
             const x0 = Math.max(left, x - step / 2);
             const x1 = Math.min(right, x + step / 2);
             return (
-              <g key={i}>
-                {focusRing && (
-                  <rect
-                    x={x0 + 2}
-                    y={plotTop - 14}
-                    width={Math.max(x1 - x0 - 4, 1)}
-                    height={plotBottom - plotTop + 18}
-                    rx={4}
-                    className="fui:[rx:0]"
-                    style={{ fill: "none", stroke: "var(--accent-text)", strokeWidth: 1.5 }}
-                    aria-hidden
-                  />
-                )}
-                <rect
-                  {...marks.props(i)}
-                  x={x0}
-                  y={plotTop - 14}
-                  width={Math.max(x1 - x0, 1)}
-                  height={plotBottom - plotTop + 18}
-                  role="img"
-                  aria-label={describe(i)}
-                  className="cursor-default outline-none"
-                  style={{ fill: "transparent" }}
-                />
-              </g>
+              <rect
+                key={i}
+                {...marks.props(i)}
+                x={x0}
+                y={plotTop - 12}
+                width={Math.max(x1 - x0, 1)}
+                height={plotBottom - plotTop + 18}
+                role="img"
+                aria-label={describe(i)}
+                className="bb-linechart__hit cursor-crosshair outline-none"
+                style={{ fill: "transparent" }}
+              />
             );
           })}
         </svg>
         {active !== null && activeX !== undefined && (
-          <ChartTooltip x={activeX} y={(activeValue != null ? y(activeValue) : plotTop) + 12} containerWidth={width}>
-            <span className="block font-semibold">{nameOf(active)}</span>
-            {series.map((s) => (
-              <span key={s.id} className="block">
-                {s.label}:{" "}
-                <span className="font-code tabular-nums">
-                  {s.values[active] == null ? "no data" : formatValue(s.values[active] as number)}
+          <ChartTooltip x={activeX} y={(topValue != null && Number.isFinite(topValue) ? y(topValue) : plotTop) - 6} containerWidth={width}>
+            <span className="bb-linechart__tip">
+              <span className="bb-linechart__tiptitle">{nameOf(active)}</span>
+              {series.map((s, i) => (
+                <span key={s.id} className="bb-linechart__tiprow">
+                  <i style={{ background: colorOf(i, s.tone) }} aria-hidden />
+                  <b>{s.values[active] == null ? "No data" : formatValue(s.values[active] as number)}</b>
+                  <span>{s.label}</span>
                 </span>
-              </span>
-            ))}
+              ))}
+              {difference && activeDiff !== null ? (
+                <span className={["bb-linechart__tipdiff", activeDiff < 0 ? "is-down" : "is-up"].join(" ")}>
+                  <span aria-hidden>{activeDiff < 0 ? "▼" : "▲"}</span>
+                  <b>{formatValue(Math.abs(activeDiff))}</b>
+                  <span>{difference.label}</span>
+                </span>
+              ) : null}
+            </span>
           </ChartTooltip>
         )}
       </div>
       <ChartDataTable
         caption={title}
         rowHeader="Period"
-        columns={series.map((s) => ({ key: s.id, header: s.label }))}
-        rows={labels.map((_, i) => ({
-          id: String(i),
-          label: nameOf(i),
-          values: series.map((s) => (s.values[i] == null ? "No data" : formatValue(s.values[i] as number))),
-        }))}
+        columns={[...series.map((s) => ({ key: s.id, header: s.label })), ...(difference ? [{ key: "diff", header: difference.label }] : [])]}
+        rows={labels.map((_, i) => {
+          const d = diffAt(i);
+          return {
+            id: String(i),
+            label: nameOf(i),
+            values: [
+              ...series.map((s) => (s.values[i] == null ? "No data" : formatValue(s.values[i] as number))),
+              ...(difference ? [d === null ? "No data" : `${d < 0 ? "−" : ""}${formatValue(Math.abs(d))}`] : []),
+            ],
+          };
+        })}
         visible={tableOpen}
       />
     </ChartFrame>

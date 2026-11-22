@@ -96,7 +96,7 @@ function WeekRailSpecimen() {
 const DRAFT_LINES: LogLine[] = [
   { id: "l1", text: "Finished 2FA sign-in with authenticator and email fallback." },
   { id: "l2", text: "Reviewed Ayesha's CT label batch 07." },
-  { id: "l3", text: "Drafted the Standard theme for Big Brain." },
+  { id: "l3", text: "Drafted the Standard theme for Big-Matrix Ops." },
 ];
 
 const NADIA_LINES: LogLine[] = [

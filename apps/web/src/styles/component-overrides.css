@@ -26,3 +26,1035 @@
     color: color-mix(in oklab, var(--role, var(--text)) 50%, white);
   }
 }
+
+/* ---------- Sign-in stage (modules/auth/components/ops-stage.tsx) ----------
+   Full screen: a readout bar (time, date, place, link), the product name
+   huge on the left, the sign-in card on the right, falling data rain over
+   slow drifting glows, and a looping ticker at the bottom. Theme colours
+   only; FUI tweaks at the end. */
+.bb-opsstage {
+  --ops-glow: color-mix(in srgb, var(--accent) 30%, transparent);
+  --ops-line: color-mix(in srgb, var(--text) 10%, transparent);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto;
+  grid-template-areas: "bar" "card" "hero" "ticker";
+  width: 100%; min-height: 100dvh;
+}
+@media (min-width: 1024px) {
+  .bb-opsstage { grid-template-columns: minmax(0, 1.3fr) minmax(440px, 0.7fr); grid-template-rows: auto 1fr auto; grid-template-areas: "bar bar" "hero card" "ticker ticker"; }
+}
+
+/* The themes reserve a scrollbar gutter on every page; the stage fills the
+   screen edge to edge, so it gives that strip back. */
+html:has(.bb-opsstage) { scrollbar-gutter: auto; }
+
+/* Drifting glows */
+.bb-opsstage__bg { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
+.bb-opsstage__bg::before, .bb-opsstage__bg::after { content: ""; position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--accent) 7%, transparent), transparent);
+  animation: bb-ops-drift 24s ease-in-out infinite alternate; }
+.bb-opsstage__bg::before { right: -18vmax; top: -22vmax; }
+.bb-opsstage__bg::after { left: -26vmax; bottom: -40vmax; opacity: 0.5; animation-duration: 31s; animation-direction: alternate-reverse; }
+
+/* Data rain: columns of glyphs falling, each fading in from the top to a
+   bright head. Lighter behind the text on the left, stronger by the card. */
+.bb-opsstage__rain { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0.4;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+@media (min-width: 1024px) {
+  .bb-opsstage__rain { opacity: 0.6;
+    -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.3) 45%, #000 80%);
+    mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.3) 45%, #000 80%); }
+}
+.bb-opsstage__rain > span { position: absolute; left: var(--x); top: calc(-1 * var(--h)); width: 1ch; height: var(--h); overflow: hidden;
+  font-family: var(--font-mono); font-size: 14px; line-height: 17px; font-weight: 600; text-align: center; word-break: break-all;
+  color: var(--accent); opacity: var(--o); text-shadow: 0 0 8px var(--accent);
+  -webkit-mask-image: linear-gradient(transparent, rgba(0, 0, 0, 0.6) 60%, #000);
+  mask-image: linear-gradient(transparent, rgba(0, 0, 0, 0.6) 60%, #000);
+  animation: bb-ops-fall var(--t) linear var(--d) infinite; }
+
+/* Readout bar */
+.bb-opsstage__bar { grid-area: bar; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+  padding: 14px clamp(20px, 4vw, 56px); border-bottom: 1px solid var(--ops-line);
+  background: color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter: blur(12px); }
+.bb-opsstage__brand { display: inline-flex; align-items: center; gap: 12px; margin-right: auto; font-family: var(--font-display); font-size: 18px; line-height: 26px; font-weight: 700; letter-spacing: 0.03em; color: var(--text); }
+.bb-opsstage__readout { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0; }
+.bb-opsstage__readout > div { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; padding: 2px 22px; border-left: 1px solid var(--ops-line); }
+.bb-opsstage__readout dt { font-family: var(--font-display); font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-label); }
+.bb-opsstage__readout dd { display: flex; align-items: baseline; gap: 6px; margin: 0; font-family: var(--font-display); font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); }
+.bb-opsstage__readout small { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.bb-opsstage__time dd { gap: 1px; font-size: 28px; line-height: 30px; font-weight: 700; color: var(--accent-text); text-shadow: 0 0 20px var(--ops-glow); }
+.bb-opsstage__time dd > span { font-size: 16px; line-height: 20px; opacity: 0.7; }
+.bb-opsstage__time dd > .bb-opsstage__period { margin-left: 6px; font-size: 14px; letter-spacing: 0.06em; opacity: 1; }
+.bb-opsstage__link dd::before { content: ""; align-self: center; width: 9px; height: 9px; border-radius: 50%; background: var(--success); box-shadow: 0 0 10px var(--success); animation: bb-ops-blink 1.6s ease-in-out infinite; }
+@media (max-width: 1023px) { .bb-opsstage__link { display: none !important; } }
+@media (max-width: 639px) {
+  .bb-opsstage__readout { width: 100%; }
+  .bb-opsstage__readout > div { padding: 0 16px; }
+  .bb-opsstage__readout > div:first-child { padding-left: 0; border-left: 0; }
+  .bb-opsstage__date { display: none !important; }
+}
+
+/* Card and hero. The card is opaque here, so the rain passes behind it. */
+.bb-opsstage .bb-signin.bb-cut { --bb-fill: var(--surface); --bb-cover: var(--surface); }
+.bb-opsstage__card { grid-area: card; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+@media (min-width: 1024px) { .bb-opsstage__card { justify-content: flex-start; padding: 40px clamp(20px, 5vw, 80px) 40px 0; } }
+.bb-opsstage__hero { grid-area: hero; position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 24px clamp(20px, 6vw, 96px) 48px; }
+.bb-opsstage__title { display: flex; flex-direction: column; margin: 0; padding-bottom: 0.12em; font-family: var(--font-display); font-size: clamp(56px, 8.6vw, 140px); line-height: 0.88; font-weight: 700; letter-spacing: -0.035em; color: var(--text); }
+/* Outline letters without text-stroke on hollow text: Saira's glyphs overlap
+   inside (the leg of the R), and a stroke on transparent text draws those
+   inner seams. Instead the word is drawn solid with a thick stroke, then a
+   copy in the page colour covers it, leaving a clean outline outside. */
+.bb-opsstage__outline { position: relative; color: var(--accent); -webkit-text-stroke: 4px var(--accent); text-shadow: 0 0 40px var(--ops-glow); }
+.bb-opsstage__outline::after { content: attr(data-text); content: attr(data-text) / ""; position: absolute; inset: 0; color: var(--bg); -webkit-text-stroke: 0; text-shadow: none; pointer-events: none; }
+/* The facts list: numbered rows on hairlines, an accent line runs along a row on hover. */
+.bb-opsstage__facts { display: grid; max-width: 640px; margin: 8px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ops-line); counter-reset: none; }
+.bb-opsstage__facts > li { position: relative; display: grid; grid-template-columns: 40px 112px minmax(0, 1fr); align-items: center; gap: 8px 16px; padding: 16px 0; border-bottom: 1px solid var(--ops-line); }
+.bb-opsstage__facts > li::before { content: ""; position: absolute; left: 0; bottom: -1px; width: 48px; height: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); transition: width 420ms ease; }
+.bb-opsstage__facts > li:hover::before { width: 100%; }
+.bb-opsstage__index { font-family: var(--font-display); font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; color: var(--accent-text); }
+.bb-opsstage__term { font-family: var(--font-display); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-label); }
+.bb-opsstage__value { margin: 0; font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 600; color: var(--text); }
+.bb-opsstage__areas, .bb-opsstage__orgs { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.bb-opsstage__areas > li { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: var(--radius-pill, 0px);
+  background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+  font-size: 14px; line-height: 18px; }
+.bb-opsstage__areas .bb-ico { width: 15px; height: 15px; color: var(--accent-text); }
+@media (max-width: 639px) {
+  .bb-opsstage__facts > li { grid-template-columns: 32px minmax(0, 1fr); }
+  .bb-opsstage__facts > li > .bb-opsstage__value { grid-column: 2; }
+}/* Logo plates: the logos are red and blue on transparent, so they sit on white. */
+.bb-opsstage__org { position: relative; display: flex; align-items: center; justify-content: center; width: 190px; height: 58px; padding: 10px 24px 10px 16px;
+  border-radius: var(--radius-md, 0px); background: #ffffff; color: #5b6466; text-decoration: none; box-shadow: 0 0 0 1px var(--ops-line); transition: transform 160ms, box-shadow 160ms; }
+.bb-opsstage__org img { display: block; width: auto; max-width: 100%; height: auto; max-height: 40px; }
+.bb-opsstage__org .bb-ico { position: absolute; top: 6px; right: 6px; width: 13px; height: 13px; }
+.bb-opsstage__org:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--accent), 0 10px 28px var(--ops-glow); }
+.bb-opsstage__org:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Ticker: two identical groups, each at least the screen's width, moved by
+   half the track, so the loop never shows a gap or a jump. */
+.bb-opsstage__ticker { grid-area: ticker; position: relative; z-index: 1; overflow: hidden; padding: 13px 0; border-top: 1px solid var(--ops-line);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  font-family: var(--font-display); font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.bb-opsstage__track { display: flex; width: max-content; animation: bb-ops-marquee 70s linear infinite; }
+.bb-opsstage__track > ul { display: flex; flex: none; margin: 0; padding: 0; list-style: none; }
+.bb-opsstage__track li { display: inline-flex; align-items: center; gap: 10px; padding-right: 22px; white-space: nowrap; }
+.bb-opsstage__track li::before { content: ""; flex: none; width: 6px; height: 6px; rotate: 45deg; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+@keyframes bb-ops-fall { to { transform: translateY(calc(100dvh + 100%)); } }
+@keyframes bb-ops-drift { to { transform: translate(-6vw, 8vh) scale(1.15); } }
+@keyframes bb-ops-blink { 50% { opacity: 0.3; } }
+@keyframes bb-ops-marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .bb-opsstage *, .bb-opsstage *::before, .bb-opsstage *::after { animation: none !important; }
+}
+
+/* FUI: square plates, condensed uppercase type. */
+[data-theme="fui"] .bb-opsstage__title { font-weight: 640; font-stretch: 86%; letter-spacing: 0; text-transform: uppercase; }
+[data-theme="fui"] .bb-opsstage__bar { text-transform: uppercase; }
+[data-theme="fui"] .bb-opsstage__areas > li { border-radius: 0; text-transform: uppercase; font-size: 12px; letter-spacing: 0.06em; }
+[data-theme="fui"] .bb-opsstage__org { border-radius: 0; background: #eef2f2; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+
+/* Account chip in a card subtitle (the second sign-in step). */
+.bb-authchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 10px; border-radius: var(--radius-pill, 0px);
+  background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--ops-line, var(--separator)); font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--text); }
+.bb-authchip .bb-ico { flex: none; width: 14px; height: 14px; color: var(--accent-text); }
+.bb-authchip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-authchip small { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); }
+[data-theme="fui"] .bb-authchip { border-radius: 0; }
+/* Back link in an auth card footer (BackLink in auth-card.tsx). On hover
+   or focus a wash sweeps in behind it, a second chevron rewinds out and
+   the label decodes (script). Keyboard focus also gets an outline. */
+.bb-authback {
+  --ab: var(--accent);
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 18px 0 12px;
+  font-family: var(--font-display); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text); text-decoration: none;
+}
+/* The wash: wipes in from the left on hover. */
+.bb-authback::after { content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ab) 22%, transparent), color-mix(in srgb, var(--ab) 6%, transparent));
+  transform: scaleX(0); transform-origin: left; transition: transform 280ms ease; }
+.bb-authback:hover::after, .bb-authback:focus-visible::after { transform: scaleX(1); }
+.bb-authback:focus-visible { outline: 2px solid var(--ab); outline-offset: 2px; }
+
+/* Rewind: the second chevron slides out to the left. */
+.bb-authback__chevrons { position: relative; display: grid; flex: none; width: 16px; height: 16px; color: var(--ab); }
+.bb-authback__chevrons .bb-ico { grid-area: 1 / 1; width: 16px; height: 16px; stroke-width: 2.5; transition: translate 240ms ease, opacity 240ms ease; }
+.bb-authback__chevrons .bb-ico + .bb-ico { opacity: 0; }
+.bb-authback:hover .bb-authback__chevrons .bb-ico + .bb-ico, .bb-authback:focus-visible .bb-authback__chevrons .bb-ico + .bb-ico { translate: -6px 0; opacity: 0.55; }
+.bb-authback:hover .bb-authback__chevrons .bb-ico:first-child, .bb-authback:focus-visible .bb-authback__chevrons .bb-ico:first-child { translate: 1px 0; }
+
+/* The label: the real text holds the width (transparent), the decoding copy sits on it. */
+.bb-authback__label { position: relative; white-space: nowrap; }
+.bb-authback__ghost { color: transparent; }
+.bb-authback__glitch { position: absolute; inset: 0; overflow: hidden; white-space: nowrap; transition: color 200ms, text-shadow 200ms; }
+.bb-authback:hover .bb-authback__glitch, .bb-authback:focus-visible .bb-authback__glitch { color: var(--accent-text); text-shadow: 0 0 10px color-mix(in srgb, var(--ab) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .bb-authback::after, .bb-authback__chevrons .bb-ico { transition: none; }
+}
+/* ---------- Log Book week navigator (WeekRail in packages/ui) ----------
+   A bar with the week in the middle and a labelled button on each side
+   ("Previous · Week 47", "Next · Week 49"). The arrows sit in accent blocks,
+   so the way to another week is easy to find. */
+.bb-weeknav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px;
+  border-radius: var(--radius-lg, 0px); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-weeknav__now { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 8px; text-align: center; }
+.bb-weeknav__title { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.bb-weeknav__badge { padding: 1px 8px; border-radius: var(--radius-pill, 0px); background: var(--accent); color: var(--on-accent); font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.bb-weeknav__dates { font-size: 12px; line-height: 16px; color: var(--text-muted); white-space: nowrap; }
+.bb-weeknav__step { display: inline-flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 6px 12px 6px 6px; border: 0; border-radius: var(--radius-md, 0px);
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: box-shadow 140ms, background 140ms; }
+.bb-weeknav__step--prev { justify-self: start; }
+.bb-weeknav__step--next { justify-self: end; padding: 6px 6px 6px 12px; text-align: right; }
+.bb-weeknav__arrow { display: grid; flex: none; place-content: center; width: 32px; height: 32px; border-radius: var(--radius-sm, 0px); background: var(--accent); color: var(--on-accent); transition: translate 140ms; }
+.bb-weeknav__arrow .bb-ico { width: 18px; height: 18px; stroke-width: 2.5; }
+.bb-weeknav__text { display: flex; flex-direction: column; min-width: 0; }
+.bb-weeknav__dir { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
+.bb-weeknav__wk { font-family: var(--font-display); font-size: 14px; line-height: 18px; font-weight: 700; white-space: nowrap; }
+.bb-weeknav__step:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 25%, transparent); }
+.bb-weeknav__step--prev:not(:disabled):hover .bb-weeknav__arrow { translate: -2px 0; }
+.bb-weeknav__step--next:not(:disabled):hover .bb-weeknav__arrow { translate: 2px 0; }
+.bb-weeknav__step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bb-weeknav__step:disabled { cursor: not-allowed; background: transparent; box-shadow: inset 0 0 0 1px var(--separator); color: var(--text-muted); }
+.bb-weeknav__step:disabled .bb-weeknav__arrow { background: var(--surface); color: var(--text-label); box-shadow: inset 0 0 0 1px var(--separator); }
+@media (max-width: 519px) {
+  .bb-weeknav__dir { display: none; }
+  .bb-weeknav__step { padding-right: 8px; gap: 6px; }
+  .bb-weeknav__step--next { padding: 6px 6px 6px 8px; }
+  .bb-weeknav__dates { white-space: normal; }
+}
+[data-theme="fui"] .bb-weeknav { border-radius: 0; background: var(--hud-panel-raised); box-shadow: inset 3px 0 0 var(--accent); }
+[data-theme="fui"] .bb-weeknav__title { text-transform: uppercase; letter-spacing: 0.04em; font-weight: 640; }
+[data-theme="fui"] .bb-weeknav__badge { border-radius: 0; }
+[data-theme="fui"] .bb-weeknav__step { border-radius: 0; background: var(--hud-btn); box-shadow: none; text-transform: uppercase; }
+[data-theme="fui"] .bb-weeknav__step:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-theme="fui"] .bb-weeknav__step:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--hud-line); }
+[data-theme="fui"] .bb-weeknav__arrow { border-radius: 0; }
+
+/* ---------- Log Book: week facts, week rows, grid hint ----------
+   Same language as Home, Dashboard and Projects: labelled readouts instead
+   of sentences, list rows with a tone bar, the week as a code chip. */
+
+/* The week's facts under the day tiles: label on top, value as a readout. */
+.bb-logfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 0;
+  border-radius: var(--radius-md, 0px); overflow: hidden; background: var(--separator); box-shadow: 0 0 0 1px var(--separator); }
+.bb-logfacts > div { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 10px 14px; background: var(--surface-raised); }
+.bb-logfacts dt { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+.bb-logfacts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 16px; line-height: 22px; font-weight: 600; color: var(--text); }
+.bb-logfacts small { font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.bb-logfacts .is-late dd { color: var(--danger); }
+
+/* My weeks: the week code in a chip, the title, the range and counts as a meta line. */
+.bb-weekrow__num { display: grid; flex: none; place-content: center; width: 40px; height: 32px; border-radius: var(--radius-sm, 0px);
+  background: var(--surface-raised); font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-muted); }
+.bb-weekrow.is-done .bb-weekrow__num { color: var(--success); }
+.bb-weekrow.is-due-soon .bb-weekrow__num { color: var(--attention); }
+.bb-weekrow.is-overdue .bb-weekrow__num { color: var(--danger); background: var(--danger-soft); }
+.bb-weekrow__now { display: inline-block; margin-right: 8px; padding: 0 6px; border-radius: var(--radius-pill, 0px); background: var(--accent); color: var(--on-accent);
+  font-size: 10px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px; }
+.bb-weekrow.is-current { background: var(--accent-soft); }
+.bb-weekrow.is-current .bb-weekrow__num { background: var(--accent); color: var(--on-accent); }
+
+/* Grid toolbar and the keyboard hint under the grid. */
+/* Every control in the grid toolbar is one height, under a label of one height. */
+.bb-gridtools .bb-segctrl { height: 38px; }
+.bb-gridtools .bb-segctrl button { height: 100%; }
+[data-theme="fui"] .bb-gridtools .bb-segctrl { height: 34px; }
+.bb-gridhint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.bb-gridhint__keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.bb-gridhint__keys > span { margin: 0 8px 0 2px; }
+.bb-gridhint__keys > span:last-child { margin-right: 0; }
+
+/* FUI: square chips, condensed uppercase type, readouts on dim tiles. */
+[data-theme="fui"] .bb-logfacts { border-radius: 0; background: transparent; box-shadow: none; gap: 4px; }
+[data-theme="fui"] .bb-logfacts > div { background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-logfacts > div.is-late { box-shadow: inset 2px 0 0 var(--danger); }
+[data-theme="fui"] .bb-logfacts dt { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-logfacts dd { font-size: 17px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.02em; text-transform: uppercase; color: #dde4e2; }
+[data-theme="fui"] .bb-logfacts small { font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-label); }
+[data-theme="fui"] .bb-weekrow__num { border-radius: 0; background: var(--hud-tab-dim); font-stretch: 88%; }
+[data-theme="fui"] .bb-weekrow__now { border-radius: 0; }
+[data-theme="fui"] .bb-weekrow.is-current { --row-tone: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+[data-theme="fui"] .bb-gridhint { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+
+.bb-weekrow { align-items: flex-start; }
+.bb-weekrow__num { margin-top: 2px; }
+
+/* Info chips (MetaChip): small facts on list rows, like the chips on Dashboard and Projects cards. */
+.bb-metachip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: var(--radius-pill, 0px);
+  background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--separator); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.bb-metachip .bb-ico { width: 13px; height: 13px; }
+.bb-metachip.is-accent { background: var(--accent); box-shadow: none; color: var(--on-accent); }
+.bb-metachip.is-danger { background: var(--danger-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); font-family: var(--font-mono); }
+.bb-metachip.is-attention { background: var(--attention-soft); box-shadow: none; color: var(--attention); }
+.bb-metachip.is-muted { background: transparent; color: var(--text-label); }
+[data-theme="fui"] .bb-metachip { border-radius: 0; background: var(--hud-chip); box-shadow: none; color: var(--hud-chip-text);
+  font-family: var(--font-display); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
+[data-theme="fui"] .bb-metachip.is-accent { background: var(--accent); color: var(--on-accent); }
+[data-theme="fui"] .bb-metachip.is-danger { background: color-mix(in srgb, var(--danger) 16%, transparent); box-shadow: inset 2px 0 0 var(--danger); color: var(--danger); font-family: var(--font-display); }
+[data-theme="fui"] .bb-metachip.is-attention { background: color-mix(in srgb, var(--attention) 14%, transparent); box-shadow: inset 2px 0 0 var(--attention); color: var(--attention); }
+[data-theme="fui"] .bb-metachip.is-muted { background: transparent; box-shadow: inset 0 0 0 1px var(--hud-line); color: var(--text-label); }
+.bb-weekrow__now { display: none; }
+
+/* Remind dialog: one row per person. */
+.bb-remindrow { display: flex; align-items: flex-start; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--separator); }
+.bb-remindrow:last-child { border-bottom: 0; }
+[data-theme="fui"] .bb-remindrow { padding: 10px 10px 10px 12px; margin-bottom: 4px; border-bottom: 0; background: var(--hud-btn); box-shadow: inset 2px 0 0 var(--danger); }
+
+/* Readouts that always stay on one line (the Remind sheet). */
+.bb-logfacts--row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---------- Overlays: motion, and bottom sheets on phones ----------
+   Modals fade and rise in; side sheets slide in from the right. Both leave
+   the way they came: useExitAnimation (packages/ui) plays a copy with
+   data-state="closing". Below 640px every modal and side sheet is a bottom
+   sheet that rises from the bottom edge and drops back down. */
+/* The backdrop fades its colour only, so the panel inside stays solid while it slides. */
+@keyframes bb-ov-fade-in { from { background-color: transparent; backdrop-filter: none; } }
+@keyframes bb-ov-fade-out { to { background-color: transparent; backdrop-filter: none; } }
+@keyframes bb-ov-modal-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes bb-ov-modal-out { to { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes bb-ov-right-in { from { transform: translateX(100%); } }
+@keyframes bb-ov-right-out { to { transform: translateX(100%); } }
+@keyframes bb-ov-up-in { from { transform: translateY(100%); } }
+@keyframes bb-ov-down-out { to { transform: translateY(100%); } }
+
+.bb-modal-backdrop { animation: bb-ov-fade-in 200ms ease both; }
+.bb-modal-backdrop[data-state="closing"] { animation: bb-ov-fade-out 260ms ease forwards; }
+.bb-modal { animation: bb-ov-modal-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+[data-state="closing"] .bb-modal { animation: bb-ov-modal-out 220ms ease forwards; }
+
+.bb-sheet--right { top: 0; bottom: 0; right: 0; width: 100%; max-width: 420px; border-left: 1px solid var(--separator);
+  animation: bb-ov-right-in 300ms cubic-bezier(0.22, 0.9, 0.24, 1) both; }
+.bb-sheet--bottom { left: 0; right: 0; bottom: 0; max-height: 85dvh; border-top: 1px solid var(--separator);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: env(safe-area-inset-bottom);
+  animation: bb-ov-up-in 300ms cubic-bezier(0.22, 0.9, 0.24, 1) both; }
+[data-state="closing"] .bb-sheet--right { animation: bb-ov-right-out 260ms cubic-bezier(0.4, 0, 0.7, 0.2) forwards; }
+[data-state="closing"] .bb-sheet--bottom { animation: bb-ov-down-out 260ms cubic-bezier(0.4, 0, 0.7, 0.2) forwards; }
+.bb-sheet__grip { display: none; }
+.bb-sheet--bottom > .bb-sheet__grip { display: block; flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: color-mix(in srgb, var(--text) 24%, transparent); }
+
+@media (max-width: 639px) {
+  .bb-sheet--right { top: auto; left: 0; max-width: none !important; max-height: 88dvh; border-left: 0; border-top: 1px solid var(--separator);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: env(safe-area-inset-bottom); animation-name: bb-ov-up-in; }
+  [data-state="closing"] .bb-sheet--right { animation-name: bb-ov-down-out; }
+  .bb-sheet--right > .bb-sheet__grip { display: block; flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: color-mix(in srgb, var(--text) 24%, transparent); }
+  .bb-modal-backdrop:not(.bb-sheet-backdrop) { align-items: flex-end !important; padding: 0 !important; }
+  .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal { width: 100%; max-width: none !important; margin: auto 0 0 !important;
+    border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: env(safe-area-inset-bottom);
+    animation: bb-ov-up-in 300ms cubic-bezier(0.22, 0.9, 0.24, 1) both; }
+  .bb-modal-backdrop[data-state="closing"]:not(.bb-sheet-backdrop) > .bb-modal { animation: bb-ov-down-out 260ms cubic-bezier(0.4, 0, 0.7, 0.2) forwards; }
+}
+
+/* ---------- Sliding highlight (useGlide in packages/ui) ----------
+   Tabs, segmented controls and menus: the selected fill and the hover fill
+   are two spans that slide from item to item. The items drop their own
+   fills under [data-glide]; focus rings stay on the items. */
+[data-glide] { position: relative; isolation: isolate; }
+[data-glide] > :not(.bb-glide), [data-glide] .bb-menu__item { position: relative; }
+.bb-glide { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0; }
+[data-glide-ready] > .bb-glide { transition: transform 300ms cubic-bezier(0.22, 0.9, 0.24, 1), width 300ms cubic-bezier(0.22, 0.9, 0.24, 1), height 300ms cubic-bezier(0.22, 0.9, 0.24, 1), opacity 160ms ease; }
+
+/* Segmented controls: a track with a sliding thumb. */
+.bb-segctrl[data-glide] button:not(:focus-visible) { background: transparent; box-shadow: none; }
+.bb-segctrl > .bb-glide--active { border-radius: 7px; background: var(--surface); box-shadow: var(--elevation-1); }
+.bb-segctrl > .bb-glide--hover { border-radius: 7px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+[data-theme="fui"] .bb-segctrl[data-glide] { gap: 2px; padding: 2px; background: var(--hud-btn); box-shadow: inset 0 0 0 1px rgba(110, 130, 128, 0.22); }
+[data-theme="fui"] .bb-segctrl > .bb-glide { border-radius: 0; box-shadow: none; }
+[data-theme="fui"] .bb-segctrl > .bb-glide--active { background: var(--hud-select); }
+[data-theme="fui"] .bb-segctrl > .bb-glide--hover { background: var(--hud-chip); }
+
+/* Tabs: Standard slides the accent underline; FUI slides the pale tab. */
+.bb-tabs[data-glide] .bb-tab::after { display: none; }
+.bb-tabs[data-glide] .bb-tab:not(:focus-visible) { background: transparent; }
+.bb-tabs > .bb-glide--active { background: linear-gradient(var(--accent), var(--accent)) left bottom / 100% 2px no-repeat; }
+.bb-tabs > .bb-glide--hover { background: linear-gradient(color-mix(in srgb, var(--text) 22%, transparent), color-mix(in srgb, var(--text) 22%, transparent)) left bottom / 100% 2px no-repeat; }
+[data-theme="fui"] .bb-tabs[data-glide] .bb-tab { clip-path: none; }
+[data-theme="fui"] .bb-tabs > .bb-glide--active { background: var(--hud-tab); clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+[data-theme="fui"] .bb-tabs > .bb-glide--hover { background: rgba(170, 190, 190, 0.07); }
+
+/* Menus and dropdowns: the row fill slides between items. Checked checkboxes keep their own fill. */
+.bb-menu[data-glide] .bb-menu__item:is(:hover, .is-active, [role="menuitemradio"][aria-checked="true"]):not(:focus-visible):not([role="menuitemcheckbox"][aria-checked="true"]) { background: transparent; }
+.bb-menu > .bb-glide { border-radius: 7px; }
+.bb-menu > .bb-glide--active, .bb-menu > .bb-glide--hover { background: var(--accent-soft); }
+[data-theme="fui"] .bb-menu > .bb-glide { border-radius: 0; }
+[data-theme="fui"] .bb-menu > .bb-glide--active { background: var(--hud-select); }
+[data-theme="fui"] .bb-menu > .bb-glide--hover { background: var(--hud-btn); }
+/* Submitted stamp in the Log Book card footer (SubmitStamp in LogEntry). */
+.bb-logfoot { align-items: center; gap: 10px 16px; }
+.bb-logstamp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.bb-logstamp__mark { display: grid; flex: none; place-content: center; width: 32px; height: 32px; border-radius: var(--radius-sm, 0px); background: var(--success-soft); color: var(--success); }
+.bb-logstamp.is-late .bb-logstamp__mark { background: var(--attention-soft); color: var(--attention); }
+.bb-logstamp.is-open .bb-logstamp__mark { background: var(--surface-raised); color: var(--text-label); }
+.bb-logstamp__mark .bb-ico { width: 16px; height: 16px; }
+.bb-logstamp__read { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bb-logstamp__label { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+.bb-logstamp__value { font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.bb-logstamp__value small { margin-left: 4px; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.bb-logstamp__chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: var(--radius-pill, 0px); background: var(--surface-raised); font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.bb-logstamp__chip .bb-ico { width: 13px; height: 13px; }
+[data-theme="fui"] .bb-logstamp__mark { border-radius: 0; box-shadow: inset 2px 0 0 currentColor; }
+[data-theme="fui"] .bb-logstamp__label { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-logstamp__value { font-size: 17px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.02em; text-transform: uppercase; color: #dde4e2; }
+[data-theme="fui"] .bb-logstamp__value small { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--text-label); }
+[data-theme="fui"] .bb-logstamp__chip { border-radius: 0; background: var(--hud-chip); color: var(--hud-chip-text); font-family: var(--font-display); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+/* Edit history: a timeline of versions, newest first. */
+.bb-metachip.is-success { background: var(--success-soft); box-shadow: none; color: var(--success); }
+[data-theme="fui"] .bb-metachip.is-success { background: color-mix(in srgb, var(--success) 14%, transparent); box-shadow: inset 2px 0 0 var(--success); color: var(--success); }
+.bb-history { position: relative; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.bb-history::before { content: ""; position: absolute; left: 17px; top: 18px; bottom: 18px; width: 2px; background: var(--separator); }
+.bb-history__item { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
+.bb-history__node { position: relative; display: grid; place-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface-raised);
+  box-shadow: 0 0 0 4px var(--surface), inset 0 0 0 1px var(--separator); font-family: var(--font-display); font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.bb-history__item.is-latest .bb-history__node { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px var(--surface), 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.bb-history__card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border-radius: var(--radius-lg, 0px); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-history__item.is-latest .bb-history__card { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.bb-history__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.bb-history__title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 700; color: var(--text); }
+.bb-history__title .bb-ico { width: 15px; height: 15px; color: var(--accent-text); }
+.bb-history__meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bb-history__time { font-family: var(--font-display); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-muted); }
+.bb-history__time small { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--text-label); }
+.bb-history__lines { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bb-history__line { display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px 6px 8px; border-radius: var(--radius-sm, 0px); background: var(--surface); box-shadow: inset 3px 0 0 var(--separator);
+  font-size: 14px; line-height: 20px; color: var(--text); }
+.bb-history__line.is-added { background: var(--success-soft); box-shadow: inset 3px 0 0 var(--success); }
+.bb-history__line.is-removed { background: var(--danger-soft); box-shadow: inset 3px 0 0 var(--danger); color: var(--text-muted); text-decoration: line-through; }
+.bb-history__marker { display: grid; flex: none; place-content: center; width: 16px; height: 20px; }
+.bb-history__marker .bb-ico { width: 13px; height: 13px; stroke-width: 2.5; }
+.bb-history__line.is-added .bb-history__marker { color: var(--success); }
+.bb-history__line.is-removed .bb-history__marker { color: var(--danger); }
+.bb-history__line.is-same .bb-history__marker::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--text-label); }
+[data-theme="fui"] .bb-history::before { background: var(--hud-line); }
+[data-theme="fui"] .bb-history__node { border-radius: 0; background: var(--hud-tab-dim); box-shadow: 0 0 0 4px var(--surface), inset 0 0 0 1px var(--hud-line); font-stretch: 88%; letter-spacing: 0.04em; }
+[data-theme="fui"] .bb-history__item.is-latest .bb-history__node { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px var(--surface), 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent); }
+[data-theme="fui"] .bb-history__card { border-radius: 0; background: var(--hud-btn); box-shadow: inset 2px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-history__item.is-latest .bb-history__card { box-shadow: inset 2px 0 0 var(--accent); }
+[data-theme="fui"] .bb-history__title { font-weight: 640; letter-spacing: 0.04em; text-transform: uppercase; }
+[data-theme="fui"] .bb-history__time { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-history__line { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-history__line.is-added { background: color-mix(in srgb, var(--success) 12%, transparent); box-shadow: inset 2px 0 0 var(--success); }
+[data-theme="fui"] .bb-history__line.is-removed { background: color-mix(in srgb, var(--danger) 12%, transparent); box-shadow: inset 2px 0 0 var(--danger); }
+[data-theme="fui"] .bb-history__line.is-same .bb-history__marker::before { border-radius: 0; }
+/* ---------- Dropdowns (Select / SelectControl in packages/ui) ----------
+   A button that looks like the field, a hidden native select that keeps the
+   value, and a listbox in the menu's look whose fills slide (useGlide). */
+.bb-select__native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.bb-select__trigger { display: flex; align-items: center; padding-right: 36px; text-align: left; cursor: pointer; }
+.bb-select__trigger:disabled { cursor: not-allowed; }
+.bb-select__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-select__trigger.is-placeholder .bb-select__value { color: var(--text-muted); }
+.bb-select__trigger[aria-expanded="true"] { border-color: var(--accent); }
+.bb-select:has(> .bb-select__trigger[aria-expanded="true"])::after { transform: rotate(225deg); margin-top: 3px; }
+[data-theme="fui"] .bb-select:has(> .bb-select__trigger[aria-expanded="true"])::after { transform: rotate(180deg); margin-top: -3px; }
+.bb-select::after { transition: transform 200ms ease; }
+.bb-select__trigger:focus-visible { outline: none; }
+[data-theme="standard"] .bb-select__trigger:focus-visible, :root:not([data-theme="fui"]) .bb-select__trigger:focus-visible { border-color: var(--accent); box-shadow: var(--ring-focus); }
+[data-theme="fui"] .bb-select__trigger:focus-visible, [data-theme="fui"] .bb-select__trigger[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--control-border), inset 0 -2px 0 var(--accent); }
+.bb-select--sm .bb-select__trigger { height: 30px; min-height: 0; padding-left: 10px; font-size: 13px; }
+.bb-listbox { padding: 4px; animation: bb-ov-pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.bb-listbox__option { cursor: pointer; user-select: none; }
+.bb-listbox__option.is-disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.bb-listbox__option.is-placeholder { color: var(--text-muted); }
+.bb-listbox__check { width: 15px; height: 15px; margin-left: auto; color: var(--accent-text) !important; }
+.bb-menu[data-glide] .bb-listbox__option[aria-selected="true"]:not(:focus-visible) { background: transparent; }
+[data-theme="fui"] .bb-listbox > .bb-glide--active ~ .bb-listbox__option[aria-selected="true"] { color: var(--hud-on-select); }
+[data-theme="fui"] .bb-listbox__option[aria-selected="true"] .bb-listbox__check { color: var(--hud-on-select) !important; }
+@keyframes bb-ov-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+
+/* ---------- Sliding fills on navigation lists ----------
+   Sidebar, phone More sheet, Settings sections, Chat conversations: the
+   current page's fill and the hover fill are two glides; the links keep
+   their idle look and drop the hover and current fills. */
+[data-glide] .bb-nav { position: relative; }
+[data-glide] .bb-nav:is(:hover, .is-active):not(:focus-visible) { background: transparent; }
+
+:is(.bb-sidebar, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide, .bb-settingsnav[data-glide] > .bb-glide { border-radius: 8px; }
+[data-glide]:has(> .bb-glide + .bb-glide) > .bb-glide--active { z-index: 0; }
+:is(.bb-sidebar, .bb-settingsnav, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--active,
+.bb-settingsnav[data-glide] > .bb-glide--active { background: var(--accent-soft); }
+:is(.bb-sidebar, .bb-settingsnav, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--hover,
+.bb-settingsnav[data-glide] > .bb-glide--hover { background: var(--surface-raised); }
+[data-theme="fui"] :is(.bb-sidebar, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide,
+[data-theme="fui"] .bb-settingsnav[data-glide] > .bb-glide { border-radius: 0; }
+[data-theme="fui"] :is(.bb-sidebar, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--active,
+[data-theme="fui"] .bb-settingsnav[data-glide] > .bb-glide--active { background: var(--hud-tab); clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+[data-theme="fui"] :is(.bb-sidebar, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--hover,
+[data-theme="fui"] .bb-settingsnav[data-glide] > .bb-glide--hover { background: var(--hud-tab-mid); }
+/* FUI's idle links are dim tiles; the current one goes clear so the pale glide shows. */
+[data-theme="fui"] [data-glide] .bb-nav.is-active:not(:focus-visible) { background: transparent; }
+/* On phones the Settings list is a menu of its own, with nothing current yet. */
+@media (max-width: 767px) { .bb-settingsnav > .bb-glide--active { display: none; } }
+
+/* Phone tab bar: an accent bar slides along the top to the current tab. */
+.bb-tabbar[data-glide] > li { position: relative; }
+.bb-tabbar > .bb-glide--active { background: linear-gradient(var(--accent), var(--accent)) center top / 32px 3px no-repeat, linear-gradient(color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%); border-radius: 0; }
+.bb-tabbar > .bb-glide--hover { background: color-mix(in srgb, var(--text) 5%, transparent); border-radius: 0; }
+
+/* Pagination: the current page's fill slides between page numbers. */
+.bb-pages[data-glide] button:not(.bb-pages__step):is(:hover, [aria-current="page"]):not(:focus-visible) { background: transparent; }
+.bb-pages > .bb-glide { border-radius: 8px; }
+.bb-pages > .bb-glide--active { background: var(--accent); }
+.bb-pages > .bb-glide--hover { background: var(--surface-raised); }
+.bb-pages[data-glide] button[aria-current="page"] { position: relative; z-index: 1; }
+[data-theme="fui"] .bb-pages > .bb-glide { border-radius: 0; }
+[data-theme="fui"] .bb-pages > .bb-glide--active { background: var(--hud-select); }
+[data-theme="fui"] .bb-pages > .bb-glide--hover { background: var(--hud-chip); }
+/* Phones: a tall modal keeps its title and buttons on screen; the body scrolls inside. */
+@media (max-width: 639px) {
+  .bb-modal-backdrop:not(.bb-sheet-backdrop) { overflow: hidden !important; }
+  .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal { display: flex; flex-direction: column; max-height: 92dvh; }
+  .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > :is(.bb-modal__head, .bb-modal__foot) { flex: none; }
+}
+/* Top-bar tabs (the entity filter) and every other tab strip: square in FUI,
+   an underline in Standard, never a rounded pill. */
+[data-theme="fui"] .bb-tabs > .bb-glide { border-radius: 0; }
+:root:not([data-theme="fui"]) .bb-tabs > .bb-glide { border-radius: 0; }
+
+/* FUI navigation items (sidebar, More sheet, Settings, Chat): the cut corner
+   at rest, on hover and when current; the sliding fills carry the same cut. */
+[data-theme="fui"] .bb-nav { clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+[data-theme="fui"] :is(.bb-sidebar, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide,
+[data-theme="fui"] .bb-settingsnav[data-glide] > .bb-glide { clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+[data-theme="fui"] .bb-nav:focus-visible { clip-path: none; }
+
+/* ---------- Every card has a height cap ----------
+   Card bodies (CardScroll) stop at --bb-card-max and scroll, with the arrow
+   button under them, the same in both themes, as the Overdue cards table. */
+/* The cap: 640px on PC, 520px on tablets, 420px on phones. A long card
+   grows past it into the window's free space below it (--bb-fit-max, set
+   by CardScroll), never past the window's bottom. */
+:root { --bb-card-max: 420px; }
+@media (min-width: 640px) { :root { --bb-card-max: 520px; } }
+@media (min-width: 1024px) { :root { --bb-card-max: 640px; } }
+/* No overscroll-behavior here: the wheel over a card (a chart, a table that
+   fits) must keep scrolling the page, and a card that scrolls hands the
+   wheel back to the page at its end. */
+.bb-cardscroll { max-height: var(--bb-fit-max, var(--bb-card-max)); overflow-y: auto; }
+.bb-cardscroll .bb-cardscroll { max-height: none; overflow: visible; }
+.bb-cardscroll.bb-cardscroll--fit { max-height: var(--bb-fit-max, var(--bb-card-max)); }
+:root:not([data-theme="fui"]) .bb-cardscroll__arrow {
+  position: relative; display: block; flex: none; width: calc(100% - 24px); height: 32px; margin: 4px 12px 10px; padding: 0;
+  border: 0; border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; transition: background 140ms;
+}
+:root:not([data-theme="fui"]) .bb-cardscroll__arrow::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -7px 0 0 -4.5px;
+  border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(45deg); transition: transform 200ms, border-color 140ms;
+}
+:root:not([data-theme="fui"]) .bb-cardscroll__arrow.is-end::before { transform: rotate(225deg); margin-top: -2px; }
+:root:not([data-theme="fui"]) .bb-cardscroll__arrow:hover { background: var(--accent-soft); }
+:root:not([data-theme="fui"]) .bb-cardscroll__arrow:hover::before { border-color: var(--accent-text); }
+:root:not([data-theme="fui"]) .bb-cardscroll__arrow:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+/* Side-by-side cards that share a row keep filling it instead of capping. */
+@media (min-width: 1024px) { .bb-fill-lg .bb-cardscroll { max-height: none; } }
+@media (min-width: 1280px) { .bb-fill-xl .bb-cardscroll { max-height: none; } }
+/* ---------- Chart readouts (ChartReadouts in packages/ui) ----------
+   The big figures over a chart: label on top, figure under it, split by hairlines. */
+.bb-readouts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); margin: 0 0 14px; }
+.bb-readouts__item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 2px 12px; text-align: center; }
+.bb-readouts__item + .bb-readouts__item { border-left: 1px solid var(--separator); }
+.bb-readouts dt { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-muted); }
+.bb-readouts dd { display: flex; align-items: baseline; gap: 6px; max-width: 100%; margin: 0; }
+.bb-readouts__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-readouts small { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.bb-readouts__item.is-success .bb-readouts__value { color: var(--success); }
+.bb-readouts__item.is-danger .bb-readouts__value { color: var(--danger); }
+.bb-readouts__item.is-attention .bb-readouts__value { color: var(--attention); }
+[data-theme="fui"] .bb-readouts { gap: 3px; }
+[data-theme="fui"] .bb-readouts__item { align-items: flex-start; padding: 8px 12px 9px; text-align: left; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-readouts__item + .bb-readouts__item { border-left: 0; }
+[data-theme="fui"] .bb-readouts__item.is-success { box-shadow: inset 2px 0 0 var(--success); }
+[data-theme="fui"] .bb-readouts__item.is-danger { box-shadow: inset 2px 0 0 var(--danger); }
+[data-theme="fui"] .bb-readouts dt { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-readouts__value { font-size: 26px; line-height: 30px; font-weight: 400; font-stretch: 86%; letter-spacing: 0.01em; color: #e9eeed; text-transform: uppercase; }
+[data-theme="fui"] .bb-readouts small { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.06em; color: var(--accent-text); }
+
+/* ---------- Line chart: readouts, a soft fade under the main line, a grey
+   comparison line, dashed column guides, the value axis on the right and a
+   crosshair with a tooltip. No moving scan. ---------- */
+.bb-legend__bar { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.bb-linechart .bb-chart__plot { display: none; }
+.bb-linechart .vgrid { display: inline; stroke: var(--separator); stroke-width: 1; stroke-dasharray: 3 4; }
+.bb-linechart .area { display: inline; }
+.bb-linechart .area-top { stop-color: var(--accent); stop-opacity: 0.26; }
+.bb-linechart .area-bottom { stop-color: var(--accent); stop-opacity: 0; }
+.bb-linechart .axis { stroke: var(--separator); stroke-width: 1; }
+.bb-linechart .series { fill: none; stroke: var(--accent-text); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; filter: none; }
+.bb-linechart .series-2 { fill: none; stroke: var(--text-label); stroke-width: 1.75; stroke-dasharray: none; stroke-linejoin: round; stroke-linecap: round; opacity: 0.75; }
+.bb-linechart text { fill: var(--text-muted); }
+.bb-linechart .bb-linechart__ytick { font-size: 11px; }
+.bb-linechart .bb-linechart__xtick { font-size: 11px; }
+.bb-linechart .bb-linechart__xtick.is-on { fill: var(--accent-text); font-weight: 700; }
+.bb-linechart__now { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.bb-linechart__cross line { stroke: var(--accent-text); stroke-width: 1.25; stroke-dasharray: 3 3; }
+.bb-linechart__cross path { fill: var(--accent-text); }
+.bb-linechart__cross .dot { stroke: var(--surface); stroke-width: 2; fill: var(--text-label); }
+.bb-linechart__cross .dot--main { fill: var(--accent); }
+.bb-linechart__hit:focus-visible { outline: none; }
+.bb-linechart__cross.is-focus line { stroke-width: 2; }
+
+.bb-linechart__tip { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+.bb-linechart__tiptitle { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-muted); }
+.bb-linechart__tiprow, .bb-linechart__tipdiff { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; }
+.bb-linechart__tiprow > i { flex: none; width: 3px; height: 18px; border-radius: 2px; }
+.bb-linechart__tiprow b, .bb-linechart__tipdiff b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-linechart__tiprow > span, .bb-linechart__tipdiff > span:last-child { color: var(--text-muted); }
+.bb-linechart__tipdiff { margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--separator); }
+.bb-linechart__tipdiff.is-up, .bb-linechart__tipdiff.is-up b { color: var(--success); }
+.bb-linechart__tipdiff.is-down, .bb-linechart__tipdiff.is-down b { color: var(--danger); }
+
+/* FUI: the futuristic tone. Thin glowing main line, square markers and guides, HUD type. */
+[data-theme="fui"] .bb-linechart .vgrid { stroke: var(--hud-hair); stroke-dasharray: 2 5; }
+[data-theme="fui"] .bb-linechart .axis { stroke: var(--hud-hair-strong); stroke-width: 2; }
+[data-theme="fui"] .bb-linechart .area-top { stop-color: var(--hud-green); stop-opacity: 0.22; }
+[data-theme="fui"] .bb-linechart .area-bottom { stop-color: var(--hud-green); stop-opacity: 0; }
+[data-theme="fui"] .bb-linechart .series { stroke: var(--hud-green); stroke-width: 2; stroke-linejoin: miter; stroke-linecap: butt; filter: drop-shadow(0 0 4px var(--chart-glow)); }
+[data-theme="fui"] .bb-linechart .series-2 { stroke: var(--hud-select); stroke-width: 1.5; opacity: 0.65; stroke-linejoin: miter; }
+[data-theme="fui"] .bb-linechart text { fill: var(--text-label); }
+[data-theme="fui"] .bb-linechart .bb-linechart__xtick.is-on { fill: var(--hud-green-text); }
+[data-theme="fui"] .bb-linechart__now { fill: var(--hud-green); stroke: var(--bg); filter: drop-shadow(0 0 6px var(--chart-glow)); }
+[data-theme="fui"] .bb-linechart__cross line { stroke: var(--hud-green); }
+[data-theme="fui"] .bb-linechart__cross path { fill: var(--hud-green); }
+[data-theme="fui"] .bb-linechart__cross .dot { stroke: var(--bg); fill: var(--hud-select); }
+[data-theme="fui"] .bb-linechart__cross .dot--main { fill: var(--hud-green); filter: drop-shadow(0 0 5px var(--chart-glow)); }
+[data-theme="fui"] .bb-linechart__tiptitle { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-linechart__tiprow > i { border-radius: 0; }
+[data-theme="fui"] .bb-linechart__tiprow b, [data-theme="fui"] .bb-linechart__tipdiff b { font-family: var(--font-display); font-size: 15px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.02em; }
+[data-theme="fui"] .bb-linechart__tiprow > span, [data-theme="fui"] .bb-linechart__tipdiff > span:last-child { font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+[data-theme="fui"] .bb-legend__bar { border-radius: 0; }
+
+/* Donut: the centre never spills over the ring; the legend sits beside or under it. */
+.bb-donut .bb-donut__total { font-size: 22px; }
+[data-theme="fui"] .bb-donut .bb-donut__total { font-size: 24px; }
+.bb-chartcard .bb-donut__body { justify-content: center; gap: 20px 28px; }
+/* Fixes: tooltip text follows the tooltip's own colours (Standard's tooltip
+   is dark); readout figures shrink to fit three across. */
+.bb-linechart__tip, .bb-linechart__tiprow b, .bb-linechart__tipdiff b { color: inherit; }
+.bb-linechart__tiptitle, .bb-linechart__tiprow > span, .bb-linechart__tipdiff > span:last-child { color: inherit; opacity: 0.72; }
+.bb-linechart__tipdiff { border-top-color: color-mix(in srgb, currentColor 35%, transparent); }
+.bb-linechart__tipdiff.is-up b, .bb-linechart__tipdiff.is-up > span:first-child { color: var(--success); }
+.bb-linechart__tipdiff.is-down b, .bb-linechart__tipdiff.is-down > span:first-child { color: var(--danger); }
+:root:not([data-theme="fui"]) .bb-linechart__tipdiff.is-up b, :root:not([data-theme="fui"]) .bb-linechart__tipdiff.is-up > span:first-child { color: #4ade80; }
+:root:not([data-theme="fui"]) .bb-linechart__tipdiff.is-down b, :root:not([data-theme="fui"]) .bb-linechart__tipdiff.is-down > span:first-child { color: #ff8a80; }
+.bb-readouts__value { font-size: clamp(17px, 1.55vw, 22px); }
+[data-theme="fui"] .bb-readouts__value { font-size: clamp(18px, 1.65vw, 23px); }
+.bb-linechart__legend { margin: 0 0 6px; }
+/* ---------- Chart palette ----------
+   Parts without a meaning (budget heads, categories) take distinct hues
+   that sit with the FUI palette: signal green, cyan, amber, violet, orange,
+   teal. Parts with a meaning use the traffic lights (go, wait, stop). */
+[data-theme="fui"] {
+  --chart-1: #17d18e;
+  --chart-2: #2fc4e8;
+  --chart-3: #f5b81c;
+  --chart-4: #9a87ff;
+  --chart-5: #f47a3a;
+  --chart-6: #5fb7a6;
+  --chart-success: var(--hud-go);
+  --chart-attention: var(--hud-wait);
+  --chart-danger: var(--hud-stop);
+}
+:root:not([data-theme="fui"]) {
+  --chart-1: var(--accent);
+  --chart-2: #2f80ed;
+  --chart-3: #27ae60;
+  --chart-4: #8b5cf6;
+  --chart-5: #e2557a;
+  --chart-6: #14a3a3;
+}
+/* Coloured bar caps glow in their own colour (FUI). */
+[data-theme="fui"] .bb-chart .bar-cap[style] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--bar-glow) 55%, transparent)); }
+[data-theme="fui"] .bb-linechart .series[style] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--line-glow) 45%, transparent)); }
+[data-theme="fui"] .bb-linechart .area-top[style] { stop-opacity: 0.2; }
+/* Standard: the traffic lights for charts (its attention token is indigo, kept for late and draft tags). */
+:root:not([data-theme="fui"]) { --chart-success: #1f9d55; --chart-attention: #f08c00; --chart-danger: #e03131; }
+/* ---------- Plus grid behind charts (PlusGrid in packages/ui) ---------- */
+.bb-plusgrid__line { fill: none; stroke: color-mix(in srgb, var(--text) 6%, transparent); stroke-width: 1; }
+.bb-plusgrid__plus { fill: none; stroke: color-mix(in srgb, var(--text) 26%, transparent); stroke-width: 1.25; }
+[data-theme="fui"] .bb-plusgrid__line { stroke: rgba(150, 175, 175, 0.07); }
+[data-theme="fui"] .bb-plusgrid__plus { stroke: rgba(170, 195, 190, 0.38); }
+/* The plus grid replaces the old dashed guides and the scan band. */
+.bb-chart .bb-chart__plot { display: none; }
+.bb-linechart .vgrid, .bb-linechart .gridline { display: none; }
+.bb-chart .bar-track { opacity: 0.6; }
+/* Both lines fill under them (colours set inline). */
+.bb-linechart .area { display: inline; }
+
+/* ---------- KPI cards: the note sits under the figure on one line ---------- */
+.bb-stat.bb-stat--stack:has(> .bb-stat__chart) > .bb-stat__foot { grid-column: 1 / -1; justify-content: flex-start; text-align: left; white-space: nowrap; overflow: hidden; }
+.bb-stat.bb-stat--stack:has(> .bb-stat__chart) > .bb-stat__value { grid-column: 1 / -1; }
+.bb-stat.bb-stat--stack:has(> .bb-stat__chart) { grid-template-rows: auto auto auto 1fr; }
+.bb-stat__chart > .bb-mini--bars b { letter-spacing: 0.04em; }
+
+/* Readouts inside a stat card (Waiting for approval). */
+.bb-statfacts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; }
+.bb-statfacts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); }
+.bb-statfacts dt { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.bb-statfacts dd { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.bb-statfacts dd.is-danger { color: var(--danger); }
+[data-theme="fui"] .bb-statfacts > div { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-statfacts dt { font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-statfacts dd { font-size: 17px; font-weight: 500; font-stretch: 88%; text-transform: uppercase; color: #e9eeed; }
+
+/* Fund meters (Funds KPI): a tile per fund with a segmented traffic-light meter. */
+.bb-fundmeters { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bb-fundmeter { --tone: var(--chart-success); display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 10px 12px; border-radius: var(--radius-md, 0px); background: var(--surface-raised); box-shadow: inset 3px 0 0 var(--tone); }
+.bb-fundmeter.is-attention { --tone: var(--chart-attention); }
+.bb-fundmeter.is-danger { --tone: var(--chart-danger); }
+.bb-fundmeter__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.bb-fundmeter__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text); }
+.bb-fundmeter__pct { flex: none; font-family: var(--font-display); font-size: 20px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tone); }
+.bb-fundmeter__cells { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; height: 10px; }
+.bb-fundmeter__cells > i { border-radius: 1px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.bb-fundmeter__cells > i.is-on { background: var(--tone); }
+.bb-fundmeter__money { font-family: var(--font-display); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.bb-fundmeter__money > span { font-weight: 500; color: var(--text-muted); }
+[data-theme="fui"] .bb-fundmeter { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--tone); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+[data-theme="fui"] .bb-fundmeter__name { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hud-text); }
+[data-theme="fui"] .bb-fundmeter__pct { font-weight: 500; font-stretch: 86%; text-shadow: 0 0 10px color-mix(in srgb, var(--tone) 55%, transparent); }
+[data-theme="fui"] .bb-fundmeter__cells > i { border-radius: 0; background: rgba(150, 175, 175, 0.1); }
+[data-theme="fui"] .bb-fundmeter__cells > i.is-on { box-shadow: 0 0 5px color-mix(in srgb, var(--tone) 60%, transparent); }
+[data-theme="fui"] .bb-fundmeter__money { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: #dde4e2; }
+.bb-stat__chart > .bb-fundmeters, .bb-stat__chart > .bb-statfacts { margin-top: 4px; }
+/* Fund tiles: two across so four funds fill the card with no hole, and full names. */
+.bb-fundmeters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 639px) { .bb-fundmeters { grid-template-columns: minmax(0, 1fr); } }
+.bb-fundmeter__name { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Balance card: a colour dot ties each row to its part of the split bar. */
+.bb-statfacts dt { display: inline-flex; align-items: center; gap: 7px; }
+.bb-statfacts__dot { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+[data-theme="fui"] .bb-statfacts__dot { border-radius: 0; }
+.bb-statfacts dd small { margin-left: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+[data-theme="fui"] .bb-statfacts dd small { font-size: 11px; letter-spacing: 0.06em; color: var(--text-label); }
+.bb-stat__chart > .flex > .bb-mini--split { margin-top: 2px; }
+
+/* Fund rows (Funds KPI): compact, two across, a continuous meter with 25% ticks. */
+.bb-fundmeters { gap: 4px 8px; }
+.bb-fundmeter { gap: 5px; padding: 7px 10px; }
+.bb-fundmeter__top { align-items: center; }
+.bb-fundmeter__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-fundmeter__pct { font-size: 15px; line-height: 18px; }
+.bb-fundmeter__row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bb-fundmeter__track { position: relative; flex: 1; min-width: 40px; height: 6px; border-radius: 3px; overflow: hidden;
+  background: linear-gradient(90deg, transparent calc(25% - 1px), color-mix(in srgb, var(--text) 22%, transparent) 0 25%, transparent 0 calc(50% - 1px), color-mix(in srgb, var(--text) 22%, transparent) 0 50%, transparent 0 calc(75% - 1px), color-mix(in srgb, var(--text) 22%, transparent) 0 75%, transparent 0), color-mix(in srgb, var(--text) 9%, transparent); }
+.bb-fundmeter__track > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--tone); }
+.bb-fundmeter__money { flex: none; font-size: 12px; }
+[data-theme="fui"] .bb-fundmeter__track { border-radius: 0; height: 5px; background: linear-gradient(90deg, transparent calc(25% - 1px), rgba(170,195,190,0.3) 0 25%, transparent 0 calc(50% - 1px), rgba(170,195,190,0.3) 0 50%, transparent 0 calc(75% - 1px), rgba(170,195,190,0.3) 0 75%, transparent 0), rgba(150,175,175,0.1); }
+[data-theme="fui"] .bb-fundmeter__track > i { box-shadow: 0 0 6px color-mix(in srgb, var(--tone) 60%, transparent); }
+[data-theme="fui"] .bb-fundmeter__name { font-size: 10px; }
+[data-theme="fui"] .bb-fundmeter__pct { font-size: 16px; }
+[data-theme="fui"] .bb-fundmeter__money { font-size: 11px; }
+/* ---------- Person page ---------- */
+/* Identity strip at the top of Profile. */
+.bb-personhero { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px; border-radius: var(--radius-lg, 0px);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%), var(--surface-raised); }
+[data-theme="fui"] .bb-personhero { border-radius: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), var(--hud-tab-dim); box-shadow: inset 3px 0 0 var(--accent); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+/* Readouts that hold links, icons and badges. */
+.bb-logfacts dd > .bb-ico { flex: none; width: 15px; height: 15px; align-self: center; color: var(--accent-text); }
+.bb-logfacts dd a { min-width: 0; overflow-wrap: anywhere; }
+.bb-logfacts--contact { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 639px) { .bb-logfacts--contact { grid-template-columns: minmax(0, 1fr); } }
+[data-theme="fui"] .bb-logfacts dd a { text-transform: none; }
+/* Device and action tiles at the start of list rows. */
+.bb-sessionrow__device { display: grid; flex: none; place-content: center; width: 36px; height: 36px; border-radius: var(--radius-md, 0px); background: var(--surface-raised); color: var(--text-muted); }
+.bb-sessionrow__device .bb-ico { width: 17px; height: 17px; }
+.bb-listrow.is-done .bb-sessionrow__device { background: var(--success-soft); color: var(--success); }
+.bb-listrow.is-due-soon .bb-sessionrow__device { color: var(--attention); }
+.bb-listrow.is-overdue .bb-sessionrow__device { background: var(--danger-soft); color: var(--danger); }
+[data-theme="fui"] .bb-sessionrow__device { border-radius: 0; background: var(--hud-tab-dim); }
+.bb-actionrow { flex-wrap: wrap; }
+/* Entity choices as tiles. */
+.bb-entitytile { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-md, 0px); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--separator); transition: box-shadow 140ms, background 140ms; }
+.bb-entitytile.is-on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+[data-theme="fui"] .bb-entitytile { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-entitytile.is-on { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
+/* Badges inside small readouts. */
+.bb-statfacts dd .bb-tag { font-size: 11px; }
+/* Action rows: in the narrow side column the button drops under the text. */
+.bb-actionrow > .bb-btn { margin-left: auto; }
+
+/* Profile: a large photo beside the name and contact details. */
+.bb-profile { display: flex; align-items: stretch; gap: 20px; min-width: 0; }
+.bb-profile__photo { flex: none; display: grid; place-items: center; padding: 6px; border-radius: var(--radius-lg, 0px); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), var(--surface-raised); }
+.bb-profile__photo .bb-avatar { width: 132px; height: 132px; font-size: 40px; }
+.bb-profile__main { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
+.bb-profile__name { font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 700; }
+.bb-profile__facts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px; margin: 0; }
+.bb-profile__facts > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 12px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); }
+.bb-profile__facts dt { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+.bb-profile__facts dt .bb-ico { width: 13px; height: 13px; color: var(--accent-text); }
+.bb-profile__facts dd { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
+.bb-profile__facts dd a { text-transform: none; }
+@media (max-width: 767px) {
+  .bb-profile { flex-direction: column; align-items: center; text-align: center; }
+  .bb-profile__main { align-self: stretch; }
+  .bb-profile__main > div:first-child { align-items: center; }
+  .bb-profile__main > div:first-child > span { justify-content: center; }
+  .bb-profile__facts { grid-template-columns: minmax(0, 1fr); text-align: left; }
+  .bb-profile__photo .bb-avatar { width: 112px; height: 112px; }
+}
+[data-theme="fui"] .bb-profile__photo { border-radius: 0; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--hud-tab-dim); box-shadow: inset 0 0 0 1px var(--hud-line);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+[data-theme="fui"] .bb-profile__name { font-weight: 640; font-stretch: 90%; letter-spacing: 0.02em; text-transform: uppercase; }
+[data-theme="fui"] .bb-profile__facts > div { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-profile__facts dt { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-profile__facts dd { font-family: var(--font-display); font-size: 15px; font-weight: 500; letter-spacing: 0.02em; color: #e9eeed; }
+
+/* Sessions: the Sign out button sits centred at the row's end. */
+.bb-sessionrow { align-items: center !important; }
+.bb-sessionrow > .bb-btn { flex: none; align-self: center; }
+@media (max-width: 639px) { .bb-sessionrow { flex-wrap: wrap; } .bb-sessionrow > .bb-btn { margin-left: 48px; } }
+
+/* Entity tiles: a coloured swatch, the name and a check, like the FUI colour picker. */
+.bb-entitytile { --ent: var(--accent); display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px 8px 8px; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bb-entitytile__swatch { display: grid; flex: none; place-content: center; width: 36px; height: 36px; border-radius: var(--radius-sm, 0px); background: color-mix(in srgb, var(--ent) 18%, transparent); color: var(--ent); transition: background 140ms, color 140ms; }
+.bb-entitytile__swatch .bb-ico { width: 18px; height: 18px; }
+.bb-entitytile__name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.bb-entitytile__note { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.bb-entitytile__check { flex: none; width: 20px; height: 20px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--control-border); }
+.bb-entitytile.is-on { background: color-mix(in srgb, var(--ent) 10%, var(--surface-raised)); box-shadow: inset 0 0 0 1.5px var(--ent); }
+.bb-entitytile.is-on .bb-entitytile__swatch { background: var(--ent); color: #0c0e11; }
+.bb-entitytile.is-on .bb-entitytile__check { background: var(--ent); box-shadow: none;
+  -webkit-mask: none; position: relative; }
+.bb-entitytile.is-on .bb-entitytile__check::before { content: ""; position: absolute; inset: 5px 4px; background: #0c0e11; clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 22%, 86% 8%, 40% 70%); }
+.bb-entitytile:not(.is-on):hover { box-shadow: inset 0 0 0 1px var(--ent); }
+.bb-entitytile.is-locked { cursor: not-allowed; }
+.bb-entitytile:focus-visible { outline: 2px solid var(--ent); outline-offset: 2px; }
+[data-theme="fui"] .bb-entitytile { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+[data-theme="fui"] .bb-entitytile__swatch { border-radius: 0; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+[data-theme="fui"] .bb-entitytile.is-on { background: color-mix(in srgb, var(--ent) 12%, var(--hud-tab-dim)); box-shadow: inset 2px 0 0 var(--ent), inset 0 0 0 1px color-mix(in srgb, var(--ent) 60%, transparent); }
+[data-theme="fui"] .bb-entitytile.is-on .bb-entitytile__swatch { box-shadow: 0 0 12px color-mix(in srgb, var(--ent) 45%, transparent); }
+[data-theme="fui"] .bb-entitytile__name { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+[data-theme="fui"] .bb-entitytile__note { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-entitytile__check { border-radius: 0; }
+/* ---------- Load more strip (LoadMoreBar in packages/ui) ----------
+   Built like a fund card's "Ledger closed" strip: a bracketed mark,
+   "Showing" over the count, and the action as a chip on the right. */
+.bb-loadbar { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 8px 10px 8px 8px;
+  border-radius: var(--radius-md, 0px); background: var(--surface-raised); box-shadow: inset 3px 0 0 var(--separator); }
+.bb-loadbar.is-error { box-shadow: inset 3px 0 0 var(--danger); }
+.bb-loadbar.is-done { box-shadow: inset 3px 0 0 var(--success); }
+.bb-loadbar__mark { display: grid; flex: none; place-content: center; width: 32px; height: 32px; border-radius: var(--radius-sm, 0px); background: var(--surface); color: var(--text-muted); }
+.bb-loadbar__mark .bb-ico { width: 15px; height: 15px; }
+.bb-loadbar.is-done .bb-loadbar__mark { color: var(--success); }
+.bb-loadbar.is-error .bb-loadbar__mark { color: var(--danger); }
+.bb-loadbar__read { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.bb-loadbar__label { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+.bb-loadbar__value { font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-loadbar__value > span { color: var(--text-muted); font-weight: 500; }
+.bb-loadbar__error { font-size: 12px; line-height: 16px; color: var(--danger); }
+.bb-loadbar__chip { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-sm, 0px);
+  background: var(--accent-soft); color: var(--accent-text); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background 140ms, color 140ms; }
+.bb-loadbar__chip .bb-ico { width: 14px; height: 14px; }
+.bb-loadbar__chip:hover:not(:disabled), .bb-loadbar__chip:focus-visible { background: var(--accent); color: var(--on-accent); outline: none; }
+.bb-loadbar__chip:disabled { cursor: progress; opacity: 0.8; }
+.bb-loadbar__chip.is-static { background: transparent; color: var(--text-muted); cursor: default; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-loadbar.is-error .bb-loadbar__chip { background: var(--danger-soft); color: var(--danger); }
+.bb-loadbar__spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: bb-rot 0.8s linear infinite; }
+@media (max-width: 479px) { .bb-loadbar { flex-wrap: wrap; } .bb-loadbar__chip { margin-left: 44px; } }
+
+[data-theme="fui"] .bb-loadbar { border-radius: 0; padding: 7px 10px 7px 7px; background: var(--hud-panel-raised); box-shadow: inset 3px 0 0 var(--hud-mark); }
+[data-theme="fui"] .bb-loadbar::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 1px; background: var(--hud-btn-mark); }
+[data-theme="fui"] .bb-loadbar.is-done { box-shadow: inset 3px 0 0 var(--hud-go); }
+[data-theme="fui"] .bb-loadbar.is-error { box-shadow: inset 3px 0 0 var(--hud-stop); }
+[data-theme="fui"] .bb-loadbar__mark { --tb: var(--hud-frame); width: 28px; height: 28px; margin-left: 4px; border-radius: 0; color: #c9d1d0;
+  background:
+    linear-gradient(var(--tb), var(--tb)) left top / 6px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) left top / 1.5px 6px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right bottom / 6px 1.5px no-repeat,
+    linear-gradient(var(--tb), var(--tb)) right bottom / 1.5px 6px no-repeat,
+    rgba(170, 190, 190, 0.06); }
+[data-theme="fui"] .bb-loadbar__mark .bb-ico { width: 13px; height: 13px; }
+[data-theme="fui"] .bb-loadbar.is-done .bb-loadbar__mark { --tb: var(--hud-go); color: var(--hud-go); }
+[data-theme="fui"] .bb-loadbar.is-error .bb-loadbar__mark { --tb: var(--hud-stop); color: var(--hud-stop); }
+[data-theme="fui"] .bb-loadbar__label { font-family: var(--font-display); font-size: 9px; line-height: 11px; letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-loadbar__value { font-size: 15px; line-height: 18px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hud-text); }
+[data-theme="fui"] .bb-loadbar__value > span { color: var(--text-label); }
+[data-theme="fui"] .bb-loadbar__error { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.04em; color: var(--hud-stop); }
+[data-theme="fui"] .bb-loadbar__chip { height: 22px; padding: 0 9px; border-radius: 0; background: var(--hud-chip); color: var(--accent-text);
+  font-family: var(--font-display); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+[data-theme="fui"] .bb-loadbar__chip .bb-ico { width: 12px; height: 12px; }
+[data-theme="fui"] .bb-loadbar__chip:hover:not(:disabled), [data-theme="fui"] .bb-loadbar__chip:focus-visible { background: var(--accent); color: var(--on-accent); }
+[data-theme="fui"] .bb-loadbar__chip.is-static { background: var(--hud-chip); color: var(--hud-chip-text); box-shadow: none; }
+[data-theme="fui"] .bb-loadbar__chip.is-static::before { content: ""; width: 5px; height: 5px; background: var(--hud-go); }
+[data-theme="fui"] .bb-loadbar.is-error .bb-loadbar__chip { background: color-mix(in srgb, var(--hud-stop) 18%, transparent); color: var(--hud-stop); }
+/* In a card foot the strip spans the card, like the ledger strip. */
+.bb-list__foot:has(> .bb-loadbar) { display: block; }
+/* When everything is loaded and the card does not scroll, the "End of the list" strip says nothing new: hide it. */
+.bb-cardscroll:not(.is-overflowing) ~ .bb-list__foot:has(> .bb-loadbar.is-done) { display: none; }
+
+/* ---------- Settings ---------- */
+/* Section list: each section as a tile, its icon, name, what is in it, and its number. */
+.bb-settingsnav__item.bb-nav { padding-left: 4px; }
+.bb-settingsnav__tile { position: relative; z-index: 1; display: grid; flex: none; place-content: center; width: 28px; height: 28px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); color: var(--text-muted); transition: background 140ms, color 140ms; }
+.bb-settingsnav__tile .bb-ico { width: 15px; height: 15px; }
+.bb-settingsnav__item.is-active .bb-settingsnav__tile { background: var(--accent); color: var(--on-accent); }
+.bb-settingsnav__name { font-weight: 600; }
+.bb-settingsnav__desc { font-family: var(--font-body); font-size: 12px; line-height: 16px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.bb-settingsnav__code { flex: none; align-self: center; font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--text-label); }
+/* On phones nothing is current in the list: every tile stays quiet. */
+@media (max-width: 767px) { .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: var(--surface-raised); color: var(--text-muted); } }
+[data-theme="fui"] .bb-settingsnav__tile { border-radius: 0; background: rgba(150, 175, 175, 0.08); color: #aab5b3; box-shadow: inset -2px 0 0 var(--hud-mark);
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+[data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: rgba(12, 14, 17, 0.14); color: var(--hud-on-tab); box-shadow: inset -2px 0 0 var(--hud-select-mark); }
+[data-theme="fui"] .bb-settingsnav__desc { font-size: 11px; line-height: 15px; color: var(--text-label); }
+[data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__desc,
+[data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__code { color: color-mix(in srgb, var(--hud-on-tab) 72%, transparent); }
+@media (max-width: 767px) {
+  [data-theme="fui"] .bb-settingsnav__item.is-active { color: #8d9897; }
+  [data-theme="fui"] .bb-settingsnav__item.is-active::after { display: none; }
+  [data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: rgba(150, 175, 175, 0.08); color: #aab5b3; box-shadow: inset -2px 0 0 var(--hud-mark); }
+  [data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__desc { color: var(--text-label); }
+}
+
+/* The section bar's end: where this section sits, "02 / 05". */
+.bb-settingshead__code { flex: none; padding: 2px 8px; border-radius: var(--radius-pill, 0px); background: var(--surface-raised); font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+[data-theme="fui"] .bb-settingshead__code { display: inline-flex; align-items: center; height: 34px; margin-left: 4px; padding: 0 12px; border-radius: 0; background: var(--hud-chip); color: var(--hud-chip-text);
+  font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; }
+
+/* Four readouts in a row; two on phones. A green mark for what is on, red for a problem. */
+.bb-logfacts--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 639px) { .bb-logfacts--four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bb-logfacts > div.is-on { box-shadow: inset 3px 0 0 var(--chart-success); }
+.bb-logfacts > div.is-late { box-shadow: inset 3px 0 0 var(--chart-danger); }
+[data-theme="fui"] .bb-logfacts > div.is-on { box-shadow: inset 2px 0 0 var(--hud-go); }
+[data-theme="fui"] .bb-logfacts > div.is-late { box-shadow: inset 2px 0 0 var(--hud-stop); }
+.bb-logfacts dd.truncate { display: block; }
+/* The chosen colour as a small square in a readout. */
+.bb-colourdot { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+[data-theme="fui"] .bb-colourdot { border-radius: 0; box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* Profile in Settings: the drop zone sits under the name, so the card has no empty block. */
+.bb-profile--edit .bb-profile__main { justify-content: flex-start; }
+.bb-profile--edit .bb-filedrop { text-align: center; }
+.bb-profile--edit .bb-profile__photo { padding: 12px; }
+.bb-profile--edit .bb-profile__photo .bb-avatar { width: 200px; height: 200px; font-size: 60px; }
+@media (max-width: 767px) { .bb-profile--edit .bb-profile__photo .bb-avatar { width: 144px; height: 144px; font-size: 44px; } }
+
+/* Level meter: a label and figure over a row of cells (LevelMeter in settings/components). */
+.bb-levelmeters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.bb-levelmeter { --tone: var(--text-label); display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 14px 12px; border-radius: var(--radius-md, 0px); background: var(--surface-raised); box-shadow: inset 3px 0 0 var(--tone); }
+.bb-levelmeter__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.bb-levelmeter__label { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+.bb-levelmeter__value { font-family: var(--font-display); font-size: 18px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.bb-levelmeter__value small { margin-left: 5px; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.bb-cells { display: flex; gap: 3px; min-width: 0; }
+.bb-cells > i { flex: 1; min-width: 4px; height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent); transition: background 200ms; }
+.bb-cells > i.is-on { background: var(--tone); }
+[data-theme="fui"] .bb-levelmeter { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--tone); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+[data-theme="fui"] .bb-levelmeter__label { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-levelmeter__value { font-size: 18px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.03em; text-transform: uppercase; color: #dde4e2; }
+[data-theme="fui"] .bb-levelmeter__value small { font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-label); }
+[data-theme="fui"] .bb-cells { gap: 3px; padding: 0 2px; }
+[data-theme="fui"] .bb-cells > i { height: 7px; border-radius: 0; transform: skewX(-24deg); background: rgba(150, 175, 175, 0.12); }
+[data-theme="fui"] .bb-cells > i.is-on { background: var(--tone); box-shadow: 0 0 6px color-mix(in srgb, var(--tone) 55%, transparent); }
+
+/* Password: the form and, beside it on wide screens, the strength and checks. */
+.bb-pwform { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 640px) { .bb-pwform { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bb-pwform__wide { grid-column: 1 / -1; }
+.bb-pwcheck { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+@media (min-width: 1024px) { .bb-pwcheck { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: stretch; } .bb-pwcheck .bb-checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .bb-pwcheck .bb-checks > li { height: 100%; } }
+.bb-checks { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bb-checks > li { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); font-size: 13px; color: var(--text-muted); transition: color 160ms; }
+.bb-checks > li .bb-ico { flex: none; width: 15px; height: 15px; color: var(--text-label); }
+.bb-checks > li.is-met { color: var(--text); }
+.bb-checks > li.is-met .bb-ico { color: var(--chart-success); }
+[data-theme="fui"] .bb-checks > li { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-checks > li.is-met { box-shadow: inset 2px 0 0 var(--hud-go); color: #dde4e2; }
+[data-theme="fui"] .bb-checks > li.is-met .bb-ico { color: var(--hud-go); }
+
+/* New recovery codes: numbered cells. */
+.bb-codelist { counter-reset: code; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bb-codelist > li { counter-increment: code; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); color: var(--text); }
+.bb-codelist > li::before { content: counter(code, decimal-leading-zero); flex: none; font-size: 11px; color: var(--text-label); user-select: none; }
+[data-theme="fui"] .bb-codelist > li { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); letter-spacing: 0.06em; }
+
+/* Notification table: "not sent" is a quiet dash; a lock marks a switch that is always on; the info button is muted. */
+.bb-prefna { white-space: nowrap; color: var(--text-label); }
+.bb-prefna > .bb-ico { width: 14px; height: 14px; }
+.bb-prefnote { width: 13px; height: 13px; color: var(--text-label); }
+.bb-prefinfo.bb-btn--icon { width: 24px; height: 24px; min-height: 24px; color: var(--text-label); }
+.bb-prefinfo.bb-btn--icon .bb-ico { width: 14px; height: 14px; }
+
+/* A load-more strip in a panel foot spans the card, and hides when the list is all there and does not scroll. */
+.bb-panel__foot:has(> .bb-loadbar) { display: block; }
+/* On narrow phones "10 of 104 devices" wraps instead of cutting off the noun. */
+@media (max-width: 479px) { .bb-loadbar__value { white-space: normal; } }
+.bb-cardscroll:not(.is-overflowing) ~ .bb-panel__foot:has(> .bb-loadbar.is-done) { display: none; }
+
+/* Sidebar: each icon on a small tile, like the Settings section list (cut top-left, mark on the right in FUI). */
+.bb-sidebar .bb-nav { padding-left: 4px; }
+.bb-sidebar--rail .bb-nav { padding-left: 0; }
+.bb-navtile { position: relative; z-index: 1; display: grid; flex: none; place-content: center; width: 28px; height: 28px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); color: var(--text-muted); transition: background 140ms, color 140ms; }
+.bb-navtile .bb-ico { width: 15px; height: 15px; }
+.bb-nav.is-active .bb-navtile { background: var(--accent); color: var(--on-accent); }
+[data-theme="fui"] .bb-navtile { border-radius: 0; background: rgba(150, 175, 175, 0.08); color: #aab5b3; box-shadow: inset -2px 0 0 var(--hud-mark);
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+[data-theme="fui"] .bb-nav.is-active .bb-navtile { background: rgba(12, 14, 17, 0.14); color: var(--hud-on-tab); box-shadow: inset -2px 0 0 var(--hud-select-mark); }
+
+/* Recovery code on the 2FA page: two boxes of four, like the 6-digit code boxes. */
+.bb-code--recovery { align-items: center; }
+.bb-code.bb-code--recovery input { width: 96px; letter-spacing: 0.08em; text-transform: uppercase; }
+.bb-code--recovery .bb-code__dash { display: block; flex: none; align-self: center; width: 10px; height: 2px; background: var(--text-label); }
+.bb-code input.is-error { border-color: var(--danger); }
+[data-theme="fui"] .bb-code input.is-error { box-shadow: inset 0 0 0 1px var(--danger); }
+
+/* FUI: every button and link in a card's sub header is the fund card's "Reopen a month" chip:
+   22px, accent text on the chip fill, 10px condensed caps, filled with the accent on hover. */
+[data-theme="fui"] :is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *) {
+  height: 22px; min-height: 22px; padding: 0 9px; gap: 6px; align-self: center;
+  background: var(--hud-chip); color: var(--accent-text); transition: background 140ms, color 140ms;
+  font-size: 10px; letter-spacing: 0.08em; white-space: nowrap;
+}
+[data-theme="fui"] :is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *):is(:hover, :focus-visible) { background: var(--accent); color: var(--on-accent); }
+[data-theme="fui"] :is(.bb-panel__head, .bb-list__head) :is(.bb-btn, a):not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *) .bb-ico { width: 12px; height: 12px; }
+[data-theme="fui"] :is(.bb-panel__head, .bb-list__head) .bb-btn--icon:not([aria-expanded]):not(:is(h1, h2, h3, h4, .bb-label) *) { width: 22px; padding: 0; }
+
+/* Phone field: the country (flag and calling code) as a button, then the number.
+   The button takes the input's height, fill, font and weight, so the row reads as one field. */
+.bb-phone { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.bb-phone__country { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 38px; padding: 0 10px 0 12px; border: 1px solid var(--control-border); border-radius: var(--radius-md, 0px);
+  background: var(--surface); color: var(--text); font-family: var(--font-body); font-size: 14px; font-weight: 400; line-height: 1; cursor: pointer; transition: border-color 140ms, background 140ms, box-shadow 120ms; }
+.bb-phone__country:hover { border-color: var(--text-muted); }
+.bb-phone__country:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring-focus); }
+.bb-phone__country.is-error { border-color: var(--danger); }
+.bb-phone__country .bb-ico { width: 14px; height: 14px; color: var(--text-muted); }
+.bb-phone__flag { display: block; flex: none; width: 21px; height: 14px; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent); }
+.bb-phone__dial { font-variant-numeric: tabular-nums; }
+/* The country menu: wide enough for long names and the search placeholder; the search stays on top while the list scrolls. */
+/* A 360px list that scrolls; --menu-max tells Menu to place it by that height, so it opens right at the button. */
+.bb-phone__menu { --menu-max: 360; width: min(240px, calc(100vw - 24px)); min-width: 0; max-height: 360px !important; overflow-y: auto; }
+.bb-phone__menu .bb-menu__search { position: sticky; top: -6px; z-index: 2; margin: -6px -4px 4px; padding: 6px 4px 6px; background: var(--surface); }
+.bb-phone__menu .bb-menu__search .bb-control { width: 100%; }
+[data-theme="fui"] .bb-phone__country { height: 34px; border: 0; border-radius: 0; font-weight: 500; background: var(--hud-panel-raised); box-shadow: inset 0 0 0 1px rgba(110, 130, 128, 0.28); }
+[data-theme="fui"] .bb-phone__country:hover { box-shadow: inset 0 0 0 1px var(--control-border); }
+[data-theme="fui"] .bb-phone__country:focus-visible { box-shadow: inset 0 0 0 1px var(--control-border), inset 0 -2px 0 var(--accent); }
+[data-theme="fui"] .bb-phone__country.is-error { box-shadow: inset 0 0 0 1px var(--danger); }
+[data-theme="fui"] .bb-phone__country .bb-ico { color: var(--text-label); }
+[data-theme="fui"] .bb-phone__flag { border-radius: 0; }
+
+/* FUI menus: the row under the mouse looks like a Select option (the People page's Role list):
+   the hover fill with light text. Only the chosen row takes the pale fill and dark text. */
+[data-theme="fui"] .bb-menu[data-glide] .bb-menu__item.is-active:not([aria-checked="true"]) { color: var(--hud-text); }
+[data-theme="fui"] .bb-menu[data-glide] .bb-menu__item.is-active:not([aria-checked="true"])::after { display: none; }
+[data-theme="fui"] .bb-menu[data-glide] .bb-menu__item.is-active:not([aria-checked="true"]) .bb-ico { color: var(--text-muted) !important; }
+
+/* FUI avatars with a photo: the photo fills the cut shape, with no frame line or inner gap;
+   no role bar under it either. */
+[data-theme="fui"] .bb-avatar:has(img) { padding: 0; background: transparent; }
+[data-theme="fui"] .bb-avatar:has(img)::before { display: none; }
+[data-theme="fui"] .bb-avatar img { display: block; clip-path: var(--bb-shape); }
+[data-theme="fui"] .bb-avatar:has(img)::after { display: none; }
+
+/* Settings sections: the tiles line up with the page's left edge (no sidebar inset). */
+.bb-settingsnav .bb-nav { margin: 0 0 3px; }
+
+/* A table inside a scrolling card body: the sticky header row is opaque, so rows do not show through it. */
+/* The card fill is see-through in FUI, so it is laid over the page colour to make the row solid. */
+.bb-cardscroll .bb-table th { background: linear-gradient(var(--bb-fill, var(--surface)), var(--bb-fill, var(--surface))), var(--bg, var(--surface));
+  box-shadow: inset 0 -2px 0 var(--hud-frame, var(--control-border)); }

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, CalendarX, LayoutGrid } from "lucide-react";
 import { logWeekFor, shiftLogWeek } from "@big-brain/shared";
 import type { LogBookEntry, LogBookWeekSummary } from "@big-brain/types";
-import { Alert, EmptyState, LoadingRegion, LogEntry, RoleBadge, Skeleton, WeekRail } from "@big-brain/ui";
+import { Alert, EmptyState, LoadingRegion, LogEntry, RoleBadge, Skeleton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -16,6 +16,7 @@ import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError } from "@/shell/states";
 import { HistoryModal } from "../components/history-modal";
 import { PastWeeks } from "../components/past-weeks";
+import { WeekCard } from "../components/week-card";
 import { WeekEditor } from "../components/week-editor";
 import { logBookHref } from "../lib/hrefs";
 import { countWeeks, logBookOf, weekName } from "../lib/week-format";
@@ -228,8 +229,9 @@ export default function MyLogBookPage() {
   return (
     <>
       {header}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-w-0 flex-col gap-4">
+      {/* Same split as the Dashboard: "Your weeks" takes one third, as wide as Team. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           {!isOther && weeks.status === "ready" && <MissingWeeksAlert weeks={weeks.data} selectedWeekId={data?.weekId} />}
           {!data ? (
             <EditorSkeleton />
@@ -244,7 +246,11 @@ export default function MyLogBookPage() {
             />
           ) : (
             <div className="flex min-w-0 flex-col gap-4">
-              <WeekRail
+              <WeekCard
+                title={`${firstName(data.person.name)}'s week`}
+                status={data.status}
+                lineCount={data.lines.length}
+                submittedAt={data.submittedAt}
                 week={data.weekId}
                 now={data.now}
                 loggedDays={Array.from(new Set(data.lines.flatMap((l) => (l.day ? [l.day] : []))))}

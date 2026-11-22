@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
+import { useGlide } from "../lib/glide";
 import { nextRovingIndex } from "./keyboard";
 
 interface TabBase {
@@ -61,6 +62,8 @@ export interface TabsProps {
 export function Tabs({ items, value, onValueChange, label, children, className, panelClassName }: TabsProps) {
   const base = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  useGlide(listRef, ".bb-tab");
   const tabId = (id: string) => `${base}-tab-${id}`;
   const panelId = (id: string) => `${base}-panel-${id}`;
   const hasPanel = children !== undefined;
@@ -83,6 +86,7 @@ export function Tabs({ items, value, onValueChange, label, children, className, 
   return (
     <>
       <div
+        ref={listRef}
         role="tablist"
         aria-label={label}
         className={cx("bb-tabs max-sm:overflow-x-auto max-sm:pb-px", className)}
@@ -148,8 +152,10 @@ export interface LinkTabsProps {
  * `aria-current="page"`. Same look as Tabs.
  */
 export function LinkTabs({ items, current, label, linkAs: LinkTag = "a", className }: LinkTabsProps) {
+  const navRef = useRef<HTMLElement>(null);
+  useGlide(navRef, ".bb-tab");
   return (
-    <nav aria-label={label} className={cx("bb-tabs max-sm:overflow-x-auto max-sm:pb-px", className)}>
+    <nav ref={navRef} aria-label={label} className={cx("bb-tabs max-sm:overflow-x-auto max-sm:pb-px", className)}>
       {items.map((item) => {
         const selected = item.id === current;
         return (

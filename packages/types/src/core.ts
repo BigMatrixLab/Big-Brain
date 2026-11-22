@@ -1,7 +1,7 @@
 /** Permission levels, lowest to highest. */
 export type Level = "member" | "admin" | "superadmin";
 
-/** The two companies Big Brain serves. */
+/** The two companies Big-Matrix Ops serves. */
 export type EntityId = "solutions" | "lab";
 
 export interface Entity {

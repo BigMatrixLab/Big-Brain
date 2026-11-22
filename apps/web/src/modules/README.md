@@ -18,7 +18,7 @@ Routes stay thin: `src/app/(app)/<route>/page.tsx` only renders the module's pag
 
 Every page in `src/app/(app)/` renders inside the shell (`src/shell/`): sidebar (tab bar on phones), toolbar, command menu, notification panel, toasts and the sign-in prompts. The shell loads the viewer first, so `useViewer()` always has a person. Pages need no providers of their own.
 
-**Page header.** Start every page with `PageHeader`. It renders the h1, an optional description and the page's actions, and sets the toolbar title and the browser tab ("Projects · Big Brain").
+**Page header.** Start every page with `PageHeader`. It renders the h1, an optional description and the page's actions, and sets the toolbar title and the browser tab ("Projects · Big-Matrix Ops").
 
 ```tsx
 import { PageHeader } from "@/shell/page-header";

@@ -30,8 +30,8 @@ export default function HomePage() {
       ) : (
         <div className="flex flex-col gap-6">
           {home.data.logBook ? <LogBookPanel log={home.data.logBook} /> : null}
-          {/* The right column takes the left one's height; Notifications fills what is left and scrolls. */}
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3 lg:items-stretch">
+          {/* Each column keeps its own height: a card never grows or shrinks to match the one beside it. */}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
               <MyCardsPanel cards={home.data.myCards} now={now} />
               <MeetingsPanel today={home.data.meetingsToday} upcoming={home.data.meetingsUpcoming} now={now} />

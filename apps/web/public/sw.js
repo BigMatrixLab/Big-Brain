@@ -1,4 +1,4 @@
-/* Big Brain service worker.
+/* Big-Matrix Ops service worker.
    - Offline: caches the app shell on install and serves /offline/ when a
      navigation fails without a network.
    - Web Push: shows notifications sent by apps/api and focuses or opens the
@@ -68,9 +68,9 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Big Brain", body: event.data ? event.data.text() : "" };
+    data = { title: "Big-Matrix Ops", body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "Big Brain";
+  const title = data.title || "Big-Matrix Ops";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

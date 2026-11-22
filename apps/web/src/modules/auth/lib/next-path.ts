@@ -1,5 +1,5 @@
 /**
- * Where to go after signing in, from `?next=`. Only paths inside Big Brain are
+ * Where to go after signing in, from `?next=`. Only paths inside Big-Matrix Ops are
  * allowed, so a crafted link cannot send someone to another site.
  */
 export function safeNextPath(raw: string | null | undefined, fallback = "/"): string {

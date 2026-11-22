@@ -9,7 +9,7 @@ import type { ChatPerson, ChatPresence } from "@big-brain/types";
 export const BOT_ID = "bot_bigbrain";
 export const BOT: ChatPerson = {
   id: BOT_ID,
-  name: "Big Brain",
+  name: "Big-Matrix Ops",
   role: { id: "role_bot", name: "Bot", color: "#64748b", defaultLevel: "member" },
   handle: "bigbrain",
   presence: "online",

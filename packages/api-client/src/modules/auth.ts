@@ -457,10 +457,10 @@ export function mockAuthApi(): AuthApi {
       mockWrite((): TwoFactorSetup => {
         if (!isSignedIn()) unauthenticated("Sign in to set up two-step sign-in.");
         setupSecret = randomString(BASE32, 32);
-        const label = encodeURIComponent(`Big Brain:${viewer().email}`);
+        const label = encodeURIComponent(`Big-Matrix Ops:${viewer().email}`);
         return {
           secret: setupSecret,
-          otpauthUrl: `otpauth://totp/${label}?secret=${setupSecret}&issuer=Big%20Brain&algorithm=SHA1&digits=6&period=30`,
+          otpauthUrl: `otpauth://totp/${label}?secret=${setupSecret}&issuer=Big-Matrix%20Ops&algorithm=SHA1&digits=6&period=30`,
         };
       }),
 

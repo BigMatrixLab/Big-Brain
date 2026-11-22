@@ -156,7 +156,7 @@ export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProp
         </RadioGroup>
         {needsTwoFactor(draft.level) ? (
           <Alert tone="attention" title="2FA will be required">
-            {LEVEL_LABEL[draft.level]}s must set up two-factor sign-in before they can use Big Brain.
+            {LEVEL_LABEL[draft.level]}s must set up two-factor sign-in before they can use Big-Matrix Ops.
           </Alert>
         ) : null}
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby={fieldError("entityIds") ? `${formId}-entities-error` : undefined}>

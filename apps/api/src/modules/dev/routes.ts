@@ -28,6 +28,6 @@ routes.get("/dev/mail", async (c) => {
     })
     .join("");
   return c.html(
-    `<!doctype html><meta charset="utf-8"><title>Dev mailbox</title><style>body{font:14px system-ui;max-width:860px;margin:24px auto;padding:0 16px;background:#f5f5f7;color:#111}article{background:#fff;border-radius:10px;padding:12px 16px;margin:12px 0}header{display:flex;justify-content:space-between;gap:12px}header span{color:#666}pre{white-space:pre-wrap;font:13px ui-monospace,monospace}</style><h1>Dev mailbox</h1><p>The last 50 emails Big Brain would have sent. Newest first.</p>${items || "<p>No emails yet.</p>"}`,
+    `<!doctype html><meta charset="utf-8"><title>Dev mailbox</title><style>body{font:14px system-ui;max-width:860px;margin:24px auto;padding:0 16px;background:#f5f5f7;color:#111}article{background:#fff;border-radius:10px;padding:12px 16px;margin:12px 0}header{display:flex;justify-content:space-between;gap:12px}header span{color:#666}pre{white-space:pre-wrap;font:13px ui-monospace,monospace}</style><h1>Dev mailbox</h1><p>The last 50 emails Big-Matrix Ops would have sent. Newest first.</p>${items || "<p>No emails yet.</p>"}`,
   );
 });

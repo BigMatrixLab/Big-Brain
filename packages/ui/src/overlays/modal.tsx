@@ -14,6 +14,7 @@ import type { LucideIcon } from "lucide-react";
 import { TriangleAlert, X } from "lucide-react";
 import { cx } from "../lib/cx";
 import { getFocusable, useIsClient, useScrollLock } from "./dom";
+import { useExitAnimation } from "./exit";
 import { tileStyle, type TileTone } from "./tone";
 
 export interface ModalProps {
@@ -63,6 +64,7 @@ export function Modal({
   const titleId = `${id}-title`;
   const bodyId = `${id}-body`;
   const sheetRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const pressedOnBackdrop = useRef(false);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -71,6 +73,8 @@ export function Modal({
   const isAlert = role === "alertdialog";
 
   useScrollLock(open);
+  // Fades and slides out on close (a bottom sheet on phones); opening is CSS.
+  useExitAnimation(rootRef, open && isClient);
 
   // Focus the safest control on open; give focus back to the opener on close.
   useEffect(() => {
@@ -152,6 +156,7 @@ export function Modal({
 
   return createPortal(
     <div
+      ref={rootRef}
       data-bb-overlay=""
       className="bb-modal-backdrop fixed inset-0 z-50 items-center overflow-y-auto rounded-none p-4 sm:p-8"
       onMouseDown={onBackdropDown}

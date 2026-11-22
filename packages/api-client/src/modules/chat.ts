@@ -171,7 +171,7 @@ interface ChatState {
 export const BOT_ID = "bot_bigbrain";
 export const BOT: ChatPerson = {
   id: BOT_ID,
-  name: "Big Brain",
+  name: "Big-Matrix Ops",
   role: { id: "role_bot", name: "Bot", color: "#64748b", defaultLevel: "member" },
   handle: "bigbrain",
   presence: "online",
@@ -370,7 +370,7 @@ export const MESSAGE_SEEDS: Record<string, SeedRow[]> = {
     ["usr_tanvir", -1, "Finance reminder: November expense requests should be in by Thursday 26 Nov."],
   ],
   ch_announcements: [
-    ["usr_monir", -98, "Big Brain is now our workspace for projects, chat and Log Books. Please stop using the old WhatsApp groups for work by 1 December.", { pinned: true }],
+    ["usr_monir", -98, "Big-Matrix Ops is now our workspace for projects, chat and Log Books. Please stop using the old WhatsApp groups for work by 1 December.", { pinned: true }],
     ["usr_tanvir", -26.5, "Office holiday: 16 December, Victory Day. Solutions and Lab are both closed."],
     ["usr_sadia", -4, "Ruma Begum joins the Lab as a Research Assistant on Sunday 22 Nov. Please make her welcome."],
   ],

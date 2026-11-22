@@ -71,6 +71,32 @@ export function AppearanceSection() {
     <div className="flex flex-col gap-5">
       <Panel title="Theme and mode" icon={SunMoon} headingLevel={3} meta={<SaveStatus busy={saving.busy} error={saving.error?.message} saved={savedOnce} onRetry={() => last.current && void persist(last.current)} />}>
         <div className="flex flex-col gap-6">
+          {/* What is set now, as readouts, before the choices. */}
+          <dl className="bb-logfacts bb-logfacts--four" aria-label="Your appearance now">
+            <div>
+              <dt>Theme</dt>
+              <dd>{themeName}</dd>
+            </div>
+            <div>
+              <dt>Light or dark</dt>
+              <dd>
+                {isFui ? "Dark" : MODES.find((m) => m.value === mode)?.label}
+                {isFui ? <small>FUI only</small> : mode === "auto" ? <small>follows device</small> : null}
+              </dd>
+            </div>
+            <div>
+              <dt>Colour</dt>
+              <dd>
+                <span className="bb-colourdot" aria-hidden />
+                {accentOptions.find((o) => o.id === accent[theme])?.name ?? "Default"}
+              </dd>
+            </div>
+            <div className={sounds ? "is-on" : undefined}>
+              <dt>Sounds</dt>
+              <dd>{sounds === null ? "..." : sounds ? "On" : "Off"}</dd>
+            </div>
+          </dl>
+
           <RadioGroup legend="Theme" value={theme} onValueChange={(v) => chooseTheme(v as Theme)} className="[&_.bb-col]:grid [&_.bb-col]:grid-cols-1 [&_.bb-col]:gap-3 sm:[&_.bb-col]:grid-cols-2">
             {THEMES.map((t) => (
               <Radio

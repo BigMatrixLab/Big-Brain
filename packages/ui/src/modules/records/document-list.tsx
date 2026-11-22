@@ -18,6 +18,7 @@ import { formatDate } from "@big-brain/shared";
 import { cardCodeStyle } from "../../lib/card-code";
 import { CardScroll } from "../../lib/card-scroll";
 import { cx } from "../../lib/cx";
+import { SelectControl } from "../../forms/select";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
 import { EmptyState } from "../../display/empty-state";
@@ -216,20 +217,13 @@ export function DocumentList({
         <label htmlFor={sortId} className="bb-muted type-meta">
           Sort
         </label>
-        <span className="bb-select">
-          <select
-            id={sortId}
-            value={sort ?? sortOptions[0]?.value}
-            onChange={(event) => onSortChange(event.target.value)}
-            className="min-h-0 py-1 pl-2.5 type-meta"
-          >
-            {sortOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </span>
+        <SelectControl
+          id={sortId}
+          value={sort ?? sortOptions[0]?.value}
+          onChange={(event) => onSortChange(event.target.value)}
+          options={sortOptions}
+          className="bb-select--sm"
+        />
       </span>
     ) : undefined;
 

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dhakaDayKey, formatShortDate, formatShortDayKey } from "@big-brain/shared";
 import type { LogBookEntry, LogBookLine } from "@big-brain/types";
-import { LogEntry, WeekRail, useToast, type LogSaveState } from "@big-brain/ui";
+import { LogEntry, useToast, type LogSaveState } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { weekName } from "../lib/week-format";
+import { WeekCard } from "./week-card";
 
 /** Pause after typing before a draft saves. */
 const SAVE_DELAY_MS = 800;
@@ -170,7 +171,11 @@ export function WeekEditor({ entry, onEntryChange, onPreviousWeek, onNextWeek, o
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <WeekRail
+      <WeekCard
+        title="Your week"
+        status={meta.status}
+        lineCount={filled(lines).length}
+        submittedAt={meta.submittedAt}
         week={entry.weekId}
         now={now}
         loggedDays={loggedDays}

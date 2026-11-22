@@ -7,7 +7,7 @@ test.describe("Sign in with 2FA", () => {
 
   test("wrong password, then the right one and the code, then the sign-in prompts @phone", async ({ page }) => {
     await page.goto("/sign-in/");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Big Brain" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Big-Matrix Ops" })).toBeVisible();
 
     // Rafiul Islam: Admin with 2FA and one missing Log Book week.
     await page.getByLabel("Work email").fill("rafi@big-matrix.com");

@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Clock, KeyRound, Mail, RotateCcw, ShieldCheck } from "lucide-react";
+import { Clock, KeyRound, Mail, RotateCcw, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import type { ApiError } from "@big-brain/api-client";
 import type { SecondStepMethod } from "@big-brain/types";
-import { Alert, Button, Checkbox, CodeInput, TextField } from "@big-brain/ui";
+import { Alert, Button, Checkbox, CodeInput, SegmentedControl, type SegmentedOption } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
-import { AuthCard, AuthCardSkeleton, LinkButton, StatusTile, TextButton, TextLink } from "../components/auth-card";
+import { AuthCard, AuthCardSkeleton, BackLink, LinkButton, StatusTile } from "../components/auth-card";
+import { OpsStage } from "../components/ops-stage";
+import { RecoveryCodeBoxes } from "../components/recovery-code-boxes";
 import { NEW_PASSWORD_ROUTE } from "../lib/auth-routes";
 import { recoveryCodeError, triesLeft } from "../lib/forms";
 import { safeNextPath, withNext } from "../lib/next-path";
@@ -21,7 +23,7 @@ interface EmailState {
   error?: ApiError;
 }
 
-/** Second step of sign-in: authenticator code first, then email code, then a recovery code. */
+/** Second step of sign-in: authenticator code, an email code, or a recovery code. */
 export function VerifyPage() {
   const params = useSearchParams();
   const nextParam = params.get("next");
@@ -30,25 +32,26 @@ export function VerifyPage() {
 
   useEffect(() => setPending(readPendingSignIn()), []);
 
-  if (pending === undefined) return <AuthCardSkeleton label="Loading the second step" />;
-
-  const signInAgain = withNext(routes.signIn, nextParam);
-  if (pending === null || ended) {
-    const paused = ended?.code === "rate_limited";
-    return (
-      <AuthCard
-        icon={<StatusTile icon={Clock} tone={paused ? "danger" : "attention"} />}
-        title={paused ? "Too many wrong codes" : "Your sign-in has timed out"}
-        subtitle={paused ? ended?.message : "For your safety, the second step only waits a few minutes. Sign in again to get a new code."}
-      >
-        <LinkButton href={signInAgain} variant="solid" size="lg" onClick={clearPendingSignIn}>
-          Sign in again
-        </LinkButton>
-      </AuthCard>
-    );
-  }
-
-  return <SecondStep pending={pending} nextParam={nextParam} onEnded={setEnded} />;
+  const paused = ended?.code === "rate_limited";
+  return (
+    <OpsStage>
+      {pending === undefined ? (
+        <AuthCardSkeleton label="Loading the second step" />
+      ) : pending === null || ended ? (
+        <AuthCard
+          icon={<StatusTile icon={Clock} tone={paused ? "danger" : "attention"} />}
+          title={paused ? "Too many wrong codes" : "Your sign-in has timed out"}
+          subtitle={paused ? ended?.message : "Sign in again to get a new code."}
+        >
+          <LinkButton href={withNext(routes.signIn, nextParam)} variant="solid" size="lg" onClick={clearPendingSignIn}>
+            Sign in again
+          </LinkButton>
+        </AuthCard>
+      ) : (
+        <SecondStep pending={pending} nextParam={nextParam} onEnded={setEnded} />
+      )}
+    </OpsStage>
+  );
 }
 
 function SecondStep({
@@ -69,11 +72,12 @@ function SecondStep({
   const [codeError, setCodeError] = useState<string>();
   const [problem, setProblem] = useState<ApiError | null>(null);
   const [remember, setRemember] = useState(false);
+  const [switched, setSwitched] = useState(false);
   const [email, setEmail] = useState<EmailState | null>(null);
   const [resendIn, setResendIn] = useState(0);
-  const recovery = useField("", recoveryCodeError);
   const lastCode = useRef("");
   const codeRef = useRef<HTMLInputElement>(null);
+  const recovery = useField("", recoveryCodeError);
 
   // The email code boxes are disabled until the code is sent; then put focus in them.
   useEffect(() => {
@@ -109,10 +113,11 @@ function SecondStep({
 
   const switchTo = (next: SecondStepMethod) => {
     setMethod(next);
+    setSwitched(true);
     setCodeError(undefined);
-    setProblem(null);
     recovery.setError(undefined);
-    // The new view's field takes focus (autoFocus), so keyboard users carry on typing.
+    setProblem(null);
+    // Focus stays on the switcher, so arrow keys keep moving through the methods.
     if (next === "email" && (!email || email.status === "failed")) void sendEmailCode();
   };
 
@@ -158,131 +163,140 @@ function SecondStep({
     void verify(recovery.value.trim());
   };
 
+  const chip = (icon: typeof Mail, text: string, extra?: string) => {
+    const Icon = icon;
+    return (
+      <span className="bb-authchip">
+        <Icon className="bb-ico" aria-hidden />
+        <span>{text}</span>
+        {extra ? <small>{extra}</small> : null}
+      </span>
+    );
+  };
+
   const header =
-    method === "app"
-      ? { icon: ShieldCheck, title: "Check your authenticator", subtitle: `Enter the 6-digit code for ${pending.email}` }
-      : method === "email"
-        ? {
+    method === "recovery"
+      ? { icon: KeyRound, title: "Use a recovery code", subtitle: chip(UserRound, pending.email) }
+      : method === "app"
+      ? { icon: ShieldCheck, title: "Check your authenticator", subtitle: chip(UserRound, pending.email) }
+      : {
             icon: Mail,
             title: "Check your email",
             subtitle:
               email?.status === "sent"
-                ? `We sent a 6-digit code to ${email.sentTo}. It works for 10 minutes.`
+                ? chip(Mail, email.sentTo ?? pending.email, "10 min")
                 : email?.status === "failed"
-                  ? "We could not send the code."
-                  : "Sending a code to your email...",
-          }
-        : { icon: KeyRound, title: "Use a recovery code", subtitle: "Enter one of the codes you saved when you set up two-step sign-in." };
+                  ? "The code was not sent."
+                  : "Sending a code...",
+          };
 
-  const fallback = (
-    <div className="bb-otherway flex flex-wrap justify-between gap-x-4 gap-y-2">
-      {method !== "app" && hasApp ? <TextButton onClick={() => switchTo("app")}>Use your authenticator app</TextButton> : null}
-      {method !== "email" && hasEmail ? <TextButton onClick={() => switchTo("email")}>Use an email code instead</TextButton> : null}
-      {method !== "recovery" ? <TextButton onClick={() => switchTo("recovery")}>Use a recovery code</TextButton> : null}
-    </div>
-  );
+  const methods: SegmentedOption<SecondStepMethod>[] = [
+    ...(hasApp ? [{ value: "app" as const, label: "App", icon: Smartphone }] : []),
+    ...(hasEmail ? [{ value: "email" as const, label: "Email", icon: Mail }] : []),
+    { value: "recovery" as const, label: "Recovery", icon: KeyRound },
+  ];
 
   const rememberBox = (
-    <Checkbox
-      label="Remember this device for 30 days"
-      checked={remember}
-      onCheckedChange={setRemember}
-      hint="Only on a device that is yours. You can sign it out from Settings."
-    />
+    <div className="flex justify-center">
+      <Checkbox label="Remember this device for 30 days" checked={remember} onCheckedChange={setRemember} />
+    </div>
   );
-
   return (
-      <AuthCard
-        key={method}
-        icon={<StatusTile icon={header.icon} />}
-        title={header.title}
-        subtitle={header.subtitle}
-        foot={
-          <>
-            <ArrowLeft className="bb-ico" aria-hidden />
-            <TextLink href={withNext(routes.signIn, nextParam)} className="type-meta" onClick={clearPendingSignIn}>
-              Use a different account
-            </TextLink>
-          </>
-        }
-      >
-        {problem ? (
-          <Alert
-            tone="danger"
-            urgent
-            title="Could not check the code"
-            actions={
-              <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void verify(lastCode.current)}>
-                Retry
-              </Button>
-            }
-          >
-            {problem.message}
-          </Alert>
-        ) : null}
-
-        {method === "recovery" ? (
-          <form noValidate onSubmit={submitRecovery} className="flex flex-col gap-3.5">
-            <TextField
-              {...recovery.props}
-              label="Recovery code"
-              name="recovery-code"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              placeholder="ABCD-EFGH"
-              inputClassName="bb-mono"
-              hint="Each code works once."
-              autoFocus
-            />
-            {rememberBox}
-            <Button type="submit" variant="solid" size="lg" busy={busy || done} busyLabel={done ? "Opening Big Brain..." : "Checking the code..."}>
-              Verify recovery code
+    <AuthCard
+      icon={<StatusTile icon={header.icon} />}
+      title={header.title}
+      subtitle={header.subtitle}
+      foot={
+        <>
+          <BackLink href={withNext(routes.signIn, nextParam)} onClick={clearPendingSignIn}>Use a different account</BackLink>
+        </>
+      }
+    >
+      {methods.length > 1 ? (
+        <SegmentedControl
+          label="Second step method"
+          options={methods}
+          value={method}
+          onValueChange={switchTo}
+          className="w-full"
+          optionClassName="flex-1 justify-center"
+        />
+      ) : null}
+      {problem ? (
+        <Alert
+          tone="danger"
+          urgent
+          title="Could not check the code"
+          actions={
+            <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void verify(lastCode.current)}>
+              Retry
             </Button>
-          </form>
-        ) : method === "email" && email?.status === "failed" ? (
-          <Alert
-            tone="danger"
-            urgent
-            title="Could not send the code"
-            actions={
-              <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void sendEmailCode()}>
-                Retry
+          }
+        >
+          {problem.message}
+        </Alert>
+      ) : null}
+
+      {method === "recovery" ? (
+        <form noValidate onSubmit={submitRecovery} className="flex flex-col gap-3.5">
+          <RecoveryCodeBoxes
+            value={recovery.value}
+            onValueChange={recovery.props.onValueChange}
+            onComplete={(code) => void verify(code)}
+            error={recovery.error}
+            busy={busy || done}
+            busyLabel={done ? "Code accepted. Opening Big-Matrix Ops..." : "Checking the code..."}
+            autoFocus={!switched}
+            inputRef={recovery.props.ref}
+          />
+          {rememberBox}
+          <Button type="submit" variant="solid" size="lg" busy={busy || done} busyLabel={done ? "Code accepted. Opening Big-Matrix Ops..." : "Checking the code..."}>
+            Verify recovery code
+          </Button>
+        </form>
+      ) : method === "email" && email?.status === "failed" ? (
+        <Alert
+          tone="danger"
+          urgent
+          title="Could not send the code"
+          actions={
+            <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => void sendEmailCode()}>
+              Retry
+            </Button>
+          }
+        >
+          {email.error?.message}
+        </Alert>
+      ) : (
+        <>
+          <CodeInput
+            key={method}
+            ref={codeRef}
+            label="6-digit code"
+            autoFocus={!switched}
+            disabled={method === "email" && email?.status !== "sent"}
+            busy={busy || done}
+            busyLabel={done ? "Code accepted. Opening Big-Matrix Ops..." : "Checking the code..."}
+            error={codeError}
+            onComplete={(code) => void verify(code)}
+            className="items-center"
+          />
+          {method === "email" ? (
+            <div className="flex justify-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={RotateCcw}
+                disabled={resendIn > 0 || email?.status === "sending"}
+                onClick={() => void sendEmailCode()}
+              >
+                {email?.status === "sending" ? "Sending..." : resendIn > 0 ? `Send a new code in ${resendIn} s` : "Send a new code"}
               </Button>
-            }
-          >
-            {email.error?.message}
-          </Alert>
-        ) : (
-          <>
-            <CodeInput
-              ref={codeRef}
-              label={method === "app" ? "6-digit code from your authenticator app" : "6-digit code from the email"}
-              autoFocus
-              disabled={method === "email" && email?.status !== "sent"}
-              busy={busy || done}
-              busyLabel={done ? "Code accepted. Opening Big Brain..." : "Checking the code..."}
-              error={codeError}
-              onComplete={(code) => void verify(code)}
-              className="items-center"
-            />
-            {method === "email" ? (
-              <div className="flex justify-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={RotateCcw}
-                  disabled={resendIn > 0 || email?.status === "sending"}
-                  onClick={() => void sendEmailCode()}
-                >
-                  {email?.status === "sending" ? "Sending..." : resendIn > 0 ? `Send a new code in ${resendIn} s` : "Send a new code"}
-                </Button>
-              </div>
-            ) : null}
-            {rememberBox}
-          </>
-        )}
-        {fallback}
-      </AuthCard>
+            </div>
+          ) : null}
+          {rememberBox}
+        </>
+      )}
+    </AuthCard>
   );
 }
