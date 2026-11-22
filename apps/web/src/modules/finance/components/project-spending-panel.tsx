@@ -66,18 +66,18 @@ export function ProjectSpendingPanel({ data }: { data: FinanceOverview | null })
         }
         footer={
           rows.length > 0 ? (
-            <dl className="m-0 flex flex-wrap items-center justify-end gap-x-6 gap-y-1 type-ui" aria-label="Totals by category">
+            <dl className="bb-tabletotals" aria-label="Totals by category">
               {EXPENSE_CATEGORIES.map((c) => (
-                <div key={c} className="flex gap-1.5">
-                  <dt className="bb-muted">{EXPENSE_CATEGORY_LABEL[c]}</dt>
-                  <dd className="bb-mono m-0">
-                    {formatTaka(byCategory(c))} <span className="bb-muted">({share(byCategory(c), grand)})</span>
+                <div key={c}>
+                  <dt>{EXPENSE_CATEGORY_LABEL[c]}</dt>
+                  <dd>
+                    {formatTaka(byCategory(c))} <small>{share(byCategory(c), grand)}</small>
                   </dd>
                 </div>
               ))}
-              <div className="flex gap-1.5">
-                <dt className="bb-muted">Total</dt>
-                <dd className="bb-mono m-0 font-semibold">{formatTaka(grand)}</dd>
+              <div className="is-total">
+                <dt>Total</dt>
+                <dd>{formatTaka(grand)}</dd>
               </div>
             </dl>
           ) : undefined

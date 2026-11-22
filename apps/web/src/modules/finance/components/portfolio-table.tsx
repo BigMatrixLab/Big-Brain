@@ -103,30 +103,30 @@ export function PortfolioTable({ funds }: { funds: Fund[] | null }) {
         }
         footer={
           rows.length ? (
-            <dl className="m-0 flex flex-wrap items-center justify-end gap-x-6 gap-y-1 type-ui" aria-label="Total portfolio">
-              <div className="flex gap-1.5">
-                <dt className="bb-muted">Total awards</dt>
-                <dd className="bb-mono m-0">{formatTaka(award)}</dd>
+            <dl className="bb-tabletotals" aria-label="Total portfolio">
+              <div>
+                <dt>Total awards</dt>
+                <dd>{formatTaka(award)}</dd>
               </div>
-              <div className="flex gap-1.5">
-                <dt className="bb-muted">Received</dt>
-                <dd className="bb-mono m-0">{formatTaka(rows.reduce((n, f) => n + f.receivedPoisha, 0))}</dd>
+              <div>
+                <dt>Received</dt>
+                <dd>{formatTaka(rows.reduce((n, f) => n + f.receivedPoisha, 0))}</dd>
               </div>
-              <div className="flex gap-1.5">
-                <dt className="bb-muted">To receive</dt>
-                <dd className="bb-mono m-0">{formatTaka(rows.reduce((n, f) => n + Math.max(0, toReceive(f)), 0))}</dd>
+              <div>
+                <dt>To receive</dt>
+                <dd>{formatTaka(rows.reduce((n, f) => n + Math.max(0, toReceive(f)), 0))}</dd>
               </div>
-              <div className="flex gap-1.5">
-                <dt className="bb-muted">Spent</dt>
-                <dd className="bb-mono m-0">{formatTaka(spent)}</dd>
+              <div>
+                <dt>Spent</dt>
+                <dd>{formatTaka(spent)}</dd>
               </div>
-              <div className="flex gap-1.5">
-                <dt className="bb-muted">Remaining</dt>
-                <dd className="bb-mono m-0 font-semibold">{formatTaka(award - spent)}</dd>
+              <div className="is-total">
+                <dt>Remaining</dt>
+                <dd>{formatTaka(award - spent)}</dd>
               </div>
-              <div className="flex gap-1.5">
-                <dt className="bb-muted">Portfolio burn rate</dt>
-                <dd className="bb-mono m-0">{sharePct(spent, award)}</dd>
+              <div>
+                <dt>Portfolio burn rate</dt>
+                <dd>{sharePct(spent, award)}</dd>
               </div>
             </dl>
           ) : undefined

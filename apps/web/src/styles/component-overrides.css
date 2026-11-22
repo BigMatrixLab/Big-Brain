@@ -1359,3 +1359,22 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 /* Every bar glows in its own colour, like the rank and level meters. */
 [data-theme="fui"] .bb-mini__col i { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--part) 40%, transparent)); }
 [data-theme="fui"] .bb-stack__bar i { box-shadow: 0 0 6px color-mix(in srgb, var(--part) 50%, transparent); }
+
+/* Totals under a table (Master funding portfolio, Expenses by project and category):
+   readout tiles in a grid, label on top and figure below, the grand total marked. */
+.bb-tabletotals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 4px; width: 100%; margin: 0; }
+.bb-tabletotals > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 12px; border-radius: var(--radius-sm, 0px); background: var(--surface-raised); }
+.bb-tabletotals dt { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+.bb-tabletotals dd { margin: 0; font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.bb-tabletotals dd small { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.bb-tabletotals > .is-total { box-shadow: inset 3px 0 0 var(--accent); }
+.bb-tabletotals > .is-total dd { color: var(--accent-text); }
+[data-theme="fui"] .bb-tabletotals > div { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+[data-theme="fui"] .bb-tabletotals > .is-total { box-shadow: inset 2px 0 0 var(--accent); }
+[data-theme="fui"] .bb-tabletotals dt { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-tabletotals dd { font-size: 16px; font-weight: 500; font-stretch: 88%; letter-spacing: 0.02em; }
+[data-theme="fui"] .bb-tabletotals dd small { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--text-label); }
+
+/* Readouts in a stat card (Waiting for approval): a long label wraps instead of pushing the figure out of the card. */
+.bb-statfacts dt { min-width: 0; white-space: normal; }
+.bb-statfacts dd { flex: none; }
