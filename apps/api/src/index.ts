@@ -26,3 +26,5 @@ export default { fetch: app.fetch } satisfies ExportedHandler<AppEnv["Bindings"]
 
 export { Conversation } from "./durable/conversation";
 export { Dispatcher } from "./durable/dispatcher";
+// Kept so the live voice room data survives a deploy of this branch (see the file).
+export { VoiceDirectory, VoiceLine, VoiceRoom } from "./durable/voice-placeholders";

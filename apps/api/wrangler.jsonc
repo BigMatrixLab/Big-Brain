@@ -27,10 +27,18 @@
   "durable_objects": {
     "bindings": [
       { "name": "CONVERSATIONS", "class_name": "Conversation" },
-      { "name": "DISPATCHER", "class_name": "Dispatcher" }
+      { "name": "DISPATCHER", "class_name": "Dispatcher" },
+      { "name": "VOICE_ROOMS", "class_name": "VoiceRoom" },
+      { "name": "VOICE_LINES", "class_name": "VoiceLine" },
+      { "name": "VOICE_DIRECTORY", "class_name": "VoiceDirectory" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conversation", "Dispatcher"] }],
+  // v2 and v3 match the live Worker (voice rooms, from misbah/work). Placeholders until that code is merged.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Conversation", "Dispatcher"] },
+    { "tag": "v2", "new_sqlite_classes": ["VoiceRoom", "VoiceLine"] },
+    { "tag": "v3", "new_sqlite_classes": ["VoiceDirectory"] }
+  ],
   "vars": {
     "ENVIRONMENT": "development",
     "APP_URL": "http://localhost:8787",
