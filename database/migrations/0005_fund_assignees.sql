@@ -1,0 +1,1 @@
+ALTER TABLE `fund_opportunities` ADD `assignee_ids` text;

@@ -28,6 +28,7 @@ export const fundOpportunityInput = z.object({
     .refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "Enter a web address starting with https://.")
     .nullish(),
   ownerId: idString.nullish(),
+  assigneeIds: z.array(idString).max(20, "Assign up to 20 people.").optional(),
   projectId: idString.nullish(),
   notes: z.string().trim().max(2000, "Keep notes under 2,000 characters.").nullish(),
   stage: openFundOpportunityStage.optional(),

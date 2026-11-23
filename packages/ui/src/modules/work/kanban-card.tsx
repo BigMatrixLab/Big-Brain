@@ -63,6 +63,8 @@ export interface KanbanCardData {
   subtitle?: string;
   /** A figure under that, in mono: "৳12,00,000.00". */
   figure?: string;
+  /** A status line at the start of the foot, before the due date: "Applied 10 Nov". */
+  meta?: ReactNode;
   /** Extra content at the foot of the card, such as a status tag or a link. Links and buttons in it do not open the card. */
   extra?: ReactNode;
 }
@@ -318,7 +320,7 @@ export function KanbanCard({
       : "";
 
   const DueIcon = due ? DUE_LOOK[due.state].icon : null;
-  const hasMeta = Boolean(due || checklist || card.commentCount || card.attachmentCount || card.watching);
+  const hasMeta = Boolean(card.meta || due || checklist || card.commentCount || card.attachmentCount || card.watching);
   const selectedStyle = selected ? ({ "--bb-line": "var(--accent)" } as CSSProperties) : undefined;
 
   return (
@@ -360,11 +362,12 @@ export function KanbanCard({
         </div>
       )}
       <span className={cx("bb-kcard__title", movable && labels.length === 0 && "pr-7")}>{card.title}</span>
-      {card.subtitle && <span className="type-meta text-text-muted">{card.subtitle}</span>}
-      {card.figure && <span className="bb-mono type-ui font-medium text-text">{card.figure}</span>}
+      {card.subtitle && <span className="bb-kcard__sub type-meta text-text-muted">{card.subtitle}</span>}
+      {card.figure && <span className="bb-kcard__figure bb-mono type-ui font-medium text-text">{card.figure}</span>}
       {(hasMeta || assignees.length > 0) && (
         <div className="bb-kcard__foot">
           <span className="bb-kcard__meta">
+            {card.meta}
             {due && DueIcon && (
               <span className={DUE_LOOK[due.state].className}>
                 <DueIcon className="bb-ico" aria-hidden />
@@ -420,7 +423,7 @@ export function KanbanCard({
           )}
         </div>
       )}
-      {card.extra ? <div className="flex flex-wrap items-center gap-2">{card.extra}</div> : null}
+      {card.extra ? <div className="bb-kcard__extra flex min-w-0 flex-wrap items-center gap-2">{card.extra}</div> : null}
       {card.ref && <span className="bb-kcard__id">{card.ref}</span>}
       <span id={helpId} className="bb-sr">
         {[summary, help].filter(Boolean).join(". ")}

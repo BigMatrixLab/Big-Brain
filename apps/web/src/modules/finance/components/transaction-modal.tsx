@@ -134,7 +134,9 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
         <p className="bb-muted m-0">
           {fund.name}. Months that are closed cannot take new entries.
         </p>
+        {/* Tabs, like the Notifications and Expense requests tabs. */}
         <SegmentedControl<TransactionDirection>
+          look="tabs"
           label="Type"
           value={draft.direction}
           onValueChange={(direction) => update({ direction })}

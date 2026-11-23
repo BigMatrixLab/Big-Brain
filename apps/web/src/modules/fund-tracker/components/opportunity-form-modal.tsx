@@ -1,14 +1,62 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Archive, Landmark, Pencil } from "lucide-react";
-import type { FundOpportunity, FundOpportunityType } from "@big-brain/types";
+import { Archive, Landmark, Pencil, UserPlus, X } from "lucide-react";
+import type { FundOpportunity, FundOpportunityType, Person } from "@big-brain/types";
 import { dhakaDayKey, FUND_OPPORTUNITY_TYPES, FUND_OPPORTUNITY_TYPE_LABEL } from "@big-brain/shared";
-import { Alert, Button, DateField, Modal, MoneyField, Select, TextArea, TextField } from "@big-brain/ui";
+import { Alert, Avatar, Button, DateField, IconButton, Menu, Modal, MoneyField, RoleName, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
 import { opportunityDraft, opportunityInput, validateOpportunity, type OpportunityDraft, type OpportunityErrors } from "../lib/tracker-view";
+
+/** Others working on the call besides the owner: chips with a remove button, and a searchable checkbox menu. */
+function AssigneesPicker({ people, ownerId, value, onChange }: { people: Person[]; ownerId: string; value: string[]; onChange: (ids: string[]) => void }) {
+  const chosen = value.filter((id) => id !== ownerId);
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const toggle = (id: string) => onChange(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
+  const candidates = people.filter((p) => p.id !== ownerId).sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <div className="flex flex-col gap-1.5 sm:col-span-2" role="group" aria-labelledby="opp-assignees-label">
+      <span id="opp-assignees-label" className="bb-label">
+        Assignees <span className="bb-muted font-normal normal-case">(optional)</span>
+      </span>
+      <div className="flex min-h-10 flex-wrap items-center gap-2">
+        {chosen.length === 0 ? <span className="bb-muted text-[14px]">Only the owner so far</span> : null}
+        {chosen.map((id) => {
+          const p = byId.get(id);
+          if (!p) return null;
+          return (
+            <span key={id} className="bb-chip inline-flex items-center gap-1.5 py-0.5 pr-1 pl-1">
+              <Avatar name={p.name} color={p.role.color} src={p.avatarUrl} size="sm" />
+              <RoleName name={p.name} color={p.role.color} />
+              <IconButton label={`Remove ${p.name}`} icon={X} size="sm" onClick={() => toggle(id)} />
+            </span>
+          );
+        })}
+        <Menu
+          label="Assign people"
+          searchPlaceholder="Search people"
+          emptyText="Nobody matches"
+          items={candidates.map((p) => ({
+            id: p.id,
+            kind: "checkbox" as const,
+            label: p.name,
+            description: p.role.name,
+            leading: <Avatar name={p.name} color={p.role.color} src={p.avatarUrl} size="sm" />,
+            checked: chosen.includes(p.id),
+            onSelect: () => toggle(p.id),
+          }))}
+          trigger={
+            <Button size="sm" variant="ghost" icon={UserPlus}>
+              {chosen.length ? "Change" : "Assign people"}
+            </Button>
+          }
+        />
+      </div>
+    </div>
+  );
+}
 
 export interface OpportunityFormModalProps {
   open: boolean;
@@ -106,6 +154,7 @@ export function OpportunityFormModal({ open, card, onClose, onSaved, onArchive }
           <DateField label="Closing deadline" optional value={draft.closesOn} today={today} onValueChange={(closesOn) => update({ closesOn })} />
           <Select label="Entity" value={draft.entityId} onChange={(e) => update({ entityId: e.target.value as "solutions" | "lab" })} options={[{ value: "lab", label: "Lab" }, { value: "solutions", label: "Company" }]} />
           <Select label="Owner" optional placeholder="No owner" value={draft.ownerId} onChange={(e) => update({ ownerId: e.target.value })} options={people.map((p) => ({ value: p.id, label: p.name }))} />
+          <AssigneesPicker people={people} ownerId={draft.ownerId} value={draft.assigneeIds} onChange={(assigneeIds) => update({ assigneeIds })} />
           <TextField label="Link to the call" optional value={draft.link} onValueChange={(link) => update({ link })} onBlur={() => check("link")} error={errors.link} placeholder="https://" maxLength={500} />
           <Select label="Project" optional placeholder="No project" value={draft.projectId} onChange={(e) => update({ projectId: e.target.value })} options={projects.map((p) => ({ value: p.id, label: p.name }))} />
         </div>

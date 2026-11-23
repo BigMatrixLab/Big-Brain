@@ -117,6 +117,9 @@ export async function buildFunds(db: Db, rows: readonly FundRow[], details?: { o
       pi: f.piUserId && details ? refOrPlaceholder(refs, f.piUserId) : null,
       piName: f.piUserId ? null : f.piName,
       assistants: people.filter((p) => p.fundId === f.id && p.role === "ra").map((p) => refOrPlaceholder(refs, p.userId)),
+      assistantSalaries: Object.fromEntries(
+        people.filter((p) => p.fundId === f.id && p.role === "ra" && p.monthlySalaryPoisha !== null).map((p) => [p.userId, Number(p.monthlySalaryPoisha)]),
+      ),
       awardId: f.awardId,
       heads: heads
         .filter((h) => h.fundId === f.id)

@@ -12,6 +12,7 @@ const card = (id: string, stage: FundOpportunity["stage"], amount: number, extra
   closesOn: null,
   link: null,
   owner: null,
+  assignees: [],
   project: null,
   notes: null,
   stage,

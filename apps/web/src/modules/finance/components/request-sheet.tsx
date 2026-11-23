@@ -91,11 +91,12 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
       <Sheet open={id !== null} onClose={onClose} title={data ? `Expense request ${data.reference}` : "Expense request"} className="max-w-[520px]!">
         <div className="p-4 outline-none" ref={bodyRef} tabIndex={-1}>
           {request.status === "loading" ? (
-            <ExpenseRequest request={PLACEHOLDER} loading />
+            <ExpenseRequest bare request={PLACEHOLDER} loading />
           ) : request.status === "error" ? (
-            <ExpenseRequest request={PLACEHOLDER} error={request.error.message} onRetry={request.error.code === "not_found" ? undefined : request.reload} />
+            <ExpenseRequest bare request={PLACEHOLDER} error={request.error.message} onRetry={request.error.code === "not_found" ? undefined : request.reload} />
           ) : data ? (
             <ExpenseRequest
+              bare
               request={toRequestData(data)}
               canApprove={can?.canApprove ?? false}
               onApprove={() => act("approve", () => api.finance.approveRequest(data.id), `${data.reference} approved`, CircleCheck)}
@@ -110,9 +111,6 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
             <p className="bb-muted type-meta m-0 mt-3">
               Paid from {data.paidFrom.fundName}, {data.paidFrom.budgetHeadName}.
             </p>
-          ) : null}
-          {data && can?.canWithdraw ? (
-            <p className="bb-muted type-meta m-0 mt-3">You can withdraw it until a Superadmin decides.</p>
           ) : null}
         </div>
       </Sheet>

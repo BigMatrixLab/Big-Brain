@@ -29,11 +29,14 @@ export function CategorySummary({ fund, activeCategory, onShow }: { fund: Fund; 
 
   return (
     <section aria-labelledby="category-heading" className="flex min-w-0 flex-col gap-3">
-      <h2 id="category-heading" className="bb-section m-0">
+      {/* FUI: the table's title bar names it, as on the Dashboard. */}
+      <h2 id="category-heading" className="bb-section m-0 fui:sr-only">
         Spending by category
       </h2>
       <Table
-        caption={`Spending by category for ${fund.name}`}
+        // Short: the page title names the fund, and FUI builds the card code from the last word.
+        caption="Spending by category"
+        meta={`${rows.length} ${rows.length === 1 ? "category" : "categories"} · ${formatTaka(spentPoisha)} spent`}
         columns={columns}
         rows={rows}
         getRowId={(r) => r.category}
@@ -46,10 +49,23 @@ export function CategorySummary({ fund, activeCategory, onShow }: { fund: Fund; 
         }
         footer={
           rows.length ? (
-            <div className="flex items-center justify-between gap-3 type-ui">
-              <span className="bb-muted">Total</span>
-              <span className="bb-mono font-semibold">{formatTaka(spentPoisha)}</span>
-            </div>
+            <>
+              <div className="flex items-center justify-between gap-3 type-ui fui:hidden">
+                <span className="bb-muted">Total</span>
+                <span className="bb-mono font-semibold">{formatTaka(spentPoisha)}</span>
+              </div>
+              {/* FUI: the totals as tiles, like the Master funding portfolio. */}
+              <dl className="bb-tabletotals hidden fui:flex" aria-label="Spending totals">
+                <div className="is-total">
+                  <dt>Total spent</dt>
+                  <dd>{formatTaka(spentPoisha)}</dd>
+                </div>
+                <div>
+                  <dt>Of the award</dt>
+                  <dd>{fund.totalPoisha > 0 ? `${Math.round((spentPoisha * 100) / fund.totalPoisha)}%` : "-"}</dd>
+                </div>
+              </dl>
+            </>
           ) : undefined
         }
       />

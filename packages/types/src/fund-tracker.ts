@@ -21,7 +21,10 @@ export interface FundOpportunity {
   closesOn: DayKey | null;
   /** The call's web page. */
   link: string | null;
+  /** The one person accountable for the call. */
   owner: PersonRef | null;
+  /** Others working on the application, besides the owner. */
+  assignees: PersonRef[];
   project: { id: string; name: string } | null;
   notes: string | null;
   stage: FundOpportunityStage;
@@ -46,6 +49,8 @@ export interface FundOpportunityInput {
   closesOn?: DayKey | null;
   link?: string | null;
   ownerId?: string | null;
+  /** People working on it besides the owner (the owner is dropped from the list). Left out on edit: unchanged. */
+  assigneeIds?: string[];
   projectId?: string | null;
   notes?: string | null;
   /** New cards only; Found when left out. Never Approved: approving opens a fund. */

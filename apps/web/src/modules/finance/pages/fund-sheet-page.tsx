@@ -145,7 +145,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
             {exportError}
           </Alert>
         ) : null}
-        <FundDetailsCard fund={fund} onEdit={() => setEditingFund(true)} />
+        <FundDetailsCard fund={fund} transactions={sheet.transactions} onEdit={() => setEditingFund(true)} />
         <CategorySummary fund={fund} activeCategory={category} onShow={(c) => setCategory(c as "all" | ExpenseCategory)} />
         <ExpenseRegister sheet={sheet} category={category} onCategoryChange={setCategory} onAdd={(kind) => setAdding(kind)} onEdit={setEditing} onVoid={setVoiding} />
       </div>

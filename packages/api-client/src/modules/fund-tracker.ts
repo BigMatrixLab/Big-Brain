@@ -47,15 +47,15 @@ function addDays(day: DayKey, days: number): DayKey {
 
 const taka = (n: number) => Math.round(n * 100);
 
-type Seed = [id: string, stage: FundOpportunityStage, title: string, funder: string, type: FundOpportunityType, entity: EntityId, amountTaka: number, closesInDays: number | null, owner: string, extra?: Partial<FundOpportunity>];
+type Seed = [id: string, stage: FundOpportunityStage, title: string, funder: string, type: FundOpportunityType, entity: EntityId, amountTaka: number, closesInDays: number | null, owner: string, extra?: Partial<FundOpportunity> & { assigneeIds?: string[] }];
 
 const SEEDS: Seed[] = [
-  ["opp_innovation9", "found", "Innovation fund, round 9", "National innovation programme", "grant", "solutions", 25_00_000, 13, "usr_rafi"],
+  ["opp_innovation9", "found", "Innovation fund, round 9", "National innovation programme", "grant", "solutions", 25_00_000, 13, "usr_rafi", { assigneeIds: ["usr_farhan", "usr_karim"] }],
   ["opp_ugc2027", "found", "University research grant 2027", "University Grants Commission", "grant", "lab", 12_00_000, 19, "usr_ayesha"],
   ["opp_fellowship", "found", "Young researcher fellowship", "ICT Division", "fellowship", "lab", 4_80_000, 59, "usr_nadia"],
-  ["opp_asr", "applying", "Speech data for Bangla ASR", "EdTech innovation fund", "grant", "lab", 18_00_000, 8, "usr_tahmina", { project: { id: "prj_bangla_nlp", name: "Bangla NLP Corpus" } }],
-  ["opp_air", "applying", "Air quality sensor network", "Climate action fund", "grant", "lab", 9_50_000, 35, "usr_ayesha"],
-  ["opp_rpm2", "applied", "Remote patient monitoring, phase 2", "Health research council", "grant", "lab", 22_50_000, null, "usr_monir", { appliedOn: "2026-11-10" }],
+  ["opp_asr", "applying", "Speech data for Bangla ASR", "EdTech innovation fund", "grant", "lab", 18_00_000, 8, "usr_tahmina", { project: { id: "prj_bangla_nlp", name: "Bangla NLP Corpus" }, assigneeIds: ["usr_nadia", "usr_ayesha", "usr_monir"] }],
+  ["opp_air", "applying", "Air quality sensor network", "Climate action fund", "grant", "lab", 9_50_000, 35, "usr_ayesha", { assigneeIds: ["usr_nadia"] }],
+  ["opp_rpm2", "applied", "Remote patient monitoring, phase 2", "Health research council", "grant", "lab", 22_50_000, null, "usr_monir", { appliedOn: "2026-11-10", assigneeIds: ["usr_ayesha", "usr_tahmina"] }],
   ["opp_farm", "applied", "Smart farming pilot", "Agri innovation challenge", "award", "solutions", 5_00_000, null, "usr_rafi", { appliedOn: "2026-10-30" }],
   ["opp_monsoon", "approved", "Lab research grant 2026", "ICT Division innovation grant", "grant", "lab", 45_00_000, null, "usr_monir", { appliedOn: "2025-10-12", decidedAt: "2025-12-15T06:00:00.000Z", fund: { id: "fund_lab_grant", name: "Lab research grant 2026", code: "LAB" } }],
   ["opp_hackathon", "rejected", "Digital health hackathon prize", "Health tech forum", "award", "lab", 2_00_000, null, "usr_ayesha", { appliedOn: "2026-09-02", decidedAt: "2026-10-20T06:00:00.000Z", rejectionReason: "Outside this year's focus area." }],
@@ -68,7 +68,7 @@ export interface OpportunityRow extends FundOpportunity {
 /** The fixture cards. The API seed copies these, so the app looks the same on the real API. */
 export function createOpportunities(): OpportunityRow[] {
   const perStage = new Map<string, number>();
-  return SEEDS.map(([id, stage, title, funder, type, entityId, amount, closesIn, owner, extra = {}]) => {
+  return SEEDS.map(([id, stage, title, funder, type, entityId, amount, closesIn, owner, { assigneeIds = [], ...extra } = {}]) => {
     const n = (perStage.get(stage) ?? 0) + 1;
     perStage.set(stage, n);
     return {
@@ -81,6 +81,7 @@ export function createOpportunities(): OpportunityRow[] {
       closesOn: closesIn === null ? null : addDays(MOCK_TODAY, closesIn),
       link: null,
       owner: personRef(owner),
+      assignees: assigneeIds.map(personRef),
       project: null,
       notes: null,
       stage,
@@ -127,6 +128,7 @@ function checkInput(input: FundOpportunityInput): void {
   if (!Number.isSafeInteger(input.amountPoisha) || input.amountPoisha < 0) invalid("The amount cannot be negative.", { amountPoisha: "min" });
   if (input.link && !/^https?:\/\/\S+$/i.test(input.link.trim())) invalid("Enter a web address starting with https://.", { link: "format" });
   if (input.ownerId && !people.some((p) => p.id === input.ownerId && p.status === "active")) invalid("Pick the owner from the people list.", { ownerId: "not_found" });
+  if (input.assigneeIds?.some((id) => !people.some((p) => p.id === id && p.status === "active"))) invalid("Pick the assignees from the people list.", { assigneeIds: "not_found" });
   if (input.projectId && !projectSeeds.some((p) => p.id === input.projectId)) invalid("Pick a project from the list.", { projectId: "not_found" });
 }
 
@@ -139,6 +141,9 @@ function applyInput(r: OpportunityRow, input: FundOpportunityInput): void {
   r.closesOn = input.closesOn ?? null;
   r.link = input.link?.trim() || null;
   r.owner = input.ownerId ? personRef(input.ownerId) : null;
+  // Left out on edit: unchanged. The owner is listed apart, so never also as an assignee.
+  const assignees = input.assigneeIds ?? r.assignees.map((p) => p.id);
+  r.assignees = [...new Set(assignees)].filter((id) => id !== input.ownerId).map(personRef);
   const project = input.projectId ? projectSeeds.find((p) => p.id === input.projectId) : undefined;
   r.project = project ? { id: project.id, name: project.name } : null;
   r.notes = input.notes?.trim() || null;
@@ -179,6 +184,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
           closesOn: null,
           link: null,
           owner: null,
+          assignees: [],
           project: null,
           notes: null,
           stage,

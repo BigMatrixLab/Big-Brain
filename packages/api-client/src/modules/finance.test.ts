@@ -349,7 +349,7 @@ describe("expense requests (mock)", () => {
 
   it("filters all requests by status, entity and project", async () => {
     const pending = await api.finance.allRequests({ status: "pending" });
-    expect(pending.length).toBe(4);
+    expect(pending.length).toBe(5);
     expect((await api.finance.allRequests({ entity: "lab" })).every((r) => r.entityId === "lab")).toBe(true);
     expect((await api.finance.allRequests({ projectId: "prj_ledger" })).every((r) => r.project?.id === "prj_ledger")).toBe(true);
   });

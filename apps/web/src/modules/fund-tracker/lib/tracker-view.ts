@@ -65,6 +65,7 @@ export interface OpportunityDraft {
   closesOn: string;
   link: string;
   ownerId: string;
+  assigneeIds: string[];
   projectId: string;
   notes: string;
 }
@@ -81,6 +82,7 @@ export function opportunityDraft(card: FundOpportunity | null, viewerId: string)
     closesOn: card?.closesOn ?? "",
     link: card?.link ?? "",
     ownerId: card ? (card.owner?.id ?? "") : viewerId,
+    assigneeIds: card ? card.assignees.map((p) => p.id) : [],
     projectId: card?.project?.id ?? "",
     notes: card?.notes ?? "",
   };
@@ -105,6 +107,8 @@ export function opportunityInput(d: OpportunityDraft): FundOpportunityInput {
     closesOn: d.closesOn || null,
     link: d.link.trim() || null,
     ownerId: d.ownerId || null,
+    // The owner is listed apart, so never also as an assignee.
+    assigneeIds: d.assigneeIds.filter((id) => id !== d.ownerId),
     projectId: d.projectId || null,
     notes: d.notes.trim() || null,
   };

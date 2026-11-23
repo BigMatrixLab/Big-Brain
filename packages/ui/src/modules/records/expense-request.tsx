@@ -106,6 +106,11 @@ export interface ExpenseRequestProps {
   loading?: boolean;
   error?: ReactNode;
   onRetry?: () => void;
+  /**
+   * Detail variant inside a sheet or dialog that already frames it. FUI drops the card frame and
+   * its header (the status moves beside the amount) so it is not a card inside a card. Standard is unchanged.
+   */
+  bare?: boolean;
   className?: string;
 }
 
@@ -145,9 +150,9 @@ function Amount({ poisha, className }: { poisha: number; className?: string }) {
   );
 }
 
-function ShellHead({ request }: { request: ExpenseRequestData }) {
+function ShellHead({ request, className }: { request: ExpenseRequestData; className?: string }) {
   return (
-    <div className="bb-panel__head flex-wrap">
+    <div className={cx("bb-panel__head flex-wrap", className)}>
       <span className="flex min-w-0 items-center gap-2.5">
         <span className="bb-icon-tile bb-icon-tile--sm" style={tone(STATUS_TONE[request.status])} aria-hidden>
           <ReceiptText className="bb-ico" aria-hidden />
@@ -182,6 +187,7 @@ export function ExpenseRequest({
   loading = false,
   error,
   onRetry,
+  bare = false,
   className,
 }: ExpenseRequestProps) {
   const [rejecting, setRejecting] = useState(false);
@@ -193,7 +199,7 @@ export function ExpenseRequest({
 
   if (loading) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label="Expense request">
+      <section className={cx("bb-panel bb-cut", bare && "bb-expense--bare", className)} style={CARD_CODE} aria-label="Expense request">
         <LoadingRegion label="Loading expense request" className="flex flex-col gap-4 p-4">
           <Skeleton width="55%" />
           <Skeleton width={180} height={30} />
@@ -205,7 +211,7 @@ export function ExpenseRequest({
 
   if (error) {
     return (
-      <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label="Expense request">
+      <section className={cx("bb-panel bb-cut", bare && "bb-expense--bare", className)} style={CARD_CODE} aria-label="Expense request">
         <EmptyState
           alert
           icon={CircleAlert}
@@ -354,15 +360,26 @@ export function ExpenseRequest({
   const ReceiptIcon = r.receipt ? receiptIcon(r.receipt.contentType) : Paperclip;
 
   return (
-    <section className={cx("bb-panel bb-cut", className)} style={CARD_CODE} aria-label={sectionLabel}>
-      <ShellHead request={r} />
+    <section className={cx("bb-panel bb-cut", bare && "bb-expense--bare", className)} style={CARD_CODE} aria-label={sectionLabel}>
+      <ShellHead request={r} className={bare ? "fui:hidden" : undefined} />
       <CardScroll className="bb-panel__body flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <Amount poisha={r.amountPoisha} />
-          {details}
+        {/* FUI: the amount and purpose on top, then the details at full width, so long values are not cut off in a sheet. */}
+        <div className="flex flex-wrap items-start justify-between gap-4 fui:flex-col fui:flex-nowrap fui:items-stretch fui:gap-3">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <Amount poisha={r.amountPoisha} />
+              {bare ? (
+                <span className="hidden fui:inline-flex">
+                  <StatusTag status={STATUS_TAG[r.status]} />
+                </span>
+              ) : null}
+            </span>
+            <span className="hidden type-ui text-text fui:block">{r.purpose}</span>
+          </span>
+          <div className="min-w-0 fui:w-full fui:border-t fui:border-separator fui:pt-3">{details}</div>
         </div>
         {r.receipt ? (
-          <div className="bb-receipt max-w-full self-start">
+          <div className="bb-receipt max-w-full self-start fui:self-stretch">
             <span className="bb-icon-tile bb-icon-tile--sm" style={tone("var(--role-researcher)")} aria-hidden>
               <ReceiptIcon className="bb-ico" aria-hidden />
             </span>

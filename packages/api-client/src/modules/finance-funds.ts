@@ -35,13 +35,21 @@ function checked(input: FundInput, store: FinanceStore, fundId?: string): FundIn
   const ids = [input.piUserId ?? "", ...(input.assistantIds ?? [])].filter(Boolean);
   if (ids.some((id) => !people.some((p) => p.id === id && p.status === "active"))) invalid("Pick the PI and assistants from the people list.", { people: "not_found" });
   if (new Set(input.assistantIds ?? []).size !== (input.assistantIds ?? []).length) invalid("Each person appears once.", { assistantIds: "duplicate" });
+  const salaries = Object.entries(input.assistantSalaries ?? {});
+  if (salaries.some(([, v]) => v !== null && (!Number.isSafeInteger(v) || v < 0))) invalid("A salary cannot be negative.", { assistantSalaries: "min" });
+  if (input.assistantIds && salaries.some(([id]) => !input.assistantIds?.includes(id))) invalid("Set salaries only for the assigned RAs.", { assistantSalaries: "not_assigned" });
   const heads = (input.heads ?? []).map((h) => h.name);
   if (new Set(heads).size !== heads.length) invalid("Each category appears once.", { heads: "duplicate" });
   if ((input.heads ?? []).some((h) => !Number.isSafeInteger(h.allocatedPoisha) || h.allocatedPoisha < 0)) invalid("A budget cannot be negative.", { heads: "min" });
   return { ...input, name, code };
 }
 
-function rowFrom(id: string, input: ReturnType<typeof checked>, assistantIds: string[]): FundRowMock {
+/** Salaries for the RAs on the list only, without blanks. */
+function salariesFor(assistantIds: string[], salaries: Record<string, number | null | undefined>): Record<string, number> {
+  return Object.fromEntries(assistantIds.filter((id) => typeof salaries[id] === "number").map((id) => [id, salaries[id] as number]));
+}
+
+function rowFrom(id: string, input: ReturnType<typeof checked>, assistantIds: string[], assistantSalaries: Record<string, number> = {}): FundRowMock {
   return {
     id,
     name: input.name,
@@ -57,6 +65,7 @@ function rowFrom(id: string, input: ReturnType<typeof checked>, assistantIds: st
     piUserId: input.piUserId ?? null,
     piName: input.piUserId ? null : input.piName?.trim() || null,
     assistantIds,
+    assistantSalaries,
     awardId: input.awardId?.trim() || null,
   };
 }
@@ -69,7 +78,8 @@ export function mockFundWriteApi(deps: FundWriteDeps): FundWriteApi {
         const s = deps.store();
         const ok = checked(input, s);
         const id = newId("fund");
-        const row = rowFrom(id, ok, ok.assistantIds ?? []);
+        const assistants = ok.assistantIds ?? [];
+        const row = rowFrom(id, ok, assistants, salariesFor(assistants, ok.assistantSalaries ?? {}));
         s.funds.push(row);
         const heads = ok.heads?.length ? ok.heads : SHEET_HEADS.map((name) => ({ name, allocatedPoisha: 0 }));
         for (const h of heads) s.heads.push({ id: newId("head"), fundId: id, name: h.name, allocatedPoisha: h.allocatedPoisha });
@@ -83,7 +93,9 @@ export function mockFundWriteApi(deps: FundWriteDeps): FundWriteApi {
         const old = s.funds[index];
         if (!old) notFound("That fund");
         const ok = checked(input, s, id);
-        const row = rowFrom(id, ok, ok.assistantIds ?? old.assistantIds);
+        const assistants = ok.assistantIds ?? old.assistantIds;
+        // Salaries left out: each RA who stays keeps the salary they had.
+        const row = rowFrom(id, ok, assistants, salariesFor(assistants, ok.assistantSalaries ?? old.assistantSalaries));
         for (const h of ok.heads ?? []) {
           const match = s.heads.find((e) => e.fundId === id && (h.id ? e.id === h.id : e.name === h.name));
           if (h.id && !match) invalid("That category is not in this fund. Reload and try again.", { heads: "not_found" });

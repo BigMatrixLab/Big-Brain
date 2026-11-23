@@ -8,6 +8,7 @@ import { useResource } from "@/shared/data/use-resource";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { AccountStats, AccountTotalsBar, accountColumns, sumAccountRows } from "./account-summary";
 import { ErrorBlock } from "./request-cells";
+import { plural, scopeName } from "./request-stats";
 
 /** Value of the project filter for requests that are not for a project. */
 const OTHER = "other";
@@ -39,7 +40,7 @@ export function MemberAccountsPanel() {
 
   return (
     <section aria-label="Member accounts" className="flex flex-col gap-4">
-      <AccountStats figures={figures} label="Account totals for the rows shown" />
+      <AccountStats figures={figures} rows={rows} withPerson label="Account totals for the rows shown" />
       <div className="flex flex-wrap items-end gap-3">
         <Select label="Project" className="w-56" value={projectId} onChange={(e) => setProjectId(e.target.value)} options={[{ value: "", label: "All projects" }, ...projects]} />
         <Select
@@ -57,12 +58,12 @@ export function MemberAccountsPanel() {
             Clear filters
           </Button>
         ) : null}
-        <span className="bb-muted type-meta ml-auto">Approved requests only, kept apart from salary. The entity filter in the toolbar applies.</span>
       </div>
       <Table
         caption="Member expense accounts by project"
         columns={accountColumns(true)}
         rows={rows}
+        meta={account.status === "ready" ? `${plural(rows.length, "account")} · ${plural(new Set(rows.filter((r) => r.duePoisha > 0).map((r) => r.person.id)).size, "member")} owed · ${scopeName(entity)}` : undefined}
         getRowId={(r) => `${r.project?.id ?? OTHER}:${r.person.id}`}
         status={account.status === "loading" ? "loading" : account.status === "error" ? "error" : "ready"}
         error={account.status === "error" ? <ErrorBlock title="Could not load the accounts" message={account.error.message} onRetry={account.reload} /> : undefined}

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, ChevronLeft, ChevronRight, ListChecks, Pencil } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
 import type { Board, CardDetail, CardSummary } from "@big-brain/types";
-import { Alert, KanbanLane, LoadingRegion, Skeleton, useToast, type KanbanLaneAction } from "@big-brain/ui";
+import { Alert, KanbanLane, LoadingRegion, Skeleton, useLaneReorder, useToast, type KanbanLaneAction } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -218,7 +218,23 @@ function BoardView({
       return;
     }
     const index = board.lanes.findIndex((l) => l.id === laneId);
-    const to = actionId === "left" ? index - 1 : index + 1;
+    moveLaneTo(laneId, actionId === "left" ? index - 1 : index + 1);
+  };
+
+  // ---------- Dragging a lane by its header (see useLaneReorder) ----------
+  const laneReorder = useLaneReorder({
+    laneIds: board.lanes.map((l) => l.id),
+    enabled: canEdit,
+    onReorder: (laneId, to) => {
+      const moved = latest.current.lanes.find((l) => l.id === laneId);
+      moveLaneTo(laneId, to);
+      if (moved) toast({ title: `Moved the lane ${moved.name}`, description: `Now lane ${to + 1} of ${latest.current.lanes.length}.` });
+    },
+  });
+
+  const moveLaneTo = (laneId: string, to: number) => {
+    const index = latest.current.lanes.findIndex((l) => l.id === laneId);
+    if (index < 0 || to < 0 || to >= latest.current.lanes.length || to === index) return;
     const before = latest.current;
     setBoard((b) => {
       const lanes = [...b.lanes];
@@ -262,24 +278,31 @@ function BoardView({
           className="bb-boardrow -mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto overflow-y-hidden px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-8 md:snap-none md:px-8"
           role="region"
           aria-label={`${project.name} lanes`}
+          {...laneReorder.rowProps}
         >
-          {board.lanes.map((lane, i) => (
-            <KanbanLane
-              key={lane.id}
-              className="max-w-[calc(100vw-48px)] snap-start"
-              lane={lane}
-              cards={visible.filter((c) => c.laneId === lane.id).map(toKanbanCard)}
-              lanes={refs}
-              onMove={canEdit ? onMove : undefined}
-              onOpenCard={openCard}
-              selectedCardId={selected?.id}
-              onAddCard={canEdit ? addCard : undefined}
-              collapsed={collapsed[lane.id]}
-              onCollapsedChange={(value) => setCollapsed((c) => ({ ...c, [lane.id]: value }))}
-              actions={laneActions(i)}
-              onAction={onLaneAction}
-            />
-          ))}
+          {laneReorder.withGap(
+            board.lanes.map((lane, i) => ({
+              id: lane.id,
+              node: (
+                <KanbanLane
+                  key={lane.id}
+                  className="max-w-[calc(100vw-48px)] snap-start"
+                  {...laneReorder.laneProps(lane.id)}
+                  lane={lane}
+                  cards={visible.filter((c) => c.laneId === lane.id).map(toKanbanCard)}
+                  lanes={refs}
+                  onMove={canEdit ? onMove : undefined}
+                  onOpenCard={openCard}
+                  selectedCardId={selected?.id}
+                  onAddCard={canEdit ? addCard : undefined}
+                  collapsed={collapsed[lane.id]}
+                  onCollapsedChange={(value) => setCollapsed((c) => ({ ...c, [lane.id]: value }))}
+                  actions={laneActions(i)}
+                  onAction={onLaneAction}
+                />
+              ),
+            })),
+          )}
         </div>
       </div>
 

@@ -18,6 +18,8 @@ export const fundOpportunities = sqliteTable(
     closesOn: text("closes_on"),
     link: text("link"),
     ownerId: text("owner_id"),
+    /** People working on the call besides the owner, as a JSON array of user ids. Null on older rows means none. */
+    assigneeIds: text("assignee_ids", { mode: "json" }).$type<string[]>(),
     projectId: text("project_id"),
     notes: text("notes"),
     stage: text("stage", { enum: ["found", "applying", "applied", "approved", "rejected"] }).notNull(),

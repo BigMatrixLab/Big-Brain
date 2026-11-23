@@ -23,6 +23,7 @@ const fund: Fund = {
   pi: null,
   piName: "Dr Outside",
   assistants: [],
+  assistantSalaries: {},
   awardId: null,
 };
 

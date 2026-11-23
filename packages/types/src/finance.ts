@@ -81,6 +81,8 @@ export interface Fund {
   piName: string | null;
   /** Assigned research assistants, in order. */
   assistants: PersonRef[];
+  /** Each assigned RA's monthly salary from this fund, by person id. RAs without a salary set are left out. */
+  assistantSalaries: Record<string, number>;
   /** Funder's award or grant id. */
   awardId: string | null;
 }
@@ -104,6 +106,8 @@ export interface FundInput {
   /** An outside PI. Ignored when `piUserId` is set. */
   piName?: string | null;
   assistantIds?: string[];
+  /** Monthly salary per assigned RA, by person id; null or left out for no salary set. Left out entirely on edit: unchanged. */
+  assistantSalaries?: Record<string, number | null>;
   awardId?: string | null;
   /** Budget per head. Rows with an `id` change that head; rows without one add a head. Heads left out stay. */
   heads?: { id?: string; name: BudgetHeadName; allocatedPoisha: number }[];

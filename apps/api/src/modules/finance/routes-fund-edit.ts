@@ -58,12 +58,15 @@ function detailColumns(input: FundBody) {
   };
 }
 
-function snapshot(row: Omit<FundRow, "id" | "createdAt" | "updatedAt" | "createdBy">, assistantIds: readonly string[]) {
-  return { ...row, assistantIds: [...assistantIds] };
+type Salaries = Record<string, number | null | undefined>;
+
+function snapshot(row: Omit<FundRow, "id" | "createdAt" | "updatedAt" | "createdBy">, assistantIds: readonly string[], salaries: Salaries = {}) {
+  return { ...row, assistantIds: [...assistantIds], assistantSalaries: Object.fromEntries(assistantIds.map((id) => [id, salaries[id] ?? null])) };
 }
 
-function peopleRows(fundId: string, assistantIds: readonly string[]) {
-  return assistantIds.map((userId, position) => ({ fundId, userId, role: "ra" as const, position }));
+/** One row per RA, in order, each with its own monthly salary (null when not set). */
+function peopleRows(fundId: string, assistantIds: readonly string[], salaries: Salaries = {}) {
+  return assistantIds.map((userId, position) => ({ fundId, userId, role: "ra" as const, position, monthlySalaryPoisha: salaries[userId] ?? null }));
 }
 
 async function respond(c: Context<AppEnv>, id: string): Promise<Fund> {
@@ -95,10 +98,10 @@ export async function createFundStatements(
     db.insert(schema.funds).values({ id, ...columns, createdAt: now, updatedAt: now, createdBy: viewer.id }),
     db.insert(schema.budgetHeads).values(heads),
     db.insert(schema.budgetHeadHistory).values(heads.map((h) => ({ id: newId("bhh", now), budgetHeadId: h.id, action: "created", oldValue: null, newValue: { name: h.name, allocatedPoisha: h.allocatedPoisha }, changedBy: viewer.id, changedAt: now }))),
-    db.insert(schema.fundHistory).values({ id: newId("fh", now), fundId: id, action: "created", oldValue: null, newValue: snapshot(columns, assistants), changedBy: viewer.id, changedAt: now }),
+    db.insert(schema.fundHistory).values({ id: newId("fh", now), fundId: id, action: "created", oldValue: null, newValue: snapshot(columns, assistants, input.assistantSalaries), changedBy: viewer.id, changedAt: now }),
     auditInsert(db, c, { actorId: viewer.id, action: audit.action, target: { type: "fund", id, label: input.name }, details: audit.details, metadata: { totalPoisha: input.totalPoisha } }),
   ];
-  if (assistants.length) batch.push(db.insert(schema.fundPeople).values(peopleRows(id, assistants)));
+  if (assistants.length) batch.push(db.insert(schema.fundPeople).values(peopleRows(id, assistants, input.assistantSalaries)));
   return { id, batch };
 }
 
@@ -125,23 +128,27 @@ routes.patch("/v1/funds/:id", async (c) => {
   const now = Date.now();
   const columns = detailColumns(input);
   const oldPeople = await db.select().from(schema.fundPeople).where(eq(schema.fundPeople.fundId, old.id)).all();
-  const assistants = input.assistantIds ?? oldPeople.filter((p) => p.role === "ra").sort((a, b) => a.position - b.position).map((p) => p.userId);
+  const oldRas = oldPeople.filter((p) => p.role === "ra").sort((a, b) => a.position - b.position);
+  const assistants = input.assistantIds ?? oldRas.map((p) => p.userId);
+  const oldSalaries: Salaries = Object.fromEntries(oldRas.map((p) => [p.userId, p.monthlySalaryPoisha]));
+  // Salaries left out: each RA who stays keeps the salary they had.
+  const salaries: Salaries = input.assistantSalaries ?? oldSalaries;
   const batch: BatchItem<"sqlite">[] = [
     db.update(schema.funds).set({ ...columns, updatedAt: now }).where(eq(schema.funds.id, old.id)),
     db.insert(schema.fundHistory).values({
       id: newId("fh", now),
       fundId: old.id,
       action: "edited",
-      oldValue: snapshot(old, oldPeople.map((p) => p.userId)),
-      newValue: snapshot(columns, assistants),
+      oldValue: snapshot(old, oldRas.map((p) => p.userId), oldSalaries),
+      newValue: snapshot(columns, assistants, salaries),
       changedBy: viewer.id,
       changedAt: now,
     }),
   ];
-  // Assignments are a list on the fund; the history row above keeps the old list.
-  if (input.assistantIds) {
+  // Assignments and their salaries are a list on the fund; the history row above keeps the old list.
+  if (input.assistantIds || input.assistantSalaries) {
     batch.push(db.delete(schema.fundPeople).where(and(eq(schema.fundPeople.fundId, old.id), eq(schema.fundPeople.role, "ra"))));
-    if (assistants.length) batch.push(db.insert(schema.fundPeople).values(peopleRows(old.id, assistants)));
+    if (assistants.length) batch.push(db.insert(schema.fundPeople).values(peopleRows(old.id, assistants, salaries)));
   }
   if (input.heads?.length) {
     const existing = await db.select().from(schema.budgetHeads).where(eq(schema.budgetHeads.fundId, old.id)).all();

@@ -11,7 +11,8 @@ export {
   type KanbanLaneRef,
   type KanbanMoveHandler,
 } from "./kanban-card";
-export { KanbanLane, type KanbanLaneAction, type KanbanLaneData, type KanbanLaneProps } from "./kanban-lane";
+export { KanbanLane, KANBAN_LANE_MIME, type KanbanLaneAction, type KanbanLaneData, type KanbanLaneProps } from "./kanban-lane";
+export { useLaneReorder } from "./use-lane-reorder";
 export {
   ChatMessage,
   ChatDayDivider,

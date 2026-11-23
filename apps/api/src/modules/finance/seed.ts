@@ -185,7 +185,7 @@ export const seed: ModuleSeed = async () => {
         ...stamps,
       })),
     ),
-    seedRows(schema.fundPeople, store.funds.flatMap((f) => f.assistantIds.map((userId, position) => ({ fundId: f.id, userId, role: "ra" as const, position })))),
+    seedRows(schema.fundPeople, store.funds.flatMap((f) => f.assistantIds.map((userId, position) => ({ fundId: f.id, userId, role: "ra" as const, position, monthlySalaryPoisha: f.assistantSalaries[userId] ?? null })))),
     seedRows(schema.budgetHeads, store.heads.map((h) => ({ id: h.id, fundId: h.fundId, name: h.name, allocatedPoisha: h.allocatedPoisha }))),
     seedRows(schema.files, files),
     seedRows(schema.transactions, transactions),

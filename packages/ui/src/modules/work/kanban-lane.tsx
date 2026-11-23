@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Plus, RotateCcw, CircleAlert } from "lucide-react";
 import { cardCodeStyle } from "../../lib/card-code";
 import { cx } from "../../lib/cx";
@@ -7,6 +7,9 @@ import { IconButton } from "../../actions/icon-button";
 import { LoadingRegion, Skeleton } from "../../display/loader";
 import { KanbanCard, type KanbanCardData, type KanbanLaneRef, type KanbanMoveHandler } from "./kanban-card";
 import { announce, kanbanDrag, useKanbanDrag, KANBAN_CARD_MIME } from "./kanban-dnd";
+
+/** MIME type on a lane drag, so card drop zones ignore it. */
+export const KANBAN_LANE_MIME = "application/x-bb-lane";
 import { WorkMenu, useWorkMenu, type WorkMenuItem } from "./work-menu";
 
 type DateInput = Date | string | number;
@@ -53,6 +56,16 @@ export interface KanbanLaneProps {
   dropTarget?: boolean;
   /** Open the inline Add card box (specimens). */
   defaultAdding?: boolean;
+  /**
+   * The lane can be dragged by its header to another place on the board. The board row tracks
+   * where it would land (see the Projects board); the lane only starts and ends the drag.
+   */
+  onLaneDragStart?: (laneId: string, width: number) => void;
+  onLaneDragEnd?: () => void;
+  /** This lane is the one being dragged: it fades in place while the board shows where it will land. */
+  laneDragging?: boolean;
+  /** This lane just landed after a drag: it settles in with a short animation. */
+  laneLanded?: boolean;
   now?: DateInput;
   className?: string;
 }
@@ -67,6 +80,11 @@ function countDropIndex(container: HTMLElement, clientY: number, draggedId: stri
     if (clientY > rect.top + rect.height / 2) index += 1;
   }
   return index;
+}
+
+/** Where a dragged card will land: opens to the card's height between the cards it will sit between. */
+function DropSlot({ height }: { height: number }) {
+  return <div className="bb-kdrop" style={{ "--h": `${height}px` } as CSSProperties} aria-hidden />;
 }
 
 /** A list on a board. Spec: design/components/standard/KanbanLane. */
@@ -87,6 +105,10 @@ export function KanbanLane({
   onRetry,
   dropTarget,
   defaultAdding = false,
+  onLaneDragStart,
+  onLaneDragEnd,
+  laneDragging = false,
+  laneLanded = false,
   now,
   className,
 }: KanbanLaneProps) {
@@ -94,6 +116,12 @@ export function KanbanLane({
   const menu = useWorkMenu();
   const [over, setOver] = useState(false);
   const dropIndex = useRef(0);
+  /** Where a pointer drag would land, among the lane's other cards; the drop slot opens there. */
+  const [dropAt, setDropAt] = useState<number | null>(null);
+  /** The dragged card's height, so the slot it opens is the size of the card. */
+  const dragHeight = useRef(56);
+  /** The card that just landed here, for its settle animation. */
+  const [landed, setLanded] = useState<string | null>(null);
   const [adding, setAdding] = useState(defaultAdding);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -163,18 +191,39 @@ export function KanbanLane({
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     dropIndex.current = collapsed ? count : countDropIndex(event.currentTarget, event.clientY, drag?.cardId);
-    if (!over) setOver(true);
+    if (!over) {
+      const dragged = drag ? document.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(drag.cardId)}"]`) : null;
+      if (dragged) dragHeight.current = dragged.offsetHeight;
+      setOver(true);
+    }
+    if (!collapsed && dropAt !== dropIndex.current) setDropAt(dropIndex.current);
   };
 
   const onDragLeave = (event: DragEvent<HTMLElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
     setOver(false);
+    setDropAt(null);
   };
+
+  // A drag that ends anywhere (dropped elsewhere, Escape) closes this lane's slot.
+  useEffect(() => {
+    if (!drag) {
+      setOver(false);
+      setDropAt(null);
+    }
+  }, [drag]);
+
+  useEffect(() => {
+    if (!landed) return;
+    const timer = window.setTimeout(() => setLanded(null), 700);
+    return () => window.clearTimeout(timer);
+  }, [landed]);
 
   const onDrop = (event: DragEvent<HTMLElement>) => {
     if (!isCardDrag(event) || !onMove) return;
     event.preventDefault();
     setOver(false);
+    setDropAt(null);
     const cardId = event.dataTransfer.getData(KANBAN_CARD_MIME);
     const start = kanbanDrag.get();
     kanbanDrag.set(null);
@@ -182,6 +231,7 @@ export function KanbanLane({
     const index = dropIndex.current;
     if (start?.fromLaneId === lane.id && start.fromIndex === index) return;
     onMove(cardId, lane.id, index);
+    setLanded(cardId);
     const moved = cards.find((c) => c.id === cardId);
     const total = start?.fromLaneId === lane.id ? count : count + 1;
     announce(`Moved ${moved?.title ?? "card"} to ${lane.name}, position ${index + 1} of ${total}.`);
@@ -219,8 +269,11 @@ export function KanbanLane({
         "bb-lane bb-cut flex-none",
         showDrop && "bb-lane--drop",
         collapsed && "w-auto min-w-[180px]",
+        laneDragging && "bb-lane--dragging",
+        laneLanded && "bb-lane--landed",
         className,
       )}
+      data-lane-id={lane.id}
       style={cardCodeStyle(lane.name)}
       onKeyDown={onLaneKeyDown}
       onDragOver={onDragOver}
@@ -228,7 +281,23 @@ export function KanbanLane({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <div className="bb-lane__head">
+      <div
+        className={cx("bb-lane__head", onLaneDragStart && "bb-lane__head--grab")}
+        draggable={Boolean(onLaneDragStart)}
+        title={onLaneDragStart ? "Drag to move the lane" : undefined}
+        onDragStart={
+          onLaneDragStart
+            ? (event) => {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData(KANBAN_LANE_MIME, lane.id);
+                const section = event.currentTarget.closest("section");
+                if (section) event.dataTransfer.setDragImage(section, 24, 20);
+                onLaneDragStart(lane.id, section?.offsetWidth ?? 272);
+              }
+            : undefined
+        }
+        onDragEnd={onLaneDragEnd}
+      >
         <h3 className="bb-label m-0">
           {lane.name}{" "}
           <span
@@ -305,23 +374,44 @@ export function KanbanLane({
               )}
             </div>
           ) : cards.length === 0 && !adding ? (
-            <p className="bb-muted m-0 px-1 py-3 text-center text-[13px]">
-              {showDrop ? "Drop the card here" : onAddCard ? "No cards yet. Add the first one." : "No cards yet."}
-            </p>
+            dropAt !== null ? (
+              <DropSlot height={dragHeight.current} />
+            ) : (
+              <p className="bb-muted m-0 px-1 py-3 text-center text-[13px]">
+                {showDrop ? "Drop the card here" : onAddCard ? "No cards yet. Add the first one." : "No cards yet."}
+              </p>
+            )
           ) : (
-            cards.map((card, index) => (
-              <KanbanCard
-                key={card.id}
-                card={card}
-                laneId={lane.id}
-                index={index}
-                lanes={allLanes}
-                onMove={onMove}
-                onOpen={onOpenCard}
-                selected={selectedCardId === card.id}
-                now={now}
-              />
-            ))
+            <>
+              {(() => {
+                // The slot counts only the other cards (the dragged one still shows where it came from).
+                let slot = 0;
+                return cards.map((card, index) => {
+                  const isDragged = drag?.via === "pointer" && card.id === drag.cardId;
+                  const before = !isDragged && dropAt === slot;
+                  if (!isDragged) slot += 1;
+                  return (
+                    <Fragment key={card.id}>
+                      {before ? <DropSlot height={dragHeight.current} /> : null}
+                      <KanbanCard
+                        card={card}
+                        laneId={lane.id}
+                        index={index}
+                        lanes={allLanes}
+                        onMove={onMove}
+                        onOpen={onOpenCard}
+                        selected={selectedCardId === card.id}
+                        now={now}
+                        className={landed === card.id ? "bb-kcard--landed" : undefined}
+                      />
+                    </Fragment>
+                  );
+                });
+              })()}
+              {dropAt !== null && dropAt >= cards.filter((c) => !(drag?.via === "pointer" && c.id === drag.cardId)).length ? (
+                <DropSlot height={dragHeight.current} />
+              ) : null}
+            </>
           )}
 
           {onAddCard &&

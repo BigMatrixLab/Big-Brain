@@ -16,7 +16,8 @@ const STAGE_ORDER = ["found", "applying", "applied", "approved", "rejected"];
 export async function loadOpportunities(db: Db, c: Context<AppEnv>, where: SQL | undefined): Promise<FundOpportunity[]> {
   const rows = await db.select().from(opp).where(and(isNull(opp.deletedAt), where)).all();
   if (rows.length === 0) return [];
-  const refs = await loadPersonRefs(db, new URL(c.req.url).origin, rows.map((r) => r.ownerId ?? "").filter(Boolean));
+  const personIds = [...new Set(rows.flatMap((r) => [r.ownerId ?? "", ...(r.assigneeIds ?? [])]).filter(Boolean))];
+  const refs = await loadPersonRefs(db, new URL(c.req.url).origin, personIds);
   const projectIds = [...new Set(rows.map((r) => r.projectId).filter((x): x is string => Boolean(x)))];
   const fundIds = [...new Set(rows.map((r) => r.fundId).filter((x): x is string => Boolean(x)))];
   const projects = projectIds.length ? await db.select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).where(inArray(schema.projects.id, projectIds)).all() : [];
@@ -32,6 +33,7 @@ export async function loadOpportunities(db: Db, c: Context<AppEnv>, where: SQL |
       closesOn: r.closesOn,
       link: r.link,
       owner: r.ownerId ? refOrPlaceholder(refs, r.ownerId) : null,
+      assignees: (r.assigneeIds ?? []).map((id) => refOrPlaceholder(refs, id)),
       project: projects.find((p) => p.id === r.projectId) ?? null,
       notes: r.notes,
       stage: r.stage,
@@ -66,6 +68,7 @@ export function snapshot(r: Partial<OpportunityRow>) {
     closesOn: r.closesOn,
     link: r.link,
     ownerId: r.ownerId,
+    assigneeIds: r.assigneeIds ?? [],
     projectId: r.projectId,
     notes: r.notes,
     stage: r.stage,

@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Landmark, Pencil, Plus, X } from "lucide-react";
 import type { EntityId, Fund, FundType } from "@big-brain/types";
-import { categoryOfHead, dhakaDayKey, EXPENSE_CATEGORY_LABEL } from "@big-brain/shared";
+import { categoryOfHead, dhakaDayKey, EXPENSE_CATEGORY_LABEL, formatTaka } from "@big-brain/shared";
 import { Alert, Button, DateField, IconButton, Modal, MoneyField, Select, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { hasErrors } from "../lib/finance-view";
-import { fundDraft, fundInputFrom, OUTSIDE_PI, suggestCode, validateFund, type FundDraft, type FundErrors } from "../lib/fund-view";
+import { fundDraft, fundInputFrom, OUTSIDE_PI, raSalaryBudget, suggestCode, validateFund, type FundDraft, type FundErrors } from "../lib/fund-view";
 
 export interface FundFormModalProps {
   open: boolean;
@@ -47,6 +47,7 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
   const people = useMemo(() => (options.status === "ready" && options.data ? options.data.people : []), [options.status, options.data]);
   const projects = options.status === "ready" && options.data ? options.data.projects : [];
   const personOptions = people.map((p) => ({ value: p.id, label: `${p.name}, ${p.title ?? p.role.name}` }));
+  const salaryBudget = raSalaryBudget(draft);
 
   const update = (patch: Partial<FundDraft>) => {
     const next = { ...draft, ...patch };
@@ -73,7 +74,12 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
     if (saved) onSaved(saved, fund ? "updated" : "added");
   };
 
-  const setAssistant = (index: number, id: string) => update({ assistantIds: draft.assistantIds.map((a, i) => (i === index ? id : a)) });
+  // Choosing another person for a row carries that row's salary over to them.
+  const setAssistant = (index: number, id: string) => {
+    const before = draft.assistantIds[index] ?? "";
+    const { [before]: salary = null, ...rest } = draft.assistantSalaries;
+    update({ assistantIds: draft.assistantIds.map((a, i) => (i === index ? id : a)), assistantSalaries: id ? { ...rest, [id]: salary } : rest });
+  };
 
   return (
     <Modal
@@ -119,10 +125,22 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
           {draft.pi === OUTSIDE_PI ? <TextField label="PI name" value={draft.piName} onValueChange={(piName) => update({ piName })} onBlur={() => check("piName")} error={errors.piName} placeholder="Dr Farhana Akter" maxLength={120} /> : null}
           <div className="flex flex-col gap-2">
             <span className="bb-label">Assigned RAs</span>
+            {draft.assistantIds.length > 0 ? <p className="bb-muted type-meta m-0">Each RA has their own monthly salary from this fund. Leave it blank if it is not set yet.</p> : null}
             {draft.assistantIds.map((id, i) => (
-              <div key={i} className="flex items-end gap-2">
-                <Select className="flex-1" label={`Assigned RA ${i + 1}`} placeholder="Choose a person" value={id} onChange={(e) => setAssistant(i, e.target.value)} options={personOptions.filter((o) => o.value === id || !draft.assistantIds.includes(o.value))} />
-                <IconButton label={`Remove assigned RA ${i + 1}`} tooltip="Remove" icon={X} onClick={() => update({ assistantIds: draft.assistantIds.filter((_, j) => j !== i) })} />
+              <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                <Select className="min-w-0 flex-1" label={`Assigned RA ${i + 1}`} placeholder="Choose a person" value={id} onChange={(e) => setAssistant(i, e.target.value)} options={personOptions.filter((o) => o.value === id || !draft.assistantIds.includes(o.value))} />
+                <div className="flex items-start gap-2">
+                  <MoneyField
+                    className="w-full sm:w-56"
+                    label={`Monthly salary, RA ${i + 1}`}
+                    optional
+                    disabled={!id}
+                    value={id ? (draft.assistantSalaries[id] ?? null) : null}
+                    onValueChange={(salary) => update({ assistantSalaries: { ...draft.assistantSalaries, [id]: salary } })}
+                  />
+                  {/* Centred on the inputs (label 16px + 6px gap above, input 34px tall, button 32px). */}
+                  <IconButton className="mt-[23px] flex-none" label={`Remove assigned RA ${i + 1}`} tooltip="Remove" icon={X} onClick={() => update({ assistantIds: draft.assistantIds.filter((_, j) => j !== i) })} />
+                </div>
               </div>
             ))}
             {draft.assistantIds.length < MAX_RAS ? (
@@ -166,7 +184,17 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
           <legend className="bb-label mb-2">Budget per category</legend>
           <p className="bb-muted type-meta m-0">Optional. Leave a new category blank to skip it.</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {draft.heads.map((h, i) => (
+            {draft.heads.map((h, i) =>
+              // The salary budget follows the RAs' own salaries once any is set, so it is shown, not typed.
+              salaryBudget && categoryOfHead(h.name) === "salary" ? (
+                <div key={h.id ?? h.name} className="flex flex-col gap-1.5">
+                  <span className="bb-label">{h.name}</span>
+                  <span className="bb-mono flex min-h-[34px] items-center text-text">{formatTaka(salaryBudget.totalPoisha)}</span>
+                  <span className="bb-muted type-meta">
+                    From the RA salaries: {formatTaka(salaryBudget.monthlyPoisha)} a month × {salaryBudget.months} {salaryBudget.months === 1 ? "month" : "months"}
+                  </span>
+                </div>
+              ) : (
               <MoneyField
                 key={h.id ?? h.name}
                 label={categoryOfHead(h.name) === "other" || EXPENSE_CATEGORY_LABEL[categoryOfHead(h.name)] === h.name ? h.name : `${h.name} (${EXPENSE_CATEGORY_LABEL[categoryOfHead(h.name)]})`}
@@ -174,7 +202,8 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
                 value={h.allocatedPoisha}
                 onValueChange={(allocatedPoisha) => update({ heads: draft.heads.map((x, j) => (j === i ? { ...x, allocatedPoisha } : x)) })}
               />
-            ))}
+              ),
+            )}
           </div>
         </fieldset>
 

@@ -30,7 +30,14 @@ export const funds = sqliteTable("funds", {
 /** People assigned to a fund. Role "ra" for assigned research assistants, in the order they were listed. */
 export const fundPeople = sqliteTable(
   "fund_people",
-  { fundId: text("fund_id").notNull(), userId: text("user_id").notNull(), role: text("role", { enum: ["ra"] }).notNull(), position: integer("position").notNull().default(0) },
+  {
+    fundId: text("fund_id").notNull(),
+    userId: text("user_id").notNull(),
+    role: text("role", { enum: ["ra"] }).notNull(),
+    position: integer("position").notNull().default(0),
+    /** The RA's monthly salary from this fund. Null when not set. Each RA can be paid differently. */
+    monthlySalaryPoisha: integer("monthly_salary_poisha"),
+  },
   (t) => [primaryKey({ columns: [t.fundId, t.userId, t.role] })],
 );
 

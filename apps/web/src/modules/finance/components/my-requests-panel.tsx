@@ -8,6 +8,7 @@ import type { ResourceResult } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { ErrorBlock, requestMeta, StatusCell } from "./request-cells";
 import { toRequestData } from "./request-data";
+import { MyRequestStats, plural, useFui } from "./request-stats";
 
 /** The signed-in person's requests: cards on phones, a table from small screens up. */
 export function MyRequestsPanel({
@@ -19,6 +20,7 @@ export function MyRequestsPanel({
   onOpen: (id: string) => void;
   onNew: () => void;
 }) {
+  const fui = useFui();
   const columns: TableColumn<ExpenseRequest>[] = [
     { id: "ref", header: "Request", sortValue: (r) => r.reference, cell: (r) => <span className="bb-mono whitespace-nowrap">{r.reference}</span> },
     {
@@ -38,8 +40,11 @@ export function MyRequestsPanel({
     { id: "status", header: "Status", sortValue: (r) => r.status, cell: (r) => <StatusCell r={r} /> },
   ];
 
+  const pending = mine.status === "ready" ? mine.data.filter((r) => r.status === "pending").length : 0;
+
   return (
-    <section aria-label="My requests" className="flex flex-col gap-3">
+    <section aria-label="My requests" className="flex flex-col gap-3 fui:gap-4">
+      {fui && mine.status !== "error" ? <MyRequestStats rows={mine.status === "ready" ? mine.data : null} /> : null}
       {mine.status === "ready" && mine.data.length > 0 ? (
         // Phones: one card per request, so amount and status are visible without scrolling sideways.
         <ul
@@ -65,6 +70,7 @@ export function MyRequestsPanel({
         caption="My expense requests"
         columns={columns}
         rows={mine.status === "ready" ? mine.data : []}
+        meta={mine.status === "ready" ? `${plural(mine.data.length, "request")} · ${pending} pending` : undefined}
         getRowId={(r) => r.id}
         onRowClick={(r) => onOpen(r.id)}
         status={mine.status === "loading" ? "loading" : mine.status === "error" ? "error" : "ready"}

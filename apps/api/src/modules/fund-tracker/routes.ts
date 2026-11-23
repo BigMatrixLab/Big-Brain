@@ -1,7 +1,7 @@
 import { schema, type Db } from "@big-brain/db";
 import { fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
 import { approveFundOpportunityInput, fundOpportunityInput, fundOpportunityQuery, moveFundOpportunityInput } from "@big-brain/validation";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
@@ -22,11 +22,22 @@ const ONLY = "Only Superadmins can use the Fund tracker.";
 
 type Body = ReturnType<typeof fundOpportunityInput.parse>;
 
-/** Refuses an owner who is not an active person and a project that does not exist (up to 2 queries). */
+/** The assignees as saved: unique, without the owner (who is listed apart). */
+function assigneeList(input: Body): string[] | undefined {
+  if (!input.assigneeIds) return undefined;
+  return [...new Set(input.assigneeIds)].filter((id) => id !== input.ownerId);
+}
+
+/** Refuses an owner or assignee who is not an active person and a project that does not exist (up to 3 queries). */
 async function checkRefs(db: Db, input: Body): Promise<void> {
   if (input.ownerId) {
     const owner = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.id, input.ownerId), eq(schema.users.status, "active"))).get();
     if (!owner) invalid("Pick the owner from the people list.", { ownerId: "not_found" });
+  }
+  const assignees = assigneeList(input);
+  if (assignees?.length) {
+    const found = await db.select({ id: schema.users.id }).from(schema.users).where(and(inArray(schema.users.id, assignees), eq(schema.users.status, "active"))).all();
+    if (found.length !== assignees.length) invalid("Pick the assignees from the people list.", { assigneeIds: "not_found" });
   }
   if (input.projectId) {
     const project = await db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, input.projectId)).get();
@@ -35,7 +46,10 @@ async function checkRefs(db: Db, input: Body): Promise<void> {
 }
 
 function columns(input: Body) {
+  const assignees = assigneeList(input);
   return {
+    // Left out on edit: the saved list stays as it is.
+    ...(assignees !== undefined ? { assigneeIds: assignees } : {}),
     title: input.title,
     funder: input.funder,
     type: input.type,
@@ -75,6 +89,7 @@ routes.post("/v1/fund-opportunities", async (c) => {
   const values = {
     id,
     ...columns(input),
+    assigneeIds: assigneeList(input) ?? [],
     stage,
     position: positionAt(await lanePositions(db, stage), Number.MAX_SAFE_INTEGER),
     appliedOn: stage === "applied" ? todayDhaka() : null,

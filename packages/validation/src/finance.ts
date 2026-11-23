@@ -58,6 +58,7 @@ export const fundInput = z
     piUserId: idString.nullish(),
     piName: z.string().trim().max(120).nullish(),
     assistantIds: z.array(idString).max(10, "Assign up to 10 people.").optional(),
+    assistantSalaries: z.record(idString, z.number().int("Use whole poisha.").nonnegative("A salary cannot be negative.").nullable()).optional(),
     awardId: z.string().trim().max(80, "Keep the award id under 80 characters.").nullish(),
     heads: z
       .array(z.object({ id: idString.optional(), name: budgetHeadName, allocatedPoisha: z.number().int("Use whole poisha.").nonnegative("A budget cannot be negative.") }))
@@ -70,6 +71,10 @@ export const fundInput = z
     if (new Set(names).size !== names.length) ctx.addIssue({ code: "custom", path: ["heads"], message: "Each category appears once." });
     const people = value.assistantIds ?? [];
     if (new Set(people).size !== people.length) ctx.addIssue({ code: "custom", path: ["assistantIds"], message: "Each person appears once." });
+    // A salary is for an assigned RA: with the list given, every salary must belong to someone on it.
+    if (value.assistantIds && Object.keys(value.assistantSalaries ?? {}).some((id) => !people.includes(id))) {
+      ctx.addIssue({ code: "custom", path: ["assistantSalaries"], message: "Set salaries only for the assigned RAs." });
+    }
   });
 
 export const voidTransactionInput = z.object({

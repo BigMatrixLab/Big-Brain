@@ -1044,8 +1044,10 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-menu[data-glide] .bb-menu__item.is-focus:not(:focus-visible) { background: transparent; }
 [data-theme="fui"] .bb-menu__item.is-focus .bb-ico { color: var(--text-muted); }
 [data-theme="fui"] .bb-menu__item.is-focus .bb-menu__text small { color: var(--text-muted); }
-[data-theme="fui"] .bb-menu__item[role="menuitemradio"][aria-checked="true"] { color: var(--hud-on-select); }
-[data-theme="fui"] .bb-menu__item[role="menuitemradio"][aria-checked="true"] :is(.bb-ico, small, .bb-menu__check) { color: var(--hud-on-select) !important; }
+[data-theme="fui"] .bb-menu__item:is([role="menuitemradio"], [role="menuitemcheckbox"])[aria-checked="true"] { color: var(--hud-on-select); }
+/* Checked rows sit on the pale select fill, so their second line (a role, a hint) and icons take the same dark text. */
+[data-theme="fui"] .bb-menu__item:is([role="menuitemradio"], [role="menuitemcheckbox"])[aria-checked="true"] :is(.bb-ico, small, .bb-menu__check) { color: var(--hud-on-select) !important; }
+[data-theme="fui"] .bb-menu__item[role="menuitemcheckbox"][aria-checked="true"] small { opacity: 0.75; }
 
 /* FUI avatars with a photo: the photo fills the cut shape, with no frame line or inner gap;
    no role bar under it either. */
@@ -1378,3 +1380,193 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 /* Readouts in a stat card (Waiting for approval): a long label wraps instead of pushing the figure out of the card. */
 .bb-statfacts dt { min-width: 0; white-space: normal; }
 .bb-statfacts dd { flex: none; }
+
+/* ---------- Expense request in a sheet (ExpenseRequest bare) ----------
+   FUI: the sheet is the frame, so the request drops its own card frame,
+   fill, header band and card code. Standard keeps its panel. */
+[data-theme="fui"] .bb-panel.bb-cut.bb-expense--bare { padding: 0 !important; background: none; box-shadow: none; counter-increment: none; }
+[data-theme="fui"] .bb-panel.bb-cut.bb-expense--bare::before,
+[data-theme="fui"] .bb-panel.bb-cut.bb-expense--bare::after { content: none; }
+[data-theme="fui"] .bb-expense--bare > :is(.bb-panel__body, .bb-panel__foot) { padding-left: 0; padding-right: 0; }
+[data-theme="fui"] .bb-expense--bare > .bb-panel__body { padding-top: 0; }
+[data-theme="fui"] .bb-expense--bare > .bb-panel__foot { margin-top: 4px; padding-bottom: 0; }
+
+/* ---------- Expense request steps (FUI) ----------
+   Equal readout tiles in one row instead of squares on a rule: each tile
+   has a status bar on top (green done, amber current, red rejected, dim
+   upcoming), the step number and the label with its note. */
+[data-theme="fui"] .bb-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: stretch; }
+[data-theme="fui"] .bb-step__line { display: none; }
+[data-theme="fui"] .bb-step { flex-direction: row; align-items: center; gap: 8px; min-width: 0; padding: 10px 10px 9px; background: var(--hud-tab-dim); box-shadow: inset 0 3px 0 var(--hud-line); }
+[data-theme="fui"] .bb-step__num { width: 22px; height: 22px; flex: none; font-size: 11px; }
+[data-theme="fui"] .bb-step__label { display: flex; min-width: 0; flex-direction: column; gap: 2px; font-size: 12px; line-height: 14px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+[data-theme="fui"] .bb-step__label small { overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--text-label); }
+[data-theme="fui"] .bb-step.is-done { color: var(--text); box-shadow: inset 0 3px 0 var(--success); }
+[data-theme="fui"] .bb-step.is-done .bb-step__num { background: color-mix(in srgb, var(--success) 16%, transparent); }
+[data-theme="fui"] .bb-step.is-current { color: var(--text); background: color-mix(in srgb, var(--attention) 10%, var(--hud-tab-dim)); box-shadow: inset 0 3px 0 var(--attention); }
+[data-theme="fui"] .bb-step.is-current .bb-step__num { background: var(--attention); color: #08090b; }
+[data-theme="fui"] .bb-step.text-danger { background: color-mix(in srgb, var(--danger) 10%, var(--hud-tab-dim)); box-shadow: inset 0 3px 0 var(--danger); }
+[data-theme="fui"] .bb-step:not(.is-done, .is-current, .text-danger) .bb-step__label { color: var(--text-label); }
+
+/* ---------- Close buttons in modals and sheets (FUI) ----------
+   The close cross sits in the frame's cut corner, so its own top-right
+   corner is cut at the same angle (fill, hover and focus ring included). */
+[data-theme="fui"] :is(.bb-modal__head, .bb-sheet) .bb-btn--icon[aria-label="Close"],
+[data-theme="fui"] .bb-modal__head > :is(button, .bb-btn):last-child {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+/* ---------- Board cards (FUI): Projects and Fund tracker ----------
+   Slanted label segments, a readout figure, status chips in the foot, a
+   "//" reference line on a dashed rule, and an accent rail on the left
+   edge on hover, focus and while selected. */
+[data-theme="fui"] .bb-kcard { gap: 6px; padding: 12px 12px 10px 14px; }
+[data-theme="fui"] .bb-kcard::after {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; pointer-events: none;
+  background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
+  opacity: 0; transition: opacity 0.15s ease;
+}
+[data-theme="fui"] .bb-kcard:is(:hover, :focus-visible, [aria-current="true"])::after { opacity: 1; }
+[data-theme="fui"] .bb-kcard__labels { gap: 4px; margin-bottom: 2px; }
+[data-theme="fui"] .bb-kcard__label { width: 28px; height: 4px; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+/* Same type as FUI table cells and list rows (display face, condensed, uppercase), not the body face. */
+[data-theme="fui"] .bb-kcard__title { font-family: var(--font-display); font-size: 14px; line-height: 18px; font-weight: 600; font-stretch: 88%; letter-spacing: 0.02em; text-transform: uppercase; color: var(--hud-text, var(--text)); }
+[data-theme="fui"] .bb-kcard__note { font-family: var(--font-display); font-weight: 500; letter-spacing: 0.02em; }
+[data-theme="fui"] .bb-kcard__sub { margin-top: -3px; font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-kcard__figure {
+  display: flex; align-items: baseline; gap: 6px; padding: 5px 8px; margin: 2px 0;
+  background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark);
+  font-family: var(--font-display); font-size: 17px; line-height: 22px; font-weight: 500; font-stretch: 92%; letter-spacing: 0.02em;
+}
+/* Foot: the due date and status as small tinted chips. */
+[data-theme="fui"] .bb-kcard__meta > span { letter-spacing: 0.04em; text-transform: uppercase; }
+/* Dates and states get a chip; plain counts (checklist, comments, files) stay bare so the foot stays on one line. */
+[data-theme="fui"] .bb-kcard__meta > span:is(:first-child, .is-due-soon, .is-overdue, .is-done) { padding: 2px 6px; background: var(--hud-tab-dim); }
+[data-theme="fui"] .bb-kcard__meta > span.is-due-soon { background: color-mix(in srgb, var(--attention) 14%, transparent); box-shadow: inset 2px 0 0 var(--attention); }
+[data-theme="fui"] .bb-kcard__meta > span.is-overdue { background: color-mix(in srgb, var(--danger) 14%, transparent); box-shadow: inset 2px 0 0 var(--danger); }
+[data-theme="fui"] .bb-kcard__meta > span.is-done { background: color-mix(in srgb, var(--success) 14%, transparent); box-shadow: inset 2px 0 0 var(--success); }
+/* Extra content wraps inside the card instead of running past its edge. */
+[data-theme="fui"] .bb-kcard__extra > * { max-width: 100%; }
+[data-theme="fui"] .bb-kcard__extra .bb-tag { height: auto; min-height: 22px; white-space: normal; }
+[data-theme="fui"] .bb-kcard__note {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  padding: 4px 8px; background: color-mix(in srgb, var(--danger) 8%, transparent); box-shadow: inset 2px 0 0 var(--danger);
+  font-size: 12px; line-height: 16px; color: var(--text-muted);
+}
+/* Reference line: "// SCR-42" on a dashed rule. */
+[data-theme="fui"] .bb-kcard__id { display: flex; gap: 6px; margin-top: 2px; padding-top: 7px; border-top: 1px dashed var(--hud-line); letter-spacing: 0.06em; text-transform: uppercase; }
+[data-theme="fui"] .bb-kcard__id::before { content: "//"; color: var(--accent); }
+
+/* Board text in one face (FUI): the funder line, the amount readout and the lane total were in the
+   data face (Rubik) via .type-meta and .bb-mono; the rest of the board, tables and KPIs use Saira.
+   !important beats the type-* and .bb-mono utilities, which set the font with !important. */
+[data-theme="fui"] :is(.bb-kcard__sub, .bb-kcard__figure, .bb-lane__head .bb-mono) { font-family: var(--font-display) !important; }
+[data-theme="fui"] .bb-kcard__sub { font-size: 11px !important; line-height: 14px !important; font-weight: 600 !important; font-stretch: 92%; }
+[data-theme="fui"] .bb-kcard__figure { font-size: 17px !important; line-height: 22px !important; font-weight: 500 !important; font-stretch: 92%; }
+[data-theme="fui"] .bb-lane__head .bb-mono { font-size: 12px !important; font-weight: 600 !important; font-stretch: 93%; letter-spacing: 0.04em; white-space: nowrap; }
+
+/* ---------- Board drag and drop: the drop slot and the landing ----------
+   While a card is dragged over a lane, a slot the size of the card opens
+   where it will land (top, between two cards, or at the bottom); the cards
+   below slide down to make room. The card left behind fades. On drop the
+   card settles into place with a short glow. Reduced motion: the global
+   rule in globals.css cuts the animations to an instant. */
+.bb-kdrop {
+  flex: none; height: var(--h, 56px);
+  border: 1px dashed var(--accent); border-radius: var(--radius-card, 8px);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  animation: bb-kdrop-open 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes bb-kdrop-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--h, 56px); opacity: 1; }
+}
+.bb-kcard--dragging { opacity: 0.45; }
+.bb-kcard--landed { animation: bb-kcard-land 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes bb-kcard-land {
+  0% { transform: translateY(-10px) scale(1.02); filter: brightness(1.3); }
+  60% { transform: translateY(1px) scale(1); }
+  100% { transform: none; filter: none; }
+}
+/* FUI: a square slot with a bright left edge and moving hatching, like a loading bar. */
+[data-theme="fui"] .bb-kdrop {
+  border: 0; border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  background:
+    linear-gradient(var(--accent), var(--accent)) left top / 2px 100% no-repeat,
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent) 0 6px, transparent 6px 12px);
+  background-size: 2px 100%, 200% 100%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: bb-kdrop-open 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), bb-kdrop-scan 1.2s linear infinite;
+}
+@keyframes bb-kdrop-scan {
+  from { background-position: left top, 0 0; }
+  to { background-position: left top, 34px 0; }
+}
+[data-theme="fui"] .bb-kcard--dragging.bb-cut { transform: none; }
+[data-theme="fui"] .bb-kcard--landed::after { animation: bb-kcard-rail 0.9s ease-out; }
+@keyframes bb-kcard-rail { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- Board: dragging a lane by its header ----------
+   The header shows a grab cursor. While a lane is dragged, a gap as wide as
+   the lane opens where it would land and the lanes after it slide over;
+   the dragged lane fades in place. On drop the lane settles in. */
+.bb-lane__head--grab { cursor: grab; }
+.bb-lane__head--grab:active { cursor: grabbing; }
+/* The dragged lane stays in place, faded, so you can see where it came from. (Hiding or
+   collapsing the drag source makes the browser drop the gesture.) */
+.bb-lane--dragging { opacity: 0.35; }
+.bb-lanedrop {
+  flex: none; align-self: stretch; width: var(--w, 272px); min-height: 160px;
+  border: 1px dashed var(--accent); border-radius: var(--radius-card, 8px);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  animation: bb-lanedrop-open 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes bb-lanedrop-open {
+  from { width: 0; opacity: 0; }
+  to { width: var(--w, 272px); opacity: 1; }
+}
+.bb-lane--landed { animation: bb-lane-land 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes bb-lane-land {
+  0% { transform: translateY(-10px); filter: brightness(1.25); }
+  60% { transform: translateY(1px); }
+  100% { transform: none; filter: none; }
+}
+/* FUI: the same hatched, scanning slot as a card's drop slot, with the frame's cut corner. */
+[data-theme="fui"] .bb-lanedrop {
+  border: 0; border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  background:
+    linear-gradient(var(--accent), var(--accent)) left top / 2px 100% no-repeat,
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent) 0 6px, transparent 6px 12px);
+  background-size: 2px 100%, 200% 100%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: bb-lanedrop-open 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), bb-kdrop-scan 1.2s linear infinite;
+}
+
+/* ---------- Research grant page (FUI) ----------
+   Grant details: PI, RAs, award id and code as readout tiles (the portfolio's
+   totals look), RAs wider since they list names and salaries; unset values muted.
+   Register tools: the Expenses / Income switch is as tall as the Category select
+   beside it, so the two line up under their labels. */
+[data-theme="fui"] .bb-facts { flex-wrap: wrap; }
+/* One row: PI, RAs (twice as wide), Award ID, Code. Two columns on tablets, one on phones. */
+[data-theme="fui"] .bb-facts.bb-tabletotals { grid-template-columns: 1fr; }
+@media (min-width: 640px) { [data-theme="fui"] .bb-facts.bb-tabletotals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { [data-theme="fui"] .bb-facts.bb-tabletotals { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } }
+[data-theme="fui"] .bb-facts > div { flex: 1 1 160px; min-width: 0; }
+[data-theme="fui"] .bb-facts > .bb-facts__wide { flex: 3 1 320px; }
+@media (min-width: 640px) and (max-width: 899px) { [data-theme="fui"] .bb-facts > .bb-facts__wide { grid-column: span 2; } }
+/* Values wrap (a list of RAs with salaries), instead of the one-line, cut-off look of a totals tile. */
+[data-theme="fui"] .bb-facts dd { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 20px; }
+[data-theme="fui"] .bb-facts dd.bb-facts__empty { color: var(--text-label); font-weight: 500; }
+/* Measured: the select is 38px tall in Standard, 34px in FUI. */
+.bb-register-kind { height: 38px; }
+[data-theme="fui"] .bb-register-kind { height: 34px; }
+.bb-register-kind > button { height: 100%; }
+/* Grant details, RAs: one row per RA, the name left and the monthly salary right, on hairlines. */
+[data-theme="fui"] .bb-facts dd.bb-facts__list { font-size: 14px; }
+[data-theme="fui"] .bb-facts__list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; }
+[data-theme="fui"] .bb-facts__list li + li { border-top: 1px dashed var(--hud-line); }
+[data-theme="fui"] .bb-facts__pay { flex: none; font-variant-numeric: tabular-nums; color: var(--accent-text); }
+[data-theme="fui"] .bb-facts__pay small { margin-left: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }

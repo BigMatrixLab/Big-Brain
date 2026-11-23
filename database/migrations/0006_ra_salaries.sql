@@ -1,0 +1,1 @@
+ALTER TABLE `fund_people` ADD `monthly_salary_poisha` integer;

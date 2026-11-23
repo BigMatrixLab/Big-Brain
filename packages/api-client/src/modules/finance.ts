@@ -244,6 +244,8 @@ interface FundSeed {
   projectId?: string;
   piUserId?: string;
   assistantIds?: string[];
+  /** Monthly salary in taka per RA, by person id. */
+  assistantSalaries?: Record<string, number>;
   awardId?: string;
 }
 
@@ -263,6 +265,8 @@ export interface FundRowMock {
   piUserId: string | null;
   piName: string | null;
   assistantIds: string[];
+  /** Monthly salary in poisha per RA, by person id. RAs without one are left out. */
+  assistantSalaries: Record<string, number>;
   awardId: string | null;
 }
 
@@ -306,6 +310,8 @@ const FUND_SEEDS: FundSeed[] = [
     projectId: "prj_monsoon",
     piUserId: "usr_monir",
     assistantIds: ["usr_nadia", "usr_ayesha"],
+    // Each RA is paid differently: a research assistant and a researcher.
+    assistantSalaries: { usr_nadia: 35_000, usr_ayesha: 48_500 },
     awardId: "ICT-INNOV-2026-014",
   },
   {
@@ -513,7 +519,8 @@ function seedTransactions(heads: HeadRow[]): FinanceTransaction[] {
   return out;
 }
 
-type RequestSeed = [id: number, requester: string, purpose: string, amountTaka: number, expenseDate: DayKey, project: string | null, head: BudgetHeadName | null, status: ExpenseRequestStatus, extra?: { reason?: string; payFund?: string; daysToDecide?: number; other?: string }];
+/** `decider` approves (or rejects) and pays; Tanvir by default. A Superadmin's own requests need another Superadmin. */
+type RequestSeed = [id: number, requester: string, purpose: string, amountTaka: number, expenseDate: DayKey, project: string | null, head: BudgetHeadName | null, status: ExpenseRequestStatus, extra?: { reason?: string; payFund?: string; daysToDecide?: number; other?: string; decider?: string }];
 
 const REQUEST_SEEDS: RequestSeed[] = [
   [168, "usr_nadia", "Sample bottles and labels", 2_350, "2026-06-11", "prj_monsoon", "Field work", "paid", { payFund: "fund_lab_grant" }],
@@ -531,6 +538,14 @@ const REQUEST_SEEDS: RequestSeed[] = [
   [203, "usr_rafi", "Mobile data for the staff survey calls", 1_500, "2026-11-14", null, "Field work", "approved", { other: "Company staff survey" }],
   [204, "usr_ayesha", "Lab reagents", 12_500, "2026-11-16", "prj_monsoon", "Equipment", "pending"],
   [205, "usr_misbah", "Lunch for the Ledger Mobile user test", 4_150, "2026-11-17", "prj_ledger", "Office", "pending"],
+  // Tanvir's own requests, decided and paid by Dr Monir: one of each status, so his My requests and My account tabs have data.
+  [169, "usr_tanvir", "Airport taxi for the Delta Clinic kickoff", 2_400, "2026-06-18", "prj_ledger", "Travel", "paid", { payFund: "fund_sol_operating", decider: "usr_monir" }],
+  [175, "usr_tanvir", "Field visit to the Sylhet sensor sites", 9_800, "2026-08-24", "prj_monsoon", "Travel", "paid", { payFund: "fund_lab_grant", decider: "usr_monir" }],
+  [182, "usr_tanvir", "Docking station for the demo room", 6_250, "2026-10-12", "prj_scriptor", "Equipment", "paid", { payFund: "fund_sol_operating", decider: "usr_monir" }],
+  [187, "usr_tanvir", "Conference passes for BASIS SoftExpo", 18_000, "2026-10-20", "prj_scriptor", "Office", "rejected", { reason: "Book it through the events budget instead.", decider: "usr_monir" }],
+  [193, "usr_tanvir", "Hotel in Sunamganj for the survey launch", 7_600, "2026-11-03", "prj_monsoon", "Travel", "approved", { decider: "usr_monir" }],
+  [197, "usr_tanvir", "Two test phones for Ledger Mobile", 14_500, "2026-11-08", "prj_ledger", "Equipment", "approved", { decider: "usr_monir" }],
+  [200, "usr_tanvir", "Office internet bill, November", 3_450, "2026-11-15", null, "Office", "pending", { other: "Office internet bill" }],
 ];
 
 function entityOfPerson(id: string): EntityId {
@@ -544,6 +559,7 @@ function seedRequests(heads: HeadRow[], funds: FinanceStore["funds"], transactio
     const seed = projectSeeds.find((p) => p.id === projectId);
     const submitted = stamp(expenseDate, 17);
     const decided = status === "pending" ? null : stamp(addDays(expenseDate, extra.daysToDecide ?? 1), 12);
+    const decider = extra.decider ? personRef(extra.decider) : tanvir;
     const row: RequestRow = {
       id: `exp_${num}`,
       reference: `EXP-${String(num).padStart(4, "0")}`,
@@ -559,7 +575,7 @@ function seedRequests(heads: HeadRow[], funds: FinanceStore["funds"], transactio
       suggestedHead: head,
       receipt: receiptFor(purpose, num),
       status,
-      decidedBy: decided ? tanvir : null,
+      decidedBy: decided ? decider : null,
       decidedAt: decided,
       rejectionReason: extra.reason ?? null,
       paidAt: null,
@@ -584,7 +600,7 @@ function seedRequests(heads: HeadRow[], funds: FinanceStore["funds"], transactio
           amountPoisha: row.amountPoisha,
           project,
           receipt: row.receipt,
-          createdBy: tanvir,
+          createdBy: decider,
           createdAt: stamp(paidOn, 16),
           expenseRequestId: row.id,
           expenseNo: null,
@@ -627,7 +643,7 @@ function seedMonths(): MonthRow[] {
 }
 
 export function createStore(): FinanceStore {
-  const funds: FundRowMock[] = FUND_SEEDS.map(({ heads: _heads, total, code, projectId, piUserId, assistantIds, awardId, ...rest }) => ({
+  const funds: FundRowMock[] = FUND_SEEDS.map(({ heads: _heads, total, code, projectId, piUserId, assistantIds, assistantSalaries, awardId, ...rest }) => ({
     ...rest,
     totalPoisha: total,
     status: "active",
@@ -636,6 +652,7 @@ export function createStore(): FinanceStore {
     piUserId: piUserId ?? null,
     piName: null,
     assistantIds: assistantIds ?? [],
+    assistantSalaries: Object.fromEntries(Object.entries(assistantSalaries ?? {}).map(([id, takaPerMonth]) => [id, taka(takaPerMonth)])),
     awardId: awardId ?? null,
   }));
   const heads: HeadRow[] = FUND_SEEDS.flatMap((f) => f.heads.map(([name, allocated]) => ({ id: headId(f.id, name), fundId: f.id, name, allocatedPoisha: allocated })));
@@ -674,7 +691,7 @@ function toHead(row: HeadRow): FinanceBudgetHead {
 
 function toFund(row: FundRowMock): Fund {
   const s = db();
-  const { assistantIds, piUserId, projectId, ...rest } = row;
+  const { assistantIds, assistantSalaries, piUserId, projectId, ...rest } = row;
   return {
     ...rest,
     ...fundTotals(row.id, s.transactions),
@@ -683,6 +700,7 @@ function toFund(row: FundRowMock): Fund {
     pi: piUserId ? personRef(piUserId) : null,
     piName: piUserId ? null : row.piName,
     assistants: assistantIds.map((id) => personRef(id)),
+    assistantSalaries: Object.fromEntries(assistantIds.filter((id) => assistantSalaries[id] !== undefined).map((id) => [id, assistantSalaries[id] as number])),
   };
 }
 

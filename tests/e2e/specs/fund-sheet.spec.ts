@@ -43,7 +43,7 @@ test.describe("Fund sheet like the finance sheet", () => {
     await add.getByRole("button", { name: "Add expense" }).click();
     await expect(add).toBeHidden();
 
-    const register = main(page).getByRole("table", { name: /^Expense register for/ });
+    const register = main(page).getByRole("table", { name: /^Expense register/ });
     const row = register.getByRole("row").filter({ hasText: "Household survey, Sunamganj" });
     await expect(row).toContainText("EXP-HT-001");
     await expect(row).toContainText("Data collection");

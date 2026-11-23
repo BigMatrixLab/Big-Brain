@@ -18,6 +18,7 @@ export const seed: ModuleSeed = async () => {
         closesOn: o.closesOn,
         link: o.link,
         ownerId: o.owner?.id ?? null,
+        assigneeIds: o.assignees.map((p) => p.id),
         projectId: o.project?.id ?? null,
         notes: o.notes,
         stage: o.stage,

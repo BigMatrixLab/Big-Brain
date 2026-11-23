@@ -11,6 +11,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { approvable, sortForApprovals } from "../lib/finance-view";
 import { ErrorBlock, requestMeta, StatusCell } from "./request-cells";
+import { ApprovalStats, plural, scopeName, useFui } from "./request-stats";
 
 const STATUS_FILTER: { value: "" | ExpenseRequestStatus; label: string }[] = [
   { value: "", label: "All statuses" },
@@ -28,6 +29,7 @@ export function ApprovalsPanel({ onOpen, onChanged }: { onOpen: (id: string) => 
   const { viewer } = useViewer();
   const { entity } = useEntityFilter();
   const { toast } = useToast();
+  const fui = useFui();
   const [status, setStatus] = useState<"" | ExpenseRequestStatus>("");
   const [projectId, setProjectId] = useState("");
   const [category, setCategory] = useState<"" | RequestCategory>("");
@@ -121,7 +123,8 @@ export function ApprovalsPanel({ onOpen, onChanged }: { onOpen: (id: string) => 
   ];
 
   return (
-    <section aria-label="Approvals" className="flex flex-col gap-3">
+    <section aria-label="Approvals" className="flex flex-col gap-3 fui:gap-4">
+      {fui && all.status !== "error" ? <ApprovalStats rows={all.status === "ready" ? all.data : null} entity={entity} /> : null}
       <div className="flex flex-wrap items-end gap-3">
         <Select label="Status" className="w-48" value={status} onChange={(e) => setStatus(e.target.value as "" | ExpenseRequestStatus)} options={STATUS_FILTER} />
         <Select label="Project" className="w-48" value={projectId} onChange={(e) => setProjectId(e.target.value)} options={[{ value: "", label: "All projects" }, ...projects]} />
@@ -137,12 +140,16 @@ export function ApprovalsPanel({ onOpen, onChanged }: { onOpen: (id: string) => 
             Clear filters
           </Button>
         ) : null}
-        <span className="bb-muted type-meta ml-auto">Pending first. Open one to approve, reject or pay it now.</span>
       </div>
       <Table
         caption="Expense requests to approve"
         columns={columns}
         rows={rows}
+        meta={
+          all.status === "ready"
+            ? `${plural(rows.length, "request")}${filtered ? " shown" : ""} · ${rows.filter((r) => r.status === "pending").length} pending · Pending first · ${scopeName(entity)}`
+            : undefined
+        }
         getRowId={(r) => r.id}
         getRowLabel={(r) => `${r.reference}, ${r.requester.name}`}
         selectable

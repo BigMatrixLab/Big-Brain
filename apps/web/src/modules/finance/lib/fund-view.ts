@@ -102,6 +102,8 @@ export interface FundDraft {
   pi: string;
   piName: string;
   assistantIds: string[];
+  /** Monthly salary per RA, by person id; null while blank. */
+  assistantSalaries: Record<string, number | null>;
   awardId: string;
   /** Budget per head, keyed by head name. Existing heads keep their ids. */
   heads: { id?: string; name: BudgetHeadName; allocatedPoisha: number | null }[];
@@ -128,6 +130,7 @@ export function fundDraft(fund: Fund | null, today: DayKey): FundDraft {
       pi: "",
       piName: "",
       assistantIds: [],
+      assistantSalaries: {},
       awardId: "",
       heads: SHEET_HEADS.map((name) => ({ name, allocatedPoisha: null })),
     };
@@ -146,6 +149,7 @@ export function fundDraft(fund: Fund | null, today: DayKey): FundDraft {
     pi: fund.pi ? fund.pi.id : fund.piName ? OUTSIDE_PI : "",
     piName: fund.piName ?? "",
     assistantIds: fund.assistants.map((p) => p.id),
+    assistantSalaries: { ...fund.assistantSalaries },
     awardId: fund.awardId ?? "",
     // Existing heads, then a blank row for any sheet category the fund has no head for (added only when filled in).
     heads: [
@@ -168,8 +172,29 @@ export function validateFund(d: FundDraft): FundErrors {
   return errors;
 }
 
+/** Months a fund runs, counting the first and last month: 1 Jan to 31 Dec is 12. */
+export function fundMonths(startsOn: DayKey, endsOn: DayKey): number {
+  if (!startsOn || !endsOn || endsOn < startsOn) return 0;
+  const [y1 = 0, m1 = 1] = startsOn.split("-").map(Number);
+  const [y2 = 0, m2 = 1] = endsOn.split("-").map(Number);
+  return (y2 - y1) * 12 + (m2 - m1) + 1;
+}
+
+/**
+ * The salary budget from the RAs' own salaries: their monthly total times the months the fund runs.
+ * Null when no RA has a salary set, so the budget stays as it is.
+ */
+export function raSalaryBudget(d: Pick<FundDraft, "assistantIds" | "assistantSalaries" | "startsOn" | "endsOn">): { monthlyPoisha: number; months: number; totalPoisha: number } | null {
+  const set = d.assistantIds.filter(Boolean).map((id) => d.assistantSalaries[id]).filter((v): v is number => typeof v === "number");
+  if (set.length === 0) return null;
+  const monthlyPoisha = set.reduce((n, v) => n + v, 0);
+  const months = fundMonths(d.startsOn, d.endsOn);
+  return { monthlyPoisha, months, totalPoisha: monthlyPoisha * months };
+}
+
 /** The API body for a draft. Empty budgets count as 0. */
 export function fundInputFrom(d: FundDraft): FundInput {
+  const salaryBudget = raSalaryBudget(d);
   const personPi = d.pi && d.pi !== OUTSIDE_PI ? d.pi : null;
   return {
     name: d.name.trim(),
@@ -185,9 +210,15 @@ export function fundInputFrom(d: FundDraft): FundInput {
     piUserId: personPi,
     piName: d.pi === OUTSIDE_PI ? d.piName.trim() : null,
     assistantIds: d.assistantIds.filter(Boolean),
+    // Only for the RAs on the list; a blank salary is sent as null (not set).
+    assistantSalaries: Object.fromEntries(d.assistantIds.filter(Boolean).map((id) => [id, d.assistantSalaries[id] ?? null])),
     awardId: d.awardId.trim() || null,
-    // New categories left blank are not added; existing ones keep their row.
-    heads: d.heads.filter((h) => h.id || h.allocatedPoisha !== null).map((h) => ({ ...(h.id ? { id: h.id } : {}), name: h.name, allocatedPoisha: h.allocatedPoisha ?? 0 })),
+    // New categories left blank are not added; existing ones keep their row. The salary category's
+    // budget comes from the RAs' salaries when any is set (see raSalaryBudget).
+    heads: d.heads
+      .map((h) => (salaryBudget && categoryOfHead(h.name) === "salary" ? { ...h, allocatedPoisha: salaryBudget.totalPoisha } : h))
+      .filter((h) => h.id || h.allocatedPoisha !== null)
+      .map((h) => ({ ...(h.id ? { id: h.id } : {}), name: h.name, allocatedPoisha: h.allocatedPoisha ?? 0 })),
   };
 }
 

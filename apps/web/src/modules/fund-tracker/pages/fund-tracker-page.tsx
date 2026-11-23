@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleCheck, CircleX, Clock, Plus, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, Columns3, List, Plus, Undo2 } from "lucide-react";
 import type { FundOpportunity } from "@big-brain/types";
 import { deadlineState, dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_HINT, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
-import { Button, Chip, EmptyState, KanbanLane, StatusTag, useToast, type KanbanCardData, type KanbanLaneRef } from "@big-brain/ui";
+import { Button, Chip, EmptyState, KanbanLane, SegmentedControl, StatusTag, useLaneReorder, useToast, type KanbanCardData, type KanbanLaneAction, type KanbanLaneRef } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -15,7 +15,9 @@ import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, RequireLevel } from "@/shell/states";
 import { ApproveModal, RejectModal } from "../components/decision-modals";
 import { OpportunityFormModal } from "../components/opportunity-form-modal";
+import { boardCard, team, filterCalls, isFiltered, NO_CALL_FILTERS, TrackerFilters, TrackerStats, TrackerTable, type CallFilters } from "../components/tracker-views";
 import { byLane, laneTotal, summarize } from "../lib/tracker-view";
+import { useAppearance } from "@/shared/theme/theme-provider";
 
 /** Fund tracker: funding calls from Found to Approved (opens a fund in Finance) or Rejected. Superadmin only. */
 export default function FundTrackerPage() {
@@ -64,6 +66,30 @@ function CardExtra({ card, today }: { card: FundOpportunity; today: string }) {
   );
 }
 
+type View = "board" | "table";
+const VIEW_KEY = "bb.fundTracker.view";
+const LANES_KEY = "bb.fundTracker.lanes";
+type FundStage = (typeof FUND_STAGES)[number];
+
+/** The saved lane order, when it is a full, valid list of the stages; otherwise the default order. */
+function readLaneOrder(): FundStage[] {
+  try {
+    const saved: unknown = JSON.parse(globalThis.localStorage?.getItem(LANES_KEY) ?? "null");
+    if (Array.isArray(saved) && saved.length === FUND_STAGES.length && FUND_STAGES.every((s) => saved.includes(s))) return saved as FundStage[];
+  } catch {
+    // Unreadable or blocked storage: the default order.
+  }
+  return [...FUND_STAGES];
+}
+
+function readView(): View {
+  try {
+    return globalThis.localStorage?.getItem(VIEW_KEY) === "table" ? "table" : "board";
+  } catch {
+    return "board";
+  }
+}
+
 function Tracker() {
   const router = useRouter();
   const { toast } = useToast();
@@ -73,10 +99,53 @@ function Tracker() {
   const [editing, setEditing] = useState<FundOpportunity | "new" | null>(null);
   const [approving, setApproving] = useState<FundOpportunity | null>(null);
   const [rejecting, setRejecting] = useState<FundOpportunity | null>(null);
+  const fui = useAppearance().theme === "fui";
+  const [view, setView] = useState<View>("board");
+  useEffect(() => setView(readView()), []);
+  const changeView = (next: View) => {
+    setView(next);
+    try {
+      globalThis.localStorage?.setItem(VIEW_KEY, next);
+    } catch {
+      // Remembering the view is a convenience; private windows may block it.
+    }
+  };
 
   const cards = useMemo(() => (board.status === "ready" ? board.data : []), [board.status, board.data]);
-  const lanes = byLane(cards);
-  const laneRefs: KanbanLaneRef[] = FUND_STAGES.map((s) => ({ id: s, name: FUND_STAGE_LABEL[s], count: lanes[s].length }));
+  const [filters, setFilters] = useState<CallFilters>(NO_CALL_FILTERS);
+  const filtered = isFiltered(filters);
+  // Filters narrow the board and the table; the KPI cards always count every call.
+  const shown = useMemo(() => filterCalls(cards, filters), [cards, filters]);
+  const lanes = byLane(shown);
+
+  // Lane order is a view setting: the stages stay the same, each person arranges them as they like (kept in this browser).
+  const [laneOrder, setLaneOrder] = useState<FundStage[]>([...FUND_STAGES]);
+  useEffect(() => setLaneOrder(readLaneOrder()), []);
+  const moveLaneTo = (stage: FundStage, to: number) => {
+    setLaneOrder((order) => {
+      const from = order.indexOf(stage);
+      if (from < 0 || to < 0 || to >= order.length || to === from) return order;
+      const next = [...order];
+      next.splice(from, 1);
+      next.splice(to, 0, stage);
+      try {
+        globalThis.localStorage?.setItem(LANES_KEY, JSON.stringify(next));
+      } catch {
+        // Remembering the order is a convenience; private windows may block it.
+      }
+      return next;
+    });
+  };
+  const laneReorder = useLaneReorder({ laneIds: laneOrder, onReorder: (id, to) => moveLaneTo(id as FundStage, to) });
+  const laneActions = (index: number): KanbanLaneAction[] => [
+    { id: "left", label: "Move lane left", icon: ChevronLeft, disabled: index === 0 },
+    { id: "right", label: "Move lane right", icon: ChevronRight, disabled: index === laneOrder.length - 1 },
+  ];
+  const onLaneAction = (laneId: string, actionId: string) => {
+    const index = laneOrder.indexOf(laneId as FundStage);
+    moveLaneTo(laneId as FundStage, actionId === "left" ? index - 1 : index + 1);
+  };
+  const laneRefs: KanbanLaneRef[] = laneOrder.map((s) => ({ id: s, name: FUND_STAGE_LABEL[s], count: lanes[s].length }));
   const summary = summarize(cards, today);
 
   const replace = (updated: FundOpportunity) => board.setData((rows) => [...rows.filter((r) => r.id !== updated.id), updated]);
@@ -114,12 +183,12 @@ function Tracker() {
     }
   };
 
-  const toCard = (c: FundOpportunity): KanbanCardData => ({
+  const toCard = (c: FundOpportunity): KanbanCardData => (fui ? boardCard(c) : {
     id: c.id,
     title: c.title,
     subtitle: c.funder,
     figure: formatTaka(c.amountPoisha),
-    assignees: c.owner ? [{ id: c.owner.id, name: c.owner.name, role: { name: c.owner.role.name, color: c.owner.role.color }, avatarUrl: c.owner.avatarUrl }] : [],
+    assignees: team(c),
     extra: <CardExtra card={c} today={today} />,
   });
 
@@ -139,6 +208,9 @@ function Tracker() {
         <PageError error={board.error} onRetry={board.reload} title="Could not load the Fund tracker" />
       ) : (
         <div className="flex flex-col gap-4">
+          {fui ? (
+            <TrackerStats cards={cards} summary={summary} loading={board.status === "loading"} today={today} />
+          ) : (
           <section aria-label="Pipeline summary" className="bb-panel bb-cut flex flex-wrap gap-x-8 gap-y-2 px-4 py-3 type-ui">
             <span>
               <span className="bb-muted">In the pipeline </span>
@@ -167,6 +239,24 @@ function Tracker() {
               )}
             </span>
           </section>
+          )}
+          <TrackerFilters
+            cards={cards}
+            filters={filters}
+            onChange={setFilters}
+            shown={shown.length}
+            view={
+              <SegmentedControl<View>
+                label="View"
+                value={view}
+                onValueChange={changeView}
+                options={[
+                  { value: "board", label: "Board", icon: Columns3 },
+                  { value: "table", label: "Table", icon: List },
+                ]}
+              />
+            }
+          />
           {board.status === "ready" && cards.length === 0 ? (
             <EmptyState
               icon={Plus}
@@ -180,21 +270,61 @@ function Tracker() {
             >
               Add a grant, fellowship or tender you might apply for, then move it along as the application goes.
             </EmptyState>
+          ) : view === "table" ? (
+            <TrackerTable cards={shown} loading={board.status === "loading"} today={today} onOpen={(c) => setEditing(c)} filtered={filtered} onClearFilters={() => setFilters(NO_CALL_FILTERS)} />
+          ) : fui ? (
+            // FUI: the project board's lane row, without lane hints.
+            <div
+              className="bb-boardrow -mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto overflow-y-hidden px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-8 md:snap-none md:px-8"
+              role="region"
+              aria-label="Fund tracker board"
+              {...laneReorder.rowProps}
+            >
+              {laneReorder.withGap(
+                laneOrder.map((stage, i) => ({
+                  id: stage,
+                  node: (
+                    <KanbanLane
+                      key={stage}
+                      className="max-w-[calc(100vw-48px)] snap-start"
+                      {...laneReorder.laneProps(stage)}
+                      lane={{ id: stage, name: FUND_STAGE_LABEL[stage], meta: laneTotal(lanes[stage]) }}
+                      cards={lanes[stage].map(toCard)}
+                      lanes={laneRefs}
+                      onMove={(cardId, toLane, index) => void move(cardId, toLane, index)}
+                      onOpenCard={(id) => setEditing(cards.find((c) => c.id === id) ?? null)}
+                      loading={board.status === "loading"}
+                      actions={laneActions(i)}
+                      onAction={onLaneAction}
+                    />
+                  ),
+                })),
+              )}
+            </div>
           ) : (
-            <div className="flex items-start gap-3 overflow-x-auto pb-2" aria-label="Fund tracker board">
-              {FUND_STAGES.map((stage) => (
-                <div key={stage} className="flex w-[272px] flex-none flex-col gap-2">
-                  <KanbanLane
-                    lane={{ id: stage, name: FUND_STAGE_LABEL[stage], meta: laneTotal(lanes[stage]) }}
-                    cards={lanes[stage].map(toCard)}
-                    lanes={laneRefs}
-                    onMove={(cardId, toLane, index) => void move(cardId, toLane, index)}
-                    onOpenCard={(id) => setEditing(cards.find((c) => c.id === id) ?? null)}
-                    loading={board.status === "loading"}
-                  />
-                  <p className="bb-muted type-meta m-0 px-1">{FUND_STAGE_HINT[stage]}</p>
-                </div>
-              ))}
+            <div className="flex items-start gap-3 overflow-x-auto pb-2" aria-label="Fund tracker board" {...laneReorder.rowProps}>
+              {laneReorder.withGap(
+                laneOrder.map((stage, i) => ({
+                  id: stage,
+                  node: (
+                    // data-lane-id: the row finds its lanes by it when working out where a dragged lane lands.
+                    <div key={stage} data-lane-id={stage} className="flex w-[272px] flex-none flex-col gap-2">
+                      <KanbanLane
+                        {...laneReorder.laneProps(stage)}
+                        lane={{ id: stage, name: FUND_STAGE_LABEL[stage], meta: laneTotal(lanes[stage]) }}
+                        cards={lanes[stage].map(toCard)}
+                        lanes={laneRefs}
+                        onMove={(cardId, toLane, index) => void move(cardId, toLane, index)}
+                        onOpenCard={(id) => setEditing(cards.find((c) => c.id === id) ?? null)}
+                        loading={board.status === "loading"}
+                        actions={laneActions(i)}
+                        onAction={onLaneAction}
+                      />
+                      {stage === "found" ? null : <p className="bb-muted type-meta m-0 px-1">{FUND_STAGE_HINT[stage]}</p>}
+                    </div>
+                  ),
+                })),
+              )}
             </div>
           )}
         </div>
