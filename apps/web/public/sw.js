@@ -4,7 +4,8 @@
    - Web Push: shows notifications sent by apps/api and focuses or opens the
      app when one is clicked. Payload: { title, body, url, tag }. */
 
-const CACHE = "bb-shell-v2";
+// Bump when the caching rules change: activation deletes every older cache.
+const CACHE = "bb-shell-v3";
 const OFFLINE_URL = "/offline/";
 
 self.addEventListener("install", (event) => {
@@ -39,9 +40,25 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  // Static build assets are content-hashed: cache them as they load, so the
-  // offline page (and the app shell) still has its styles and scripts.
-  if (url.origin === self.location.origin && (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/themes/"))) {
+  // Theme stylesheets keep the same name on every deploy: network first, so a
+  // new release shows at once; the cached copy is only for offline use.
+  if (url.origin === self.location.origin && url.pathname.startsWith("/themes/")) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((hit) => hit || Response.error())),
+    );
+    return;
+  }
+  // Build assets under /_next/static/ are content-hashed (a new release gets new
+  // names), so cache first is safe and keeps the offline page styled.
+  if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.match(request).then(
         (hit) =>
