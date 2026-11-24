@@ -1,7 +1,7 @@
 import type { Http } from "./http";
 
 /** Which module owns the file: sets the size limit and who may read it (docs/17-decisions/0012). */
-export type FileOwnerModule = "card" | "chat" | "expense" | "fund" | "document" | "person_file";
+export type FileOwnerModule = "card" | "chat" | "expense" | "fund" | "fund_call" | "document" | "person_file";
 
 interface UploadTarget {
   fileId: string;

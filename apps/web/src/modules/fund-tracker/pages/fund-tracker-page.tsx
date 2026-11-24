@@ -15,9 +15,11 @@ import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError, RequireLevel } from "@/shell/states";
 import { ApproveModal, RejectModal } from "../components/decision-modals";
 import { OpportunityFormModal } from "../components/opportunity-form-modal";
+import { OpportunitySheet } from "../components/opportunity-sheet";
 import { boardCard, team, filterCalls, isFiltered, NO_CALL_FILTERS, TrackerFilters, TrackerStats, TrackerTable, type CallFilters } from "../components/tracker-views";
 import { byLane, laneTotal, summarize } from "../lib/tracker-view";
 import { useAppearance } from "@/shared/theme/theme-provider";
+import { useQueryParams } from "@/shared/nav/use-query-params";
 
 /** Fund tracker: funding calls from Found to Approved (opens a fund in Finance) or Rejected. Superadmin only. */
 export default function FundTrackerPage() {
@@ -99,6 +101,11 @@ function Tracker() {
   const [editing, setEditing] = useState<FundOpportunity | "new" | null>(null);
   const [approving, setApproving] = useState<FundOpportunity | null>(null);
   const [rejecting, setRejecting] = useState<FundOpportunity | null>(null);
+  // The open card lives in the URL (?card=), so deadline reminders can link straight to it.
+  const [params, updateParams] = useQueryParams();
+  const openId = params.get("card");
+  const openCard = (id: string | null) => updateParams({ card: id });
+  const [sheetVersion, setSheetVersion] = useState(0);
   const fui = useAppearance().theme === "fui";
   const [view, setView] = useState<View>("board");
   useEffect(() => setView(readView()), []);
@@ -169,6 +176,7 @@ function Tracker() {
 
   const archive = async (card: FundOpportunity) => {
     setEditing(null);
+    if (openId === card.id) openCard(null);
     try {
       await api.fundTracker.archive(card.id);
       board.setData((rows) => rows.filter((r) => r.id !== card.id));
@@ -271,7 +279,7 @@ function Tracker() {
               Add a grant, fellowship or tender you might apply for, then move it along as the application goes.
             </EmptyState>
           ) : view === "table" ? (
-            <TrackerTable cards={shown} loading={board.status === "loading"} today={today} onOpen={(c) => setEditing(c)} filtered={filtered} onClearFilters={() => setFilters(NO_CALL_FILTERS)} />
+            <TrackerTable cards={shown} loading={board.status === "loading"} today={today} onOpen={(c) => openCard(c.id)} filtered={filtered} onClearFilters={() => setFilters(NO_CALL_FILTERS)} />
           ) : fui ? (
             // FUI: the project board's lane row, without lane hints.
             <div
@@ -292,7 +300,7 @@ function Tracker() {
                       cards={lanes[stage].map(toCard)}
                       lanes={laneRefs}
                       onMove={(cardId, toLane, index) => void move(cardId, toLane, index)}
-                      onOpenCard={(id) => setEditing(cards.find((c) => c.id === id) ?? null)}
+                      onOpenCard={openCard}
                       loading={board.status === "loading"}
                       actions={laneActions(i)}
                       onAction={onLaneAction}
@@ -315,7 +323,7 @@ function Tracker() {
                         cards={lanes[stage].map(toCard)}
                         lanes={laneRefs}
                         onMove={(cardId, toLane, index) => void move(cardId, toLane, index)}
-                        onOpenCard={(id) => setEditing(cards.find((c) => c.id === id) ?? null)}
+                        onOpenCard={openCard}
                         loading={board.status === "loading"}
                         actions={laneActions(i)}
                         onAction={onLaneAction}
@@ -330,6 +338,14 @@ function Tracker() {
         </div>
       )}
 
+      <OpportunitySheet
+        id={openId}
+        title={cards.find((c) => c.id === openId)?.title}
+        version={sheetVersion}
+        onClose={() => openCard(null)}
+        onEdit={setEditing}
+        onArchive={(card) => void archive(card)}
+      />
       <OpportunityFormModal
         open={editing !== null}
         card={editing === "new" ? null : editing}
@@ -337,6 +353,7 @@ function Tracker() {
         onSaved={(saved, mode) => {
           setEditing(null);
           replace(saved);
+          setSheetVersion((v) => v + 1);
           toast({ tone: "success", title: mode === "added" ? `${saved.title} added to Found` : "Call saved" });
         }}
         onArchive={(card) => void archive(card)}

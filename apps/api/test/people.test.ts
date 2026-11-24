@@ -64,13 +64,13 @@ describe("own profile and settings", () => {
   it("shows the notification rows that apply and keeps fixed ones fixed", async () => {
     const cookie = await sessionFor("usr_nadia");
     const rows = await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { cookie }));
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(9);
     expect(rows.find((r) => r.event === "logbook_missing")).toMatchObject({ inApp: { state: "always", note: "Shown at sign-in" }, push: { state: "unavailable" } });
     expect(rows.find((r) => r.event === "new_device_sign_in")?.email).toEqual({ state: "always", note: "Kept on for security" });
     expect(rows.find((r) => r.event === "messages")).toMatchObject({ label: "Messages and mentions", email: { state: "unavailable" } });
     // Superadmins also see expense and reset rows; the CEO has no Log Book.
-    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_tanvir" }))).toHaveLength(10);
-    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_monir" }))).toHaveLength(9);
+    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_tanvir" }))).toHaveLength(11);
+    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_monir" }))).toHaveLength(10);
 
     const changed = await body<NotificationPrefRow[]>(await call("PATCH", "/api/v1/me/notification-preferences", { cookie, body: { changes: [{ event: "meeting_changes", channel: "email", enabled: false }] } }));
     expect(changed.find((r) => r.event === "meeting_changes")?.email.state).toBe("off");

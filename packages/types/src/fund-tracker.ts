@@ -79,3 +79,42 @@ export interface ApproveFundOpportunityInput {
 export interface FundOpportunityQuery {
   entity?: "all" | EntityId;
 }
+
+/** What a file on a funding call is. */
+export type FundOpportunityFileKind = "call" | "draft" | "submitted" | "other";
+
+/** A file attached to a funding call: the call document, a draft, the submitted application. */
+export interface FundOpportunityFile {
+  /** The attachment's id (removing it uses this). */
+  id: string;
+  kind: FundOpportunityFileKind;
+  name: string;
+  sizeBytes: number;
+  contentType: string;
+  /** The stored file; ask `files.url` for a short-lived download link. */
+  fileId: string;
+  addedBy: PersonRef;
+  addedAt: string;
+}
+
+/** One line of a card's history, newest first. */
+export interface FundOpportunityEvent {
+  id: string;
+  action: "created" | "edited" | "moved" | "approved" | "archived" | "restored" | "file_added" | "file_removed";
+  /** In words: "Moved from Found to Applying", "Added Call document: call.pdf". */
+  summary: string;
+  actor: PersonRef;
+  at: string;
+}
+
+/** A card with its files and history, for the detail panel. */
+export interface FundOpportunityDetail extends FundOpportunity {
+  files: FundOpportunityFile[];
+  history: FundOpportunityEvent[];
+}
+
+export interface AddFundOpportunityFileInput {
+  kind: FundOpportunityFileKind;
+  /** The uploaded file. `file` (a Blob) is uploaded by the client first and never sent as JSON. */
+  file: { name: string; sizeBytes: number; contentType: string; fileId?: string; file?: Blob };
+}

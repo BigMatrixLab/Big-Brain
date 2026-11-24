@@ -11,7 +11,7 @@ export const files = sqliteTable("files", {
   contentType: text("content_type").notNull(),
   sizeBytes: integer("size_bytes").notNull(),
   sha256: text("sha256"),
-  /** Module that decides who may read it: "avatar", "card", "chat", "expense", "fund", "document", "person_file". */
+  /** Module that decides who may read it: "avatar", "card", "chat", "expense", "fund", "fund_call", "document", "person_file". */
   ownerModule: text("owner_module").notNull(),
   uploadedBy: text("uploaded_by").notNull(),
   createdAt: integer("created_at").notNull(),

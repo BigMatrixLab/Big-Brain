@@ -63,12 +63,14 @@ function columns(input: Body) {
   };
 }
 
-async function liveRow(db: Db, id: string): Promise<OpportunityRow> {
+export async function liveRow(db: Db, id: string): Promise<OpportunityRow> {
   const row = await db.select().from(opp).where(and(eq(opp.id, id), isNull(opp.deletedAt))).get();
   return row ?? notFound("That funding call");
 }
 
-function history(db: Db, viewer: Viewer, opportunityId: string, action: "created" | "edited" | "moved" | "approved" | "archived" | "restored", oldValue: unknown, newValue: unknown, now: number) {
+export type HistoryAction = "created" | "edited" | "moved" | "approved" | "archived" | "restored" | "file_added" | "file_removed";
+
+export function history(db: Db, viewer: Viewer, opportunityId: string, action: HistoryAction, oldValue: unknown, newValue: unknown, now: number) {
   return db.insert(schema.fundOpportunityHistory).values({ id: newId("foh", now), opportunityId, action, oldValue, newValue, changedBy: viewer.id, changedAt: now });
 }
 

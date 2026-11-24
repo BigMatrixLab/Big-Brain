@@ -136,7 +136,9 @@ Totals (spent, remaining per budget head, month income and expense, overview) ar
 | Table | Columns | Notes |
 | --- | --- | --- |
 | `fund_opportunities` | `id`, `title`, `funder`, `type`, `entity_scope`, `amount_poisha`, `closes_on`, `link`, `owner_id`, `project_id`, `notes`, `stage` (`found`, `applying`, `applied`, `approved`, `rejected`), `position` (real, midpoint ordering in a lane), `applied_on`, `decided_at`, `rejection_reason`, `fund_id`, `created_at`, `updated_at`, `created_by`, `deleted_at`, `deleted_by` | Approving sets `fund_id` in the same batch that creates the fund (decision 0014). Migration `0004_fund_tracker`. |
-| `fund_opportunity_history` | `id`, `opportunity_id`, `action` (`created`, `edited`, `moved`, `approved`, `archived`, `restored`), `old_value`, `new_value`, `changed_by`, `changed_at` | |
+| `fund_opportunity_history` | `id`, `opportunity_id`, `action` (`created`, `edited`, `moved`, `approved`, `archived`, `restored`, `file_added`, `file_removed`), `old_value`, `new_value`, `changed_by`, `changed_at` | |
+| `fund_opportunity_files` | `id`, `opportunity_id`, `file_id`, `kind` (`call`, `draft`, `submitted`, `other`), `added_by`, `added_at`, `removed_at`, `removed_by` | Files on a call (owner module `fund_call`). Removing sets `removed_at`; the file row stays. Migration 0007 |
+| `fund_opportunity_reminders` | `opportunity_id`, `days_before` (7 or 1), `closes_on`, `sent_at` | One row per deadline reminder sent, primary key on the first three, so reruns never send twice and a moved deadline is reminded again. Migration 0007 |
 
 ### Document Hub
 

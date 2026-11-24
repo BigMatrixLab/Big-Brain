@@ -19,6 +19,7 @@ export type NotificationKind =
   | "expense_approved"
   | "expense_rejected"
   | "expense_paid"
+  | "fund_deadline"
   | "document_issued"
   | "role_changed"
   | "password_reset_requested"

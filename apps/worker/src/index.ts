@@ -1,7 +1,7 @@
 /**
  * Cron schedule (UTC) to API jobs. Dhaka is UTC+6:
  *   0 4 * * 5    Friday 10:00   Log Book reminder emails
- *   *\/5 * * * *  every 5 min    meeting reminders, card due and overdue notices
+ *   *\/5 * * * *  every 5 min    meeting reminders, card due and overdue notices, funding call deadlines (09:00 to 10:00)
  *   0 18 * * *   daily 00:00    housekeeping (expired sessions, stale push subscriptions)
  */
 interface Env {
@@ -11,7 +11,7 @@ interface Env {
 
 export const JOBS: Record<string, string[]> = {
   "0 4 * * 5": ["logbook-reminder"],
-  "*/5 * * * *": ["meeting-reminders", "card-due"],
+  "*/5 * * * *": ["meeting-reminders", "card-due", "fund-deadlines"],
   "0 18 * * *": ["housekeeping"],
 };
 

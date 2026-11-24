@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { id, softDelete, stamps } from "./columns";
 
 // Tables for the Fund tracker (docs/08-database/README.md). Owned by apps/api/src/modules/fund-tracker.
@@ -41,11 +41,41 @@ export const fundOpportunityHistory = sqliteTable(
   {
     id: id(),
     opportunityId: text("opportunity_id").notNull(),
-    action: text("action", { enum: ["created", "edited", "moved", "approved", "archived", "restored"] }).notNull(),
+    action: text("action", { enum: ["created", "edited", "moved", "approved", "archived", "restored", "file_added", "file_removed"] }).notNull(),
     oldValue: text("old_value", { mode: "json" }),
     newValue: text("new_value", { mode: "json" }),
     changedBy: text("changed_by").notNull(),
     changedAt: integer("changed_at").notNull(),
   },
   (t) => [index("fund_opportunity_history_idx").on(t.opportunityId)],
+);
+
+/** Files on a funding call (files.owner_module "fund_call"). Removing sets removed_at; Undo clears it. */
+export const fundOpportunityFiles = sqliteTable(
+  "fund_opportunity_files",
+  {
+    id: id(),
+    opportunityId: text("opportunity_id").notNull(),
+    fileId: text("file_id").notNull(),
+    kind: text("kind", { enum: ["call", "draft", "submitted", "other"] }).notNull(),
+    addedBy: text("added_by").notNull(),
+    addedAt: integer("added_at").notNull(),
+    removedAt: integer("removed_at"),
+    removedBy: text("removed_by"),
+  },
+  (t) => [index("fund_opportunity_files_idx").on(t.opportunityId)],
+);
+
+/** Deadline reminders already sent, so each goes out once: 7 days and 1 day before closing. */
+export const fundOpportunityReminders = sqliteTable(
+  "fund_opportunity_reminders",
+  {
+    opportunityId: text("opportunity_id").notNull(),
+    /** 7 or 1. */
+    daysBefore: integer("days_before").notNull(),
+    /** The closing day it was sent for; a moved deadline gets its own reminders. */
+    closesOn: text("closes_on").notNull(),
+    sentAt: integer("sent_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.opportunityId, t.daysBefore, t.closesOn] })],
 );

@@ -51,3 +51,21 @@ describe("fund tracker (mock)", () => {
     expect((await api.fundTracker.list()).some((o) => o.id === "opp_farm")).toBe(true);
   });
 });
+
+describe("fund tracker detail (mock)", () => {
+  it("logs history and attaches, removes and restores files", async () => {
+    await api.fundTracker.move("opp_farm", { stage: "applying", index: 0 });
+    const added = await api.fundTracker.addFile("opp_farm", { kind: "draft", file: { name: "Draft v1.docx", sizeBytes: 2048, contentType: "application/msword" } });
+    expect(added.files).toMatchObject([{ kind: "draft", name: "Draft v1.docx" }]);
+    expect(added.history.map((h) => h.action).slice(0, 3)).toEqual(["file_added", "moved", "created"]);
+    const fileId = added.files[0]?.id ?? "";
+    expect((await api.fundTracker.removeFile("opp_farm", fileId)).files).toHaveLength(0);
+    expect((await api.fundTracker.restoreFile("opp_farm", fileId)).files).toHaveLength(1);
+    expect((await api.fundTracker.detail("opp_farm")).history[0]?.summary).toBe("Added draft: Draft v1.docx");
+  });
+
+  it("is for Superadmins only", async () => {
+    setMockSettings({ viewerId: "usr_farhan" });
+    expect(await code(api.fundTracker.detail("opp_farm"))).toBe("forbidden");
+  });
+});

@@ -16,7 +16,7 @@ import { MyAccountPanel } from "../components/my-account-panel";
 import { MyRequestsPanel } from "../components/my-requests-panel";
 import { RequestFormModal } from "../components/request-form-modal";
 import { RequestSheet } from "../components/request-sheet";
-import { useQueryParams } from "../components/use-query-param";
+import { useQueryParams } from "@/shared/nav/use-query-params";
 
 type Tab = "mine" | "account" | "approvals" | "accounts";
 

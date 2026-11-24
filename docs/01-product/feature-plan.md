@@ -290,6 +290,9 @@ Superadmins track funding calls on a board before they become funds.
 - Each card holds a title, funder, type (Grant, Fellowship, Award or prize, Investment, Contract or tender, Other), expected amount, closing deadline (tagged when it closes within 7 days or has passed), Company or Lab, a link to the call, an owner, an optional project and notes.
 - Moving a card to Approved asks for the award amount, dates and fund code, then opens the fund in Finance with the five categories. The card links to it. Approved cards do not move.
 - A summary strip shows money in the pipeline, approved this year, the success rate and the next deadline.
+- Clicking a card opens its detail panel: every field, the files and the history ("Moved from Found to Applying", "Changed the amount"), with Edit details and Archive call. The panel has its own link (`/fund-tracker/?card=<id>`).
+- Files: the call document, drafts, the submitted application or other files, up to 25 MB each. Removing a file has Undo; files are never deleted.
+- Deadline reminders: 7 days and 1 day before a call in Found or Applying closes, at 09:00 Dhaka, the owner and team get an in-app notification, an email and a push, once each. Only Superadmins can open the board, so others get the reminder without the link. A call with nobody on it reminds every Superadmin. People can turn these off under "Funding call deadlines" in their notification settings.
 - Each fund shows **Received** (income entries from the funder) and **still to receive** (award minus received), with **Record money received** on the fund page and Received and To receive columns in the portfolio.
 
 ## Document Hub

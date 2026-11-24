@@ -40,6 +40,43 @@ test.describe("Fund tracker", () => {
     await expect(main(page).getByRole("region", { name: "Fund details" })).toContainText("৳3,00,000.00 still to receive");
   });
 
+  test("a card opens its detail panel, where files are attached, removed with Undo and logged", async ({ page }) => {
+    await setMock(page, { viewerId: people.tanvir });
+    // Deadline reminders link straight to a card.
+    await page.goto("/fund-tracker/?card=opp_asr");
+    const sheet = page.getByRole("dialog", { name: "Speech data for Bangla ASR" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText("EdTech innovation fund");
+    await expect(sheet).toContainText("৳18,00,000.00");
+    await expect(sheet).toContainText("Bangla NLP Corpus");
+    await expect(sheet).toContainText("No files yet.");
+
+    await chooseOption(page, sheet.getByRole("combobox", { name: "Add as" }), "Call document");
+    await sheet.locator('input[type="file"]').first().setInputFiles({ name: "ASR call.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test") });
+    const files = sheet.getByRole("region", { name: /^Files/ });
+    await expect(sheet.getByRole("button", { name: "ASR call.pdf", exact: true })).toBeVisible();
+    await expect(sheet).toContainText("Call document ·");
+    const history = sheet.getByRole("region", { name: "History" });
+    await expect(history.getByRole("listitem").first()).toContainText("Added call document: ASR call.pdf");
+
+    await sheet.getByRole("button", { name: "Remove ASR call.pdf" }).click();
+    await expect(sheet.getByRole("button", { name: "ASR call.pdf", exact: true })).toBeHidden();
+    // Focus stays in the sheet after the row goes.
+    await expect(sheet.getByRole("heading", { name: "Files" })).toBeFocused();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(sheet.getByRole("button", { name: "ASR call.pdf", exact: true })).toBeVisible();
+    await expect(files).toBeVisible();
+
+    // Closing clears the link; clicking a card opens it again.
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page).not.toHaveURL(/card=/);
+    await main(page).getByRole("article", { name: /Air quality sensor network/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Air quality sensor network" })).toBeVisible();
+    await expect(page).toHaveURL(/card=opp_air/);
+  });
+
   test("Members and Admins cannot open it", async ({ page }) => {
     await setMock(page, { viewerId: people.misbah });
     await page.goto("/fund-tracker/");

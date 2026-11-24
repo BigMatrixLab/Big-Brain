@@ -1,19 +1,26 @@
 import type {
+  AddFundOpportunityFileInput,
   ApproveFundOpportunityInput,
   DayKey,
   EntityId,
   FundOpportunity,
+  FundOpportunityDetail,
+  FundOpportunityEvent,
+  FundOpportunityFile,
+  FundOpportunityFileKind,
   FundOpportunityInput,
   FundOpportunityQuery,
   FundOpportunityStage,
   FundOpportunityType,
   MoveFundOpportunityInput,
 } from "@big-brain/types";
-import { dhakaDayKey, FUND_STAGES, fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
+import { dhakaDayKey, FUND_STAGE_LABEL, FUND_STAGES, fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
+import { uploadFile } from "../files";
+import { rememberBlob } from "../mock/blobs";
 import { FIXTURE_NOW, people, personRef, projectSeeds } from "../mock/fixtures";
-import { conflict, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, requireLevel } from "../mock/transport";
+import { conflict, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, requireLevel, viewer } from "../mock/transport";
 import { mockFinanceApi } from "./finance";
 
 /**
@@ -31,7 +38,16 @@ export interface FundTrackerApi {
   approve(id: string, input: ApproveFundOpportunityInput): Promise<FundOpportunity>;
   archive(id: string): Promise<void>;
   restore(id: string): Promise<FundOpportunity>;
+  /** A card with its files and history (newest first), for the detail panel. */
+  detail(id: string): Promise<FundOpportunityDetail>;
+  /** Uploads a file (the call document, a draft, the submitted application) and attaches it. */
+  addFile(id: string, input: AddFundOpportunityFileInput): Promise<FundOpportunityDetail>;
+  /** Detaches a file; `restoreFile` undoes it. Files are never deleted. */
+  removeFile(id: string, fileId: string): Promise<FundOpportunityDetail>;
+  restoreFile(id: string, fileId: string): Promise<FundOpportunityDetail>;
 }
+
+const FILE_KIND_LABEL: Record<FundOpportunityFileKind, string> = { call: "call document", draft: "draft", submitted: "submitted application", other: "file" };
 
 const ONLY = "Only Superadmins can use the Fund tracker.";
 
@@ -98,6 +114,24 @@ export function createOpportunities(): OpportunityRow[] {
 }
 
 let store: OpportunityRow[] | null = null;
+/** History per card, newest first; cards from the fixtures start with their "Added" line. */
+let events = new Map<string, FundOpportunityEvent[]>();
+let attachments = new Map<string, (FundOpportunityFile & { removed: boolean })[]>();
+
+function historyOf(r: OpportunityRow): FundOpportunityEvent[] {
+  return events.get(r.id) ?? [{ id: `foh_seed_${r.id}`, action: "created", summary: `Added to ${FUND_STAGE_LABEL[r.stage]}`, actor: personRef("usr_tanvir"), at: r.createdAt }];
+}
+
+function log(r: OpportunityRow, action: FundOpportunityEvent["action"], summary: string): void {
+  const list = [...historyOf(r)];
+  list.unshift({ id: newId("foh"), action, summary, actor: personRef(viewer().id), at: nowIso() });
+  events.set(r.id, list);
+}
+
+function detailOf(r: OpportunityRow): FundOpportunityDetail {
+  const files = (attachments.get(r.id) ?? []).filter((f) => !f.removed).map(({ removed: _removed, ...f }) => f);
+  return { ...publicCard(r), files, history: historyOf(r) };
+}
 
 function db(): OpportunityRow[] {
   store ??= createOpportunities();
@@ -107,6 +141,8 @@ function db(): OpportunityRow[] {
 /** Puts the tracker back to its fixtures, for tests. */
 export function resetMockFundTracker(): void {
   store = null;
+  events = new Map();
+  attachments = new Map();
 }
 
 function publicCard(row: OpportunityRow): FundOpportunity {
@@ -198,6 +234,8 @@ export function mockFundTrackerApi(): FundTrackerApi {
         };
         applyInput(r, input);
         db().push(r);
+        events.set(r.id, []);
+        log(r, "created", `Added to ${FUND_STAGE_LABEL[stage]}`);
         return publicCard(r);
       }),
     update: (id, input) =>
@@ -206,6 +244,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
         const r = row(id);
         checkInput(input);
         applyInput(r, input);
+        log(r, "edited", "Changed the details");
         return publicCard(r);
       }),
     move: (id, input) =>
@@ -224,6 +263,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
           r.decidedAt = null;
           r.rejectionReason = null;
         }
+        log(r, "moved", `Moved from ${FUND_STAGE_LABEL[r.stage]} to ${FUND_STAGE_LABEL[input.stage]}${input.stage === "rejected" && r.rejectionReason ? `: ${r.rejectionReason}` : ""}`);
         r.stage = input.stage;
         return publicCard(r);
       }),
@@ -253,20 +293,73 @@ export function mockFundTrackerApi(): FundTrackerApi {
         live.appliedOn ??= MOCK_TODAY;
         live.rejectionReason = null;
         live.fund = { id: fund.id, name: fund.name, code: fund.code };
+        log(live, "approved", "Approved, and the fund opened in Finance");
         return publicCard(live);
       });
     },
     archive: (id) =>
       mockWrite(() => {
         requireLevel("superadmin", ONLY);
-        row(id).archivedAt = nowIso();
+        const r = row(id);
+        r.archivedAt = nowIso();
+        log(r, "archived", "Archived");
       }),
     restore: (id) =>
       mockWrite(() => {
         requireLevel("superadmin", ONLY);
         const r = db().find((x) => x.id === id) ?? notFound("That funding call");
         r.archivedAt = null;
+        log(r, "restored", "Restored");
         return publicCard(r);
+      }),
+    detail: (id) =>
+      mockRead(() => {
+        requireLevel("superadmin", ONLY);
+        return detailOf(row(id));
+      }),
+    addFile: (id, input) =>
+      mockWrite(() => {
+        requireLevel("superadmin", ONLY);
+        const r = row(id);
+        if (!input.file.name.trim()) invalid("Attach a file.", { file: "required" });
+        const { file: blob, ...meta } = input.file;
+        const list = attachments.get(r.id) ?? [];
+        list.unshift({
+          id: newId("fof"),
+          kind: input.kind,
+          name: meta.name,
+          sizeBytes: meta.sizeBytes,
+          contentType: meta.contentType || "application/octet-stream",
+          fileId: blob ? rememberBlob(blob) : (meta.fileId ?? newId("fil")),
+          addedBy: personRef(viewer().id),
+          addedAt: nowIso(),
+          removed: false,
+        });
+        attachments.set(r.id, list);
+        log(r, "file_added", `Added ${FILE_KIND_LABEL[input.kind]}: ${meta.name}`);
+        return detailOf(r);
+      }),
+    removeFile: (id, fileId) =>
+      mockWrite(() => {
+        requireLevel("superadmin", ONLY);
+        const r = row(id);
+        const f = (attachments.get(r.id) ?? []).find((x) => x.id === fileId) ?? notFound("That file");
+        if (!f.removed) {
+          f.removed = true;
+          log(r, "file_removed", `Removed ${FILE_KIND_LABEL[f.kind]}: ${f.name}`);
+        }
+        return detailOf(r);
+      }),
+    restoreFile: (id, fileId) =>
+      mockWrite(() => {
+        requireLevel("superadmin", ONLY);
+        const r = row(id);
+        const f = (attachments.get(r.id) ?? []).find((x) => x.id === fileId) ?? notFound("That file");
+        if (f.removed) {
+          f.removed = false;
+          log(r, "file_added", `Added ${FILE_KIND_LABEL[f.kind]}: ${f.name}`);
+        }
+        return detailOf(r);
       }),
   };
 }
@@ -284,5 +377,14 @@ export function httpFundTrackerApi(http: Http): FundTrackerApi {
     approve: (id, input) => http.post(`/v1/fund-opportunities/${enc(id)}/approve`, input),
     archive: (id) => http.delete(`/v1/fund-opportunities/${enc(id)}`),
     restore: (id) => http.post(`/v1/fund-opportunities/${enc(id)}/restore`),
+    detail: (id) => http.get(`/v1/fund-opportunities/${enc(id)}`),
+    addFile: async (id, input) => {
+      // The bytes go to storage first through a signed link; the API then attaches the stored file.
+      const { file: blob, ...meta } = input.file;
+      const fileId = blob ? await uploadFile(http, blob, { name: meta.name, ownerModule: "fund_call" }) : meta.fileId;
+      return http.post(`/v1/fund-opportunities/${enc(id)}/files`, { kind: input.kind, file: { ...meta, ...(fileId ? { fileId } : {}) } });
+    },
+    removeFile: (id, fileId) => http.delete(`/v1/fund-opportunities/${enc(id)}/files/${enc(fileId)}`),
+    restoreFile: (id, fileId) => http.post(`/v1/fund-opportunities/${enc(id)}/files/${enc(fileId)}/restore`),
   };
 }

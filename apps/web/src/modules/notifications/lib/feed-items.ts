@@ -30,6 +30,7 @@ export const FEED_KIND: Record<NotificationKind, FeedKind> = {
   expense_approved: "approval",
   expense_rejected: "approval",
   expense_paid: "payment",
+  fund_deadline: "deadline",
   document_issued: "document",
   role_changed: "system",
   password_reset_requested: "system",

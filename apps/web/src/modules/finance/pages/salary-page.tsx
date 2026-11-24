@@ -9,7 +9,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { PageHeader } from "@/shell/page-header";
 import { PayslipSheet } from "../components/payslip-sheet";
-import { useQueryParams } from "../components/use-query-param";
+import { useQueryParams } from "@/shared/nav/use-query-params";
 import { monthLabel, salaryTotals, salaryYears } from "../lib/finance-view";
 
 const columns: TableColumn<SalaryMonth>[] = [

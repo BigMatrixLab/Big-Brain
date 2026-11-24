@@ -46,6 +46,7 @@ export const NOTIFICATION_KINDS: Record<NotificationKind, { icon: LucideIcon; to
   expense_approved: { icon: CircleCheck, tone: "success", word: "Approved" },
   expense_rejected: { icon: CircleX, tone: "danger", word: "Rejected" },
   expense_paid: { icon: Banknote, tone: "success", word: "Paid" },
+  fund_deadline: { icon: Clock, tone: "attention", word: "Call closing" },
   document_issued: { icon: Stamp, tone: "success", word: "Document" },
   role_changed: { icon: ShieldCheck, tone: "accent", word: "Role" },
   password_reset_requested: { icon: KeyRound, tone: "attention", word: "Password reset" },

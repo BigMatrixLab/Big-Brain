@@ -85,6 +85,7 @@ export type NotificationPrefEvent =
   | "logbook_missing"
   | "expense_submitted"
   | "expense_decided"
+  | "fund_deadlines"
   | "document_issued"
   | "password_reset_requested"
   | "new_device_sign_in";

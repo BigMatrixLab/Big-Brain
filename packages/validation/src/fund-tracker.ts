@@ -59,3 +59,13 @@ export const approveFundOpportunityInput = z
   });
 
 export const fundOpportunityQuery = z.object({ entity: z.enum(["all", "solutions", "lab"]).optional() });
+
+export const addFundOpportunityFileInput = z.object({
+  kind: z.enum(["call", "draft", "submitted", "other"], { error: "Pick what the file is." }),
+  file: z.object({
+    name: z.string().trim().min(1, "Attach a file.").max(200),
+    sizeBytes: z.number().int().nonnegative(),
+    contentType: z.string().max(120),
+    fileId: idString.optional(),
+  }),
+});

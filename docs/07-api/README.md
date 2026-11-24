@@ -249,6 +249,9 @@ All Superadmin only (`forbidden` otherwise). Cards are archived, never deleted; 
 | POST | `/api/v1/fund-opportunities/:id/move` | S | Body `{ stage, index?, reason? }`. Not to Approved; an approved card cannot move (`conflict`). Applied stamps `appliedOn`; Rejected keeps `reason` |
 | POST | `/api/v1/fund-opportunities/:id/approve` | S | Body `{ name?, totalPoisha, startsOn, endsOn, code? }`. Opens the fund in Finance and approves the card in one batch. A taken code is `conflict` and nothing changes. *Audited* (`finance.opportunity_approved`) |
 | DELETE / POST | `/api/v1/fund-opportunities/:id`, `.../restore` | S | Archive and Undo |
+| GET | `/api/v1/fund-opportunities/:id` | S | The card with `files` (not removed, newest first) and `history` (last 50, newest first, each `{ action, summary, actor, at }` with the summary in words) |
+| POST | `/api/v1/fund-opportunities/:id/files` | S | Body `{ kind, file: { name, sizeBytes, contentType, fileId? } }`. `kind`: `call`, `draft`, `submitted`, `other`. `fileId` is the viewer's own upload from `POST /api/v1/files/upload-url` with `ownerModule: "fund_call"` (25 MB), else `invalid`. Returns the detail |
+| DELETE / POST | `/api/v1/fund-opportunities/:id/files/:fileId`, `.../restore` | S | Removes a file from the call (kept in storage) and Undo. `:fileId` is the attachment id from the detail. Returns the detail |
 
 ### Document Hub
 
@@ -315,7 +318,7 @@ Client module: `audit`. Append-only.
 | GET | `/api/v1/files/:id/url` | Depends on what the file is attached to | Signed download URL (5 minutes) after the owning module's access check; `not_found` otherwise |
 | GET | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Download target: streams the file from R2 |
 | GET | `/api/v1/people/:id/avatar` | M | The person's profile photo (any signed-in person may read it) |
-| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
+| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due`, `fund-deadlines` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
 | GET | `/api/dev/mail` | Development only | HTML list of the emails waiting in the outbox (invite links, reset links, sign-in codes). `not_found` unless `ENVIRONMENT` is `development` or `test` |
 | GET | `/api/v1/trash` | A | Soft-deleted items. *Planned* |
 | POST | `/api/v1/trash/:type/:id/restore` | A | Restore. *Audited*. *Planned* |
