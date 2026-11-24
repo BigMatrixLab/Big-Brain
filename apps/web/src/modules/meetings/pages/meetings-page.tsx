@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
+import { Calendar, Headphones, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
 import type { MeetingPlanningOptions, MeetingSummary } from "@big-brain/types";
 import { displayDayKey, displayHour, formatShortDate } from "@big-brain/shared";
 import {
@@ -23,9 +23,11 @@ import {
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
+import { InstantMeetingDialog } from "../components/instant-meeting-dialog";
 import { MeetingFormSheet } from "../components/meeting-form-sheet";
 import { MeetingPlace, MeetingRow } from "../components/meeting-row";
 import { useNow } from "../components/use-debounced";
@@ -49,6 +51,8 @@ export default function MeetingsPage() {
   const { toast } = useToast();
   const now = useNow();
   const [creating, setCreating] = useState(false);
+  const [meetingNow, setMeetingNow] = useState(false);
+  const { viewer } = useViewer();
 
   const setParams = (next: { view?: View; project?: string }) => {
     const search = new URLSearchParams(params.toString());
@@ -82,11 +86,17 @@ export default function MeetingsPage() {
         title="Meetings"
         description="Meetings you are invited to or organise. Times are Dhaka time."
         actions={
-          canCreate ? (
-            <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>
-              New meeting
+          <>
+            {/* Meet now: anyone can call people straight away; nothing is scheduled. */}
+            <Button variant="secondary" icon={Headphones} disabled={!planning} onClick={() => setMeetingNow(true)}>
+              Meet now
             </Button>
-          ) : null
+            {canCreate ? (
+              <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>
+                New meeting
+              </Button>
+            ) : null}
+          </>
         }
       />
 
@@ -124,6 +134,7 @@ export default function MeetingsPage() {
         </section>
       </div>
 
+      <InstantMeetingDialog open={meetingNow} onClose={() => setMeetingNow(false)} people={(planning?.people ?? []).filter((p) => p.id !== viewer.id)} />
       {planning && (
         <MeetingFormSheet
           open={creating}

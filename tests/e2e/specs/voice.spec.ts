@@ -132,3 +132,24 @@ test.describe("Voice rooms", () => {
     await expect(dock.getByRole("button", { name: "Leave room" })).toBeVisible();
   });
 });
+
+test.describe("Meet now", () => {
+  test("starts an instant meeting: rings the people picked and joins their room", async ({ page }) => {
+    await setMock(page, { viewerId: people.misbah });
+    await page.goto("/meetings/");
+    await main(page).getByRole("button", { name: "Meet now" }).click();
+    const dialog = page.getByRole("dialog", { name: "Start a meeting now" });
+    await dialog.getByRole("button", { name: "Start meeting" }).click();
+    await expect(dialog.getByText("Pick at least one person to call.")).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Add people" }).click();
+    await page.getByRole("menuitemcheckbox", { name: /Farhan Mahmud/ }).click();
+    await page.keyboard.press("Escape");
+    await expect(dialog.getByText("Pick at least one person to call.")).toBeHidden();
+    await dialog.getByRole("button", { name: "Start meeting" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/voice\/\?room=/);
+    await expect(page.getByRole("region", { name: "Voice connection" }).filter({ visible: true }).getByText("Connected")).toBeVisible();
+  });
+});

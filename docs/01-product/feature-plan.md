@@ -146,6 +146,12 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 
 A project's Leads and Overseer can call a meeting. Each invitee gets an email and a personal message from the organizer.
 
+**Meet now (instant meeting)**
+
+- Anyone can press **Meet now** on the Meetings page, pick up to 8 people and start a call at once, with or without their camera. Nothing is scheduled.
+- It opens (or reuses) the group message with those people, rings each of them on every device (with a push notification) unless they have Do not disturb on, and puts the caller in that group's voice room. The call shows in the group message when it ends.
+- For more than 9 people, use a project or channel room.
+
 **Creating a meeting**
 
 - Title, agenda, date and time (Dhaka time), duration, and a meeting link or physical location.

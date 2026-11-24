@@ -16,6 +16,10 @@ export interface PeoplePickerProps {
   /** Runs when the person leaves the picker, for blur validation. */
   onBlur?: () => void;
   id?: string;
+  /** The field's label; "Invitees" by default. */
+  label?: string;
+  /** Shown while nobody is picked. */
+  emptyHint?: string;
 }
 
 /**
@@ -23,7 +27,7 @@ export interface PeoplePickerProps {
  * people as removable chips, and an avatar stack summary. The Menu keeps
  * keyboard support (arrows, type to search, Space to toggle, Escape).
  */
-export function PeoplePicker({ candidates, value, onChange, everyone, error, onBlur, id }: PeoplePickerProps) {
+export function PeoplePicker({ candidates, value, onChange, everyone, error, onBlur, id, label = "Invitees", emptyHint = "Nobody yet. Invitees get an email and a message from you." }: PeoplePickerProps) {
   const autoId = useId();
   const baseId = id ?? autoId;
   const chosen = useMemo(() => value.map((v) => candidates.find((c) => c.id === v)).filter((p): p is PersonRef => Boolean(p)), [value, candidates]);
@@ -51,7 +55,7 @@ export function PeoplePicker({ candidates, value, onChange, everyone, error, onB
       }}
     >
       <div className="flex items-center justify-between gap-3">
-        <legend className="bb-label float-left p-0">Invitees</legend>
+        <legend className="bb-label float-left p-0">{label}</legend>
         {chosen.length > 0 && (
           <span className="flex items-center gap-2">
             <AvatarStack
@@ -75,12 +79,12 @@ export function PeoplePicker({ candidates, value, onChange, everyone, error, onB
           ))}
         </ul>
       ) : (
-        <p className="bb-muted m-0 type-meta">Nobody yet. Invitees get an email and a message from you.</p>
+        <p className="bb-muted m-0 type-meta">{emptyHint}</p>
       )}
 
       <div className="flex flex-wrap gap-2">
         <Menu
-          label="Choose invitees"
+          label={`Choose ${label.toLowerCase()}`}
           searchPlaceholder="Search people"
           emptyText="Nobody matches that name"
           items={items}
