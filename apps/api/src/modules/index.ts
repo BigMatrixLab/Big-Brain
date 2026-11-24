@@ -17,6 +17,7 @@ import { routes as notifications } from "./notifications/routes";
 import { routes as people } from "./people/routes";
 import { routes as projects } from "./projects/routes";
 import { routes as roles } from "./roles/routes";
+import { routes as voice } from "./voice/routes";
 
 /** Every module's routes, mounted under /api. Paths inside start with /v1 or /auth. */
-export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, meetings, logbook, finance, fundTracker, fundTrackerDetail, documents, notifications, dashboards, audit, jobs, dev];
+export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, meetings, logbook, finance, fundTracker, fundTrackerDetail, documents, notifications, dashboards, audit, voice, jobs, dev];

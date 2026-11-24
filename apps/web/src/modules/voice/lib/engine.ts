@@ -1,0 +1,473 @@
+"use client";
+
+import type { VoiceJoinResult, VoiceRoomEvent, VoiceRoomState, VoiceShareMode, VoiceTrackKind } from "@big-brain/types";
+import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
+import { ApiError } from "@big-brain/api-client";
+import { api } from "@/shared/api/client";
+import { deviceId as localDeviceId, deviceKind } from "./device";
+import { CAMERA_LAYERS, LevelMeter, getCamera, getMic, getScreen, screenLayers, type ShareSurface } from "./media";
+import { MockTransport } from "./mock-transport";
+import { Playback } from "./playback";
+import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
+import { getPrefs, subscribePrefs, volumeFor } from "./prefs";
+import { RtcTransport } from "./rtc-transport";
+import { audioContext, playJoin, playLeave, playSound } from "./sounds";
+import type { ConnectionStats, MediaTransport, TrackKey } from "./transport";
+
+/*
+ * The voice engine: one per tab, alive across page changes (the dock stays on
+ * every page). It joins a room, publishes the microphone (and camera or a
+ * stream), pulls what planTracks says, plays sound per person, detects speaking,
+ * keeps the room socket open and reconnects. React reads it through
+ * voice-provider.tsx (useSyncExternalStore).
+ */
+
+export type VoicePhase = "idle" | "joining" | "connected" | "reconnecting";
+
+export interface VoiceSnapshot {
+  phase: VoicePhase;
+  roomId: string | null;
+  room: VoiceRoomState | null;
+  deviceId: string;
+  error: string | null;
+  /** One line after moderation or a dropped call ("Farhan Mahmud muted you for the room."). */
+  notice: string | null;
+  muted: boolean;
+  deafened: boolean;
+  camera: MediaStream | null;
+  screen: MediaStream | null;
+  sharing: { mode: VoiceShareMode; audio: boolean } | null;
+  talking: boolean;
+  pttHeld: boolean;
+  remote: Record<TrackKey, MediaStreamTrack>;
+  watching: string[];
+  focusCamera: string | null;
+  joinedAt: number | null;
+}
+
+const IDLE: Omit<VoiceSnapshot, "deviceId"> = {
+  phase: "idle",
+  roomId: null,
+  room: null,
+  error: null,
+  notice: null,
+  muted: false,
+  deafened: false,
+  camera: null,
+  screen: null,
+  sharing: null,
+  talking: false,
+  pttHeld: false,
+  remote: {},
+  watching: [],
+  focusCamera: null,
+  joinedAt: null,
+};
+
+const HANGOVER_MS = 400;
+
+export function joinErrorMessage(e: unknown): string {
+  if (e instanceof ApiError) return e.message;
+  if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError")) return "Allow the microphone for Big Brain in your browser, then join again.";
+  if (e instanceof DOMException && e.name === "NotFoundError") return "No microphone was found. Plug one in or choose another in Settings.";
+  return "Could not join the room. Check your connection and try again.";
+}
+
+export class VoiceEngine {
+  private snap: VoiceSnapshot = { ...IDLE, deviceId: "" };
+  private readonly listeners = new Set<() => void>();
+  private transport: MediaTransport | null = null;
+  private socket: VoiceRoomConnection | null = null;
+  private readonly playback = new Playback();
+  private plan = new Map<TrackKey, PlannedTrack>();
+  private mic: MediaStreamTrack | null = null;
+  private meter: LevelMeter | null = null;
+  private meterTimer: ReturnType<typeof setInterval> | undefined;
+  private lastLoud = 0;
+  private lastSpeakSent = 0;
+  private userId = "";
+  private joined: VoiceJoinResult | null = null;
+  private rejoins = 0;
+  private peopleBefore = new Set<string>();
+
+  constructor() {
+    subscribePrefs(() => this.applyPrefs());
+  }
+
+  // ---------- Store ----------
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getSnapshot = (): VoiceSnapshot => this.snap;
+
+  private set(patch: Partial<VoiceSnapshot>): void {
+    this.snap = { ...this.snap, ...patch };
+    for (const l of this.listeners) l();
+  }
+
+  private send(message: Parameters<VoiceRoomConnection["send"]>[0]): void {
+    this.socket?.send(message);
+  }
+
+  // ---------- Join and leave ----------
+
+  async join(roomId: string, userId: string, options: { camera?: boolean } = {}): Promise<boolean> {
+    if (this.snap.roomId && this.snap.roomId !== roomId) await this.leave();
+    if (this.snap.roomId === roomId && this.snap.phase !== "idle") return true;
+    this.userId = userId;
+    const prefs = getPrefs();
+    this.set({ ...IDLE, phase: "joining", roomId, deviceId: localDeviceId(), muted: prefs.joinMuted });
+    audioContext();
+    try {
+      try {
+        this.mic = await getMic(prefs, "voice");
+      } catch (e) {
+        // Join listen-only when the microphone is missing; say why.
+        this.mic = null;
+        this.set({ muted: true, notice: joinErrorMessage(e) });
+      }
+      await this.connect(roomId);
+      if (options.camera) await this.setCamera(true);
+      if (getPrefs().joinSounds) playJoin();
+      return true;
+    } catch (e) {
+      this.teardown();
+      this.set({ ...IDLE, deviceId: this.snap.deviceId, error: joinErrorMessage(e) });
+      return false;
+    }
+  }
+
+  /** Admits this device, starts media and opens the room socket. Used by join and by reconnect. */
+  private async connect(roomId: string): Promise<void> {
+    const prefs = getPrefs();
+    const join = await api.voice.join(roomId, { deviceId: this.snap.deviceId, kind: deviceKind(), muted: this.snap.muted, status: "online" });
+    this.joined = join;
+    const events = { onTrack: (key: TrackKey, track: MediaStreamTrack | null) => this.onTrack(key, track), onState: (s: "ok" | "lost" | "failed") => this.onMediaState(s) };
+    this.transport = api.mode === "mock" ? new MockTransport(events) : new RtcTransport(events);
+    await this.transport.start(join, join.room.mode);
+    if (this.mic && join.room.mode === "music") {
+      this.mic.stop();
+      this.mic = await getMic(prefs, "music");
+    }
+    const outgoing = [
+      ...(this.mic ? [{ name: "mic" as const, track: this.mic }] : []),
+      ...(this.snap.camera?.getVideoTracks()[0] ? [{ name: "camera" as const, track: this.snap.camera.getVideoTracks()[0] as MediaStreamTrack, encodings: CAMERA_LAYERS }] : []),
+    ];
+    if (outgoing.length > 0) await this.transport.publish(outgoing);
+    this.startMeter();
+    this.plan = new Map();
+    this.peopleBefore = new Set(join.room.people.map((p) => p.id));
+    this.set({ room: join.room, joinedAt: this.snap.joinedAt ?? Date.now() });
+    this.socket = api.voice.connectRoom(roomId, join.deviceId, join.socketToken, {
+      onEvent: (event) => this.onEvent(event),
+      onStatus: (status) => {
+        if (status === "open") {
+          this.rejoins = 0;
+          this.set({ phase: "connected" });
+          this.send({ type: "state", muted: this.snap.muted, deafened: this.snap.deafened, camera: !!this.snap.camera, sharing: this.snap.sharing });
+        } else if (status === "lost") this.set({ phase: "reconnecting" });
+        else void this.reconnect();
+      },
+    });
+    this.reconcile();
+    this.applyPrefs();
+  }
+
+  async leave(everywhere = false): Promise<void> {
+    const roomId = this.snap.roomId;
+    const deviceId = this.snap.deviceId;
+    if (!roomId) return;
+    this.teardown();
+    this.stopLocal();
+    this.set({ ...IDLE, deviceId });
+    if (getPrefs().joinSounds) playLeave();
+    await api.voice.leave(roomId, deviceId, everywhere).catch(() => undefined);
+  }
+
+  /** Joins again after the socket was refused or media failed: new session, same local tracks. */
+  private async reconnect(): Promise<void> {
+    const roomId = this.snap.roomId;
+    if (!roomId || this.rejoins >= 5) {
+      if (roomId) {
+        this.teardown();
+        this.stopLocal();
+        this.set({ ...IDLE, deviceId: this.snap.deviceId, notice: "You were disconnected. Join the room again." });
+      }
+      return;
+    }
+    this.rejoins++;
+    this.set({ phase: "reconnecting" });
+    this.teardown();
+    await new Promise((r) => setTimeout(r, Math.min(8000, 1000 * 2 ** (this.rejoins - 1))));
+    try {
+      await this.connect(roomId);
+      if (this.snap.screen) await this.publishScreen();
+    } catch {
+      void this.reconnect();
+    }
+  }
+
+  private teardown(): void {
+    this.socket?.close();
+    this.socket = null;
+    this.transport?.close();
+    this.transport = null;
+    this.playback.clear();
+    this.plan = new Map();
+    if (this.meterTimer) clearInterval(this.meterTimer);
+    this.meter?.close();
+    this.meter = null;
+  }
+
+  private stopLocal(): void {
+    this.mic?.stop();
+    this.mic = null;
+    for (const s of [this.snap.camera, this.snap.screen]) s?.getTracks().forEach((t) => t.stop());
+  }
+
+  // ---------- Room events ----------
+
+  private onEvent(event: VoiceRoomEvent): void {
+    switch (event.type) {
+      case "room": {
+        const mine = myDevice(event.room, this.snap.deviceId);
+        if (!mine && this.snap.phase === "connected") return;
+        const ids = new Set(event.room.people.map((p) => p.id));
+        if (getPrefs().joinSounds && !this.snapSoundOff()) {
+          if ([...ids].some((id) => !this.peopleBefore.has(id))) playJoin();
+          else if ([...this.peopleBefore].some((id) => !ids.has(id))) playLeave();
+        }
+        this.peopleBefore = ids;
+        const watching = this.snap.watching.filter((id) => event.room.devices.some((d) => d.deviceId === id && d.sharing));
+        this.set({ room: event.room, watching, muted: mine?.muted ?? this.snap.muted });
+        this.reconcile();
+        this.applyMic();
+        this.applyPrefs();
+        return;
+      }
+      case "speaking": {
+        const room = this.snap.room;
+        if (!room) return;
+        this.set({ room: { ...room, devices: room.devices.map((d) => (d.deviceId === event.deviceId ? { ...d, speaking: event.speaking } : d)) } });
+        return;
+      }
+      case "sound":
+        if (!getPrefs().soundboardOff && !this.snapSoundOff()) playSound(event.soundId);
+        return;
+      case "moderated":
+        if (event.action === "mute") {
+          this.set({ muted: true, notice: `${event.byName} muted you for the room. You can unmute yourself.` });
+          this.applyMic();
+        } else if (event.action === "move" && event.toRoomId) {
+          const to = event.toRoomId;
+          this.set({ notice: `${event.byName} moved you to another room.` });
+          void this.leave().then(() => this.join(to, this.userId));
+        } else {
+          this.teardown();
+          this.stopLocal();
+          this.set({ ...IDLE, deviceId: this.snap.deviceId, notice: `${event.byName} disconnected you from the room.` });
+        }
+        return;
+      case "closed":
+        if (this.snap.phase !== "idle" && event.reason === "disabled") {
+          this.teardown();
+          this.stopLocal();
+          this.set({ ...IDLE, deviceId: this.snap.deviceId, notice: "This voice room was switched off." });
+        }
+        return;
+    }
+  }
+
+  private onMediaState(state: "ok" | "lost" | "failed"): void {
+    if (state === "ok" && this.snap.phase === "reconnecting") this.set({ phase: "connected" });
+    if (state === "lost") this.set({ phase: "reconnecting" });
+    if (state === "failed") void this.reconnect();
+  }
+
+  /** True while this device's sound is on the person's other device, or deafened. */
+  private snapSoundOff(): boolean {
+    return this.snap.deafened || !!myDevice(this.snap.room, this.snap.deviceId)?.soundElsewhere;
+  }
+
+  // ---------- Tracks ----------
+
+  private reconcile(): void {
+    const room = this.snap.room;
+    if (!room || !this.transport) return;
+    const next = planTracks(room, {
+      myDeviceId: this.snap.deviceId,
+      myUserId: this.userId,
+      soundElsewhere: !!myDevice(room, this.snap.deviceId)?.soundElsewhere,
+      mutedForMe: new Set(getPrefs().mutedForMe),
+      watching: this.snap.watching,
+      focusCamera: this.snap.focusCamera,
+    });
+    const { pull, drop, layer } = diffPlans(this.plan, next);
+    this.plan = next;
+    const t = this.transport;
+    if (drop.length > 0) void t.drop(drop).catch(() => undefined);
+    if (pull.length > 0) void t.pull(pull).catch(() => undefined);
+    for (const l of layer) void t.setLayer(l.key, l.rid).catch(() => undefined);
+  }
+
+  private onTrack(key: TrackKey, track: MediaStreamTrack | null): void {
+    const remote = { ...this.snap.remote };
+    const [deviceId, name] = key.split(":") as [string, VoiceTrackKind];
+    if (track) remote[key] = track;
+    else delete remote[key];
+    if (track && (name === "mic" || name === "screen_audio")) {
+      const userId = this.snap.room?.devices.find((d) => d.deviceId === deviceId)?.userId ?? "";
+      this.playback.add(key, track, userId, this.gainFor(userId));
+    } else if (!track) this.playback.remove(key);
+    this.set({ remote });
+  }
+
+  private gainFor(userId: string): number {
+    if (this.snapSoundOff()) return 0;
+    const prefs = getPrefs();
+    return prefs.mutedForMe.includes(userId) ? 0 : (volumeFor(prefs, userId) / 100) * (Math.min(100, Math.max(0, prefs.callVolume)) / 100);
+  }
+
+  private applyPrefs(): void {
+    this.playback.apply((userId) => this.gainFor(userId));
+    void this.playback.setSink(getPrefs().speakerId);
+    this.applyMic();
+  }
+
+  // ---------- Microphone and speaking ----------
+
+  private applyMic(): void {
+    if (!this.mic) return;
+    const prefs = getPrefs();
+    const elsewhere = !!myDevice(this.snap.room, this.snap.deviceId)?.soundElsewhere;
+    this.mic.enabled = !this.snap.muted && !this.snap.deafened && !elsewhere && (prefs.inputMode !== "ptt" || this.snap.pttHeld);
+  }
+
+  private startMeter(): void {
+    const ctx = audioContext();
+    if (!this.mic || !ctx) return;
+    this.meter = new LevelMeter(this.mic, ctx);
+    this.meterTimer = setInterval(() => this.tick(), 100);
+  }
+
+  private tick(): void {
+    if (!this.meter || !this.mic) return;
+    const prefs = getPrefs();
+    const now = Date.now();
+    if (this.mic.enabled && this.meter.level() >= prefs.sensitivity) this.lastLoud = now;
+    const talking = this.mic.enabled && now - this.lastLoud < HANGOVER_MS;
+    if (talking !== this.snap.talking && now - this.lastSpeakSent >= 250) {
+      this.lastSpeakSent = now;
+      this.set({ talking });
+      this.send({ type: "speaking", speaking: talking });
+    }
+  }
+
+  // ---------- Controls ----------
+
+  setMuted(muted: boolean): void {
+    if (!this.snap.roomId) return;
+    const deafened = muted ? this.snap.deafened : false;
+    this.set({ muted, deafened });
+    this.applyPrefs();
+    this.send({ type: "state", muted, deafened });
+  }
+
+  setDeafened(deafened: boolean): void {
+    if (!this.snap.roomId) return;
+    this.set({ deafened, muted: deafened ? true : this.snap.muted });
+    this.applyPrefs();
+    this.send({ type: "state", deafened, muted: this.snap.muted });
+  }
+
+  setPtt(held: boolean): void {
+    if (held === this.snap.pttHeld) return;
+    this.set({ pttHeld: held });
+    this.applyMic();
+  }
+
+  /** "Unmute here": the sound comes back to this device and the person's other devices go quiet. */
+  takeSound(): void {
+    this.send({ type: "take_sound" });
+  }
+
+  playSoundboard(id: string): void {
+    this.send({ type: "sound", soundId: id as "chime" });
+  }
+
+  async setCamera(on: boolean): Promise<void> {
+    if (on === !!this.snap.camera) return;
+    if (on) {
+      const track = await getCamera(getPrefs());
+      this.set({ camera: new MediaStream([track]) });
+      await this.transport?.publish([{ name: "camera", track, encodings: CAMERA_LAYERS }]);
+    } else {
+      this.snap.camera?.getTracks().forEach((t) => t.stop());
+      this.set({ camera: null });
+      await this.transport?.unpublish(["camera"]);
+    }
+    this.send({ type: "state", camera: on });
+  }
+
+  async goLive(surface: ShareSurface, mode: VoiceShareMode, audio: boolean): Promise<void> {
+    if (this.snap.screen) await this.stopLive();
+    const capture = await getScreen(surface, mode, audio);
+    const stream = new MediaStream([capture.video, ...(capture.audio ? [capture.audio] : [])]);
+    capture.video.addEventListener("ended", () => void this.stopLive());
+    this.set({ screen: stream, sharing: { mode, audio: !!capture.audio } });
+    await this.publishScreen();
+    this.send({ type: "state", sharing: this.snap.sharing });
+  }
+
+  private async publishScreen(): Promise<void> {
+    const video = this.snap.screen?.getVideoTracks()[0];
+    const sound = this.snap.screen?.getAudioTracks()[0];
+    if (!video || !this.snap.sharing) return;
+    await this.transport?.publish([
+      { name: "screen", track: video, encodings: screenLayers(this.snap.sharing.mode, video.getSettings().width ?? 1280) },
+      ...(sound ? [{ name: "screen_audio" as const, track: sound }] : []),
+    ]);
+  }
+
+  async stopLive(): Promise<void> {
+    if (!this.snap.screen) return;
+    this.snap.screen.getTracks().forEach((t) => t.stop());
+    this.set({ screen: null, sharing: null });
+    await this.transport?.unpublish(["screen", "screen_audio"]);
+    this.send({ type: "state", sharing: null });
+  }
+
+  /** Opens a stream: it moves to the front (full quality); the others stay as previews. */
+  watch(deviceId: string): void {
+    this.set({ watching: [deviceId, ...this.snap.watching.filter((id) => id !== deviceId)] });
+    this.reconcile();
+  }
+
+  unwatch(deviceId?: string): void {
+    this.set({ watching: deviceId ? this.snap.watching.filter((id) => id !== deviceId) : [] });
+    this.reconcile();
+  }
+
+  setFocusCamera(deviceId: string | null): void {
+    if (deviceId === this.snap.focusCamera) return;
+    this.set({ focusCamera: deviceId });
+    this.reconcile();
+  }
+
+  /** People muted for me changed in prefs: drop or pull their microphones. */
+  refreshPlan(): void {
+    this.reconcile();
+    this.applyPrefs();
+  }
+
+  clearNotice(): void {
+    this.set({ notice: null, error: null });
+  }
+
+  stats(): Promise<ConnectionStats> | null {
+    return this.transport?.stats() ?? null;
+  }
+}

@@ -9,3 +9,4 @@ export * from "./fund-tracker";
 export * from "./documents";
 export * from "./notifications";
 export * from "./audit";
+export * from "./voice";

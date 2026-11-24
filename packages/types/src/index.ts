@@ -11,3 +11,4 @@ export * from "./documents";
 export * from "./notifications";
 export * from "./dashboard";
 export * from "./audit";
+export * from "./voice";

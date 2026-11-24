@@ -49,6 +49,8 @@ export interface DraftRules {
   repeatEditable?: boolean;
 }
 
+import { roomIdFromLink } from "@/modules/voice/lib/room-link";
+
 const HTTPS = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 export const TITLE_MAX = 120;
 export const AGENDA_LIMIT = 4000;
@@ -137,7 +139,7 @@ export function validateField(field: DraftField, draft: MeetingDraft, rules: Dra
     }
     case "link":
       if (draft.kind !== "online") return undefined;
-      return HTTPS.test(draft.link.trim()) ? undefined : "Paste the meeting link, starting with https://.";
+      return HTTPS.test(draft.link.trim()) || roomIdFromLink(draft.link.trim()) ? undefined : "Paste the meeting link, starting with https://.";
     case "place":
       if (draft.kind !== "in-person") return undefined;
       return draft.place.trim() ? undefined : "Enter the room or address, for example \"Lab meeting room\".";

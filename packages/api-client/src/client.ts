@@ -13,6 +13,7 @@ import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
+import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
 
 export type ApiClientOptions = { mode: "mock" } | ({ mode: "http" } & HttpOptions);
 
@@ -31,6 +32,8 @@ export interface ApiClient {
   notifications: NotificationsApi;
   dashboard: DashboardApi;
   audit: AuditApi;
+  /** Voice rooms, DM calls and their sockets. */
+  voice: VoiceApi;
   /** Download links for stored files (card attachments, chat files, receipts). */
   files: FilesApi;
 }
@@ -51,6 +54,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       notifications: mockNotificationsApi(),
       dashboard: mockDashboardApi(),
       audit: mockAuditApi(),
+      voice: mockVoiceApi(),
       files: mockFilesApi(),
     };
   }
@@ -69,6 +73,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     notifications: httpNotificationsApi(http),
     dashboard: httpDashboardApi(http),
     audit: httpAuditApi(http),
+    voice: httpVoiceApi(http),
     files: httpFilesApi(http),
   };
 }

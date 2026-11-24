@@ -18,5 +18,6 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0012](0012-files-through-signed-worker-urls.md) | Files move through signed URLs on the Worker | Accepted |
 | [0013](0013-cron-worker-wakes-api-jobs.md) | Cron Worker wakes API jobs through a service binding | Accepted |
 | [0014](0014-fund-tracker-opens-funds.md) | Fund tracker opens funds through the finance service | Accepted |
+| [0016](0016-voice-on-cloudflare-realtime.md) | Voice, video and streaming on Cloudflare Realtime SFU; nothing about calls stored | Accepted |
 
 Each file has: status, date, context, decision, consequences.

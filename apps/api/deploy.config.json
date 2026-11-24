@@ -4,5 +4,7 @@
   "mailFrom": "mkhanmisbah007@gmail.com",
   "mailAllowlist": "mkhanmisbah007@gmail.com",
   "vapidPublicKey": "BPUyy2B9SySOWZCrsumisb1ReCnHTU1w9MBPHILH2ZDZmPt9qLprNSfwwpTwYV2IV5SR-5fZzCRXamUGCFyH0eo",
-  "cloudflareAccountId": "281309b986b5c6deebe5d81fbb069486"
+  "cloudflareAccountId": "281309b986b5c6deebe5d81fbb069486",
+  "voiceEnabled": true,
+  "realtimeAppId": "de4c6278eb9c926e64d54c89b6364296"
 }

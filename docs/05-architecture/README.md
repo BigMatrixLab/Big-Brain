@@ -71,6 +71,18 @@ Serving the app and the API from one domain means no CORS and simple `SameSite` 
 
 Chat metadata (conversation list, members, last-read positions) lives in D1 so the sidebar and unread counts load with one query.
 
+## Voice flow
+
+Voice rooms, DM calls and screen streaming (decision 0016). Media goes browser to Cloudflare Realtime SFU over WebRTC and never through the Worker.
+
+1. The browser calls `POST /api/v1/voice/rooms/:id/join` with its device id. The Worker checks the session, the room (a conversation id or a lounge id) and the viewer's rights in D1, then makes three subrequests: a Realtime session, TURN credentials (10 minutes) and `VoiceRoom.admit` on the room's Durable Object.
+2. The browser opens `/ws/voice/rooms/:id?device=&token=` (session cookie plus a 10 minute token bound to person, device and room). The `VoiceRoom` object keeps the socket (hibernation) and sends the room's state after every change; browsers send their own mute, deafen, camera, sharing, speaking (at most 4 a second) and "Unmute here".
+3. Publishing and pulling tracks go through `/api/v1/voice/rooms/:id/tracks/*`; the Worker asks the room that the device and session are in it (and, for pulls, that the tracks are), then makes one Realtime call.
+4. Each `VoiceRoom` pushes who is in it to the single `VoiceDirectory` object when that changes, so the chat list reads presence for 40 rooms in one request. Each person has a `VoiceLine` object: every open tab keeps a socket there, so a DM call rings on all of them; it also holds Do not disturb.
+5. Devices ping every 15 seconds (answered by the runtime); the room's alarm removes devices silent for 30 seconds. When a room empties its state is cleared; a DM room that had two or more people posts "Call, 12 minutes" in the DM.
+
+Nothing about calls is written to D1 except room settings (`voice_rooms`) and moderation audit lines.
+
 ## Files
 
 - Every upload: the browser asks the API for a signed R2 upload URL, uploads directly to R2, then confirms. The API records the file in the `files` table.
@@ -112,5 +124,6 @@ Free Workers can make only 50 outgoing requests per invocation, and every browse
 | Durable Objects storage | 5 GB | Chat history |
 | R2 | 10 GB | The first limit likely to be reached, by chat files and receipts |
 | Brevo | 300 emails per day | Invites, resets, meetings, Friday reminders |
+| Cloudflare Realtime and TURN | 1,000 GB egress per month | About 265 GB for a daily 2 hour roundup of 4 people streaming screens (decision 0016) |
 
 If a limit is reached, the Workers Paid plan ($5 per month) raises it without changing this design.

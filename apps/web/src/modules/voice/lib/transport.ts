@@ -1,0 +1,56 @@
+"use client";
+
+import type { VoiceJoinResult, VoiceRoomMode, VoiceTrackKind } from "@big-brain/types";
+
+/*
+ * How the engine sends and receives media. RtcTransport talks to Cloudflare
+ * Realtime through the API (rtc-transport.ts); MockTransport fakes remote video
+ * for the mock API (mock-transport.ts), so the UI works without an SFU.
+ */
+
+export type Rid = "f" | "h" | "q" | "p";
+
+/** "deviceId:name", the key of a remote track. */
+export type TrackKey = string;
+
+export const trackKey = (deviceId: string, name: VoiceTrackKind): TrackKey => `${deviceId}:${name}`;
+
+export interface OutgoingTrack {
+  name: VoiceTrackKind;
+  track: MediaStreamTrack;
+  encodings?: RTCRtpEncodingParameters[];
+}
+
+export interface WantedTrack {
+  deviceId: string;
+  name: VoiceTrackKind;
+  rid?: Rid;
+}
+
+export interface ConnectionStats {
+  rttMs: number | null;
+  lossPct: number | null;
+  sendKbps: number | null;
+  receiveKbps: number | null;
+}
+
+export interface MediaTransport {
+  /** Opens the connection with the join's session and TURN servers. */
+  start(join: VoiceJoinResult, mode: VoiceRoomMode): Promise<void>;
+  publish(tracks: OutgoingTrack[]): Promise<void>;
+  /** Swaps the source of a published track (another microphone) without renegotiating. */
+  replace(name: VoiceTrackKind, track: MediaStreamTrack): Promise<void>;
+  unpublish(names: VoiceTrackKind[]): Promise<void>;
+  pull(tracks: WantedTrack[]): Promise<void>;
+  drop(keys: TrackKey[]): Promise<void>;
+  setLayer(key: TrackKey, rid: Rid): Promise<void>;
+  stats(): Promise<ConnectionStats>;
+  close(): void;
+}
+
+export interface TransportEvents {
+  /** A remote track arrived, or went (null). */
+  onTrack(key: TrackKey, track: MediaStreamTrack | null): void;
+  /** The media connection dropped ("lost"), recovered ("ok") or failed for good ("failed"). */
+  onState(state: "ok" | "lost" | "failed"): void;
+}

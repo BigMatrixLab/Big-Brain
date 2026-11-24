@@ -1,0 +1,140 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowRightLeft, History, MicOff, Shield, UserX, VolumeX } from "lucide-react";
+import type { VoiceRoomSummary } from "@big-brain/types";
+import { Button, Select, Slider, Switch, useToast } from "@big-brain/ui";
+import { api } from "@/shared/api/client";
+import type { RoomPerson } from "../lib/people";
+import { setPrefs, useVoicePrefs, volumeFor } from "../lib/prefs";
+import { PersonCard } from "./person-card";
+import { useVoice } from "./voice-provider";
+
+/*
+ * A person's menu, from their card or row: volume (0 to 200%) and Mute for me for
+ * everyone; the moderator group (Mute for the room, Move, Disconnect) for Admins,
+ * Superadmins and the project's lead, saved to the audit log by the server.
+ */
+export function PersonMenu({
+  p,
+  at,
+  canModerate,
+  onClose,
+}: {
+  p: RoomPerson;
+  at: { x: number; y: number };
+  canModerate: boolean;
+  onClose: () => void;
+}) {
+  const { engine, snap } = useVoice();
+  const prefs = useVoicePrefs();
+  const { toast } = useToast();
+  const ref = useRef<HTMLDivElement>(null);
+  const [rooms, setRooms] = useState<VoiceRoomSummary[] | null>(null);
+  const [moveTo, setMoveTo] = useState("");
+  const roomId = snap.roomId ?? "";
+  const first = p.person.name.split(" ")[0] ?? p.person.name;
+  const mutedForMe = prefs.mutedForMe.includes(p.person.id);
+
+  useEffect(() => {
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [onClose]);
+
+  const moderate = async (action: "mute" | "disconnect" | "move", toRoomId?: string) => {
+    try {
+      await api.voice.moderate(roomId, action, p.person.id, toRoomId);
+      const done = { mute: `${p.person.name} is muted for the room`, disconnect: `${p.person.name} was disconnected`, move: `${p.person.name} was moved` }[action];
+      toast({ title: done, description: "Saved to the audit log." });
+      onClose();
+    } catch (e) {
+      toast({ title: e instanceof Error ? e.message : "That did not work. Try again.", tone: "danger" });
+    }
+  };
+
+  const left = Math.min(Math.max(8, at.x), (typeof window === "undefined" ? 1200 : window.innerWidth) - 316);
+  const top = Math.min(Math.max(8, at.y), (typeof window === "undefined" ? 800 : window.innerHeight) - 480);
+  return (
+    <div ref={ref} className="bb-vc-menu" role="dialog" aria-label={p.person.name} tabIndex={-1} style={{ left, top }}>
+      <PersonCard p={p} size="menu" />
+      {!p.isMe ? (
+        <>
+          <Slider
+            label={`Volume for ${p.person.name}`}
+            min={0}
+            max={200}
+            step={5}
+            value={volumeFor(prefs, p.person.id)}
+            onValueChange={(v) => setPrefs({ volumes: { ...prefs.volumes, [p.person.id]: v } })}
+            hint={`${volumeFor(prefs, p.person.id)}%`}
+          />
+          <div className="bb-vc-mi">
+            <VolumeX className="bb-ico" aria-hidden />
+            <span className="bb-vc-mi__t">
+              Mute for me
+              <small>Only you stop hearing {first}</small>
+            </span>
+            <Switch
+              aria-label={`Mute ${first} for me`}
+              checked={mutedForMe}
+              onCheckedChange={(on) => {
+                setPrefs({ mutedForMe: on ? [...prefs.mutedForMe, p.person.id] : prefs.mutedForMe.filter((id) => id !== p.person.id) });
+                engine.refreshPlan();
+              }}
+            />
+          </div>
+        </>
+      ) : null}
+      {canModerate && !p.isMe ? (
+        <>
+          <div className="bb-vc-menu__sep" />
+          <div className="bb-vc-menu__group">
+            <Shield className="bb-ico" aria-hidden />
+            Moderator
+          </div>
+          <button type="button" className="bb-vc-mi" onClick={() => void moderate("mute")}>
+            <MicOff className="bb-ico" aria-hidden />
+            <span className="bb-vc-mi__t">
+              Mute for the room
+              <small>{first} can unmute</small>
+            </span>
+          </button>
+          {rooms === null ? (
+            <button type="button" className="bb-vc-mi" onClick={() => void api.voice.lounges().then(setRooms).catch(() => setRooms([]))}>
+              <ArrowRightLeft className="bb-ico" aria-hidden />
+              <span className="bb-vc-mi__t">Move to another room</span>
+            </button>
+          ) : (
+            <div className="bb-vc-move">
+              <Select
+                label="Move to"
+                placeholder="Choose a lounge"
+                value={moveTo}
+                onChange={(e) => setMoveTo(e.target.value)}
+                options={rooms.filter((r) => r.enabled && r.roomId !== roomId).map((r) => ({ value: r.roomId, label: r.name }))}
+              />
+              <Button variant="secondary" icon={ArrowRightLeft} disabled={!moveTo} onClick={() => void moderate("move", moveTo)}>
+                Move {first}
+              </Button>
+            </div>
+          )}
+          <button type="button" className="bb-vc-mi bb-vc-mi--danger" onClick={() => void moderate("disconnect")}>
+            <UserX className="bb-ico" aria-hidden />
+            <span className="bb-vc-mi__t">Disconnect from room</span>
+          </button>
+          <div className="bb-vc-menu__foot">
+            <History className="bb-ico" aria-hidden />
+            Moderator actions are saved to the audit log.
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

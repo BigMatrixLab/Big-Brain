@@ -1,5 +1,5 @@
 // Main Worker: JSON API (/api/*), WebSockets (/ws/*) and the web app's static
-// build (apps/web/out). Durable Objects for chat and the email/push dispatcher.
+// build (apps/web/out). Durable Objects for chat, voice rooms, voice lines and the email/push dispatcher.
 // Local: `pnpm dev` from the repo root. Real ids are set by `wrangler d1 create`.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",

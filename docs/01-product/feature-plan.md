@@ -187,7 +187,7 @@ Chat is a Slack clone: channels, direct messages and threads. Messages are encry
 - Unread markers, typing indicator, online or away status
 - Search across every message the person is allowed to see
 - Names shown in their role color
-- No voice or video calls
+- Voice rooms, DM calls and screen streaming (see Voice, Video and Streaming)
 
 **Clear Clutter**
 
@@ -199,6 +199,45 @@ Chat is a Slack clone: channels, direct messages and threads. Messages are encry
 
 - Deleted messages are soft-deleted and kept in the backend history.
 - Channels are archived, never deleted, so old project talk stays findable.
+
+## Voice, Video and Streaming
+
+Live voice rooms with the feel of Discord voice channels: drop in, talk, share a screen, drop out. Built in Big Brain's own design in both themes (decision 0016, `docs/01-product/voice-and-video-plan.md`). Media runs on Cloudflare Realtime and stays on the free plan; it is off until a Superadmin sets it up (`docs/12-deployment/voice.md`), and until then rooms say "Voice is not set up yet".
+
+**Rooms**
+
+- Every project channel and every DM has a room, on by default. Company and private channels have one that Admins and Superadmins switch on or off. Admins also create standalone lounges (for example "Lab lounge") open to everyone.
+- Anyone who can read and post in a conversation can join its room. Superadmins get nothing extra: they cannot join a private channel's room or a DM call they are not in.
+- The chat list shows who is in each room (faces, Muted, Live, camera) without joining. Joining or leaving posts nothing; an ended DM call leaves one quiet line, "Call, 12 minutes".
+- While connected, a dock stays on every page (foot of the side panel; a capsule above the tab bar on phones): room name, connection, mute, deafen, camera, Go live, leave.
+
+**Talking**
+
+- Join with the microphone on and the camera off ("Join muted" in Settings). Mute, deafen, push to talk (a key on desktop), voice activity with a sensitivity slider and a live meter, a speaking ring, volume per person from 0 to 200% and Mute for me, remembered on that device.
+- Noise suppression and echo cancellation (the browser's own filters), join and leave sounds, a soundboard of short built-in sounds (Clear Clutter turns other people's off), music mode per room (128 kbps stereo, filters off), a connection panel, Ctrl Shift M and Ctrl Shift D.
+- Rooms reconnect on their own after a drop and keep the person's place for 30 seconds.
+
+**Video and streaming**
+
+- Camera video with automatic quality per viewer (simulcast). A call with cameras uses the meeting layout: the speaker large with a timer, the others down the right edge, a call volume slider and round controls.
+- **Go live:** stream a screen, window or tab, "Text and detail" (1080p, up to 15 fps) or "Motion" (720p, 30 fps), with tab or system sound in Chrome and Edge. Everyone else sees a 2 fps preview; only the stream you watch comes in full.
+- **Watching:** theater view, the stream takes about 96% of the window, controls hide after 2.5 seconds without movement (never while focused), a handle on the right edge opens a fan of everyone else's cards, picture in picture and full screen.
+
+**Several devices**
+
+- One person can be in a room from several devices. Joining on a second device first shows "You're already in this room on your phone. If you join here, your phone stays in the room with its sound and microphone muted." with **Not now** and **Join here**. The other device stays in and shows "Sound is on your laptop now" with **Unmute here**. **Leave on all devices** is on the room page.
+
+**DM calls**
+
+- A call button in the DM header starts a voice or video call. It rings every device of the other people (a corner card in the app and a push notification) for 30 seconds: **Accept call**, **Decline call**, **Accept with camera**. A **Do not disturb** switch in Settings stops calls ringing. Channel rooms never ring.
+
+**Moderation**
+
+- Admins and Superadmins anywhere, and project leads in their project's room, can mute someone for the room (they can unmute themselves), move them to another room, or disconnect them. Every moderation action and every room switch goes to the audit log.
+
+**Nothing is stored**
+
+- No recording, no transcripts, no audio, video or screen content, and no join and leave history. Who is in a room exists only while the room is live. Media is encrypted in transit, not end to end (as chat, decision 0002).
 
 ## Log Book
 
@@ -399,7 +438,7 @@ The two risks to design against are **losing data** and **data leaking**. Hostin
 
 - Leave and attendance
 - Onboarding and offboarding checklists
-- Voice and video calls
+- Recording or transcribing calls
 - Meeting RSVP
 - End-to-end encryption in chat
 

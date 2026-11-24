@@ -161,6 +161,13 @@ Totals (spent, remaining per budget head, month income and expense, overview) ar
 | `notification_settings` | `user_id`, `quiet_start`, `quiet_end` | Quiet hours for push (`HH:MM`, Dhaka time). |
 | `outbox` | `id`, `channel` (`email`, `push`), `recipient`, `payload` (JSON), `status` (`pending`, `sent`, `failed`), `attempts`, `next_attempt_at`, `last_error`, `created_at`, `sent_at` | Email and push waiting to be sent by the Dispatcher Durable Object. `recipient` is an email address, or a user id for push (every subscription of that person). Email payload is `{ subject, text, html? }`, push is `{ title, body, url }`. In development without a Brevo key, email stays here and shows at `/api/dev/mail`. |
 
+### Voice
+
+Owned by `apps/api/src/modules/voice` (decision 0016). Only settings: live state (who is in a room, devices, muted, sharing, speaking) is in the `VoiceRoom`, `VoiceLine` and `VoiceDirectory` Durable Objects and is gone when a room empties. No recording and no join or leave history.
+
+- `voice_rooms` (migration `0008_voice_rooms`; on the live database it was first made by the voice branch's `0005_voice_rooms`, so 0008 uses `IF NOT EXISTS`): `id` (a channel or DM room uses its conversation id; a lounge is `lng_...`), `kind` (`channel`, `dm`, `lounge`), `conversation_id` (unique, null for lounges), `name` (lounges only), `enabled`, `mode` (`voice` or `music`), `created_at`, `updated_at`, `created_by`, `deleted_at`, `deleted_by`. A row exists for a channel room only once an Admin changes it; project and DM rooms are on by default, company and private channel rooms off. Lounges are soft-deleted.
+- Moderation (mute for the room, move, disconnect) and room changes (lounge created, removed, switched on or off, mode) write `audit_log` rows: `voice.person_muted`, `voice.person_moved`, `voice.person_disconnected`, `voice.room_created`, `voice.room_updated`, `voice.room_deleted` (target type `person` or `voice_room`).
+
 ### Shared
 
 | Table | Key columns | Notes |

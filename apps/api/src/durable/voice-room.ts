@@ -1,0 +1,412 @@
+import { DurableObject } from "cloudflare:workers";
+import type { VoiceModerationAction, VoiceRoomEvent, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
+import { voiceClientMessage } from "@big-brain/validation";
+import type { Env } from "../env";
+import { presence } from "./voice-directory";
+import {
+  callLine,
+  deviceLabel,
+  emptyRoom,
+  expireRing,
+  findDevice,
+  isEmpty,
+  join,
+  leave,
+  leaveEverywhere,
+  markConnected,
+  markDisconnected,
+  muteForRoom,
+  patchDevice,
+  reset,
+  resolveTracks,
+  setSpeaking,
+  setTracks,
+  settleRing,
+  startRing,
+  sweep,
+  takeSound,
+  type JoinInput,
+  type RoomData,
+} from "./voice-room-state";
+
+/*
+ * One Durable Object per voice room (decision 0016): who is in the room, on
+ * which devices, muted, deafened, on camera, sharing or speaking. Live state
+ * only, kept in this object's storage so it survives hibernation, and cleared
+ * when the room empties. Media never passes through here; it goes browser to
+ * Cloudflare Realtime SFU.
+ *
+ * The Worker checks the session and room access in D1, then calls the RPC
+ * methods below with a verified person. Browsers open the room socket through
+ * /ws/voice/rooms/:id (hibernating WebSockets, like chat's Conversation).
+ */
+
+export interface RoomMeta {
+  roomId: string;
+  kind: VoiceRoomKind;
+  name: string;
+  mode: VoiceRoomMode;
+  conversationId: string | null;
+  projectId: string | null;
+}
+
+interface SocketInfo {
+  deviceId: string;
+  userId: string;
+}
+
+export type RoomResult<T> = { ok: true; value: T } | { ok: false; status: number; code: "not_found" | "forbidden" | "conflict"; message: string };
+
+const SWEEP_MS = 10_000;
+
+function ok<T>(value: T): RoomResult<T> {
+  return { ok: true, value };
+}
+
+const notInRoom: RoomResult<never> = { ok: false, status: 409, code: "conflict", message: "This device is not in the room any more. Join again." };
+
+export class VoiceRoom extends DurableObject<Env> {
+  private data: RoomData = emptyRoom();
+  private meta: RoomMeta | null = null;
+  /** Soundboard rate limit. In memory only: a hibernation resets it, which is harmless. */
+  private readonly lastSound = new Map<string, number>();
+  /** The last people list sent to the directory. */
+  private lastPresence = "";
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => {
+      this.data = (await ctx.storage.get<RoomData>("room")) ?? emptyRoom();
+      this.meta = (await ctx.storage.get<RoomMeta>("meta")) ?? null;
+    });
+    // Browsers ping every 15 seconds; the runtime answers without waking the object.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  // ---------- RPC from the Worker ----------
+
+  async admit(meta: RoomMeta, input: JoinInput): Promise<{ room: VoiceRoomState; handedOff: string[] }> {
+    await this.setMeta(meta);
+    const { handedOff } = join(this.data, input, Date.now());
+    await this.commit();
+    return { room: this.state(), handedOff };
+  }
+
+  async snapshot(meta: RoomMeta): Promise<VoiceRoomState> {
+    this.meta = meta;
+    return this.state();
+  }
+
+  async leave(userId: string, deviceId: string, everywhere: boolean): Promise<RoomResult<VoiceRoomState>> {
+    const device = findDevice(this.data, deviceId);
+    if (device && device.userId !== userId) return { ok: false, status: 403, code: "forbidden", message: "That device is not yours." };
+    const removed = everywhere ? leaveEverywhere(this.data, userId) : leave(this.data, deviceId);
+    this.closeSockets(removed, "left");
+    await this.commit(userId);
+    return ok(this.state());
+  }
+
+  /** Checks a device belongs to the person and holds this Realtime session. */
+  async checkDevice(userId: string, deviceId: string, sessionId: string): Promise<RoomResult<true>> {
+    const d = findDevice(this.data, deviceId);
+    if (!d || d.userId !== userId || d.sessionId !== sessionId) return notInRoom;
+    return ok(true);
+  }
+
+  async publish(userId: string, deviceId: string, sessionId: string, tracks: VoiceTrack[]): Promise<RoomResult<true>> {
+    const check = await this.checkDevice(userId, deviceId, sessionId);
+    if (!check.ok) return check;
+    setTracks(this.data, deviceId, tracks, []);
+    await this.commit();
+    return ok(true);
+  }
+
+  async unpublish(userId: string, deviceId: string, sessionId: string, names: string[]): Promise<RoomResult<true>> {
+    const check = await this.checkDevice(userId, deviceId, sessionId);
+    if (!check.ok) return check;
+    if (names.length > 0) {
+      setTracks(this.data, deviceId, [], names);
+      await this.commit();
+    }
+    return ok(true);
+  }
+
+  /** The Realtime sessions behind the tracks a device wants. Tracks outside this room come back with no session. */
+  async resolve(userId: string, deviceId: string, sessionId: string, wanted: { deviceId: string; name: string }[]): Promise<RoomResult<{ deviceId: string; name: string; sessionId: string | null }[]>> {
+    const check = await this.checkDevice(userId, deviceId, sessionId);
+    if (!check.ok) return check;
+    return ok(resolveTracks(this.data, wanted));
+  }
+
+  /** Moderation. The Worker has checked the actor may moderate and writes the audit line. */
+  async moderate(action: VoiceModerationAction, targetUserId: string, byName: string, toRoomId?: string): Promise<RoomResult<number>> {
+    const devices = this.data.devices.filter((d) => d.userId === targetUserId).map((d) => d.deviceId);
+    if (devices.length === 0) return { ok: false, status: 404, code: "not_found", message: "That person is not in the room any more." };
+    const event: VoiceRoomEvent = { type: "moderated", action, byName, ...(toRoomId ? { toRoomId } : {}) };
+    this.send(devices, event);
+    if (action === "mute") muteForRoom(this.data, targetUserId);
+    else {
+      leaveEverywhere(this.data, targetUserId);
+      this.closeSockets(devices, "left");
+    }
+    await this.commit();
+    return ok(devices.length);
+  }
+
+  /** The room was switched off: everyone leaves. */
+  async shutDown(): Promise<number> {
+    const devices = this.data.devices.map((d) => d.deviceId);
+    this.closeSockets(devices, "disabled");
+    this.data.devices = [];
+    this.data.people = {};
+    await this.commit();
+    return devices.length;
+  }
+
+  async ring(meta: RoomMeta, callerId: string, calleeIds: string[], video: boolean): Promise<VoiceRoomState> {
+    await this.setMeta(meta);
+    startRing(this.data, callerId, calleeIds, video, Date.now());
+    await this.commit();
+    return this.state();
+  }
+
+  async settle(userId: string, answer: "answered" | "declined"): Promise<RoomResult<VoiceRoomState>> {
+    if (!settleRing(this.data, userId, answer)) return { ok: false, status: 409, code: "conflict", message: "This call is no longer ringing." };
+    await this.commit();
+    return ok(this.state());
+  }
+
+  async cancelRing(callerId: string): Promise<RoomResult<string[]>> {
+    const ring = this.data.ring;
+    if (!ring) return ok([]);
+    if (ring.callerId !== callerId) return { ok: false, status: 403, code: "forbidden", message: "Only the person calling can cancel the call." };
+    this.data.ring = null;
+    await this.commit();
+    return ok(ring.pendingIds);
+  }
+
+  // ---------- State ----------
+
+  private async setMeta(meta: RoomMeta): Promise<void> {
+    this.meta = meta;
+    await this.ctx.storage.put("meta", meta);
+  }
+
+  private state(): VoiceRoomState {
+    const meta = this.meta ?? { roomId: "", kind: "channel" as const, name: "", mode: "voice" as const, conversationId: null, projectId: null };
+    return {
+      ...meta,
+      startedAt: this.data.startedAt === null ? null : new Date(this.data.startedAt).toISOString(),
+      people: Object.values(this.data.people),
+      devices: this.data.devices.map((d) => ({
+        deviceId: d.deviceId,
+        userId: d.userId,
+        kind: d.kind,
+        label: deviceLabel(d.kind),
+        muted: d.muted,
+        deafened: d.deafened,
+        soundElsewhere: d.soundElsewhere,
+        camera: d.camera,
+        sharing: d.sharing,
+        speaking: d.speaking,
+        status: d.status,
+        connected: d.disconnectedAt === null,
+        tracks: d.tracks,
+        joinedAt: new Date(d.joinedAt).toISOString(),
+      })),
+      ring: this.data.ring,
+    };
+  }
+
+  /** Saves, tells every socket, keeps the sweep alarm running, and ends the call when the room empties. */
+  private async commit(lastUserId?: string): Promise<void> {
+    if (isEmpty(this.data) && this.data.startedAt !== null) {
+      const { lengthMs, peak } = reset(this.data, Date.now());
+      if (this.meta?.kind === "dm" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, lengthMs);
+    }
+    await this.ctx.storage.put("room", this.data);
+    const state = this.state();
+    this.broadcast({ type: "room", room: state });
+    await this.publishPresence(state);
+    if ((!isEmpty(this.data) || this.data.ring) && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+  }
+
+  /** Tells the voice directory who is here, when that changed (speaking is left out: it changes too often). */
+  private async publishPresence(state: VoiceRoomState): Promise<void> {
+    const roomId = this.meta?.roomId;
+    if (!roomId) return;
+    const people = presence(state).map((p) => ({ ...p, speaking: false }));
+    const sig = JSON.stringify(people);
+    if (sig === this.lastPresence) return;
+    try {
+      await this.env.VOICE_DIRECTORY.get(this.env.VOICE_DIRECTORY.idFromName("main")).update(roomId, people);
+      this.lastPresence = sig;
+    } catch (e) {
+      console.error("Voice directory update failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+
+  /** "Call, 12 minutes" in the DM. Never fails the leave. */
+  private async postCallLine(conversationId: string, viewerId: string, lengthMs: number): Promise<void> {
+    try {
+      const stub = this.env.CONVERSATIONS.get(this.env.CONVERSATIONS.idFromName(conversationId));
+      const body = { op: "system", event: "call", text: callLine(lengthMs), conversationId, viewerId, origin: this.env.APP_URL, demo: this.env.SEED_DEMO === "1" };
+      await stub.fetch("https://conversation/rpc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    } catch (e) {
+      console.error("Call line failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    const lastPing = new Map<string, number>();
+    for (const { ws, info } of this.sockets()) {
+      const at = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime();
+      if (at !== undefined) lastPing.set(info.deviceId, Math.max(lastPing.get(info.deviceId) ?? 0, at));
+    }
+    const before = this.data.devices.length;
+    const lastUser = this.data.devices[0]?.userId;
+    const removed = sweep(this.data, now, lastPing);
+    this.closeSockets(removed, "left");
+    const missed = expireRing(this.data, now);
+    const roomId = this.meta?.roomId;
+    if (roomId && missed.length > 0) {
+      await Promise.all(
+        missed.map((id) =>
+          this.env.VOICE_LINES.get(this.env.VOICE_LINES.idFromName(id))
+            .deliver({ type: "ring_ended", roomId, reason: "missed" })
+            .catch(() => 0),
+        ),
+      );
+    }
+    if (removed.length > 0 || missed.length > 0 || before !== this.data.devices.length) await this.commit(lastUser);
+    if (!isEmpty(this.data) || this.data.ring) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+  }
+
+  // ---------- Sockets ----------
+
+  private sockets(): { ws: WebSocket; info: SocketInfo }[] {
+    return this.ctx.getWebSockets().flatMap((ws) => {
+      const info = ws.deserializeAttachment() as SocketInfo | null;
+      return info ? [{ ws, info }] : [];
+    });
+  }
+
+  private broadcast(event: VoiceRoomEvent): void {
+    const text = JSON.stringify(event);
+    for (const { ws } of this.sockets()) {
+      try {
+        ws.send(text);
+      } catch {
+        // Closing socket; the browser reconnects.
+      }
+    }
+  }
+
+  private send(deviceIds: string[], event: VoiceRoomEvent): void {
+    const text = JSON.stringify(event);
+    for (const { ws, info } of this.sockets()) {
+      if (!deviceIds.includes(info.deviceId)) continue;
+      try {
+        ws.send(text);
+      } catch {
+        // Closing socket.
+      }
+    }
+  }
+
+  private closeSockets(deviceIds: string[], reason: "left" | "disabled"): void {
+    if (deviceIds.length === 0) return;
+    this.send(deviceIds, { type: "closed", reason });
+    for (const { ws, info } of this.sockets()) {
+      if (!deviceIds.includes(info.deviceId)) continue;
+      try {
+        ws.close(4000, reason);
+      } catch {
+        // Already closed.
+      }
+    }
+  }
+
+  override async fetch(request: Request): Promise<Response> {
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
+    const deviceId = request.headers.get("x-device-id");
+    const userId = request.headers.get("x-user-id");
+    const device = deviceId ? findDevice(this.data, deviceId) : undefined;
+    if (!deviceId || !userId || !device || device.userId !== userId) return new Response("Join the room first", { status: 409 });
+    // A second socket for the same device (a reconnect) replaces the first.
+    for (const { ws, info } of this.sockets()) {
+      if (info.deviceId !== deviceId) continue;
+      try {
+        ws.close(4001, "replaced");
+      } catch {
+        // Already closed.
+      }
+    }
+    const pair = new WebSocketPair();
+    const [client, server] = [pair[0], pair[1]];
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ deviceId, userId } satisfies SocketInfo);
+    markConnected(this.data, deviceId);
+    await this.ctx.storage.put("room", this.data);
+    server.send(JSON.stringify({ type: "room", room: this.state() } satisfies VoiceRoomEvent));
+    this.broadcast({ type: "room", room: this.state() });
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (typeof message !== "string" || message.length > 500) return;
+    const me = ws.deserializeAttachment() as SocketInfo | null;
+    if (!me) return;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(message);
+    } catch {
+      return;
+    }
+    const parsed = voiceClientMessage.safeParse(raw);
+    if (!parsed.success) return;
+    const msg = parsed.data;
+    const now = Date.now();
+    switch (msg.type) {
+      case "speaking":
+        if (setSpeaking(this.data, me.deviceId, msg.speaking, now)) {
+          await this.ctx.storage.put("room", this.data);
+          this.broadcast({ type: "speaking", deviceId: me.deviceId, speaking: msg.speaking });
+        }
+        return;
+      case "state": {
+        const { type: _type, ...patch } = msg;
+        if (patchDevice(this.data, me.deviceId, patch)) await this.commit();
+        return;
+      }
+      case "take_sound":
+        if (takeSound(this.data, me.deviceId)) await this.commit();
+        return;
+      case "sound": {
+        const d = findDevice(this.data, me.deviceId);
+        // At most one sound per device every 3 seconds.
+        if (!d || d.soundElsewhere || now - (this.lastSound.get(me.deviceId) ?? 0) < 3000) return;
+        this.lastSound.set(me.deviceId, now);
+        this.broadcast({ type: "sound", deviceId: me.deviceId, userId: me.userId, soundId: msg.soundId });
+        return;
+      }
+    }
+  }
+
+  override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    const me = ws.deserializeAttachment() as SocketInfo | null;
+    // 4001: replaced by a newer socket for the same device; it is still here.
+    if (me && code !== 4001 && markDisconnected(this.data, me.deviceId, Date.now())) await this.commit();
+    try {
+      ws.close(code === 1005 || code === 1006 || code < 1000 ? 1000 : code);
+    } catch {
+      // Already closed.
+    }
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    await this.webSocketClose(ws, 1011);
+  }
+}

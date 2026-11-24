@@ -3,9 +3,10 @@
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronRight, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Headphones, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
 import { cx, useGlide } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { VoiceSettings } from "@/modules/voice/components/voice-settings";
 import { PageHeader } from "@/shell/page-header";
 import { AppearanceSection } from "../components/appearance-section";
 import { NotificationsSection } from "../components/notifications-section";
@@ -18,6 +19,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   profile: User,
   appearance: SunMoon,
   notifications: Bell,
+  voice: Headphones,
   sessions: Monitor,
   security: Shield,
 };
@@ -26,6 +28,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   profile: () => <ProfileSection />,
   appearance: () => <AppearanceSection />,
   notifications: () => <NotificationsSection />,
+  voice: () => <VoiceSettings />,
   sessions: () => <SessionsSection />,
   security: () => <SecuritySection />,
 };

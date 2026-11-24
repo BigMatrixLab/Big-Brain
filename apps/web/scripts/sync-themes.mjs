@@ -17,12 +17,14 @@ const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(appDir, "..", "..", "packages", "design-system", "themes");
 const target = join(appDir, "public", "themes");
 const overrides = readFileSync(join(appDir, "src", "styles", "component-overrides.css"), "utf8");
+// Voice rooms (decision 0016): one shared layout for both themes, theme tokens with fallbacks.
+const voice = readFileSync(join(appDir, "src", "styles", "voice.css"), "utf8");
 
 for (const theme of ["standard", "fui"]) {
   mkdirSync(join(target, theme), { recursive: true });
   copyFileSync(join(source, theme, "tokens.css"), join(target, theme, "tokens.css"));
   const components = readFileSync(join(source, theme, "components.css"), "utf8");
-  let body = `${components}\n${overrides}`;
+  let body = `${components}\n${overrides}\n${voice}`;
   let light = "";
   if (theme === "fui") {
     // FUI light mode: neutral literals become var(--fl-N, literal), and a light block

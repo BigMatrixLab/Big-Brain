@@ -15,7 +15,7 @@ import { isDemo } from "./do-client";
 export const wsRoutes = new Hono<AppEnv>();
 
 /** Same origins as the REST guard: the app itself, APP_URL and, in development, the Next dev server. */
-function originAllowed(c: Context<AppEnv>): boolean {
+export function originAllowed(c: Context<AppEnv>): boolean {
   const origin = c.req.header("origin");
   if (origin === undefined) return true;
   const allowed = new Set([new URL(c.req.url).origin]);

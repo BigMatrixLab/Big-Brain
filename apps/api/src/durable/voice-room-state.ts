@@ -1,0 +1,306 @@
+import type { VoiceDeviceKind, VoicePerson, VoiceRing, VoiceShareMode, VoiceStatus, VoiceTrack, VoiceTrackKind } from "@big-brain/types";
+
+/*
+ * The VoiceRoom Durable Object's live state, as plain data and pure functions so
+ * it can be tested without sockets (apps/api/test/voice-room-state.test.ts).
+ * Nothing here is ever written to D1: when the room empties, it is gone.
+ */
+
+/** A device whose socket closed is kept this long, so a reconnect keeps its place. */
+export const RECONNECT_GRACE_MS = 30_000;
+/** A device must open its socket this soon after joining. */
+export const CONNECT_GRACE_MS = 30_000;
+/** Speaking changes are accepted at most 4 times a second per device. */
+export const SPEAKING_MIN_GAP_MS = 250;
+/** A DM call rings for 30 seconds. */
+export const RING_MS = 30_000;
+
+export interface DeviceRecord {
+  deviceId: string;
+  userId: string;
+  kind: VoiceDeviceKind;
+  muted: boolean;
+  deafened: boolean;
+  soundElsewhere: boolean;
+  camera: boolean;
+  sharing: { mode: VoiceShareMode; audio: boolean } | null;
+  speaking: boolean;
+  status: VoiceStatus;
+  /** The device's Realtime SFU session. Track calls must name it. */
+  sessionId: string;
+  tracks: VoiceTrack[];
+  joinedAt: number;
+  /** When the socket last closed; null while it is open (or never opened yet). */
+  disconnectedAt: number | null;
+  /** Set when the socket first opens. */
+  connectedOnce: boolean;
+  lastSpeakingAt: number;
+}
+
+export interface RoomData {
+  devices: DeviceRecord[];
+  people: Record<string, VoicePerson>;
+  ring: VoiceRing | null;
+  startedAt: number | null;
+  /** Most people in the room at once since it started (for the DM "Call, 12 minutes" line). */
+  peak: number;
+}
+
+export function emptyRoom(): RoomData {
+  return { devices: [], people: {}, ring: null, startedAt: null, peak: 0 };
+}
+
+export interface JoinInput {
+  person: VoicePerson;
+  deviceId: string;
+  kind: VoiceDeviceKind;
+  sessionId: string;
+  muted: boolean;
+  status: VoiceStatus;
+}
+
+export interface JoinResult {
+  /** Other devices of the same person whose microphone and sound moved to this one. */
+  handedOff: string[];
+}
+
+const DEVICE_LABEL: Record<VoiceDeviceKind, string> = { laptop: "Laptop", phone: "Phone", tablet: "Tablet" };
+
+export function deviceLabel(kind: VoiceDeviceKind): string {
+  return DEVICE_LABEL[kind];
+}
+
+function peopleCount(data: RoomData): number {
+  return new Set(data.devices.map((d) => d.userId)).size;
+}
+
+/**
+ * Admits a device. The two-device rule: the person's other devices stay in the
+ * room but their microphone and sound go off (soundElsewhere), unless they were
+ * muted already. Joining again with the same device id replaces it (a reload).
+ */
+export function join(data: RoomData, input: JoinInput, now: number): JoinResult {
+  data.devices = data.devices.filter((d) => d.deviceId !== input.deviceId);
+  const handedOff: string[] = [];
+  for (const other of data.devices) {
+    if (other.userId !== input.person.id || other.soundElsewhere) continue;
+    other.soundElsewhere = true;
+    other.speaking = false;
+    handedOff.push(other.deviceId);
+  }
+  data.devices.push({
+    deviceId: input.deviceId,
+    userId: input.person.id,
+    kind: input.kind,
+    muted: input.muted,
+    deafened: false,
+    soundElsewhere: false,
+    camera: false,
+    sharing: null,
+    speaking: false,
+    status: input.status,
+    sessionId: input.sessionId,
+    tracks: [],
+    joinedAt: now,
+    disconnectedAt: null,
+    connectedOnce: false,
+    lastSpeakingAt: 0,
+  });
+  data.people[input.person.id] = input.person;
+  if (data.startedAt === null) data.startedAt = now;
+  data.peak = Math.max(data.peak, peopleCount(data));
+  return { handedOff };
+}
+
+export function findDevice(data: RoomData, deviceId: string): DeviceRecord | undefined {
+  return data.devices.find((d) => d.deviceId === deviceId);
+}
+
+/** Removes devices and forgets people with none left. Returns the removed device ids. */
+function removeWhere(data: RoomData, test: (d: DeviceRecord) => boolean): string[] {
+  const removed = data.devices.filter(test).map((d) => d.deviceId);
+  if (removed.length === 0) return removed;
+  data.devices = data.devices.filter((d) => !test(d));
+  const present = new Set(data.devices.map((d) => d.userId));
+  for (const id of Object.keys(data.people)) if (!present.has(id)) delete data.people[id];
+  // If the device that had the sound left, give it back to the person's newest other device.
+  for (const userId of present) {
+    const mine = data.devices.filter((d) => d.userId === userId);
+    if (mine.length > 0 && mine.every((d) => d.soundElsewhere)) {
+      const newest = mine.reduce((a, b) => (b.joinedAt > a.joinedAt ? b : a));
+      newest.soundElsewhere = false;
+    }
+  }
+  return removed;
+}
+
+export function leave(data: RoomData, deviceId: string): string[] {
+  return removeWhere(data, (d) => d.deviceId === deviceId);
+}
+
+export function leaveEverywhere(data: RoomData, userId: string): string[] {
+  return removeWhere(data, (d) => d.userId === userId);
+}
+
+export function isEmpty(data: RoomData): boolean {
+  return data.devices.length === 0;
+}
+
+/** Clears what only matters while the room is live. Returns the call's length in ms and its peak. */
+export function reset(data: RoomData, now: number): { lengthMs: number; peak: number } {
+  const out = { lengthMs: data.startedAt === null ? 0 : now - data.startedAt, peak: data.peak };
+  data.devices = [];
+  data.people = {};
+  data.startedAt = null;
+  data.peak = 0;
+  return out;
+}
+
+export interface StatePatch {
+  muted?: boolean;
+  deafened?: boolean;
+  camera?: boolean;
+  sharing?: { mode: VoiceShareMode; audio: boolean } | null;
+  status?: VoiceStatus;
+}
+
+/** A device changes its own state. Deafening also mutes, as in every voice app. Returns true if anything changed. */
+export function patchDevice(data: RoomData, deviceId: string, patch: StatePatch): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d) return false;
+  const before = JSON.stringify([d.muted, d.deafened, d.camera, d.sharing, d.status]);
+  if (patch.muted !== undefined) d.muted = patch.muted;
+  if (patch.deafened !== undefined) {
+    d.deafened = patch.deafened;
+    if (patch.deafened) d.muted = true;
+  }
+  if (patch.camera !== undefined) d.camera = patch.camera;
+  if (patch.sharing !== undefined) d.sharing = patch.sharing;
+  if (patch.status !== undefined) d.status = patch.status;
+  if (d.muted || d.soundElsewhere) d.speaking = false;
+  return JSON.stringify([d.muted, d.deafened, d.camera, d.sharing, d.status]) !== before;
+}
+
+/**
+ * Speaking on or off, throttled: at most one change per 250 ms per device, and
+ * never while muted or while the sound is on another device. Returns true when
+ * the change should be broadcast.
+ */
+export function setSpeaking(data: RoomData, deviceId: string, speaking: boolean, now: number): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d || d.speaking === speaking) return false;
+  if (speaking && (d.muted || d.soundElsewhere)) return false;
+  if (now - d.lastSpeakingAt < SPEAKING_MIN_GAP_MS) return false;
+  d.speaking = speaking;
+  d.lastSpeakingAt = now;
+  return true;
+}
+
+/** "Unmute here": this device gets the sound back and the person's other devices lose it. */
+export function takeSound(data: RoomData, deviceId: string): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d) return false;
+  let changed = d.soundElsewhere;
+  d.soundElsewhere = false;
+  for (const other of data.devices) {
+    if (other.userId !== d.userId || other.deviceId === deviceId || other.soundElsewhere) continue;
+    other.soundElsewhere = true;
+    other.speaking = false;
+    changed = true;
+  }
+  return changed;
+}
+
+/** Moderation, "Mute for the room": every device of the person is muted. They can unmute themselves. */
+export function muteForRoom(data: RoomData, userId: string): number {
+  let count = 0;
+  for (const d of data.devices) {
+    if (d.userId !== userId) continue;
+    d.muted = true;
+    d.speaking = false;
+    count++;
+  }
+  return count;
+}
+
+export function setTracks(data: RoomData, deviceId: string, add: VoiceTrack[], remove: VoiceTrackKind[] | string[]): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d) return false;
+  const drop = new Set<string>([...remove, ...add.map((t) => t.name)]);
+  d.tracks = [...d.tracks.filter((t) => !drop.has(t.name)), ...add];
+  return true;
+}
+
+/** Which published tracks a viewer may pull: only tracks of devices in this room. */
+export function resolveTracks(data: RoomData, wanted: { deviceId: string; name: string }[]): { deviceId: string; name: string; sessionId: string | null }[] {
+  return wanted.map((w) => {
+    const d = findDevice(data, w.deviceId);
+    const ok = d?.tracks.some((t) => t.name === w.name);
+    return { deviceId: w.deviceId, name: w.name, sessionId: ok && d ? d.sessionId : null };
+  });
+}
+
+export function markConnected(data: RoomData, deviceId: string): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d) return false;
+  d.connectedOnce = true;
+  d.disconnectedAt = null;
+  return true;
+}
+
+export function markDisconnected(data: RoomData, deviceId: string, now: number): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d || d.disconnectedAt !== null) return false;
+  d.disconnectedAt = now;
+  d.speaking = false;
+  return true;
+}
+
+/**
+ * Removes devices that missed their heartbeat: a socket closed for more than 30
+ * seconds, a socket that never opened within 30 seconds of joining, or an open
+ * socket whose last ping is older than 30 seconds. `lastPing` maps device id to
+ * the last heartbeat time of its open socket.
+ */
+export function sweep(data: RoomData, now: number, lastPing: Map<string, number>): string[] {
+  return removeWhere(data, (d) => {
+    if (d.disconnectedAt !== null) return now - d.disconnectedAt > RECONNECT_GRACE_MS;
+    if (!d.connectedOnce) return now - d.joinedAt > CONNECT_GRACE_MS;
+    const ping = lastPing.get(d.deviceId);
+    return ping !== undefined && now - ping > RECONNECT_GRACE_MS;
+  });
+}
+
+// ---------- DM ringing ----------
+
+export function startRing(data: RoomData, callerId: string, calleeIds: string[], video: boolean, now: number): VoiceRing {
+  data.ring = { callerId, pendingIds: [...new Set(calleeIds)].filter((id) => id !== callerId), declinedIds: [], video, startedAt: new Date(now).toISOString() };
+  return data.ring;
+}
+
+/** Someone answered or declined. Ringing stops when nobody is left to ring. */
+export function settleRing(data: RoomData, userId: string, answer: "answered" | "declined"): boolean {
+  const ring = data.ring;
+  if (!ring || !ring.pendingIds.includes(userId)) return false;
+  ring.pendingIds = ring.pendingIds.filter((id) => id !== userId);
+  if (answer === "declined") ring.declinedIds.push(userId);
+  if (ring.pendingIds.length === 0) data.ring = null;
+  return true;
+}
+
+/** True when the ring ran out (30 seconds) and was cleared. */
+export function expireRing(data: RoomData, now: number): string[] {
+  if (!data.ring || now - Date.parse(data.ring.startedAt) < RING_MS) return [];
+  const missed = data.ring.pendingIds;
+  data.ring = null;
+  return missed;
+}
+
+/** "Call, 12 minutes" for the DM line after a call with two or more people. */
+export function callLine(lengthMs: number): string {
+  const minutes = Math.max(1, Math.round(lengthMs / 60_000));
+  if (minutes < 60) return `Call, ${minutes} minute${minutes === 1 ? "" : "s"}`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return `Call, ${hours} hour${hours === 1 ? "" : "s"}${rest ? ` ${rest} minute${rest === 1 ? "" : "s"}` : ""}`;
+}

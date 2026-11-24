@@ -77,6 +77,15 @@ Append-only. Records actor, action, target, time and IP for:
 
 Superadmins can read the audit log; nobody can edit it.
 
+## Voice and video
+
+- Every voice route checks the session and the room on the server: conversation membership for channel and DM rooms (Superadmins cannot join private rooms or DM calls they are not part of), active status for lounges, Admin level for room settings and lounges, Admin, Superadmin or project lead for moderation.
+- Track calls also check that the device and its Realtime session belong to the person and the room, and a device can pull only tracks published in the same room.
+- Room socket tokens and TURN credentials last 10 minutes and are bound to one person, device and room; the socket also needs the session cookie.
+- The Realtime app token and TURN key are Worker secrets, never sent to browsers. Cloudflare's error text is logged by code only.
+- Moderation and room switches are audited. Nothing about calls is stored: no recording, no media, no join or leave history. Media is encrypted in transit (DTLS-SRTP), not end to end; the SFU can technically see it (decision 0016, like chat's 0002).
+- The browser asks for the microphone and camera only when someone joins or tests them in Settings, never on page load.
+
 ## Known trade-offs
 
 - Lighter password hashing on the free plan ([0003](../17-decisions/0003-password-hashing-on-free-plan.md)).
