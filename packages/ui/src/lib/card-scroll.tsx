@@ -51,7 +51,9 @@ function useViewportFit(viewRef: { current: HTMLDivElement | null }, mode: "view
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const box = view.getBoundingClientRect();
-        const top = box.top + window.scrollY;
+        // Where the body starts on the page, scrolled to the top: the window's scroll, plus <main>'s own
+        // when the page scrolls inside it (the app shell scrolls <main> below its sticky top bar).
+        const top = box.top + window.scrollY + (page === document.body ? 0 : page.scrollTop);
         // Everything of the card under the body: the arrow bar when shown, the foot, the frame.
         const below = card.getBoundingClientRect().bottom - box.bottom;
         const pad = parseFloat(getComputedStyle(page).paddingBottom) || 0;

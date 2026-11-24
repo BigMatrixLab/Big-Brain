@@ -89,12 +89,14 @@ function Frame({ children }: { children: ReactNode }) {
   useGlobalShortcuts(nav);
 
   return (
-    <div className="flex min-h-dvh bg-bg fui:bg-transparent">
+    // From tablets up the page scrolls inside <main>, below the top bar, so the scrollbar starts under it
+    // (bb-frame* in component-overrides.css). Phones keep the window scroll for the browser's own bars.
+    <div className="bb-frame flex min-h-dvh bg-bg fui:bg-transparent">
       <SkipLink />
       <Sidebar nav={nav} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="bb-frame__col flex min-w-0 flex-1 flex-col">
         <Toolbar />
-        <main id="content" tabIndex={-1} className="w-full min-w-0 flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-10">
+        <main id="content" tabIndex={-1} className="bb-frame__main w-full min-w-0 flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-10">
           <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
         </main>
       </div>

@@ -19,7 +19,7 @@ function LeadLine({ project }: { project: Project }) {
 function Overdue({ count }: { count: number }) {
   if (count === 0) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-danger">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-danger">
       <AlarmClock className="bb-ico" aria-hidden />
       {count} overdue
     </span>
@@ -195,6 +195,8 @@ export function ProjectTable({ projects, status }: { projects: Project[]; status
       header: "Overdue",
       numeric: true,
       sortValue: (p) => p.overdueCardCount,
+      // One line: "5 overdue", never the number above the word.
+      cellClassName: "whitespace-nowrap",
       cell: (p) => (p.overdueCardCount > 0 ? <Overdue count={p.overdueCardCount} /> : <span className="text-text-muted">0</span>),
     },
     {
@@ -204,18 +206,18 @@ export function ProjectTable({ projects, status }: { projects: Project[]; status
       cell: (p) => <span className="whitespace-nowrap">{formatShortDate(p.updatedAt)}</span>,
     },
   ];
+  // The minimum width is on the table inside the card (bb-projtable), so only the rows scroll
+  // sideways, inside the card; the card itself stays the width of the page.
   return (
-    <div className="overflow-x-auto">
-      <Table
-        caption="Projects"
-        columns={columns}
-        rows={projects}
-        getRowId={(p) => p.id}
-        status={status}
-        onRowClick={(p) => router.push(routes.project(p.id))}
-        defaultSort={{ columnId: "updated", direction: "descending" }}
-        className="min-w-[760px]"
-      />
-    </div>
+    <Table
+      caption="Projects"
+      columns={columns}
+      rows={projects}
+      getRowId={(p) => p.id}
+      status={status}
+      onRowClick={(p) => router.push(routes.project(p.id))}
+      defaultSort={{ columnId: "updated", direction: "descending" }}
+      className="bb-projtable"
+    />
   );
 }

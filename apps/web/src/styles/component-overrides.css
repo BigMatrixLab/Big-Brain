@@ -1570,3 +1570,47 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-facts__list li + li { border-top: 1px dashed var(--hud-line); }
 [data-theme="fui"] .bb-facts__pay { flex: none; font-variant-numeric: tabular-nums; color: var(--accent-text); }
 [data-theme="fui"] .bb-facts__pay small { margin-left: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
+
+/* Projects table: the table keeps its readable width and scrolls sideways inside the
+   card (in .bb-tablewrap); the card itself stays the width of the page. */
+.bb-projtable .bb-table { min-width: 760px; }
+
+/* ---------- Segmented controls look like the top bar's tabs (FUI) ----------
+   Board / Table, Grid / Table, Active / Archived and the rest: the same
+   dim track with its top-left corner cut, uppercase labels, and the chosen
+   option as the pale tab (also cut), as ALL / COMPANY / LAB in the top bar.
+   No tick marks, no outlines. Standard keeps its segmented look. */
+[data-theme="fui"] .bb-segctrl,
+[data-theme="fui"] .bb-segctrl[data-glide] {
+  gap: 0; padding: 2px; background: var(--hud-tab-dim); box-shadow: none;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+}
+[data-theme="fui"] .bb-segctrl button {
+  height: 30px; padding: 0 var(--space-4); background: transparent; box-shadow: none; color: #8d9897;
+  font-size: 12px; font-stretch: 90%; letter-spacing: 0.04em; text-transform: uppercase;
+}
+[data-theme="fui"] .bb-segctrl button::after { content: none; }
+[data-theme="fui"] .bb-segctrl button:hover { background: rgba(170, 190, 190, 0.07); color: var(--hud-text); }
+[data-theme="fui"] .bb-segctrl button[aria-pressed="true"] { background: var(--hud-tab); color: var(--hud-on-tab); clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+[data-theme="fui"] .bb-segctrl button:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); clip-path: none; }
+/* With the sliding thumb: the thumb is the pale tab; the buttons stay clear over it. */
+[data-theme="fui"] .bb-segctrl[data-glide] button[aria-pressed="true"]:not(:focus-visible) { background: transparent; }
+[data-theme="fui"] .bb-segctrl > .bb-glide--active { background: var(--hud-tab); clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+[data-theme="fui"] .bb-segctrl > .bb-glide--hover { background: rgba(170, 190, 190, 0.07); }
+/* Bars that set their own control height (the Log Book grid tools, the register kind) keep it. */
+[data-theme="fui"] .bb-gridtools .bb-segctrl button { height: 100%; }
+
+/* ---------- Page scroll below the top bar ----------
+   The page scrolls inside <main>, under the sticky top bar, so its scrollbar
+   starts below the bar instead of running over it. The frame fills the window. */
+@media (min-width: 768px) {
+  .bb-frame { height: 100dvh; overflow: hidden; }
+  .bb-frame__col { height: 100dvh; min-height: 0; }
+  .bb-frame__main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+/* The window no longer scrolls from tablets up (<main> does), so it gives back the
+   scrollbar strip the themes reserve; <main> keeps its own, so pages do not shift sideways. */
+@media (min-width: 768px) {
+  html:has(.bb-frame) { scrollbar-gutter: auto; overflow: hidden; }
+  .bb-frame__main { scrollbar-gutter: stable; }
+}
