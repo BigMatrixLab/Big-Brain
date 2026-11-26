@@ -1,0 +1,308 @@
+/* Redesign proposal, batch 1: shell and navigation (Standard only).
+   Everything here is scoped under .v4 so the "Now" samples keep today's look.
+   On approval these rules move into themes/standard/components.css. */
+
+/* ---------- Review page chrome ---------- */
+.rv { max-width: 1360px; margin: 0 auto; padding: 32px 24px 96px; }
+.rv-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.rv-head h1 { margin: 0; font: var(--type-page-title); letter-spacing: var(--type-page-title-tracking); }
+.rv-head p { margin: 8px 0 0; max-width: 72ch; color: var(--text-muted); }
+.rv-sec { margin-top: 64px; }
+.rv-sec > h2 { margin: 0 0 6px; font: var(--type-section); letter-spacing: var(--type-section-tracking); }
+.rv-sec > .rv-why { margin: 0 0 20px; max-width: 76ch; color: var(--text-muted); }
+.rv-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 960px) { .rv-cmp { grid-template-columns: minmax(0, 1fr); } }
+.rv-pane { min-width: 0; padding: 20px; border-radius: 22px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--separator); }
+.rv-pane__name { display: block; margin-bottom: 16px; font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.rv-pane--new { background: color-mix(in srgb, var(--surface) 40%, var(--bg)); }
+.rv-list { margin: 16px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.rv-list li { max-width: 70ch; }
+.rv-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.rv-note { font: var(--type-meta); color: var(--text-muted); }
+.rv .bb-logo { -webkit-mask-image: url("../../../../apps/web/public/brand/logo.png"); mask-image: url("../../../../apps/web/public/brand/logo.png"); }
+
+/* ---------- Glass (owner's brief: glassmorphism where possible) ----------
+   Glass only works with something behind it, so the shell sits on a soft
+   monochrome ambient field. Chrome is glass (context panel, toolbar, tab bar,
+   menus, week card, canvas); content panels stay solid so text keeps 4.5:1.
+   prefers-reduced-transparency turns every glass surface solid. */
+.v4 {
+  --glass: color-mix(in srgb, var(--surface) 58%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 74%, transparent);
+  --glass-blur: saturate(170%) blur(28px);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 0.5px rgba(255, 255, 255, 0.55), 0 0 0 0.5px rgba(17, 17, 19, 0.06);
+  --ink-glass: color-mix(in srgb, var(--ink) 86%, transparent);
+  --ambient:
+    radial-gradient(42% 52% at 12% 8%, rgba(255, 255, 255, 0.95) 0, transparent 70%),
+    radial-gradient(38% 46% at 88% 14%, color-mix(in srgb, var(--accent) 22%, transparent) 0, transparent 70%),
+    radial-gradient(50% 60% at 72% 96%, rgba(17, 17, 19, 0.12) 0, transparent 70%),
+    radial-gradient(36% 40% at 30% 70%, rgba(17, 17, 19, 0.07) 0, transparent 70%),
+    linear-gradient(160deg, #f1f1ef 0%, #e6e6e3 100%);
+}
+:root[data-mode="dark"] .v4 {
+  --glass: color-mix(in srgb, var(--surface) 52%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 70%, transparent);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 0.5px rgba(255, 255, 255, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.4);
+  --ambient:
+    radial-gradient(42% 52% at 12% 8%, rgba(255, 255, 255, 0.07) 0, transparent 70%),
+    radial-gradient(38% 46% at 88% 14%, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 70%),
+    radial-gradient(50% 60% at 72% 96%, rgba(255, 255, 255, 0.05) 0, transparent 70%),
+    linear-gradient(160deg, #111113 0%, #08080a 100%);
+}
+.v4-glass { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 8px 28px -14px rgba(0, 0, 0, 0.18); }
+@media (prefers-reduced-transparency: reduce) {
+  .v4 { --glass: var(--surface); --glass-strong: var(--surface); --ink-glass: var(--ink); --glass-blur: none; }
+}
+
+/* ---------- Navigation, two layers (Pinterest refs: ink rail beside a light context panel) ----------
+   Rail: always there, ink, module icons. Panel: the open module's sections,
+   your projects, the week card. Collapsing hides the panel, never the rail. */
+.v4-shell.v4-shell--two { grid-template-columns: 76px 248px minmax(0, 1fr); }
+.v4-shell.v4-shell--two.is-rail { grid-template-columns: 76px minmax(0, 1fr); }
+.v4-shell--two.is-rail .bb-ctxpanel { display: none; }
+.bb-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px 0 8px 8px; padding: 12px 0; border-radius: 22px; background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--on-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.45); }
+.bb-rail__logo { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 12px; border-radius: 12px; background: color-mix(in srgb, var(--on-ink) 10%, transparent); }
+.bb-rail__logo .bb-logo { width: 22px; height: 22px; }
+.bb-rail__item { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--ink-muted); text-decoration: none; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-rail__item:hover { background: color-mix(in srgb, var(--on-ink) 10%, transparent); color: var(--on-ink); }
+.bb-rail__item:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--on-ink); }
+.bb-rail__item[aria-current="page"] { background: var(--on-ink); color: var(--ink); }
+.bb-rail__item .bb-ico { width: 20px; height: 20px; }
+.bb-rail__dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--ink); }
+.bb-rail__count { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font: 600 10px/18px var(--font-body); text-align: center; box-shadow: 0 0 0 2px var(--ink); }
+.bb-rail__sep { width: 20px; height: 1px; margin: 8px 0; background: var(--ink-line); }
+.bb-rail__end { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: auto; }
+.bb-rail__avatar { width: 36px; height: 36px; margin-top: 8px; border-radius: 50%; display: grid; place-items: center; background: var(--ink-raised); color: var(--on-ink); font: 600 12px/1 var(--font-body); box-shadow: 0 0 0 2px var(--ink), 0 0 0 3.5px color-mix(in srgb, var(--on-ink) 30%, transparent); }
+.bb-ctxpanel { display: flex; min-height: 0; flex-direction: column; padding: 14px 10px 12px 12px; overflow: hidden; }
+.bb-ctxpanel__title { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 4px 0 12px; margin: 4px 0 6px; }
+.bb-ctxpanel__title h2 { margin: 0; font: 600 20px/26px var(--font-display); letter-spacing: -0.02em; }
+.bb-tree { position: relative; margin: 2px 0 0 18px; padding: 0 0 0 10px; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.bb-tree::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 16px; width: 1px; background: var(--separator); }
+.bb-tree .bb-nav { height: 32px; font-size: 13px; }
+
+/* ---------- Shell: paper ground, sidebar on paper, an inset canvas ---------- */
+.v4 { --canvas: color-mix(in srgb, var(--surface) 55%, var(--bg)); --thumb: var(--surface); --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
+:root[data-mode="dark"] .v4 { --thumb: #2a2a2e; }
+.v4-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); height: 820px; overflow: hidden; border-radius: 24px; background: var(--ambient); box-shadow: var(--elevation-2); }
+.v4-shell.is-rail { grid-template-columns: 76px minmax(0, 1fr); }
+.v4-canvas { display: flex; min-width: 0; flex-direction: column; margin: 8px 8px 8px 0; overflow: auto; border-radius: 22px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 18px 40px -18px rgba(0, 0, 0, 0.22); }
+.v4-page { display: flex; flex-direction: column; gap: 20px; padding: 20px 32px 32px; }
+
+/* ---------- Sidebar ---------- */
+.v4 .bb-sidebar { width: auto; min-height: 0; height: 100%; padding: 12px 12px 12px 12px; gap: 0; background: transparent; border: 0; backdrop-filter: none; overflow: hidden; }
+.bb-sidebar__top { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+.bb-sidebar__body { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: none; }
+.bb-sidebar__end { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+
+/* Scope switcher: replaces the All / Solutions / Lab control in the toolbar. */
+.bb-scope { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 10px 0 8px; border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease); }
+.bb-scope:hover, .bb-scope[aria-expanded="true"] { background: var(--hover); }
+.bb-scope:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-scope__mark { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface); box-shadow: var(--elevation-1); }
+.bb-scope__mark .bb-logo { width: 20px; height: 20px; }
+.bb-scope__text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.bb-scope__name { font: 600 14px/18px var(--font-body); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-scope__meta { font: 400 12px/16px var(--font-body); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-scope > .bb-ico { color: var(--text-muted); }
+
+/* Command button: search and jump, in the sidebar where the eye already is. */
+.bb-cmd { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 8px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--hover); color: var(--text-muted); font: var(--type-ui); letter-spacing: var(--type-ui-tracking); cursor: pointer; transition: background var(--dur) var(--ease); }
+.bb-cmd:hover { background: var(--press); color: var(--text); }
+.bb-cmd:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-cmd .bb-kbd { margin-left: auto; height: 20px; background: var(--surface); }
+
+/* Groups: Work, Company, You. */
+.bb-navgroup { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; margin: 0; list-style: none; }
+.bb-navgroup + .bb-navgroup { margin-top: 12px; }
+.bb-navgroup__label { display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 12px; font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.v4 .bb-nav { height: 36px; padding: 0 10px 0 12px; }
+.v4 .bb-nav__count { margin-left: auto; height: 20px; min-width: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); font: 500 12px/20px var(--font-body); }
+.v4 .bb-nav.is-active .bb-nav__count { box-shadow: none; background: color-mix(in srgb, var(--on-ink) 18%, transparent); color: var(--on-ink); }
+.v4 .bb-nav__count.is-alert { box-shadow: none; background: var(--danger); color: var(--surface); }
+/* Your projects: a short list of your own projects under Projects. */
+.bb-nav--sub { height: 32px !important; padding-left: 14px !important; font-size: 13px !important; color: var(--text-muted) !important; }
+.bb-nav--sub:hover { color: var(--text) !important; }
+.bb-nav__mono { display: grid; flex: none; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: var(--surface); box-shadow: var(--hairline); color: var(--text); font: 600 10px/1 var(--font-body); }
+.bb-nav__late { margin-left: auto; font: 500 12px/16px var(--font-body); color: var(--danger); font-variant-numeric: tabular-nums; }
+
+/* Week card: Dhaka time and the Log Book week in one place. */
+.bb-weekcard { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 12px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 8px 24px -14px rgba(0, 0, 0, 0.2); color: var(--text); text-decoration: none; }
+.bb-weekcard:focus-visible { outline: none; box-shadow: var(--elevation-1), var(--ring-focus); }
+.bb-weekcard__time { display: flex; align-items: baseline; gap: 4px; }
+.bb-weekcard__time b { font: 300 28px/30px var(--font-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.bb-weekcard__time small { font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-weekcard__zone { margin-left: auto; align-self: center; padding: 0 8px; border-radius: var(--radius-pill); background: var(--hover); font: 500 11px/20px var(--font-body); color: var(--text-muted); }
+.bb-weekcard__date { margin-top: -6px; font: var(--type-meta); color: var(--text-muted); }
+.bb-weekcard__days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bb-weekcard__day { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 500 11px/12px var(--font-body); color: var(--text-muted); }
+.bb-weekcard__day i { display: block; width: 100%; height: 6px; border-radius: var(--radius-pill); background: var(--hover); }
+.bb-weekcard__day.is-logged i { background: var(--ink); }
+.bb-weekcard__day.is-missed i { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 55%, transparent) 0 2px, transparent 2px 4px); }
+.bb-weekcard__day.is-today { color: var(--text); }
+.bb-weekcard__day.is-today i { box-shadow: 0 0 0 1.5px var(--accent); }
+.bb-weekcard__status { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--type-meta); }
+.bb-weekcard__status b { font-weight: 500; }
+.bb-weekcard__status span { color: var(--danger); }
+
+/* You: the profile row. */
+.bb-usercard { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 8px 8px 6px; border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bb-usercard:hover { background: var(--hover); }
+.bb-usercard__text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.bb-usercard__name { font: 600 13px/18px var(--font-body); letter-spacing: -0.006em; }
+.bb-usercard__meta { font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-usercard > .bb-ico { color: var(--text-muted); }
+
+/* Rail: icons only, groups split by short hairlines, the week as five dots. */
+.v4 .bb-sidebar--rail { align-items: center; padding: 12px 10px; }
+.v4 .bb-sidebar--rail .bb-nav { width: 44px; height: 40px; justify-content: center; padding: 0; }
+.v4 .bb-sidebar--rail .bb-navgroup { align-items: center; }
+.v4 .bb-sidebar--rail .bb-navgroup + .bb-navgroup { margin-top: 8px; padding-top: 12px; position: relative; }
+.v4 .bb-sidebar--rail .bb-navgroup + .bb-navgroup::before { content: ""; position: absolute; top: 0; left: 50%; width: 20px; height: 1px; margin-left: -10px; background: var(--separator); }
+.v4 .bb-sidebar--rail .bb-nav__dot { position: absolute; top: 8px; right: 9px; width: 7px; height: 7px; margin: 0; box-shadow: 0 0 0 2px var(--bg); }
+.bb-weekdots { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; width: 52px; border-radius: 16px; background: var(--surface); box-shadow: var(--elevation-1); }
+.bb-weekdots b { font: 500 12px/14px var(--font-body); font-variant-numeric: tabular-nums; }
+.bb-weekdots ul { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.bb-weekdots li { width: 5px; height: 5px; border-radius: 50%; background: var(--hover); }
+.bb-weekdots li.is-logged { background: var(--ink); }
+.bb-weekdots li.is-missed { background: color-mix(in srgb, var(--danger) 60%, transparent); }
+
+/* ---------- Toolbar: inside the canvas, only where you are and alerts ---------- */
+.v4 .bb-statusbar { position: sticky; top: 0; z-index: 5; flex: none; min-width: 0; height: 56px; padding: 0 12px 0 10px; gap: 6px; border-radius: 20px 20px 0 0; background: color-mix(in srgb, var(--surface) 40%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: none; }
+.v4 .bb-statusbar.is-scrolled { box-shadow: 0 0.5px 0 color-mix(in srgb, var(--text) 9%, transparent); }
+.bb-iconbtn { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-iconbtn:hover { background: var(--hover); color: var(--text); }
+.bb-iconbtn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-iconbtn__badge { position: absolute; top: 5px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--danger); color: var(--surface); font: 600 10px/16px var(--font-body); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--canvas); }
+.bb-statusbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.bb-statusbar__actions .bb-divider-v { width: 1px; height: 20px; margin: 0 4px; background: var(--separator); }
+
+/* ---------- Breadcrumbs: slash trail, the project is a switcher ---------- */
+.v4 .bb-crumbs { display: flex; min-width: 0; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; color: var(--text-muted); }
+.v4 .bb-crumbs li { display: flex; min-width: 0; align-items: center; gap: 2px; }
+.v4 .bb-crumbs li + li::before { content: "/"; padding: 0 6px; color: color-mix(in srgb, var(--text) 22%, transparent); font-weight: 400; }
+.bb-crumb { display: inline-flex; min-width: 0; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--hover); color: var(--text-muted); font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-crumb:hover { background: var(--press); color: var(--text); }
+.bb-crumb--home { width: 30px; justify-content: center; padding: 0; }
+.bb-crumb:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-crumb .bb-ico { width: 14px; height: 14px; }
+.bb-crumb--switch { color: var(--text); }
+.bb-crumb--switch .bb-ico { color: var(--text-muted); }
+.bb-crumb[aria-current="page"] { background: var(--ink); color: var(--on-ink); cursor: default; }
+.bb-crumb[aria-current="page"]:hover { background: var(--ink); color: var(--on-ink); }
+.bb-crumb--more { width: 30px; justify-content: center; padding: 0; }
+
+/* ---------- Page header ---------- */
+.v4-pagehead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.v4-pagehead h1 { margin: 0; font: var(--type-hero); letter-spacing: var(--type-hero-tracking); }
+.v4-pagehead p { margin: 4px 0 0; color: var(--text-muted); }
+
+/* ---------- Tabs: one ink capsule that slides to the open section ---------- */
+.v4 .bb-tabs { position: relative; display: inline-flex; flex-wrap: nowrap; gap: 2px; max-width: 100%; padding: 4px; border-radius: var(--radius-pill); background: var(--hover); overflow-x: auto; scrollbar-width: none; isolation: isolate; }
+.v4 .bb-tabs__thumb { position: absolute; top: 4px; left: 0; z-index: -1; height: 34px; border-radius: var(--radius-pill); background: var(--ink); transition: transform 320ms var(--ease-out), width 320ms var(--ease-out); }
+.v4 .bb-tab, .v4 .bb-tab:hover { background: transparent; }
+.v4 .bb-tab:hover:not([aria-selected="true"]) { color: var(--text); }
+.v4 .bb-tab[aria-selected="true"] { background: transparent; }
+.v4 .bb-tabs:not(.is-ready) .bb-tab[aria-selected="true"] { background: var(--ink); }
+.v4 .bb-tab__count { padding: 0 6px; background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); color: inherit; }
+.v4-tabrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; box-shadow: inset 0 -0.5px 0 var(--separator); }
+
+/* ---------- Segmented control: a white thumb on a soft track ---------- */
+.v4 .bb-segctrl { position: relative; display: inline-flex; padding: 3px; gap: 0; border-radius: var(--radius-pill); background: var(--hover); isolation: isolate; }
+.v4 .bb-segctrl__thumb { position: absolute; top: 3px; left: 0; z-index: -1; height: calc(100% - 6px); border-radius: var(--radius-pill); background: var(--thumb); box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent), 0 0 0 0.5px color-mix(in srgb, #000 6%, transparent); transition: transform 320ms var(--ease-out), width 320ms var(--ease-out); }
+.v4 .bb-segctrl button { height: 30px; padding: 0 14px; background: transparent; color: var(--text-muted); font: 500 13px/18px var(--font-body); }
+.v4 .bb-segctrl button[aria-pressed="true"] { background: transparent; color: var(--text); box-shadow: none; }
+.v4 .bb-segctrl:not(.is-ready) button[aria-pressed="true"] { background: var(--thumb); }
+.v4 .bb-segctrl--sm button { height: 26px; padding: 0 10px; font-size: 12px; }
+.v4 .bb-segctrl--block { display: flex; }
+.v4 .bb-segctrl--block button { flex: 1; justify-content: center; }
+
+/* ---------- Pagination: the range in words, then steps ---------- */
+.v4 .bb-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.bb-pages__range { font: var(--type-meta); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bb-pages__range b { font-weight: 500; color: var(--text); }
+.bb-pages__steps { display: flex; align-items: center; gap: 4px; }
+.v4 .bb-pages__nums { position: relative; display: inline-flex; gap: 4px; }
+.v4 .bb-pages__nums button { min-width: 34px; height: 34px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: var(--text-muted); font: 500 13px/18px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+.v4 .bb-pages__nums button:hover { background: var(--hover); color: var(--text); }
+.v4 .bb-pages__nums button[aria-current="page"] { background: var(--ink); color: var(--on-ink); box-shadow: 0 4px 10px -4px color-mix(in srgb, #000 40%, transparent); }
+.bb-pages__arrow { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 11px; background: var(--surface); box-shadow: var(--hairline), 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); cursor: pointer; }
+.bb-pages__arrow:disabled { opacity: 0.4; cursor: not-allowed; }
+.bb-pages__arrow:focus-visible, .v4 .bb-pages__nums button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.v4 .bb-pages__gap { align-self: center; padding: 0 4px; color: var(--text-muted); }
+.bb-pages__size { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-muted); font: var(--type-meta); cursor: pointer; }
+.bb-pages__size:hover { background: var(--hover); color: var(--text); }
+.bb-pages__size b { font-weight: 500; color: var(--text); }
+.bb-pages__size .bb-ico { width: 14px; height: 14px; }
+
+/* ---------- Phone: large title, scrolling tabs, a floating tab bar ---------- */
+.v4-phone { position: relative; width: 390px; height: 780px; flex: none; overflow: hidden; border-radius: 44px; background: var(--ambient); box-shadow: 0 0 0 10px #1d1d1f, 0 0 0 11px rgba(255, 255, 255, 0.08), var(--elevation-3); }
+.v4-phone__scroll { height: 100%; overflow-y: auto; padding: 52px 16px 120px; scrollbar-width: none; }
+.v4-phone__bar { display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 0 -6px; }
+.v4-phone h1 { margin: 6px 0 2px; font: 600 30px/36px var(--font-display); letter-spacing: -0.028em; }
+.v4-phone .bb-tabs { margin: 14px -16px 0; padding: 0 16px; mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent); }
+.v4-phone .bb-tab { height: 44px; }
+.v4-phone .bb-tabs__thumb { height: 44px; }
+/* Tab bar (Pinterest ref: monochrome pill tabs): an ink pill floating over the page;
+   the open tab opens into a paper capsule with its name, the others are icons. */
+.bb-tabbar { position: absolute; left: 16px; right: 16px; bottom: 18px; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 8px; margin: 0; list-style: none; border-radius: var(--radius-pill); background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 36px -10px color-mix(in srgb, #000 45%, transparent); }
+.bb-tabbar li { display: flex; }
+.bb-tabbar a { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; height: 48px; padding: 0 12px; border-radius: var(--radius-pill); color: var(--ink-muted); font: 600 14px/18px var(--font-body); letter-spacing: -0.01em; text-decoration: none; transition: background 320ms var(--ease-out), padding 320ms var(--ease-out); }
+.bb-tabbar a .bb-ico { width: 22px; height: 22px; }
+.bb-tabbar a span { display: none; }
+.bb-tabbar a[aria-current="page"] { padding: 0 18px 0 14px; background: var(--on-ink); color: var(--ink); }
+.bb-tabbar a[aria-current="page"] span { display: inline; }
+.bb-tabbar__badge { position: absolute; top: 5px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font: 600 10px/16px var(--font-body); text-align: center; box-shadow: 0 0 0 2px var(--ink); }
+
+/* ---------- Content used in the compositions ---------- */
+.v4-rows { margin: 0; padding: 0; list-style: none; }
+.v4-rows li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; gap: 16px; min-height: 56px; padding: 0 20px; box-shadow: inset 0 -0.5px 0 var(--separator); }
+.v4-rows li:last-child { box-shadow: none; }
+.v4-rows .ref { font: 500 12px/16px var(--font-mono); color: var(--text-muted); }
+.v4-rows .title { font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4-rows .due { font: var(--type-meta); color: var(--text-muted); white-space: nowrap; }
+.v4-rows .due.is-late { color: var(--danger); }
+.v4-panelfoot { padding: 10px 12px 10px 20px; box-shadow: inset 0 0.5px 0 var(--separator); }
+
+/* Open menu sample (scope switcher) */
+.v4 .bb-menu { position: static; width: 252px; animation: none; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 24px 48px -16px rgba(0, 0, 0, 0.28); }
+.bb-menu__mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--hover); }
+.bb-menu__mark .bb-logo { width: 16px; height: 16px; }
+
+/* Context panel and proposal panes sit on glass / the ambient field. */
+.bb-ctxpanel { margin: 8px 8px 8px 8px; border-radius: 22px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 18px 40px -18px rgba(0, 0, 0, 0.18); }
+.v4-shell--two .v4-canvas { margin-left: 0; }
+.v4-shell--two.is-rail .v4-canvas { margin-left: 8px; }
+.rv-pane.v4 { background: var(--ambient); box-shadow: none; }
+.v4 .bb-panel { background: var(--surface); }
+.v4-standalone { display: grid; grid-template-columns: 76px 248px; height: 640px; width: 324px; border-radius: 24px; background: var(--ambient); }
+.v4-standalone.is-rail { grid-template-columns: 76px; width: 76px; }
+.v4-standalone .bb-rail { margin: 8px 0 8px 8px; }
+.v4-standalone .bb-ctxpanel { margin: 8px; }
+
+/* Fixes after the first render. */
+.v4 .bb-crumbs .bb-crumb[aria-current="page"] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
+.bb-cmd { white-space: nowrap; }
+.bb-cmd .bb-kbd { font-size: 11px; padding: 0 6px; }
+.bb-nav__label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-nav__late { flex: none; }
+/* Dark mode keeps the rail dark (refs: dark/light sidebar concept); the open module is the paper tile. */
+:root[data-mode="dark"] .v4 .bb-rail { background: color-mix(in srgb, #1c1c1f 82%, transparent); color: var(--text); }
+:root[data-mode="dark"] .v4 .bb-rail__item { color: var(--text-muted); }
+:root[data-mode="dark"] .v4 .bb-rail__item:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+:root[data-mode="dark"] .v4 .bb-rail__item[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+:root[data-mode="dark"] .v4 .bb-rail__logo { background: rgba(255, 255, 255, 0.08); }
+:root[data-mode="dark"] .v4 .bb-rail__avatar { background: #2a2a2e; color: var(--text); box-shadow: 0 0 0 2px #1c1c1f, 0 0 0 3.5px rgba(255, 255, 255, 0.25); }
+:root[data-mode="dark"] .v4 .bb-rail__sep { background: rgba(255, 255, 255, 0.1); }
+:root[data-mode="dark"] .v4 .bb-rail__count, :root[data-mode="dark"] .v4 .bb-rail__dot { box-shadow: 0 0 0 2px #1c1c1f; }
+:root[data-mode="dark"] .v4 .bb-tabbar { background: color-mix(in srgb, #1c1c1f 82%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 16px 36px -10px rgba(0, 0, 0, 0.6); }
+:root[data-mode="dark"] .v4 .bb-tabbar a { color: var(--text-muted); }
+:root[data-mode="dark"] .v4 .bb-tabbar a[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+:root[data-mode="dark"] .v4 .bb-tabbar__badge { box-shadow: 0 0 0 2px #1c1c1f; }
+.v4-shell, .v4-standalone { grid-template-rows: minmax(0, 1fr); }
+.v4-standalone { height: 720px; }
+.v4-phone .bb-tab { height: 40px; }
+.v4-phone .bb-tabs__thumb { height: 40px; }
+
+/* Owner decision: no toolbar band. Transparent at rest, glass once content scrolls under it. */
+.v4 .bb-statusbar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.v4 .bb-statusbar.is-scrolled { background: color-mix(in srgb, var(--surface) 40%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 0.5px 0 color-mix(in srgb, var(--text) 9%, transparent); }

@@ -1,0 +1,51 @@
+/* Standard v4: voice, video and streaming (approved voice.html, decisions V1 to V8).
+   The shared layout is apps/web/src/styles/voice.css; this layer adds Standard's look:
+   ink controls, glass where something floats over content, Geist type, speaking in ink. */
+
+:root { --vc-speak: var(--ink); --vc-radius: 18px; }
+
+/* Dock (V6): a glass card at the panel foot */
+.bb-vc-dock { border-radius: 20px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 12px 30px -16px rgba(17, 17, 19, 0.25); }
+.bb-vc-db { width: 36px; height: 36px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.bb-vc-dock__row { gap: 4px; }
+.bb-vc-db[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+/* Leave stays red: the grey above must not win over it (same specificity, later in the file). */
+.bb-vc-db.bb-vc-db--leave { background: var(--danger); color: var(--on-danger); }
+.bb-vc-db.bb-vc-db--leave:hover { background: color-mix(in srgb, var(--danger) 85%, #000); }
+:root[data-mode="dark"] .bb-vc-db--leave { color: #1a0606; }
+.bb-vc-dock--phone { border-radius: var(--radius-pill); }
+.bb-vc-dock--phone .bb-vc-db { width: 44px; height: 44px; }
+.bb-vc-dock--floating { left: 92px; }
+.bb-vc-banner { border-radius: 18px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); }
+
+/* Speaking ring in ink, a soft halo */
+.bb-vc-face { background: color-mix(in srgb, var(--text) 8%, var(--surface)); box-shadow: none; font-family: var(--font-body); }
+.bb-vc-face.is-speaking { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--ink); }
+.bb-vc-word--speak::before { background: var(--ink); box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--ink) 22%, transparent); }
+
+/* Person card (V5): frosted bezel, white capsule */
+.bb-vc-pc { padding: 5px; border-radius: 24px; background: rgba(255, 255, 255, 0.3); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 26px 50px -24px rgba(0, 0, 0, 0.6); }
+:root[data-mode="dark"] .bb-vc-pc { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22), 0 26px 50px -24px rgba(0, 0, 0, 0.8); }
+.bb-vc-pc.is-speaking { box-shadow: 0 0 0 2.5px var(--vc-on-media), 0 26px 50px -24px rgba(0, 0, 0, 0.6); }
+.bb-vc-pc__in { border-radius: 19px; }
+.bb-vc-pc__dot { background: var(--vc-on-media); }
+.bb-vc-pc__name b { font-family: var(--font-display); letter-spacing: -0.015em; }
+
+/* Media glass and controls */
+.bb-vc-meet, .bb-vc-watch { border-radius: 26px; }
+.bb-vc-theater { background: var(--ambient); }
+.bb-vc-edge button:hover { background: var(--ink); }
+
+/* Pick cards, menus and the call card: glass over content */
+.bb-vc-pickcard { border-radius: 20px; background: color-mix(in srgb, var(--surface) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }
+.bb-vc-pickcard.is-on { background: var(--surface); box-shadow: 0 0 0 2px var(--ink); }
+.bb-vc-menu, .bb-vc-call { border-radius: 26px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--elevation-3); }
+.bb-vc-mi { border-radius: 14px; }
+button.bb-vc-mi:hover { background: var(--hover); }
+.bb-vc-sheet { border-radius: 22px; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 8%, transparent), 0 20px 44px -26px rgba(17, 17, 19, 0.35); }
+.bb-vc-sheet h3 { font-family: var(--font-display); letter-spacing: -0.018em; }
+.bb-vc-in { margin-left: 20px; }
+.bb-vc-in li { border-radius: 10px; }
+.bb-vc-in li:hover { background: var(--hover); }
+.bb-vc-meter i.on { background: var(--ink); }
+.bb-vc-meter__th { background: var(--ink); }

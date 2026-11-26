@@ -67,17 +67,26 @@ export const voiceModerationInput = z
   })
   .refine((v) => v.action !== "move" || !!v.toRoomId, { message: "Choose the room to move them to.", path: ["toRoomId"] });
 
+const channelName = z.string().trim().min(1, "Enter a voice channel name.").max(60, "Keep the name under 60 characters.");
+
 export const voiceRoomPatch = z
   .object({
     enabled: z.boolean().optional(),
     mode: z.enum(["voice", "music"]).optional(),
-    name: z.string().trim().min(1, "Enter a lounge name.").max(60, "Keep the name under 60 characters.").optional(),
+    name: channelName.optional(),
+    position: z.number().int("Use a whole number for the position.").min(0).max(10_000).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, "Change at least one setting.");
 
-export const voiceLoungeInput = z.object({
-  name: z.string().trim().min(1, "Enter a lounge name.").max(60, "Keep the name under 60 characters."),
+/** POST /v1/voice/lounges, the older name for a voice channel open to everyone. */
+export const voiceLoungeInput = z.object({ name: channelName });
+
+export const voiceChannelInput = z.object({
+  name: channelName,
+  projectId: idString.nullish(),
+  entityScope: z.enum(["solutions", "lab"]).nullish(),
 });
+export type VoiceChannelInput = z.infer<typeof voiceChannelInput>;
 
 export const voiceCallInput = z.object({ conversationId: idString, video: z.boolean().default(false) });
 

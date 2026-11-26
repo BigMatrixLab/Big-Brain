@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en" data-theme="standard" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cards and lists redesign</title>
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/fonts.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/tokens.css">
+<link rel="stylesheet" href="../../../../packages/design-system/themes/standard/components.css">
+<link rel="stylesheet" href="shell-nav.css">
+<link rel="stylesheet" href="cards-lists.css">
+<script>(function(){var m=new URLSearchParams(location.search).get("mode");if(m)document.documentElement.setAttribute("data-mode",m);})();</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-alarm-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-at-sign" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
+    <symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-bold" viewBox="0 0 24 24"><path d="M6 12h9a4 4 0 010 8H7a1 1 0 01-1-1V5a1 1 0 011-1h7a4 4 0 010 8"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-check" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-circle-dashed" viewBox="0 0 24 24"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></symbol>
+    <symbol id="i-circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-cloud-check" viewBox="0 0 24 24"><path d="m17 15-5.5 5.5L9 18"/><path d="M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-file-image" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></symbol>
+    <symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-flask-conical" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
+    <symbol id="i-folder-kanban" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+    <symbol id="i-italic" viewBox="0 0 24 24"><line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></symbol>
+    <symbol id="i-list-filter" viewBox="0 0 24 24"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></symbol>
+    <symbol id="i-message-square" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-receipt-text" viewBox="0 0 24 24"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="M20 18v-2a4 4 0 0 0-4-4H4"/><path d="m9 17-5-5 5-5"/></symbol>
+    <symbol id="i-search-x" viewBox="0 0 24 24"><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-send-horizontal" viewBox="0 0 24 24"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-smile-plus" viewBox="0 0 24 24"><path d="M13.267 2.08a10 10 0 108.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 01-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/><path d="M20 15.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1z"/><path d="M5 22h14"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  </defs>
+</svg>
+
+<main class="rv">
+  <header class="rv-head">
+    <div>
+      <h1>Cards, lists and module pieces</h1>
+      <p>Batch 3 of the Standard redesign, as mockups. References from Pinterest: kanban cards with a mono reference and a lane count that warns at its limit; chat with flat threads, soft grey bubbles and a capsule composer with a round ink send button; notification panels with Unread and All, day groups with counts, avatars, quoted excerpts and inline Accept and Decline; finance cards with one big balance, an ink twin card and a single budget bar; file lists with filter chips, a tile per file and a meta line. Content stays solid; only what floats is glass. Nothing in the app changes until you approve.</p>
+    </div>
+    <div class="v4"><div class="bb-segctrl" role="group" aria-label="Mode"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true" data-set-mode="light">Light</button><button type="button" aria-pressed="false" data-set-mode="dark">Dark</button></div></div>
+  </header>
+
+  <!-- ============ 1. Panel ============ -->
+  <section class="rv-sec" id="panel">
+    <h2>Panel</h2>
+    <p class="rv-why">The container everything else sits in. The coloured icon tile goes; the title carries a meta line under it, actions are round icon buttons, and a long panel keeps its head as glass while rows scroll under it.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:16px">
+          <section class="bb-panel"><div class="bb-panel__head"><span style="display:flex;gap:10px;align-items:center"><span class="bb-icon-tile bb-icon-tile--sm" aria-hidden="true"><svg class="bb-ico"><use href="#i-wallet"/></svg></span><span class="bb-label">Lab research grant 2026</span></span><span style="display:flex;align-items:center;gap:2px"><span class="bb-panel__meta">Updated 2 min ago</span><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Fund actions"><svg class="bb-ico"><use href="#i-ellipsis"/></svg></button></span></div><div class="bb-panel__body"><div class="bb-stat__value" style="font-size:28px;line-height:34px">৳11,70,890</div><span class="bb-muted" style="font-size:13px">left of ৳45,00,000 this year</span></div></section>
+          <section class="bb-panel"><div class="bb-panel__head"><span style="display:flex;gap:10px;align-items:center"><span class="bb-icon-tile bb-icon-tile--sm" aria-hidden="true"><svg class="bb-ico"><use href="#i-book-open"/></svg></span><span class="bb-label">This week</span></span><a class="bb-link" href="#" style="font-size:13px">View all</a></div><div class="bb-panel__body" style="font-size:14px">12 of 15 logs submitted. Due Thursday 23:59.</div><div class="bb-panel__foot"><button class="bb-btn bb-btn--secondary bb-btn--sm"><svg class="bb-ico"><use href="#i-bell"/></svg>Remind 3 people</button></div></section>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="cl-grid2">
+          <div class="cl-col">
+            <section class="cl-panel" aria-labelledby="p1"><div class="cl-panel__head"><div><h3 class="cl-panel__title" id="p1">Lab research grant 2026</h3><span class="cl-panel__meta">Updated 2 min ago</span></div><div class="cl-panel__actions"><button class="cl-ib" type="button" aria-label="Fund actions" title="Fund actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></div>
+              <div class="cl-panel__body"><span class="cl-figure"><small>৳</small>11,70,890</span><span class="cl-sub">left of ৳45,00,000 this year</span><span class="cl-meter" role="meter" aria-label="74 percent spent" aria-valuenow="74" aria-valuemin="0" aria-valuemax="100" style="--p:74%"><i></i></span></div></section>
+            <section class="cl-panel" aria-labelledby="p2"><div class="cl-panel__head"><div><h3 class="cl-panel__title" id="p2">This week</h3><span class="cl-panel__meta">Week 47 · due Thu 11:59 PM Dhaka</span></div><div class="cl-panel__actions"><a class="cl-link" href="#">View all<svg class="bb-ico" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></div></div>
+              <div class="cl-panel__body"><span class="cl-figure">12<small style="vertical-align:0;margin-left:4px">of 15</small></span><span class="cl-sub">logs submitted</span></div>
+              <div class="cl-panel__foot"><span class="cl-sub">3 people left</span><button class="bb-btn bb-btn--secondary bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-bell"/></svg>Remind 3 people</button></div></section>
+          </div>
+          <section class="cl-panel cl-panel--scroll" aria-labelledby="p3" data-prescroll="64"><div class="cl-panel__head"><div><h3 class="cl-panel__title" id="p3">Recent activity</h3><span class="cl-panel__meta">Scriptor · scrolled, head on glass</span></div><div class="cl-panel__actions"><button class="cl-ib" type="button" aria-label="Filter activity" title="Filter activity"><svg class="bb-ico" aria-hidden="true"><use href="#i-list-filter"/></svg></button></div></div>
+            <ul class="cl-feed">
+              <li><span class="cl-av cl-av--sm" aria-hidden="true">FM</span><span><b>Farhan</b> moved SCR-42 to Review</span><time>10:42</time></li>
+              <li><span class="cl-av cl-av--sm" aria-hidden="true">NK</span><span><b>Nadia</b> ticked 3 of 5 on SCR-42</span><time>10:20</time></li>
+              <li><span class="cl-av cl-av--sm" aria-hidden="true">AR</span><span><b>Ayesha</b> commented on SCR-39</span><time>09:58</time></li>
+              <li><span class="cl-av cl-av--sm" aria-hidden="true">TA</span><span><b>Tahmina</b> attached a file to SCR-35</span><time>09:31</time></li>
+              <li><span class="cl-av cl-av--sm" aria-hidden="true">RI</span><span><b>Rafiul</b> created SCR-44</span><time>09:05</time></li>
+              <li><span class="cl-av cl-av--sm" aria-hidden="true">TH</span><span><b>Tanvir</b> set a due date on SCR-35</span><time>08:47</time></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. KanbanCard ============ -->
+  <section class="rv-sec" id="kcard">
+    <h2>Kanban card</h2>
+    <p class="rv-why">Colour bars said nothing without a hover. Labels become words, the due date a capsule that turns red only when late, and the checklist a small ink ring. Dragging lifts the card off the board as glass.</p>
+    <div class="rv-cmp cl-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:12px">
+          <article class="bb-kcard" tabindex="0"><div class="bb-kcard__labels"><span class="bb-kcard__label" style="--chip:var(--role-software-developer)" title="Build"></span><span class="bb-kcard__label" style="--chip:var(--danger)" title="Urgent"></span></div><span class="bb-kcard__title">Export to PDF</span><div class="bb-kcard__foot"><span class="bb-kcard__meta"><span class="is-overdue"><svg class="bb-ico"><use href="#i-alarm-clock"/></svg>Overdue 2 days</span><span><svg class="bb-ico"><use href="#i-list-checks"/></svg>3/5</span><span><svg class="bb-ico"><use href="#i-message-square"/></svg>4</span><span><svg class="bb-ico"><use href="#i-paperclip"/></svg>2</span></span><span class="bb-avatars"><span class="bb-avatar bb-avatar--sm" style="--role:var(--role-software-developer)">FM</span><span class="bb-avatar bb-avatar--sm" style="--role:var(--role-research-assistant)">NK</span></span></div><span class="bb-kcard__id">SCR-42</span></article>
+          <article class="bb-kcard" tabindex="0"><div class="bb-kcard__labels"><span class="bb-kcard__label" style="--chip:var(--role-researcher)" title="Editor"></span></div><span class="bb-kcard__title">Track changes and suggestions</span><div class="bb-kcard__foot"><span class="bb-kcard__meta"><span><svg class="bb-ico"><use href="#i-calendar"/></svg>Mon 23 Nov</span><span><svg class="bb-ico"><use href="#i-list-checks"/></svg>1/6</span></span><span class="bb-avatars"><span class="bb-avatar bb-avatar--sm" style="--role:var(--role-researcher)">AR</span></span></div><span class="bb-kcard__id">SCR-39</span></article>
+          <article class="bb-kcard bb-kcard--dragging" tabindex="0"><div class="bb-kcard__labels"><span class="bb-kcard__label" style="--chip:var(--attention)" title="Growth"></span></div><span class="bb-kcard__title">Onboarding emails</span><div class="bb-kcard__foot"><span class="bb-kcard__meta"><span class="is-overdue"><svg class="bb-ico"><use href="#i-alarm-clock"/></svg>Overdue 6 days</span></span><span class="bb-avatars"><span class="bb-avatar bb-avatar--sm" style="--role:var(--role-research-assistant)">TA</span></span></div><span class="bb-kcard__id">SCR-35</span></article>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="cl-opts">
+          <div class="cl-col">
+            <span class="cl-opt__name">Option A: cover strip (Recommended) <span>labels and reference in a soft band</span></span>
+            <article class="cl-kcard" tabindex="0" aria-label="SCR-42 Export to PDF">
+              <div class="cl-kcard__cover"><span class="cl-label">Build</span><span class="cl-label cl-label--bad"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Urgent</span><span class="cl-ref">SCR-42</span></div>
+              <div class="cl-kcard__body"><h4 class="cl-kcard__title">Export to PDF</h4>
+                <div class="cl-kcard__foot"><span class="cl-kcard__facts"><span class="cl-due cl-due--late"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>2 days late</span><span class="cl-count cl-ring" title="Checklist 3 of 5"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="t" cx="8" cy="8" r="6"/><circle class="v" cx="8" cy="8" r="6" stroke-dasharray="22.6 37.7"/></svg>3/5</span><span class="cl-count" title="4 comments"><svg class="bb-ico" aria-hidden="true"><use href="#i-message-square"/></svg>4</span></span><span class="cl-avs"><span class="cl-av cl-av--sm" title="Farhan Mahmud">FM</span><span class="cl-av cl-av--sm" title="Nadia Karim">NK</span></span></div></div>
+            </article>
+            <article class="cl-kcard" tabindex="0" aria-label="SCR-39 Track changes and suggestions">
+              <div class="cl-kcard__cover"><span class="cl-label">Editor</span><span class="cl-ref">SCR-39</span></div>
+              <div class="cl-kcard__body"><h4 class="cl-kcard__title">Track changes and suggestions</h4>
+                <div class="cl-kcard__foot"><span class="cl-kcard__facts"><span class="cl-due"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg>Mon 23 Nov</span><span class="cl-count cl-ring" title="Checklist 1 of 6"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="t" cx="8" cy="8" r="6"/><circle class="v" cx="8" cy="8" r="6" stroke-dasharray="6.3 37.7"/></svg>1/6</span></span><span class="cl-avs"><span class="cl-av cl-av--sm" title="Ayesha Rahman">AR</span></span></div></div>
+            </article>
+            <article class="cl-kcard is-dragging" aria-label="SCR-35 Onboarding emails, being moved">
+              <div class="cl-kcard__cover"><span class="cl-label">Growth</span><span class="cl-ref">SCR-35</span></div>
+              <div class="cl-kcard__body"><h4 class="cl-kcard__title">Onboarding emails</h4>
+                <div class="cl-kcard__foot"><span class="cl-due cl-due--late"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>6 days late</span><span class="cl-avs"><span class="cl-av cl-av--sm">TA</span></span></div></div>
+            </article>
+          </div>
+          <div class="cl-col">
+            <span class="cl-opt__name">Option B: plain card <span>labels inline, checklist as a bottom bar</span></span>
+            <article class="cl-kcard" tabindex="0" aria-label="SCR-42 Export to PDF">
+              <div class="cl-kcard__body"><span class="cl-kcard__top"><span class="cl-ref">SCR-42</span><span class="cl-label">Build</span><span class="cl-label cl-label--bad"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Urgent</span></span><h4 class="cl-kcard__title">Export to PDF</h4>
+                <div class="cl-kcard__foot"><span class="cl-kcard__facts"><span class="cl-due cl-due--late"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>2 days late</span><span class="cl-count"><svg class="bb-ico" aria-hidden="true"><use href="#i-list-checks"/></svg>3/5</span><span class="cl-count"><svg class="bb-ico" aria-hidden="true"><use href="#i-message-square"/></svg>4</span></span><span class="cl-avs"><span class="cl-av cl-av--sm">FM</span><span class="cl-av cl-av--sm">NK</span></span></div></div>
+              <div class="cl-kcard__bar" style="--p:60%" aria-hidden="true"><i></i></div>
+            </article>
+            <article class="cl-kcard" tabindex="0" aria-label="SCR-39 Track changes and suggestions">
+              <div class="cl-kcard__body"><span class="cl-kcard__top"><span class="cl-ref">SCR-39</span><span class="cl-label">Editor</span></span><h4 class="cl-kcard__title">Track changes and suggestions</h4>
+                <div class="cl-kcard__foot"><span class="cl-kcard__facts"><span class="cl-due"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg>Mon 23 Nov</span><span class="cl-count"><svg class="bb-ico" aria-hidden="true"><use href="#i-list-checks"/></svg>1/6</span></span><span class="cl-avs"><span class="cl-av cl-av--sm">AR</span></span></div></div>
+              <div class="cl-kcard__bar" style="--p:17%" aria-hidden="true"><i></i></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. KanbanLane ============ -->
+  <section class="rv-sec" id="lane">
+    <h2>Kanban lane</h2>
+    <p class="rv-why">The lane head shows the count against its limit and turns red with a word when the lane is over. The head stays on glass while cards scroll. While you drag, the target lane shows exactly where the card will land.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-row" style="align-items:flex-start;gap:12px;flex-wrap:nowrap">
+          <section class="bb-lane" aria-label="In progress, now" style="width:auto;flex:1;min-width:0"><div class="bb-lane__head"><span class="bb-label">In progress <span class="bb-lane__count">3</span></span><span class="bb-lane__tools"><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Add card"><svg class="bb-ico"><use href="#i-plus"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Lane actions"><svg class="bb-ico"><use href="#i-ellipsis"/></svg></button></span></div>
+            <article class="bb-kcard" tabindex="0"><span class="bb-kcard__title">Export to PDF</span><div class="bb-kcard__foot"><span class="bb-kcard__meta"><span class="is-overdue"><svg class="bb-ico"><use href="#i-alarm-clock"/></svg>Overdue 2 days</span></span><span class="bb-avatars"><span class="bb-avatar bb-avatar--sm" style="--role:var(--role-software-developer)">FM</span></span></div><span class="bb-kcard__id">SCR-42</span></article>
+            <article class="bb-kcard" tabindex="0"><span class="bb-kcard__title">Track changes and suggestions</span><div class="bb-kcard__foot"><span class="bb-kcard__meta"><span><svg class="bb-ico"><use href="#i-calendar"/></svg>Mon 23 Nov</span></span><span class="bb-avatars"><span class="bb-avatar bb-avatar--sm" style="--role:var(--role-researcher)">AR</span></span></div><span class="bb-kcard__id">SCR-39</span></article>
+            <button class="bb-lane__add"><svg class="bb-ico"><use href="#i-plus"/></svg>Add card</button></section>
+          <section class="bb-lane bb-lane--drop" aria-label="Review, now" style="width:auto;flex:1;min-width:0"><div class="bb-lane__head"><span class="bb-label">Review <span class="bb-lane__count">1</span></span></div>
+            <article class="bb-kcard" tabindex="0"><span class="bb-kcard__title">Table of contents block</span><div class="bb-kcard__foot"><span class="bb-kcard__meta"><span><svg class="bb-ico"><use href="#i-calendar"/></svg>Fri 27 Nov</span></span></div><span class="bb-kcard__id">SCR-36</span></article>
+            <button class="bb-lane__add"><svg class="bb-ico"><use href="#i-plus"/></svg>Add card</button></section>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: dragging SCR-35 into Review</span>
+        <div class="cl-board">
+          <section class="cl-lane" aria-label="In progress, 4 of 4">
+            <header class="cl-lane__head"><span class="cl-lane__name">In progress</span><span class="cl-lane__wip">4 of 4</span><span class="cl-lane__tools"><button class="cl-ib" type="button" aria-label="Add card to In progress" title="Add card"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg></button><button class="cl-ib" type="button" aria-label="Lane actions" title="Lane actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span></header>
+            <article class="cl-kcard" tabindex="0"><div class="cl-kcard__cover"><span class="cl-label">Build</span><span class="cl-ref">SCR-42</span></div><div class="cl-kcard__body"><h4 class="cl-kcard__title">Export to PDF</h4><div class="cl-kcard__foot"><span class="cl-due cl-due--late"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>2 days late</span><span class="cl-avs"><span class="cl-av cl-av--sm">FM</span></span></div></div></article>
+            <article class="cl-kcard" tabindex="0"><div class="cl-kcard__cover"><span class="cl-label">Editor</span><span class="cl-ref">SCR-39</span></div><div class="cl-kcard__body"><h4 class="cl-kcard__title">Track changes and suggestions</h4><div class="cl-kcard__foot"><span class="cl-due"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg>Mon 23 Nov</span><span class="cl-avs"><span class="cl-av cl-av--sm">AR</span></span></div></div></article>
+            <article class="cl-kcard" tabindex="0"><div class="cl-kcard__cover"><span class="cl-label">Editor</span><span class="cl-ref">SCR-33</span></div><div class="cl-kcard__body"><h4 class="cl-kcard__title">Share a document by link with view-only access</h4><div class="cl-kcard__foot"><span class="cl-due"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg>Tue 24 Nov</span><span class="cl-avs"><span class="cl-av cl-av--sm">RI</span></span></div></div></article>
+            <button class="cl-lane__add" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>Add card</button>
+          </section>
+          <section class="cl-lane is-drop" aria-label="Review, 2 of 2, over limit while dropping">
+            <header class="cl-lane__head"><span class="cl-lane__name">Review</span><span class="cl-lane__wip is-over"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>3 of 2 · over</span><span class="cl-lane__tools"><button class="cl-ib" type="button" aria-label="Lane actions" title="Lane actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span></header>
+            <article class="cl-kcard" tabindex="0"><div class="cl-kcard__cover"><span class="cl-label">Editor</span><span class="cl-ref">SCR-36</span></div><div class="cl-kcard__body"><h4 class="cl-kcard__title">Table of contents block</h4><div class="cl-kcard__foot"><span class="cl-due"><svg class="bb-ico" aria-hidden="true"><use href="#i-calendar"/></svg>Fri 27 Nov</span><span class="cl-avs"><span class="cl-av cl-av--sm">FM</span></span></div></div></article>
+            <div class="cl-slot">Drop to move to Review</div>
+            <button class="cl-lane__add" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>Add card</button>
+          </section>
+          <article class="cl-kcard is-dragging" aria-hidden="true"><div class="cl-kcard__cover"><span class="cl-label">Growth</span><span class="cl-ref">SCR-35</span></div><div class="cl-kcard__body"><h4 class="cl-kcard__title">Onboarding emails</h4><div class="cl-kcard__foot"><span class="cl-due cl-due--late"><svg class="bb-ico"><use href="#i-alarm-clock"/></svg>6 days late</span><span class="cl-avs"><span class="cl-av cl-av--sm">TA</span></span></div></div></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. ChatMessage ============ -->
+  <section class="rv-sec" id="chat">
+    <h2>Chat message</h2>
+    <p class="rv-why">Today every message repeats its name, role chip and avatar. Proposed: one head per run of messages, the date as a glass capsule that sticks while you scroll, the hover tools as a floating glass capsule, files as solid cards, and reactions as icons with counts, yours in ink.</p>
+    <div class="rv-cmp cl-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now (emoji reactions shown as icons on this page)</span>
+        <div class="bb-col" style="gap:4px;padding-top:16px">
+          <div class="bb-daydivider"><span class="bb-label">Today</span></div>
+          <div class="bb-msg is-hovered"><div class="bb-msg__tools" role="toolbar" aria-label="Message actions"><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Add reaction"><svg class="bb-ico"><use href="#i-smile-plus"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Reply in thread"><svg class="bb-ico"><use href="#i-reply"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Pin"><svg class="bb-ico"><use href="#i-pin"/></svg></button></div><span class="bb-avatar" style="--role:var(--role-researcher)">AR</span><div class="bb-msg__main"><div class="bb-msg__head"><span class="bb-name" style="--role:var(--role-researcher)">Ayesha Rahman</span><span class="bb-role" style="--role:var(--role-researcher)">Researcher</span><time class="bb-msg__time">10:12</time></div><div class="bb-msg__body">Uploaded the eval set. <span class="bb-mention">@Nadia</span> can you check the labels by Thursday?</div><div class="bb-msg__file"><span class="bb-icon-tile bb-icon-tile--sm" style="--tone:var(--success)"><svg class="bb-ico"><use href="#i-file-spreadsheet"/></svg></span><span>bn-eval-set-v3.csv<br><small>2.1 MB · CSV</small></span><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Download"><svg class="bb-ico"><use href="#i-download"/></svg></button></div><div class="bb-reactions"><button class="bb-reaction is-mine" aria-pressed="true"><svg class="bb-ico" style="width:12px;height:12px"><use href="#i-check"/></svg>3</button><button class="bb-reaction" aria-pressed="false"><svg class="bb-ico" style="width:12px;height:12px"><use href="#i-eye"/></svg>1</button></div><a class="bb-msg__thread" href="#"><svg class="bb-ico"><use href="#i-message-square"/></svg>2 replies · last 10:31</a></div></div>
+          <div class="bb-msg"><span class="bb-avatar" style="--role:var(--role-researcher)">AR</span><div class="bb-msg__main"><div class="bb-msg__head"><span class="bb-name" style="--role:var(--role-researcher)">Ayesha Rahman</span><span class="bb-role" style="--role:var(--role-researcher)">Researcher</span><time class="bb-msg__time">10:13</time></div><div class="bb-msg__body">The new split keeps 12% for testing.</div></div></div>
+          <div class="bb-msg"><span class="bb-avatar" style="--role:var(--role-superadmin)">TH</span><div class="bb-msg__main"><div class="bb-msg__head"><span class="bb-name" style="--role:var(--role-superadmin)">Tanvir Hasan</span><span class="bb-role" style="--role:var(--role-superadmin)">Superadmin</span><time class="bb-msg__time">10:40</time><span class="bb-msg__status"><svg class="bb-ico"><use href="#i-check-check"/></svg>Seen by 3</span></div><div class="bb-msg__body">Running the baseline tonight. Results in the morning.</div></div></div>
+          <div class="bb-typing" aria-live="polite"><i></i><i></i><i></i>Nadia is typing</div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: #bangla-nlp-corpus, first message hovered</span>
+        <div class="cl-opts">
+          <div class="cl-col">
+            <span class="cl-opt__name">Option A: bubbles <span>yours on the right in ink</span></span>
+            <div class="cl-chat" style="padding-top:24px">
+              <span class="cl-day">Today</span>
+              <div class="cl-bubrow"><span class="cl-av" aria-hidden="true">AR</span>
+                <div class="cl-bubcol is-hovered"><span class="cl-bubname">Ayesha Rahman · Researcher · 10:12</span>
+                  <div class="cl-tools" role="toolbar" aria-label="Message actions"><button class="cl-ib" type="button" aria-label="Add reaction" title="Add reaction"><svg class="bb-ico" aria-hidden="true"><use href="#i-smile-plus"/></svg></button><button class="cl-ib" type="button" aria-label="Reply in thread" title="Reply in thread"><svg class="bb-ico" aria-hidden="true"><use href="#i-reply"/></svg></button><button class="cl-ib" type="button" aria-label="More actions" title="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
+                  <div class="cl-bub">Uploaded the eval set. <span class="cl-mention">@Nadia</span> can you check the labels by Thursday?</div>
+                  <div class="cl-file"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg></span><span><span class="cl-file__name">bn-eval-set-v3.csv</span><span class="cl-file__meta">2.1 MB · CSV</span></span><button class="cl-ib" type="button" aria-label="Download bn-eval-set-v3.csv" title="Download"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg></button></div>
+                  <div class="cl-bub">The new split keeps 12% for testing.</div>
+                  <div class="cl-reacts"><button class="cl-react" type="button" aria-pressed="true" aria-label="Done, 3, including you"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>3</button><button class="cl-react" type="button" aria-pressed="false" aria-label="Seen, 1"><svg class="bb-ico" aria-hidden="true"><use href="#i-eye"/></svg>1</button></div>
+                  <a class="cl-thread" href="#"><span class="cl-avs"><span class="cl-av cl-av--sm">NK</span><span class="cl-av cl-av--sm">FM</span></span>2 replies <span class="cl-muted">last 10:31</span></a>
+                </div>
+              </div>
+              <div class="cl-bubrow cl-bubrow--me" style="margin-top:10px">
+                <div class="cl-bubcol"><div class="cl-bub">Running the baseline tonight.</div><div class="cl-bub">Results in the morning.</div><span class="cl-seen"><svg class="bb-ico" aria-hidden="true"><use href="#i-check-check"/></svg>Seen by 3 · 10:40</span></div>
+              </div>
+              <div class="cl-typing" style="padding-left:56px"><i></i><i></i><i></i>Nadia Karim is typing</div>
+            </div>
+          </div>
+          <div class="cl-col">
+            <span class="cl-opt__name">Option B: flat thread (Recommended) <span>one head per run, full width for files</span></span>
+            <div class="cl-chat" style="padding-top:24px">
+              <span class="cl-day">Today</span>
+              <div class="cl-msg is-hovered">
+                <div class="cl-tools" role="toolbar" aria-label="Message actions"><button class="cl-ib" type="button" aria-label="Add reaction" title="Add reaction"><svg class="bb-ico" aria-hidden="true"><use href="#i-smile-plus"/></svg></button><button class="cl-ib" type="button" aria-label="Reply in thread" title="Reply in thread"><svg class="bb-ico" aria-hidden="true"><use href="#i-reply"/></svg></button><button class="cl-ib" type="button" aria-label="Pin message" title="Pin message"><svg class="bb-ico" aria-hidden="true"><use href="#i-pin"/></svg></button><button class="cl-ib" type="button" aria-label="More actions" title="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
+                <span class="cl-av" aria-hidden="true">AR</span>
+                <div><div class="cl-msg__head"><span class="cl-msg__name">Ayesha Rahman</span><span class="cl-msg__role">Researcher</span><time class="cl-msg__time">10:12</time></div>
+                  <p class="cl-msg__body">Uploaded the eval set. <span class="cl-mention">@Nadia</span> can you check the labels by Thursday?</p>
+                  <div class="cl-file"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg></span><span><span class="cl-file__name">bn-eval-set-v3.csv</span><span class="cl-file__meta">2.1 MB · CSV</span></span><button class="cl-ib" type="button" aria-label="Download bn-eval-set-v3.csv" title="Download"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg></button></div>
+                  <div class="cl-reacts"><button class="cl-react" type="button" aria-pressed="true" aria-label="Done, 3, including you"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>3</button><button class="cl-react" type="button" aria-pressed="false" aria-label="Seen, 1"><svg class="bb-ico" aria-hidden="true"><use href="#i-eye"/></svg>1</button><button class="cl-react cl-react--add" type="button" aria-label="Add reaction" title="Add reaction"><svg class="bb-ico" aria-hidden="true"><use href="#i-smile-plus"/></svg></button></div>
+                  <a class="cl-thread" href="#"><span class="cl-avs"><span class="cl-av cl-av--sm">NK</span><span class="cl-av cl-av--sm">FM</span></span>2 replies <span class="cl-muted">last 10:31</span><svg class="bb-ico" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+                </div>
+              </div>
+              <div class="cl-msg cl-msg--cont"><span class="cl-msg__gutter">10:13</span><p class="cl-msg__body">The new split keeps 12% for testing.</p></div>
+              <div class="cl-msg" style="margin-top:6px"><span class="cl-av cl-av--me" aria-hidden="true">TH</span>
+                <div><div class="cl-msg__head"><span class="cl-msg__name">Tanvir Hasan</span><span class="cl-msg__role">You</span><time class="cl-msg__time">10:40</time></div>
+                  <p class="cl-msg__body">Running the baseline tonight. Results in the morning.</p>
+                  <span class="cl-seen"><svg class="bb-ico" aria-hidden="true"><use href="#i-check-check"/></svg>Seen by 3</span></div>
+              </div>
+              <div class="cl-typing"><i></i><i></i><i></i>Nadia Karim is typing</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Composer ============ -->
+  <section class="rv-sec" id="composer">
+    <h2>Composer</h2>
+    <p class="rv-why">Five tool icons and a formatting row sit open all the time today. Proposed: one glass capsule floating over the chat. Attach on the left, mention, emoji and voice on the right, a round ink send that wakes up when there is something to send. Formatting appears over selected text.</p>
+    <div class="rv-cmp cl-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-composer cl-now-fill">
+          <div class="bb-composer__format" role="toolbar" aria-label="Formatting"><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Bold"><svg class="bb-ico"><use href="#i-bold"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Italic"><svg class="bb-ico"><use href="#i-italic"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Link"><svg class="bb-ico"><use href="#i-link"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Bulleted list"><svg class="bb-ico"><use href="#i-list"/></svg></button></div>
+          <div style="padding:8px 14px 0"><span class="bb-chip"><svg class="bb-ico"><use href="#i-file-text"/></svg>baseline-results.pdf<button aria-label="Remove baseline-results.pdf"><svg class="bb-ico"><use href="#i-x"/></svg></button></span></div>
+          <textarea aria-label="Message #bangla-nlp-corpus, now">Baseline numbers are in, @Ayesha please take a look</textarea>
+          <div class="bb-composer__bar"><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Attach file"><svg class="bb-ico"><use href="#i-paperclip"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Mention someone"><svg class="bb-ico"><use href="#i-at-sign"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Emoji"><svg class="bb-ico"><use href="#i-smile-plus"/></svg></button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="GIF"><svg class="bb-ico"><use href="#i-image"/></svg></button><span class="bb-spacer"></span><button class="bb-btn bb-btn--solid bb-composer__send" aria-label="Send"><svg class="bb-ico"><use href="#i-send-horizontal"/></svg></button></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="cl-opts">
+          <div class="cl-col">
+            <span class="cl-opt__name">Option A: floating glass capsule (Recommended)</span>
+            <div class="cl-chatdemo">
+              <div class="cl-msg"><span class="cl-av" aria-hidden="true">AR</span><div><div class="cl-msg__head"><span class="cl-msg__name">Ayesha Rahman</span><time class="cl-msg__time">10:12</time></div><p class="cl-msg__body">Can someone share the baseline numbers before the review? I need them for the slide on recall.</p></div></div>
+              <div class="cl-glass cl-fmt" role="toolbar" aria-label="Format selection"><button class="cl-ib" type="button" aria-label="Bold" title="Bold, Ctrl B"><svg class="bb-ico" aria-hidden="true"><use href="#i-bold"/></svg></button><button class="cl-ib" type="button" aria-label="Italic" title="Italic, Ctrl I"><svg class="bb-ico" aria-hidden="true"><use href="#i-italic"/></svg></button><button class="cl-ib" type="button" aria-label="Link" title="Link"><svg class="bb-ico" aria-hidden="true"><use href="#i-link"/></svg></button><button class="cl-ib" type="button" aria-label="Bulleted list" title="Bulleted list"><svg class="bb-ico" aria-hidden="true"><use href="#i-list"/></svg></button></div>
+              <div class="cl-composer">
+                <button class="cl-ib" type="button" aria-label="Attach a file, GIF or sound" title="Attach"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                <div class="cl-composer__field">
+                  <span class="cl-attach"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-text"/></svg></span>baseline-results.pdf<button class="cl-ib" type="button" aria-label="Remove baseline-results.pdf"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+                  <div style="font:400 15px/22px var(--font-body);letter-spacing:-0.006em">Baseline numbers are in, <span class="cl-sel">recall is up 4 points</span>. <span class="cl-mention">@Ayesha</span> please take a look</div>
+                </div>
+                <button class="cl-ib" type="button" aria-label="Mention someone" title="Mention"><svg class="bb-ico" aria-hidden="true"><use href="#i-at-sign"/></svg></button>
+                <button class="cl-send" type="button" aria-label="Send message" title="Send, Enter"><svg class="bb-ico" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div>
+            <div class="cl-chatdemo" style="height:120px">
+              <div class="cl-composer">
+                <button class="cl-ib" type="button" aria-label="Attach a file, GIF or sound" title="Attach"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                <div class="cl-composer__field"><textarea rows="1" aria-label="Message #bangla-nlp-corpus" placeholder="Message #bangla-nlp-corpus"></textarea></div>
+                <button class="cl-ib" type="button" aria-label="Add emoji" title="Emoji"><svg class="bb-ico" aria-hidden="true"><use href="#i-smile-plus"/></svg></button>
+                <button class="cl-ib" type="button" aria-label="Record a voice note" title="Voice note"><svg class="bb-ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+                <button class="cl-send" type="button" aria-label="Send message" disabled><svg class="bb-ico" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="cl-col">
+            <span class="cl-opt__name">Option B: docked panel <span>formatting always visible</span></span>
+            <div class="cl-chatdemo">
+              <div class="cl-msg"><span class="cl-av" aria-hidden="true">AR</span><div><div class="cl-msg__head"><span class="cl-msg__name">Ayesha Rahman</span><time class="cl-msg__time">10:12</time></div><p class="cl-msg__body">Can someone share the baseline numbers before the review?</p></div></div>
+              <div class="cl-dock">
+                <div style="padding:10px 16px 0"><span class="cl-attach"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-text"/></svg></span>baseline-results.pdf<button class="cl-ib" type="button" aria-label="Remove baseline-results.pdf"><svg class="bb-ico" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>
+                <textarea rows="1" aria-label="Message #bangla-nlp-corpus, docked">Baseline numbers are in, @Ayesha please take a look</textarea>
+                <div class="cl-dock__bar"><button class="cl-ib" type="button" aria-label="Bold" title="Bold"><svg class="bb-ico" aria-hidden="true"><use href="#i-bold"/></svg></button><button class="cl-ib" type="button" aria-label="Italic" title="Italic"><svg class="bb-ico" aria-hidden="true"><use href="#i-italic"/></svg></button><button class="cl-ib" type="button" aria-label="Link" title="Link"><svg class="bb-ico" aria-hidden="true"><use href="#i-link"/></svg></button><span class="cl-sep"></span><button class="cl-ib" type="button" aria-label="Attach file" title="Attach file"><svg class="bb-ico" aria-hidden="true"><use href="#i-paperclip"/></svg></button><button class="cl-ib" type="button" aria-label="Mention someone" title="Mention"><svg class="bb-ico" aria-hidden="true"><use href="#i-at-sign"/></svg></button><button class="bb-btn bb-btn--solid bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-send-horizontal"/></svg>Send</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. NotificationFeed ============ -->
+  <section class="rv-sec" id="notif">
+    <h2>Notification feed</h2>
+    <p class="rv-why">Coloured round tiles say the type, not who. Proposed: the person first, with a small ink badge for the type, the words they wrote quoted, and the action right in the row. Unread rows are solid cards on the glass popover; read ones sit on the glass. Day groups carry a count.</p>
+    <div class="rv-cmp cl-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-list cl-now-fill">
+          <div class="bb-list__head"><span class="bb-section" style="font-size:15px">Notifications</span><span style="display:flex;gap:2px"><button class="bb-btn bb-btn--ghost bb-btn--sm"><svg class="bb-ico"><use href="#i-check-check"/></svg>Mark all read</button><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Notification settings"><svg class="bb-ico"><use href="#i-settings"/></svg></button></span></div>
+          <span class="bb-label bb-notif__group">Today</span>
+          <div class="bb-notif is-unread"><span class="bb-icon-tile bb-icon-tile--round" style="--tone:var(--accent)"><svg class="bb-ico"><use href="#i-at-sign"/></svg></span><div style="flex:1"><div class="bb-notif__text"><b>Ayesha</b> mentioned you in #bangla-nlp-corpus</div><div class="bb-notif__time">2 min ago</div></div></div>
+          <div class="bb-notif is-unread"><span class="bb-icon-tile bb-icon-tile--round" style="--tone:var(--attention)"><svg class="bb-ico"><use href="#i-receipt-text"/></svg></span><div style="flex:1"><div class="bb-notif__text"><b>Nadia</b> asked for ৳62,000 for Travel</div><div class="bb-notif__time">20 min ago</div><div class="bb-notif__actions"><button class="bb-btn bb-btn--secondary bb-btn--sm"><svg class="bb-ico"><use href="#i-check"/></svg>Approve</button><button class="bb-btn bb-btn--ghost bb-btn--sm">Open</button></div></div></div>
+          <span class="bb-label bb-notif__group">Yesterday</span>
+          <div class="bb-notif"><span class="bb-icon-tile bb-icon-tile--round" style="--tone:var(--danger)"><svg class="bb-ico"><use href="#i-clock"/></svg></span><div style="flex:1"><div class="bb-notif__text">Your log for week 47 is due Thursday</div><div class="bb-notif__time">Yesterday 18:00</div></div></div>
+          <div class="bb-notif"><span class="bb-icon-tile bb-icon-tile--round" style="--tone:var(--success)"><svg class="bb-ico"><use href="#i-stamp"/></svg></span><div style="flex:1"><div class="bb-notif__text">Experience letter issued to Nadia Karim</div><div class="bb-notif__time">Yesterday 11:20</div></div></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed: the popover from the bell</span>
+        <div class="cl-opts">
+          <div class="cl-col">
+            <span class="cl-opt__name">Option A: people first, actions in the row (Recommended)</span>
+            <div class="cl-glass cl-pop" role="dialog" aria-label="Notifications">
+              <div class="cl-pop__head"><h3>Notifications</h3><div class="bb-segctrl bb-segctrl--sm" role="group" aria-label="Show"><span class="bb-segctrl__thumb" aria-hidden="true"></span><button type="button" aria-pressed="true">Unread 3</button><button type="button" aria-pressed="false">All</button></div></div>
+              <div class="cl-group">Today <b>3</b></div>
+              <div class="cl-note is-unread"><span class="cl-av" aria-hidden="true">AR<span class="cl-note__badge"><svg class="bb-ico"><use href="#i-at-sign"/></svg></span></span><div><p class="cl-note__text"><b>Ayesha Rahman</b> mentioned you in #bangla-nlp-corpus</p><p class="cl-note__quote">Can someone share the baseline numbers before the review?</p><span class="cl-note__time">2 min ago</span></div><span class="cl-dot" aria-label="Unread"></span></div>
+              <div class="cl-note is-unread"><span class="cl-av" aria-hidden="true">NK<span class="cl-note__badge"><svg class="bb-ico"><use href="#i-receipt-text"/></svg></span></span><div><p class="cl-note__text"><b>Nadia Karim</b> asked for <b class="cl-money">৳62,000.00</b> from Travel</p><span class="cl-note__time">20 min ago · EXP-0187</span><div class="cl-note__actions"><button class="bb-btn bb-btn--solid bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>Approve</button><button class="bb-btn bb-btn--secondary bb-btn--sm" type="button">Open request</button></div></div><span class="cl-dot" aria-label="Unread"></span></div>
+              <div class="cl-note is-unread"><span class="cl-av" aria-hidden="true">FM<span class="cl-note__badge"><svg class="bb-ico"><use href="#i-user-plus"/></svg></span></span><div><p class="cl-note__text"><b>Farhan Mahmud</b> added you to SCR-42 Export to PDF</p><span class="cl-note__time">1 hr ago</span></div><span class="cl-dot" aria-label="Unread"></span></div>
+              <div class="cl-group">Yesterday <b>2</b></div>
+              <div class="cl-note"><span class="cl-av cl-av--me" aria-hidden="true"><svg class="bb-ico" style="width:16px;height:16px"><use href="#i-book-open"/></svg></span><div><p class="cl-note__text">Your Log Book for week 47 is due Thu 11:59 PM</p><span class="cl-note__time">Yesterday 6:00 PM</span></div><span></span></div>
+              <div class="cl-note"><span class="cl-av" aria-hidden="true">TH<span class="cl-note__badge"><svg class="bb-ico"><use href="#i-stamp"/></svg></span></span><div><p class="cl-note__text"><b>Tanvir Hasan</b> issued an experience letter to Nadia Karim</p><span class="cl-note__time">Yesterday 11:20 AM · BMS-2026-0042</span></div><span></span></div>
+              <div class="cl-pop__foot"><button class="bb-btn bb-btn--ghost bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check-check"/></svg>Mark all read</button><a class="cl-link" href="#">All notifications<svg class="bb-ico" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></div>
+            </div>
+          </div>
+          <div class="cl-col">
+            <span class="cl-opt__name">Option B: compact rows <span>type tile, one line, actions inside</span></span>
+            <div class="cl-glass cl-pop" role="dialog" aria-label="Notifications, compact">
+              <div class="cl-pop__head"><h3>Notifications</h3><button class="cl-ib" type="button" aria-label="Notification settings" title="Settings"><svg class="bb-ico" aria-hidden="true"><use href="#i-settings"/></svg></button></div>
+              <div class="cl-group">Today <b>3</b></div>
+              <div class="cl-nrow is-unread"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-at-sign"/></svg></span><p class="cl-note__text">Ayesha mentioned you in #bangla-nlp-corpus</p><span class="cl-note__time">2 min</span></div>
+              <div class="cl-nrow is-unread"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-receipt-text"/></svg></span><p class="cl-note__text">Nadia asked for ৳62,000.00 from Travel</p><span class="cl-note__time">20 min</span></div>
+              <div class="cl-nrow is-unread"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-user-plus"/></svg></span><p class="cl-note__text">Farhan added you to SCR-42</p><span class="cl-note__time">1 hr</span></div>
+              <div class="cl-group">Yesterday <b>2</b></div>
+              <div class="cl-nrow"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-book-open"/></svg></span><p class="cl-note__text">Log Book week 47 is due Thu 11:59 PM</p><span class="cl-note__time">6:00 PM</span></div>
+              <div class="cl-nrow"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-stamp"/></svg></span><p class="cl-note__text">Experience letter issued to Nadia Karim</p><span class="cl-note__time">11:20 AM</span></div>
+              <div class="cl-pop__foot"><button class="bb-btn bb-btn--ghost bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check-check"/></svg>Mark all read</button><a class="cl-link" href="#">All notifications</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. DocumentList ============ -->
+  <section class="rv-sec" id="docs">
+    <h2>Document list</h2>
+    <p class="rv-why">The reference number is what people quote on the phone, so it gets its own column as a mono capsule. Filter chips replace scrolling, each row says who it is for and when it was issued, and status is an icon and a word.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-list cl-now-fill">
+          <div class="bb-list__head"><span class="bb-section" style="font-size:15px">Documents</span><button class="bb-btn bb-btn--sm"><svg class="bb-ico"><use href="#i-file-text"/></svg>Issue document</button></div>
+          <div class="bb-doc"><span class="bb-icon-tile" style="--tone:var(--accent)"><svg class="bb-ico"><use href="#i-file-text"/></svg></span><span><span style="font-size:14px;font-weight:500">Experience letter, Nadia Karim</span><br><span class="bb-doc__ref">BMS-2026-0042 · 12 Nov 2026</span></span><span class="bb-doc__actions"><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Download PDF"><svg class="bb-ico"><use href="#i-download"/></svg></button></span></div>
+          <div class="bb-doc"><span class="bb-icon-tile" style="--tone:var(--success)"><svg class="bb-ico"><use href="#i-banknote"/></svg></span><span><span style="font-size:14px;font-weight:500">Payslip, October 2026</span><br><span class="bb-doc__ref">BML-2026-0310 · 1 Nov 2026</span></span><span class="bb-doc__actions"><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="Download PDF"><svg class="bb-ico"><use href="#i-download"/></svg></button></span></div>
+          <div class="bb-doc"><span class="bb-icon-tile" style="--tone:var(--role-researcher)"><svg class="bb-ico"><use href="#i-file-text"/></svg></span><span><span style="font-size:14px;font-weight:500">NOC for conference travel</span><br><span class="bb-doc__ref">BML-2026-0018 · Draft</span></span><span class="bb-doc__actions"><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="More"><svg class="bb-ico"><use href="#i-ellipsis"/></svg></button></span></div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <section class="cl-panel" aria-labelledby="d1">
+          <div class="cl-panel__head"><div><h3 class="cl-panel__title" id="d1">Documents</h3><span class="cl-panel__meta">Solutions and Lab · 4 this month</span></div><div class="cl-panel__actions" style="margin-top:0"><button class="bb-btn bb-btn--solid bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>Issue document</button></div></div>
+          <div class="cl-panel__tools"><div class="cl-chips" role="group" aria-label="Type"><button class="cl-chip" type="button" aria-pressed="true">All<b>4</b></button><button class="cl-chip" type="button" aria-pressed="false">Letters</button><button class="cl-chip" type="button" aria-pressed="false">Payslips</button><button class="cl-chip" type="button" aria-pressed="false">NOCs</button></div></div>
+          <ul class="cl-docs">
+            <li class="cl-doc"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-text"/></svg></span><div><span class="cl-doc__title">Experience letter</span><span class="cl-doc__meta">Nadia Karim · issued Thu 12 Nov</span></div><span class="cl-ref cl-ref--chip">BMS-2026-0042</span><span class="cl-status cl-status--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-badge-check"/></svg>Issued</span><span class="cl-doc__act"><button class="cl-ib" type="button" aria-label="Download PDF" title="Download PDF"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg></button><button class="cl-ib" type="button" aria-label="More actions" title="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span></li>
+            <li class="cl-doc"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-banknote"/></svg></span><div><span class="cl-doc__title">Payslip, October 2026</span><span class="cl-doc__meta">Rafiul Islam · issued Sun 1 Nov</span></div><span class="cl-ref cl-ref--chip">BML-2026-0310</span><span class="cl-status cl-status--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-badge-check"/></svg>Issued</span><span class="cl-doc__act"><button class="cl-ib" type="button" aria-label="Download PDF" title="Download PDF"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg></button><button class="cl-ib" type="button" aria-label="More actions" title="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span></li>
+            <li class="cl-doc"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-text"/></svg></span><div><span class="cl-doc__title">Salary certificate</span><span class="cl-doc__meta">Farhan Mahmud · issued Tue 10 Nov</span></div><span class="cl-ref cl-ref--chip">BMS-2026-0039</span><span class="cl-status cl-status--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-badge-check"/></svg>Issued</span><span class="cl-doc__act"><button class="cl-ib" type="button" aria-label="Download PDF" title="Download PDF"><svg class="bb-ico" aria-hidden="true"><use href="#i-download"/></svg></button><button class="cl-ib" type="button" aria-label="More actions" title="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span></li>
+            <li class="cl-doc"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-text"/></svg></span><div><span class="cl-doc__title">NOC for conference travel</span><span class="cl-doc__meta">Tahmina Akter · edited Mon 9 Nov</span></div><span class="cl-ref cl-ref--chip cl-muted">Not issued</span><span class="cl-status"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Draft</span><span class="cl-doc__act"><button class="cl-ib" type="button" aria-label="Edit draft" title="Edit draft"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg></button><button class="cl-ib" type="button" aria-label="More actions" title="More actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></span></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. FundSummary ============ -->
+  <section class="rv-sec" id="fund">
+    <h2>Fund summary</h2>
+    <p class="rv-why">Three equal boxes made Total, Spent and Left look equally important. Proposed: what is left is the big light figure, one bar shows every budget head and the room still free, and each head below says its share. Over budget is red with an icon and a word.</p>
+    <div class="rv-cmp cl-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <section class="bb-panel bb-fund cl-now-fill">
+          <div class="bb-panel__head"><span style="display:flex;gap:10px;align-items:center"><span class="bb-icon-tile bb-icon-tile--sm"><svg class="bb-ico"><use href="#i-flask-conical"/></svg></span><span class="bb-label">Lab research grant 2026</span></span></div>
+          <div class="bb-fund__figures">
+            <div class="bb-fund__figure"><span class="bb-label">Total</span><b>৳45,00,000</b></div>
+            <div class="bb-fund__figure"><span class="bb-label">Spent</span><b>৳33,29,110</b></div>
+            <div class="bb-fund__figure" style="background:var(--accent-soft)"><span class="bb-label" style="color:var(--accent-text)">Left</span><b>৳11,70,890</b></div>
+          </div>
+          <div class="bb-fund__heads">
+            <div class="bb-fund__head"><div class="bb-fund__headrow"><span class="bb-name">Equipment</span><span class="bb-money" style="font-size:13px">৳15,27,110 <span class="bb-muted">of ৳20,00,000</span></span></div><div class="bb-segbar" style="--segs:10"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+            <div class="bb-fund__head"><div class="bb-fund__headrow"><span class="bb-name">Travel</span><span class="bb-tag bb-tag--red"><svg class="bb-ico"><use href="#i-circle-alert"/></svg>1% over</span><span class="bb-money" style="font-size:13px">৳3,02,000 <span class="bb-muted">of ৳3,00,000</span></span></div><div class="bb-segbar" style="--segs:10;--tone:var(--danger)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+          </div>
+        </section>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="cl-opts">
+          <div class="cl-col">
+            <span class="cl-opt__name">Option A: paper card, one budget bar (Recommended)</span>
+            <section class="cl-panel" aria-labelledby="f1">
+              <div class="cl-panel__head"><div><h3 class="cl-panel__title" id="f1">Lab research grant 2026</h3><span class="cl-panel__meta">Lab · Jan to Dec 2026</span></div><div class="cl-panel__actions"><button class="cl-ib" type="button" aria-label="Fund actions" title="Fund actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></div>
+              <div class="cl-fund__top"><div><span class="cl-figure"><small>৳</small>11,70,890</span><span class="cl-sub">left of ৳45,00,000</span></div><div class="cl-fund__side"><span>Spent <b>৳33,29,110</b></span><span>74% used</span></div></div>
+              <div class="cl-stackbar" role="img" aria-label="Equipment 34 percent, Salary 30 percent, Travel 7 percent over budget, Field work 3 percent, 26 percent left"><i style="--p:33.9%;--c:var(--c1)"></i><i style="--p:30%;--c:var(--c2)"></i><i style="--p:6.7%;--c:var(--danger)"></i><i style="--p:3.3%;--c:var(--c3)"></i><i></i></div>
+              <ul class="cl-heads">
+                <li class="cl-head"><i style="--c:var(--c1)"></i><span class="cl-head__name">Equipment</span><span class="cl-head__sum"><b>৳15,27,110</b> of ৳20,00,000</span><span class="cl-head__note">76% used</span></li>
+                <li class="cl-head"><i style="--c:var(--c2)"></i><span class="cl-head__name">Salary</span><span class="cl-head__sum"><b>৳13,50,000</b> of ৳18,00,000</span><span class="cl-head__note">75% used</span></li>
+                <li class="cl-head"><i style="--c:var(--danger)"></i><span class="cl-head__name">Travel</span><span class="cl-head__sum"><b>৳3,02,000</b> of ৳3,00,000</span><span class="cl-head__note"><span class="cl-status cl-status--bad"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Over by ৳2,000</span></span></li>
+                <li class="cl-head"><i style="--c:var(--c3)"></i><span class="cl-head__name">Field work</span><span class="cl-head__sum"><b>৳1,50,000</b> of ৳4,00,000</span><span class="cl-head__note">38% used</span></li>
+              </ul>
+            </section>
+          </div>
+          <div class="cl-col">
+            <span class="cl-opt__name">Option B: the ink card <span>uses the screen's one inverted card</span></span>
+            <section class="cl-ink" aria-labelledby="f2">
+              <div class="cl-panel__head"><div><h3 class="cl-panel__title" id="f2">Lab research grant 2026</h3><span class="cl-panel__meta">Lab · Jan to Dec 2026</span></div><div class="cl-panel__actions"><button class="cl-ib" type="button" aria-label="Fund actions" title="Fund actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></div>
+              <div class="cl-fund__top"><div><span class="cl-figure"><small>৳</small>11,70,890</span><span class="cl-sub">left this year</span></div></div>
+              <div class="cl-figs"><div><span>Total</span><b>৳45,00,000</b></div><div><span>Spent</span><b>৳33,29,110</b></div><div><span>Used</span><b>74%</b></div></div>
+              <ul class="cl-inkheads">
+                <li><span>Equipment<span>৳15,27,110 of ৳20,00,000</span></span><span class="cl-meter" style="--p:76%"><i></i></span></li>
+                <li><span>Salary<span>৳13,50,000 of ৳18,00,000</span></span><span class="cl-meter" style="--p:75%"><i></i></span></li>
+                <li><span><span style="color:var(--text)">Travel <span class="cl-overword"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-alert"/></svg>Over by ৳2,000</span></span><span>৳3,02,000 of ৳3,00,000</span></span><span class="cl-meter is-over" style="--p:100%"><i></i></span></li>
+                <li><span>Field work<span>৳1,50,000 of ৳4,00,000</span></span><span class="cl-meter" style="--p:38%"><i></i></span></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. LogEntry ============ -->
+  <section class="rv-sec" id="log">
+    <h2>Log Book entry</h2>
+    <p class="rv-why">A week entry reads like a short numbered list on paper. Each line can carry the project it belongs to, adding a line is an inline row, and the foot says it saved and when the week is due before the one ink action.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <section class="bb-panel">
+          <div class="bb-panel__head"><span style="display:flex;gap:10px;align-items:center"><span class="bb-icon-tile bb-icon-tile--sm"><svg class="bb-ico"><use href="#i-book-open"/></svg></span><span class="bb-label">Week 47 · 15 to 19 Nov</span></span><span class="bb-tag bb-tag--neutral"><svg class="bb-ico"><use href="#i-pencil"/></svg>Draft</span></div>
+          <div class="bb-panel__body"><ul class="bb-bullets"><li>Finished the tokenizer evaluation for the test split.</li><li>Reviewed Ayesha's label batch 07 and sent 14 fixes.</li><li>Paired with Farhan on Export to PDF.</li></ul><div class="bb-addline"><svg class="bb-ico"><use href="#i-plus"/></svg>Add a line</div></div>
+          <div class="bb-panel__foot" style="justify-content:space-between"><span class="bb-saved"><svg class="bb-ico"><use href="#i-check"/></svg>Saved 10:41</span><button class="bb-btn bb-btn--solid"><svg class="bb-ico"><use href="#i-send-horizontal"/></svg>Submit log</button></div>
+        </section>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <section class="cl-panel" aria-labelledby="l1">
+          <div class="cl-panel__head"><div><h3 class="cl-panel__title" id="l1">Week 47</h3><span class="cl-panel__meta">Sun 15 to Thu 19 Nov · due Thu 11:59 PM Dhaka</span></div><span class="cl-status"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Draft</span></div>
+          <ol class="cl-lines">
+            <li class="cl-line"><b>1</b><span>Finished the tokenizer evaluation for the test split.</span><span class="cl-chip">Bangla NLP Corpus</span></li>
+            <li class="cl-line"><b>2</b><span>Reviewed Ayesha's label batch 07 and sent 14 fixes.</span><span class="cl-chip">Bangla NLP Corpus</span></li>
+            <li class="cl-line"><b>3</b><span>Paired with Farhan on SCR-42 Export to PDF.</span><span class="cl-chip">Scriptor</span></li>
+            <li class="cl-line"><b>4</b><span>Calibrated two rain gauges at the Sylhet site.</span><span class="cl-chip">Monsoon Sensors</span></li>
+            <li class="cl-line cl-line--add"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg><span>Add a line, Enter to save</span><span></span></li>
+          </ol>
+          <div class="cl-panel__foot"><span class="cl-saved"><svg class="bb-ico" aria-hidden="true"><use href="#i-cloud-check"/></svg>Saved 10:41</span><button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-send-horizontal"/></svg>Submit week 47</button></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 10. ExpenseRequest ============ -->
+  <section class="rv-sec" id="expense">
+    <h2>Expense request</h2>
+    <p class="rv-why">The amount leads as a big light figure, the approver sees what approval does to the budget head before pressing anything, the receipt is one tap, and progress is a three-part track instead of numbered circles.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <section class="bb-panel">
+          <div class="bb-panel__head"><span style="display:flex;gap:10px;align-items:center"><span class="bb-icon-tile bb-icon-tile--sm"><svg class="bb-ico"><use href="#i-receipt-text"/></svg></span><span class="bb-label">EXP-0187 · Field trip to Sylhet</span></span><span class="bb-tag bb-tag--amber"><svg class="bb-ico"><use href="#i-circle-dashed"/></svg>Pending</span></div>
+          <div class="bb-panel__body" style="display:flex;flex-direction:column;gap:16px">
+            <div class="bb-row" style="justify-content:space-between;align-items:flex-start"><span class="bb-amount"><small>৳</small>62,000.00</span><dl class="bb-kv" style="margin:0"><dt>Requested by</dt><dd>Nadia Karim</dd><dt>Budget head</dt><dd>Travel (Lab)</dd><dt>Submitted</dt><dd>Wed 11 Nov</dd></dl></div>
+            <div class="bb-receipt"><span class="bb-icon-tile bb-icon-tile--sm"><svg class="bb-ico"><use href="#i-file-image"/></svg></span><span>hotel-and-bus.jpg<small>1.8 MB</small></span><button class="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm" aria-label="View receipt"><svg class="bb-ico"><use href="#i-eye"/></svg></button></div>
+          </div>
+          <div class="bb-panel__foot" style="justify-content:space-between"><button class="bb-btn bb-btn--ghost bb-btn--sm"><svg class="bb-ico"><use href="#i-history"/></svg>View history</button><span style="display:flex;gap:8px"><button class="bb-btn bb-btn--secondary"><svg class="bb-ico"><use href="#i-x"/></svg>Reject...</button><button class="bb-btn bb-btn--solid"><svg class="bb-ico"><use href="#i-check"/></svg>Approve</button></span></div>
+        </section>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <section class="cl-panel" aria-labelledby="e1">
+          <div class="cl-panel__head"><div><span style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="cl-ref cl-ref--chip">EXP-0187</span><span class="cl-status cl-status--wait"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Waiting for approval</span></span><h3 class="cl-panel__title" id="e1">Field trip to Sylhet</h3><span class="cl-panel__meta">Monsoon Sensors · Travel, Lab research grant 2026</span></div><div class="cl-panel__actions"><button class="cl-ib" type="button" aria-label="Request actions" title="Request actions"><svg class="bb-ico" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div></div>
+          <div class="cl-panel__body">
+            <div class="cl-exp__amount"><span class="cl-figure"><small>৳</small>62,000.00</span><span class="cl-who"><span class="cl-av" aria-hidden="true">NK</span><span><b>Nadia Karim</b>Submitted Wed 11 Nov</span></span></div>
+            <p class="cl-warn"><svg class="bb-ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span>Travel is already <b>৳2,000 over</b>. Approving puts it ৳64,000 over budget.</span></p>
+            <div class="cl-file cl-receipt"><span class="cl-file__tile"><svg class="bb-ico" aria-hidden="true"><use href="#i-file-image"/></svg></span><span><span class="cl-file__name">hotel-and-bus.jpg</span><span class="cl-file__meta">Receipt · 1.8 MB</span></span><button class="bb-btn bb-btn--secondary bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-eye"/></svg>View receipt</button></div>
+            <ol class="cl-steps" aria-label="Progress">
+              <li class="is-done"><span><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg>Submitted</span><small>Wed 11 Nov</small></li>
+              <li class="is-now" aria-current="step"><span><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Approval</span><small>COO, waiting 10 days</small></li>
+              <li><span class="cl-muted"><svg class="bb-ico" aria-hidden="true"><use href="#i-banknote"/></svg>Paid</span><small>After approval</small></li>
+            </ol>
+          </div>
+          <div class="cl-panel__foot"><button class="bb-btn bb-btn--ghost bb-btn--sm" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-history"/></svg>History</button><span><button class="bb-btn bb-btn--secondary" type="button">Reject request</button><button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-check"/></svg>Approve ৳62,000</button></span></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 11. WeekRail ============ -->
+  <section class="rv-sec" id="week">
+    <h2>Week rail</h2>
+    <p class="rv-why">Sunday to Thursday in Dhaka. Each day says its state in a word, today is the ink tile with an amber dot, a missed day is red and hatched, and Thursday carries the deadline. Shown on Wed 18 Nov.</p>
+    <div class="rv-cmp cl-wide">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:10px">
+          <div class="bb-weekrail cl-now-fill"><div class="bb-weekrail__day is-logged"><svg class="bb-ico"><use href="#i-circle-check"/></svg>Sun<small>15 Nov</small></div><div class="bb-weekrail__day is-logged"><svg class="bb-ico"><use href="#i-circle-check"/></svg>Mon<small>16 Nov</small></div><div class="bb-weekrail__day"><svg class="bb-ico"><use href="#i-circle-dashed"/></svg>Tue<small>17 Nov</small></div><div class="bb-weekrail__day is-today" aria-current="date"><svg class="bb-ico"><use href="#i-pencil"/></svg>Wed<small>18 Nov</small></div><div class="bb-weekrail__day is-deadline"><svg class="bb-ico"><use href="#i-alarm-clock"/></svg>Thu<small>Due 23:59</small></div></div>
+          <span class="bb-muted" style="font-size:12px">Week 47 · Dhaka time · Reminder email Friday 10:00 if not submitted</span>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="cl-opts">
+          <div class="cl-col">
+            <span class="cl-opt__name">Option A: day tiles (Recommended)</span>
+            <div>
+              <ol class="cl-week" aria-label="Week 47" style="margin:0;padding:0;list-style:none">
+                <li class="cl-day5 is-logged"><span class="cl-day5__dow">Sun</span><span class="cl-day5__num">15</span><span class="cl-day5__state"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg>Logged</span></li>
+                <li class="cl-day5 is-logged"><span class="cl-day5__dow">Mon</span><span class="cl-day5__num">16</span><span class="cl-day5__state"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg>Logged</span></li>
+                <li class="cl-day5 is-missed"><span class="cl-day5__dow">Tue</span><span class="cl-day5__num">17</span><span class="cl-day5__state"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-x"/></svg>Missed</span></li>
+                <li class="cl-day5 is-today" aria-current="date"><span class="cl-day5__dow">Wed</span><span class="cl-day5__num">18</span><span class="cl-day5__state"><svg class="bb-ico" aria-hidden="true"><use href="#i-pencil"/></svg>Writing</span></li>
+                <li class="cl-day5"><span class="cl-day5__dow">Thu</span><span class="cl-day5__num">19</span><span class="cl-day5__state"><svg class="bb-ico" aria-hidden="true"><use href="#i-alarm-clock"/></svg>Due</span><small>11:59 PM</small></li>
+              </ol>
+              <p class="cl-weeknote">Week 47 · Dhaka time · a reminder email goes out Fri 10:00 AM if it is not in</p>
+            </div>
+          </div>
+          <div class="cl-col">
+            <span class="cl-opt__name">Option B: one track <span>compact, for the Home panel</span></span>
+            <div class="cl-track">
+              <div class="cl-track__top"><b>2 of 5</b><span>Week 47 · 1 missed · due Thu 11:59 PM</span></div>
+              <ol aria-label="Week 47">
+                <li class="is-logged">Sun 15</li><li class="is-logged">Mon 16</li><li class="is-missed">Tue 17</li><li class="is-today" aria-current="date">Wed 18</li><li>Thu 19</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 12. EmptyState ============ -->
+  <section class="rv-sec" id="empty">
+    <h2>Empty state</h2>
+    <p class="rv-why">Instead of a lone icon, the empty state shows faint rows of what will appear here, with the icon resting on them. Title, one line, one action. The all clear state uses the success colour with a word, never colour alone.</p>
+    <div class="rv-cmp">
+      <div class="rv-pane">
+        <span class="rv-pane__name">Now</span>
+        <div class="bb-col" style="gap:16px">
+          <div class="bb-panel bb-empty cl-now-fill"><span class="bb-empty__icon"><svg class="bb-ico"><use href="#i-folder-kanban"/></svg></span><span class="bb-empty__title">Create your first board</span><span class="bb-empty__text">Boards hold lists and cards for one project.</span><div class="bb-empty__actions"><button class="bb-btn bb-btn--solid"><svg class="bb-ico"><use href="#i-plus"/></svg>New board</button></div></div>
+          <div class="bb-row" style="gap:16px;flex-wrap:nowrap;align-items:stretch">
+            <div class="bb-panel bb-empty cl-now-fill" style="flex:1"><span class="bb-empty__icon"><svg class="bb-ico"><use href="#i-search-x"/></svg></span><span class="bb-empty__title">No cards match "mou draft"</span><span class="bb-empty__text">Check the spelling or search all projects.</span></div>
+            <div class="bb-panel bb-empty cl-now-fill" style="flex:1"><span class="bb-empty__icon" style="background:var(--success-soft);color:var(--success)"><svg class="bb-ico"><use href="#i-check-check"/></svg></span><span class="bb-empty__title">You are all caught up</span><span class="bb-empty__text">No approvals waiting.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="rv-pane v4">
+        <span class="rv-pane__name">Proposed</span>
+        <div class="cl-col">
+          <section class="cl-panel cl-empty"><div class="cl-ghost" aria-hidden="true"><span style="--w:62%"></span><span style="--w:44%"></span><span style="--w:54%"></span></div><span class="cl-empty__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-folder-kanban"/></svg></span><h3>Create the first card for Ledger Mobile</h3><p>Cards hold one piece of work, who has it and when it is due.</p><button class="bb-btn bb-btn--solid" type="button"><svg class="bb-ico" aria-hidden="true"><use href="#i-plus"/></svg>New card</button></section>
+          <div class="cl-grid2">
+            <section class="cl-panel cl-empty cl-empty--sm"><div class="cl-ghost" aria-hidden="true"><span style="--w:58%"></span><span style="--w:40%"></span></div><span class="cl-empty__icon"><svg class="bb-ico" aria-hidden="true"><use href="#i-search-x"/></svg></span><h3>No cards match "mou draft"</h3><p>Check the spelling or search every project.</p><button class="bb-btn bb-btn--secondary bb-btn--sm" type="button">Clear search</button></section>
+            <section class="cl-panel cl-empty cl-empty--sm"><div class="cl-ghost" aria-hidden="true"><span style="--w:50%"></span><span style="--w:66%"></span></div><span class="cl-empty__icon is-ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-check-check"/></svg></span><h3>All caught up</h3><p>No approvals waiting. New requests appear here.</p><span class="cl-status cl-status--ok"><svg class="bb-ico" aria-hidden="true"><use href="#i-circle-check"/></svg>Nothing to do</span></section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Decisions ============ -->
+  <section class="rv-sec" id="decisions">
+    <h2>Decisions</h2>
+    <p class="rv-why">Reply with a letter for each line, or "all recommended".</p>
+    <ol class="cl-decisions">
+      <li><b>D3.1</b><span>Chat messages: A bubbles / B flat thread (recommend B)</span></li>
+      <li><b>D3.2</b><span>Kanban card: A cover strip / B plain card with a checklist bar (recommend A)</span></li>
+      <li><b>D3.3</b><span>Composer: A floating glass capsule / B docked panel (recommend A)</span></li>
+      <li><b>D3.4</b><span>Notifications: A people first with actions in the row / B compact rows with type tiles (recommend A)</span></li>
+      <li><b>D3.5</b><span>Fund summary: A paper card with one budget bar / B ink card (recommend A, keep the ink card for the Log Book week)</span></li>
+      <li><b>D3.6</b><span>Week rail: A day tiles / B one track (recommend A on Log Book, B allowed on Home)</span></li>
+    </ol>
+  </section>
+</main>
+
+<script>
+// Review-page behaviour only: sliding thumbs, mode switch, a pre-scrolled panel.
+function placeThumb(group, sel, thumbSel) {
+  const thumb = group.querySelector(thumbSel);
+  const on = group.querySelector(sel);
+  if (!thumb || !on) return;
+  thumb.style.width = on.offsetWidth + "px";
+  thumb.style.transform = "translateX(" + on.offsetLeft + "px)";
+  group.classList.add("is-ready");
+}
+function wire(root) {
+  root.querySelectorAll(".v4 .bb-segctrl").forEach((g) => {
+    placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+    if (g.dataset.wired) return;
+    g.dataset.wired = "1";
+    g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      placeThumb(g, '[aria-pressed="true"]', ".bb-segctrl__thumb");
+      if (b.dataset.setMode) { document.documentElement.setAttribute("data-mode", b.dataset.setMode); }
+    }));
+  });
+  root.querySelectorAll(".v4 .cl-chips").forEach((g) => g.querySelectorAll(".cl-chip").forEach((c) => c.addEventListener("click", () => {
+    g.querySelectorAll(".cl-chip").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+  })));
+}
+const m = document.documentElement.getAttribute("data-mode");
+document.querySelectorAll("[data-set-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setMode === m)));
+// Park the formatting capsule over the composer, in line with the selected words.
+document.querySelectorAll(".cl-fmt").forEach((f) => { const d = f.closest(".cl-chatdemo"), s = d.querySelector(".cl-sel"); if (!s) return; const a = d.getBoundingClientRect(), r = s.getClientRects()[0]; f.style.left = (r.left - a.left) + "px"; f.style.top = (d.querySelector(".cl-composer").getBoundingClientRect().top - a.top - f.offsetHeight - 8) + "px"; });
+document.querySelectorAll("[data-prescroll]").forEach((p) => { p.scrollTop = Number(p.dataset.prescroll); });
+wire(document);
+document.fonts && document.fonts.ready.then(() => wire(document));
+</script>
+</body>
+</html>

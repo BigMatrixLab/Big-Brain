@@ -8,6 +8,7 @@ import { seed as meetings } from "../modules/meetings/seed";
 import { seed as notifications } from "../modules/notifications/seed";
 import { seed as people } from "../modules/people/seed";
 import { seed as projects } from "../modules/projects/seed";
+import { seed as voice } from "../modules/voice/seed";
 import { seedAccounts } from "./accounts";
 import type { ModuleSeed } from "./types";
 
@@ -17,6 +18,7 @@ export const seeds: [string, ModuleSeed][] = [
   ["people", people],
   ["projects", projects],
   ["chat", chat],
+  ["voice", voice],
   ["meetings", meetings],
   ["logbook", logbook],
   ["finance", finance],

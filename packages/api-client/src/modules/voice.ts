@@ -1,5 +1,7 @@
 import type {
   SessionDescriptionInit,
+  VoiceChannel,
+  VoiceChannelCreate,
   VoiceClientMessage,
   VoiceJoinResult,
   VoiceLineEvent,
@@ -17,7 +19,7 @@ import { qs } from "../http";
 import { mockVoiceApi } from "./voice-mock";
 
 /*
- * Voice rooms, DM calls and their sockets (docs/07-api, "Voice"). Media goes
+ * Voice channels, DM calls and their sockets (docs/07-api, "Voice"). Media goes
  * browser to Cloudflare Realtime; these calls only negotiate it. The mock keeps
  * rooms in memory with a few demo people, so the whole UI works without media.
  */
@@ -55,13 +57,23 @@ export interface VoiceRoomHandlers {
 
 export interface VoiceApi {
   status(): Promise<VoiceStatusInfo>;
-  /** Who is in each conversation's room, for the chat list (up to 40). */
+  /** Who is in each DM's call, for the chat list (up to 40). Text channels have no room any more and are left out. */
   rooms(conversationIds: string[]): Promise<VoiceRoomSummary[]>;
+  /** The voice channels the viewer can see, project ones first, each with who is in it. */
+  channels(): Promise<VoiceChannel[]>;
+  /** Admins and Superadmins. A project's channel is for its members. */
+  createChannel(input: VoiceChannelCreate): Promise<VoiceChannel>;
+  /** Admins and Superadmins. Sends everyone in it out. */
+  deleteChannel(roomId: string): Promise<void>;
+  /** @deprecated Older name: the voice channels as room summaries. Use channels(). */
   lounges(): Promise<VoiceRoomSummary[]>;
+  /** @deprecated Use createChannel({ name }). */
   createLounge(name: string): Promise<VoiceRoomSummary>;
+  /** @deprecated Use deleteChannel(). */
   deleteLounge(roomId: string): Promise<void>;
   room(roomId: string): Promise<VoiceRoomDetail>;
-  updateRoom(roomId: string, patch: { enabled?: boolean; mode?: VoiceRoomMode; name?: string }): Promise<VoiceRoomSummary>;
+  /** Voice channels only (Admins and Superadmins): switch, mode, name and list position. */
+  updateRoom(roomId: string, patch: { enabled?: boolean; mode?: VoiceRoomMode; name?: string; position?: number }): Promise<VoiceRoomSummary>;
   join(roomId: string, input: VoiceJoinInput): Promise<VoiceJoinResult>;
   leave(roomId: string, deviceId: string, everywhere?: boolean): Promise<void>;
   publish(roomId: string, s: DeviceSession, offer: SessionDescriptionInit, tracks: { mid: string; name: VoiceTrackKind }[]): Promise<SessionDescriptionInit>;
@@ -159,6 +171,11 @@ export function httpVoiceApi(http: Http): VoiceApi {
   return {
     status: () => http.get("/v1/voice"),
     rooms: async (ids) => (ids.length === 0 ? [] : (await http.get<{ items: VoiceRoomSummary[] }>(`/v1/voice/rooms${qs({ conversationIds: ids.slice(0, 40).join(",") })}`)).items),
+    channels: async () => (await http.get<{ items: VoiceChannel[] }>("/v1/voice/channels")).items,
+    createChannel: (input) => http.post("/v1/voice/channels", input),
+    deleteChannel: async (id) => {
+      await http.delete(`/v1/voice/channels/${encodeURIComponent(id)}`);
+    },
     lounges: async () => (await http.get<{ items: VoiceRoomSummary[] }>("/v1/voice/lounges")).items,
     createLounge: (name) => http.post("/v1/voice/lounges", { name }),
     deleteLounge: async (id) => {

@@ -26,7 +26,8 @@ export const routes = {
   board: (id: string, card?: string) => `/projects/board/?id=${encodeURIComponent(id)}${card ? `&card=${encodeURIComponent(card)}` : ""}`,
   chat: (channel?: string) => (channel ? `/chat/?c=${encodeURIComponent(channel)}` : "/chat/"),
   /** A voice room: a channel's or DM's conversation id, or a lounge id ("lng_..."). */
-  voice: (roomId: string) => `/voice/?room=${encodeURIComponent(roomId)}`,
+  // Voice channels and calls open inside Chat; /voice/?room= still redirects there for older links.
+  voice: (roomId: string) => `/chat/?v=${encodeURIComponent(roomId)}`,
   meetings: "/meetings/",
   meeting: (id: string) => `/meetings/view/?id=${encodeURIComponent(id)}`,
   logBook: "/logbook/",

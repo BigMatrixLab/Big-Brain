@@ -1,17 +1,19 @@
-import type { Person, VoiceDevice, VoiceLineEvent, VoicePerson, VoiceRoomEvent, VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
+import type { VoiceChannel, VoiceDevice, VoiceLineEvent, VoicePerson, VoiceRoomEvent, VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
 import { ApiError } from "../errors";
-import { people, personRef, projectSeeds } from "../mock/fixtures";
-import { conflict, hasLevel, mockList, mockRead, mockWrite, notFound, viewer } from "../mock/transport";
+import { personRef } from "../mock/fixtures";
+import { conflict, invalid, mockList, mockRead, mockWrite, notFound, viewer } from "../mock/transport";
 import { CHANNEL_SEEDS } from "./chat";
 import type { VoiceApi } from "./voice";
+import { CHANNEL_ROOMS_MOVED, access, addChannel, findChannel, projectNameOf, removeChannel, resetMockChannels, visibleChannels } from "./voice-mock-access";
 
 /*
  * Mock voice: rooms in memory with demo people already inside, so the dock,
  * the room, the watching view and the fan work without Cloudflare or media.
- * The media side is faked in apps/web (mock transport). Demo:
- *  - #bangla-nlp-corpus: Tahmina live (Text and detail), Ayesha on camera, Nadia muted.
- *  - #scriptor: Farhan speaking, Imran.
- *  - Solutions lounge: Tanvir on his phone (try the two-device notice as Tanvir).
+ * The media side is faked in apps/web (mock transport). Access rules are in
+ * voice-mock-access.ts. Demo voice channels:
+ *  - Bangla NLP Corpus: Tahmina live (Text and detail), Ayesha on camera, Nadia muted.
+ *  - Scriptor: Farhan speaking, Imran.
+ *  - Solutions lounge (everyone): Tanvir on his phone (try the two-device notice as Tanvir).
  */
 
 interface MockRoom {
@@ -22,11 +24,6 @@ interface MockRoom {
 const rooms = new Map<string, MockRoom>();
 const roomListeners = new Map<string, Set<(event: VoiceRoomEvent) => void>>();
 const lineListeners = new Set<(event: VoiceLineEvent) => void>();
-const lounges = [
-  { id: "lng_lab", name: "Lab lounge" },
-  { id: "lng_solutions", name: "Solutions lounge" },
-];
-const enabledCompany = new Set(["ch_general", "ch_lab_general"]);
 let doNotDisturb = false;
 let speakTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -34,6 +31,7 @@ let speakTimer: ReturnType<typeof setInterval> | undefined;
 export function resetMockVoice(): void {
   rooms.clear();
   roomListeners.clear();
+  resetMockChannels();
   doNotDisturb = false;
 }
 
@@ -64,48 +62,14 @@ function device(userId: string, deviceId: string, extra: Partial<VoiceDevice> = 
 }
 
 const DEMO: Record<string, VoiceDevice[]> = {
-  ch_bangla_nlp: [
+  lng_bangla_nlp: [
     device("usr_tahmina", "demo-tahmina", { speaking: true, sharing: { mode: "detail", audio: false }, tracks: [{ name: "mic", kind: "mic" }, { name: "screen", kind: "screen" }] }),
     device("usr_ayesha", "demo-ayesha", { camera: true, tracks: [{ name: "mic", kind: "mic" }, { name: "camera", kind: "camera" }] }),
     device("usr_nadia", "demo-nadia", { muted: true }),
   ],
-  ch_scriptor: [device("usr_farhan", "demo-farhan", { speaking: true }), device("usr_imran", "demo-imran")],
+  lng_scriptor: [device("usr_farhan", "demo-farhan", { speaking: true }), device("usr_imran", "demo-imran")],
   lng_solutions: [device("usr_tanvir", "demo-tanvir-phone", { kind: "phone" })],
 };
-
-interface Access {
-  name: string;
-  kind: VoiceRoomState["kind"];
-  conversationId: string | null;
-  projectId: string | null;
-  canUse: boolean;
-  canManage: boolean;
-  canModerate: boolean;
-  defaultOn: boolean;
-}
-
-function access(roomId: string, who: Person = viewer()): Access {
-  const lounge = lounges.find((l) => l.id === roomId);
-  if (lounge) return { name: lounge.name, kind: "lounge", conversationId: null, projectId: null, canUse: true, canManage: hasLevel("admin", who), canModerate: hasLevel("admin", who), defaultOn: true };
-  const ch = CHANNEL_SEEDS.find((c) => c.id === roomId);
-  if (!ch) notFound("That voice room");
-  const project = projectSeeds.find((p) => p.id === ch.projectId);
-  const members: string[] = ch.memberIds ?? (project ? [...project.memberIds] : people.filter((p) => p.status === "active").map((p) => p.id));
-  const readable = ch.kind === "dm" || ch.kind === "private" ? members.includes(who.id) : ch.kind === "project" ? members.includes(who.id) || hasLevel("admin", who) : true;
-  if (!readable) throw new ApiError("forbidden", "You are not a member of this conversation.", 403);
-  const name = ch.kind === "dm" ? members.filter((id) => id !== who.id).map((id) => personRef(id).name).join(", ") : ch.name;
-  const isChannel = ch.kind !== "dm";
-  return {
-    name,
-    kind: isChannel ? "channel" : "dm",
-    conversationId: ch.id,
-    projectId: ch.projectId,
-    canUse: !ch.archived && (ch.postLevel === "member" || hasLevel("admin", who)),
-    canManage: isChannel && hasLevel("admin", who),
-    canModerate: isChannel && (hasLevel("admin", who) || project?.leadId === who.id),
-    defaultOn: ch.kind === "project" || ch.kind === "dm" || enabledCompany.has(ch.id),
-  };
-}
 
 function roomOf(roomId: string): MockRoom {
   const a = access(roomId);
@@ -135,7 +99,9 @@ function roomOf(roomId: string): MockRoom {
 
 function summary(roomId: string): VoiceRoomSummary {
   const a = access(roomId);
-  const { state, enabled } = roomOf(roomId);
+  const room = roomOf(roomId);
+  const { state } = room;
+  const enabled = room.enabled && !a.moved;
   return {
     roomId,
     kind: a.kind,
@@ -152,6 +118,13 @@ function summary(roomId: string): VoiceRoomSummary {
         })
       : [],
   };
+}
+
+function channelOf(id: string): VoiceChannel {
+  const c = findChannel(id);
+  if (!c) notFound("That voice channel");
+  const s = summary(id);
+  return { id: c.id, name: c.name, projectId: c.projectId, projectName: projectNameOf(c), entityScope: c.entityScope, position: c.position, enabled: s.enabled, mode: s.mode, summary: s };
 }
 
 function emit(roomId: string, event: VoiceRoomEvent = { type: "room", room: structuredClone(roomOf(roomId).state) }): void {
@@ -202,38 +175,55 @@ export function mockIncomingCall(callerId = "usr_nadia", video = false): void {
 export function mockVoiceApi(): VoiceApi {
   return {
     status: () => mockRead(() => ({ configured: true, setupUrl: null, doNotDisturb })),
-    rooms: (ids) => mockList(() => ids.flatMap((id) => {
-      try {
-        return [summary(id)];
-      } catch {
-        return [];
-      }
-    }), () => []),
-    lounges: () => mockList(() => lounges.map((l) => summary(l.id)), () => []),
-    createLounge: (name) =>
+    // Text channels have no room any more: only DM calls show in the chat list.
+    rooms: (ids) =>
+      mockList(
+        () =>
+          ids.flatMap((id) => {
+            try {
+              return access(id).kind === "dm" ? [summary(id)] : [];
+            } catch {
+              return [];
+            }
+          }),
+        () => [],
+      ),
+    channels: () => mockList(() => visibleChannels().map((c) => channelOf(c.id)), () => []),
+    createChannel: (input) => mockWrite(() => channelOf(addChannel(input).id)),
+    deleteChannel: (id) =>
       mockWrite(() => {
-        if (!hasLevel("admin")) throw new ApiError("forbidden", "Only Admins and Superadmins create lounges.", 403);
-        const id = `lng_${Math.random().toString(36).slice(2, 10)}`;
-        lounges.push({ id, name });
-        return summary(id);
+        removeChannel(id);
+        rooms.delete(id);
       }),
+    lounges: () => mockList(() => visibleChannels().map((c) => summary(c.id)), () => []),
+    createLounge: (name) => mockWrite(() => summary(addChannel({ name }).id)),
     deleteLounge: (id) =>
       mockWrite(() => {
-        const i = lounges.findIndex((l) => l.id === id);
-        if (i < 0) notFound("That lounge");
-        lounges.splice(i, 1);
+        removeChannel(id);
         rooms.delete(id);
       }),
     room: (id) =>
       mockRead(() => {
         const a = access(id);
         const room = roomOf(id);
-        return { summary: summary(id), room: room.state, joinProblem: !a.canUse ? "You cannot post here, so you cannot join its room." : room.enabled ? null : "The voice room in this channel is off. An Admin can switch it on." };
+        const joinProblem = a.moved
+          ? CHANNEL_ROOMS_MOVED
+          : !a.canUse
+            ? "You cannot post here, so you cannot join its room."
+            : room.enabled
+              ? null
+              : "This voice channel is switched off. An Admin can switch it on.";
+        return { summary: summary(id), room: room.state, joinProblem };
       }),
     updateRoom: (id, patch) =>
       mockWrite(() => {
-        if (!access(id).canManage) throw new ApiError("forbidden", "Only Admins and Superadmins change voice room settings.", 403);
+        const a = access(id);
+        if (a.moved) invalid(CHANNEL_ROOMS_MOVED);
+        if (!a.canManage || a.kind !== "lounge") throw new ApiError("forbidden", "Only Admins and Superadmins change voice channel settings.", 403);
         const room = roomOf(id);
+        const channel = findChannel(id);
+        if (channel && patch.name !== undefined) channel.name = patch.name.trim();
+        if (channel && patch.position !== undefined) channel.position = patch.position;
         if (patch.enabled !== undefined) room.enabled = patch.enabled;
         if (patch.mode) room.state.mode = patch.mode;
         if (patch.enabled === false) room.state.devices = [];
@@ -244,9 +234,10 @@ export function mockVoiceApi(): VoiceApi {
     join: (id, input) =>
       mockWrite(() => {
         const a = access(id);
+        if (a.moved) invalid(CHANNEL_ROOMS_MOVED);
         const room = roomOf(id);
         if (!a.canUse) throw new ApiError("forbidden", "You cannot post here, so you cannot join its room.", 403);
-        if (!room.enabled) conflict("The voice room in this channel is off. An Admin can switch it on.");
+        if (!room.enabled) conflict("This voice channel is switched off. An Admin can switch it on.");
         const me = viewer().id;
         room.state.devices = room.state.devices.filter((d) => d.deviceId !== input.deviceId);
         const handedOff: string[] = [];
@@ -288,12 +279,13 @@ export function mockVoiceApi(): VoiceApi {
         return null;
       }),
     setLayer: () => mockWrite(() => undefined),
-    moderate: (id, action, userId) =>
+    moderate: (id, action, userId, toRoomId) =>
       mockWrite(() => {
         if (!access(id).canModerate) throw new ApiError("forbidden", "Only Admins, Superadmins and the project's lead moderate this room.", 403);
         const room = roomOf(id);
         const theirs = room.state.devices.filter((d) => d.userId === userId);
         if (theirs.length === 0) notFound("That person");
+        if (action === "move" && (!toRoomId || toRoomId === id || !findChannel(toRoomId))) invalid("Move people to a voice channel that is switched on.");
         if (action === "mute") for (const d of theirs) Object.assign(d, { muted: true, speaking: false });
         else room.state.devices = room.state.devices.filter((d) => d.userId !== userId);
         syncPeople(room.state);
@@ -302,7 +294,7 @@ export function mockVoiceApi(): VoiceApi {
     call: (conversationId, video) =>
       mockWrite(() => {
         const room = roomOf(conversationId);
-        if (room.state.kind !== "dm") throw new ApiError("invalid_input", "Calls ring only in direct messages. Join the channel's room instead.", 400);
+        if (room.state.kind !== "dm") throw new ApiError("invalid_input", "Calls ring only in direct messages. Join a voice channel instead.", 400);
         const others = room.state.name ? (CHANNEL_SEEDS.find((c) => c.id === conversationId)?.memberIds ?? []).filter((id) => id !== viewer().id) : [];
         room.state.ring = { callerId: viewer().id, pendingIds: others, declinedIds: [], video, startedAt: new Date().toISOString() };
         emit(conversationId);

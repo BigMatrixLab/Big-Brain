@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Headphones, MicOff, Monitor, Phone, Video } from "lucide-react";
+import { Headphones, MicOff, Phone, Video } from "lucide-react";
 import type { VoicePresencePerson, VoiceRoomSummary } from "@big-brain/types";
 import { IconButton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -104,32 +104,25 @@ export function RoomPresence({ conversationId, summary }: { conversationId: stri
   );
 }
 
-/** The conversation header's voice buttons: join the channel's room, or call in a DM. */
+/**
+ * The conversation header's call buttons, for direct messages only. Text channels have no
+ * room of their own: voice lives in the Voice channels list (Discord style, decided 25 Nov 2026).
+ */
 export function VoiceHeaderButtons({ conversationId, kind, archived }: { conversationId: string; kind: "project" | "company" | "private" | "dm"; archived: boolean }) {
-  const { snap, joinRoom, startCall } = useVoice();
-  if (archived) return null;
+  const { snap, startCall } = useVoice();
+  if (archived || kind !== "dm") return null;
   const inThisRoom = snap.roomId === conversationId && snap.phase !== "idle";
-  if (kind === "dm") {
-    if (inThisRoom) {
-      return (
-        <Link className="bb-btn bb-btn--icon bb-btn--ghost" href={routes.voice(conversationId)} aria-label="Open the call" title="Open the call">
-          <Headphones className="bb-ico" aria-hidden />
-        </Link>
-      );
-    }
+  if (inThisRoom) {
     return (
-      <>
-        <IconButton label="Start voice call" icon={Phone} onClick={() => void startCall(conversationId, false)} />
-        <IconButton label="Start video call" icon={Video} className="hidden sm:inline-flex" onClick={() => void startCall(conversationId, true)} />
-      </>
+      <Link className="bb-btn bb-btn--icon bb-btn--ghost" href={routes.voice(conversationId)} aria-label="Open the call" title="Open the call">
+        <Headphones className="bb-ico" aria-hidden />
+      </Link>
     );
   }
   return (
     <>
-      <IconButton label={inThisRoom ? "You are in this voice room" : "Join voice room"} icon={Headphones} pressed={inThisRoom} onClick={() => (inThisRoom ? undefined : void joinRoom(conversationId))} />
-      <Link className="bb-btn bb-btn--icon bb-btn--ghost hidden sm:inline-flex" href={routes.voice(conversationId)} aria-label="Open voice room" title="Open voice room">
-        <Monitor className="bb-ico" aria-hidden />
-      </Link>
+      <IconButton label="Start voice call" icon={Phone} onClick={() => void startCall(conversationId, false)} />
+      <IconButton label="Start video call" icon={Video} className="hidden sm:inline-flex" onClick={() => void startCall(conversationId, true)} />
     </>
   );
 }

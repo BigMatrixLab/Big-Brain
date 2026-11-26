@@ -1,8 +1,14 @@
 // Voice, video and screen streaming (docs/01-product/voice-and-video-plan.md, decision 0016).
 // Live state only: nothing here is stored after a room empties.
 
-/** A room on a chat channel, a DM call, or a standalone lounge made by an Admin. */
+/**
+ * "lounge" is a voice channel: a standalone room an Admin makes, for one project or
+ * for an entity's people (id "lng_..."). "dm" is a DM or group DM call. "channel" is
+ * a text channel's room from before voice channels; those can no longer be joined.
+ */
 export type VoiceRoomKind = "channel" | "dm" | "lounge";
+/** Who a voice channel without a project is for; null means everyone. */
+export type VoiceEntityScope = "solutions" | "lab";
 /** "music" sends 128 kbps stereo with echo cancellation and noise removal off. */
 export type VoiceRoomMode = "voice" | "music";
 export type VoiceDeviceKind = "laptop" | "phone" | "tablet";
@@ -92,6 +98,30 @@ export interface VoiceRoomSummary {
   /** The viewer may switch the room on or off, change its mode, and moderate. */
   canManage: boolean;
   canModerate: boolean;
+}
+
+/** GET /v1/voice/channels: one voice channel and who is in it. */
+export interface VoiceChannel {
+  /** The room id ("lng_..."), used with /v1/voice/rooms/:id. */
+  id: string;
+  name: string;
+  /** Set for a project's voice channel: its members, Admins and Superadmins use it. */
+  projectId: string | null;
+  projectName: string | null;
+  /** Voice channels without a project: the entity whose people use it; null means everyone. */
+  entityScope: VoiceEntityScope | null;
+  position: number;
+  enabled: boolean;
+  mode: VoiceRoomMode;
+  summary: VoiceRoomSummary;
+}
+
+/** POST /v1/voice/channels (Admins and Superadmins). */
+export interface VoiceChannelCreate {
+  name: string;
+  projectId?: string | null;
+  /** Ignored when projectId is set: a project's voice channel follows the project. */
+  entityScope?: VoiceEntityScope | null;
 }
 
 /** GET /v1/voice: whether voice is set up, and the viewer's own call settings. */

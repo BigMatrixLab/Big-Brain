@@ -274,3 +274,30 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-campv video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .bb-vc-campv .bb-vc-word { position: absolute; left: 10px; bottom: 10px; height: 26px; padding: 0 10px; border-radius: var(--vc-pill); color: var(--vc-on-media); }
 .bb-vc-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+
+/* ---------- Chat column and the call inside Chat (approved voice.html, section 3) ---------- */
+.bb-vc-group { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.bb-vc-ch { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 0 8px 0 12px; border-radius: 12px; color: var(--text); font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; text-align: left; text-decoration: none; }
+.bb-vc-ch:hover { background: var(--hover, color-mix(in srgb, var(--text) 6%, transparent)); }
+.bb-vc-ch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bb-vc-ch > .bb-ico { width: 16px; height: 16px; color: var(--text-muted); }
+.bb-vc-ch__name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-vc-ch.is-open { background: var(--ink, var(--accent)); color: var(--on-ink, var(--on-accent)); }
+.bb-vc-ch.is-open > .bb-ico, .bb-vc-ch.is-open .bb-vc-word { color: var(--on-ink, var(--on-accent)); }
+.bb-vc-ch.is-live > .bb-ico { color: var(--success); }
+.bb-vc-chat-foot { padding: 8px 12px 12px; border-top: 1px solid var(--separator); }
+.bb-vc-chat-foot .bb-vc-dock { margin: 0; }
+
+.bb-vc-callview { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 14px 20px 20px; overflow-y: auto; }
+.bb-vc-mhead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bb-vc-mhead h1 { min-width: 0; margin: 0; overflow: hidden; font: 600 22px/28px var(--font-display); letter-spacing: -0.022em; text-overflow: ellipsis; white-space: nowrap; }
+.bb-vc-mhead__more { margin-left: auto; }
+.bb-vc-chip { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 9px; border-radius: var(--vc-pill); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 500 13px/18px var(--font-body); text-decoration: none; }
+.bb-vc-chip .bb-ico { width: 14px; height: 14px; color: var(--text-muted); }
+.bb-vc-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bb-vc-msub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 8px 0 14px; }
+.bb-vc-count { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-vc-count .bb-ico { width: 16px; height: 16px; }
+.bb-vc-count b { min-width: 24px; height: 22px; padding: 0 7px; border-radius: var(--vc-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 12px/22px var(--font-body); font-variant-numeric: tabular-nums; text-align: center; }
+.bb-vc-msub__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@media (max-width: 767px) { .bb-vc-callview { padding: 12px 12px 96px; } .bb-vc-msub__acts { margin-left: 0; } }

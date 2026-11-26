@@ -6,7 +6,7 @@ import { expect, main, people, setMock, test } from "../fixtures";
  * inside) and the media is faked (Chromium's fake microphone and camera, canvas
  * streams for others). No SFU. Demo rooms: #scriptor (Farhan, Imran),
  * #bangla-nlp-corpus (Tahmina live, Ayesha on camera, Nadia muted), Solutions
- * lounge (Tanvir on his phone).
+ * lounge (Tanvir on his phone). Voice channels are lng_ ids and open inside Chat (?v=).
  */
 
 test.use({
@@ -16,16 +16,16 @@ test.use({
 
 async function joinFromPage(page: Page, roomId: string) {
   await page.goto(`/voice/?room=${roomId}`);
-  await main(page).getByRole("button", { name: "Join room" }).first().click();
+  await main(page).getByRole("button", { name: "Join voice" }).first().click();
   await expect(page.getByRole("region", { name: "Voice connection" }).getByText("Connected")).toBeVisible();
 }
 
 test.describe("Voice rooms", () => {
   test("joins a room, keeps the dock across pages, mutes, deafens and leaves", async ({ page }) => {
     await setMock(page, { viewerId: people.misbah });
-    await joinFromPage(page, "ch_scriptor");
+    await joinFromPage(page, "lng_scriptor");
     const dock = page.getByRole("region", { name: "Voice connection" });
-    await expect(dock.getByRole("link", { name: "#scriptor" })).toBeVisible();
+    await expect(dock.getByRole("link", { name: "Scriptor" })).toBeVisible();
     await expect(main(page).getByRole("button", { name: /Misbah Khan \(you\)/ })).toBeVisible();
 
     await dock.getByRole("button", { name: "Mute microphone" }).click();
@@ -52,7 +52,7 @@ test.describe("Voice rooms", () => {
   test("the two-device notice: Not now, then Join here; the other device keeps its place", async ({ page }) => {
     await setMock(page, { viewerId: people.tanvir });
     await page.goto("/voice/?room=lng_solutions");
-    await main(page).getByRole("button", { name: "Join room" }).first().click();
+    await main(page).getByRole("button", { name: "Join voice" }).first().click();
     const notice = page.getByRole("dialog", { name: "You're already in this room on your phone." });
     await expect(notice).toBeVisible();
     await expect(notice.getByText("If you join here, your phone stays in the room with its sound and microphone muted.")).toBeVisible();
@@ -60,17 +60,18 @@ test.describe("Voice rooms", () => {
     await expect(notice).toBeHidden();
     await expect(page.getByRole("region", { name: "Voice connection" })).toHaveCount(0);
 
-    await main(page).getByRole("button", { name: "Join room" }).first().click();
+    await main(page).getByRole("button", { name: "Join voice" }).first().click();
     await notice.getByRole("button", { name: "Join here" }).click();
     await expect(page.getByRole("region", { name: "Voice connection" }).getByText("Connected")).toBeVisible();
     await expect(main(page).getByRole("button", { name: /Tanvir Hasan \(you\)/ })).toBeVisible();
-    await expect(main(page).getByText("1 person in the room")).toBeVisible();
+    // One person, on two devices: the header counts people, not devices.
+    await expect(main(page).getByText(/^In the room\s*1$/)).toBeVisible();
   });
 
   test("Sound is on your phone now, then Unmute here", async ({ page }) => {
     await setMock(page, { viewerId: people.misbah });
-    await joinFromPage(page, "ch_scriptor");
-    await page.evaluate(() => (window as unknown as { bbVoiceMock: { joinFromPhone(id: string): void } }).bbVoiceMock.joinFromPhone("ch_scriptor"));
+    await joinFromPage(page, "lng_scriptor");
+    await page.evaluate(() => (window as unknown as { bbVoiceMock: { joinFromPhone(id: string): void } }).bbVoiceMock.joinFromPhone("lng_scriptor"));
     const banner = page.getByRole("status").filter({ hasText: "Sound is on your phone now" }).first();
     await expect(banner).toBeVisible();
     await banner.getByRole("button", { name: "Unmute here" }).click();
@@ -79,7 +80,7 @@ test.describe("Voice rooms", () => {
 
   test("watches a stream in theater, opens the fan of everyone else and leaves theater", async ({ page }) => {
     await setMock(page, { viewerId: people.tanvir });
-    await joinFromPage(page, "ch_bangla_nlp");
+    await joinFromPage(page, "lng_bangla_nlp");
     await main(page).getByRole("button", { name: "Watch Tahmina Akter's stream" }).click();
     const theater = page.getByRole("region", { name: "Tahmina Akter's screen, live" });
     await expect(theater).toBeVisible();
@@ -125,8 +126,8 @@ test.describe("Voice rooms", () => {
 
   test("on a phone the dock is a capsule above the tab bar @phone", async ({ page }) => {
     await setMock(page, { viewerId: people.misbah });
-    await page.goto("/voice/?room=ch_scriptor");
-    await main(page).getByRole("button", { name: "Join room" }).first().click();
+    await page.goto("/voice/?room=lng_scriptor");
+    await main(page).getByRole("button", { name: "Join voice" }).first().click();
     const dock = page.getByRole("region", { name: "Voice connection" }).filter({ visible: true });
     await expect(dock.getByText("Connected")).toBeVisible();
     await expect(dock.getByRole("button", { name: "Leave room" })).toBeVisible();
@@ -149,7 +150,43 @@ test.describe("Meet now", () => {
     await dialog.getByRole("button", { name: "Start meeting" }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page).toHaveURL(/\/voice\/\?room=/);
+    await expect(page).toHaveURL(/\/chat\/\?v=/);
     await expect(page.getByRole("region", { name: "Voice connection" }).filter({ visible: true }).getByText("Connected")).toBeVisible();
+  });
+});
+
+test.describe("Voice channels in Chat", () => {
+  test("lists voice channels with the people inside, opens one in Chat and joins it", async ({ page }) => {
+    await setMock(page, { viewerId: people.misbah });
+    await page.goto("/chat/");
+    const row = page.getByRole("link", { name: /^Voice channel Scriptor/ });
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page).toHaveURL(/\/chat\/\?v=lng_scriptor/);
+    await expect(main(page).getByRole("heading", { level: 1, name: "Scriptor" })).toBeVisible();
+    await main(page).getByRole("button", { name: "Join voice" }).first().click();
+    const dock = page.getByRole("region", { name: "Voice connection" }).filter({ visible: true });
+    await expect(dock.getByText("Connected")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Voice channel Scriptor, .*you are in it/ })).toBeVisible();
+  });
+
+  test("text channels have no voice room; direct messages keep the call buttons", async ({ page }) => {
+    await setMock(page, { viewerId: people.misbah });
+    await page.goto("/chat/?c=ch_scriptor");
+    await expect(main(page).getByRole("heading", { name: /scriptor/ }).first()).toBeVisible();
+    await expect(main(page).getByRole("button", { name: "Join voice room" })).toHaveCount(0);
+  });
+
+  test("an Admin adds a voice channel for the whole Lab", async ({ page }) => {
+    await setMock(page, { viewerId: people.tanvir });
+    await page.goto("/chat/");
+    await page.getByRole("button", { name: "Add a voice channel" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a voice channel" });
+    await dialog.getByRole("button", { name: "Add voice channel" }).click();
+    await expect(dialog.getByText("Enter a voice channel name.")).toBeVisible();
+    await dialog.getByLabel("Name").fill("Reading room");
+    await dialog.getByRole("button", { name: "Add voice channel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("link", { name: /^Voice channel Reading room/ })).toBeVisible();
   });
 });

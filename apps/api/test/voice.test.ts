@@ -1,16 +1,18 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { schema } from "@big-brain/db";
-import type { VoiceJoinResult, VoicePullResult, VoiceRoomState, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
+import type { VoiceChannel, VoiceJoinResult, VoicePullResult, VoiceRoomState, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { seed as chatSeed } from "../src/modules/chat/seed";
 import { seed as projectsSeed } from "../src/modules/projects/seed";
+import { seed as voiceSeed } from "../src/modules/voice/seed";
 import { call, db, seedModule, seedPeople, sessionFor } from "./helpers";
 
 /*
- * Voice rooms with Cloudflare Realtime mocked: a fetch stub stands in for
- * rtc.live.cloudflare.com (sessions, tracks, TURN). Nothing reaches the network.
+ * Voice channels and DM calls with Cloudflare Realtime mocked: a fetch stub stands in
+ * for rtc.live.cloudflare.com (sessions, tracks, TURN). Nothing reaches the network.
+ * Each demo project has a voice channel ("lng_scriptor" for Scriptor, from the voice seed).
  * People: usr_misbah Member in Scriptor, usr_farhan Admin and Scriptor lead,
  * usr_rafi Admin outside Bangla NLP, usr_tanvir Superadmin, usr_nadia Member outside
  * Scriptor, usr_ayesha Member and lead of Monsoon Sensors.
@@ -64,6 +66,7 @@ beforeAll(async () => {
   await seedPeople();
   await seedModule(projectsSeed);
   await seedModule(chatSeed);
+  await seedModule(voiceSeed);
 });
 
 /** Calls the Worker with voice set up. */
@@ -97,7 +100,7 @@ describe("Voice: not set up", () => {
     expect(forSuper).toEqual({ configured: false, setupUrl: "docs/12-deployment/voice.md", doNotDisturb: false });
     const forMember = (await (await call("GET", "/api/v1/voice", { as: "usr_misbah" })).json()) as VoiceStatusInfo;
     expect(forMember.setupUrl).toBeNull();
-    const res = await call("POST", "/api/v1/voice/rooms/ch_scriptor/join", { as: "usr_misbah", body: { deviceId: "device-off-0001", kind: "laptop" } });
+    const res = await call("POST", "/api/v1/voice/rooms/lng_scriptor/join", { as: "usr_misbah", body: { deviceId: "device-off-0001", kind: "laptop" } });
     expect(res.status).toBe(409);
     expect(seen).toHaveLength(0);
   });
@@ -109,18 +112,19 @@ describe("Voice: not set up", () => {
 
   it("refuses signed-out callers", async () => {
     expect((await call("GET", "/api/v1/voice")).status).toBe(401);
-    expect((await call("POST", "/api/v1/voice/rooms/ch_scriptor/join", { body: { deviceId: "device-anon-01", kind: "laptop" } })).status).toBe(401);
+    expect((await call("POST", "/api/v1/voice/rooms/lng_scriptor/join", { body: { deviceId: "device-anon-01", kind: "laptop" } })).status).toBe(401);
   });
 });
 
-describe("Voice: joining a project room", () => {
+describe("Voice: joining a project's voice channel", () => {
   it("creates a Realtime session and TURN credentials, and returns a socket token", async () => {
     const seen = stubRealtime();
-    const joined = await join("ch_scriptor", "usr_misbah");
+    const joined = await join("lng_scriptor", "usr_misbah");
     expect(joined.sessionId).toMatch(/^rt-/);
     expect(joined.socketToken).toMatch(/^\d+\./);
-    expect(joined.room.kind).toBe("channel");
-    expect(joined.room.name).toBe("scriptor");
+    expect(joined.room.kind).toBe("lounge");
+    expect(joined.room.name).toBe("Scriptor");
+    expect(joined.room.projectId).toBe("prj_scriptor");
     expect(joined.room.devices.map((d) => d.userId)).toEqual(["usr_misbah"]);
     // Port 53 addresses are dropped; 5349 stays.
     expect(JSON.stringify(joined.iceServers)).not.toContain(":53?");
@@ -132,9 +136,19 @@ describe("Voice: joining a project room", () => {
 
   it("lets Members of the project, Admins and Superadmins join, and refuses people outside it", async () => {
     stubRealtime();
-    for (const as of ["usr_tahmina", "usr_rafi", "usr_tanvir"]) await join("ch_bangla_nlp", as);
-    const res = await v("POST", "/api/v1/voice/rooms/ch_bangla_nlp/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" });
+    for (const as of ["usr_tahmina", "usr_rafi", "usr_tanvir"]) await join("lng_bangla_nlp", as);
+    const res = await v("POST", "/api/v1/voice/rooms/lng_bangla_nlp/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" });
     expect(res.status).toBe(403);
+  });
+
+  it("no longer joins a text channel's room, and says where voice went", async () => {
+    stubRealtime();
+    const res = await v("POST", "/api/v1/voice/rooms/ch_scriptor/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { message: string } }).error.message).toBe("Voice is in voice channels now. Pick one in the Voice channels list.");
+    const detail = await vj<{ joinProblem: string; summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/ch_general", "usr_misbah");
+    expect(detail.joinProblem).toMatch(/voice channels/);
+    expect(detail.summary.enabled).toBe(false);
   });
 
   it("keeps Superadmins out of private channels and DMs they are not in", async () => {
@@ -148,7 +162,8 @@ describe("Voice: joining a project room", () => {
   it("returns 404 for an unknown room and 400 for a bad device id", async () => {
     stubRealtime();
     expect((await v("POST", "/api/v1/voice/rooms/ch_nope/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" })).status).toBe(404);
-    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/join", "usr_misbah", { deviceId: "x", kind: "laptop" })).status).toBe(400);
+    expect((await v("POST", "/api/v1/voice/rooms/lng_nope/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" })).status).toBe(404);
+    expect((await v("POST", "/api/v1/voice/rooms/lng_scriptor/join", "usr_misbah", { deviceId: "x", kind: "laptop" })).status).toBe(400);
   });
 });
 
@@ -156,26 +171,26 @@ describe("Voice: the two-device rule", () => {
   it("keeps the phone in the room with sound and microphone off when the laptop joins", async () => {
     stubRealtime();
     const phone = newDevice();
-    await join("ch_ledger", "usr_karim", phone, "phone");
-    const laptop = await join("ch_ledger", "usr_karim", newDevice(), "laptop");
+    await join("lng_ledger", "usr_karim", phone, "phone");
+    const laptop = await join("lng_ledger", "usr_karim", newDevice(), "laptop");
     expect(laptop.handedOff).toEqual([phone]);
     const me = laptop.room.devices.filter((d) => d.userId === "usr_karim");
     expect(me.map((d) => [d.label, d.soundElsewhere])).toEqual([
       ["Phone", true],
       ["Laptop", false],
     ]);
-    const summary = await vj<{ summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/ch_ledger", "usr_rafi");
+    const summary = await vj<{ summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/lng_ledger", "usr_rafi");
     expect(summary.summary.people.find((p) => p.id === "usr_karim")?.devices).toBe(2);
   });
 
   it("leaves one device, or every device", async () => {
     stubRealtime();
     const a = newDevice();
-    await join("ch_monsoon", "usr_nadia", a, "phone");
-    await join("ch_monsoon", "usr_nadia");
-    const one = await vj<{ room: VoiceRoomState }>("POST", "/api/v1/voice/rooms/ch_monsoon/leave", "usr_nadia", { deviceId: a });
+    await join("lng_monsoon", "usr_nadia", a, "phone");
+    await join("lng_monsoon", "usr_nadia");
+    const one = await vj<{ room: VoiceRoomState }>("POST", "/api/v1/voice/rooms/lng_monsoon/leave", "usr_nadia", { deviceId: a });
     expect(one.room.devices.filter((d) => d.userId === "usr_nadia")).toHaveLength(1);
-    const all = await vj<{ room: VoiceRoomState }>("POST", "/api/v1/voice/rooms/ch_monsoon/leave", "usr_nadia", { deviceId: a, everywhere: true });
+    const all = await vj<{ room: VoiceRoomState }>("POST", "/api/v1/voice/rooms/lng_monsoon/leave", "usr_nadia", { deviceId: a, everywhere: true });
     expect(all.room.devices.filter((d) => d.userId === "usr_nadia")).toHaveLength(0);
   });
 });
@@ -183,16 +198,16 @@ describe("Voice: the two-device rule", () => {
 describe("Voice: tracks", () => {
   it("publishes a microphone, lets someone else in the room pull it, and refuses tracks outside the room", async () => {
     const seen = stubRealtime();
-    const misbah = await join("ch_scriptor", "usr_misbah");
-    const published = await vj<{ answer: { sdp: string } }>("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/publish", "usr_misbah", {
+    const misbah = await join("lng_scriptor", "usr_misbah");
+    const published = await vj<{ answer: { sdp: string } }>("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/publish", "usr_misbah", {
       deviceId: misbah.deviceId,
       sessionId: misbah.sessionId,
       offer: { type: "offer", sdp: "v=0" },
       tracks: [{ mid: "0", name: "mic" }],
     });
     expect(published.answer.sdp).toBe("answer-sdp");
-    const farhan = await join("ch_scriptor", "usr_farhan");
-    const pulled = await vj<VoicePullResult>("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/pull", "usr_farhan", {
+    const farhan = await join("lng_scriptor", "usr_farhan");
+    const pulled = await vj<VoicePullResult>("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/pull", "usr_farhan", {
       deviceId: farhan.deviceId,
       sessionId: farhan.sessionId,
       tracks: [
@@ -209,40 +224,51 @@ describe("Voice: tracks", () => {
     );
     const remote = seen.filter((s) => s.url.endsWith(`/sessions/${farhan.sessionId}/tracks/new`));
     expect(remote[0]?.body?.tracks).toEqual([{ location: "remote", sessionId: misbah.sessionId, trackName: "mic" }]);
-    await vj("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/renegotiate", "usr_farhan", { deviceId: farhan.deviceId, sessionId: farhan.sessionId, answer: { type: "answer", sdp: "a" } });
-    await vj("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/layer", "usr_farhan", { deviceId: farhan.deviceId, sessionId: farhan.sessionId, mid: "1", rid: "h" });
-    const closed = await vj<{ answer: { sdp: string } | null }>("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/close", "usr_misbah", {
+    await vj("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/renegotiate", "usr_farhan", { deviceId: farhan.deviceId, sessionId: farhan.sessionId, answer: { type: "answer", sdp: "a" } });
+    await vj("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/layer", "usr_farhan", { deviceId: farhan.deviceId, sessionId: farhan.sessionId, mid: "1", rid: "h" });
+    const closed = await vj<{ answer: { sdp: string } | null }>("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/close", "usr_misbah", {
       deviceId: misbah.deviceId,
       sessionId: misbah.sessionId,
       mids: ["0"],
       unpublish: ["mic"],
     });
     expect(closed.answer?.sdp).toBe("close-answer");
-    const room = await vj<{ room: VoiceRoomState }>("GET", "/api/v1/voice/rooms/ch_scriptor", "usr_misbah");
+    const room = await vj<{ room: VoiceRoomState }>("GET", "/api/v1/voice/rooms/lng_scriptor", "usr_misbah");
     expect(room.room.devices.find((d) => d.deviceId === misbah.deviceId)?.tracks).toEqual([]);
   });
 
   it("refuses another person's device or session", async () => {
     stubRealtime();
-    const misbah = await join("ch_scriptor", "usr_misbah");
+    const misbah = await join("lng_scriptor", "usr_misbah");
     const offer = { type: "offer", sdp: "v=0" };
-    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/publish", "usr_farhan", { deviceId: misbah.deviceId, sessionId: misbah.sessionId, offer, tracks: [{ mid: "0", name: "mic" }] })).status).toBe(409);
-    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/publish", "usr_misbah", { deviceId: misbah.deviceId, sessionId: "rt-other", offer, tracks: [{ mid: "0", name: "mic" }] })).status).toBe(409);
-    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/tracks/publish", "usr_nadia", { deviceId: misbah.deviceId, sessionId: misbah.sessionId, offer, tracks: [{ mid: "0", name: "mic" }] })).status).toBe(403);
+    expect((await v("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/publish", "usr_farhan", { deviceId: misbah.deviceId, sessionId: misbah.sessionId, offer, tracks: [{ mid: "0", name: "mic" }] })).status).toBe(409);
+    expect((await v("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/publish", "usr_misbah", { deviceId: misbah.deviceId, sessionId: "rt-other", offer, tracks: [{ mid: "0", name: "mic" }] })).status).toBe(409);
+    expect((await v("POST", "/api/v1/voice/rooms/lng_scriptor/tracks/publish", "usr_nadia", { deviceId: misbah.deviceId, sessionId: misbah.sessionId, offer, tracks: [{ mid: "0", name: "mic" }] })).status).toBe(403);
   });
 });
 
-describe("Voice: presence in the chat list", () => {
-  it("shows who is in each readable room without joining, and leaves out rooms the viewer cannot read", async () => {
+describe("Voice: presence", () => {
+  it("lists the voice channels the viewer can see, with who is in each, project ones first", async () => {
     stubRealtime();
-    await join("ch_scriptor", "usr_imran");
-    const forMisbah = await vj<{ items: VoiceRoomSummary[] }>("GET", "/api/v1/voice/rooms?conversationIds=ch_scriptor,ch_devops,ch_general,dm_ayesha_nadia", "usr_misbah");
-    expect(forMisbah.items.map((i) => i.roomId).sort()).toEqual(["ch_devops", "ch_general", "ch_scriptor"]);
-    const scriptor = forMisbah.items.find((i) => i.roomId === "ch_scriptor");
-    expect(scriptor?.people.some((p) => p.id === "usr_imran")).toBe(true);
-    expect(scriptor).toMatchObject({ enabled: true, canManage: false, canModerate: false });
-    expect(forMisbah.items.find((i) => i.roomId === "ch_general")?.enabled).toBe(false);
-    const forNadia = await vj<{ items: VoiceRoomSummary[] }>("GET", "/api/v1/voice/rooms?conversationIds=ch_scriptor", "usr_nadia");
-    expect(forNadia.items).toEqual([]);
+    await join("lng_scriptor", "usr_imran");
+    const forMisbah = await vj<{ items: VoiceChannel[] }>("GET", "/api/v1/voice/channels", "usr_misbah");
+    expect(forMisbah.items.map((i) => i.id)).toEqual(["lng_ledger", "lng_scriptor", "lng_lab", "lng_solutions"]);
+    const scriptor = forMisbah.items.find((i) => i.id === "lng_scriptor");
+    expect(scriptor).toMatchObject({ name: "Scriptor", projectId: "prj_scriptor", projectName: "Scriptor", entityScope: "solutions", enabled: true, mode: "voice" });
+    expect(scriptor?.summary.people.some((p) => p.id === "usr_imran")).toBe(true);
+    expect(scriptor?.summary).toMatchObject({ roomId: "lng_scriptor", kind: "lounge", canManage: false, canModerate: false });
+    const forFarhan = await vj<{ items: VoiceChannel[] }>("GET", "/api/v1/voice/channels", "usr_farhan");
+    expect(forFarhan.items.map((i) => i.id)).toEqual(["lng_bangla_nlp", "lng_ledger", "lng_monsoon", "lng_scriptor", "lng_website", "lng_lab", "lng_solutions"]);
+    const forNadia = await vj<{ items: VoiceChannel[] }>("GET", "/api/v1/voice/channels", "usr_nadia");
+    expect(forNadia.items.some((i) => i.id === "lng_scriptor")).toBe(false);
+  });
+
+  it("shows DM calls in the chat list and leaves out text channels and DMs the viewer cannot read", async () => {
+    stubRealtime();
+    await join("dm_misbah_nadia", "usr_nadia");
+    const forMisbah = await vj<{ items: VoiceRoomSummary[] }>("GET", "/api/v1/voice/rooms?conversationIds=ch_scriptor,ch_devops,ch_general,dm_ayesha_nadia,dm_misbah_nadia", "usr_misbah");
+    expect(forMisbah.items.map((i) => i.roomId)).toEqual(["dm_misbah_nadia"]);
+    expect(forMisbah.items[0]?.people.some((p) => p.id === "usr_nadia")).toBe(true);
+    await vj("POST", "/api/v1/voice/rooms/dm_misbah_nadia/leave", "usr_nadia", { deviceId: "x".repeat(8), everywhere: true });
   });
 });

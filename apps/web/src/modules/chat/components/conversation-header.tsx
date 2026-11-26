@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Archive,
+  ArchiveRestore,
+  BellOff,
+  Ellipsis,
+  Hash,
+  Lock,
+  MessageSquare,
+  Pin,
+  Search,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import type { ChannelDetail } from "@big-brain/types";
+import { Button, IconButton, Menu } from "@big-brain/ui";
+import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
+import { chatHref } from "../lib/chat-view";
+import { VoiceHeaderButtons } from "@/modules/voice/components/room-presence";
+
+export type ConversationDialog = "members" | "pinned" | "archive";
+
+interface ConversationHeaderProps {
+  detail: ChannelDetail;
+  searchOpen: boolean;
+  onToggleSearch: () => void;
+  onOpenDialog: (dialog: ConversationDialog) => void;
+  onToggleMute: () => void;
+  onToggleClutter: () => void;
+  onRestore: () => void;
+}
+
+/** The conversation's title bar: name, voice buttons, members, pinned, mute, search and the options menu. */
+export function ConversationHeader({
+  detail,
+  searchOpen,
+  onToggleSearch,
+  onOpenDialog,
+  onToggleMute,
+  onToggleClutter,
+  onRestore,
+}: ConversationHeaderProps) {
+  const router = useRouter();
+  const { can } = useViewer();
+  // Admins and Superadmins manage every project (the project page still checks).
+  const canManageProjects = can("admin");
+
+  const TitleIcon = detail.kind === "private" ? Lock : detail.kind === "dm" ? MessageSquare : Hash;
+  const subtitle =
+    detail.kind === "dm"
+      ? detail.people.map((p) => `${p.handle} is ${p.presence}`).join(", ")
+      : (detail.topic ?? `${detail.memberCount} members`);
+
+  const moreItems = [
+    { id: "members", label: `Members (${detail.memberCount})`, icon: Users, onSelect: () => onOpenDialog("members") },
+    { id: "pinned", label: `Pinned messages (${detail.pinnedCount})`, icon: Pin, onSelect: () => onOpenDialog("pinned") },
+    { kind: "separator" as const, id: "sep" },
+    {
+      kind: "checkbox" as const,
+      id: "clutter",
+      label: "Clear clutter",
+      description: "Hide join notices, bots, GIFs and emoji-only messages",
+      icon: Sparkles,
+      checked: detail.clearClutter,
+      onSelect: onToggleClutter,
+    },
+    // A project channel archives with its project: point people who can do that to the project's Settings.
+    ...(detail.kind === "project" && detail.projectId && canManageProjects && !detail.archived
+      ? [
+          { kind: "separator" as const, id: "sep-archive" },
+          {
+            id: "archive-project",
+            label: "Archive with the project",
+            description: "Opens the project's Settings",
+            icon: Archive,
+            onSelect: () => router.push(`${routes.project(detail.projectId as string)}&tab=settings`),
+          },
+        ]
+      : []),
+    ...(detail.canArchive
+      ? [
+          { kind: "separator" as const, id: "sep-archive" },
+          detail.archived
+            ? { id: "restore", label: "Restore channel", description: "Members can post again", icon: ArchiveRestore, onSelect: onRestore }
+            : { id: "archive", label: "Archive channel", description: "Read-only; nothing is deleted", icon: Archive, danger: true, onSelect: () => onOpenDialog("archive") },
+        ]
+      : []),
+  ];
+
+  return (
+    <header className="flex min-h-14 items-center gap-1 border-b border-separator px-2 py-2 sm:gap-2 md:px-4">
+      <Link
+        href={chatHref(null)}
+        className="bb-btn bb-btn--icon bb-btn--ghost md:hidden"
+        aria-label="Back to conversations"
+        title="Back to conversations"
+      >
+        <ArrowLeft className="bb-ico" aria-hidden />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <h2 id="chat-conversation-title" className="bb-section m-0 flex min-w-0 items-center gap-1.5 text-[15px]">
+          <TitleIcon className="bb-ico shrink-0 text-text-muted" aria-hidden />
+          <span className="truncate">{detail.name}</span>
+          {detail.kind === "private" && <span className="bb-sr">, private channel</span>}
+          {detail.archived && (
+            <span className="bb-tag bb-tag--neutral shrink-0">
+              <Archive className="bb-ico" aria-hidden />
+              Archived
+            </span>
+          )}
+        </h2>
+        <p className="bb-muted m-0 truncate text-[12px]" title={subtitle}>
+          {subtitle}
+        </p>
+      </div>
+      <VoiceHeaderButtons conversationId={detail.id} kind={detail.kind} archived={detail.archived} />
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={Users}
+        className="hidden sm:inline-flex"
+        aria-label={`Members, ${detail.memberCount}`}
+        onClick={() => onOpenDialog("members")}
+      >
+        {detail.memberCount}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={Pin}
+        className="hidden sm:inline-flex"
+        aria-label={`Pinned messages, ${detail.pinnedCount}`}
+        onClick={() => onOpenDialog("pinned")}
+      >
+        {detail.pinnedCount}
+      </Button>
+      <IconButton
+        label={detail.muted ? "Unmute conversation" : "Mute conversation"}
+        icon={BellOff}
+        pressed={detail.muted}
+        onClick={onToggleMute}
+      />
+      <IconButton label="Search in this conversation" icon={Search} pressed={searchOpen} onClick={onToggleSearch} />
+      <Menu
+        label="Conversation options"
+        align="end"
+        items={moreItems}
+        trigger={<IconButton label="Conversation options" icon={Ellipsis} />}
+      />
+    </header>
+  );
+}

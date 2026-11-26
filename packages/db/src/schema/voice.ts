@@ -6,10 +6,11 @@ import { id, softDelete, stamps } from "./columns";
 // Durable Object while the room is live; there is no join or leave history and no recording.
 
 /**
- * Settings for a room. A channel or DM room's id is its conversation id, and a row
- * exists only once someone changes a default (project and DM rooms are on, company
- * and private channel rooms are off until an Admin switches them on). A lounge always
- * has a row ("lng_..."), made by an Admin.
+ * Settings for a room. A DM room's id is its conversation id, and a row exists only
+ * once someone changes a default. A voice channel (stored kind "lounge", id "lng_...")
+ * always has a row, made by an Admin: either for one project (project_id) or open to
+ * an entity's people (entity_scope, null for everyone). "channel" rows are from the
+ * time text channels had rooms; those rooms can no longer be joined.
  */
 export const voiceRooms = sqliteTable(
   "voice_rooms",
@@ -18,12 +19,22 @@ export const voiceRooms = sqliteTable(
     kind: text("kind", { enum: ["channel", "dm", "lounge"] }).notNull(),
     /** Null for a lounge. */
     conversationId: text("conversation_id"),
-    /** Lounges only: "Lab lounge". Channel rooms take the channel's name. */
+    /** Voice channels only: "Scriptor", "Lab lounge". */
     name: text("name"),
+    /** Voice channels only: the project whose members (plus Admins) use it. */
+    projectId: text("project_id"),
+    /** Voice channels without a project: "solutions" or "lab"; null means everyone. */
+    entityScope: text("entity_scope", { enum: ["solutions", "lab"] }),
+    /** Order in the voice channels list, within its project or the company group. */
+    position: integer("position").notNull().default(0),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
     mode: text("mode", { enum: ["voice", "music"] }).notNull().default("voice"),
     ...stamps,
     ...softDelete,
   },
-  (t) => [uniqueIndex("voice_rooms_conversation_idx").on(t.conversationId), index("voice_rooms_kind_idx").on(t.kind)],
+  (t) => [
+    uniqueIndex("voice_rooms_conversation_idx").on(t.conversationId),
+    index("voice_rooms_kind_idx").on(t.kind),
+    index("voice_rooms_project_idx").on(t.projectId),
+  ],
 );

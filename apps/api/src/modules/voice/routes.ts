@@ -1,6 +1,6 @@
 import { schema } from "@big-brain/db";
 import type { VoiceJoinResult, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
-import { voiceJoinInput, voiceLeaveInput, voiceLoungeInput, voiceModerationInput, voiceRoomPatch, voiceRoomsQuery } from "@big-brain/validation";
+import { voiceJoinInput, voiceLeaveInput, voiceModerationInput, voiceRoomPatch, voiceRoomsQuery } from "@big-brain/validation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
@@ -9,10 +9,10 @@ import { forbidden, invalid, notFound } from "../../common/errors";
 import { isSuperadmin } from "../../common/permissions";
 import { requireLevel, requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
-import { newId } from "../../lib/ids";
 import { canRead } from "../chat/access";
-import { LOUNGE_PREFIX, assertCanJoin, describeConversationRoom, describeLounge, ledProjects, lineStub, loadSettings, requireRoom, roomStub } from "./access";
+import { CHANNEL_ROOMS_MOVED, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
 import { callRoutes } from "./call-routes";
+import { channelRoutes } from "./channel-routes";
 import { iceServers, newSession, requireVoiceConfig, voiceConfig } from "./realtime";
 import { presence } from "../../durable/voice-directory";
 import { summaries, toSummary, unwrap, voicePerson } from "./service";
@@ -31,7 +31,10 @@ routes.get("/v1/voice", async (c) => {
   return c.json<VoiceStatusInfo>({ configured, setupUrl: !configured && isSuperadmin(viewer) ? SETUP_GUIDE : null, doNotDisturb });
 });
 
-/** Who is in each conversation's room, for the chat list. Rooms the viewer cannot read are left out. */
+/**
+ * Who is in each DM's call, for the chat list. Text channels no longer have rooms,
+ * so they are left out, as are DMs the viewer cannot read.
+ */
 routes.get("/v1/voice/rooms", async (c) => {
   const viewer = requireViewer(c);
   const { conversationIds } = parseQuery(c, voiceRoomsQuery);
@@ -44,52 +47,11 @@ routes.get("/v1/voice/rooms", async (c) => {
     .where(and(eq(schema.conversationMembers.userId, viewer.id), isNull(schema.conversationMembers.leftAt), inArray(schema.conversationMembers.conversationId, conversationIds)))
     .all();
   const memberOf = new Map(members.map((m) => [m.conversationId, m]));
-  const readable = convs.filter((conv) => canRead(conv, memberOf.get(conv.id) ?? null, viewer));
+  const readable = convs.filter((conv) => conv.kind === "dm" && canRead(conv, memberOf.get(conv.id) ?? null, viewer));
   const settings = await loadSettings(db, readable.map((r) => r.id));
-  const leads = await ledProjects(db, viewer.id, readable.flatMap((r) => (r.projectId ? [r.projectId] : [])));
   // DM rooms show in the DM itself; the list names them by the DM, so the name here is not used.
-  const rooms = readable.map((conv) => describeConversationRoom(conv, memberOf.get(conv.id) ?? null, viewer, settings.get(conv.id), leads, conv.kind === "dm" ? "Call" : conv.name));
+  const rooms = readable.map((conv) => describeConversationRoom(conv, memberOf.get(conv.id) ?? null, viewer, settings.get(conv.id), "Call"));
   return c.json<{ items: VoiceRoomSummary[] }>({ items: await summaries(c, rooms) });
-});
-
-routes.get("/v1/voice/lounges", async (c) => {
-  const viewer = requireViewer(c);
-  const rows = await c.var.db
-    .select()
-    .from(schema.voiceRooms)
-    .where(and(eq(schema.voiceRooms.kind, "lounge"), isNull(schema.voiceRooms.deletedAt)))
-    .orderBy(schema.voiceRooms.name)
-    .limit(40)
-    .all();
-  return c.json<{ items: VoiceRoomSummary[] }>({ items: await summaries(c, rows.map((r) => describeLounge(r, viewer))) });
-});
-
-routes.post("/v1/voice/lounges", async (c) => {
-  const viewer = requireLevel(c, "admin", "Only Admins and Superadmins create lounges.");
-  const { name } = await parseBody(c, voiceLoungeInput);
-  const db = c.var.db;
-  const now = Date.now();
-  const id = newId(LOUNGE_PREFIX.slice(0, -1), now);
-  const row = { id, kind: "lounge" as const, conversationId: null, name, enabled: true, mode: "voice" as const, createdAt: now, updatedAt: now, createdBy: viewer.id, deletedAt: null, deletedBy: null };
-  await db.batch([
-    db.insert(schema.voiceRooms).values(row),
-    auditInsert(db, c, { actorId: viewer.id, action: "voice.room_created", target: { type: "voice_room", id, label: name }, details: `Lounge "${name}" created` }),
-  ]);
-  return c.json<VoiceRoomSummary>(toSummary(describeLounge(row, viewer), null), 201);
-});
-
-routes.delete("/v1/voice/lounges/:id", async (c) => {
-  const viewer = requireLevel(c, "admin", "Only Admins and Superadmins remove lounges.");
-  const access = await requireRoom(c, viewer, c.req.param("id"));
-  if (access.meta.kind !== "lounge") notFound("That lounge");
-  const db = c.var.db;
-  const now = Date.now();
-  await db.batch([
-    db.update(schema.voiceRooms).set({ deletedAt: now, deletedBy: viewer.id, updatedAt: now }).where(eq(schema.voiceRooms.id, access.meta.roomId)),
-    auditInsert(db, c, { actorId: viewer.id, action: "voice.room_deleted", target: { type: "voice_room", id: access.meta.roomId, label: access.meta.name }, details: "Lounge removed" }),
-  ]);
-  await roomStub(c.env, access.meta.roomId).shutDown();
-  return c.body(null, 204);
 });
 
 /** One room: who is in it and on which devices. The room page and the pre-join check read this. */
@@ -103,28 +65,28 @@ routes.get("/v1/voice/rooms/:id", async (c) => {
 routes.patch("/v1/voice/rooms/:id", async (c) => {
   const viewer = requireViewer(c);
   const access = await requireRoom(c, viewer, c.req.param("id"));
-  if (!access.canManage) forbidden("Only Admins and Superadmins change voice room settings.");
+  if (access.meta.kind === "channel") invalid(CHANNEL_ROOMS_MOVED);
+  // Only voice channels have settings; nobody manages a DM's call.
+  if (!access.canManage || access.meta.kind !== "lounge") forbidden("Only Admins and Superadmins change voice channel settings.");
   const patch = await parseBody(c, voiceRoomPatch);
-  if (patch.name !== undefined && access.meta.kind !== "lounge") invalid("Channel rooms take the channel's name. Rename the channel instead.");
   const db = c.var.db;
   const now = Date.now();
   const id = access.meta.roomId;
+  const current = (await loadSettings(db, [id])).get(id);
+  if (!current) notFound("That voice channel");
   const next = { enabled: patch.enabled ?? access.enabled, mode: patch.mode ?? access.meta.mode };
   const changes = [
     patch.enabled !== undefined && patch.enabled !== access.enabled ? (patch.enabled ? "switched on" : "switched off") : null,
     patch.mode !== undefined && patch.mode !== access.meta.mode ? `mode set to ${patch.mode}` : null,
     patch.name !== undefined && patch.name !== access.meta.name ? `renamed to "${patch.name}"` : null,
+    patch.position !== undefined && patch.position !== current.position ? `moved to position ${patch.position}` : null,
   ].filter((x): x is string => x !== null);
-  const write =
-    access.meta.kind === "lounge"
-      ? db.update(schema.voiceRooms).set({ ...next, ...(patch.name ? { name: patch.name } : {}), updatedAt: now }).where(eq(schema.voiceRooms.id, id))
-      : db
-          .insert(schema.voiceRooms)
-          .values({ id, kind: "channel", conversationId: id, name: null, ...next, createdAt: now, updatedAt: now, createdBy: viewer.id })
-          .onConflictDoUpdate({ target: schema.voiceRooms.id, set: { ...next, updatedAt: now, deletedAt: null, deletedBy: null } });
   const label = patch.name ?? access.meta.name;
   await db.batch([
-    write,
+    db
+      .update(schema.voiceRooms)
+      .set({ ...next, ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.position !== undefined ? { position: patch.position } : {}), updatedAt: now })
+      .where(eq(schema.voiceRooms.id, id)),
     auditInsert(db, c, { actorId: viewer.id, action: "voice.room_updated", target: { type: "voice_room", id, label }, details: changes.length > 0 ? `Voice room ${changes.join(", ")}` : "Voice room saved with no change" }),
   ]);
   if (next.enabled === false && access.enabled) await roomStub(c.env, id).shutDown();
@@ -171,8 +133,8 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
   if (input.action === "move") {
     const dest = await requireRoom(c, viewer, input.toRoomId ?? "");
     if (dest.meta.roomId === access.meta.roomId) invalid("Choose a different room.");
-    if (!dest.enabled || dest.meta.kind === "dm") invalid("Move people to a channel room or lounge that is switched on.");
-    toName = dest.meta.kind === "lounge" ? dest.meta.name : `#${dest.meta.name}`;
+    if (!dest.enabled || dest.meta.kind !== "lounge") invalid("Move people to a voice channel that is switched on.");
+    toName = dest.meta.name;
   }
   const count = unwrap(await roomStub(c.env, access.meta.roomId).moderate(input.action, input.userId, viewer.name, input.toRoomId));
   const where = access.meta.kind === "lounge" ? access.meta.name : `#${access.meta.name}`;
@@ -183,5 +145,6 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
   return c.json({ devices: count });
 });
 
+routes.route("/", channelRoutes);
 routes.route("/", trackRoutes);
 routes.route("/", callRoutes);

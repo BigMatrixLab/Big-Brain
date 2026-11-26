@@ -301,25 +301,28 @@ Client modules: `notifications` (the notification center) and `people` (preferen
 
 ### Voice
 
-Voice rooms and DM calls (decision 0016). Every route needs a signed-in session. A room id is a conversation id (channel or DM room) or a lounge id (`lng_...`). Read and join follow the conversation: members of project channels plus Admins and Superadmins, everyone for company channels, members only for private channels and DMs (Superadmins included). Lounges are open to every active person. While voice is not set up (`VOICE_ENABLED` and the four Realtime and TURN values), join, track, call and socket routes answer `409 conflict` with `details.reason = "not_configured"`.
+Voice channels and DM calls (decision 0016). Every route needs a signed-in session. A room id is a voice channel id (`lng_...`) or a DM conversation id. Voice channels are separate from text channels and made by Admins: a project's voice channel is for the project's members plus Admins and Superadmins (403 for anyone else); one without a project is for every active person in its entity (`entityScope` `solutions` or `lab`), or everyone when `entityScope` is null. DM and group DM calls follow the DM: members only, Superadmins included. Text channels no longer have a room: joining one answers `400 invalid_input` ("Voice is in voice channels now. Pick one in the Voice channels list."), and presence lists leave them out. While voice is not set up (`VOICE_ENABLED` and the four Realtime and TURN values), join, track, call and socket routes answer `409 conflict` with `details.reason = "not_configured"`.
 
 | Method and path | Who | What |
 | --- | --- | --- |
 | `GET /v1/voice` | Everyone | `{ configured, setupUrl, doNotDisturb }`; `setupUrl` only for Superadmins while not set up |
-| `GET /v1/voice/rooms?conversationIds=a,b` | Everyone | Presence for up to 40 readable rooms (rooms the viewer cannot read are left out); one directory request |
-| `GET /v1/voice/lounges` | Everyone | Lounges with presence |
-| `POST /v1/voice/lounges` `{ name }` | Admin, Superadmin | Creates a lounge (audited) |
-| `DELETE /v1/voice/lounges/:id` | Admin, Superadmin | Soft-deletes it and sends everyone out (audited) |
-| `GET /v1/voice/rooms/:id` | Readers | `{ summary, room, joinProblem }` |
-| `PATCH /v1/voice/rooms/:id` `{ enabled?, mode?, name? }` | Admin, Superadmin (not DMs) | Switch on or off, voice or music; lounges can be renamed (audited) |
-| `POST /v1/voice/rooms/:id/join` `{ deviceId, kind, muted, status }` | Readers who can post | `{ room, deviceId, sessionId, iceServers, socketToken, handedOff }`; 409 when the room is off |
+| `GET /v1/voice/rooms?conversationIds=a,b` | Everyone | Presence for up to 40 DM calls the viewer can read; text channels and unreadable DMs are left out; one directory request |
+| `GET /v1/voice/channels` | Everyone | `{ items: VoiceChannel[] }`: the voice channels the viewer can see, project ones first (by project name), then by `position`, then name. Each is `{ id, name, projectId, projectName, entityScope, position, enabled, mode, summary }`, `summary` being the room summary with presence. Three queries and one directory request (up to 200 channels) |
+| `POST /v1/voice/channels` `{ name, projectId?, entityScope? }` | Admin, Superadmin | 201 with the `VoiceChannel`. A project's channel takes the project's entity and goes last in its project; 404 for an unknown project. Audited (`voice.room_created`) |
+| `DELETE /v1/voice/channels/:id` | Admin, Superadmin | 204. Soft-deletes it and sends everyone out. Audited (`voice.room_deleted`) |
+| `GET /v1/voice/lounges` | Everyone | Older name: the same voice channels as room summaries (`VoiceRoomSummary[]`) |
+| `POST /v1/voice/lounges` `{ name }` | Admin, Superadmin | Older name: creates a voice channel for everyone; returns its room summary (audited) |
+| `DELETE /v1/voice/lounges/:id` | Admin, Superadmin | Older name for `DELETE /v1/voice/channels/:id` |
+| `GET /v1/voice/rooms/:id` | People who can use it | `{ summary, room, joinProblem }` |
+| `PATCH /v1/voice/rooms/:id` `{ enabled?, mode?, name?, position? }` | Admin, Superadmin (voice channels only) | Switch on or off, voice or music, rename, list position (audited). 403 for DMs, 400 for text channels |
+| `POST /v1/voice/rooms/:id/join` `{ deviceId, kind, muted, status }` | People who can use it (DMs: members who can post) | `{ room, deviceId, sessionId, iceServers, socketToken, handedOff }`; 409 when the voice channel is off; 400 for a text channel |
 | `POST /v1/voice/rooms/:id/leave` `{ deviceId, everywhere }` | The device's person | Leaves one device, or every device |
 | `POST /v1/voice/rooms/:id/tracks/publish` `{ deviceId, sessionId, offer, tracks: [{ mid, name }] }` | The device's person | `{ answer }`; names are `mic`, `camera`, `screen`, `screen_audio` |
 | `POST /v1/voice/rooms/:id/tracks/pull` `{ deviceId, sessionId, tracks: [{ deviceId, name, rid? }] }` | The device's person | `{ offer, tracks: [{ deviceId, name, mid, problem }] }`; only tracks in the same room |
 | `POST /v1/voice/rooms/:id/tracks/renegotiate` `{ deviceId, sessionId, answer }` | The device's person | Completes a pull |
 | `POST /v1/voice/rooms/:id/tracks/close` `{ deviceId, sessionId, mids, unpublish, offer? }` | The device's person | `{ answer }` |
 | `POST /v1/voice/rooms/:id/tracks/layer` `{ deviceId, sessionId, mid, rid }` | The device's person | Switches a pulled simulcast layer (`f`, `h`, `q`, `p` preview) |
-| `POST /v1/voice/rooms/:id/moderation` `{ action: mute or move or disconnect, userId, toRoomId? }` | Admin, Superadmin, the project's lead (not DMs) | Audited; 404 when the person is not in the room |
+| `POST /v1/voice/rooms/:id/moderation` `{ action: mute or move or disconnect, userId, toRoomId? }` | Admin, Superadmin, the project's leads in its voice channel (not DMs) | Audited; `move` only to a voice channel that is on; 404 when the person is not in the room |
 | `POST /v1/voice/calls` `{ conversationId, video }` | DM members | Rings the others (line sockets and Web Push) unless they have Do not disturb on; `{ room, ringing, doNotDisturb }` |
 | `POST /v1/voice/calls/:id/answer`, `.../decline` | Someone being rung | Stops the ring on their other devices; 409 when it is no longer ringing |
 | `POST /v1/voice/calls/:id/cancel` | The caller | Stops the ring |

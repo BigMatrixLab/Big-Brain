@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Archive, BellOff, Hash, Lock, MessageSquare, Plus, SearchX, Users } from "lucide-react";
 import type { ChannelGroups, ChannelSummary } from "@big-brain/types";
 import { Avatar, Button, EmptyState, SearchField, cx, useGlide } from "@big-brain/ui";
 import { RoomPresence, useRoomPresence } from "@/modules/voice/components/room-presence";
+import { VoiceChannelSection } from "@/modules/voice/components/voice-channel-section";
+import { VoiceDock } from "@/modules/voice/components/voice-dock";
 import { useVoice } from "@/modules/voice/components/voice-provider";
 import { chatHref, filterChannels } from "../lib/chat-view";
 
 export interface ChannelListProps {
   groups: ChannelGroups;
   activeId: string | null;
+  /** The voice channel or call open in the main area. */
+  activeVoiceId?: string | null;
   onNewChannel: () => void;
   onNewMessage: () => void;
 }
@@ -36,7 +40,7 @@ const SECTIONS: { key: SectionKey; title: string }[] = [
 ];
 
 /** The left column: find a conversation, start one, and every conversation in sections. */
-export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: ChannelListProps) {
+export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChannel, onNewMessage }: ChannelListProps) {
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   // The open conversation's fill and the hover fill slide between rows, across sections.
@@ -61,9 +65,9 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
   const archivedCount = SECTIONS.reduce((n, s) => n + groups[s.key].filter((c) => c.archived).length, 0);
   const total = SECTIONS.reduce((n, s) => n + groups[s.key].length, 0);
   const matches = SECTIONS.reduce((n, s) => n + shown[s.key].length, 0);
-  // Who is in each room, without joining. Rooms are on by default only for projects and DMs.
-  const { status } = useVoice();
-  const voiceIds = SECTIONS.flatMap(({ key }) => shown[key].filter((c) => !c.archived).map((c) => c.id));
+  // Who is in each DM's call, without joining. Text channels have no room; voice channels list their own people.
+  const { status, snap } = useVoice();
+  const voiceIds = shown.direct.filter((c) => !c.archived).map((c) => c.id);
   const voice = useRoomPresence(voiceIds, status?.configured ?? false);
 
   return (
@@ -109,23 +113,25 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
             Check the spelling, or search by a person&apos;s name.
           </EmptyState>
         ) : (
-          SECTIONS.map(({ key, title }) =>
-            shown[key].length === 0 ? null : (
-              <section key={key} aria-labelledby={`chat-section-${key}`}>
+          SECTIONS.map(({ key, title }) => (
+            <SectionWithVoice key={key} before={key === "direct" ? <VoiceChannelSection activeId={activeVoiceId} canCreate={groups.canCreateChannel} query={query} /> : null}>
+            {shown[key].length === 0 ? null : (
+              <section aria-labelledby={`chat-section-${key}`}>
                 <h3 id={`chat-section-${key}`} className="bb-sidebar__group bb-label m-0">
                   {title}
                 </h3>
                 <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
                   {shown[key].map((channel) => (
                     <li key={channel.id}>
-                      <ChannelRow channel={channel} active={channel.id === activeId} />
-                      <RoomPresence conversationId={channel.id} summary={voice.get(channel.id)} />
+                      <ChannelRow channel={channel} active={channel.id === activeId || channel.id === activeVoiceId} />
+                      {channel.kind === "dm" ? <RoomPresence conversationId={channel.id} summary={voice.get(channel.id)} /> : null}
                     </li>
                   ))}
                 </ul>
               </section>
-            ),
-          )
+            )}
+            </SectionWithVoice>
+          ))
         )}
         {archivedCount > 0 && !searching ? (
           <button type="button" className="bb-nav bb-chatlist__archived mt-3 text-text-muted" aria-pressed={showArchived} onClick={toggleArchived}>
@@ -135,7 +141,23 @@ export function ChannelList({ groups, activeId, onNewChannel, onNewMessage }: Ch
           </button>
         ) : null}
       </div>
+      {/* The voice dock sits at the foot of the column while connected (approved voice.html, V6); phones keep the capsule. */}
+      {snap.phase !== "idle" && snap.roomId ? (
+        <div className="bb-vc-chat-foot hidden md:block">
+          <VoiceDock placement="panel" />
+        </div>
+      ) : null}
     </nav>
+  );
+}
+
+/** A section, with the Voice channels section placed before it. */
+function SectionWithVoice({ before, children }: { before: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      {before}
+      {children}
+    </>
   );
 }
 

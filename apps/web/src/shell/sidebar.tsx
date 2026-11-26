@@ -108,7 +108,8 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
         </ul>
       </div>
 
-      {rail ? <VoiceDock placement="floating" /> : <VoiceDock placement="sidebar" />}
+      {/* Chat shows the dock at the foot of its channel column instead (approved voice.html, V6). */}
+      {pathname.startsWith("/chat") ? null : rail ? <VoiceDock placement="floating" /> : <VoiceDock placement="sidebar" />}
 
       <SidebarClock compact={rail} className="mt-2" />
 
