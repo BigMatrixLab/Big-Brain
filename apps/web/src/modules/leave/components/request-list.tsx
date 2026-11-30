@@ -1,0 +1,82 @@
+"use client";
+
+import type { ReactNode } from "react";
+import type { LeaveRequest } from "@big-brain/types";
+import { leaveDaysLabel } from "@big-brain/shared";
+import { Table, type TableColumn } from "@big-brain/ui";
+import { rangeLabel } from "../lib/leave-view";
+import { LeaveError, LeaveStatusTag, PersonLine, type Loaded } from "./leave-parts";
+
+export interface RequestListProps {
+  requests: Loaded<LeaveRequest[]>;
+  onRetry: () => void;
+  caption: string;
+  /** Show who asked (the Requests tab). */
+  showPerson?: boolean;
+  onOpen: (id: string) => void;
+  /** Buttons for one row (Approve, Decline, Withdraw...). Shown in the row on desktop and in the card on phones. */
+  actions?: (r: LeaveRequest) => ReactNode;
+  empty: ReactNode;
+  errorTitle: string;
+  meta?: string;
+}
+
+function Dates({ r }: { r: LeaveRequest }) {
+  return (
+    <span className="flex min-w-[10rem] flex-col">
+      <span className="text-text">{rangeLabel(r.startOn, r.endOn, r.part)}</span>
+      {r.status === "declined" && r.decisionNote ? <span className="type-meta text-danger">{r.decisionNote}</span> : null}
+      {r.status === "cancelled" && r.decisionNote ? <span className="bb-muted type-meta">{r.decisionNote}</span> : null}
+      {r.recordedBy ? <span className="bb-muted type-meta">Recorded by {r.recordedBy.name}</span> : null}
+    </span>
+  );
+}
+
+/** Requests as a table from small screens up and as cards on phones, so status and days never need a sideways scroll. */
+export function RequestList({ requests, onRetry, caption, showPerson, onOpen, actions, empty, errorTitle, meta }: RequestListProps) {
+  const rows = requests.status === "ready" ? requests.data : [];
+  const columns: TableColumn<LeaveRequest>[] = [
+    ...(showPerson ? [{ id: "person", header: "Person", sortValue: (r: LeaveRequest) => r.person.name.toLowerCase(), cell: (r: LeaveRequest) => <PersonLine person={r.person} /> }] : []),
+    { id: "type", header: "Type", sortValue: (r) => r.type.name, cell: (r) => r.type.name },
+    { id: "dates", header: "Dates", sortValue: (r) => r.startOn, cell: (r) => <Dates r={r} /> },
+    { id: "days", header: "Days", numeric: true, sortValue: (r) => r.halfDays, cell: (r) => leaveDaysLabel(r.halfDays) },
+    { id: "status", header: "Status", sortValue: (r) => r.status, cell: (r) => <LeaveStatusTag status={r.status} /> },
+    ...(actions ? [{ id: "actions", header: "Actions", hideHeader: true, cell: (r: LeaveRequest) => <span className="flex flex-wrap justify-end gap-2">{actions(r)}</span> }] : []),
+  ];
+  const hasRows = requests.status === "ready" && rows.length > 0;
+
+  return (
+    <section aria-label={caption} className="flex flex-col gap-3">
+      {hasRows ? (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:hidden" aria-label={caption}>
+          {rows.map((r) => (
+            <li key={r.id} className="flex flex-col gap-3 rounded-card border border-separator bg-surface p-4 shadow-card">
+              <button type="button" className="flex min-h-11 w-full flex-col gap-2 border-0 bg-transparent p-0 text-left text-text" onClick={() => onOpen(r.id)}>
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  {showPerson ? <PersonLine person={r.person} /> : <span className="type-ui font-semibold">{r.type.name}</span>}
+                  <LeaveStatusTag status={r.status} />
+                </span>
+                {showPerson ? <span className="bb-muted type-meta">{r.type.name}</span> : null}
+                <Dates r={r} />
+                <span className="bb-muted type-meta">{leaveDaysLabel(r.halfDays)}</span>
+              </button>
+              {actions ? <div className="flex flex-wrap gap-2">{actions(r)}</div> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Table
+        className={hasRows ? "max-sm:hidden" : undefined}
+        caption={caption}
+        columns={columns}
+        rows={rows}
+        meta={requests.status === "ready" ? meta : undefined}
+        getRowId={(r) => r.id}
+        onRowClick={(r) => onOpen(r.id)}
+        status={requests.status === "loading" ? "loading" : requests.status === "error" ? "error" : "ready"}
+        error={requests.status === "error" ? <LeaveError title={errorTitle} message={requests.error.message} onRetry={onRetry} /> : undefined}
+        empty={empty}
+      />
+    </section>
+  );
+}
