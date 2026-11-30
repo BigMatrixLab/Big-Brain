@@ -23,6 +23,8 @@ function skip(reason) {
 
 // pre-push gives one line per ref: <local ref> <local sha> <remote ref> <remote sha>
 const lines = readFileSync(0, "utf8").split(/\r?\n/).filter(Boolean);
+// Push to main without going live (the checks still run): BB_SKIP_DEPLOY=1 git push
+if (process.env.BB_SKIP_DEPLOY === "1") skip("BB_SKIP_DEPLOY=1 is set, so main is pushed without deploying.");
 const main = lines.map((l) => l.split(" ")).find(([, , remoteRef]) => remoteRef === "refs/heads/main");
 if (!main) skip("this push does not update main.");
 const [, localSha, , remoteSha] = main;
