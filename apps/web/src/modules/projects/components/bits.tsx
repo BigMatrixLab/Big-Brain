@@ -1,8 +1,9 @@
 "use client";
 
 import { Building2, FileImage, FileSpreadsheet, FileText, FlaskConical, ShieldCheck, Archive } from "lucide-react";
+import { PersonLink } from "@/shared/people/person-link";
 import type { EntityId, PersonRef, ProjectMember, ProjectRole } from "@big-brain/types";
-import { Avatar, AvatarStack, Chip, RoleName, StatusTag, cx } from "@big-brain/ui";
+import { AvatarStack, Chip, RoleName, StatusTag, cx } from "@big-brain/ui";
 import { fileKind, PROJECT_ROLE_LABEL } from "../lib/project";
 
 const FILE_ICONS = { image: FileImage, spreadsheet: FileSpreadsheet, document: FileText } as const;
@@ -53,12 +54,11 @@ export function ArchivedTag({ className }: { className?: string }) {
   );
 }
 
-/** Avatar and the name in the role colour. Where the role matters, pair it with a RoleBadge. */
+/** Avatar and the name in the role colour, linking to the profile when the viewer may open it. Where the role matters, pair it with a RoleBadge. */
 export function PersonName({ person, size = "sm", className }: { person: PersonRef; size?: "sm" | "md"; className?: string }) {
   return (
-    <span className={cx("inline-flex min-w-0 items-center gap-2", className)}>
-      <Avatar name={person.name} color={person.role.color} src={person.avatarUrl} size={size} />
+    <PersonLink person={person} avatar={size} className={className}>
       <RoleName name={person.name} color={person.role.color} className="truncate" />
-    </span>
+    </PersonLink>
   );
 }

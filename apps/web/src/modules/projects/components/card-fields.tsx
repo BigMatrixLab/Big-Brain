@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { AlarmClock, Calendar, CircleCheck, Clock, Tag, UserPlus } from "lucide-react";
 import type { Board, CardDetail, CardUpdateInput } from "@big-brain/types";
 import { formatTime } from "@big-brain/shared";
-import { Avatar, Button, Chip, DateField, Menu, RoleName, Select, StatusTag, TextArea, dueStatus, cx } from "@big-brain/ui";
+import { Avatar, Button, Chip, DateField, Menu, Select, StatusTag, TextArea, dueStatus, cx } from "@big-brain/ui";
 import { dueOnToIso } from "../lib/board";
+import { PersonLink } from "@/shared/people/person-link";
 
 export type SaveCard = (input: CardUpdateInput) => Promise<CardDetail>;
 
@@ -120,7 +121,7 @@ export function AssigneesField({ card, board, onSave }: { card: CardDetail; boar
         {card.assignees.map((p) => (
           <span key={p.id} className="inline-flex items-center gap-1.5 text-[14px]">
             <Avatar name={p.name} color={p.role.color} src={p.avatarUrl} size="sm" />
-            <RoleName name={p.name} color={p.role.color} />
+            <PersonLink person={p} colored />
           </span>
         ))}
         {editable ? (

@@ -9,6 +9,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { firstName } from "@/shared/utils/names";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
+import { OffTodayPanel } from "@/modules/leave/components/off-today";
 import { ApprovalsPanel, LogBookPanel, MeetingsPanel, MyCardsPanel, RecentNotifications } from "../components/home-panels";
 
 /**
@@ -38,6 +39,7 @@ export default function HomePage() {
             </div>
             <div className="flex min-w-0 flex-col gap-6">
               {home.data.approvals ? <ApprovalsPanel approvals={home.data.approvals} /> : null}
+              <OffTodayPanel />
               <RecentNotifications />
             </div>
           </div>

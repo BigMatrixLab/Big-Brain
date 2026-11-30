@@ -5,11 +5,12 @@ import Link from "next/link";
 import { ArrowRight, Clock, ExternalLink, FolderKanban, Globe, MapPin, Repeat, User, Video } from "lucide-react";
 import type { Meeting } from "@big-brain/types";
 import { displayDayKey, formatDayKey, formatTime, timeZoneLabel } from "@big-brain/shared";
-import { Avatar, RoleName } from "@big-brain/ui";
+import { Avatar } from "@big-brain/ui";
 import { roomIdFromLink } from "@/modules/voice/lib/room-link";
 import { routes } from "@/shared/nav/routes";
 import { describeRecurrence } from "../lib/recurrence";
 import { formatDuration } from "../lib/time";
+import { PersonLink } from "@/shared/people/person-link";
 
 const ENTITY_LABEL = { solutions: "Company", lab: "Lab" } as const;
 
@@ -144,7 +145,7 @@ export function MeetingDetails({ meeting }: { meeting: Meeting }) {
         <Fact icon={User} label="Organiser" sub={meeting.isOrganizer ? `${meeting.organizer.role.name} · You` : meeting.organizer.role.name}>
           <span className="flex min-w-0 items-center gap-2">
             <Avatar name={meeting.organizer.name} color={meeting.organizer.role.color} src={meeting.organizer.avatarUrl} size="sm" />
-            <RoleName name={meeting.organizer.name} color={meeting.organizer.role.color} />
+            <PersonLink person={meeting.organizer} colored />
           </span>
         </Fact>
       </dl>

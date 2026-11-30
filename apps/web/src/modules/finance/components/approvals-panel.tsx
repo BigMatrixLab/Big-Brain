@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, CircleCheck, SearchX, X } from "lucide-react";
 import type { ExpenseRequest, ExpenseRequestStatus, RequestCategory } from "@big-brain/types";
 import { EXPENSE_CATEGORY_LABEL, formatShortDate, formatTaka, REQUEST_CATEGORIES } from "@big-brain/shared";
-import { Button, EmptyState, RoleName, Select, Table, useToast, type TableColumn } from "@big-brain/ui";
+import { Button, EmptyState, Select, Table, useToast, type TableColumn } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
@@ -12,6 +12,7 @@ import { useEntityFilter } from "@/shell/entity-filter";
 import { approvable, sortForApprovals } from "../lib/finance-view";
 import { ErrorBlock, requestMeta, StatusCell } from "./request-cells";
 import { ApprovalStats, plural, scopeName, useFui } from "./request-stats";
+import { PersonLink } from "@/shared/people/person-link";
 
 const STATUS_FILTER: { value: "" | ExpenseRequestStatus; label: string }[] = [
   { value: "", label: "All statuses" },
@@ -99,7 +100,7 @@ export function ApprovalsPanel({ onOpen, onChanged }: { onOpen: (id: string) => 
       sortValue: (r) => r.requester.name,
       cell: (r) => (
         <span className="flex flex-col whitespace-nowrap">
-          <RoleName name={r.requester.name} color={r.requester.role.color} />
+          <PersonLink person={r.requester} colored />
           <span className="bb-muted type-meta">{r.requester.role.name}</span>
         </span>
       ),

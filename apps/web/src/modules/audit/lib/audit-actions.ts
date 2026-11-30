@@ -50,6 +50,10 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "person.two_factor_reset": { label: "2FA reset", icon: Shield, category: "people" },
   "person.deactivated": { label: "Account deactivated", icon: UserX, category: "people" },
   "person.reactivated": { label: "Account reactivated", icon: CircleCheck, category: "people" },
+  "person.profile_edited": { label: "Profile edited", icon: Pencil, category: "people" },
+  "person.offboarded": { label: "Person offboarded", icon: UserX, category: "people" },
+  "person.deactivation_scheduled": { label: "Deactivation scheduled", icon: CalendarCheck, category: "people" },
+  "person.deactivation_cancelled": { label: "Deactivation cancelled", icon: Undo2, category: "people" },
   "session.revoked": { label: "Session signed out", icon: LogOut, category: "sessions" },
   "session.revoked_all": { label: "Signed out everywhere", icon: LogOut, category: "sessions" },
   "role.created": { label: "Role created", icon: Plus, category: "roles" },
@@ -66,6 +70,15 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "finance.month_reopened": { label: "Month reopened", icon: LockOpen, category: "finance" },
   "finance.expense_decided": { label: "Expense request decided", icon: Banknote, category: "finance" },
   "finance.record_viewed": { label: "Finance record viewed", icon: Eye, category: "finance" },
+  "leave.approved": { label: "Leave approved", icon: CircleCheck, category: "leave" },
+  "leave.declined": { label: "Leave declined", icon: CircleX, category: "leave" },
+  "leave.cancelled": { label: "Leave cancelled", icon: Undo2, category: "leave" },
+  "leave.recorded": { label: "Leave recorded for someone", icon: CalendarCheck, category: "leave" },
+  "leave.adjusted": { label: "Leave balance adjusted", icon: Pencil, category: "leave" },
+  "leave.type_changed": { label: "Leave type changed", icon: Pencil, category: "leave" },
+  "leave.holiday_changed": { label: "Holiday changed", icon: CalendarCheck, category: "leave" },
+  "leave.eligibility_changed": { label: "Leave eligibility changed", icon: Users, category: "leave" },
+  "leave.attachment_viewed": { label: "Leave attachment viewed", icon: Eye, category: "leave" },
   "document.issued": { label: "Document issued", icon: Stamp, category: "documents" },
   "document.revised": { label: "Document revised", icon: FileText, category: "documents" },
   "document.revoked": { label: "Document revoked", icon: CircleX, category: "documents" },
@@ -89,13 +102,14 @@ export const AUDIT_CATEGORY_LABEL: Record<AuditCategory, string> = {
   roles: "Roles",
   security: "Own account security",
   finance: "Finance",
+  leave: "Leave",
   documents: "Documents",
   other: "Other",
 };
 
 /** Actions grouped by area, in the order the filter lists them. */
 export function auditActionGroups(): Array<{ category: AuditCategory; label: string; actions: Array<{ action: AuditAction; label: string }> }> {
-  const order: AuditCategory[] = ["people", "sessions", "roles", "security", "finance", "documents", "other"];
+  const order: AuditCategory[] = ["people", "sessions", "roles", "security", "finance", "leave", "documents", "other"];
   return order.map((category) => ({
     category,
     label: AUDIT_CATEGORY_LABEL[category],

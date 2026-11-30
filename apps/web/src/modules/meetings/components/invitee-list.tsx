@@ -4,9 +4,10 @@ import { useState } from "react";
 import { CircleCheck, CircleX, Users } from "lucide-react";
 import type { Meeting } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
-import { Avatar, Button, Checkbox, RoleName, StatusTag, useToast } from "@big-brain/ui";
+import { Avatar, Button, Checkbox, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { OrganizerTag } from "./meeting-tags";
+import { PersonLink } from "@/shared/people/person-link";
 
 /** "5 invited", or once attendance is recorded "4 came, 1 absent". */
 export function peopleSummary(meeting: Pick<Meeting, "invitees">): string {
@@ -63,7 +64,7 @@ export function InviteeList({ meeting, onMeetingChange }: InviteeListProps) {
         <li className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2">
             <Avatar name={meeting.organizer.name} color={meeting.organizer.role.color} src={meeting.organizer.avatarUrl} size="sm" />
-            <RoleName name={meeting.organizer.name} color={meeting.organizer.role.color} className="truncate type-ui" />
+            <PersonLink person={meeting.organizer} colored className="truncate type-ui" />
           </span>
           <OrganizerTag onPanel />
         </li>
@@ -83,7 +84,7 @@ export function InviteeList({ meeting, onMeetingChange }: InviteeListProps) {
               ) : (
                 <span className="flex min-w-0 items-center gap-2">
                   <Avatar name={invitee.person.name} color={invitee.person.role.color} src={invitee.person.avatarUrl} size="sm" />
-                  <RoleName name={invitee.person.name} color={invitee.person.role.color} className="truncate type-ui" />
+                  <PersonLink person={invitee.person} colored className="truncate type-ui" />
                 </span>
               )}
               {!recording && invitee.attended !== null && (

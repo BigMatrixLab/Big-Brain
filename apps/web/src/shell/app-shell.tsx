@@ -12,6 +12,7 @@ import { VoiceProvider } from "@/modules/voice/components/voice-provider";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { navFor, routes } from "@/shared/nav/routes";
+import { PeopleLinksProvider } from "@/shared/people/people-links";
 import { useViewer, useViewerResource, ViewerProvider } from "@/shared/session/viewer";
 import { CommandMenu } from "./command-menu";
 import { EntityFilterProvider } from "./entity-filter";
@@ -67,7 +68,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <VoiceProvider>
             <EntityFilterProvider>
               <PageTitleProvider>
-                <Frame>{children}</Frame>
+                <PeopleLinksProvider>
+                  <Frame>{children}</Frame>
+                </PeopleLinksProvider>
               </PageTitleProvider>
             </EntityFilterProvider>
           </VoiceProvider>

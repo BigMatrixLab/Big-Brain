@@ -3,11 +3,12 @@
 import { memo, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Trash2, Volume2 } from "lucide-react";
 import { formatDateTime, formatTime } from "@big-brain/shared";
-import { Avatar, Button, ChatMessage, RoleName, cx, type MessageMention } from "@big-brain/ui";
+import { Avatar, Button, ChatMessage, cx, type MessageMention } from "@big-brain/ui";
 import type { ViewMessage } from "../lib/chat-view";
 import { api } from "@/shared/api/client";
 import { useOpenFile } from "@/shared/files/use-open-file";
 import { playSoundEffect } from "../lib/sound";
+import { PersonLink } from "@/shared/people/person-link";
 
 export interface MessageHandlers {
   onToggleReaction: (messageId: string, emoji: string) => void;
@@ -76,7 +77,7 @@ export const MessageRow = memo(function MessageRow({
           <div className="bb-msg__main">
             {!grouped && author && (
               <div className="bb-msg__head">
-                <RoleName name={author.name} color={author.role.color} />
+                <PersonLink person={author} colored />
                 <time className="bb-msg__time" dateTime={data.createdAt} title={formatDateTime(data.createdAt)}>
                   {formatTime(data.createdAt)}
                 </time>

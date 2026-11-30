@@ -6,6 +6,7 @@ import { formatDateTime, formatShortDate } from "@big-brain/shared";
 import { Alert, Avatar, Button, EmptyState, Modal, RoleBadge, RoleName, SkeletonItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { PersonLink } from "@/shared/people/person-link";
 
 const PRESENCE_WORD: Record<ChatPresence, string> = { online: "Online", away: "Away", offline: "Offline" };
 
@@ -25,7 +26,7 @@ export function MembersDialog({ open, onClose, title, members }: MembersDialogPr
           <li key={p.id} className="flex items-center gap-3 rounded-md px-1 py-1.5">
             <Avatar name={p.name} color={p.role.color} presence={p.presence} />
             <span className="flex min-w-0 flex-1 flex-col">
-              <RoleName name={p.name} color={p.role.color} />
+              <PersonLink person={p} colored />
               <span className="bb-muted text-[12px]">{PRESENCE_WORD[p.presence]}</span>
             </span>
             <RoleBadge role={p.role} />

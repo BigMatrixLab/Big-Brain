@@ -26,6 +26,7 @@ import {
   type MatrixPerson,
   type MatrixWeek,
 } from "@big-brain/ui";
+import { PersonLink } from "@/shared/people/person-link";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -177,7 +178,7 @@ function RemindDialog({ team, entityLabel, onClose }: RemindDialogProps) {
           <li key={row.person.id} className="bb-remindrow">
             <Avatar name={row.person.name} color={row.person.role.color} src={row.person.avatarUrl} size="sm" />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <RoleName name={row.person.name} color={row.person.role.color} className="truncate type-ui font-semibold" />
+              <PersonLink person={row.person} colored className="truncate type-ui font-semibold" />
               <MissingWeekChips weekIds={missingShown(row, team.weeks.map((w) => w.weekId))} total={row.missingCount} label={weekShortName} />
             </span>
           </li>

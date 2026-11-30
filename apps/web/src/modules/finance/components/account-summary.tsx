@@ -3,8 +3,9 @@
 import { Banknote, Clock, FolderKanban, Wallet } from "lucide-react";
 import type { ExpenseAccountRow } from "@big-brain/types";
 import { formatTaka } from "@big-brain/shared";
-import { MiniRanks, MiniSplit, RoleName, StatCard, StatusTag, type MiniRank, type TableColumn } from "@big-brain/ui";
+import { MiniRanks, MiniSplit, StatCard, StatusTag, type MiniRank, type TableColumn } from "@big-brain/ui";
 import { useFui } from "./request-stats";
+import { PersonLink } from "@/shared/people/person-link";
 
 /*
  * Pieces shared by My account and the Superadmin Accounts tab. An expense account is the
@@ -151,7 +152,7 @@ export function accountColumns(withPerson: boolean): TableColumn<ExpenseAccountR
       firstSortDirection: "ascending",
       cell: (r) => (
         <span className="flex flex-col whitespace-nowrap">
-          <RoleName name={r.person.name} color={r.person.role.color} />
+          <PersonLink person={r.person} colored />
           <span className="bb-muted type-meta">{r.person.role.name}</span>
         </span>
       ),

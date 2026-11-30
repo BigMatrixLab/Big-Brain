@@ -13,13 +13,13 @@ import {
   IconButton,
   Menu,
   MessageText,
-  RoleName,
   TextArea,
   TextField,
   formatFileSize,
   useToast,
   type FileDropItem,
 } from "@big-brain/ui";
+import { PersonLink } from "@/shared/people/person-link";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
 import { useOpenFile } from "@/shared/files/use-open-file";
@@ -348,7 +348,7 @@ export function CardComments({ card, setCard }: { card: CardDetail; setCard: Set
             <Avatar name={c.author.name} color={c.author.role.color} src={c.author.avatarUrl} size="sm" className="mt-0.5" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="flex flex-wrap items-baseline gap-x-2">
-                <RoleName name={c.author.name} color={c.author.role.color} />
+                <PersonLink person={c.author} colored />
                 <time dateTime={c.createdAt} title={formatDateTime(c.createdAt)} className="type-meta text-text-muted">
                   {formatRelative(c.createdAt)}
                 </time>

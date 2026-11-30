@@ -12,6 +12,7 @@ import { routes } from "@/shared/nav/routes";
 import { Sheet } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
 import { OpportunityFiles } from "./opportunity-files";
+import { PersonLink } from "@/shared/people/person-link";
 
 export interface OpportunitySheetProps {
   /** The call to show; the sheet is closed while null. */
@@ -96,8 +97,15 @@ function Facts({ card }: { card: FundOpportunity }) {
       <Meta label="Closing deadline">{card.closesOn ? formatDayKey(card.closesOn) : "No deadline"}</Meta>
       <Meta label="Type">{FUND_OPPORTUNITY_TYPE_LABEL[card.type]}</Meta>
       <Meta label="Entity">{card.entityId === "lab" ? "Lab" : "Company"}</Meta>
-      <Meta label="Owner">{card.owner?.name ?? "No owner"}</Meta>
-      <Meta label="Team">{people.length > 1 ? people.slice(1).map((p) => p.name).join(", ") : "Only the owner"}</Meta>
+      <Meta label="Owner">{card.owner ? <PersonLink person={card.owner} /> : "No owner"}</Meta>
+      <Meta label="Team">{people.length > 1
+          ? people.slice(1).map((p, i) => (
+              <span key={p.id}>
+                {i > 0 ? ", " : null}
+                <PersonLink person={p} />
+              </span>
+            ))
+          : "Only the owner"}</Meta>
       <Meta label="Project">{card.project?.name ?? "None"}</Meta>
       {card.appliedOn ? <Meta label="Applied">{formatDayKey(card.appliedOn)}</Meta> : null}
       {card.link ? (
