@@ -42,6 +42,7 @@ export const FILE_LIMITS: Record<string, number> = {
   fund: 25 * 1024 * 1024,
   fund_call: 25 * 1024 * 1024,
   document: 10 * 1024 * 1024,
+  leave: 10 * 1024 * 1024,
   person_file: 10 * 1024 * 1024,
 };
 

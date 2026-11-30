@@ -108,3 +108,5 @@ export async function userStatuses(db: Db, ids: readonly string[]): Promise<Map<
   for (const r of rows) out.set(r.id, { name: r.name, status: r.status });
   return out;
 }
+
+export * from "./person-service";

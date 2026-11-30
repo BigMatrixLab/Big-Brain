@@ -51,6 +51,9 @@ export const users = sqliteTable(
     invitedAt: integer("invited_at"),
     deactivatedAt: integer("deactivated_at"),
     deactivatedBy: text("deactivated_by"),
+    /** Offboarding: the Dhaka day the account is deactivated at 18:00 (job "scheduled-deactivations"). Null when nothing is scheduled. */
+    deactivateOn: text("deactivate_on"),
+    deactivateScheduledBy: text("deactivate_scheduled_by"),
     lastActiveAt: integer("last_active_at"),
     ...stamps,
   },

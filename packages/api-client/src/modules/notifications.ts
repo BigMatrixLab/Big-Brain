@@ -34,7 +34,7 @@ export interface NotificationsApi {
 /** Which kinds each filter on the Notifications page shows. "all" and "unread" do not filter by kind. */
 export const NOTIFICATION_FILTER_KINDS: Record<Exclude<NotificationFilter, "all" | "unread">, readonly NotificationKind[]> = {
   mentions: ["mention"],
-  approvals: ["expense_submitted", "expense_approved", "expense_rejected", "expense_paid"],
+  approvals: ["expense_submitted", "expense_approved", "expense_rejected", "expense_paid", "leave_requested", "leave_decided", "leave_cancelled"],
   logbook: ["logbook_missing"],
 };
 

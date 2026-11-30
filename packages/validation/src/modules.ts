@@ -10,3 +10,5 @@ export * from "./documents";
 export * from "./notifications";
 export * from "./audit";
 export * from "./voice";
+export * from "./leave";
+export * from "./people-profile";

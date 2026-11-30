@@ -9,6 +9,7 @@ import { httpMeetingsApi, mockMeetingsApi, type MeetingsApi } from "./modules/me
 import { httpLogBookApi, mockLogBookApi, type LogBookApi } from "./modules/logbook";
 import { httpFinanceApi, mockFinanceApi, type FinanceApi } from "./modules/finance";
 import { httpFundTrackerApi, mockFundTrackerApi, type FundTrackerApi } from "./modules/fund-tracker";
+import { httpLeaveApi, mockLeaveApi, type LeaveApi } from "./modules/leave";
 import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules/documents";
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
@@ -29,6 +30,8 @@ export interface ApiClient {
   finance: FinanceApi;
   fundTracker: FundTrackerApi;
   documents: DocumentsApi;
+  /** Leave requests, the team calendar, balances and (Superadmin) decisions and settings. */
+  leave: LeaveApi;
   notifications: NotificationsApi;
   dashboard: DashboardApi;
   audit: AuditApi;
@@ -51,6 +54,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       finance: mockFinanceApi(),
       fundTracker: mockFundTrackerApi(),
       documents: mockDocumentsApi(),
+      leave: mockLeaveApi(),
       notifications: mockNotificationsApi(),
       dashboard: mockDashboardApi(),
       audit: mockAuditApi(),
@@ -70,6 +74,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     finance: httpFinanceApi(http),
     fundTracker: httpFundTrackerApi(http),
     documents: httpDocumentsApi(http),
+    leave: httpLeaveApi(http),
     notifications: httpNotificationsApi(http),
     dashboard: httpDashboardApi(http),
     audit: httpAuditApi(http),

@@ -7,6 +7,7 @@ import type { AppEnv } from "../../env";
 import { FILE_LIMITS, createUpload, getFile } from "../../common/files";
 import { apiOrigin } from "../../common/people";
 import { requireViewer } from "../../common/session";
+import { profileFields } from "./profile-fields";
 import { bad, findPerson, parseFieldBody } from "./service";
 import { unauthenticated } from "../../common/errors";
 
@@ -15,7 +16,6 @@ import { unauthenticated } from "../../common/errors";
 
 export const routes = new Hono<AppEnv>();
 
-const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const own = { allowMissingTwoFactor: true } as const;
 
@@ -31,23 +31,7 @@ routes.get("/v1/me", async (c) => {
 routes.patch("/v1/me", async (c) => {
   const viewer = requireViewer(c, own);
   const input = await parseFieldBody(c, profileUpdateBody);
-  const set: Partial<typeof schema.users.$inferInsert> = {};
-  if (input.name !== undefined) {
-    const name = input.name.trim().replace(/\s+/g, " ");
-    if (!name) bad("name", "Enter your name as you want colleagues to see it.");
-    if (name.length > 80) bad("name", "Keep your name to 80 characters or fewer.");
-    set.name = name;
-  }
-  if (input.phone !== undefined) {
-    const phone = input.phone.trim();
-    if (phone && !PHONE.test(phone)) bad("phone", "Enter a phone number with digits only, such as +880 1712 345678.");
-    set.phone = phone || null;
-  }
-  if (input.title !== undefined) {
-    const title = input.title.trim();
-    if (title.length > 80) bad("title", "Keep your title to 80 characters or fewer.");
-    set.title = title || null;
-  }
+  const set = profileFields(input);
   if (Object.keys(set).length > 0) await c.var.db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, viewer.id));
   return c.json(await mePerson(c, viewer.id));
 });

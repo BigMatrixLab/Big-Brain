@@ -1,5 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
@@ -120,4 +120,23 @@ export async function sendDirectMessages(c: Context<AppEnv>, input: { fromId: st
       { userId: toId, muted: false },
     ]);
   }
+}
+
+/** Channels (project, company and private; not DMs) a person is a member of and has not left (1 query). */
+export async function channelCountOf(db: Db, userId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(schema.conversationMembers)
+    .innerJoin(schema.conversations, eq(schema.conversations.id, schema.conversationMembers.conversationId))
+    .where(and(eq(schema.conversationMembers.userId, userId), isNull(schema.conversationMembers.leftAt), ne(schema.conversations.kind, "dm"), isNull(schema.conversations.archivedAt)));
+  return row?.n ?? 0;
+}
+
+/** One statement that takes a person out of every channel. Messages stay as history; DMs are kept. */
+export function leaveChannelsItem(db: Db, userId: string, now: number): BatchItem<"sqlite"> {
+  const m = schema.conversationMembers;
+  return db
+    .update(m)
+    .set({ leftAt: now })
+    .where(and(eq(m.userId, userId), isNull(m.leftAt), inArray(m.conversationId, db.select({ id: schema.conversations.id }).from(schema.conversations).where(ne(schema.conversations.kind, "dm")))));
 }

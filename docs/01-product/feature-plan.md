@@ -340,6 +340,19 @@ Superadmins track funding calls on a board before they become funds.
 - Deadline reminders: 7 days and 1 day before a call in Found or Applying closes, at 09:00 Dhaka, the owner and team get an in-app notification, an email and a push, once each. Only Superadmins can open the board, so others get the reminder without the link. A call with nobody on it reminds every Superadmin. People can turn these off under "Funding call deadlines" in their notification settings.
 - Each fund shows **Received** (income entries from the funder) and **still to receive** (award minus received), with **Record money received** on the fund page and Received and To receive columns in the portfolio.
 
+## Leave
+
+Everyone asks for leave in Big Brain instead of by message; Superadmins approve it; everyone sees who is off. Full plan: [leave-plan.md](leave-plan.md). Decision: [0017](../17-decisions/0017-leave-management.md).
+
+- **Work week and year:** Sunday to Thursday (Asia/Dhaka). Leave counts working days only: weekends and company holidays are not counted. The leave year runs 1 January to 31 December; a request that crosses it is counted by year.
+- **Types and yearly days:** Casual 10, Sick 14 (a medical note can be attached), Annual 15, Maternity 112 (shown only to people a Superadmin marks eligible; calendar days) and Unpaid (no limit). Superadmins add, rename, change or retire types, add holidays and adjust a person's balance with a note.
+- **Half days:** a single day can be Morning or Afternoon (0.5 day). Balance = yearly days + adjustments - approved days; pending days show apart; no carry-over. Going over the balance is refused with the days left, except for Unpaid. A person cannot have two pending or approved requests on the same day.
+- **Flow:** ask (type, days, reason of 3 to 500 characters, optional PDF or image up to 10 MB, optional cover person; the form shows the days used and the balance after), a Superadmin approves or declines with a reason, the person can withdraw while pending (Undo) and cancel approved leave before it starts (after that only a Superadmin). A Superadmin cannot approve their own request unless they are the only Superadmin (audited). Superadmins can also record leave for someone, approved at once.
+- **Who sees what:** the team calendar shows Members and Admins "On leave" only; Superadmins and the person also see the type and reason. Sick and maternity reasons and attachments are for the person and Superadmins; viewing someone else's attachment is audited.
+- **Screens:** Leave in the sidebar, between Log Book and Finance, with My leave, Team calendar, Requests (Superadmin) and Settings (Superadmin). Home shows "Off today"; People shows an "On leave" tag.
+- **Log Book:** a week whose working days are all approved leave or holidays is not late or missing and gets no Friday reminder.
+- **Notifications:** `leave_requested` (to Superadmins), `leave_decided` and `leave_cancelled`, with a Leave row in notification settings. The audit log records approve, decline, Superadmin cancel, record, balance adjustments, type, holiday and eligibility changes, and viewing someone else's attachment.
+
 ## Document Hub
 
 The Document Hub generates and stores official documents, each on the issuing entity's own letterhead and design. Admins and Superadmins have the same full access to it.
@@ -409,6 +422,7 @@ Notifications arrive through three channels: the in-app notification center, ema
 | Log Book missing (Friday 10:00) | Modal at sign-in | Yes | |
 | Expense request submitted (to Superadmins) | Yes | | Yes |
 | Expense request approved, rejected or paid | Yes | Yes | Yes |
+| Leave requested (to Superadmins), decided or cancelled | Yes | Yes | Yes |
 | Document issued to you | Yes | Yes | |
 | Password reset requested (to Superadmins) | Yes | | Yes |
 | Sign-in from a new device | | Yes | |
@@ -442,7 +456,7 @@ The two risks to design against are **losing data** and **data leaking**. Hostin
 
 **Not included**
 
-- Leave and attendance
+- Attendance (clock in and out)
 - Onboarding and offboarding checklists
 - Recording or transcribing calls
 - Meeting RSVP

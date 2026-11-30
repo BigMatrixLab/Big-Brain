@@ -18,7 +18,7 @@ export const routes = new Hono<AppEnv>();
 const req = schema.expenseRequests;
 
 /** Sums approved and paid requests per person, project and status (one grouped query plus names). */
-async function buildAccount(db: Db, c: Context<AppEnv>, where: SQL | undefined): Promise<ExpenseAccount> {
+export async function buildAccount(db: Db, c: Context<AppEnv>, where: SQL | undefined): Promise<ExpenseAccount> {
   const groups = await db
     .select({ requesterId: req.requesterId, projectId: req.projectId, status: req.status, total: sql<number>`coalesce(sum(${req.amountPoisha}), 0)`, count: sql<number>`count(*)` })
     .from(req)

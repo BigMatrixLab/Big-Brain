@@ -7,6 +7,7 @@ import type {
   MeetingListQuery,
   MeetingPlanningOptions,
   MeetingSummary,
+  PersonMeetings,
 } from "@big-brain/types";
 import type { Context } from "hono";
 import { forbidden, invalid } from "../../common/errors";
@@ -17,7 +18,7 @@ import type { AppEnv } from "../../env";
 import { findMeeting, loadWindow } from "./load";
 import { isInvited, personIdsOf, toMeeting, toSummary, type Lookups } from "./model";
 import { memberIdsOf, ProjectResolver, visibleProjects } from "./projects";
-import { dhakaWeekBounds, EXPAND_MS, findConflicts } from "./recurrence";
+import { DAY_MS, dhakaWeekBounds, EXPAND_MS, findConflicts } from "./recurrence";
 import type { MeetingRec, SeriesRow } from "./types";
 
 export { ProjectResolver };
@@ -167,3 +168,16 @@ export async function busyCheck(c: Context<AppEnv>, viewer: Viewer, query: Meeti
   return out;
 }
 
+
+/** Profile Meetings tab: what a person organises or is invited to, upcoming and the last 30 days, that the viewer may see (about 6 queries). */
+export async function meetingsOfPerson(c: Context<AppEnv>, viewer: Viewer, personId: string, nowMs: number): Promise<PersonMeetings> {
+  const db = c.var.db;
+  const resolver = new ProjectResolver(db, viewer);
+  const loaded = await loadWindow(db, nowMs - 30 * DAY_MS, nowMs + EXPAND_MS, { personId });
+  const seen: MeetingRec[] = [];
+  for (const rec of loaded.recs) if (await canSee(rec, viewer, resolver)) seen.push(rec);
+  const lk = await lookupsFor(db, apiOrigin(c), seen, loaded.series, resolver);
+  const upcoming = seen.filter((r) => r.end > nowMs && r.cancelledAt === null).sort(byStart(1));
+  const recent = seen.filter((r) => r.end <= nowMs || r.cancelledAt !== null).filter((r) => r.start <= nowMs).sort(byStart(-1));
+  return { upcoming: upcoming.map((r) => toSummary(r, viewer, lk)), recent: recent.map((r) => toSummary(r, viewer, lk)) };
+}

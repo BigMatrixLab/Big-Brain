@@ -23,7 +23,7 @@ Authentication is built in-house ([decision 0011](../17-decisions/0011-auth-buil
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `user` | `id`, `email` (unique), `name`, `title`, `phone`, `avatar_file_id`, `role_id`, `permission_level` (`member`, `admin`, `superadmin`), `status` (`invited`, `active`, `deactivated`), `joined_at`, `password_hash`, `must_change_password`, `temp_password_expires_at`, `password_changed_at`, `two_factor_enabled`, `two_factor_email_enabled`, `theme` (`standard`, `fui`), `color_mode` (`auto`, `light`, `dark`), `accent_standard` (`amber` default), `accent_fui` (`green` default), `sounds_on`, `invited_at`, `deactivated_at`, `deactivated_by`, `last_active_at`, `created_at`, `updated_at`, `created_by` | `password_hash` is a PBKDF2 string with its parameters (decision 0003); null until an invite is accepted. A Superadmin-issued temporary password works once and expires after 24 hours. Deactivated users are never deleted. |
+| `user` | `id`, `email` (unique), `name`, `title`, `phone`, `avatar_file_id`, `role_id`, `permission_level` (`member`, `admin`, `superadmin`), `status` (`invited`, `active`, `deactivated`), `joined_at`, `password_hash`, `must_change_password`, `temp_password_expires_at`, `password_changed_at`, `two_factor_enabled`, `two_factor_email_enabled`, `theme` (`standard`, `fui`), `color_mode` (`auto`, `light`, `dark`), `accent_standard` (`amber` default), `accent_fui` (`green` default), `sounds_on`, `invited_at`, `deactivated_at`, `deactivated_by`, `deactivate_on` (Dhaka day of a scheduled offboarding deactivation, 18:00), `deactivate_scheduled_by`, `last_active_at`, `created_at`, `updated_at`, `created_by` | `password_hash` is a PBKDF2 string with its parameters (decision 0003); null until an invite is accepted. A Superadmin-issued temporary password works once and expires after 24 hours. Deactivated users are never deleted. |
 | `user_entities` | `user_id`, `entity_id`, `added_by`, `added_at` | Which entities a person belongs to. Changes write `audit_log`. |
 | `session` | `id`, `user_id`, `token_hash` (unique), `stage` (`active`, `two_factor`, `change_password`), `expires_at`, `ip_address`, `user_agent`, `city`, `created_at`, `last_active_at`, `failed_codes`, `email_code_hash`, `email_code_expires_at`, `email_code_sent_at` | The cookie holds a random token; only its SHA-256 hash is stored. A pending sign-in (second step, temporary password) is a session with its own `stage` and a 10 minute life. Revoking or expiry deletes the row (the daily `housekeeping` job removes expired ones); ending someone else's session is kept in `audit_log`. |
 | `two_factor` | `user_id`, `secret_encrypted`, `pending_secret_encrypted`, `recovery_code_hashes` (JSON array), `updated_at` | The authenticator secret is AES-GCM encrypted with `TOTP_ENCRYPTION_KEY`. `pending_secret_encrypted` holds the secret during setup until a code confirms it. Recovery codes are stored only as SHA-256 hashes. Regenerating them replaces the array and writes `audit_log`. |
@@ -108,6 +108,19 @@ Inside each conversation's Durable Object (SQLite):
 | `logbook_reminders` | `user_id`, `week_start_on`, `emailed_at` | One Friday email per missing week. |
 
 Who must log comes from `roles.logbook_exempt` (true for CEO only).
+
+### Leave
+
+Migration `0010_leave`. Days are Dhaka day keys (`*_on`); amounts are integer half days. Balances are computed from these tables, never stored: yearly days + adjustments - approved days, per person, type and year (1 January to 31 December). A request that crosses 31 December counts toward each year by its days in that year.
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `leave_types` | `id`, `name`, `code` (unique), `yearly_half_days` (null = no limit), `counts` (`working_days`, `calendar_days`), `needs_eligibility`, `requires_note_over_days`, `position`, `retired_at`, `created_at`, `updated_at`, `created_by` | Seeded: Casual 20, Sick 28, Annual 30, Maternity 224 (eligibility, calendar days) and Unpaid (no limit), as half days. Retired, never deleted. |
+| `leave_requests` | `id`, `user_id`, `type_id`, `start_on`, `end_on`, `part` (`full`, `am`, `pm`), `half_days`, `reason`, `attachment_file_id`, `cover_user_id`, `status` (`pending`, `approved`, `declined`, `withdrawn`, `cancelled`), `decided_by`, `decided_at`, `decision_note`, `recorded_by`, `self_approved`, `created_at`, `updated_at`, `created_by`, `deleted_at`, `deleted_by` | `half_days` is counted when asked, without weekends and the holidays that applied to the person. Indexed on (`user_id`, `start_on`) and (`status`, `start_on`). |
+| `leave_request_history` | `id`, `request_id`, `action` (`requested`, `recorded`, `approved`, `declined`, `withdrawn`, `cancelled`), `old_value`, `new_value`, `changed_by`, `changed_at` | Written in the same batch as each change. |
+| `leave_adjustments` | `id`, `user_id`, `type_id`, `year`, `half_days` (+ or -), `note`, `created_by`, `created_at` | Append-only Superadmin changes to a yearly balance. |
+| `leave_eligibility` | `user_id`, `type_id`, `granted_by`, `granted_at` | Primary key (`user_id`, `type_id`). Who may see and ask for a type that needs eligibility. Revoking removes the row; the audit log keeps the change. |
+| `holidays` | `id`, `day`, `name`, `entity_scope` (`solutions`, `lab`, null = both), `created_at`, `updated_at`, `created_by`, `deleted_at`, `deleted_by` | The seeded 2026 and 2027 list is sample data (moon-based dates are approximate); a Superadmin edits it. |
 
 ### Finance
 

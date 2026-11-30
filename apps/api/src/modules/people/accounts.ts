@@ -6,7 +6,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { conflict } from "../../common/errors";
-import { kickDispatcher, outboxEmail } from "../../common/notify";
+import { kickDispatcher, notifyItems, outboxEmail } from "../../common/notify";
 import { apiOrigin } from "../../common/people";
 import { endAllSessions, requireLevel, requireViewer } from "../../common/session";
 import { parseQuery } from "../../common/validate";
@@ -31,6 +31,7 @@ import {
 
 export const routes = new Hono<AppEnv>();
 
+const LEVEL_RANK = { member: 0, admin: 1, superadmin: 2 } as const;
 const TEMP_PASSWORD_TTL_MS = 24 * 60 * 60 * 1000;
 const TEMP_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 
@@ -88,6 +89,7 @@ routes.patch("/v1/users/:id/role", async (c) => {
   const target = (await findPerson(db, apiOrigin(c), c.req.param("id"))).user;
   const items: BatchItem<"sqlite">[] = [];
   const set: Partial<typeof schema.users.$inferInsert> = {};
+  let roleName = "";
 
   if (input.roleId !== undefined && input.roleId !== target.roleId) {
     const [before, role] = await Promise.all([
@@ -96,6 +98,7 @@ routes.patch("/v1/users/:id/role", async (c) => {
     ]);
     if (!role) bad("roleId", "Choose a role from the list.");
     set.roleId = role.id;
+    roleName = role.name;
     items.push(auditPerson(db, c, viewer, "person.role_changed", target, `${before?.name ?? "No role"} to ${role.name}`));
   }
   if (input.level !== undefined && input.level !== target.permissionLevel) {
@@ -105,7 +108,19 @@ routes.patch("/v1/users/:id/role", async (c) => {
     items.push(auditPerson(db, c, viewer, "person.level_changed", target, `${LEVEL_WORD[target.permissionLevel]} to ${LEVEL_WORD[input.level]}${note}`));
   }
   if (items.length > 0) {
-    await db.batch([db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, target.id)), ...items]);
+    // The person is told in the same batch as the audit row (kind role_changed, no email).
+    const notices: BatchItem<"sqlite">[] = [];
+    if (set.roleId !== undefined) {
+      const title = `${viewer.name} changed your role to ${roleName}`;
+      notices.push(...(await notifyItems(db, c.env, { recipientIds: [target.id], kind: "role_changed", title, link: "/settings/", actorId: viewer.id, push: true })));
+    }
+    if (set.permissionLevel !== undefined) {
+      const raised = LEVEL_RANK[set.permissionLevel] > LEVEL_RANK[target.permissionLevel];
+      const title = `${viewer.name} ${raised ? "gave you" : "changed you to"} ${LEVEL_WORD[set.permissionLevel]} permission`;
+      notices.push(...(await notifyItems(db, c.env, { recipientIds: [target.id], kind: "role_changed", title, link: "/settings/", actorId: viewer.id, push: true })));
+    }
+    await db.batch([db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, target.id)), ...items, ...notices]);
+    kickDispatcher(c.env, c.executionCtx);
   }
   return c.json(await loadAccount(db, apiOrigin(c), target.id));
 });

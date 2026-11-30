@@ -103,6 +103,29 @@ Client module: `people`. `/api/v1/people` is the directory every signed-in perso
 | POST | `/api/v1/roles` | S | Body `{ name, color, defaultLevel }`. Create a role. *Audited* |
 | PATCH | `/api/v1/roles/:id` | S | Rename, recolour or change the default level. *Audited* |
 
+#### Person hub: profile, tabs and offboarding
+
+Client module: `people` (`openableProfiles`, `profile`, `profileWork`, `profileMeetings`, `profileLogBook`, `profileLeave`, `profileMoney`, `profileDocuments`, `editProfile`, `setPersonAvatar`, `offboarding`, `offboard`, `cancelScheduledDeactivation`). See `docs/01-product/connected-plan.md`, sections 1.1 and 1.3.
+
+**Profile access rule.** A viewer may open person X's profile when they are a Superadmin, an Admin, X themselves, or a Lead of any project X is a member of. Everyone else gets `not_found` (404) on the profile and on every tab, so a profile's existence is not revealed. Each tab then has its own audience; outside it the answer is `forbidden` (403). `GET /api/v1/people/:id` stays the open directory lookup. A role or level change (`PATCH /api/v1/users/:id/role`) now sends the person a `role_changed` notification in the same batch as the audit row.
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/people/openable` | M | `{ ids }`: people whose profile the viewer may open (everyone for Admins; the person plus members of projects they lead, for others). Names elsewhere link only for these ids |
+| GET | `/api/v1/people/:id/profile` | Access rule | Overview: `{ person, isSelf, onLeaveUntil, projectCount, tabs, scheduledDeactivation }`. `tabs` lists the tabs the viewer may open; `scheduledDeactivation` is set only for Superadmins |
+| GET | `/api/v1/people/:id/work` | Access rule | `{ sharedOnly, projects, cardsByProject, fundCalls }`: projects with the person's role, open cards by project (overdue first), fund calls they own or are on (Superadmin only, else `null`). A Lead sees only projects they share |
+| GET | `/api/v1/people/:id/meetings` | A or self | `{ upcoming, recent }`: meetings they organise or are invited to, upcoming and the last 30 days, that the viewer may see |
+| GET | `/api/v1/people/:id/logbook` | A or self | `{ exempt, weeks }`: the last 10 weeks with status |
+| GET | `/api/v1/people/:id/leave` | S or self | `{ balances, upcoming, past }` |
+| GET | `/api/v1/people/:id/money` | S or self | `{ requests, account }`: expense requests and the member account by project. Salary is never included |
+| GET | `/api/v1/people/:id/documents` | S or self | `{ documents, uploads }`. Opening a document is audited by the documents module as before (`document.viewed`) |
+| PATCH | `/api/v1/users/:id/profile` | S | Body `{ name?, title?, phone?, avatarFileId? }`, validated like `PATCH /api/v1/me`. `avatarFileId` is a confirmed avatar upload made by the Superadmin, or `null` to remove the photo. *Audited* (`person.profile_edited`) |
+| GET | `/api/v1/users/:id/offboarding` | S | What the person holds: open cards, projects they lead or oversee (`replacementRequired`), future meetings they organise (a series counts once), pending expense and leave requests, money due (read only), funding calls they own, channel count, active members of the projects involved |
+| POST | `/api/v1/users/:id/offboard` | S | Body `{ cards?, leads?, meetings?, requests?, fundCalls?, deactivateOn? }` (shapes in `OffboardInput`). Every item is optional and an item left out is skipped, left as it is; a card is unassigned only when `assignTo` is null. A project keeps at least one Lead and exactly one Overseer: removal without a replacement is `conflict`. Everything runs in one `db.batch()` with one audit line (`person.offboarded`, or `person.deactivation_scheduled`), then deactivates now (sessions ended, channels left, DMs kept) or at 18:00 Dhaka on `deactivateOn`. People who receive cards, a project role or a meeting are notified. Limits per call: 100 cards, 6 project roles, 10 meetings, 30 requests, 20 funding calls (the 50-query budget). Returns `{ person, handedOver, skipped, deactivatedNow, scheduledFor }` |
+| DELETE | `/api/v1/users/:id/offboard-schedule` | S | Cancels a scheduled deactivation; handovers stay. *Audited* (`person.deactivation_cancelled`) |
+
+Job `scheduled-deactivations` (`POST /api/internal/jobs/scheduled-deactivations`, every 5 minutes with the other jobs; `?force=1` ignores the time) deactivates accounts from 18:00 Dhaka on their last working day, or on any later run if one was missed. The last active Superadmin is skipped and stays scheduled. `PersonAccount.deactivateOn` shows the day while one is scheduled.
+
 ### Projects
 
 | Method | Path | Level | Purpose |
@@ -200,6 +223,36 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | GET | `/api/v1/users/:id/logbook?count=` | A, or self | A person's Log Book |
 | GET | `/api/v1/users/:id/logbook/:weekStartOn` | A, or self | One week of a person's log |
 | GET | `/api/v1/users/:id/logbook/:weekStartOn/history` | A, or writer | Edit history for that week |
+
+### Leave
+
+Days are Dhaka day keys (`YYYY-MM-DD`); amounts are integer half days (`halfDays`, 1 day = 2). Counting skips Friday, Saturday and company holidays (maternity counts every day). The Who column shows the least level that may call. Rules: [leave plan](../01-product/leave-plan.md), [decision 0017](../17-decisions/0017-leave-management.md).
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/leave/me?year=` | M | `{ year, balances, requests }`: my balance per type I can ask for (`yearlyHalfDays`, `adjustmentHalfDays`, `usedHalfDays`, `pendingHalfDays`, `leftHalfDays`; `null` days left for Unpaid) and my requests, newest first |
+| GET | `/api/v1/leave/calendar?from=&to=&entity=` | M | `{ from, to, entries, holidays }` for at most 100 days. Members and Admins get approved leave as `redacted: true` (no `type`, no `reason`, no pending); Superadmins, and the person for their own, get both, and pending too. `entity`: `all`, `solutions`, `lab` |
+| GET | `/api/v1/leave/preview?typeId=&start=&end=&part=` | M | `{ halfDays, leftHalfDays, afterHalfDays, overBalance, overlap, problem }` for the form. A refusal comes back in `problem`, not as an error |
+| POST | `/api/v1/leave/requests` | M | Body `{ typeId, start, end, part?, reason, attachmentFileId?, coverUserId? }`. `part`: `full` (default), `am`, `pm` (single day only). Reason 3 to 500 characters. Starts from today. Pending; Superadmins get a notification, email and push. `invalid_input` for an unknown, retired or not-enabled type, no working days, overlap with a pending or approved request, or going over the balance (not Unpaid), with the days left in the message |
+| POST | `/api/v1/leave/requests/:id/withdraw` | M, owner | Pending only (`conflict` otherwise) |
+| POST | `/api/v1/leave/requests/:id/cancel` | M, owner; S any | Body `{ note? }`. Approved only. The person before the first day; from the first day on, `forbidden` unless a Superadmin. *Audited* (`leave.cancelled`) when a Superadmin does it. Notifies the other side |
+| GET | `/api/v1/leave/requests?status=` | S | Pending first (soonest start), then the rest newest first, 80 of each at most. `status`: one status or `decided` |
+| GET | `/api/v1/leave/requests/:id` | M, owner; S any | `{ request, balances, overlapping, history }`. `overlapping` (other people's leave on those days) and every balance type are for Superadmins. Anyone else gets `not_found` |
+| POST | `/api/v1/leave/requests/:id/approve` | S | Body `{ note? }`. Checks the balance again. Not your own request unless you are the only active Superadmin, then `selfApproved`. *Audited* (`leave.approved`). Notifies the person |
+| POST | `/api/v1/leave/requests/:id/decline` | S | Body `{ note }` (3 to 300 characters, required). Not your own. *Audited* (`leave.declined`). Notifies the person |
+| POST | `/api/v1/leave/records` | S | Leave taken without asking: same body plus `userId`, any date, approved at once, `recordedBy` set. Not for yourself. *Audited* (`leave.recorded`) |
+| GET / POST / PATCH | `/api/v1/leave/types`, `/api/v1/leave/types/:id` | M read; S write | Members get the types they can ask for (maternity only when enabled for them); Superadmins get all, retired too. Create body `{ name, code, yearlyHalfDays (null = no limit), counts, needsEligibility, requiresNoteOverDays }`; patch also takes `retired` and `position`. Types are retired, never deleted; a taken code is `conflict`. *Audited* (`leave.type_changed`) |
+| GET | `/api/v1/leave/holidays?year=` | M | Company holidays for a year: `{ id, day, name, entityId }` (`entityId` null = both) |
+| POST / PATCH / DELETE | `/api/v1/leave/holidays`, `/api/v1/leave/holidays/:id` | S | Body `{ day, name, entityId? }`. Delete is soft (204). *Audited* (`leave.holiday_changed`) |
+| GET | `/api/v1/leave/people/:id?year=` | S | `{ person, year, balances, eligibleTypeIds, adjustments }` for the Settings tab |
+| POST | `/api/v1/leave/adjustments` | S | Body `{ userId, typeId, year, halfDays (+ or -, not 0), note }`. Append-only. Returns the person's settings. *Audited* (`leave.adjusted`) |
+| PUT | `/api/v1/leave/eligibility` | S | Body `{ userId, typeId, eligible }`. Only for a type that needs it (maternity). *Audited* (`leave.eligibility_changed`) |
+
+Attachments: upload with `POST /api/v1/files/upload-url` and `ownerModule: "leave"` (10 MB), then pass the id as `attachmentFileId`. The file must be the uploader's own and confirmed. Only the person and Superadmins can open it with `GET /api/v1/files/:id/url`; a Superadmin opening someone else's is audited (`leave.attachment_viewed`).
+
+Notification kinds: `leave_requested` (to Superadmins), `leave_decided` (to the person, also when leave is recorded for them), `leave_cancelled`. Settings row `leave` (in-app, email and push on by default). Links: `/leave/?tab=requests&request=<id>` for Superadmins, `/leave/?request=<id>` for the person.
+
+Log Book: a week whose Sunday to Thursday days are all approved full-day leave or holidays is not Late or Missing (it reads `exempt` when nothing was submitted) and gets no Friday reminder. The Log Book asks the leave module through `fullyOnLeaveWeeks()`.
 
 ### Finance
 

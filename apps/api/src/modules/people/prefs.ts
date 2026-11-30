@@ -33,6 +33,7 @@ const ROWS: PrefMeta[] = [
   { event: "expense_submitted", label: "Expense requests to review", description: "When someone submits a request" },
   { event: "expense_decided", label: "Your expense requests", description: "Approved, rejected or paid" },
   { event: "fund_deadlines", label: "Funding call deadlines", description: "7 days and 1 day before a call you own or work on closes" },
+  { event: "leave", label: "Leave", description: "Requests to decide, decisions on your leave and cancellations" },
   { event: "document_issued", label: "Documents issued to you", description: "Letters and certificates from the Document Hub" },
   { event: "password_reset_requested", label: "Password reset requests", description: "When someone asks a Superadmin for a reset" },
   { event: "new_device_sign_in", label: "Sign-in from a new device", description: "An email each time your account is used on a new device", notes: { email: "Kept on for security" } },

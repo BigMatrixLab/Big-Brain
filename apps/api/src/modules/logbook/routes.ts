@@ -21,6 +21,7 @@ import {
   peopleWithMissingWeeks,
   resolveWeek,
   toEntry,
+  weekExcused,
   weekSummaries,
   writesLogBook,
 } from "./service";
@@ -57,7 +58,7 @@ async function readContext(c: Context<AppEnv>, viewer: Viewer, personId: string 
 async function weekResponse(c: Context<AppEnv>, personId: string | undefined, weekId: string | undefined) {
   const viewer = requireViewer(c);
   const { nowMs, person, week, entry } = await readContext(c, viewer, personId, weekId);
-  return c.json(toEntry(viewer.id, person, week, entry, nowMs));
+  return c.json(toEntry(viewer.id, person, week, entry, nowMs, await weekExcused(c.var.db, person.id, week.id)));
 }
 
 async function weeksResponse(c: Context<AppEnv>, personId: string | undefined) {

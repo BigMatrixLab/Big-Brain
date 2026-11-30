@@ -85,3 +85,5 @@ export async function pendingApprovals(db: Db, limit: number, origin = "", entit
     }),
   };
 }
+
+export { decideExpenseItems, memberAccountOf, pendingExpenseRequestsOf, personMoney } from "./person";

@@ -14,7 +14,7 @@ const uploadSchema = z.object({
   fileName: z.string().min(1).max(200),
   contentType: z.string().max(120).default("application/octet-stream"),
   size: z.number().int().positive(),
-  ownerModule: z.enum(["card", "chat", "expense", "fund", "fund_call", "document", "person_file"]),
+  ownerModule: z.enum(["card", "chat", "expense", "fund", "fund_call", "document", "person_file", "leave"]),
 });
 
 export const routes = new Hono<AppEnv>();

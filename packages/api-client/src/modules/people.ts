@@ -28,8 +28,10 @@ import { getMockSettings } from "../mock/scenario";
 import { conflict, invalid, mockList, mockRead, mockShellRead, mockWrite, newId, notFound, nowIso, viewer as fixtureViewer } from "../mock/transport";
 import { ApiError } from "../errors";
 import { recordAudit } from "./audit";
+import { httpOffboarding, mockOffboarding, mockRunScheduledDeactivations, resetOffboardingMock, type OffboardingApi } from "./people-offboarding";
+import { httpPeopleHub, mockPeopleHub, type PeopleHubApi, type PeopleMockInternals } from "./people-hub";
 
-export interface PeopleApi {
+export interface PeopleApi extends PeopleHubApi, OffboardingApi {
   // ----- Directory (every signed-in person) -----
   /** The signed-in person. */
   me(): Promise<Person>;
@@ -178,6 +180,7 @@ function defaultPrefs(): NotificationPrefRow[] {
     { event: "expense_submitted", label: "Expense requests to review", description: "When someone submits a request", inApp: on, email: na, push: on },
     { event: "expense_decided", label: "Your expense requests", description: "Approved, rejected or paid", inApp: on, email: on, push: on },
     { event: "fund_deadlines", label: "Funding call deadlines", description: "7 days and 1 day before a call you own or work on closes", inApp: on, email: on, push: on },
+    { event: "leave", label: "Leave", description: "Requests to decide, decisions on your leave and cancellations", inApp: on, email: on, push: on },
     { event: "document_issued", label: "Documents issued to you", description: "Letters and certificates from the Document Hub", inApp: on, email: on, push: na },
     { event: "password_reset_requested", label: "Password reset requests", description: "When someone asks a Superadmin for a reset", inApp: on, email: na, push: on },
     { event: "new_device_sign_in", label: "Sign-in from a new device", description: "An email each time your account is used on a new device", inApp: na, email: { state: "always", note: "Kept on for security" }, push: na },
@@ -227,6 +230,7 @@ let state: PeopleState = seed();
 /** For tests: back to the fixtures. */
 export function resetPeopleMock(): void {
   state = seed();
+  resetOffboardingMock();
 }
 
 // ---------- Helpers ----------
@@ -381,8 +385,48 @@ export function mockRegenerateRecoveryCodes(): string[] {
   return codes;
 }
 
+/** What the person hub and offboarding mocks borrow from this module's state. */
+function hubInternals(): PeopleMockInternals {
+  return {
+    me: () => me(),
+    find: (id) => toPerson(find(id)),
+    toAccount: (id) => toAccount(find(id)),
+    patch: (id, fields, details) => {
+      const p = find(id);
+      if (fields.name !== undefined) p.name = fields.name;
+      if (fields.title !== undefined) p.title = fields.title ?? undefined;
+      if (fields.phone !== undefined) p.phone = fields.phone ?? undefined;
+      if (fields.avatarUrl !== undefined) p.avatarUrl = fields.avatarUrl ?? undefined;
+      audit(p, "person.profile_edited", details);
+    },
+    objectUrl,
+    guardLastSuperadmin: (id) => guardLastSuperadmin(find(id)),
+    deactivate: (id, action, details) => {
+      const p = find(id);
+      p.status = "deactivated";
+      p.deactivatedAt = nowIso();
+      p.deactivateOn = undefined;
+      endSessions(id);
+      audit(p, action, details);
+    },
+    schedule: (id, on, action, details) => {
+      const p = find(id);
+      p.deactivateOn = on ?? undefined;
+      audit(p, action, details);
+    },
+    scheduled: () => live().filter((p) => p.deactivateOn && p.status !== "deactivated").map((p) => ({ id: p.id, on: p.deactivateOn as string })),
+  };
+}
+
+/** Mock of the scheduled-deactivations job, for tests and demos: deactivates people whose last working day has come. */
+export function mockRunScheduledDeactivationsNow(now?: Date): number {
+  return mockRunScheduledDeactivations(hubInternals(), now);
+}
+
 export function mockPeopleApi(): PeopleApi {
   return {
+    ...mockPeopleHub(hubInternals()),
+    ...mockOffboarding(hubInternals()),
     me: () => mockShellRead(() => toPerson(me())),
     list: () => mockList(() => live().map(toPerson), () => []),
     get: (id) => mockRead(() => toPerson(find(id))),
@@ -669,6 +713,7 @@ export function mockPeopleApi(): PeopleApi {
         guardLastSuperadmin(target);
         target.status = "deactivated";
         target.deactivatedAt = nowIso();
+        target.deactivateOn = undefined;
         const ended = endSessions(target.id);
         audit(target, "person.deactivated", ended > 0 ? `Signed out of ${ended} ${ended === 1 ? "session" : "sessions"}` : "No active sessions");
         return toAccount(target);
@@ -722,6 +767,8 @@ export function mockPeopleApi(): PeopleApi {
 export function httpPeopleApi(http: Http): PeopleApi {
   const user = (id: string) => `/v1/users/${encodeURIComponent(id)}`;
   return {
+    ...httpPeopleHub(http),
+    ...httpOffboarding(http),
     me: () => http.get("/v1/me"),
     list: () => http.get("/v1/people"),
     get: (id) => http.get(`/v1/people/${encodeURIComponent(id)}`),

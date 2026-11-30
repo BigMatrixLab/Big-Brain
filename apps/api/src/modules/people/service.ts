@@ -103,6 +103,7 @@ export function toAccount(row: AccountRow, sessions: number): PersonAccount {
   };
   const invitedAt = user.invitedAt ?? (user.status === "invited" ? user.joinedAt : null);
   if (invitedAt) account.invitedAt = new Date(invitedAt).toISOString();
+  if (user.deactivateOn && user.status !== "deactivated") account.deactivateOn = user.deactivateOn;
   if (user.status === "deactivated" && user.deactivatedAt) account.deactivatedAt = new Date(user.deactivatedAt).toISOString();
   return account;
 }

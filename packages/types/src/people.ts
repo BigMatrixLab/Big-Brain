@@ -13,6 +13,8 @@ export interface PersonAccount extends Person {
   deactivatedAt?: string;
   /** Active sessions on all devices. */
   sessionCount: number;
+  /** Dhaka day the account will be deactivated at 18:00 (offboarding), while one is scheduled. */
+  deactivateOn?: string;
 }
 
 /** Filters for the People list. Empty fields are ignored. */
@@ -86,6 +88,7 @@ export type NotificationPrefEvent =
   | "expense_submitted"
   | "expense_decided"
   | "fund_deadlines"
+  | "leave"
   | "document_issued"
   | "password_reset_requested"
   | "new_device_sign_in";

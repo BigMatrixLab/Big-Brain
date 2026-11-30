@@ -17,6 +17,7 @@ import type {
   MeetingStatus,
   MeetingSummary,
   Person,
+  PersonMeetings,
   PersonRef,
 } from "@big-brain/types";
 import { dhakaDayKey, dhakaToUtc, dhakaWeekday } from "@big-brain/shared";
@@ -1164,4 +1165,33 @@ export function httpMeetingsApi(http: Http): MeetingsApi {
     options: () => http.get("/v1/me/meetings/options"),
     busy: (query) => http.post("/v1/meetings/busy", query),
   };
+}
+
+/**
+ * Mock side of the profile Meetings tab: what a person organises or is invited to that the viewer may see,
+ * upcoming and over the last 30 days. Permissions are the hub's job; this only reads.
+ */
+export function mockMeetingsOfPerson(personId: string): PersonMeetings {
+  const who = viewer();
+  const now = clock();
+  const rows = instances(now - 30 * DAY_MS, now + EXPAND_WEEKS * 7 * DAY_MS).filter((m) => isInvited(m, personId) && canSee(m, who));
+  const upcoming = sortByStart(rows.filter((m) => ms(m.end) > now && m.status === "scheduled"), 1);
+  const recent = sortByStart(rows.filter((m) => ms(m.start) <= now && (ms(m.end) <= now || m.status !== "scheduled")), -1);
+  return { upcoming: upcoming.map((m) => toSummary(m, who)), recent: recent.map((m) => toSummary(m, who)) };
+}
+
+/** Mock side of offboarding: the meetings and series a person organises that have not ended, soonest first. */
+export function mockOrganisedMeetings(personId: string): { id: string; series: boolean; summary: MeetingSummary }[] {
+  const who = viewer();
+  const now = clock();
+  const rows = sortByStart(instances(now, now + EXPAND_WEEKS * 7 * DAY_MS).filter((m) => m.organizerId === personId && m.status === "scheduled" && ms(m.end) > now), 1);
+  const seen = new Set<string>();
+  const out: { id: string; series: boolean; summary: MeetingSummary }[] = [];
+  for (const m of rows) {
+    const key = m.seriesId ?? m.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: m.id, series: Boolean(m.seriesId), summary: toSummary(m, who) });
+  }
+  return out;
 }

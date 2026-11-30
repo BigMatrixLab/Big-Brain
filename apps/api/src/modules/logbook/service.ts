@@ -27,6 +27,7 @@ import type { Context } from "hono";
 import { invalid, notFound } from "../../common/errors";
 import { apiOrigin, loadPeople, loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import type { AppEnv } from "../../env";
+import { fullyOnLeaveWeeks } from "../leave/service";
 
 /*
  * Log Book rules (feature plan, Log Book): weeks run Sunday to Thursday in Dhaka, an entry is
@@ -62,18 +63,41 @@ export function resolveWeek(weekId: string | undefined, nowMs: number): LogWeek 
   return week;
 }
 
-export function statusOf(person: Pick<Person, "logBookExempt">, week: LogWeek, entry: EntryRow | undefined, nowMs: number): LogBookStatus {
+/**
+ * `excused`: the person's Sunday to Thursday days that week are all approved leave or holidays
+ * (see excusedWeeks). Such a week is never late or missing; with nothing submitted it reads "exempt".
+ */
+export function statusOf(person: Pick<Person, "logBookExempt">, week: LogWeek, entry: EntryRow | undefined, nowMs: number, excused = false): LogBookStatus {
   if (person.logBookExempt) return "exempt";
-  if (entry?.submittedAt) return isLate(week, entry.submittedAt) ? "late" : "submitted";
-  return isLogWeekOver(week, nowMs) ? "missing" : "draft";
+  if (entry?.submittedAt) return !excused && isLate(week, entry.submittedAt) ? "late" : "submitted";
+  if (!isLogWeekOver(week, nowMs)) return "draft";
+  return excused ? "exempt" : "missing";
 }
 
-export function toEntry(viewerId: string, person: Person, week: LogWeek, entry: EntryRow | undefined, nowMs: number): LogBookEntry {
+/**
+ * "userId:weekId" keys for each person's excused weeks, from their first Log Book week to now.
+ * Asks the leave module, the only way Log Book reads leave. (3 queries)
+ */
+export async function excusedWeeks(db: Db, people: readonly Pick<Person, "id" | "joinedAt">[], nowMs: number): Promise<Set<string>> {
+  if (people.length === 0) return new Set();
+  const current = logWeekFor(nowMs);
+  const earliest = people.map(firstWeekFor).reduce((a, b) => (a.start.getTime() <= b.start.getTime() ? a : b));
+  const weekIds: string[] = [];
+  for (let w = earliest; w.start.getTime() <= current.start.getTime(); w = shiftLogWeek(w, 1)) weekIds.push(w.id);
+  return fullyOnLeaveWeeks(db, people.map((p) => p.id), weekIds);
+}
+
+/** Whether one person's week is excused. (3 queries) */
+export async function weekExcused(db: Db, userId: string, weekId: string): Promise<boolean> {
+  return (await fullyOnLeaveWeeks(db, [userId], [weekId])).has(`${userId}:${weekId}`);
+}
+
+export function toEntry(viewerId: string, person: Person, week: LogWeek, entry: EntryRow | undefined, nowMs: number, excused = false): LogBookEntry {
   return {
     ...toApiWeek(week),
     id: entry?.id ?? null,
     person: { id: person.id, name: person.name, role: person.role, ...(person.avatarUrl ? { avatarUrl: person.avatarUrl } : {}) },
-    status: statusOf(person, week, entry, nowMs),
+    status: statusOf(person, week, entry, nowMs, excused),
     lines: entry?.bullets ?? [],
     submittedAt: entry?.submittedAt ? new Date(entry.submittedAt).toISOString() : null,
     savedAt: entry ? new Date(entry.savedAt).toISOString() : null,
@@ -92,11 +116,11 @@ export async function loadSubject(c: Context<AppEnv>, db: Db, personId: string):
 }
 
 /** Ended weeks with nothing submitted, oldest first. */
-export function missingFrom(person: Person, submittedWeekIds: ReadonlySet<string>, nowMs: number): LogWeek[] {
+export function missingFrom(person: Person, submittedWeekIds: ReadonlySet<string>, nowMs: number, excused: ReadonlySet<string> = new Set()): LogWeek[] {
   if (!writesLogBook(person)) return [];
   const out: LogWeek[] = [];
   for (let week = firstWeekFor(person); isLogWeekOver(week, nowMs); week = shiftLogWeek(week, 1)) {
-    if (!submittedWeekIds.has(week.id)) out.push(week);
+    if (!submittedWeekIds.has(week.id) && !excused.has(`${person.id}:${week.id}`)) out.push(week);
   }
   return out;
 }
@@ -114,7 +138,7 @@ async function submittedWeekIds(db: Db, userId: string): Promise<Set<string>> {
 export async function missingWeeksFor(db: Db, userId: string, nowMs: number): Promise<LogBookWeek[]> {
   const person = (await loadPeople(db, "", [userId])).get(userId);
   if (!person || !writesLogBook(person)) return [];
-  return missingFrom(person, await submittedWeekIds(db, userId), nowMs).map(toApiWeek);
+  return missingFrom(person, await submittedWeekIds(db, userId), nowMs, await excusedWeeks(db, [person], nowMs)).map(toApiWeek);
 }
 
 /** One person's status for one week (for dashboards). `week` is a week id or any Dhaka date in it. (3 queries) */
@@ -125,7 +149,7 @@ export async function weekStateFor(db: Db, userId: string, week: string | { week
   const person = (await loadPeople(db, "", [userId])).get(userId);
   if (!person) notFound("That person");
   const entry = await db.select().from(schema.logbookEntries).where(and(eq(schema.logbookEntries.userId, userId), eq(schema.logbookEntries.weekStartOn, resolved.id))).get();
-  return statusOf(person, resolved, entry, nowMs);
+  return statusOf(person, resolved, entry, nowMs, await weekExcused(db, userId, resolved.id));
 }
 
 /** Week summaries, newest first, this week included. Only weeks the person must log. (1 query) */
@@ -140,13 +164,14 @@ export async function weekSummaries(db: Db, person: Person, count: number, nowMs
     .where(and(eq(schema.logbookEntries.userId, person.id), gte(schema.logbookEntries.weekStartOn, (weeks[0] as LogWeek).id)))
     .all();
   const byWeek = new Map(rows.map((r) => [r.weekStartOn, r]));
+  const excused = await excusedWeeks(db, [person], nowMs);
   return weeks
     .reverse()
     .map((week) => {
       const entry = byWeek.get(week.id);
       return {
         ...toApiWeek(week),
-        status: statusOf(person, week, entry, nowMs),
+        status: statusOf(person, week, entry, nowMs, excused.has(`${person.id}:${week.id}`)),
         lineCount: entry?.bullets.length ?? 0,
         submittedAt: entry?.submittedAt ? new Date(entry.submittedAt).toISOString() : null,
         editCount: entry?.editCount ?? 0,
@@ -188,6 +213,7 @@ export async function logBookGrid(db: Db, count: 6 | 10, entity?: "all" | Entity
   const everyone = await loadPeople(db, options.origin ?? "");
   const writers = [...everyone.values()].filter((p) => writesLogBook(p) && inEntity(p, entity)).sort((a, b) => a.name.localeCompare(b.name));
   const ids = new Set(writers.map((p) => p.id));
+  const excused = await excusedWeeks(db, writers, nowMs);
   const submitted = (
     await db
       .select({ userId: schema.logbookEntries.userId, week: schema.logbookEntries.weekStartOn, at: schema.logbookEntries.submittedAt })
@@ -209,11 +235,12 @@ export async function logBookGrid(db: Db, count: 6 | 10, entity?: "all" | Entity
     for (const week of weeks) {
       const at = mine.get(week.id);
       if (week.start.getTime() < first.start.getTime()) states[week.id] = "exempt";
-      else if (at !== undefined) states[week.id] = isLate(week, at) ? "late" : "submitted";
+      else if (at !== undefined) states[week.id] = !excused.has(`${person.id}:${week.id}`) && isLate(week, at) ? "late" : "submitted";
       else if (isFutureLogWeek(week, nowMs)) states[week.id] = "future";
-      else states[week.id] = isLogWeekOver(week, nowMs) ? "missing" : "open";
+      else if (!isLogWeekOver(week, nowMs)) states[week.id] = "open";
+      else states[week.id] = excused.has(`${person.id}:${week.id}`) ? "exempt" : "missing";
     }
-    const missing = missingFrom(person, new Set(mine.keys()), nowMs);
+    const missing = missingFrom(person, new Set(mine.keys()), nowMs, excused);
     const row: LogBookGridRow = {
       person: { id: person.id, name: person.name, role: person.role, entityIds: person.entityIds },
       states,
@@ -247,10 +274,11 @@ export async function peopleWithMissingWeeks(db: Db, entity: "all" | EntityId | 
   const everyone = await loadPeople(db, "");
   const writers = [...everyone.values()].filter((p) => writesLogBook(p) && inEntity(p, entity));
   const ids = new Set(writers.map((p) => p.id));
+  const excused = await excusedWeeks(db, writers, nowMs);
   const rows = (await db.select({ userId: schema.logbookEntries.userId, week: schema.logbookEntries.weekStartOn }).from(schema.logbookEntries).where(isNotNull(schema.logbookEntries.submittedAt)).all()).filter((r) => ids.has(r.userId));
   const byUser = new Map<string, Set<string>>();
   for (const r of rows) byUser.set(r.userId, (byUser.get(r.userId) ?? new Set<string>()).add(r.week));
   return writers
-    .map((person) => ({ person, weeks: missingFrom(person, byUser.get(person.id) ?? new Set<string>(), nowMs) }))
+    .map((person) => ({ person, weeks: missingFrom(person, byUser.get(person.id) ?? new Set<string>(), nowMs, excused) }))
     .filter((r) => r.weeks.length > 0);
 }

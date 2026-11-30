@@ -7,7 +7,7 @@ import { conflict, forbidden, invalid } from "../../common/errors";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
-import { type EntryRow, firstWeekFor, loadSubject, resolveWeek, toEntry, writesLogBook } from "./service";
+import { type EntryRow, firstWeekFor, loadSubject, resolveWeek, toEntry, weekExcused, writesLogBook } from "./service";
 
 /** Saves within this time of the last edit by the same person are one version, so typing does not flood the history. */
 export const EDIT_MERGE_MS = 15 * 60_000;
@@ -64,7 +64,7 @@ export async function saveWeek(
   } else {
     saved = await saveDraftEntry(db, viewer.id, week, existing, lines, nowMs);
   }
-  return toEntry(viewer.id, person, week, saved, nowMs);
+  return toEntry(viewer.id, person, week, saved, nowMs, await weekExcused(db, person.id, week.id));
 }
 
 async function saveDraftEntry(db: Db, userId: string, week: LogWeek, existing: EntryRow | undefined, lines: LogBookLine[], nowMs: number): Promise<EntryRow> {

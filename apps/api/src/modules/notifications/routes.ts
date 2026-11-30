@@ -13,7 +13,7 @@ import { parseBody, parseQuery } from "../../common/validate";
 
 const FILTER_KINDS: Record<"mentions" | "approvals" | "logbook", NotificationKind[]> = {
   mentions: ["mention"],
-  approvals: ["expense_submitted", "expense_approved", "expense_rejected", "expense_paid"],
+  approvals: ["expense_submitted", "expense_approved", "expense_rejected", "expense_paid", "leave_requested", "leave_decided", "leave_cancelled"],
   logbook: ["logbook_missing"],
 };
 

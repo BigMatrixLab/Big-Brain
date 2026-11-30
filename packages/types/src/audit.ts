@@ -15,6 +15,10 @@ export type AuditAction =
   | "person.two_factor_reset"
   | "person.deactivated"
   | "person.reactivated"
+  | "person.profile_edited"
+  | "person.offboarded"
+  | "person.deactivation_scheduled"
+  | "person.deactivation_cancelled"
   // Sessions
   | "session.revoked"
   | "session.revoked_all"
@@ -35,6 +39,16 @@ export type AuditAction =
   | "finance.month_reopened"
   | "finance.expense_decided"
   | "finance.record_viewed"
+  // Leave
+  | "leave.approved"
+  | "leave.declined"
+  | "leave.cancelled"
+  | "leave.recorded"
+  | "leave.adjusted"
+  | "leave.type_changed"
+  | "leave.holiday_changed"
+  | "leave.eligibility_changed"
+  | "leave.attachment_viewed"
   // Documents
   | "document.issued"
   | "document.revised"
@@ -54,9 +68,9 @@ export type AuditAction =
   | "audit.exported";
 
 /** The area an action belongs to, for the action filter. */
-export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "documents" | "other";
+export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "leave" | "documents" | "other";
 
-export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "document" | "conversation" | "voice_room" | "trash" | "audit";
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "voice_room" | "trash" | "audit";
 
 export interface AuditTarget {
   type: AuditTargetType;

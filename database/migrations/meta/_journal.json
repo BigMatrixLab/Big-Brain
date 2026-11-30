@@ -71,6 +71,20 @@
       "when": 1795555467972,
       "tag": "0009_voice_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796002902383,
+      "tag": "0010_leave",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796006016310,
+      "tag": "0011_offboarding",
+      "breakpoints": true
     }
   ]
 }
