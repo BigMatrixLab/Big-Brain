@@ -2,6 +2,64 @@
 
 First written 18 Nov 2026 for building the pages; updated 19 Nov 2026 when the backend was built. Read this first.
 
+## Current hand-off (30 Nov 2026): read this section first
+
+The owner stopped work mid-way through the "Connected Big Brain" plan and is handing over to a new agent. Everything below is committed on `main` and pushed, **not deployed** (pushed with `BB_SKIP_DEPLOY=1`).
+
+### How the owner wants you to work
+
+- **Plan first, show it, wait for approval, then build.** For anything bigger than a small fix, write the plan (a file in `docs/01-product/`, and a Claude artifact if asked) and get a yes before coding. The owner was angry when work started without an approved plan.
+- **Do not change the design.** Reuse existing components, tokens and patterns exactly. For voice and Chat, follow the approved mockups in `design/components/standard/_redesign/` (`voice.html`, decisions V1 to V8 in `DECISIONS.md`). Check every UI change with Chromium screenshots at desktop (1440x900) and phone (390x844) widths in Standard light, Standard dark and FUI.
+- **Models:** Opus plans and reviews; Sonnet agents write the code, one agent at a time, light on CPU. Give each agent an exact brief (files, endpoints, rules) and review its result before the next step.
+- **Git:** conventional commits (`type(scope): lowercase subject`, every line under 100 characters), never a co-author line, push only when the owner says so in that message. Replies short, bullets, result first.
+- **Repo rules:** `.claude/rules/*.md` (money in integer poisha, Dhaka time, nothing hard-deleted, audit sensitive actions, `db.batch()` for multi-step writes, at most 50 D1 queries per request, server checks every permission, files under 500 lines, no em dashes).
+
+### What was built since 22 Nov 2026
+
+| Area | State | Where |
+| --- | --- | --- |
+| Fund tracker detail panel, files, deadline reminders | Done, deployed | `apps/*/src/modules/fund-tracker` |
+| Voice and video rooms (ported from `misbah/work`, decision 0016) | Done, deployed | `apps/*/src/modules/voice`, `apps/api/src/durable/voice-*` |
+| Meet now (instant meeting) | Done, deployed | `apps/web/src/modules/meetings/components/instant-meeting-dialog.tsx` |
+| Chat as a voice-and-text app: Voice channels section, call view inside Chat (`/chat/?v=`), dock at the channel column foot, Discord-style separate voice channels (migration 0009) | Done, pushed by the owner as `3d6a88c`; deploy state unknown, see below | `apps/web/src/modules/voice`, `apps/web/src/modules/chat`, `docs/01-product/voice-and-video-plan.md` |
+| Leave management (plan `docs/01-product/leave-plan.md`, decision 0017, migration 0010) | Done and tested, not deployed | `apps/*/src/modules/leave`, `packages/*/src/leave*` |
+| Connected Big Brain, Phase 1 API (person hub tabs, profile access rule, admin edit profile, role-change notice, offboarding with scheduled deactivation, migration 0011) | Done and tested, not deployed | `apps/api/src/modules/people/{access,profile-routes,offboard-*,jobs}.ts`, `packages/api-client/src/modules/people-hub.ts`, `people-offboarding.ts` |
+| Connected Big Brain, Phase 1 web (profile tabs, edit profile, offboarding sheet, `PersonLink` with hover card swept into other modules) | **In progress, unreviewed.** The Sonnet agent was stopped part-way. Builds, typechecks and unit tests pass; 3 of its e2e tests fail (below) | `apps/web/src/modules/people/components/profile/*`, `apps/web/src/shared/people/*`, `tests/e2e/specs/person-hub.spec.ts` |
+
+### Your first job: finish and review Phase 1 web
+
+1. Review the whole Phase 1 web diff (commit "feat(people): person hub web screens, in progress") against `docs/01-product/connected-plan.md` 1.1 to 1.3 and the owner's design rule. The agent touched these existing files to swap names for `PersonLink`: chat `channel-dialogs.tsx`, `message-row.tsx`; finance `account-summary.tsx`, `approvals-panel.tsx`; fund-tracker `opportunity-sheet.tsx`; home `home-page.tsx`; logbook `team-log-book-page.tsx`; meetings `invitee-list.tsx`, `meeting-details.tsx`; projects `bits.tsx`, `card-fields.tsx`, `card-sections.tsx`; shell `app-shell.tsx`. Compare each screen with the previous commit by screenshot: names must look exactly as before (same font, size, colour), only clickable with a hover card. Revert anything else.
+2. Fix the 3 failing e2e tests in `tests/e2e/specs/person-hub.spec.ts`: "a Superadmin opens Nadia's profile..." (a Projects locator matches two elements: make it specific), "a plain Member gets not found on a colleague's profile..." and "names in a project team link to profiles for Superadmins" (both time out on a click: check that the names render as links and that the profile route loads for that viewer).
+3. Still missing from Phase 1 web, from the plan: names not yet swapped in leave requests and calendar, fund tracker owner and team list, notifications actor; check each module listed in 1.2.
+4. Screenshots of Overview, Work, the offboarding sheet and a hover card in the three themes, and the profile on a phone.
+
+Then continue with Phases 2 to 5 of `docs/01-product/connected-plan.md` (each phase: plan detail, owner approval, API agent, review, web agent, review).
+
+### Owner decisions already made (do not ask again)
+
+- Profiles open to Superadmins, Admins, the person and the Leads of the person's projects only; others see names as plain text.
+- Offboarding: every item can be skipped.
+- Hover cards on person names only; projects are plain links.
+- A project's Money tab is Superadmin only.
+- Voice: only voice and Chat take the v4 look (tokens in `packages/design-system/themes/standard/v4/voice-tokens.css` and `v4/voice.css`); no server column in Chat; voice channels are separate, Admin-made, one per project seeded.
+
+### Deploying (only when the owner asks)
+
+- `pnpm deploy:live` (scripts/deployment/deploy.mjs) applies D1 migrations, builds the web app and deploys the API Worker; add `-- --worker` to also deploy the cron Worker. A push to `main` deploys automatically through `.githooks/pre-push` unless `BB_SKIP_DEPLOY=1` is set.
+- Live is `https://big-brain.mkhanmisbah007.workers.dev`. The last deploy by this agent was `b57e690` (Meet now) on 25 Nov. The owner pushed `3d6a88c` on 26 Nov; if the hook ran, migration 0009 is live. Check with `npx wrangler d1 execute big-brain --remote --command "SELECT name FROM d1_migrations"` from `apps/api`. Not live yet: 0010 leave, 0011 offboarding (and maybe 0009).
+- The live D1 once had migrations from `misbah/work` (0002 finance v2, 0003 payroll, 0004 calendar, 0005 voice rooms). Migration 0008 uses `IF NOT EXISTS` for that reason. Back up before deploying: `npx wrangler d1 export big-brain --remote --output .wrangler/backups/<name>.sql`.
+- Cron triggers do not run on live (the Cloudflare account is at the free limit of 5). New jobs are added to the existing `*/5` list in `apps/worker/src/index.ts`; never add a new trigger.
+
+### Known problems and traps
+
+- **E2E failures that already existed before this work** (8): accessibility `/projects/` (desktop and phone), accessibility `/finance/fund/?id=fund_sol_operating` (phone), `fund-sheet` (expects a "Paid" word the register no longer shows), `home-cards`, `logbook` keyboard (desktop and phone), `projects` "a Member sees only their projects". The 2FA specs (`sign-in-2fa`, `two-factor-setup`) are flaky and pass on a re-run.
+- **API tests flaky under load:** `projects.test.ts` lane position gaps, `documents.test.ts` rate limit, `meetings.test.ts`. They pass alone. The pre-push hook runs everything at once and can fail on these; re-run.
+- **Files over 500 lines** to split: `packages/api-client/src/modules/meetings.ts` (about 1,200), `packages/api-client/src/modules/people.ts` (about 810), `apps/web/src/modules/meetings/components/meeting-form-sheet.tsx` (about 504).
+- **Leave:** "Undo" on withdraw re-creates the request (new id) because there is no restore endpoint; add `POST /leave/requests/:id/restore`. The 24 holidays for 2026 and 2027 are sample data; the owner must check them. The mock's "today" is Wed 18 Nov 2026.
+- **Person hub API deviations:** Admins and Leads get "on leave until" on Overview, not the Leave tab; fund call handovers send no notification (no kind exists); offboarding decisions on the person's own requests send them no notice; per-call caps (100 cards, 10 meetings, 30 requests, 20 fund calls).
+- **Voice:** a real two-person call through Cloudflare Realtime was never tested; tests use fake media. The Realtime secrets are set on live.
+- **Tooling on this Windows machine:** the Bash tool mangles backslashes in heredocs and `sed`; write scripts with the Write tool. The `playwright` MCP often fails; use the `@playwright/test` package from the repo. There is no ESLint config.
+
 ## Where things stand
 
 | Area | State |
