@@ -7,6 +7,7 @@ import { ApiError } from "@big-brain/api-client";
 import { dhakaDayKey, formatShortDate, formatShortDayKey } from "@big-brain/shared";
 import { Avatar, Button, Checkbox, DateField, IconButton, Select, StatusTag, TextField, cx, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { PersonLink } from "@/shared/people/person-link";
 import { isOverdueDay } from "../lib/time";
 
 export interface ActionItemsProps {
@@ -147,7 +148,7 @@ export function ActionItems({ meetingId, items, onChange, people, canManage, vie
                 {item.assignee ? (
                   <span className="inline-flex items-center gap-1.5 type-meta text-text">
                     <Avatar name={item.assignee.name} color={item.assignee.role.color} src={item.assignee.avatarUrl} size="sm" />
-                    {item.assignee.name}
+                    <PersonLink person={item.assignee} />
                   </span>
                 ) : (
                   <span className="bb-muted type-meta">Not assigned</span>

@@ -97,7 +97,7 @@ function WorkBody({ work, first }: { work: PersonWork; first: string }) {
               {first} is not on any project{work.sharedOnly ? " you share" : ""}.
             </EmptyState>
           ) : (
-            <ul className="m-0 flex list-none flex-col p-0" aria-label="Projects">
+            <ul className="m-0 flex list-none flex-col p-0" aria-label="Project list">
               {work.projects.map((p) => (
                 <li key={p.id}>
                   <Link href={routes.project(p.id)} className={cx(ROW_LINK, "flex-wrap")}>

@@ -16,6 +16,7 @@ import { useShell } from "@/shell/shell-context";
 import { useClientLinkClick } from "@/modules/dashboards/components/client-links";
 import { MARK_READ_ACTION, toFeedItem } from "../components/to-feed-item";
 import { filterOptions, parseFilter, unreadIds } from "../lib/feed-items";
+import { PersonLink } from "@/shared/people/person-link";
 
 const FEED_TITLE: Record<NotificationFilter, string> = {
   all: "All notifications",
@@ -150,6 +151,7 @@ function NotificationCentre({ filter }: { filter: NotificationFilter }) {
         onMarkAllRead={markAllRead}
         fit="viewport"
         onReachEnd={hasMore && !more.error ? () => void loadMore() : undefined}
+        renderActor={(actor) => (actor.id ? <PersonLink person={{ id: actor.id, name: actor.name }} /> : actor.name)}
         // The count and Load more sit inside the card as a strip, like a fund card's "Ledger closed" bar.
         footer={
           list.status === "ready" ? (

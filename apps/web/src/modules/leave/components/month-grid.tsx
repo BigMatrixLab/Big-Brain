@@ -4,6 +4,7 @@ import { CircleDashed } from "lucide-react";
 import type { Holiday, LeaveCalendarEntry } from "@big-brain/types";
 import { formatDayKey } from "@big-brain/shared";
 import { cx } from "@big-brain/ui";
+import { PersonLink } from "@/shared/people/person-link";
 import { dayKind, entriesOnDay, entryLabel, monthGrid, monthTitle, PART_LABEL } from "../lib/leave-view";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -15,7 +16,7 @@ function EntryChip({ e }: { e: LeaveCalendarEntry }) {
   const detail = [e.type?.name, half].filter(Boolean).join(", ");
   return (
     <li className="flex min-w-0 flex-col rounded-chip bg-accent-soft px-1.5 py-1 type-meta text-text" title={e.status === "pending" ? `${label}, pending` : label}>
-      <span className="truncate font-semibold">{e.person.name}</span>
+      <PersonLink person={e.person} className="truncate font-semibold" />
       {detail ? (
         <span className="bb-muted truncate">
           <span className="bb-sr">, </span>

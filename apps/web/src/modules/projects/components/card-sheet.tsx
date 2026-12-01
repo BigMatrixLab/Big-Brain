@@ -6,6 +6,7 @@ import type { Board, CardDetail, CardUpdateInput } from "@big-brain/types";
 import { formatDateTime } from "@big-brain/shared";
 import { Alert, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, SkeletonText, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { PersonLink } from "@/shared/people/person-link";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { Sheet } from "@/shell/sheet";
@@ -168,7 +169,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
           <div className="flex flex-col gap-1">
             <CardTitle card={res.data} onSave={save} />
             <p className="type-meta m-0 text-text-muted">
-              Added by {res.data.createdBy.name} on{" "}
+              Added by <PersonLink person={res.data.createdBy} /> on{" "}
               <time dateTime={res.data.createdAt} title={formatDateTime(res.data.createdAt)}>
                 {formatDateTime(res.data.createdAt)}
               </time>

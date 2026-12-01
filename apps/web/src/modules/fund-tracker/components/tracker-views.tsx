@@ -5,8 +5,9 @@ import { Banknote, CalendarClock, CircleCheck, CircleDashed, CircleX, Clock, Lan
 import type { FundOpportunity, FundOpportunityStage, FundOpportunityType } from "@big-brain/types";
 import { deadlineState, dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
 import type { ReactNode } from "react";
-import { Avatar, Button, EmptyState, MiniRanks, MiniSplit, RoleName, SearchField, Select, StatCard, StatusTag, Table, type KanbanCardData, type StatusTone, type TableColumn } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, MiniRanks, MiniSplit, SearchField, Select, StatCard, StatusTag, Table, type KanbanCardData, type StatusTone, type TableColumn } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { PersonLink } from "@/shared/people/person-link";
 import type { TrackerSummary } from "../lib/tracker-view";
 
 /*
@@ -358,7 +359,7 @@ export function TrackerTable({
         c.owner ? (
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
             <Avatar name={c.owner.name} color={c.owner.role.color} src={c.owner.avatarUrl} size="sm" />
-            <RoleName name={c.owner.name} color={c.owner.role.color} />
+            <PersonLink person={c.owner} colored />
           </span>
         ) : (
           <span className="bb-muted">Nobody</span>

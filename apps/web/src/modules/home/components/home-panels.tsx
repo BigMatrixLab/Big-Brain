@@ -6,6 +6,7 @@ import type { DashboardCard, DashboardMeeting, HomeApprovals, HomeLogBook } from
 import { formatDateTime, formatShortDate, formatTaka } from "@big-brain/shared";
 import { Alert, Avatar, EmptyState, NotificationFeed, Panel, RoleName, StatusTag, WeekRail, cx, dueStatus } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { PersonLink } from "@/shared/people/person-link";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useShell } from "@/shell/shell-context";
@@ -227,6 +228,7 @@ export function RecentNotifications() {
         error={list.status === "error" ? list.error.message : undefined}
         onRetry={list.reload}
         onOpen={(item) => open(item.id)}
+        renderActor={(actor) => (actor.id ? <PersonLink person={{ id: actor.id, name: actor.name }} /> : actor.name)}
         footer={
           <Link href={routes.notifications} className="bb-list__footlink bb-link standard:type-ui">
             View all notifications

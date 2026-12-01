@@ -354,6 +354,7 @@ function TeamLogBook() {
             people={rows.map(toMatrixPerson)}
             status={data ? "ready" : "loading"}
             nameWidth="clamp(120px, 34vw, 190px)"
+            renderName={(p) => <PersonLink person={{ id: p.id, name: p.name }} />}
             onCellActivate={(person, week, state) => {
               if (state === "future" || state === "exempt") return;
               router.push(logBookHref({ personId: person.id, weekId: week.id }));

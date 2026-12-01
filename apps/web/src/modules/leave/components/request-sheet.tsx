@@ -12,6 +12,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { Sheet } from "@/shell/sheet";
 import { entryLabel, leftLabel, rangeLabel, requestSummary, usedLabel } from "../lib/leave-view";
 import { LeaveError, LeaveStatusTag, PersonLine } from "./leave-parts";
+import { PersonLink } from "@/shared/people/person-link";
 import { RequestActionButtons } from "./request-actions";
 import type { LeaveActions } from "./use-leave-actions";
 
@@ -80,7 +81,7 @@ function History({ entries }: { entries: LeaveHistoryEntry[] }) {
         <li key={h.id} className="flex flex-col">
           <span className="text-text">{h.summary}</span>
           <span className="bb-muted type-meta">
-            {h.actor.name}, {formatDateTime(h.at)}
+            <PersonLink person={h.actor} />, {formatDateTime(h.at)}
           </span>
         </li>
       ))}
@@ -118,12 +119,16 @@ function Body({ r, balances, overlapping, history, actions, canDecide }: { r: Le
         ) : null}
         {r.decidedBy ? (
           <Fact label={r.status === "declined" ? "Declined by" : r.status === "approved" ? "Approved by" : "Decided by"}>
-            {r.decidedBy.name}
+            <PersonLink person={r.decidedBy} />
             {r.decidedAt ? `, ${formatDateTime(r.decidedAt)}` : ""}
             {r.selfApproved ? " (self-approved, the only Superadmin)" : ""}
           </Fact>
         ) : null}
-        {r.recordedBy ? <Fact label="Recorded by">{r.recordedBy.name}</Fact> : null}
+        {r.recordedBy ? (
+          <Fact label="Recorded by">
+            <PersonLink person={r.recordedBy} />
+          </Fact>
+        ) : null}
       </dl>
       <Fact label="Reason">{r.reason}</Fact>
       {r.decisionNote ? <Fact label={r.status === "declined" ? "Decline reason" : "Note"}>{r.decisionNote}</Fact> : null}

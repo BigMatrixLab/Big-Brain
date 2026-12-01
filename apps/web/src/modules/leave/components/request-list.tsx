@@ -6,6 +6,7 @@ import { leaveDaysLabel } from "@big-brain/shared";
 import { Table, type TableColumn } from "@big-brain/ui";
 import { rangeLabel } from "../lib/leave-view";
 import { LeaveError, LeaveStatusTag, PersonLine, type Loaded } from "./leave-parts";
+import { PersonLink } from "@/shared/people/person-link";
 
 export interface RequestListProps {
   requests: Loaded<LeaveRequest[]>;
@@ -27,7 +28,11 @@ function Dates({ r }: { r: LeaveRequest }) {
       <span className="text-text">{rangeLabel(r.startOn, r.endOn, r.part)}</span>
       {r.status === "declined" && r.decisionNote ? <span className="type-meta text-danger">{r.decisionNote}</span> : null}
       {r.status === "cancelled" && r.decisionNote ? <span className="bb-muted type-meta">{r.decisionNote}</span> : null}
-      {r.recordedBy ? <span className="bb-muted type-meta">Recorded by {r.recordedBy.name}</span> : null}
+      {r.recordedBy ? (
+        <span className="bb-muted type-meta">
+          Recorded by <PersonLink person={r.recordedBy} />
+        </span>
+      ) : null}
     </span>
   );
 }

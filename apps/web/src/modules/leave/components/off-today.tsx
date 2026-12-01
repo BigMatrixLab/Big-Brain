@@ -10,6 +10,7 @@ import { useResource, type ResourceResult } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { entriesOnDay, holidayMap, PART_LABEL } from "../lib/leave-view";
 import { LeaveError } from "./leave-parts";
+import { PersonLink } from "@/shared/people/person-link";
 
 /** Who is off today (Dhaka), as the API lets the viewer see it. Nobody shows on a weekend or a company holiday. */
 export function useOffToday(entity: EntityId | "all" = "all"): ResourceResult<LeaveCalendarEntry[]> {
@@ -27,7 +28,7 @@ export function OffTodayList({ entries }: { entries: LeaveCalendarEntry[] }) {
       {entries.map((e) => (
         <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Avatar name={e.person.name} color={e.person.role.color} src={e.person.avatarUrl} size="sm" />
-          <span className="min-w-0 text-text">{e.person.name}</span>
+          <PersonLink person={e.person} className="min-w-0 text-text" />
           <span className="bb-muted type-meta">
             {e.type ? `${e.type.name}, ` : ""}
             {e.startOn === e.endOn && e.part !== "full" ? PART_LABEL[e.part].toLowerCase() : "all day"}

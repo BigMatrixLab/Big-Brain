@@ -3,8 +3,9 @@
 import { AlarmClock, CircleAlert, History, Minus, Pencil, Plus, RotateCcw, SendHorizontal } from "lucide-react";
 import { formatShortDate, formatTime } from "@big-brain/shared";
 import type { LogBookVersion } from "@big-brain/types";
-import { Avatar, Button, EmptyState, LoadingRegion, RoleName, SkeletonText, StatusTag, cx } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, LoadingRegion, SkeletonText, StatusTag, cx } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { PersonLink } from "@/shared/people/person-link";
 import { useResource } from "@/shared/data/use-resource";
 import { Sheet } from "@/shell/sheet";
 import { diffLines, type LineChange } from "../lib/diff-lines";
@@ -62,7 +63,7 @@ function VersionItem({ version, previous, latest }: { version: LogBookVersion; p
         <div className="bb-history__meta">
           <Avatar name={version.by.name} color={version.by.role.color} src={version.by.avatarUrl} size="sm" />
           <span className="flex min-w-0 flex-col">
-            <RoleName name={version.by.name} color={version.by.role.color} className="truncate type-ui font-semibold" />
+            <PersonLink person={version.by} colored className="truncate type-ui font-semibold" />
             <span className="bb-history__time">
               {formatShortDate(version.at)} <small>{formatTime(version.at)}</small>
             </span>

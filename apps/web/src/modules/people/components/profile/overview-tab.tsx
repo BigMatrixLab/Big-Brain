@@ -41,31 +41,34 @@ export function OverviewTab({ profile, onChanged, onOpenTab }: OverviewTabProps)
     if (dm) router.push(routes.chat(dm.id));
   };
 
+  const hasActions = (!isSelf && person.status === "active") || can("superadmin");
+  const actionButtons = hasActions ? (
+    <>
+      {!isSelf && person.status === "active" ? (
+        <>
+          <Button size="sm" variant="solid" icon={MessageSquare} busy={opening.busy} busyLabel="Opening..." onClick={() => void message()}>
+            Message
+          </Button>
+          <Button size="sm" variant="secondary" icon={Phone} busy={calling.busy} busyLabel="Calling..." onClick={() => void call()}>
+            Call
+          </Button>
+        </>
+      ) : null}
+      {can("superadmin") ? (
+        <Button size="sm" variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>
+          Edit profile
+        </Button>
+      ) : null}
+    </>
+  ) : null;
+
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
       <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
         <Panel
           title="Profile"
           icon={User}
-          actions={
-            <span className="flex flex-wrap items-center gap-2">
-              {!isSelf && person.status === "active" ? (
-                <>
-                  <Button size="sm" variant="solid" icon={MessageSquare} busy={opening.busy} busyLabel="Opening..." onClick={() => void message()}>
-                    Message
-                  </Button>
-                  <Button size="sm" variant="secondary" icon={Phone} busy={calling.busy} busyLabel="Calling..." onClick={() => void call()}>
-                    Call
-                  </Button>
-                </>
-              ) : null}
-              {can("superadmin") ? (
-                <Button size="sm" variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>
-                  Edit profile
-                </Button>
-              ) : null}
-            </span>
-          }
+          actions={actionButtons ? <span className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-2">{actionButtons}</span> : undefined}
         >
           <div className="bb-profile">
             <span className="bb-profile__photo">
@@ -85,6 +88,7 @@ export function OverviewTab({ profile, onChanged, onOpenTab }: OverviewTabProps)
                   {person.title && person.title !== person.role.name ? <MetaChip>{person.title}</MetaChip> : null}
                 </span>
               </div>
+              {actionButtons ? <div className="flex flex-wrap items-center justify-center gap-2 sm:hidden">{actionButtons}</div> : null}
               <dl className="bb-profile__facts">
                 <div>
                   <dt>

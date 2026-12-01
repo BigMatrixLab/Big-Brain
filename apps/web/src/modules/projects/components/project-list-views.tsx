@@ -57,7 +57,7 @@ export function ProjectCard({ project }: { project: Project }) {
       <div className="bb-panel__head">
         <span className="flex min-w-0 items-center gap-2.5">
           <h2 className="bb-label truncate">
-            <Link href={href} className="bb-projcard__name text-inherit no-underline outline-none">
+            <Link href={href} className="relative z-[2] bb-projcard__name text-inherit no-underline outline-none">
               {project.name}
             </Link>
           </h2>

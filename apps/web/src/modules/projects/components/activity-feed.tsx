@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { ActivityEvent } from "@big-brain/types";
 import { formatDate, formatDateTime, formatDayKey, formatRelative, formatTime } from "@big-brain/shared";
-import { Avatar, LoadingRegion, RoleName, Skeleton, cx } from "@big-brain/ui";
+import { Avatar, LoadingRegion, Skeleton, cx } from "@big-brain/ui";
+import { PersonLink } from "@/shared/people/person-link";
 import { routes } from "@/shared/nav/routes";
 import { groupByDay } from "../lib/project";
 
@@ -37,7 +38,7 @@ function EventRow({ event, projectId, showCard, relative }: { event: ActivityEve
     <li className="flex items-start gap-3 py-2">
       <Avatar name={event.actor.name} color={event.actor.role.color} src={event.actor.avatarUrl} size="sm" className="mt-0.5" />
       <p className="m-0 min-w-0 flex-1 text-[14px] leading-5">
-        <RoleName name={event.actor.name} color={event.actor.role.color} /> <Summary event={event} projectId={projectId} showCard={showCard} />
+        <PersonLink person={event.actor} colored /> <Summary event={event} projectId={projectId} showCard={showCard} />
         <time dateTime={event.at} title={formatDateTime(event.at)} className="type-meta block text-text-muted">
           {relative ? formatRelative(event.at) : formatTime(event.at)}
         </time>

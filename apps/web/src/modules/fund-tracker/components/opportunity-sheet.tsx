@@ -154,7 +154,7 @@ function HistoryList({ detail }: { detail: FundOpportunityDetail }) {
             <li key={e.id} className="flex flex-col gap-0.5 border-l-2 border-separator pl-3">
               <span className="text-[14px]">{e.summary}</span>
               <span className="type-meta text-text-muted">
-                {e.actor.name} ·{" "}
+                <PersonLink person={e.actor} /> ·{" "}
                 <time dateTime={e.at} title={formatDateTime(e.at)}>
                   {formatRelative(e.at)}
                 </time>

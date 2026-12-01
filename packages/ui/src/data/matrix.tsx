@@ -65,6 +65,8 @@ export interface MatrixProps {
   error?: ReactNode;
   /** Width of the name column. Default 190px, as in the preview. */
   nameWidth?: string;
+  /** Optional renderer for a person's name, for example to link to a profile. */
+  renderName?: (person: MatrixPerson) => ReactNode;
   className?: string;
 }
 
@@ -109,6 +111,7 @@ export function Matrix({
   empty,
   error,
   nameWidth = "190px",
+  renderName,
   className,
 }: MatrixProps) {
   const [active, setActive] = useState<{ row: number; col: number }>({ row: 0, col: 0 });
@@ -238,7 +241,7 @@ export function Matrix({
                         {person.initials ?? initialsOf(person.name)}
                       </span>
                       <span className="bb-name truncate" style={{ "--role": person.roleColor } as CSSProperties}>
-                        {person.name}
+                        {renderName ? renderName(person) : person.name}
                       </span>
                     </span>
                     {weeks.map((week, col) => {

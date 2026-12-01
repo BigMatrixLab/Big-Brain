@@ -108,6 +108,8 @@ export interface NotificationFeedProps {
   fit?: "viewport";
   /** More items can be loaded: reaching the end of the list loads them (see CardScroll). */
   onReachEnd?: () => void;
+  /** Optional renderer for the actor name, e.g. to link to a profile. */
+  renderActor?: (actor: NonNullable<NotificationItem["actor"]>) => ReactNode;
 }
 
 type Group = { key: string; label: string; items: NotificationItem[] };
@@ -153,6 +155,7 @@ export function NotificationFeed({
   className,
   fit,
   onReachEnd,
+  renderActor,
 }: NotificationFeedProps) {
   const headingId = `bbnf${useId().replace(/:/g, "")}`;
   const [busy, setBusy] = useState<Record<string, string>>({});
@@ -228,6 +231,7 @@ export function NotificationFeed({
               onOpen={onOpen}
               busyAction={busy[item.id]}
               onAction={onAction ? (action) => void runAction(item, action) : undefined}
+              renderActor={renderActor}
             />
           ))}
         </ul>
@@ -273,9 +277,10 @@ interface NotificationRowProps {
   onOpen?: (item: NotificationItem) => void;
   onAction?: (action: NotificationAction) => void;
   busyAction?: string;
+  renderActor?: (actor: NonNullable<NotificationItem["actor"]>) => ReactNode;
 }
 
-function NotificationRow({ item, now, onOpen, onAction, busyAction }: NotificationRowProps) {
+function NotificationRow({ item, now, onOpen, onAction, busyAction, renderActor }: NotificationRowProps) {
   const look = NOTIFICATION_KINDS[item.kind];
   const Icon = look.icon;
   const sentence = (
@@ -296,7 +301,23 @@ function NotificationRow({ item, now, onOpen, onAction, busyAction }: Notificati
         <Icon className="bb-ico" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        {item.href ? (
+        {renderActor && item.actor ? (
+          <div className={textClass}>
+            {!item.read && <span className="bb-sr">Unread. </span>}
+            <b>{renderActor(item.actor)}</b>{" "}
+            {item.href ? (
+              <a className={cx(resetClass, "inline")} href={item.href} onClick={() => onOpen?.(item)}>
+                {item.text}
+              </a>
+            ) : onOpen ? (
+              <button type="button" className={cx(resetClass, "inline")} onClick={() => onOpen(item)}>
+                {item.text}
+              </button>
+            ) : (
+              item.text
+            )}
+          </div>
+        ) : item.href ? (
           <a className={cx(textClass, resetClass)} href={item.href} onClick={() => onOpen?.(item)}>
             {sentence}
           </a>
