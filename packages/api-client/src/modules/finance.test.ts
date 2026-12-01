@@ -305,7 +305,8 @@ describe("expense requests (mock)", () => {
     as(MEMBER);
     expect(await errorCode(api.finance.submitRequest({ ...input, purpose: "" }))).toBe("invalid_input");
     expect(await errorCode(api.finance.submitRequest({ ...input, amountPoisha: 0 }))).toBe("invalid_input");
-    expect(await errorCode(api.finance.submitRequest({ ...input, expenseDate: "2026-12-01" }))).toBe("invalid_input");
+    // A day in the future (fixed far ahead so the test does not expire with the calendar).
+    expect(await errorCode(api.finance.submitRequest({ ...input, expenseDate: "2099-12-01" }))).toBe("invalid_input");
     expect(await errorCode(api.finance.submitRequest({ ...input, projectId: "prj_monsoon" }))).toBe("invalid_input");
     expect(await errorCode(api.finance.submitRequest({ ...input, receipt: { name: "", sizeBytes: 0, contentType: "" } }))).toBe("invalid_input");
   });
