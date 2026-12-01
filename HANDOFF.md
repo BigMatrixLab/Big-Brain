@@ -2,9 +2,9 @@
 
 First written 18 Nov 2026 for building the pages; updated 19 Nov 2026 when the backend was built. Read this first.
 
-## Current hand-off (30 Nov 2026): read this section first
+## Current hand-off (updated 1 Dec 2026): read this section first
 
-The owner stopped work mid-way through the "Connected Big Brain" plan and is handing over to a new agent. Everything below is committed on `main` and pushed, **not deployed** (pushed with `BB_SKIP_DEPLOY=1`).
+The owner paused after Phase 1 of the "Connected Big Brain" plan and is handing over to a new agent. Everything below is committed on `main` and pushed, **not deployed** (pushed with `BB_SKIP_DEPLOY=1`). Do not start Phase 2 until the owner approves its detail.
 
 ### How the owner wants you to work
 
@@ -24,16 +24,18 @@ The owner stopped work mid-way through the "Connected Big Brain" plan and is han
 | Chat as a voice-and-text app: Voice channels section, call view inside Chat (`/chat/?v=`), dock at the channel column foot, Discord-style separate voice channels (migration 0009) | Done, pushed by the owner as `3d6a88c`; deploy state unknown, see below | `apps/web/src/modules/voice`, `apps/web/src/modules/chat`, `docs/01-product/voice-and-video-plan.md` |
 | Leave management (plan `docs/01-product/leave-plan.md`, decision 0017, migration 0010) | Done and tested, not deployed | `apps/*/src/modules/leave`, `packages/*/src/leave*` |
 | Connected Big Brain, Phase 1 API (person hub tabs, profile access rule, admin edit profile, role-change notice, offboarding with scheduled deactivation, migration 0011) | Done and tested, not deployed | `apps/api/src/modules/people/{access,profile-routes,offboard-*,jobs}.ts`, `packages/api-client/src/modules/people-hub.ts`, `people-offboarding.ts` |
-| Connected Big Brain, Phase 1 web (profile tabs, edit profile, offboarding sheet, `PersonLink` with hover card swept into other modules) | **In progress, unreviewed.** The Sonnet agent was stopped part-way. Builds, typechecks and unit tests pass; 3 of its e2e tests fail (below) | `apps/web/src/modules/people/components/profile/*`, `apps/web/src/shared/people/*`, `tests/e2e/specs/person-hub.spec.ts` |
+| Connected Big Brain, Phase 1 web (profile tabs, edit profile, offboarding sheet, `PersonLink` with hover card in every module) | **Done and reviewed** (1 Dec), not deployed. Person-hub e2e 8 of 8; reviewed screenshots show no design drift | `apps/web/src/modules/people/components/profile/*`, `apps/web/src/shared/people/*`, `tests/e2e/specs/person-hub.spec.ts` |
 
-### Your first job: finish and review Phase 1 web
+### Phase 1 notes
 
-1. Review the whole Phase 1 web diff (commit "feat(people): person hub web screens, in progress") against `docs/01-product/connected-plan.md` 1.1 to 1.3 and the owner's design rule. The agent touched these existing files to swap names for `PersonLink`: chat `channel-dialogs.tsx`, `message-row.tsx`; finance `account-summary.tsx`, `approvals-panel.tsx`; fund-tracker `opportunity-sheet.tsx`; home `home-page.tsx`; logbook `team-log-book-page.tsx`; meetings `invitee-list.tsx`, `meeting-details.tsx`; projects `bits.tsx`, `card-fields.tsx`, `card-sections.tsx`; shell `app-shell.tsx`. Compare each screen with the previous commit by screenshot: names must look exactly as before (same font, size, colour), only clickable with a hover card. Revert anything else.
-2. Fix the 3 failing e2e tests in `tests/e2e/specs/person-hub.spec.ts`: "a Superadmin opens Nadia's profile..." (a Projects locator matches two elements: make it specific), "a plain Member gets not found on a colleague's profile..." and "names in a project team link to profiles for Superadmins" (both time out on a click: check that the names render as links and that the profile route loads for that viewer).
-3. Still missing from Phase 1 web, from the plan: names not yet swapped in leave requests and calendar, fund tracker owner and team list, notifications actor; check each module listed in 1.2.
-4. Screenshots of Overview, Work, the offboarding sheet and a hover card in the three themes, and the profile on a phone.
+- Names open the profile (with a hover card) in chat, projects (team, cards, comments, activity), meetings (organiser, invitees, action items), finance, leave, fund tracker, Log Book (team grid, history) and notifications. `Matrix` (`packages/ui/src/data/matrix.tsx`) and `NotificationFeed` gained optional `renderName` / `renderActor` props; their default look is unchanged.
+- Left as plain text on purpose, because the name sits inside a row that is itself a link or button (a nested link is invalid): chat search results, the notification bell panel, meeting rows, the project card lead line, modal and toast sentences. Not swept (not in the plan list): dashboard names, Document Hub "Issued to".
+- The Overview tab shows Message, Call and Edit profile in the Profile panel header (a row under the name on phones).
+- Gaps: e2e covers the profile, offboarding and one project-team link; the wider name sweep has no e2e test.
 
-Then continue with Phases 2 to 5 of `docs/01-product/connected-plan.md` (each phase: plan detail, owner approval, API agent, review, web agent, review).
+### Your next job: Phase 2, after the owner approves
+
+Phase 2 (the project as a hub) is specified in `docs/01-product/connected-plan.md`, "Detailed build plan". Show the owner that section, get a yes, then build it the same way: Sonnet agent for the API, Opus review, Sonnet agent for the web, Opus review of screenshots. Then Phases 3 to 5, each approved first.
 
 ### Owner decisions already made (do not ask again)
 
@@ -52,6 +54,7 @@ Then continue with Phases 2 to 5 of `docs/01-product/connected-plan.md` (each ph
 
 ### Known problems and traps
 
+- **Tests with hard-coded dates expire.** On 1 Dec 2026 `packages/api-client/src/modules/finance.test.ts` failed because it used "2026-12-01" as a future date; it now uses 2099. Two more use near dates and will expire the same way: `leave.test.ts` line ~210 ("2026-12-08") and `projects.test.ts` line ~186 ("2026-12-05"). Fix them the same way when they fail, or pin the mock clock.
 - **E2E failures that already existed before this work** (8): accessibility `/projects/` (desktop and phone), accessibility `/finance/fund/?id=fund_sol_operating` (phone), `fund-sheet` (expects a "Paid" word the register no longer shows), `home-cards`, `logbook` keyboard (desktop and phone), `projects` "a Member sees only their projects". The 2FA specs (`sign-in-2fa`, `two-factor-setup`) are flaky and pass on a re-run.
 - **API tests flaky under load:** `projects.test.ts` lane position gaps, `documents.test.ts` rate limit, `meetings.test.ts`. They pass alone. The pre-push hook runs everything at once and can fail on these; re-run.
 - **Files over 500 lines** to split: `packages/api-client/src/modules/meetings.ts` (about 1,200), `packages/api-client/src/modules/people.ts` (about 810), `apps/web/src/modules/meetings/components/meeting-form-sheet.tsx` (about 504).
