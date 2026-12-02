@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlarmClock, Calendar, ChevronRight, CircleAlert, CircleCheck, Clock, Columns3, Download, FileText, History, MessageSquare, RotateCcw, ShieldCheck, Users } from "lucide-react";
+import { AlarmClock, Calendar, ChevronRight, CircleAlert, CircleCheck, Clock, Columns3, Download, FileText, MessageSquare, RotateCcw, ShieldCheck, Users } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { CardSummary, Project, ProjectFile } from "@big-brain/types";
 import { formatDateTime, formatRelative, formatShortDate, formatShortDayKey, formatTime } from "@big-brain/shared";
@@ -25,8 +25,9 @@ import { daysUntil } from "../lib/board";
 import { useOpenFile } from "@/shared/files/use-open-file";
 import { fileTypeLabel, plural, PROJECT_ROLE_LABEL, sortMembers } from "../lib/project";
 import { LaneTag, ROW_LINK } from "@/modules/dashboards/components/pieces";
-import { ActivityFeed, ActivitySkeleton } from "./activity-feed";
 import { FileIcon, PersonName } from "./bits";
+import { ActivitySkeleton } from "./activity-feed";
+import { TimelineList } from "@/shared/timeline/timeline-list";
 import { TeamWeekPanel } from "./hub/team-week-panel";
 import { ProjectStats } from "./project-hero";
 
@@ -454,19 +455,12 @@ export function MeetingsTab({ project }: { project: Project }) {
 // ---------- Activity ----------
 
 export function ActivityTab({ project }: { project: Project }) {
-  const activity = useResource(() => api.projects.activity(project.id), [project.id]);
-  if (activity.status === "loading") return <ActivitySkeleton />;
-  if (activity.status === "error") return <TabError title="Could not load activity" message={activity.error.message} onRetry={activity.reload} />;
-  if (activity.data.length === 0) {
-    return (
-      <EmptyState icon={History} title="No activity yet" panel headingLevel={2} action={<OpenBoardLink project={project} />}>
-        Changes to cards, lanes, members and settings show here, newest first.
-      </EmptyState>
-    );
-  }
   return (
-    <Panel title="Activity" icon={History} headingLevel={2} meta={`${plural(activity.data.length, "change")} · Newest first`} fit="viewport">
-      <ActivityFeed events={activity.data} projectId={project.id} />
-    </Panel>
+    <TimelineList
+      load={(before) => api.timeline.project(project.id, { before })}
+      deps={[project.id]}
+      emptyHint="Changes to cards, lanes, members and settings show here, newest first."
+      emptyAction={<OpenBoardLink project={project} />}
+    />
   );
 }

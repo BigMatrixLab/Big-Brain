@@ -12,7 +12,7 @@ import type { ProjectRole } from "./projects";
 // (docs/01-product/connected-plan.md, sections 1.1 and 1.3).
 
 /** Tabs after Overview. Which ones a viewer gets is in `PersonProfile.tabs`. */
-export type ProfileTab = "work" | "meetings" | "logbook" | "leave" | "money" | "documents" | "account";
+export type ProfileTab = "work" | "meetings" | "logbook" | "leave" | "money" | "documents" | "account" | "activity";
 
 /** Overview tab: the person plus what the viewer may open. */
 export interface PersonProfile {

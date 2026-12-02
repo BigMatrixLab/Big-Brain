@@ -7,6 +7,7 @@ import { routes as cards } from "./card-routes";
 import "./files";
 import { routes as hub } from "./hub-routes";
 import { routes as projects } from "./project-routes";
+import { routes as timeline } from "./timeline-routes";
 
 // Routes for the projects module (docs/07-api/README.md). Paths start with /v1 or /auth; mounted under /api.
 export const routes = new Hono<AppEnv>();
@@ -17,3 +18,4 @@ routes.route("/", cards);
 routes.route("/", cardDetails);
 routes.route("/", cardChat);
 routes.route("/", hub);
+routes.route("/", timeline);

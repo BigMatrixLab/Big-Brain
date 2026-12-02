@@ -46,6 +46,7 @@ const DENIED: Record<ProfileTab, string> = {
   money: "Only Superadmins and the person can see their expense requests and account.",
   documents: "Only Superadmins and the person can see their documents.",
   account: "Only Admins and Superadmins can see account details.",
+  activity: "You cannot open this person's activity.",
 };
 
 /** The person, once the viewer may open the profile and the tab. */

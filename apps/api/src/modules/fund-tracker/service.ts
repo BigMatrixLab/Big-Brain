@@ -134,3 +134,5 @@ export async function closingFundCalls(db: Db, input: { today: string; withinDay
 }
 
 export { searchFundCalls } from "./search";
+
+export { historyForPerson as fundCallHistoryForPerson, historyForProject as fundCallHistoryForProject } from "./timeline";

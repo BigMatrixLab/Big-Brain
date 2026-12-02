@@ -128,3 +128,5 @@ export async function cardRefs(db: Db, ids: readonly string[]): Promise<Map<stri
 }
 
 export { searchCards, searchProjects } from "./search";
+
+export { historyForPerson as cardHistoryForPerson, historyForProject as cardHistoryForProject } from "./timeline";

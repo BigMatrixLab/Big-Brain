@@ -161,3 +161,5 @@ export function auditToCsv(entries: readonly AuditEntry[]): string {
   const lines = entries.map((e) => [formatDateTime(e.at), e.actor.name, e.action, e.target.label, e.details, e.ip, e.device].map(csvCell).join(","));
   return [header.join(","), ...lines].join("\n");
 }
+
+export { historyForPerson as auditHistoryForPerson } from "./timeline";

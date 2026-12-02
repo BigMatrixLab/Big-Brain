@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Calendar, CalendarCheck, FileText, FolderKanban, ShieldCheck, User, Wallet } from "lucide-react";
+import { BookOpen, Calendar, CalendarCheck, FileText, FolderKanban, History, ShieldCheck, User, Wallet } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
 import type { ProfileTab } from "@big-brain/types";
 import { Tabs, type TabItem } from "@big-brain/ui";
@@ -19,6 +19,7 @@ import { MoneyTab } from "../components/profile/money-tab";
 import { OverviewTab } from "../components/profile/overview-tab";
 import { PersonError, PersonSkeleton } from "../components/profile/profile-parts";
 import { StatusBanner } from "../components/profile/status-banner";
+import { TimelineTab } from "../components/profile/timeline-tab";
 import { WorkTab } from "../components/profile/work-tab";
 import { shortName } from "../lib/labels";
 
@@ -31,6 +32,7 @@ const TAB_ITEMS: Record<"overview" | ProfileTab, TabItem> = {
   money: { id: "money", label: "Money", icon: Wallet },
   documents: { id: "documents", label: "Documents", icon: FileText },
   account: { id: "account", label: "Account", icon: ShieldCheck },
+  activity: { id: "activity", label: "Activity", icon: History },
 };
 
 /** A person's page. Anyone the API lets open it gets the Overview plus the tabs the API lists for them. */
@@ -67,6 +69,7 @@ export default function PersonPage() {
         {tab === "money" ? <MoneyTab personId={person.id} first={first} /> : null}
         {tab === "documents" ? <DocumentsTab personId={person.id} first={first} /> : null}
         {tab === "account" ? <AccountTab personId={person.id} onProfileChanged={profile.reload} /> : null}
+        {tab === "activity" ? <TimelineTab personId={person.id} first={first} /> : null}
       </Tabs>
     </>
   );

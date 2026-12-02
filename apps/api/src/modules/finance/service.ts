@@ -90,3 +90,5 @@ export { decideExpenseItems, memberAccountOf, pendingExpenseRequestsOf, personMo
 export { auditProjectMoneyView, expenseRequestsForProject, fundIdsByProject, fundsForProject } from "./project";
 
 export { searchFunds } from "./search";
+
+export { historyForPerson as financeHistoryForPerson, historyForProject as financeHistoryForProject } from "./timeline";

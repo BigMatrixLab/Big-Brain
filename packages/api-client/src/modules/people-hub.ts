@@ -111,6 +111,7 @@ const DENIED: Record<ProfileTab, string> = {
   money: "Only Superadmins and the person can see their expense requests and account.",
   documents: "Only Superadmins and the person can see their documents.",
   account: "Only Admins and Superadmins can see account details.",
+  activity: "You cannot open this person's activity.",
 };
 
 function forbidden(message: string): never {
@@ -134,6 +135,7 @@ export function mockTabsFor(viewer: { id: string; level: Level }, targetId: stri
   if (RANK[viewer.level] >= RANK.admin || self) tabs.push("meetings", "logbook");
   if (viewer.level === "superadmin" || self) tabs.push("leave", "money", "documents");
   if (RANK[viewer.level] >= RANK.admin) tabs.push("account");
+  tabs.push("activity");
   return tabs;
 }
 

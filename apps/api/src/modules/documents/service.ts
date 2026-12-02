@@ -226,3 +226,5 @@ export async function recentDocuments(db: Db, origin: string, limit: number, ent
 }
 
 export { searchDocuments } from "./search";
+
+export { historyForPerson as documentHistoryForPerson } from "./timeline";

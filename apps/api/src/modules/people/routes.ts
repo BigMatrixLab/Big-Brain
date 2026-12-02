@@ -7,6 +7,7 @@ import { routes as offboard } from "./offboard-routes";
 import { routes as prefs } from "./prefs";
 import { routes as profile } from "./profile-routes";
 import { routes as sessions } from "./sessions";
+import { routes as timeline } from "./timeline-routes";
 import "./jobs";
 
 // Routes for the people module (docs/07-api/README.md). Paths start with /v1 or /auth; mounted under /api.
@@ -18,5 +19,6 @@ routes.route("/", sessions);
 routes.route("/", invites);
 // Before accounts: /v1/people/openable must not be read as /v1/people/:id.
 routes.route("/", profile);
+routes.route("/", timeline);
 routes.route("/", offboard);
 routes.route("/", accounts);

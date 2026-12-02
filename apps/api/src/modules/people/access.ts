@@ -39,6 +39,8 @@ export function tabsFor(viewer: Pick<Viewer, "id" | "level">, targetId: string):
   if (isAdmin(viewer) || self) tabs.push("meetings", "logbook");
   if (isSuperadmin(viewer) || self) tabs.push("leave", "money", "documents");
   if (isAdmin(viewer)) tabs.push("account");
+  // Last: everyone who may open the profile; each source in it keeps its own audience.
+  tabs.push("activity");
   return tabs;
 }
 

@@ -304,3 +304,5 @@ export async function leaveForPeople(db: Db, viewer: Pick<Viewer, "id" | "level"
   for (const mine of out.values()) mine.days.sort();
   return out;
 }
+
+export { historyForPerson as leaveHistoryForPerson } from "./timeline";

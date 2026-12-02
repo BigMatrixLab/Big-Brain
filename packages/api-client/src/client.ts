@@ -16,6 +16,7 @@ import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
 import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
 import { httpSearchApi, mockSearchApi, type SearchApi } from "./modules/search";
+import { httpTimelineApi, mockTimelineApi, type TimelineApi } from "./modules/timeline";
 
 export type ApiClientOptions = { mode: "mock" } | ({ mode: "http" } & HttpOptions);
 
@@ -40,6 +41,8 @@ export interface ApiClient {
   voice: VoiceApi;
   /** Global search across modules, for the command menu. */
   search: SearchApi;
+  /** Activity timelines of a person and of a project, merged from the modules' history. */
+  timeline: TimelineApi;
   /** Download links for stored files (card attachments, chat files, receipts). */
   files: FilesApi;
 }
@@ -63,6 +66,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       audit: mockAuditApi(),
       voice: mockVoiceApi(),
       search: mockSearchApi(),
+      timeline: mockTimelineApi(),
       files: mockFilesApi(),
     };
   }
@@ -84,6 +88,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     audit: httpAuditApi(http),
     voice: httpVoiceApi(http),
     search: httpSearchApi(http),
+    timeline: httpTimelineApi(http),
     files: httpFilesApi(http),
   };
 }

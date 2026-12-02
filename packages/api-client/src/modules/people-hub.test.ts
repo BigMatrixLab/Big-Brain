@@ -69,10 +69,10 @@ describe("tabs and their audiences", () => {
       as(viewer);
       return (await api.people.profile(NADIA)).tabs;
     };
-    expect(await tabs(TANVIR)).toEqual(["work", "meetings", "logbook", "leave", "money", "documents", "account"]);
-    expect(await tabs(RAFI)).toEqual(["work", "meetings", "logbook", "account"]);
-    expect(await tabs(NADIA)).toEqual(["work", "meetings", "logbook", "leave", "money", "documents"]);
-    expect(await tabs(AYESHA)).toEqual(["work"]);
+    expect(await tabs(TANVIR)).toEqual(["work", "meetings", "logbook", "leave", "money", "documents", "account", "activity"]);
+    expect(await tabs(RAFI)).toEqual(["work", "meetings", "logbook", "account", "activity"]);
+    expect(await tabs(NADIA)).toEqual(["work", "meetings", "logbook", "leave", "money", "documents", "activity"]);
+    expect(await tabs(AYESHA)).toEqual(["work", "activity"]);
   });
 
   it("answers forbidden outside the audience", async () => {
