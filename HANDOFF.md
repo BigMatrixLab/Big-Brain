@@ -2,9 +2,9 @@
 
 First written 18 Nov 2026 for building the pages; updated 19 Nov 2026 when the backend was built. Read this first.
 
-## Current hand-off (updated 1 Dec 2026): read this section first
+## Current hand-off (updated 2 Dec 2026): read this section first
 
-The owner paused after Phase 1 of the "Connected Big Brain" plan and is handing over to a new agent. Everything below is committed on `main` and pushed, **not deployed** (pushed with `BB_SKIP_DEPLOY=1`). Do not start Phase 2 until the owner approves its detail.
+All five phases of the "Connected Big Brain" plan (`docs/01-product/connected-plan.md`) are built, committed on `main` and pushed. See "Deploying" for what is live.
 
 ### How the owner wants you to work
 
@@ -39,9 +39,29 @@ The owner paused after Phase 1 of the "Connected Big Brain" plan and is handing 
 - Web: project Money tab (Superadmin only) and Log Book tab, "Team this week" with Join voice on Overview, "Started from funding call" in the header, Finance fund page and Fund tracker panel link back to the project. Code: `apps/web/src/modules/projects/components/hub/*`, `lib/hub.ts`.
 - Tests: API 23 new, api-client 13 new, web 5 new, e2e `tests/e2e/specs/project-hub.spec.ts` 12 of 12. Screenshots reviewed in Standard light, dark and FUI and on a phone: no design drift.
 
-### Your next job: Phase 3, after the owner approves
+### Phase 3 (actions across modules): done 2 Dec 2026
 
-Phase 3 (actions across modules) is specified in `docs/01-product/connected-plan.md`, "Detailed build plan". Show the owner that section, get a yes, then build it the same way: Sonnet agent for the API, Opus review, Sonnet agent for the web, Opus review of screenshots. Then Phases 4 and 5, each approved first.
+- Leave warnings: `GET /api/v1/leave/availability` (any signed-in user, names and days only). The card sheet and meeting form show "X is on leave on Thu 3 Dec 2026." Card assignee picker hides deactivated people. Code: `apps/web/src/shared/leave/`, `apps/api/src/modules/leave/availability.ts`.
+- Home approvals inbox: `approvals.items` on `GET /me/home` lists expense and leave requests (Superadmins) and funding calls closing within 7 days (Superadmins and the owner), with inline Approve and Decline. Code: `apps/api/src/modules/dashboards/approvals.ts`, `apps/web/src/modules/home/components/approval*.tsx`.
+- Chat to card: "Create card" on project channel messages; the card stores its source (migration 0012) and shows "From a message in #channel". Chat to meeting: "Schedule a meeting" in the channel menu. Card to chat: "Discuss" posts the card to the project channel; "Mentioned in chat" lists messages naming the card. Code: `apps/api/src/modules/chat/cross-module.ts`, `apps/web/src/modules/projects/components/card-chat-panel.tsx`, `create-card-dialog.tsx`.
+- Meeting action items to cards: one at a time or the first 8 at once (press again for the rest; kept small for the 50-query limit). Code: `apps/api/src/modules/meetings/cards.ts`, `projects/card-create.ts`.
+- Not done: "Create card" on thread replies.
+
+### Phase 4 (find and follow): done 2 Dec 2026
+
+- Search: `GET /api/v1/search?q=` (about 13 queries) for people, projects, cards, meetings, channels, documents, funds and funding calls, each with its module's visibility; shown in the command menu (Ctrl+K). D1 rejects LIKE patterns over 50 bytes, so matching uses `instr` (`apps/api/src/common/like.ts`).
+- Timelines: `GET /people/:id/timeline` and `/projects/:id/timeline` merge card, finance, fund tracker, leave, document and audit history with per-source visibility and cursor paging; an Activity tab on both pages (`apps/web/src/shared/timeline/`). Meetings have no history table, so they are not in it.
+- Dashboard drill-down: every number links to its filtered list; mapping table in `apps/web/src/modules/dashboards/README.md`. `GET /me/meetings?show=all` added for Admins.
+
+### Phase 5 (polish): done 2 Dec 2026
+
+- `POST /leave/requests/:id/restore`: Undo on withdraw keeps the same request (10 minutes, requester only).
+- `fund_call_assigned` notification on funding call owner change and offboarding handover (one notice per new owner).
+- Split under 500 lines: api-client `meetings`, `people`, `projects`, `finance`, `dashboard`, and `dashboard-page.tsx`. Still over: api-client `chat.ts` (1,262), `logbook.ts` (809), `documents.ts` (701), `issue-document-page.tsx` (777), `packages/ui` `chat-message.tsx` (617).
+
+### Your next job
+
+Ask the owner. Nothing from the plan is left. No screenshots of Phase 3 to 5 screens were reviewed in the three themes yet; do that first if the owner reports a visual problem.
 
 ### Owner decisions already made (do not ask again)
 
@@ -60,12 +80,12 @@ Phase 3 (actions across modules) is specified in `docs/01-product/connected-plan
 
 ### Known problems and traps
 
-- **Tests with hard-coded dates expire.** On 1 Dec 2026 `packages/api-client/src/modules/finance.test.ts` failed because it used "2026-12-01" as a future date; it now uses 2099. Two more use near dates and will expire the same way: `leave.test.ts` line ~210 ("2026-12-08") and `projects.test.ts` line ~186 ("2026-12-05"). Fix them the same way when they fail, or pin the mock clock.
+- **Tests with hard-coded dates expire.** On 1 Dec 2026 `packages/api-client/src/modules/finance.test.ts` failed because it used "2026-12-01" as a future date; it now uses 2099. Leave and projects API tests pin the clock to 18 Nov 2026, so they are safe. New tests should use 2099 or a pinned clock.
 - **E2E failures that already existed before this work** (8): accessibility `/projects/` (desktop and phone), accessibility `/finance/fund/?id=fund_sol_operating` (phone), `fund-sheet` (expects a "Paid" word the register no longer shows), `home-cards`, `logbook` keyboard (desktop and phone), `projects` "a Member sees only their projects". The 2FA specs (`sign-in-2fa`, `two-factor-setup`) are flaky and pass on a re-run.
-- **API tests flaky under load:** `projects.test.ts` lane position gaps, `documents.test.ts` rate limit, `meetings.test.ts`. They pass alone. The pre-push hook runs everything at once and can fail on these; re-run.
-- **Files over 500 lines** to split: `packages/api-client/src/modules/meetings.ts` (about 1,200), `packages/api-client/src/modules/people.ts` (about 810), `apps/web/src/modules/meetings/components/meeting-form-sheet.tsx` (about 504).
-- **Leave:** "Undo" on withdraw re-creates the request (new id) because there is no restore endpoint; add `POST /leave/requests/:id/restore`. The 24 holidays for 2026 and 2027 are sample data; the owner must check them. The mock's "today" is Wed 18 Nov 2026.
-- **Person hub API deviations:** Admins and Leads get "on leave until" on Overview, not the Leave tab; fund call handovers send no notification (no kind exists); offboarding decisions on the person's own requests send them no notice; per-call caps (100 cards, 10 meetings, 30 requests, 20 fund calls).
+- **API tests flaky under load:** the pre-push hook runs every package's tests at once; API `testTimeout` is now 20 s (`apps/api/vitest.config.ts`), which stopped the timeouts. If one still fails, run it alone, then push again.
+- **Leave:** the 24 holidays for 2026 and 2027 are sample data; the owner must check them. The mock's "today" is Wed 18 Nov 2026.
+- **Person hub API deviations:** Admins and Leads get "on leave until" on Overview, not the Leave tab; offboarding decisions on the person's own requests send them no notice; per-call caps (100 cards, 10 meetings, 30 requests, 20 fund calls).
+- **Mock drift:** the Dashboard mock keeps its own Log Book and meeting counts, so in the mock those two numbers differ from the lists they open (the real API agrees).
 - **Voice:** a real two-person call through Cloudflare Realtime was never tested; tests use fake media. The Realtime secrets are set on live.
 - **Tooling on this Windows machine:** the Bash tool mangles backslashes in heredocs and `sed`; write scripts with the Write tool. The `playwright` MCP often fails; use the `@playwright/test` package from the repo. There is no ESLint config.
 
