@@ -17,18 +17,19 @@ import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { findMeeting, loadWindow } from "./load";
 import { isInvited, personIdsOf, toMeeting, toSummary, type Lookups } from "./model";
-import { memberIdsOf, ProjectResolver, visibleProjects } from "./projects";
+import { cardRefsOf, memberIdsOf, ProjectResolver, visibleProjects } from "./projects";
 import { DAY_MS, dhakaWeekBounds, EXPAND_MS, findConflicts } from "./recurrence";
 import type { MeetingRec, SeriesRow } from "./types";
 
 export { ProjectResolver };
 
-/** Person refs, project refs and series for a set of meetings (2 queries plus one lookup per project). */
+/** Person refs, project refs and series for a set of meetings (2 queries, one lookup per project, one for converted cards). */
 export async function lookupsFor(db: Db, origin: string, recs: readonly MeetingRec[], series: Map<string, SeriesRow>, resolver: ProjectResolver): Promise<Lookups> {
   const refs = await loadPersonRefs(db, origin, personIdsOf(recs));
   const projects = new Map<string, Awaited<ReturnType<ProjectResolver["get"]>>>();
   for (const id of new Set(recs.map((r) => r.projectId).filter((p): p is string => p !== null))) projects.set(id, await resolver.get(id));
-  return { refs, projects, series };
+  const cardIds = recs.flatMap((r) => (r.projectId && projects.get(r.projectId) ? r.actionItems.flatMap((a) => (a.deletedAt === null && a.cardId ? [a.cardId] : [])) : []));
+  return { refs, projects, series, cards: await cardRefsOf(db, cardIds) };
 }
 
 /** May the viewer see this meeting: invitees, project members and Admins. */

@@ -26,6 +26,8 @@ import { qs } from "../http";
 import { FIXTURE_NOW, hoursFromNow, people, personRef, projectSeeds, type ProjectSeed } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 import { ApiError } from "../errors";
+import { httpMeetingCards, mockMeetingCards, type MeetingCardsApi } from "./meetings-cards";
+import { mockCanMakeCards, mockCardRef } from "./projects";
 
 /**
  * Meetings (feature plan, Meetings). A project's Leads and Overseer, and
@@ -35,7 +37,7 @@ import { ApiError } from "../errors";
  * RSVP: invitees are told, and the organiser records attendance afterwards.
  * Meetings may repeat; each occurrence has its own notes and action items.
  */
-export interface MeetingsApi {
+export interface MeetingsApi extends MeetingCardsApi {
   /** The signed-in person's meetings, or every meeting of one project with `projectId`. */
   list(query?: MeetingListQuery): Promise<MeetingSummary[]>;
   /** A meeting or occurrence. A series id opens its next occurrence. */
@@ -214,6 +216,8 @@ export interface StoredActionItem {
   createdById: string;
   createdAt: string;
   deletedAt: string | null;
+  /** The card this item became. */
+  cardId: string | null;
 }
 
 /**
@@ -283,6 +287,7 @@ function item(text: string, assignee: string | null, dueDate: string | null, cre
     createdById: `usr_${createdBy}`,
     createdAt: hoursFromNow(-100),
     deletedAt: null,
+    cardId: null,
   };
 }
 
@@ -604,6 +609,7 @@ function permissionsFor(m: StoredMeeting, who: Person): MeetingPermissions {
     canEditNotes: manage,
     canManageActionItems: manage,
     canRecordAttendance: manage && ms(m.start) <= now,
+    canMakeCards: m.projectId !== null && mockCanMakeCards(m.projectId),
   };
 }
 
@@ -647,6 +653,7 @@ function toActionItem(a: StoredActionItem): MeetingActionItem {
     doneAt: a.doneAt,
     createdBy: ref(a.createdById),
     createdAt: a.createdAt,
+    card: ((c) => (c ? { id: c.id, reference: c.ref, projectId: c.projectId } : null))(a.cardId ? mockCardRef(a.cardId) : null),
   };
 }
 
@@ -1002,6 +1009,10 @@ function cancelMeeting(id: string, reason: string | undefined, scope: MeetingSco
 
 export function mockMeetingsApi(): MeetingsApi {
   return {
+    ...mockMeetingCards((id) => {
+      const m = visible(id);
+      return { id: m.id, title: m.title, projectId: m.projectId, items: materialize(m).actionItems };
+    }),
     list: (query = {}) =>
       mockList(
         () => {
@@ -1055,6 +1066,7 @@ export function mockMeetingsApi(): MeetingsApi {
           createdById: who.id,
           createdAt: new Date(clock()).toISOString(),
           deletedAt: null,
+          cardId: null,
         };
         m.actionItems.push(row);
         return toActionItem(row);
@@ -1147,6 +1159,7 @@ const path = (id: string) => `/v1/meetings/${encodeURIComponent(id)}`;
 
 export function httpMeetingsApi(http: Http): MeetingsApi {
   return {
+    ...httpMeetingCards(http),
     list: ({ projectId, ...query } = {}) => {
       const search = qs({ range: query.range, from: query.from, to: query.to, entity: query.entity });
       return http.get(projectId ? `/v1/projects/${encodeURIComponent(projectId)}/meetings${search}` : `/v1/me/meetings${search}`);

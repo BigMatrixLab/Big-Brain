@@ -109,4 +109,20 @@ export async function userStatuses(db: Db, ids: readonly string[]): Promise<Map<
   return out;
 }
 
+export { cardTarget, newCardItems, touchProject, type CardTarget, type NewCardInput } from "./card-create";
 export * from "./person-service";
+
+/** Reference and project of cards by id (for chips on other modules' screens). Unknown ids are left out. */
+export async function cardRefs(db: Db, ids: readonly string[]): Promise<Map<string, { id: string; reference: string; projectId: string }>> {
+  const unique = [...new Set(ids)];
+  const out = new Map<string, { id: string; reference: string; projectId: string }>();
+  for (let i = 0; i < unique.length; i += 80) {
+    const rows = await db
+      .select({ id: schema.cards.id, reference: schema.cards.reference, projectId: schema.cards.projectId })
+      .from(schema.cards)
+      .where(inArray(schema.cards.id, unique.slice(i, i + 80)))
+      .all();
+    for (const r of rows) out.set(r.id, r);
+  }
+  return out;
+}

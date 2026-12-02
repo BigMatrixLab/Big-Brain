@@ -44,3 +44,12 @@ export interface CardDiscussResult {
   conversationId: string;
   messageId: string;
 }
+
+/** POST /v1/meetings/:id/action-items/cards (and the single :itemId/card call): a card made from an action item. */
+export interface MeetingItemCardResult {
+  itemId: string;
+  cardId: string;
+  /** Card reference such as "SCR-46". */
+  reference: string;
+  projectId: string;
+}

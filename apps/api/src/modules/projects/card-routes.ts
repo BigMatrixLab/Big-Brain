@@ -8,7 +8,7 @@ import { conflict, invalid, notFound } from "../../common/errors";
 import { notifyItems, kickDispatcher } from "../../common/notify";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
-import { newId } from "../../lib/ids";
+import { newCardItems, touchProject } from "./card-create";
 import { checkedSource } from "./card-source";
 import { ctx, type Ctx } from "./context";
 import { activityItems, type ActivityDraft } from "./history";
@@ -74,19 +74,18 @@ routes.post("/v1/lists/:id/cards", async (c) => {
   if (body.boardId && body.boardId !== board.id) invalid("That lane is on another board.");
   const source = body.source ? await checkedSource(db, viewer, board.projectId, body.source) : null;
   const now = Date.now();
-  const id = newId("crd", now);
   // The reference comes from the project's counter inside the batch, so two creates never share a number.
-  const items: BatchItem<"sqlite">[] = [
-    db.insert(schema.cards).select(sql`
-      select ${id}, p.id, ${board.id}, ${list.id}, p.key || '-' || p.next_card_number, p.next_card_number, ${body.title}, ${body.description ?? ""},
-        coalesce((select max(position) from cards o where o.list_id = ${list.id} and o.archived_at is null), 0) + ${POSITION_STEP},
-        null, null, null, null, ${viewer.id}, ${now}, ${now}, null, null,
-        ${source?.conversationId ?? null}, ${source?.messageId ?? null}
-      from projects p where p.id = ${board.projectId}`),
-    db.update(schema.projects).set({ nextCardNumber: sql`${schema.projects.nextCardNumber} + 1` }).where(eq(schema.projects.id, board.projectId)),
-    db.insert(schema.cardWatchers).values({ cardId: id, userId: viewer.id }),
-    ...activityItems(db, { projectId: board.projectId, cardId: id, actorId: viewer.id, now, events: [{ kind: "card_created", summary: `added this card to ${list.name}` }] }),
-  ];
+  const made = newCardItems(db, {
+    projectId: board.projectId,
+    target: { boardId: board.id, listId: list.id, listName: list.name },
+    actorId: viewer.id,
+    now,
+    title: body.title,
+    ...(body.description !== undefined ? { description: body.description } : {}),
+    ...(source ? { source } : {}),
+  });
+  const id = made.id;
+  const items: BatchItem<"sqlite">[] = [...made.items, touchProject(db, board.projectId, now)];
   await runBatch(db, items);
   return c.json(await cardSummary(db, origin, viewer, id), 201);
 });

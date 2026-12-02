@@ -1,4 +1,4 @@
-import type { EntityId, Meeting, MeetingActionItem, MeetingPermissions, MeetingSummary, PersonRef } from "@big-brain/types";
+import type { EntityId, Meeting, MeetingActionItem, MeetingActionItemCard, MeetingPermissions, MeetingSummary, PersonRef } from "@big-brain/types";
 import { refOrPlaceholder } from "../../common/people";
 import { isAdmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
@@ -11,6 +11,8 @@ export interface Lookups {
   refs: Map<string, PersonRef>;
   projects: Map<string, ProjectCtx | null>;
   series: Map<string, SeriesRow>;
+  /** Cards that action items became, by card id; only for projects the viewer can open. */
+  cards?: Map<string, MeetingActionItemCard>;
 }
 
 type WhoLike = Pick<Viewer, "id" | "level">;
@@ -45,6 +47,7 @@ export function permissionsFor(rec: MeetingRec, who: WhoLike, project: ProjectCt
     canEditNotes: manage,
     canManageActionItems: manage,
     canRecordAttendance: manage && rec.start <= nowMs,
+    canMakeCards: Boolean(project && !project.archived && (project.isMember || isAdmin(who))),
   };
 }
 
@@ -76,7 +79,7 @@ export function toSummary(rec: MeetingRec, who: Pick<Viewer, "id"> | null, lk: L
   };
 }
 
-export function toActionItem(a: ActionRow, lk: Pick<Lookups, "refs">): MeetingActionItem {
+export function toActionItem(a: ActionRow, lk: Pick<Lookups, "refs" | "cards">): MeetingActionItem {
   return {
     id: a.id,
     text: a.text,
@@ -86,6 +89,7 @@ export function toActionItem(a: ActionRow, lk: Pick<Lookups, "refs">): MeetingAc
     doneAt: iso(a.doneAt),
     createdBy: refOrPlaceholder(lk.refs, a.createdBy),
     createdAt: new Date(a.createdAt).toISOString(),
+    card: (a.cardId && lk.cards?.get(a.cardId)) || null,
   };
 }
 

@@ -78,3 +78,7 @@ export type MeetingInputBody = z.infer<typeof meetingInputSchema>;
 export type MeetingPatchBody = z.infer<typeof meetingPatchSchema>;
 export type MeetingActionItemInputBody = z.infer<typeof meetingActionItemInputSchema>;
 export type MeetingActionItemPatchBody = z.infer<typeof meetingActionItemPatchSchema>;
+
+/** Body of POST /meetings/:id/action-items/:itemId/card. Without a lane the card goes to the board's first lane. */
+export const meetingActionItemCardSchema = z.object({ listId: idString.optional() });
+export type MeetingActionItemCardBody = z.infer<typeof meetingActionItemCardSchema>;

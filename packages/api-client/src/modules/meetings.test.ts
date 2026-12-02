@@ -186,7 +186,7 @@ describe("meeting detail access (mock)", () => {
   it("lets invitees read but not edit the notes", async () => {
     const m = await api.meetings.get("mtg_sync__2026-11-18");
     expect(m.isInvited).toBe(true);
-    expect(m.permissions).toEqual({ canEdit: false, canCancel: false, canEditNotes: false, canManageActionItems: false, canRecordAttendance: false });
+    expect(m.permissions).toEqual({ canEdit: false, canCancel: false, canEditNotes: false, canManageActionItems: false, canRecordAttendance: false, canMakeCards: expect.any(Boolean) });
     expect((await errorOf(api.meetings.saveNotes(m.id, "x"))).code).toBe("forbidden");
   });
 

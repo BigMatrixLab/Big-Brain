@@ -76,6 +76,8 @@ export interface MeetingPermissions {
   canManageActionItems: boolean;
   /** Organiser (and editors), once the meeting has started. */
   canRecordAttendance: boolean;
+  /** Make cards from action items: project members, Admins and Superadmins, when the meeting has a project that is not archived. */
+  canMakeCards: boolean;
 }
 
 /** A meeting (or one occurrence of a repeating meeting) as it appears in lists. */
@@ -114,6 +116,13 @@ export interface MeetingNotes {
   updatedBy: PersonRef | null;
 }
 
+/** The card an action item became. */
+export interface MeetingActionItemCard {
+  id: string;
+  reference: string;
+  projectId: string;
+}
+
 export interface MeetingActionItem {
   id: string;
   text: string;
@@ -124,6 +133,8 @@ export interface MeetingActionItem {
   doneAt: string | null;
   createdBy: PersonRef;
   createdAt: string;
+  /** The card this item was turned into, or null. Hidden (null) from people who cannot open the project. */
+  card: MeetingActionItemCard | null;
 }
 
 /** A meeting with everything the detail page shows. */

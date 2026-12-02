@@ -2,7 +2,7 @@ import type { Db } from "@big-brain/db";
 import type { EntityId } from "@big-brain/types";
 import { HttpError } from "../../common/errors";
 import type { Viewer } from "../../common/session";
-import { projectAccess, projectMemberIds, visibleProjectIds } from "../projects/service";
+import { cardRefs, projectAccess, projectMemberIds, visibleProjectIds } from "../projects/service";
 
 /** What meetings need to know about a project, for the signed-in person. */
 export interface ProjectCtx {
@@ -56,3 +56,4 @@ export class ProjectResolver {
 
 export const memberIdsOf = (db: Db, projectId: string): Promise<string[]> => projectMemberIds(db, projectId);
 export const visibleProjects = (db: Db, viewer: Viewer): Promise<string[]> => visibleProjectIds(db, viewer);
+export const cardRefsOf = (db: Db, ids: readonly string[]) => (ids.length === 0 ? Promise.resolve(new Map()) : cardRefs(db, ids));

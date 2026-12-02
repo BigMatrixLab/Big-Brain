@@ -943,6 +943,49 @@ function createCard(boardId: string, input: CardCreateInput): CardSummary {
   return cardSummary(card);
 }
 
+/** What a meeting's action item becomes in the mock: the card, as the server builds it (see mockMeetingCards). */
+export interface MockMeetingCardInput {
+  /** A lane of this project's board; the board's first lane when left out. */
+  listId?: string;
+  title: string;
+  description: string;
+  dueOn: string | null;
+  /** Kept only when they are a member of the project. */
+  assigneeId: string | null;
+}
+
+/** Adds a card for the viewer, who must be able to edit the project (a member, an Admin or a Superadmin). */
+export function mockMakeCardFor(projectId: string, input: MockMeetingCardInput): { id: string; ref: string; projectId: string } {
+  const p = projectRow(projectId);
+  requireEdit(p);
+  const boards = db().boards.filter((b) => b.projectId === p.id);
+  const lane = input.listId
+    ? (db().lanes.find((l) => l.id === input.listId && boards.some((b) => b.id === l.boardId)) ?? invalid("Choose a lane on this project's board."))
+    : boards.flatMap((b) => boardLanes(b.id))[0];
+  if (!lane) conflict("This project has no lane to add a card to.");
+  const made = createCard(lane.boardId, { laneId: lane.id, title: input.title, description: input.description });
+  const card = cardRow(made.id);
+  card.dueOn = input.dueOn;
+  if (input.assigneeId && p.members.some((m) => m.personId === input.assigneeId)) {
+    card.assigneeIds = [input.assigneeId];
+    if (!card.watcherIds.includes(input.assigneeId)) card.watcherIds.push(input.assigneeId);
+  }
+  return { id: card.id, ref: card.ref, projectId: p.id };
+}
+
+/** A card's reference and project, for people who can open the project; null otherwise. */
+export function mockCardRef(cardId: string): { id: string; ref: string; projectId: string } | null {
+  const card = db().cards.find((c) => c.id === cardId);
+  const p = card && db().projects.find((x) => x.id === card.projectId);
+  return card && p && permissionsFor(p).canSee ? { id: card.id, ref: card.ref, projectId: card.projectId } : null;
+}
+
+/** True when the viewer can add cards to the project: a member, an Admin or a Superadmin, and it is not archived. */
+export function mockCanMakeCards(projectId: string): boolean {
+  const p = db().projects.find((x) => x.id === projectId);
+  return Boolean(p && permissionsFor(p).canEdit);
+}
+
 function editableCard(cardId: string): { card: CardRow; project: ProjectRow } {
   const card = cardRow(cardId);
   const project = projectRow(card.projectId);

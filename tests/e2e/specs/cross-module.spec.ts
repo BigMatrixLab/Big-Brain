@@ -136,4 +136,43 @@ test.describe("Cross-module actions", () => {
     await expect(mentions.getByRole("link").first()).toContainText("SCR-45");
     await expect(mentions).toContainText("Misbah Khan");
   });
+
+  test("make a card from a meeting action item, then make cards from all the rest", async ({ page }) => {
+    await setMock(page, { viewerId: people.misbah });
+    await page.goto("/meetings/view/?id=mtg_scr_review_1112");
+    const items = main(page).getByRole("list", { name: "Action items" });
+    await expect(items.getByRole("listitem")).toHaveCount(3);
+    // Nothing has a card yet, so every item offers one, and so does the list as a whole.
+    await expect(items.getByRole("button", { name: /^Make a card from/ })).toHaveCount(3);
+    await expect(main(page).getByRole("button", { name: "Make cards from all" })).toBeVisible();
+
+    await items.getByRole("button", { name: 'Make a card from "Fix table page breaks in PDF export"' }).click();
+    await expect(page.getByText(/^Card SCR-\d+ added to the board$/)).toBeVisible();
+    const first = items.getByRole("listitem").filter({ hasText: "Fix table page breaks in PDF export" });
+    const link = first.getByRole("link", { name: /^Open card SCR-\d+$/ });
+    await expect(link).toHaveAttribute("href", /\/projects\/board\/\?id=prj_scriptor&card=SCR-\d+/);
+    await expect(first.getByRole("button", { name: /Make a card/ })).toHaveCount(0);
+    await expect(items.getByRole("button", { name: /^Make a card from/ })).toHaveCount(2);
+
+    await main(page).getByRole("button", { name: "Make cards from all" }).click();
+    await expect(page.getByText("2 cards added to the board")).toBeVisible();
+    await expect(items.getByRole("link", { name: /^Open card SCR-\d+$/ })).toHaveCount(3);
+    await expect(items.getByRole("button", { name: /Make a card/ })).toHaveCount(0);
+    await expect(main(page).getByRole("button", { name: "Make cards from all" })).toHaveCount(0);
+
+    // The toast opens the board, and the card made first is on it.
+    await page.getByRole("button", { name: "Open board" }).last().click();
+    await expect(page).toHaveURL(/\/projects\/board\/\?id=prj_scriptor/);
+    await expect(page.getByText("Fix table page breaks in PDF export").first()).toBeVisible();
+  });
+
+  test("a meeting with no project offers no way to make a card", async ({ page }) => {
+    await setMock(page, { viewerId: people.farhan });
+    await page.goto("/meetings/view/?id=mtg_townhall");
+    await main(page).getByRole("textbox", { name: "New action item" }).fill("Share the new holiday list");
+    await main(page).getByRole("button", { name: "Add action item" }).click();
+    await expect(main(page).getByRole("list", { name: "Action items" })).toContainText("Share the new holiday list");
+    await expect(main(page).getByRole("button", { name: /Make a card/ })).toHaveCount(0);
+    await expect(main(page).getByRole("button", { name: "Make cards from all" })).toHaveCount(0);
+  });
 });

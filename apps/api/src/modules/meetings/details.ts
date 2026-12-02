@@ -10,6 +10,7 @@ import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { canManage, isInvited, permissionsFor, toActionItem, toMeeting } from "./model";
 import { persistMeeting, runBatch } from "./persist";
+import { cardRefsOf, type ProjectCtx } from "./projects";
 import { lookupsFor, ProjectResolver, visibleMeeting } from "./service";
 import type { ActionRow, MeetingRec } from "./types";
 
@@ -50,14 +51,16 @@ function checkAssignee(rec: MeetingRec, assigneeId: string | null | undefined): 
   if (assigneeId && !isInvited(rec, assigneeId)) invalid("Assign it to someone invited to the meeting.", { fields: { assigneeId: "Choose an invitee." } });
 }
 
-async function itemResponse(c: Context<AppEnv>, row: ActionRow): Promise<MeetingActionItem> {
+/** The card is shown only to people who can open the meeting's project. */
+async function itemResponse(c: Context<AppEnv>, row: ActionRow, project: ProjectCtx | null): Promise<MeetingActionItem> {
   const refs = await loadPersonRefs(c.var.db, apiOrigin(c), [row.createdBy, ...(row.assigneeId ? [row.assigneeId] : [])]);
-  return toActionItem(row, { refs });
+  const cards = project && row.cardId ? await cardRefsOf(c.var.db, [row.cardId]) : undefined;
+  return toActionItem(row, { refs, ...(cards ? { cards } : {}) });
 }
 
 export async function addActionItem(c: Context<AppEnv>, viewer: Viewer, id: string, input: MeetingActionItemInputBody, nowMs: number): Promise<MeetingActionItem> {
   const db = c.var.db;
-  const { rec } = await writer(c, viewer, id, nowMs, "the action items");
+  const { rec, project } = await writer(c, viewer, id, nowMs, "the action items");
   const text = input.text.trim();
   if (!text) invalid("Write what needs doing.", { fields: { text: "Write what needs doing." } });
   if (text.length > 300) invalid("Keep it under 300 characters.", { fields: { text: "Keep it under 300 characters." } });
@@ -79,7 +82,7 @@ export async function addActionItem(c: Context<AppEnv>, viewer: Viewer, id: stri
     deletedBy: null,
   };
   await runBatch(db, [...materialize(db, rec), db.insert(schema.meetingActionItems).values(row)]);
-  return itemResponse(c, row);
+  return itemResponse(c, row, project);
 }
 
 export async function updateActionItem(c: Context<AppEnv>, viewer: Viewer, id: string, itemId: string, patch: MeetingActionItemPatchBody, nowMs: number): Promise<MeetingActionItem> {
@@ -111,7 +114,7 @@ export async function updateActionItem(c: Context<AppEnv>, viewer: Viewer, id: s
   }
   const { id: _id, meetingId: _meetingId, createdAt: _createdAt, createdBy: _createdBy, ...changes } = next;
   await db.update(schema.meetingActionItems).set(changes).where(eq(schema.meetingActionItems.id, row.id));
-  return itemResponse(c, next);
+  return itemResponse(c, next, project);
 }
 
 export async function removeActionItem(c: Context<AppEnv>, viewer: Viewer, id: string, itemId: string, nowMs: number): Promise<void> {
@@ -121,10 +124,10 @@ export async function removeActionItem(c: Context<AppEnv>, viewer: Viewer, id: s
 }
 
 export async function restoreActionItem(c: Context<AppEnv>, viewer: Viewer, id: string, itemId: string, nowMs: number): Promise<MeetingActionItem> {
-  const { rec } = await writer(c, viewer, id, nowMs, "the action items");
+  const { rec, project } = await writer(c, viewer, id, nowMs, "the action items");
   const row = findItem(rec, itemId);
   await c.var.db.update(schema.meetingActionItems).set({ deletedAt: null, deletedBy: null, updatedAt: nowMs }).where(eq(schema.meetingActionItems.id, row.id));
-  return itemResponse(c, { ...row, deletedAt: null, deletedBy: null, updatedAt: nowMs });
+  return itemResponse(c, { ...row, deletedAt: null, deletedBy: null, updatedAt: nowMs }, project);
 }
 
 /** PUT /meetings/:id/attendance: who came. Invitees not listed are marked absent. */

@@ -193,6 +193,7 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
               onChange={setItems}
               people={assignable}
               canManage={permissions.canManageActionItems}
+              canMakeCards={permissions.canMakeCards}
               viewerId={viewer.id}
             />
           </Panel>

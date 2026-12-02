@@ -100,6 +100,8 @@ Web (`apps/web/src/modules/projects`):
 
 ### Phase 3: actions across modules
 
+**Status: built** (leave warnings, approvals inbox, chat to card, chat to meeting, meeting action items to cards, card to chat).
+
 - **Warnings:** meetings form and card assignee picker call `GET /v1/leave/availability?userIds&from&to` (new, any signed-in user, redacted) and show "Nadia Karim is on leave on Thu 3 Dec" before saving; pickers never offer deactivated people.
 - **Chat to card:** message menu "Create card" opens the card form prefilled (title from the first line, description with a link back to the message) for the channel's project; the card stores `sourceMessageId` (migration) and shows "From a message in #channel".
 - **Chat to meeting:** channel menu "Schedule a meeting" opens the meeting form with the channel's members and project.

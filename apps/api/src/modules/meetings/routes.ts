@@ -1,4 +1,5 @@
 import {
+  meetingActionItemCardSchema,
   meetingActionItemInputSchema,
   meetingActionItemPatchSchema,
   meetingAttendanceSchema,
@@ -11,9 +12,11 @@ import {
   meetingScopeQuerySchema,
 } from "@big-brain/validation";
 import { Hono } from "hono";
+import { fromZod } from "../../common/errors";
 import { requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
+import { makeCardFromItem, makeCardsFromAllItems } from "./cards";
 import { addActionItem, removeActionItem, restoreActionItem, saveNotes, setAttendance, updateActionItem } from "./details";
 import { busyCheck, getMeeting, listMeetings, planningOptions } from "./service";
 import { cancelMeeting, createMeeting, updateMeeting } from "./write";
@@ -88,6 +91,20 @@ routes.delete("/v1/meetings/:id/action-items/:itemId", async (c) => {
 routes.post("/v1/meetings/:id/action-items/:itemId/restore", async (c) => {
   const viewer = requireViewer(c);
   return c.json(await restoreActionItem(c, viewer, c.req.param("id"), c.req.param("itemId"), Date.now()));
+});
+
+// Action items to cards. "cards" is a fixed segment, so it never reads as an item id.
+routes.post("/v1/meetings/:id/action-items/cards", async (c) => {
+  const viewer = requireViewer(c);
+  return c.json(await makeCardsFromAllItems(c, viewer, c.req.param("id"), Date.now()), 201);
+});
+
+routes.post("/v1/meetings/:id/action-items/:itemId/card", async (c) => {
+  const viewer = requireViewer(c);
+  // The body is optional: no body means the board's first lane.
+  const parsed = meetingActionItemCardSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) throw fromZod(parsed.error);
+  return c.json(await makeCardFromItem(c, viewer, c.req.param("id"), c.req.param("itemId"), parsed.data.listId, Date.now()), 201);
 });
 
 routes.put("/v1/meetings/:id/attendance", async (c) => {
