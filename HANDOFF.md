@@ -33,9 +33,15 @@ The owner paused after Phase 1 of the "Connected Big Brain" plan and is handing 
 - The Overview tab shows Message, Call and Edit profile in the Profile panel header (a row under the name on phones).
 - Gaps: e2e covers the profile, offboarding and one project-team link; the wider name sweep has no e2e test.
 
-### Your next job: Phase 2, after the owner approves
+### Phase 2 (the project as a hub): done 2 Dec 2026
 
-Phase 2 (the project as a hub) is specified in `docs/01-product/connected-plan.md`, "Detailed build plan". Show the owner that section, get a yes, then build it the same way: Sonnet agent for the API, Opus review, Sonnet agent for the web, Opus review of screenshots. Then Phases 3 to 5, each approved first.
+- API: `GET /api/v1/projects/:id/money` (Superadmin only, audited as `finance.record_viewed`), `/availability?from&to` (max 62 days, leave redacted like the leave calendar), `/logbook-mentions?weeks=` (1 to 12, submitted lines only). `Project` gains `voiceChannelId` and `origin` (origin is set for Superadmins only, as the Fund tracker is Superadmin only). Code: `apps/api/src/modules/projects/hub*.ts`, `finance/project.ts`, `packages/api-client/src/modules/projects-hub.ts`, `packages/types/src/projects-hub.ts`.
+- Web: project Money tab (Superadmin only) and Log Book tab, "Team this week" with Join voice on Overview, "Started from funding call" in the header, Finance fund page and Fund tracker panel link back to the project. Code: `apps/web/src/modules/projects/components/hub/*`, `lib/hub.ts`.
+- Tests: API 23 new, api-client 13 new, web 5 new, e2e `tests/e2e/specs/project-hub.spec.ts` 12 of 12. Screenshots reviewed in Standard light, dark and FUI and on a phone: no design drift.
+
+### Your next job: Phase 3, after the owner approves
+
+Phase 3 (actions across modules) is specified in `docs/01-product/connected-plan.md`, "Detailed build plan". Show the owner that section, get a yes, then build it the same way: Sonnet agent for the API, Opus review, Sonnet agent for the web, Opus review of screenshots. Then Phases 4 and 5, each approved first.
 
 ### Owner decisions already made (do not ask again)
 
