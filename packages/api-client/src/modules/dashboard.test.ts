@@ -122,10 +122,12 @@ describe("dashboard.home (mock)", () => {
     expect((await api.dashboard.home()).approvals).toBeNull();
     setMockSettings({ viewerId: "usr_tanvir" });
     const approvals = (await api.dashboard.home()).approvals;
-    expect(approvals?.count).toBe(4);
-    expect(approvals?.totalPoisha).toBe(2_605_000);
+    // Five pending expense requests (the Finance mock's) and Nadia's pending leave request; no call closes within 7 days.
+    expect(approvals?.expenseCount).toBe(5);
+    expect(approvals?.count).toBe(6);
+    expect(approvals?.totalPoisha).toBe(3_149_000);
     expect(approvals?.waiting).toHaveLength(3);
-    expect(approvals?.waiting[0]?.reference).toBe("EXP-0199");
+    expect(approvals?.waiting[0]?.id).toBe("exp_201");
   });
 
   it("returns empty lists in the empty scenario and fails in the error scenario", async () => {

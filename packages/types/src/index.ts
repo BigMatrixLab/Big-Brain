@@ -15,3 +15,4 @@ export * from "./voice";
 export * from "./leave";
 export * from "./people-profile";
 export * from "./projects-hub";
+export * from "./cross-module";

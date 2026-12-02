@@ -1,6 +1,7 @@
 import { schema, type Db } from "@big-brain/db";
 import type { FundOpportunityStage } from "@big-brain/types";
-import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { addDayKeys } from "@big-brain/shared";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { invalid } from "../../common/errors";
 import { newId } from "../../lib/ids";
@@ -100,4 +101,34 @@ export async function approvedCallsForProjects(db: Db, input: { projectIds: read
     .orderBy(desc(opp.decidedAt), asc(opp.id))
     .all();
   return rows.map((r) => ({ id: r.id, title: r.title, projectId: r.projectId, fundId: r.fundId }));
+}
+
+export interface ClosingFundCall {
+  id: string;
+  title: string;
+  funder: string;
+  closesOn: string;
+}
+
+/**
+ * Funding calls not yet submitted (Found or Applying) that close from `today` up to `withinDays` days later
+ * (Dhaka day keys), soonest first. With `ownerId` only that person's calls. For Home's approvals inbox:
+ * the caller decides who may see them. (1 query)
+ */
+export async function closingFundCalls(db: Db, input: { today: string; withinDays: number; ownerId?: string }): Promise<ClosingFundCall[]> {
+  const rows = await db
+    .select()
+    .from(opp)
+    .where(
+      and(
+        isNull(opp.deletedAt),
+        inArray(opp.stage, ["found", "applying"]),
+        gte(opp.closesOn, input.today),
+        lte(opp.closesOn, addDayKeys(input.today, input.withinDays)),
+        input.ownerId ? eq(opp.ownerId, input.ownerId) : undefined,
+      ),
+    )
+    .orderBy(asc(opp.closesOn), asc(opp.title), asc(opp.id))
+    .all();
+  return rows.flatMap((r) => (r.closesOn ? [{ id: r.id, title: r.title, funder: r.funder, closesOn: r.closesOn }] : []));
 }

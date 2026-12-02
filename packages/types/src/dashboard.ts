@@ -71,12 +71,46 @@ export interface DashboardExpenseRequest {
   entityId: EntityId;
 }
 
+/** One waiting decision in the Home inbox. Expense and leave rows can be approved or declined from Home. */
+export type ApprovalItem =
+  | ({ kind: "expense" } & DashboardExpenseRequest)
+  | {
+      kind: "leave";
+      id: string;
+      requester: PersonRef;
+      /** The leave type's name, "Casual leave". */
+      typeName: string;
+      /** Dhaka day keys. */
+      from: string;
+      to: string;
+      /** Days asked for; a half day counts 0.5. */
+      days: number;
+      /** UTC ISO. */
+      submittedAt: string;
+    }
+  | {
+      kind: "fund_deadline";
+      id: string;
+      title: string;
+      funder: string;
+      /** Dhaka day key, today or up to 7 days ahead. */
+      closesOn: string;
+    };
+
 export interface HomeApprovals {
-  /** All requests waiting, not only the ones listed. */
+  /** Everything waiting across all kinds (expense requests, leave requests, closing funding calls), not only the ones listed. */
   count: number;
+  /** Expense requests waiting, all of them. */
+  expenseCount: number;
+  /** Total of the waiting expense requests. */
   totalPoisha: number;
-  /** Oldest first, at most three. */
+  /** Oldest first, at most three expense requests. */
   waiting: DashboardExpenseRequest[];
+  /**
+   * The one inbox, at most 10: expense and leave requests oldest first, then funding calls closing
+   * within 7 days, soonest first. Leave is for Superadmins; funding calls are for Superadmins and the call's owner.
+   */
+  items: ApprovalItem[];
 }
 
 /** GET /api/v1/me/home: everything Home shows, for the signed-in person. */
@@ -90,7 +124,7 @@ export interface HomeSummary {
   /** My meetings after today, within the next 7 days. */
   meetingsUpcoming: DashboardMeeting[];
   unreadNotifications: number;
-  /** Superadmins only; null for everyone else. */
+  /** Superadmins, and anyone who owns a funding call closing within 7 days; null for everyone else. */
   approvals: HomeApprovals | null;
 }
 

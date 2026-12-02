@@ -25,6 +25,7 @@ import { financeSummary, pendingApprovals } from "../finance/service";
 import { logBookGrid, missingWeeksFor, toApiWeek } from "../logbook/service";
 import { meetingsForViewer, meetingsInRange } from "../meetings/service";
 import { myDueCards, projectHealth } from "../projects/dashboard";
+import { homeApprovals } from "./approvals";
 
 // Home (GET /v1/me/home) and the entity dashboard (GET /v1/dashboard), built from each module's services.
 
@@ -74,7 +75,7 @@ routes.get("/v1/me/home", async (c) => {
       ? Promise.resolve(undefined)
       : db.select().from(schema.logbookEntries).where(and(eq(schema.logbookEntries.userId, viewer.id), eq(schema.logbookEntries.weekStartOn, week.id))).get(),
     viewer.logbookExempt ? Promise.resolve([]) : missingWeeksFor(db, viewer.id, now),
-    isSuperadmin(viewer) ? pendingApprovals(db, 3, origin) : Promise.resolve(null),
+    homeApprovals(db, viewer, origin, todayKey),
   ]);
 
   let logBook: HomeLogBook | null = null;

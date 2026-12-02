@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Calendar, ChevronRight, CircleCheck, CircleDashed, FolderKanban, Pencil, ReceiptText } from "lucide-react";
-import type { DashboardCard, DashboardMeeting, HomeApprovals, HomeLogBook } from "@big-brain/types";
-import { formatDateTime, formatShortDate, formatTaka } from "@big-brain/shared";
-import { Alert, Avatar, EmptyState, NotificationFeed, Panel, RoleName, StatusTag, WeekRail, cx, dueStatus } from "@big-brain/ui";
+import { BookOpen, Calendar, ChevronRight, CircleCheck, CircleDashed, FolderKanban, Pencil } from "lucide-react";
+import type { DashboardCard, DashboardMeeting, HomeLogBook } from "@big-brain/types";
+import { formatDateTime } from "@big-brain/shared";
+import { Alert, EmptyState, NotificationFeed, Panel, StatusTag, WeekRail, cx, dueStatus } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { PersonLink } from "@/shared/people/person-link";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useShell } from "@/shell/shell-context";
 import { useClientLinkClick } from "@/modules/dashboards/components/client-links";
-import { CardRow, MeetingSchedule, ROW_LINK, ViewAllLink } from "@/modules/dashboards/components/pieces";
+import { CardRow, MeetingSchedule, ViewAllLink } from "@/modules/dashboards/components/pieces";
 import { logBookAction, missingWeeksText, plural } from "@/modules/dashboards/lib/dashboard-format";
 import { toFeedItem } from "@/modules/notifications/components/to-feed-item";
 
@@ -141,61 +141,6 @@ export function MeetingsPanel({ today, upcoming, now }: { today: DashboardMeetin
         </EmptyState>
       ) : (
         <MeetingSchedule meetings={all} now={now} />
-      )}
-    </Panel>
-  );
-}
-
-/** Expense requests waiting for a Superadmin. */
-export function ApprovalsPanel({ approvals }: { approvals: HomeApprovals }) {
-  return (
-    <Panel
-      title="Approvals"
-      headingLevel={2}
-      icon={ReceiptText}
-      iconTone="attention"
-      meta={approvals.count > 0 ? `${approvals.count} waiting` : undefined}
-      actions={<ViewAllLink href={routes.expenseRequests} label="View all expense requests" />}
-      bodyClassName="standard:px-1.5 standard:py-1.5"
-    >
-      {approvals.count === 0 ? (
-        <EmptyState icon={CircleCheck} tone="success" title="No requests waiting">
-          New expense requests show up here for you to approve.
-        </EmptyState>
-      ) : (
-        <div className="flex flex-col gap-1">
-          <ul className="m-0 flex list-none flex-col p-0" aria-label="Expense requests waiting">
-            {approvals.waiting.map((request) => (
-              <li key={request.id}>
-                <Link href={routes.expenseRequest(request.id)} className={ROW_LINK}>
-                  <Avatar name={request.requester.name} color={request.requester.role.color} src={request.requester.avatarUrl} size="sm" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex min-w-0 items-baseline justify-between gap-3">
-                      <span className="bb-row__title type-ui truncate">
-                        <span className="font-semibold">{request.purpose}</span>
-                      </span>
-                      <span className="bb-row__amount bb-mono shrink-0 tabular-nums standard:type-ui">
-                        <span className="bb-sr">, </span>
-                        <span className="font-semibold">{formatTaka(request.amountPoisha)}</span>
-                      </span>
-                    </span>
-                    <span className="bb-row__meta bb-muted type-meta truncate">
-                      <span className="bb-sr">, from </span>
-                      <RoleName name={request.requester.name} color={request.requester.role.color} />
-                      <span aria-hidden> · </span>
-                      <span className="bb-sr">, sent </span>
-                      {formatShortDate(request.submittedAt)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="bb-rowtotal bb-muted m-0 flex flex-wrap justify-between gap-2 standard:type-meta standard:px-3 standard:pt-1 standard:pb-2">
-            <span>{plural(approvals.count, "request")} in all</span>
-            <span className="bb-mono tabular-nums">{formatTaka(approvals.totalPoisha)}</span>
-          </p>
-        </div>
       )}
     </Panel>
   );

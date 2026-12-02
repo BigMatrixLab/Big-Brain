@@ -14,7 +14,7 @@ import type {
   FundOpportunityType,
   MoveFundOpportunityInput,
 } from "@big-brain/types";
-import { dhakaDayKey, FUND_STAGE_LABEL, FUND_STAGES, fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
+import { addDayKeys, dhakaDayKey, FUND_STAGE_LABEL, FUND_STAGES, fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
 import { uploadFile } from "../files";
@@ -387,6 +387,15 @@ export function httpFundTrackerApi(http: Http): FundTrackerApi {
     removeFile: (id, fileId) => http.delete(`/v1/fund-opportunities/${enc(id)}/files/${enc(fileId)}`),
     restoreFile: (id, fileId) => http.post(`/v1/fund-opportunities/${enc(id)}/files/${enc(fileId)}/restore`),
   };
+}
+
+/** Home's approvals inbox mock: calls still being prepared that close from `today` up to `withinDays` later, soonest first. No permission check. */
+export function mockClosingCalls(today: string, withinDays: number, ownerId?: string): { id: string; title: string; funder: string; closesOn: string }[] {
+  const last = addDayKeys(today, withinDays);
+  return db()
+    .filter((r) => !r.archivedAt && (r.stage === "found" || r.stage === "applying") && r.closesOn !== null && r.closesOn >= today && r.closesOn <= last && (!ownerId || r.owner?.id === ownerId))
+    .sort((a, b) => (a.closesOn ?? "").localeCompare(b.closesOn ?? "") || a.title.localeCompare(b.title))
+    .map((r) => ({ id: r.id, title: r.title, funder: r.funder, closesOn: r.closesOn ?? "" }));
 }
 
 /** The project hub mock's read of the tracker: approved funding calls that are not archived. No permission check. */

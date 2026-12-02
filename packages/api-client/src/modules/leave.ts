@@ -3,6 +3,8 @@ import type {
   Holiday,
   HolidayInput,
   LeaveAdjustmentInput,
+  LeaveAvailability,
+  LeaveAvailabilityQuery,
   LeaveCalendar,
   LeaveDecisionInput,
   LeaveEligibilityInput,
@@ -47,6 +49,7 @@ import {
   typeOf,
   type RequestRow,
 } from "./leave-mock";
+import { mockLeaveAvailability } from "./leave-availability";
 import { mockLeaveDecide } from "./leave-mock-decide";
 import { mockLeaveSettings } from "./leave-mock-settings";
 
@@ -60,6 +63,8 @@ export interface LeaveApi {
   me(query?: { year?: number }): Promise<LeaveMe>;
   /** Who is off between two days (at most 100). Everyone but Superadmins sees "On leave" only. */
   calendar(query: LeaveCalendarQuery): Promise<LeaveCalendar>;
+  /** Any signed-in user. Who among up to 50 people is on approved leave between two days (at most 62), and who is deactivated. Names and days only, the same for every viewer. */
+  availability(query: LeaveAvailabilityQuery): Promise<LeaveAvailability>;
   /** The days a request would use and the balance after, for the form. A refusal comes back in `problem`. */
   preview(query: LeavePreviewQuery): Promise<LeavePreview>;
   /** Uploads a medical note or other file (PDF or image, up to 10 MB) and returns its file id for `createRequest`. */
@@ -195,6 +200,7 @@ export function mockLeaveApi(): LeaveApi {
         const overlapping = superadmin ? calendarEntries(row.startOn, row.endOn).filter((e) => e.id !== row.id) : [];
         return { request: toRequest(row), balances: balancesFor(row.userId, leaveYearOf(row.startOn), superadmin), overlapping, history: historyOf(row) };
       }),
+    ...mockLeaveAvailability(),
     ...mockLeaveDecide(),
     ...mockLeaveSettings(),
   };
@@ -208,6 +214,7 @@ export function httpLeaveApi(http: Http): LeaveApi {
   return {
     me: (query = {}) => http.get(`/v1/leave/me${qs({ year: query.year })}`),
     calendar: (query) => http.get(`/v1/leave/calendar${qs({ from: query.from, to: query.to, entity: query.entity })}`),
+    availability: (query) => http.get(`/v1/leave/availability${qs({ userIds: query.userIds.join(","), from: query.from, to: query.to })}`),
     preview: (query) => http.get(`/v1/leave/preview${qs({ typeId: query.typeId, start: query.start, end: query.end, part: query.part })}`),
     uploadAttachment: (file, name) => uploadFile(http, file, { name, ownerModule: "leave" }),
     createRequest: (input) => http.post("/v1/leave/requests", input),

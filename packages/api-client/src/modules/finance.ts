@@ -1,4 +1,5 @@
 import type {
+  DashboardExpenseRequest,
   BudgetHeadName,
   DayKey,
   EntityId,
@@ -1326,4 +1327,21 @@ export function mockFundsOfProject(projectId: string): Fund[] {
 /** The project hub mock's read of finance: a project's expense requests, withdrawn ones left out. No permission check. */
 export function mockRequestsOfProject(projectId: string): ExpenseRequest[] {
   return db().requests.filter((r) => !r.withdrawnAt && r.project?.id === projectId).map(publicRequest);
+}
+
+/** Home's approvals inbox mock: pending requests, withdrawn ones left out, oldest first, in the dashboard shape. No permission check. */
+export function mockPendingExpenseRequests(): DashboardExpenseRequest[] {
+  return db()
+    .requests.filter((r) => !r.withdrawnAt && r.status === "pending")
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id))
+    .map((r) => ({
+      id: r.id,
+      reference: r.reference,
+      purpose: r.purpose,
+      amountPoisha: r.amountPoisha,
+      requester: r.requester,
+      submittedAt: r.submittedAt,
+      ...(r.project ? { project: r.project } : {}),
+      entityId: r.entityId,
+    }));
 }

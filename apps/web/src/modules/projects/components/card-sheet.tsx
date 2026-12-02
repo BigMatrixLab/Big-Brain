@@ -8,6 +8,8 @@ import { Alert, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, S
 import { api } from "@/shared/api/client";
 import { PersonLink } from "@/shared/people/person-link";
 import { useResource } from "@/shared/data/use-resource";
+import { LeaveWarning } from "@/shared/leave/leave-warning";
+import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { routes } from "@/shared/nav/routes";
 import { Sheet } from "@/shell/sheet";
 import { ActivityFeed } from "./activity-feed";
@@ -84,6 +86,13 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
   };
 
   const editable = Boolean(card?.permissions.canEdit && !card.archivedAt);
+  // Warn when an assignee is on leave on the due day. Asking about every member also tells the picker who is deactivated.
+  const leave = useLeaveWarnings({
+    people: card?.assignees ?? [],
+    day: card?.dueOn ?? null,
+    alsoCheck: board.project.members.map((m) => m.person.id),
+    enabled: editable,
+  });
 
   return (
     <Sheet
@@ -180,10 +189,11 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
             <LaneField card={res.data} board={board} onMove={(laneId) => void move(laneId)} />
             <LabelsField card={res.data} board={board} onSave={save} />
             <div className="sm:col-span-2">
-              <AssigneesField card={res.data} board={board} onSave={save} />
+              <AssigneesField card={res.data} board={board} onSave={save} hiddenIds={leave.inactiveIds} />
             </div>
             <DatesFields card={res.data} onSave={save} />
           </div>
+          <LeaveWarning lines={leave.lines} />
 
           <DescriptionField key={res.data.id} card={res.data} onSave={save} />
           <CardChecklist card={res.data} setCard={setCard} />

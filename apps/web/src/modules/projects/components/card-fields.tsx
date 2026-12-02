@@ -108,11 +108,12 @@ function FieldLabel({ id, children }: { id: string; children: string }) {
   );
 }
 
-export function AssigneesField({ card, board, onSave }: { card: CardDetail; board: Board; onSave: SaveCard }) {
+/** `hiddenIds`: deactivated people the picker does not offer (unless already on the card, so they can be removed). */
+export function AssigneesField({ card, board, onSave, hiddenIds }: { card: CardDetail; board: Board; onSave: SaveCard; hiddenIds?: ReadonlySet<string> }) {
   const editable = card.permissions.canEdit && !card.archivedAt;
   const ids = card.assignees.map((a) => a.id);
   const toggle = (id: string) => void onSave({ assigneeIds: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] }).catch(() => undefined);
-  const members = [...board.project.members].sort((a, b) => a.person.name.localeCompare(b.person.name));
+  const members = board.project.members.filter((m) => !hiddenIds?.has(m.person.id) || ids.includes(m.person.id)).sort((a, b) => a.person.name.localeCompare(b.person.name));
   return (
     <div className="flex flex-col gap-2" role="group" aria-labelledby="card-assignees-label">
       <FieldLabel id="card-assignees-label">Assignees</FieldLabel>

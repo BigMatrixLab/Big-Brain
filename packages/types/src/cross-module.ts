@@ -1,0 +1,27 @@
+import type { DayKey } from "./finance";
+
+// Types for the cross-module actions (docs/01-product/connected-plan.md, Phase 3).
+
+/** GET /v1/leave/availability query. At most 50 people and 62 days. */
+export interface LeaveAvailabilityQuery {
+  userIds: string[];
+  from: DayKey;
+  to: DayKey;
+}
+
+/** A person who is on approved leave in the range. Redacted for every viewer: no type, no reason. */
+export interface LeaveAvailabilityPerson {
+  userId: string;
+  name: string;
+  /** Working days (Sunday to Thursday, not holidays) in the range with approved leave, Dhaka day keys. */
+  days: DayKey[];
+}
+
+/** GET /v1/leave/availability: who among the people asked about is off, and who is deactivated. */
+export interface LeaveAvailability {
+  from: DayKey;
+  to: DayKey;
+  onLeave: LeaveAvailabilityPerson[];
+  /** Asked-about ids whose account is deactivated. */
+  inactive: string[];
+}

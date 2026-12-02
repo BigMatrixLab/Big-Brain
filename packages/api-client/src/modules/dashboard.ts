@@ -25,6 +25,7 @@ import type { Http } from "../http";
 import { qs } from "../http";
 import { FIXTURE_NOW, people, personRef } from "../mock/fixtures";
 import { hasLevel, invalid, mockList, requireLevel, viewer } from "../mock/transport";
+import { mockHomeApprovals } from "./dashboard-approvals";
 import { mockMissingWeeksFor } from "./logbook";
 import { mockUnreadNotificationCount } from "./notifications";
 import { mockCardsSnapshot, mockProjectsSnapshot, type MockCardSnapshot, type MockProjectSnapshot } from "./projects";
@@ -365,16 +366,13 @@ function parseEntity(raw: unknown): DashboardEntityFilter {
 
 function buildHome(who: Person, unreadNotifications: number): HomeSummary {
   const mine = meetingSeeds.filter((m) => inWindow(m) && (m.organizerId === who.id || invitees(m).includes(who.id))).map(toMeeting);
-  const waiting = [...pendingRequests].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
   return {
     myCards: myCards(who),
     logBook: homeLogBook(who),
     meetingsToday: mine.filter((m) => dhakaDayKey(m.start) === TODAY_KEY),
     meetingsUpcoming: mine.filter((m) => dhakaDayKey(m.start) !== TODAY_KEY),
     unreadNotifications,
-    approvals: hasLevel("superadmin", who)
-      ? { count: waiting.length, totalPoisha: waiting.reduce((sum, r) => sum + r.amountPoisha, 0), waiting: waiting.slice(0, 3) }
-      : null,
+    approvals: mockHomeApprovals(who),
   };
 }
 
@@ -386,7 +384,7 @@ function emptyHome(who: Person): HomeSummary {
     meetingsToday: [],
     meetingsUpcoming: [],
     unreadNotifications: 0,
-    approvals: hasLevel("superadmin", who) ? { count: 0, totalPoisha: 0, waiting: [] } : null,
+    approvals: hasLevel("superadmin", who) ? { count: 0, expenseCount: 0, totalPoisha: 0, waiting: [], items: [] } : null,
   };
 }
 

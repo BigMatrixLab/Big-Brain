@@ -7,6 +7,8 @@ import { dhakaDayKey } from "@big-brain/shared";
 import { Alert, Button, Checkbox, DateField, DurationField, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
+import { LeaveWarning } from "@/shared/leave/leave-warning";
+import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { useViewer } from "@/shared/session/viewer";
 import { ProjectVoiceButton } from "@/modules/voice/components/project-voice-button";
 import { Sheet } from "@/shell/sheet";
@@ -24,9 +26,11 @@ import {
   type DraftField,
   type MeetingDraft,
 } from "../lib/form";
-import { dhakaWeekdayName, describeRecurrence, type RepeatChoice, type RepeatDraft } from "../lib/recurrence";
+import { describeRecurrence, type RepeatDraft } from "../lib/recurrence";
 import { endAfter, formatTimeRange, minutesBetween } from "../lib/time";
+import { FIELD_IDS } from "./form-field-ids";
 import { PeoplePicker } from "./people-picker";
+import { RepeatFields } from "./repeat-fields";
 import { useDebounced } from "./use-debounced";
 
 export interface MeetingFormSheetProps {
@@ -39,22 +43,6 @@ export interface MeetingFormSheetProps {
   projectId?: string;
   onSaved: (meeting: Meeting) => void;
 }
-
-const FIELD_IDS: Record<DraftField, string> = {
-  title: "meeting-title",
-  projectId: "meeting-project",
-  date: "meeting-date",
-  startTime: "meeting-start",
-  endTime: "meeting-end",
-  link: "meeting-link",
-  place: "meeting-place",
-  inviteeIds: "meeting-invitees",
-  agenda: "meeting-agenda",
-  repeatEvery: "meeting-repeat-every",
-  repeatEnds: "meeting-repeat-ends",
-  repeatUntil: "meeting-repeat-until",
-  repeatCount: "meeting-repeat-count",
-};
 
 /** The "New meeting" and "Edit meeting" sheet. Mounted only while open, so each opening starts fresh. */
 export function MeetingFormSheet(props: MeetingFormSheetProps) {
@@ -195,6 +183,9 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
     ...creatable.map((p) => ({ value: p.id, label: p.name })),
   ];
   const conflicts = busy.status === "ready" && busyKey ? busy.data : [];
+  // Warn about invitees on leave that day, or deactivated. A warning only: saving still works.
+  const invited = useMemo(() => draft.inviteeIds.flatMap((id) => candidates.filter((p) => p.id === id)), [draft.inviteeIds, candidates]);
+  const leaveWarnings = useLeaveWarnings({ people: invited, day: /^\d{4}-\d{2}-\d{2}$/.test(draft.date) ? draft.date : null });
 
   return (
     <Sheet
@@ -375,6 +366,7 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
           />
         )}
         {editing && <p className="bb-muted m-0 type-meta">Invitees are told about the change by email and a message from you.</p>}
+        <LeaveWarning lines={leaveWarnings.lines} />
       </form>
     </Sheet>
   );
@@ -406,99 +398,5 @@ function ConflictAlert({ conflicts, editing }: { conflicts: MeetingConflict[]; e
       </ul>
       <p className="m-0 mt-1">You can still {editing ? "save" : "create"} it, or pick another time.</p>
     </Alert>
-  );
-}
-
-const UNIT_ID = "meeting-repeat-unit";
-
-interface RepeatFieldsProps {
-  draft: MeetingDraft;
-  errors: DraftErrors;
-  onChange: (patch: Partial<RepeatDraft>) => void;
-  onCheck: (field: DraftField) => void;
-}
-
-/** Repeats: does not repeat, daily, weekly, monthly or custom, and when the series ends. */
-function RepeatFields({ draft, errors, onChange, onCheck }: RepeatFieldsProps) {
-  const { repeat } = draft;
-  const day = draft.date || "2026-01-01";
-  const options: Array<{ value: RepeatChoice; label: string }> = [
-    { value: "none", label: "Does not repeat" },
-    { value: "daily", label: "Daily" },
-    { value: "weekly", label: `Weekly on ${dhakaWeekdayName(`${day}T06:00:00Z`)}` },
-    { value: "monthly", label: `Monthly on day ${Number(day.slice(8, 10))}` },
-    { value: "custom", label: "Custom" },
-  ];
-  return (
-    <div className="flex flex-col gap-3">
-      <Select
-        label="Repeats"
-        value={repeat.repeat}
-        options={options}
-        onChange={(e) => onChange({ repeat: e.target.value as RepeatChoice, ...(e.target.value === "custom" && repeat.ends === "never" ? { ends: "after" as const } : {}) })}
-      />
-      {repeat.repeat === "custom" && (
-        <div className="grid grid-cols-2 gap-3">
-          <TextField
-            id={FIELD_IDS.repeatEvery}
-            label="Every"
-            inputMode="numeric"
-            value={repeat.every}
-            error={errors.repeatEvery}
-            onValueChange={(v) => onChange({ every: v })}
-            onBlur={() => onCheck("repeatEvery")}
-          />
-          <Select
-            id={UNIT_ID}
-            label="Unit"
-            value={repeat.unit}
-            options={[
-              { value: "day", label: "days" },
-              { value: "week", label: "weeks" },
-            ]}
-            onChange={(e) => onChange({ unit: e.target.value === "day" ? "day" : "week" })}
-          />
-        </div>
-      )}
-      {repeat.repeat !== "none" && (
-        <>
-          <RadioGroup
-            id={FIELD_IDS.repeatEnds}
-            legend="Ends"
-            orientation="horizontal"
-            value={repeat.ends}
-            error={errors.repeatEnds}
-            onValueChange={(v) => onChange({ ends: v === "on" ? "on" : v === "after" ? "after" : "never" })}
-          >
-            <Radio value="never" label="Never" disabled={repeat.repeat === "custom"} />
-            <Radio value="on" label="On a date" />
-            <Radio value="after" label="After a number of meetings" />
-          </RadioGroup>
-          {repeat.ends === "on" && (
-            <DateField
-              id={FIELD_IDS.repeatUntil}
-              label="Last meeting on or before"
-              value={repeat.until}
-              min={draft.date || undefined}
-              error={errors.repeatUntil}
-              onValueChange={(v) => onChange({ until: v })}
-              onBlur={() => onCheck("repeatUntil")}
-            />
-          )}
-          {repeat.ends === "after" && (
-            <TextField
-              id={FIELD_IDS.repeatCount}
-              label="Number of meetings"
-              inputMode="numeric"
-              placeholder="6"
-              value={repeat.count}
-              error={errors.repeatCount}
-              onValueChange={(v) => onChange({ count: v })}
-              onBlur={() => onCheck("repeatCount")}
-            />
-          )}
-        </>
-      )}
-    </div>
   );
 }

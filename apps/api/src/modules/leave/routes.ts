@@ -1,6 +1,6 @@
 import { schema } from "@big-brain/db";
 import type { LeaveMe, LeavePreview, LeaveRequestDetail } from "@big-brain/types";
-import { leaveCalendarQuery, leaveMeQuery, leavePreviewQuery, leaveRequestInput, leaveRequestsQuery, leaveNoteInput } from "@big-brain/validation";
+import { leaveAvailabilityQuery, leaveCalendarQuery, leaveMeQuery, leavePreviewQuery, leaveRequestInput, leaveRequestsQuery, leaveNoteInput } from "@big-brain/validation";
 import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import { Hono } from "hono";
 import { auditInsert } from "../../common/audit";
@@ -11,6 +11,7 @@ import { requireLevel, requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
+import { leaveAvailability } from "./availability";
 import { historyOf, liveRequest, loadCalendar, toRequests } from "./queries";
 import { balancesFor, evaluateRequest, loadTypes, todayKey, type RequestRow } from "./service";
 import { checkRefs, describeLeave, history, noticeItems, ONLY, run, superadminIds, wake } from "./write";
@@ -51,6 +52,12 @@ routes.get("/v1/leave/calendar", async (c) => {
   const viewer = requireViewer(c);
   const { from, to, entity } = parseQuery(c, leaveCalendarQuery);
   return c.json(await loadCalendar(c, c.var.db, viewer, from, to, entity));
+});
+
+routes.get("/v1/leave/availability", async (c) => {
+  const viewer = requireViewer(c);
+  const { userIds, from, to } = parseQuery(c, leaveAvailabilityQuery);
+  return c.json(await leaveAvailability(c.var.db, viewer, userIds, from, to));
 });
 
 routes.get("/v1/leave/preview", async (c) => {
