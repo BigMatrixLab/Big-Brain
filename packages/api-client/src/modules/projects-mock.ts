@@ -1,0 +1,73 @@
+import { mockList, mockRead, mockWrite, notFound } from "../mock/transport";
+import { mockCardChat } from "./projects-chat";
+import { mockProjectHub } from "./projects-hub";
+import type { ProjectsApi } from "./projects";
+import { boardRow, cardDetail, cardRow, projectRow, projectView, requireSee } from "./projects-mock-views";
+import { addLane, addMember, boardView, createCard, createProject, moveLane, removeMember, setMemberRole, setStatus, updateLane, updateProject } from "./projects-mock-writes";
+import { addAttachment, addChecklistItem, addComment, editComment, listProjects, moveCard, moveChecklistItem, projectActivity, projectFiles, removeChecklistItem, setCardArchived, updateCard, updateChecklistItem, watchCard } from "./projects-mock-cards";
+
+export function mockProjectsApi(): ProjectsApi {
+  return {
+    ...mockCardChat((projectId, cardId) => {
+      const p = projectRow(projectId);
+      requireSee(p);
+      const card = cardRow(cardId);
+      if (card.projectId !== p.id) notFound("That card");
+      return { projectId: p.id, ref: card.ref, title: card.title };
+    }),
+    ...mockProjectHub((id) => {
+      const p = projectRow(id);
+      requireSee(p);
+      return { id: p.id, key: p.key, memberIds: p.members.map((m) => m.personId) };
+    }),
+    list: (query) => mockList(() => listProjects(query), () => []),
+    get: (id) =>
+      mockRead(() => {
+        const p = projectRow(id);
+        requireSee(p);
+        return projectView(p);
+      }),
+    create: (input) => mockWrite(() => createProject(input)),
+    update: (id, input) => mockWrite(() => updateProject(id, input)),
+    archive: (id) => mockWrite(() => setStatus(id, "archived")),
+    restore: (id) => mockWrite(() => setStatus(id, "active")),
+    addMember: (id, personId, role) => mockWrite(() => addMember(id, personId, role)),
+    setMemberRole: (id, personId, role) => mockWrite(() => setMemberRole(id, personId, role)),
+    removeMember: (id, personId) => mockWrite(() => removeMember(id, personId)),
+
+    // "Empty lists" shows the board's lanes with no cards.
+    board: (boardId) =>
+      mockList(
+        () => boardView(boardRow(boardId)),
+        () => ({ ...boardView(boardRow(boardId)), cards: [] }),
+      ),
+    addLane: (boardId, name) => mockWrite(() => addLane(boardId, name)),
+    updateLane: (laneId, input) => mockWrite(() => updateLane(laneId, input)),
+    moveLane: (laneId, index) => mockWrite(() => moveLane(laneId, index)),
+
+    card: (idOrRef) =>
+      mockRead(() => {
+        const card = cardRow(idOrRef);
+        requireSee(projectRow(card.projectId));
+        return cardDetail(card);
+      }),
+    createCard: (boardId, input) => mockWrite(() => createCard(boardId, input)),
+    updateCard: (cardId, input) => mockWrite(() => updateCard(cardId, input)),
+    moveCard: (cardId, input) => mockWrite(() => moveCard(cardId, input)),
+    archiveCard: (cardId) => mockWrite(() => setCardArchived(cardId, true)),
+    restoreCard: (cardId) => mockWrite(() => setCardArchived(cardId, false)),
+    watchCard: (cardId, watching) => mockWrite(() => watchCard(cardId, watching)),
+
+    addChecklistItem: (cardId, text) => mockWrite(() => addChecklistItem(cardId, text)),
+    updateChecklistItem: (cardId, itemId, input) => mockWrite(() => updateChecklistItem(cardId, itemId, input)),
+    moveChecklistItem: (cardId, itemId, index) => mockWrite(() => moveChecklistItem(cardId, itemId, index)),
+    removeChecklistItem: (cardId, itemId) => mockWrite(() => removeChecklistItem(cardId, itemId)),
+
+    addAttachment: (cardId, input) => mockWrite(() => addAttachment(cardId, input)),
+    addComment: (cardId, text) => mockWrite(() => addComment(cardId, text)),
+    editComment: (cardId, commentId, text) => mockWrite(() => editComment(cardId, commentId, text)),
+
+    activity: (projectId) => mockList(() => projectActivity(projectId), () => []),
+    files: (projectId) => mockList(() => projectFiles(projectId), () => []),
+  };
+}
