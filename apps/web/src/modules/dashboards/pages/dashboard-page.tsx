@@ -57,6 +57,7 @@ import { PageError, RequireLevel } from "@/shell/states";
 import { useClientLinkClick } from "../components/client-links";
 import { DueTag, EntityTags, LaneTag, MeetingSchedule, ProjectStatusTag, ROW_LINK, ViewAllFoot, ViewAllLink } from "../components/pieces";
 import { ENTITY_NAME, lateMissingText, matrixWeeks, percent, plural } from "../lib/dashboard-format";
+import { drilldown, linkName } from "../lib/drilldown";
 
 /** Entity dashboard (HANDOFF.md page 7). Admins and Superadmins; finance parts for Superadmins only. */
 export default function DashboardPage() {
@@ -271,7 +272,8 @@ function Stats({ data }: { data: EntityDashboard }) {
         label="Active projects"
         value={stats.activeProjects}
         icon={FolderKanban}
-        href="#projects"
+        href={drilldown.activeProjects()}
+        linkLabel={linkName(stats.activeProjects, "active project")}
         footer={
           stats.activeProjects === 0 ? (
             <span className="bb-muted">None yet</span>
@@ -307,6 +309,7 @@ function Stats({ data }: { data: EntityDashboard }) {
         icon={AlarmClock}
         tone={stats.overdueCards > 0 ? "danger" : "success"}
         href="#overdue-cards"
+        linkLabel={linkName(stats.overdueCards, "overdue card")}
         footer={
           <span className="bb-muted">
             {stats.overdueCards > 0 ? `In ${plural(overdueByProject.size, "project")}` : "Everything on time"}
@@ -320,7 +323,8 @@ function Stats({ data }: { data: EntityDashboard }) {
         of={`/ ${stats.logBook.expected}`}
         icon={BookOpen}
         tone="accent"
-        href={routes.logBookTeam}
+        href={drilldown.logBook(stats.logBook.weekId, "submitted")}
+        linkLabel={`${stats.logBook.submitted} of ${stats.logBook.expected} logs submitted this week, open the list`}
         footer={
           lastWeek ? (
             <>
@@ -357,7 +361,8 @@ function Stats({ data }: { data: EntityDashboard }) {
         value={stats.meetingsThisWeek}
         icon={Calendar}
         tone="attention"
-        href="#meetings"
+        href={drilldown.meetings()}
+        linkLabel={linkName(stats.meetingsThisWeek, "meeting")}
         footer={<span className="bb-muted">Next 7 days</span>}
         chart={
           <MiniBars
@@ -373,7 +378,8 @@ function Stats({ data }: { data: EntityDashboard }) {
         value={stats.teamCount}
         icon={Users}
         tone="muted"
-        href={routes.people}
+        href={drilldown.team()}
+        linkLabel={linkName(stats.teamCount, "active person", "active people")}
         footer={<span className="bb-muted">{invited > 0 ? `Active, ${invited} invited` : "Active people"}</span>}
         chart={stats.teamCount > 0 ? <MiniRanks keepOrder showMore={false} colorBy="category" max={stats.teamCount} label="Active people by level" rows={levels} /> : null}
       />
@@ -416,13 +422,37 @@ function ProjectsTable({ projects, scope }: { projects: DashboardProject[]; scop
       sortValue: (p) => p.overseer?.name ?? "",
       cell: (p) => (p.overseer ? <PersonCell person={p.overseer} /> : <span className="bb-muted">None</span>),
     },
-    { id: "open", header: "Open cards", numeric: true, sortValue: (p) => p.openCards, cell: (p) => p.openCards },
+    {
+      id: "open",
+      header: "Open cards",
+      numeric: true,
+      sortValue: (p) => p.openCards,
+      cell: (p) =>
+        p.openCards > 0 ? (
+          <Link href={drilldown.openCards(p.id)} className="bb-link" aria-label={`${p.openCards} open cards in ${p.name}, open the board`}>
+            {p.openCards}
+          </Link>
+        ) : (
+          p.openCards
+        ),
+    },
     {
       id: "overdue",
       header: "Overdue",
       numeric: true,
       sortValue: (p) => p.overdueCards,
-      cell: (p) => <span className={p.overdueCards > 0 ? "font-semibold text-danger" : undefined}>{p.overdueCards}</span>,
+      cell: (p) =>
+        p.overdueCards > 0 ? (
+          <Link
+            href={drilldown.overdueCards(p.id)}
+            className="bb-link font-semibold text-danger"
+            aria-label={`${p.overdueCards} overdue cards in ${p.name}, open the board`}
+          >
+            {p.overdueCards}
+          </Link>
+        ) : (
+          <span>{p.overdueCards}</span>
+        ),
     },
   ];
   return (
@@ -672,7 +702,9 @@ function FinanceSection({ data }: { data: EntityDashboard }) {
             ))}
           </ul>
           <p className="bb-rowtotal bb-muted m-0 flex flex-wrap justify-between gap-2 standard:type-meta standard:px-3 standard:pt-1 standard:pb-2">
-            <span>{plural(approvals.length, "request")} waiting</span>
+            <Link href={drilldown.approvals()} className="bb-link" aria-label={linkName(approvals.length, "request waiting", "requests waiting")}>
+              {plural(approvals.length, "request")} waiting
+            </Link>
             <span className="bb-mono tabular-nums">{formatTaka(approvals.reduce((sum, r) => sum + r.amountPoisha, 0))}</span>
           </p>
         </div>

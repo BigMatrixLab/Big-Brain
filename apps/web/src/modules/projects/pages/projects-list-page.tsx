@@ -9,6 +9,8 @@ import { Button, EmptyState, SearchField, SegmentedControl, useToast } from "@bi
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { parseEnumParam } from "@/shared/nav/query-filters";
+import { useQueryParams } from "@/shared/nav/use-query-params";
 import { useViewer } from "@/shared/session/viewer";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader } from "@/shell/page-header";
@@ -34,7 +36,10 @@ export default function ProjectsListPage() {
   const { can } = useViewer();
   const { entity } = useEntityFilter();
   const canCreate = can("admin");
-  const [status, setStatus] = useState<ProjectStatus>("active");
+  // `?status=active|archived` (the Dashboard's Active projects number links here) lives in the address.
+  const [params, updateParams] = useQueryParams();
+  const status = parseEnumParam<ProjectStatus>(params.get("status"), ["active", "archived"], "active");
+  const setStatus = (next: ProjectStatus) => updateParams({ status: next === "active" ? null : next });
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>("grid");

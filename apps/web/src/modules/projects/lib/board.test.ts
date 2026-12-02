@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardSummary, Lane } from "@big-brain/types";
-import { daysUntil, dueOnToIso, hasFilters, matchesFilters, moveCardLocal, NO_FILTERS, toFullIndex, toKanbanCard } from "./board";
+import { daysUntil, dueOnToIso, hasFilters, matchesFilters, moveCardLocal, NO_FILTERS, parseDueFilter, toFullIndex, toKanbanCard } from "./board";
 
 const NOW = Date.parse("2026-11-18T04:30:00Z"); // Wed 18 Nov 2026, 10:30 Dhaka
 
@@ -52,6 +52,20 @@ describe("dates", () => {
   it("maps a card for KanbanCard", () => {
     expect(toKanbanCard(card("9", "a", { dueOn: "2026-11-20" })).dueAt).toBe("2026-11-20T11:00:00.000Z");
     expect(toKanbanCard(card("9", "a")).dueAt).toBeNull();
+  });
+});
+
+describe("parseDueFilter", () => {
+  it("reads the due filters from the address", () => {
+    expect(parseDueFilter("overdue")).toBe("overdue");
+    expect(parseDueFilter("soon")).toBe("soon");
+    expect(parseDueFilter("none")).toBe("none");
+  });
+
+  it("ignores anything else", () => {
+    expect(parseDueFilter(null)).toBe("any");
+    expect(parseDueFilter("")).toBe("any");
+    expect(parseDueFilter("done")).toBe("any");
   });
 });
 

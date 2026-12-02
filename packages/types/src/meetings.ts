@@ -49,6 +49,8 @@ export interface MeetingListQuery {
   /** ISO instants. With either set, `range` is ignored and meetings overlapping [from, to) are returned. */
   from?: string;
   to?: string;
+  /** Admins and Superadmins: "all" lists every meeting in the window, not only the ones they organise or are invited to (the Dashboard's Meetings number). Ignored for everyone else. */
+  show?: "mine" | "all";
   /** Admins and Superadmins: the toolbar's entity filter. Meetings for both entities always match. */
   entity?: "all" | EntityId;
 }

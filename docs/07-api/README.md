@@ -168,7 +168,7 @@ No RSVP (feature plan): invitees are told by email and a message from the organi
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/me/meetings?range=&from=&to=&entity=` | M | Meetings I am invited to or organize. `range` is `upcoming` (default), `past` or `week`; `from` and `to` (ISO) override it |
+| GET | `/api/v1/me/meetings?range=&from=&to=&entity=&show=` | M | Meetings I am invited to or organize. `range` is `upcoming` (default), `past` or `week`; `from` and `to` (ISO) override it. `show=all` (Admins and Superadmins only, ignored for others) lists every meeting in the window, as the Dashboard's Meetings number counts them |
 | GET | `/api/v1/projects/:id/meetings?range=&from=&to=` | P | Every meeting of the project, invited or not |
 | GET | `/api/v1/meetings/:id` | Invitee, P, A | One meeting or occurrence, with notes, action items and the viewer's permissions. A series id opens its next occurrence |
 | POST | `/api/v1/projects/:id/meetings` | Lead, Overseer, A | Create, with optional `recurrence` (notifies invitees) |

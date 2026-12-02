@@ -63,6 +63,8 @@ export interface StatCardProps {
   tabular?: boolean;
   /** The whole card links to the detail page. */
   href?: string;
+  /** Names the link for screen readers: "12 overdue cards, open the list". Without it the card's text names the link. */
+  linkLabel?: string;
   loading?: boolean;
   className?: string;
 }
@@ -81,6 +83,7 @@ export function StatCard({
   chart,
   tabular,
   href,
+  linkLabel,
   loading,
   className,
 }: StatCardProps) {
@@ -158,7 +161,7 @@ export function StatCard({
   );
 
   return href ? (
-    <a href={href} className={rootClass} style={codeStyle}>
+    <a href={href} className={rootClass} style={codeStyle} aria-label={linkLabel}>
       {body}
     </a>
   ) : (

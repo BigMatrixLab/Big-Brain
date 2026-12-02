@@ -10,6 +10,8 @@ import { Avatar, Button, EmptyState, LoadingRegion, RoleBadge, RoleName, SearchF
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { parseEnumParam } from "@/shared/nav/query-filters";
+import { useQueryParams } from "@/shared/nav/use-query-params";
 import { useViewer } from "@/shared/session/viewer";
 import { PageHeader } from "@/shell/page-header";
 import { useEntityFilter } from "@/shell/entity-filter";
@@ -39,7 +41,12 @@ function People() {
   const router = useRouter();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // `?status=active|invited|deactivated` (the Dashboard's Team number links here) lives in the address.
+  const [params, updateParams] = useQueryParams();
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...NO_FILTERS,
+    status: parseEnumParam<PersonStatus | "">(params.get("status"), ["active", "invited", "deactivated"], ""),
+  }));
   const [inviteOpen, setInviteOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -61,8 +68,12 @@ function People() {
   const roles = useResource(() => api.people.roles(), []);
   const roleList = roles.status === "ready" ? roles.data : [];
 
-  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => setFilters((f) => ({ ...f, [key]: value }));
+  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
+    setFilters((f) => ({ ...f, [key]: value }));
+    if (key === "status") updateParams({ status: value || null });
+  };
   const clearFilters = () => {
+    updateParams({ status: null });
     setFilters(NO_FILTERS);
     setSearch("");
   };

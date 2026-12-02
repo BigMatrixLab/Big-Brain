@@ -79,6 +79,22 @@ describe("meetings: reading", () => {
     expect((await call("GET", `/api/v1/projects/prj_scriptor/meetings?from=${t.start}&to=${t.end}`, { as: "usr_nadia" })).status).toBe(403);
   });
 
+  it("lists every meeting in the window for an Admin who asks for show=all, and only their own otherwise", async () => {
+    const t = future(6);
+    const m = await json<Meeting>("POST", "/api/v1/projects/prj_scriptor/meetings", { as: "usr_farhan", body: { title: "Show all check", ...t, ...room, inviteeIds: ["usr_misbah"] } });
+    const window = `from=${t.start}&to=${t.end}`;
+    const ids = async (query: string, as: string) => (await json<MeetingSummary[]>("GET", `/api/v1/me/meetings?${window}${query}`, { as })).map((x) => x.id);
+    // Rafi (Admin) is neither organiser nor invitee.
+    expect(await ids("", "usr_rafi")).not.toContain(m.id);
+    expect(await ids("&show=mine", "usr_rafi")).not.toContain(m.id);
+    expect(await ids("&show=all", "usr_rafi")).toContain(m.id);
+    expect(await ids("&show=all", "usr_tanvir")).toContain(m.id);
+    // A Member asking for everything still gets only their own meetings.
+    expect(await ids("&show=all", "usr_imran")).not.toContain(m.id);
+    expect(await ids("&show=all", "usr_misbah")).toContain(m.id);
+    expect((await call("GET", `/api/v1/me/meetings?${window}&show=everyone`, { as: "usr_rafi" })).status).toBe(400);
+  });
+
   it("serves the seeded demo meetings with the mock's ids", async () => {
     const m = await json<Meeting>("GET", "/api/v1/meetings/mtg_ledger_design", { as: "usr_misbah" });
     expect(m.title).toBe("Ledger Mobile design review");

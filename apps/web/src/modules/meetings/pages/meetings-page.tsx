@@ -10,6 +10,7 @@ import {
   CardScroll,
   Button,
   EmptyState,
+  FilterChips,
   LoadingRegion,
   Panel,
   SegmentedControl,
@@ -31,6 +32,7 @@ import { InstantMeetingDialog } from "../components/instant-meeting-dialog";
 import { MeetingFormSheet } from "../components/meeting-form-sheet";
 import { MeetingPlace, MeetingRow } from "../components/meeting-row";
 import { useNow } from "../components/use-debounced";
+import { isNext7, next7Bounds } from "../lib/next7";
 import { displayDayBounds, formatTimeRange, groupByDhakaDay } from "../lib/time";
 
 type View = "upcoming" | "past";
@@ -47,6 +49,8 @@ export default function MeetingsPage() {
   const params = useSearchParams();
   const view: View = params.get("view") === "past" ? "past" : "upcoming";
   const projectId = params.get("project") ?? "";
+  // `?filter=next7` (the Dashboard's Meetings number links here): every meeting today and in the next 7 days, ended ones included (Admins see all of them, others their own).
+  const next7 = isNext7(params.get("filter"));
   const { entity } = useEntityFilter();
   const { toast } = useToast();
   const now = useNow();
@@ -54,11 +58,13 @@ export default function MeetingsPage() {
   const [meetingNow, setMeetingNow] = useState(false);
   const { viewer } = useViewer();
 
-  const setParams = (next: { view?: View; project?: string }) => {
+  const setParams = (next: { view?: View; project?: string; filter?: null }) => {
     const search = new URLSearchParams(params.toString());
+    if (next.filter === null) search.delete("filter");
     if (next.view !== undefined) {
       if (next.view === "upcoming") search.delete("view");
       else search.set("view", next.view);
+      search.delete("filter");
     }
     if (next.project !== undefined) {
       if (next.project) search.set("project", next.project);
@@ -72,8 +78,13 @@ export default function MeetingsPage() {
   const todayKey = displayDayKey(now);
   const today = useResource(() => api.meetings.list({ ...displayDayBounds(todayKey), entity }), [todayKey, entity]);
   const list = useResource(
-    () => api.meetings.list({ range: view, projectId: projectId || undefined, entity }),
-    [view, projectId, entity],
+    () =>
+      api.meetings.list(
+        next7
+          ? { ...next7Bounds(todayKey, Date.now()), show: "all", projectId: projectId || undefined, entity }
+          : { range: view, projectId: projectId || undefined, entity },
+      ),
+    [view, projectId, entity, next7, todayKey],
   );
 
   const planning: MeetingPlanningOptions | null = options.status === "ready" ? options.data : null;
@@ -119,6 +130,13 @@ export default function MeetingsPage() {
               disabled={!planning}
             />
           </div>
+          {next7 ? (
+            <FilterChips
+              filters={[{ id: "next7", field: "Meetings", value: "Every meeting, today and the next 7 days", icon: Calendar }]}
+              onRemove={() => setParams({ filter: null })}
+              label="Active meeting filters"
+            />
+          ) : null}
           {projectId && projectName && (
             <p className="bb-muted m-0 type-meta">Showing every {projectName} meeting, including ones you are not invited to.</p>
           )}

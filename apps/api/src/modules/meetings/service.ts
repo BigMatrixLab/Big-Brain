@@ -73,7 +73,9 @@ export async function listMeetings(c: Context<AppEnv>, viewer: Viewer, query: Me
   const resolver = new ProjectResolver(db, viewer);
   if (projectId) await resolver.access(projectId);
   const { from, to } = windowFor(query, nowMs);
-  const loaded = await loadWindow(db, from, to, projectId ? { projectId } : { personId: viewer.id });
+  // Admins can ask for every meeting in the window (`show=all`); anyone else always gets their own.
+  const everyone = query.show === "all" && isAdmin(viewer);
+  const loaded = await loadWindow(db, from, to, projectId ? { projectId } : everyone ? {} : { personId: viewer.id });
   let recs = loaded.recs;
   if (query.entity && query.entity !== "all" && isAdmin(viewer)) recs = recs.filter((r) => r.entityId === null || r.entityId === query.entity);
   const explicit = Boolean(query.from || query.to);

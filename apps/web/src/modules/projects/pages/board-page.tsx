@@ -22,9 +22,11 @@ import {
   laneRefs,
   matchesFilters,
   moveCardLocal,
+  parseDueFilter,
   toFullIndex,
   toKanbanCard,
   type BoardFilters,
+  type DueFilter,
 } from "../lib/board";
 
 const CRUMBS = [{ label: "Projects", href: routes.projects }];
@@ -36,6 +38,7 @@ export default function BoardPage() {
   const projectId = params.get("id") ?? "";
   const boardParam = params.get("board");
   const cardParam = params.get("card");
+  const filterParam = params.get("filter");
 
   const board = useResource(async () => {
     const boardId = boardParam ?? (await api.projects.get(projectId)).boards[0]?.id;
@@ -58,6 +61,7 @@ export default function BoardPage() {
       setBoard={board.setData}
       cardParam={cardParam}
       boardParam={boardParam}
+      filterParam={filterParam}
     />
   );
 }
@@ -87,16 +91,18 @@ function BoardView({
   setBoard,
   cardParam,
   boardParam,
+  filterParam,
 }: {
   board: Board;
   setBoard: (update: Board | ((b: Board) => Board)) => void;
   cardParam: string | null;
   boardParam: string | null;
+  filterParam: string | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const { viewer } = useViewer();
-  const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
+  const [filters, setFilters] = useState<BoardFilters>(() => ({ ...NO_FILTERS, due: parseDueFilter(filterParam) }));
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [laneDialog, setLaneDialog] = useState<{ laneId: string; mode: LaneDialogMode } | null>(null);
   const latest = useRef(board);
@@ -113,12 +119,18 @@ function BoardView({
     : undefined;
 
   const boardUrl = useCallback(
-    (card?: string) => {
+    (card?: string, due: DueFilter = filters.due) => {
       const base = routes.board(project.id, card);
-      return boardParam ? `${base}&board=${encodeURIComponent(boardParam)}` : base;
+      const withBoard = boardParam ? `${base}&board=${encodeURIComponent(boardParam)}` : base;
+      // The due filter lives in the address (`?filter=overdue`), so a link or a reload keeps it.
+      return due === "any" ? withBoard : `${withBoard}&filter=${due}`;
     },
-    [project.id, boardParam],
+    [project.id, boardParam, filters.due],
   );
+  const changeFilters = (next: BoardFilters) => {
+    setFilters(next);
+    if (next.due !== filters.due) router.replace(boardUrl(selected?.ref, next.due), { scroll: false });
+  };
 
   const openCard = (cardId: string) => {
     const card = board.cards.find((c) => c.id === cardId);
@@ -262,7 +274,7 @@ function BoardView({
         <BoardFilterBar
           board={board}
           filters={filters}
-          onChange={setFilters}
+          onChange={changeFilters}
           viewerId={viewer.id}
           shown={visible.length}
           total={board.cards.length}

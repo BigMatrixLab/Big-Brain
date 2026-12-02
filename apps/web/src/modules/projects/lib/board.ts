@@ -39,6 +39,11 @@ export interface BoardFilters {
   due: DueFilter;
 }
 
+/** Reads `?filter=overdue|soon|none` (the Dashboard's Overdue numbers link here). Anything else is "any". */
+export function parseDueFilter(raw: string | null): DueFilter {
+  return raw === "overdue" || raw === "soon" || raw === "none" ? raw : "any";
+}
+
 export const NO_FILTERS: BoardFilters = { search: "", assignees: [], labels: [], due: "any" };
 
 export function hasFilters(f: BoardFilters): boolean {

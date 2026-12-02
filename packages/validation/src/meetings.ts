@@ -41,6 +41,7 @@ export const meetingListQuerySchema = z.object({
   from: isoInstant.optional(),
   to: isoInstant.optional(),
   entity: z.enum(["all", "solutions", "lab"]).optional(),
+  show: z.enum(["mine", "all"]).optional(),
 });
 
 export const meetingScopeQuerySchema = z.object({ scope: meetingScopeSchema.optional() });

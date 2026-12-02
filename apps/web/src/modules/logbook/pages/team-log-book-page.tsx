@@ -10,6 +10,7 @@ import {
   Avatar,
   Button,
   EmptyState,
+  FilterChips,
   LoadingRegion,
   Matrix,
   MiniBars,
@@ -30,6 +31,7 @@ import { PersonLink } from "@/shared/people/person-link";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { useQueryParams } from "@/shared/nav/use-query-params";
 import { useViewer } from "@/shared/session/viewer";
 import { ENTITY_FILTER_OPTIONS, useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
@@ -39,7 +41,8 @@ import { useStoredValue } from "@/shell/storage";
 import { ROW_LINK } from "@/modules/dashboards/components/pieces";
 import { MissingWeekChips } from "../components/meta-chip";
 import { logBookHref } from "../lib/hrefs";
-import { countPeople, countWeeks, weekShortName } from "../lib/week-format";
+import { matchesTeamFilter, parseTeamFilter, teamFilterStatusLabel } from "../lib/team-filter";
+import { countPeople, countWeeks, weekName, weekShortName } from "../lib/week-format";
 
 type Range = "6" | "10";
 
@@ -201,6 +204,9 @@ function TeamLogBook() {
   const [role, setRole] = useState(ALL_ROLES);
   const [query, setQuery] = useState("");
   const [reminding, setReminding] = useState(false);
+  // `?week=&status=` (the Dashboard's Log Book numbers) keeps its state in the address bar.
+  const [params, updateParams] = useQueryParams();
+  const teamFilter = parseTeamFilter(params);
   const weeksShown = range === "10" ? 10 : 6;
 
   const team = useResource(() => api.logBook.team({ entity, weeks: weeksShown }), [entity, weeksShown]);
@@ -219,15 +225,25 @@ function TeamLogBook() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (data?.rows ?? []).filter(
-      (row) => (role === ALL_ROLES || row.person.role.id === role) && (!q || row.person.name.toLowerCase().includes(q)),
+      (row) =>
+        (role === ALL_ROLES || row.person.role.id === role) &&
+        (!q || row.person.name.toLowerCase().includes(q)) &&
+        matchesTeamFilter(row, teamFilter, data?.currentWeekId ?? ""),
     );
-  }, [data, role, query]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- teamFilter is rebuilt from `params` each render.
+  }, [data, role, query, params.toString()]);
 
-  const filtered = role !== ALL_ROLES || query.trim() !== "";
+  const filtered = role !== ALL_ROLES || query.trim() !== "" || teamFilter.status !== null;
+  const clearStatusFilter = () => updateParams({ week: null, status: null });
   const clearFilters = () => {
     setRole(ALL_ROLES);
     setQuery("");
+    clearStatusFilter();
   };
+  const statusChip =
+    teamFilter.status && data
+      ? [{ id: "status", field: weekName(teamFilter.week || data.currentWeekId), value: teamFilterStatusLabel(teamFilter.status), icon: ListFilter }]
+      : [];
 
   const loadingWeeks = useMemo(
     () => recentLogWeeks(Date.now(), weeksShown).map((w) => ({ weekId: w.id, start: w.start.toISOString() })),
@@ -348,6 +364,9 @@ function TeamLogBook() {
             />
             <SearchField label="Search people" placeholder="Search people" value={query} onValueChange={setQuery} className="w-full min-w-0 sm:w-56" />
           </div>
+          {statusChip.length > 0 ? (
+            <FilterChips className="mb-4" filters={statusChip} onRemove={clearStatusFilter} label="Active Log Book filters" />
+          ) : null}
           <Matrix
             label={`Log Book, ${scope}`}
             weeks={matrixWeeks}

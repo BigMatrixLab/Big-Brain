@@ -708,7 +708,7 @@ function listFor(query: MeetingListQuery): StoredMeeting[] {
     const project = projectOf(query.projectId) ?? notFound("That project");
     if (!isMember(project, who.id) && !hasLevel("admin", who)) forbidden("Only the project's members can see its meetings.");
     rows = rows.filter((m) => m.projectId === project.id);
-  } else {
+  } else if (!(query.show === "all" && hasLevel("admin", who))) {
     rows = rows.filter((m) => isInvited(m, who.id));
   }
   if (query.entity && query.entity !== "all" && hasLevel("admin", who)) {
@@ -1161,7 +1161,7 @@ export function httpMeetingsApi(http: Http): MeetingsApi {
   return {
     ...httpMeetingCards(http),
     list: ({ projectId, ...query } = {}) => {
-      const search = qs({ range: query.range, from: query.from, to: query.to, entity: query.entity });
+      const search = qs({ range: query.range, from: query.from, to: query.to, entity: query.entity, show: query.show });
       return http.get(projectId ? `/v1/projects/${encodeURIComponent(projectId)}/meetings${search}` : `/v1/me/meetings${search}`);
     },
     get: (id) => http.get(path(id)),
