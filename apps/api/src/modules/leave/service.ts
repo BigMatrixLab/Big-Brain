@@ -2,15 +2,19 @@ import { schema, type Db } from "@big-brain/db";
 import {
   addDayKeys,
   countLeaveHalfDays,
+  eachDayKey,
   formatShortDayKey,
+  isWorkingDay,
   leaveHalfDaysByYear,
   leaveYearOf,
   overBalanceMessage,
   weekWorkingDays,
   type LeaveCountMode,
 } from "@big-brain/shared";
-import type { LeaveBalance, LeavePart, LeaveType } from "@big-brain/types";
+import type { LeaveBalance, LeavePart, LeaveType, ProjectLeaveBlock } from "@big-brain/types";
 import { and, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
+import { isSuperadmin } from "../../common/permissions";
+import type { Viewer } from "../../common/session";
 import { todayDhaka } from "../finance/rules";
 
 /*
@@ -238,5 +242,65 @@ export async function fullyOnLeaveWeeks(db: Db, userIds: readonly string[], week
       if (covered) out.add(`${userId}:${weekId}`);
     }
   }
+  return out;
+}
+
+export interface PersonLeave {
+  /** Overlapping leave, earliest first, as the viewer may see it (same redaction as the leave calendar). */
+  blocks: ProjectLeaveBlock[];
+  /** Working days (Sunday to Thursday, not holidays) in the range with approved leave. */
+  days: string[];
+}
+
+/**
+ * Leave of some people between two days, for the project hub. Redaction matches the leave calendar:
+ * Superadmins (and the person) see type and reason, everyone else "On leave" only; pending requests
+ * show to Superadmins only. Every id in `userIds` gets an entry. (4 queries)
+ */
+export async function leaveForPeople(db: Db, viewer: Pick<Viewer, "id" | "level">, userIds: readonly string[], from: string, to: string): Promise<Map<string, PersonLeave>> {
+  const out = new Map<string, PersonLeave>(userIds.map((id) => [id, { blocks: [], days: [] }]));
+  if (userIds.length === 0) return out;
+  const superadmin = isSuperadmin(viewer);
+  const [requests, types, holidayRows, entities] = await Promise.all([
+    db
+      .select()
+      .from(schema.leaveRequests)
+      .where(
+        and(
+          inArray(schema.leaveRequests.userId, [...userIds]),
+          inArray(schema.leaveRequests.status, superadmin ? ["approved", "pending"] : ["approved"]),
+          isNull(schema.leaveRequests.deletedAt),
+          lte(schema.leaveRequests.startOn, to),
+          gte(schema.leaveRequests.endOn, from),
+        ),
+      )
+      .orderBy(schema.leaveRequests.startOn, schema.leaveRequests.id)
+      .all(),
+    loadTypes(db),
+    loadHolidayRows(db, from, to),
+    entitiesOf(db, userIds),
+  ]);
+  for (const r of requests) {
+    const mine = out.get(r.userId);
+    if (!mine) continue;
+    const full = superadmin || r.userId === viewer.id;
+    const type = types.find((t) => t.id === r.typeId);
+    mine.blocks.push({
+      id: r.id,
+      startOn: r.startOn,
+      endOn: r.endOn,
+      part: r.part,
+      halfDays: r.halfDays,
+      status: r.status as "approved" | "pending",
+      redacted: !full,
+      ...(full ? { type: { id: r.typeId, name: type?.name ?? "Leave", code: type?.code ?? "leave" }, reason: r.reason } : {}),
+    });
+    if (r.status !== "approved") continue;
+    const holidays = holidayDaysFor(holidayRows, entities.get(r.userId) ?? []);
+    for (const day of eachDayKey(r.startOn < from ? from : r.startOn, r.endOn > to ? to : r.endOn)) {
+      if (isWorkingDay(day) && !holidays.has(day) && !mine.days.includes(day)) mine.days.push(day);
+    }
+  }
+  for (const mine of out.values()) mine.days.sort();
   return out;
 }

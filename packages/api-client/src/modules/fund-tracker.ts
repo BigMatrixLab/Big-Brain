@@ -388,3 +388,10 @@ export function httpFundTrackerApi(http: Http): FundTrackerApi {
     restoreFile: (id, fileId) => http.post(`/v1/fund-opportunities/${enc(id)}/files/${enc(fileId)}/restore`),
   };
 }
+
+/** The project hub mock's read of the tracker: approved funding calls that are not archived. No permission check. */
+export function mockApprovedCalls(): { id: string; title: string; projectId: string | null; fundId: string | null }[] {
+  return db()
+    .filter((r) => r.stage === "approved" && !r.archivedAt)
+    .map((r) => ({ id: r.id, title: r.title, projectId: r.project?.id ?? null, fundId: r.fund?.id ?? null }));
+}

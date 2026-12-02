@@ -1,5 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
 import {
+  cardReferencesIn,
   dhakaDayKey,
   isFutureLogWeek,
   isLate,
@@ -281,4 +282,41 @@ export async function peopleWithMissingWeeks(db: Db, entity: "all" | EntityId | 
   return writers
     .map((person) => ({ person, weeks: missingFrom(person, byUser.get(person.id) ?? new Set<string>(), nowMs, excused) }))
     .filter((r) => r.weeks.length > 0);
+}
+
+export interface LogBookLineHit {
+  userId: string;
+  weekId: string;
+  lineId: string;
+  text: string;
+  /** Card references found in the line, upper case: ["SCR-42"]. */
+  references: string[];
+  submittedAt: number;
+}
+
+/** Most hits `linesWithReferences` returns. */
+export const LINE_HIT_LIMIT = 200;
+
+/**
+ * Submitted Log Book lines of the last `weeks` weeks (this week included) that name a card of the
+ * project with this key, such as "SCR-42" for key "SCR". Drafts stay private to their author and are
+ * left out. Newest week first, then earliest submitted. The caller decides who may see them. (1 query)
+ */
+export async function linesWithReferences(db: Db, projectKey: string, weeks: number, nowMs: number): Promise<{ fromWeekId: string; hits: LogBookLineHit[] }> {
+  const window = recentLogWeeks(nowMs, Math.min(Math.max(1, weeks), 60));
+  const fromWeekId = (window[0] as LogWeek).id;
+  const rows = await db
+    .select()
+    .from(schema.logbookEntries)
+    .where(and(isNotNull(schema.logbookEntries.submittedAt), gte(schema.logbookEntries.weekStartOn, fromWeekId)))
+    .all();
+  const hits: LogBookLineHit[] = [];
+  for (const row of rows) {
+    for (const line of row.bullets) {
+      const found = cardReferencesIn(line.text, projectKey);
+      if (found.length > 0) hits.push({ userId: row.userId, weekId: row.weekStartOn, lineId: line.id, text: line.text, references: found, submittedAt: row.submittedAt as number });
+    }
+  }
+  hits.sort((a, b) => b.weekId.localeCompare(a.weekId) || a.submittedAt - b.submittedAt || a.lineId.localeCompare(b.lineId));
+  return { fromWeekId, hits: hits.slice(0, LINE_HIT_LIMIT) };
 }

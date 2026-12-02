@@ -28,9 +28,10 @@ import { uploadFile } from "../files";
 import { rememberBlob } from "../mock/blobs";
 import { hoursFromNow, people, personRef, projectSeeds } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, notFound, nowIso, viewer } from "../mock/transport";
+import { httpProjectHub, mockProjectExtras, mockProjectHub, type ProjectHubApi } from "./projects-hub";
 import { NEW_PROJECT_LABELS, NEW_PROJECT_LANES, PROJECT_EXTRAS, type LabelSeed, type LaneSeed } from "./projects-seed";
 
-export interface ProjectsApi {
+export interface ProjectsApi extends ProjectHubApi {
   /** Projects the signed-in person may see: their own for Members, all for Admins and Superadmins. */
   list(query?: ProjectListQuery): Promise<Project[]>;
   get(id: string): Promise<Project>;
@@ -456,6 +457,7 @@ function projectView(p: ProjectRow): Project {
       .filter((b) => b.projectId === p.id)
       .map((b) => ({ id: b.id, projectId: p.id, name: b.name, cardCount: open.filter((c) => c.boardId === b.id).length })),
     chat: { channelId: p.channelId, recentMessageCount: p.recentMessageCount, lastMessageAt: p.lastMessageAt },
+    ...mockProjectExtras(p.id),
     openCardCount: unfinished.length,
     overdueCardCount: unfinished.filter((c) => c.dueOn !== null && c.dueOn < today).length,
     createdAt: p.createdAt,
@@ -1174,6 +1176,11 @@ function projectFiles(projectId: string): ProjectFile[] {
 
 export function mockProjectsApi(): ProjectsApi {
   return {
+    ...mockProjectHub((id) => {
+      const p = projectRow(id);
+      requireSee(p);
+      return { id: p.id, key: p.key, memberIds: p.members.map((m) => m.personId) };
+    }),
     list: (query) => mockList(() => listProjects(query), () => []),
     get: (id) =>
       mockRead(() => {
@@ -1233,6 +1240,7 @@ const enc = encodeURIComponent;
 export function httpProjectsApi(http: Http): ProjectsApi {
   const items = <T>(p: Promise<{ items: T[] }>) => p.then((r) => r.items);
   return {
+    ...httpProjectHub(http),
     list: (query = {}) => items(http.get(`/v1/projects${qs({ entity: query.entity, status: query.status, q: query.search })}`)),
     get: (id) => http.get(`/v1/projects/${enc(id)}`),
     create: (input) => http.post("/v1/projects", input),

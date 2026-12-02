@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import type { AnchorHTMLAttributes } from "react";
-import { AlarmClock, Calendar, CircleCheck, Columns3, FileText, History, LayoutDashboard, ListChecks, MessageSquare, Settings, Users } from "lucide-react";
+import { AlarmClock, BookOpen, Calendar, CircleCheck, Columns3, FileText, History, LayoutDashboard, ListChecks, MessageSquare, Settings, Users, Wallet } from "lucide-react";
 
 import type { Board, CardSummary, Project } from "@big-brain/types";
 import { LinkTabs, MiniBars, MiniRanks, MiniSplit, StatCard, StatusTag, type LinkTabItem } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
 import { PageHeader, type PageCrumb } from "@/shell/page-header";
 import { daysUntil } from "../lib/board";
 import { entityLabel, joinNames, leadsOf, plural } from "../lib/project";
 
-/** Sections of a project. Overview, Chat, Files, Meetings, Activity and Settings live on the project page; Board is its own page. */
-export type ProjectSection = "overview" | "board" | "chat" | "files" | "meetings" | "activity" | "settings";
+/** Sections of a project. Overview, Chat, Files, Meetings, Log Book, Money (Superadmins), Activity and Settings live on the project page; Board is its own page. */
+export type ProjectSection = "overview" | "board" | "chat" | "files" | "meetings" | "logbook" | "money" | "activity" | "settings";
 
 /** Tab links keep the scroll position; the page below changes, not the header. */
 function TabLink(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
@@ -48,6 +49,7 @@ const CRUMBS: PageCrumb[] = [{ label: "Projects", href: routes.projects }];
  * the tabs. The stat cards belong to the Overview tab (ProjectStats).
  */
 export function ProjectHeader({ project, current }: { project: Project; current: ProjectSection }) {
+  const { can } = useViewer();
   const onBoard = current === "board";
   const boardId = project.boards[0]?.id;
   const tabs: LinkTabItem[] = [
@@ -56,6 +58,8 @@ export function ProjectHeader({ project, current }: { project: Project; current:
     { id: "chat", label: "Chat", icon: MessageSquare, href: projectSectionHref(project, "chat") },
     { id: "files", label: "Files", icon: FileText, href: projectSectionHref(project, "files") },
     { id: "meetings", label: "Meetings", icon: Calendar, href: projectSectionHref(project, "meetings") },
+    { id: "logbook", label: "Log Book", icon: BookOpen, href: projectSectionHref(project, "logbook") },
+    ...(can("superadmin") ? [{ id: "money", label: "Money", icon: Wallet, href: projectSectionHref(project, "money") }] : []),
     { id: "activity", label: "Activity", icon: History, href: projectSectionHref(project, "activity") },
     ...(project.permissions.canManage ? [{ id: "settings", label: "Settings", icon: Settings, href: projectSectionHref(project, "settings") }] : []),
   ];
@@ -66,7 +70,15 @@ export function ProjectHeader({ project, current }: { project: Project; current:
         title={project.name}
         navTitle={onBoard ? "Board" : undefined}
         breadcrumbs={onBoard ? [...CRUMBS, { label: project.name, href: routes.project(project.id) }] : CRUMBS}
-        description={projectSubtitleParts(project)}
+        description={[
+          ...projectSubtitleParts(project),
+          // Superadmins only: the API leaves `origin` out for everyone else.
+          project.origin ? (
+            <Link key="origin" href={routes.fundCall(project.origin.fundCallId)} className="bb-link">
+              Started from funding call {project.origin.title}
+            </Link>
+          ) : null,
+        ]}
         summary={project.description || undefined}
       />
       <LinkTabs items={tabs} current={current} label="Project sections" linkAs={TabLink} className="mb-5" />

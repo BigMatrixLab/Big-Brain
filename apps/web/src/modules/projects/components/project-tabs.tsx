@@ -27,6 +27,7 @@ import { fileTypeLabel, plural, PROJECT_ROLE_LABEL, sortMembers } from "../lib/p
 import { LaneTag, ROW_LINK } from "@/modules/dashboards/components/pieces";
 import { ActivityFeed, ActivitySkeleton } from "./activity-feed";
 import { FileIcon, PersonName } from "./bits";
+import { TeamWeekPanel } from "./hub/team-week-panel";
 import { ProjectStats } from "./project-hero";
 
 function TabError({ message, onRetry, title }: { message: string; onRetry: () => void; title: string }) {
@@ -94,6 +95,7 @@ export function OverviewTab({ project }: { project: Project }) {
         <EmptyState icon={Columns3} title="No cards yet" panel headingLevel={2} action={<OpenBoardLink project={project} />}>
           {project.permissions.canEdit ? "Open the board and add the first card to a lane." : "Cards added to this project's board appear here."}
         </EmptyState>
+        <TeamWeekPanel project={project} />
       </div>
     );
   }
@@ -172,6 +174,8 @@ export function OverviewTab({ project }: { project: Project }) {
           </ul>
         </Panel>
       </div>
+
+      <TeamWeekPanel project={project} />
     </div>
   );
 }

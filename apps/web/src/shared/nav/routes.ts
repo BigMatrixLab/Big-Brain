@@ -42,6 +42,8 @@ export const routes = {
   expenseRequest: (id: string) => `/finance/requests/?id=${encodeURIComponent(id)}`,
   salary: "/finance/salary/",
   fundTracker: "/fund-tracker/",
+  /** A funding call's card, open in the Fund tracker. */
+  fundCall: (id: string) => `/fund-tracker/?card=${encodeURIComponent(id)}`,
   documents: "/documents/",
   documentHub: "/documents/hub/",
   issueDocument: "/documents/issue/",

@@ -6,6 +6,7 @@ import { isAdmin } from "../../common/permissions";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import type { Viewer } from "../../common/session";
 import { projectConversationId } from "../chat/service";
+import { projectExtras } from "./hub-extras";
 import type { ProjectAccess } from "./service";
 import { iso, mentionsIn, scopeToIds } from "./util";
 
@@ -43,7 +44,7 @@ export async function projectViews(db: Db, origin: string, viewer: Viewer, rows:
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const today = dhakaDayKey(Date.now());
-  const [{ byProject }, boards, counts] = await Promise.all([
+  const [{ byProject }, boards, counts, extras] = await Promise.all([
     loadMembers(db, origin, ids),
     db.select().from(schema.boards).where(and(inArray(schema.boards.projectId, ids), isNull(schema.boards.archivedAt))).orderBy(asc(schema.boards.position)).all(),
     db
@@ -59,6 +60,7 @@ export async function projectViews(db: Db, origin: string, viewer: Viewer, rows:
       .where(and(inArray(schema.cards.projectId, ids), isNull(schema.cards.archivedAt)))
       .groupBy(schema.cards.projectId, schema.cards.boardId, schema.lists.isDone)
       .all(),
+    projectExtras(db, viewer, ids),
   ]);
   return rows.map((p) => {
     const members = byProject.get(p.id) ?? [];
@@ -77,6 +79,8 @@ export async function projectViews(db: Db, origin: string, viewer: Viewer, rows:
         .filter((b) => b.projectId === p.id)
         .map((b) => ({ id: b.id, projectId: p.id, name: b.name, cardCount: own.filter((c) => c.boardId === b.id).reduce((a, c) => a + Number(c.n), 0) })),
       chat: { channelId: projectConversationId(p.id), recentMessageCount: 0, lastMessageAt: null },
+      voiceChannelId: extras.get(p.id)?.voiceChannelId ?? null,
+      origin: extras.get(p.id)?.origin ?? null,
       openCardCount: unfinished.reduce((a, c) => a + Number(c.n), 0),
       overdueCardCount: unfinished.reduce((a, c) => a + Number(c.overdue), 0),
       createdAt: new Date(p.createdAt).toISOString(),

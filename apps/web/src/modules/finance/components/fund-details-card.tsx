@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { Banknote, Landmark, Pencil, ReceiptText, Wallet } from "lucide-react";
 import type { FinanceTransaction, Fund } from "@big-brain/types";
 import { formatDayKey, formatTaka, formatTakaCompact } from "@big-brain/shared";
 import { Button, MiniBars, MiniRanks, Panel, StatCard, StatusTag, type MiniBar } from "@big-brain/ui";
+import { routes } from "@/shared/nav/routes";
 import { useAppearance } from "@/shared/theme/theme-provider";
 import { categoryRows, receivedShare, toReceive } from "../lib/fund-view";
 
@@ -49,7 +52,7 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
   // One scale for the three category charts: the largest budget, so bars compare across cards.
   const scale = Math.max(1, ...budgetRanks.map((r) => r.value), ...byCategory.map((r) => r.value));
   const receivedBars = fui ? monthlyIncome(transactions ?? []) : [];
-  const facts: { label: string; value: string | null }[] = [
+  const facts: { label: string; value: ReactNode }[] = [
     { label: "PI", value: fund.pi?.name ?? fund.piName },
     // Each RA with their own monthly salary from this fund: "Nadia Karim (৳35,000.00 a month)".
     {
@@ -60,6 +63,10 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
     },
     { label: "Award ID", value: fund.awardId },
     { label: "Code", value: fund.code },
+    // A link back to the project this fund pays for; left out when the fund names none.
+    ...(fund.project
+      ? [{ label: "Project", value: <Link className="bb-link" href={routes.project(fund.project.id)}>{fund.project.name}</Link> }]
+      : []),
   ];
 
   return (

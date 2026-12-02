@@ -9,15 +9,18 @@ import { Alert, EmptyState, LoadingRegion, Skeleton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
 import { ProjectHeader } from "../components/project-hero";
+import { MoneyTab } from "../components/hub/money-tab";
+import { ProjectLogbookTab } from "../components/hub/logbook-tab";
 import { ProjectSettings } from "../components/project-settings";
 import { ActivityTab, ChatTab, FilesTab, MeetingsTab, OverviewTab } from "../components/project-tabs";
 
 const CRUMBS = [{ label: "Projects", href: routes.projects }];
 // Board is its own page (routes.board); the project page holds the other sections.
-const TAB_IDS = ["overview", "chat", "files", "meetings", "activity", "settings"] as const;
+const TAB_IDS = ["overview", "chat", "files", "meetings", "logbook", "money", "activity", "settings"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 function parseTab(raw: string | null): TabId {
@@ -92,7 +95,8 @@ function ProjectSkeleton() {
 
 function ProjectView({ project, onChange, tab }: { project: Project; onChange: (p: Project) => void; tab: TabId }) {
   const manage = project.permissions.canManage;
-  const current: TabId = tab === "settings" && !manage ? "overview" : tab;
+  const { can } = useViewer();
+  const current: TabId = (tab === "settings" && !manage) || (tab === "money" && !can("superadmin")) ? "overview" : tab;
 
   // On phones the tab row scrolls; keep the current tab in view when the page opens on it.
   useEffect(() => {
@@ -118,6 +122,10 @@ function ProjectView({ project, onChange, tab }: { project: Project; onChange: (
           <FilesTab project={project} />
         ) : current === "meetings" ? (
           <MeetingsTab project={project} />
+        ) : current === "logbook" ? (
+          <ProjectLogbookTab project={project} />
+        ) : current === "money" ? (
+          <MoneyTab project={project} />
         ) : current === "activity" ? (
           <ActivityTab project={project} />
         ) : (

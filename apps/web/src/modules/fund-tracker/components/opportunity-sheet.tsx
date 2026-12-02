@@ -106,7 +106,15 @@ function Facts({ card }: { card: FundOpportunity }) {
               </span>
             ))
           : "Only the owner"}</Meta>
-      <Meta label="Project">{card.project?.name ?? "None"}</Meta>
+      <Meta label="Project">
+        {card.project ? (
+          <Link className="bb-link" href={routes.project(card.project.id)}>
+            {card.project.name}
+          </Link>
+        ) : (
+          "None"
+        )}
+      </Meta>
       {card.appliedOn ? <Meta label="Applied">{formatDayKey(card.appliedOn)}</Meta> : null}
       {card.link ? (
         <Meta label="Call page" wide>

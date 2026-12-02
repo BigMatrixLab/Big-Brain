@@ -1,4 +1,5 @@
 import type { EntityId, PersonRef } from "./core";
+import type { ProjectOrigin } from "./projects-hub";
 
 /** A person's role inside one project. Leads and the Overseer manage the project; there is exactly one Overseer. */
 export type ProjectRole = "lead" | "member" | "overseer";
@@ -40,6 +41,10 @@ export interface Project {
   boards: BoardSummary[];
   /** The project's chat channel, created with the project. */
   chat: { channelId: string; recentMessageCount: number; lastMessageAt: string | null };
+  /** The project's Voice channel (to join its call), or null when it has none or it is turned off. */
+  voiceChannelId: string | null;
+  /** The approved funding call that opened the project's fund. Superadmins only; null for everyone else. */
+  origin: ProjectOrigin | null;
   openCardCount: number;
   overdueCardCount: number;
   createdAt: string;

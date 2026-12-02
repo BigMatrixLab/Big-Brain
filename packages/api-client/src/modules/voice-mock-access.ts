@@ -119,3 +119,8 @@ export function access(roomId: string, who: Person = viewer()): MockAccess {
     moved: !isDm,
   };
 }
+
+/** The voice channel a project has (the first by position), or null. No permission check. */
+export function mockChannelOfProject(projectId: string): string | null {
+  return [...channels].filter((c) => c.projectId === projectId).sort((a, b) => a.position - b.position)[0]?.id ?? null;
+}

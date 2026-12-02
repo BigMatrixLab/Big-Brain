@@ -4,6 +4,7 @@ import { routes as boards } from "./board-routes";
 import { routes as cardDetails } from "./card-detail-routes";
 import { routes as cards } from "./card-routes";
 import "./files";
+import { routes as hub } from "./hub-routes";
 import { routes as projects } from "./project-routes";
 
 // Routes for the projects module (docs/07-api/README.md). Paths start with /v1 or /auth; mounted under /api.
@@ -13,3 +14,4 @@ routes.route("/", projects);
 routes.route("/", boards);
 routes.route("/", cards);
 routes.route("/", cardDetails);
+routes.route("/", hub);

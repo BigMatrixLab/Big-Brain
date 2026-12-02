@@ -1,6 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
 import type { FundOpportunityStage } from "@big-brain/types";
-import { and, asc, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { invalid } from "../../common/errors";
 import { newId } from "../../lib/ids";
@@ -73,4 +73,31 @@ export async function reassignFundCallItems(
     lines.push(to ? `${row.title}: ${to.name} is the new owner` : `${row.title}: no owner`);
   }
   return { items, lines };
+}
+
+export interface ApprovedCall {
+  id: string;
+  title: string;
+  projectId: string | null;
+  fundId: string | null;
+}
+
+/**
+ * Approved funding calls linked to any of these projects, directly (the call's project) or through
+ * the fund it opened (`fundIds`, from Finance). Newest decision first. Superadmin only: callers
+ * decide who may see them. (1 query)
+ */
+export async function approvedCallsForProjects(db: Db, input: { projectIds: readonly string[]; fundIds: readonly string[] }): Promise<ApprovedCall[]> {
+  const links = [
+    input.projectIds.length > 0 ? inArray(opp.projectId, [...input.projectIds]) : undefined,
+    input.fundIds.length > 0 ? inArray(opp.fundId, [...input.fundIds]) : undefined,
+  ].filter((c) => c !== undefined);
+  if (links.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(opp)
+    .where(and(isNull(opp.deletedAt), eq(opp.stage, "approved"), or(...links)))
+    .orderBy(desc(opp.decidedAt), asc(opp.id))
+    .all();
+  return rows.map((r) => ({ id: r.id, title: r.title, projectId: r.projectId, fundId: r.fundId }));
 }

@@ -1317,3 +1317,13 @@ export function httpFinanceApi(http: Http): FinanceApi {
     payslip: (id) => http.get(`/v1/me/salary/${enc(id)}`),
   };
 }
+
+/** The project hub mock's read of finance: funds that pay for a project, with totals. No permission check. */
+export function mockFundsOfProject(projectId: string): Fund[] {
+  return db().funds.filter((f) => f.projectId === projectId).map(toFund);
+}
+
+/** The project hub mock's read of finance: a project's expense requests, withdrawn ones left out. No permission check. */
+export function mockRequestsOfProject(projectId: string): ExpenseRequest[] {
+  return db().requests.filter((r) => !r.withdrawnAt && r.project?.id === projectId).map(publicRequest);
+}
