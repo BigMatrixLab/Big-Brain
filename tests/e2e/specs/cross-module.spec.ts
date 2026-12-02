@@ -53,4 +53,87 @@ test.describe("Cross-module actions", () => {
     await expect(list.getByRole("listitem", { name: "Leave request from Nadia Karim" })).toHaveCount(0);
     await expect(inbox).toContainText("5 waiting");
   });
+
+  test("create a card from a chat message, and the card links back to it", async ({ page }) => {
+    await setMock(page, { viewerId: people.misbah });
+    await page.goto("/chat/?c=ch_scriptor");
+    const conversation = main(page).getByRole("region", { name: "scriptor", exact: true });
+    const composer = conversation.getByRole("textbox", { name: "Message #scriptor" });
+    await composer.fill("Export dialog crashes on empty files");
+    await composer.press("Shift+Enter");
+    await composer.pressSequentially("Steps: open the export dialog with no rows.");
+    await composer.press("Enter");
+
+    const log = conversation.getByRole("log", { name: "Messages in #scriptor" });
+    const message = log.getByRole("article").filter({ hasText: "Export dialog crashes on empty files" });
+    await expect(message).toBeVisible();
+    await message.hover();
+    await message.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Create card" }).click();
+
+    // The form is filled from the message: the first line as the title, the whole text and a link back as the description.
+    const dialog = page.getByRole("dialog", { name: "Create card from message" });
+    await expect(dialog.getByRole("textbox", { name: "Title" })).toHaveValue("Export dialog crashes on empty files");
+    const description = dialog.getByRole("textbox", { name: "Description" });
+    await expect(description).toHaveValue(/Steps: open the export dialog with no rows\./);
+    await expect(description).toHaveValue(/From a chat message: .*\/chat\/\?c=ch_scriptor&m=/);
+    await dialog.getByRole("button", { name: "Create card" }).click();
+    await expect(dialog).toBeHidden();
+
+    // The toast names the card and opens it.
+    const toast = page.getByText(/^Card SCR-\d+ created$/);
+    await expect(toast).toBeVisible();
+    await page.getByRole("button", { name: "Open card" }).click();
+    await expect(page).toHaveURL(/\/projects\/board\/\?id=prj_scriptor&card=SCR-\d+/);
+    const sheet = page.getByRole("dialog", { name: /^Card SCR-\d+$/ });
+    await expect(sheet.getByRole("textbox", { name: "Card title" })).toHaveValue("Export dialog crashes on empty files");
+    const source = sheet.getByRole("link", { name: "From a message in #scriptor" });
+    await expect(source).toHaveAttribute("href", /\/chat\/\?c=ch_scriptor&m=/);
+    await source.click();
+    await expect(page).toHaveURL(/\/chat\/\?c=ch_scriptor/);
+  });
+
+  test("a channel with no project has no Create card, and a project channel menu offers Schedule a meeting", async ({ page }) => {
+    await setMock(page, { viewerId: people.farhan });
+    await page.goto("/chat/?c=ch_general");
+    const general = main(page).getByRole("region", { name: "general", exact: true });
+    const first = general.getByRole("log").getByRole("article").first();
+    await first.hover();
+    await first.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Reply in thread" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Create card" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    await page.goto("/chat/?c=ch_scriptor");
+    const scriptor = main(page).getByRole("region", { name: "scriptor", exact: true });
+    await scriptor.getByRole("button", { name: "Conversation options" }).click();
+    await page.getByRole("menuitem", { name: /Schedule a meeting/ }).click();
+    // The meeting form opens with Scriptor and its members (not Farhan, the organiser) already chosen.
+    const sheet = page.getByRole("dialog", { name: /meeting/i });
+    await expect(sheet.getByRole("combobox", { name: /Project/ })).toContainText("Scriptor");
+    await expect(sheet).toContainText("Misbah Khan");
+    await expect(sheet).not.toContainText("Farhan Mahmud, organiser");
+  });
+
+  test("Discuss on a card posts it to the project channel and opens that message", async ({ page }) => {
+    await setMock(page, { viewerId: people.misbah });
+    await page.goto("/projects/board/?id=prj_scriptor&card=SCR-45");
+    const sheet = page.getByRole("dialog", { name: "Card SCR-45" });
+    await expect(sheet.getByRole("heading", { name: "Mentioned in chat" })).toBeVisible();
+    await expect(sheet.getByText("No chat messages mention SCR-45 yet.")).toBeVisible();
+
+    await sheet.getByRole("button", { name: "Discuss" }).click();
+    await expect(page).toHaveURL(/\/chat\/\?c=ch_scriptor&m=/);
+    const log = main(page).getByRole("log", { name: "Messages in #scriptor" });
+    const posted = log.getByRole("article").filter({ hasText: "SCR-45" }).last();
+    await expect(posted).toContainText("Misbah Khan");
+    await expect(posted).toContainText("/projects/board/?id=prj_scriptor&card=SCR-45");
+
+    // Back on the card, the message is listed under "Mentioned in chat".
+    await page.goBack();
+    const again = page.getByRole("dialog", { name: "Card SCR-45" });
+    const mentions = again.getByRole("region", { name: "Mentioned in chat" });
+    await expect(mentions.getByRole("link").first()).toContainText("SCR-45");
+    await expect(mentions).toContainText("Misbah Khan");
+  });
 });

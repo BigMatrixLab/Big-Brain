@@ -4,7 +4,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
 import { HttpError } from "../../common/errors";
-import { chunk } from "./ids";
+import { chunk, projectConversationId } from "./ids";
 import { openDm } from "./dm";
 import { postMessage } from "./post";
 
@@ -13,10 +13,8 @@ import { postMessage } from "./post";
  * Owned and implemented by the chat module; signatures are a contract.
  */
 
-/** Conversation id of a project's channel: "prj_scriptor" -> "ch_scriptor". */
-export function projectConversationId(projectId: string): string {
-  return `ch_${projectId.replace(/^prj_/, "")}`;
-}
+export { projectConversationId };
+export { mentionsOfReference, postToProjectChannel, readableConversation } from "./cross-module";
 
 /** "Ledger Mobile" -> "ledger-mobile": the channel name of a project. */
 export function channelNameOf(projectName: string): string {

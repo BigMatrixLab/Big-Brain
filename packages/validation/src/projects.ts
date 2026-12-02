@@ -48,7 +48,14 @@ export const listUpdateBody = z.object({
 });
 export const listMoveBody = z.object({ index: z.number().int().min(0) });
 
-export const cardCreateBody = z.object({ boardId: idString.optional(), title: text("card title", 200) });
+export const cardSourceBody = z.object({ conversationId: idString, messageId: idString });
+
+export const cardCreateBody = z.object({
+  boardId: idString.optional(),
+  title: text("card title", 200),
+  description: z.string().max(10_000, "Keep the description to 10,000 characters or fewer.").optional(),
+  source: cardSourceBody.optional(),
+});
 
 const optionalDay = dayKey.or(z.literal("")).nullable().optional();
 

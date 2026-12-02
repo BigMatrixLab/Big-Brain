@@ -554,6 +554,18 @@ function readableChannel(channelId: string, who: Person = viewer()): StoredChann
   return channel;
 }
 
+/** Project channel id of a project, for the card-to-chat mock. */
+export function mockProjectChannelId(projectId: string): string | null {
+  return state.channels.find((c) => c.kind === "project" && c.projectId === projectId)?.id ?? null;
+}
+
+/** A channel the signed-in person may read, or null (the card source check in the projects mock). */
+export function mockReadableChannel(channelId: string): { id: string; name: string; projectId: string | null } | null {
+  const channel = state.channels.find((c) => c.id === channelId);
+  if (!channel || !canRead(channel, viewer())) return null;
+  return { id: channel.id, name: channel.name, projectId: channel.projectId };
+}
+
 function readableMessage(messageId: string, who: Person = viewer()): StoredMessage {
   const message = state.messages.find((m) => m.id === messageId);
   if (!message) notFound("That message");

@@ -97,6 +97,8 @@ export const meetingActionItems = sqliteTable(
     dueOn: text("due_on"),
     doneAt: integer("done_at"),
     doneBy: text("done_by"),
+    /** The card this item was turned into, once converted. */
+    cardId: text("card_id"),
     position: text("position").notNull(),
     createdBy: text("created_by").notNull(),
     createdAt: integer("created_at").notNull(),

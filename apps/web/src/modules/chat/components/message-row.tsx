@@ -16,6 +16,8 @@ export interface MessageHandlers {
   onReply?: (messageId: string) => void;
   onPin: (messageId: string, pinned: boolean) => void;
   onCopyLink: (messageId: string) => void;
+  /** Project channels only: makes a card from the message. */
+  onCreateCard?: (messageId: string) => void;
   onEdit: (messageId: string) => void;
   onDelete: (messageId: string) => void;
   onRetry: (clientId: string) => void;
@@ -111,6 +113,7 @@ export const MessageRow = memo(function MessageRow({
         onReply={live && handlers.onReply ? handlers.onReply : undefined}
         onPin={live && canPost ? handlers.onPin : undefined}
         onCopyLink={live ? handlers.onCopyLink : undefined}
+        onCreateCard={live && handlers.onCreateCard ? handlers.onCreateCard : undefined}
         onEdit={live && own ? handlers.onEdit : undefined}
         onDelete={
           pending ? () => handlers.onDiscard(pending.clientId) : live && own ? handlers.onDelete : undefined

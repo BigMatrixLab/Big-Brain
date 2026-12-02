@@ -6,6 +6,7 @@ import { isAdmin } from "../../common/permissions";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import type { Viewer } from "../../common/session";
 import { projectConversationId } from "../chat/service";
+import { sourceOf } from "./card-source";
 import { projectExtras } from "./hub-extras";
 import type { ProjectAccess } from "./service";
 import { iso, mentionsIn, scopeToIds } from "./util";
@@ -279,5 +280,6 @@ export async function cardDetail(db: Db, origin: string, viewer: Viewer, card: C
     createdBy: ref(card.createdBy),
     createdAt: new Date(card.createdAt).toISOString(),
     permissions: { canEdit: !access.archived, canManage: access.canManage },
+    source: await sourceOf(db, viewer, card),
   };
 }

@@ -1,3 +1,4 @@
+import type { PersonRef } from "./core";
 import type { DayKey } from "./finance";
 
 // Types for the cross-module actions (docs/01-product/connected-plan.md, Phase 3).
@@ -24,4 +25,22 @@ export interface LeaveAvailability {
   onLeave: LeaveAvailabilityPerson[];
   /** Asked-about ids whose account is deactivated. */
   inactive: string[];
+}
+
+/** GET /v1/projects/:id/cards/:cardId/mentions: a chat message that mentions the card's reference. */
+export interface CardChatMention {
+  conversationId: string;
+  conversationName: string;
+  messageId: string;
+  author: PersonRef | null;
+  /** A short piece of the message around the reference. */
+  excerpt: string;
+  /** ISO time the message was sent. */
+  at: string;
+}
+
+/** POST /v1/projects/:id/cards/:cardId/discuss: the message that was posted to the project channel. */
+export interface CardDiscussResult {
+  conversationId: string;
+  messageId: string;
 }

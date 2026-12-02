@@ -7,6 +7,7 @@ import {
   Archive,
   ArchiveRestore,
   BellOff,
+  Calendar,
   Ellipsis,
   Hash,
   Lock,
@@ -33,6 +34,8 @@ interface ConversationHeaderProps {
   onToggleMute: () => void;
   onToggleClutter: () => void;
   onRestore: () => void;
+  /** Opens the meeting form for this channel. Undefined when the viewer may not call that meeting. */
+  onScheduleMeeting?: () => void;
 }
 
 /** The conversation's title bar: name, voice buttons, members, pinned, mute, search and the options menu. */
@@ -44,6 +47,7 @@ export function ConversationHeader({
   onToggleMute,
   onToggleClutter,
   onRestore,
+  onScheduleMeeting,
 }: ConversationHeaderProps) {
   const router = useRouter();
   const { can } = useViewer();
@@ -59,6 +63,7 @@ export function ConversationHeader({
   const moreItems = [
     { id: "members", label: `Members (${detail.memberCount})`, icon: Users, onSelect: () => onOpenDialog("members") },
     { id: "pinned", label: `Pinned messages (${detail.pinnedCount})`, icon: Pin, onSelect: () => onOpenDialog("pinned") },
+    ...(onScheduleMeeting ? [{ id: "meeting", label: "Schedule a meeting", description: "With this channel's members", icon: Calendar, onSelect: onScheduleMeeting }] : []),
     { kind: "separator" as const, id: "sep" },
     {
       kind: "checkbox" as const,

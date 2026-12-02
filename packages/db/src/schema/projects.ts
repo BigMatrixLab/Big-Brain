@@ -101,6 +101,9 @@ export const cards = sqliteTable(
     updatedAt: integer("updated_at").notNull(),
     archivedAt: integer("archived_at"),
     archivedBy: text("archived_by"),
+    /** The chat message this card was made from (ids only; the message lives in a Durable Object). */
+    sourceConversationId: text("source_conversation_id"),
+    sourceMessageId: text("source_message_id"),
   },
   (t) => [
     uniqueIndex("cards_reference_idx").on(t.reference),

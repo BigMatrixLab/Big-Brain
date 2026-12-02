@@ -5,6 +5,7 @@ import {
   CheckCheck,
   CircleAlert,
   Clock,
+  Columns3,
   Copy,
   Download,
   Ellipsis,
@@ -117,6 +118,8 @@ export interface ChatMessageProps {
   threadHref?: string;
   onPin?: (messageId: string, pinned: boolean) => void;
   onCopyLink?: (messageId: string) => void;
+  /** Makes a card from this message (project channels). Shown in the More menu. */
+  onCreateCard?: (messageId: string) => void;
   onEdit?: (messageId: string) => void;
   onDelete?: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
@@ -141,6 +144,7 @@ export function ChatMessage({
   threadHref,
   onPin,
   onCopyLink,
+  onCreateCard,
   onEdit,
   onDelete,
   onRetry,
@@ -207,6 +211,7 @@ export function ChatMessage({
     ...(onAddReaction ? [{ id: "react", label: "Add reaction", icon: SmilePlus }] : []),
     ...(onPin ? [{ id: "pin", label: message.pinned ? "Unpin message" : "Pin message", icon: Pin }] : []),
     ...(onCopyLink ? [{ id: "copy", label: "Copy link", icon: Copy }] : []),
+    ...(onCreateCard ? [{ id: "card", label: "Create card", icon: Columns3 }] : []),
     ...(own && onEdit ? [{ id: "edit", label: "Edit message", icon: Pencil }] : []),
     ...(own && onDelete
       ? [{ id: "delete", label: "Delete message", icon: Trash2, danger: true, separatorBefore: true }]
@@ -218,6 +223,7 @@ export function ChatMessage({
     else if (id === "react") onAddReaction?.(message.id);
     else if (id === "pin") onPin?.(message.id, !message.pinned);
     else if (id === "copy") onCopyLink?.(message.id);
+    else if (id === "card") onCreateCard?.(message.id);
     else if (id === "edit") onEdit?.(message.id);
     else if (id === "delete") onDelete?.(message.id);
   };

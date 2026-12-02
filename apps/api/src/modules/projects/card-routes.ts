@@ -9,6 +9,7 @@ import { notifyItems, kickDispatcher } from "../../common/notify";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
+import { checkedSource } from "./card-source";
 import { ctx, type Ctx } from "./context";
 import { activityItems, type ActivityDraft } from "./history";
 import { assertEditable, projectAccess, projectMemberIds, type ProjectAccess } from "./service";
@@ -71,14 +72,16 @@ routes.post("/v1/lists/:id/cards", async (c) => {
   assertEditable(access);
   const body = await parseBody(c, cardCreateBody);
   if (body.boardId && body.boardId !== board.id) invalid("That lane is on another board.");
+  const source = body.source ? await checkedSource(db, viewer, board.projectId, body.source) : null;
   const now = Date.now();
   const id = newId("crd", now);
   // The reference comes from the project's counter inside the batch, so two creates never share a number.
   const items: BatchItem<"sqlite">[] = [
     db.insert(schema.cards).select(sql`
-      select ${id}, p.id, ${board.id}, ${list.id}, p.key || '-' || p.next_card_number, p.next_card_number, ${body.title}, '',
+      select ${id}, p.id, ${board.id}, ${list.id}, p.key || '-' || p.next_card_number, p.next_card_number, ${body.title}, ${body.description ?? ""},
         coalesce((select max(position) from cards o where o.list_id = ${list.id} and o.archived_at is null), 0) + ${POSITION_STEP},
-        null, null, null, null, ${viewer.id}, ${now}, ${now}, null, null
+        null, null, null, null, ${viewer.id}, ${now}, ${now}, null, null,
+        ${source?.conversationId ?? null}, ${source?.messageId ?? null}
       from projects p where p.id = ${board.projectId}`),
     db.update(schema.projects).set({ nextCardNumber: sql`${schema.projects.nextCardNumber} + 1` }).where(eq(schema.projects.id, board.projectId)),
     db.insert(schema.cardWatchers).values({ cardId: id, userId: viewer.id }),

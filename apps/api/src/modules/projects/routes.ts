@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { routes as boards } from "./board-routes";
+import { routes as cardChat } from "./card-chat-routes";
 import { routes as cardDetails } from "./card-detail-routes";
 import { routes as cards } from "./card-routes";
 import "./files";
@@ -14,4 +15,5 @@ routes.route("/", projects);
 routes.route("/", boards);
 routes.route("/", cards);
 routes.route("/", cardDetails);
+routes.route("/", cardChat);
 routes.route("/", hub);

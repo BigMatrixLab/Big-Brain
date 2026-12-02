@@ -16,13 +16,15 @@ export interface MessageActionsOptions {
   onRecord: (record: ChatMessageRecord) => void;
   /** Called when a message is pinned (+1) or unpinned (-1). */
   onPinnedChange?: (delta: number) => void;
+  /** Project channels: "Create card" in the message menu. Left out elsewhere. */
+  onCreateCard?: (messageId: string) => void;
 }
 
 /**
  * Handlers shared by the channel log and the thread pane: reactions (with the
  * emoji picker), pin, copy link, edit, delete with Undo, and mentions.
  */
-export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChange }: MessageActionsOptions) {
+export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChange, onCreateCard }: MessageActionsOptions) {
   const { toast } = useToast();
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -81,6 +83,7 @@ export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChang
           .then(() => toast({ title: "Link copied" }))
           .catch(() => toast({ tone: "danger", title: "Could not copy the link", description: url }));
       },
+      onCreateCard,
       onEdit: (messageId) => setEditingId(messageId),
       onCancelEdit: () => setEditingId(null),
       onSaveEdit: async (messageId, text) => {
@@ -117,7 +120,7 @@ export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChang
           .catch((e: unknown) => fail(`Could not open a message to ${mention.name ?? mention.handle}`, e));
       },
     }),
-    [channelId, viewerId, onRecord, onPinnedChange, react, toast, fail, router],
+    [channelId, viewerId, onRecord, onPinnedChange, onCreateCard, react, toast, fail, router],
   );
 
   const pickerElement: ReactNode = (

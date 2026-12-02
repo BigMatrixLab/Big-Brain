@@ -41,6 +41,10 @@ export interface MeetingFormSheetProps {
   meeting?: Meeting;
   /** Preselects a project for a new meeting. */
   projectId?: string;
+  /** Preselects invitees for a new meeting (for example a channel's members). */
+  inviteeIds?: string[];
+  /** A calm line shown above the form, for example why nobody was preselected. */
+  notice?: string;
   onSaved: (meeting: Meeting) => void;
 }
 
@@ -50,7 +54,7 @@ export function MeetingFormSheet(props: MeetingFormSheetProps) {
   return <MeetingForm {...props} />;
 }
 
-function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingFormSheetProps) {
+function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice, onSaved }: MeetingFormSheetProps) {
   const { viewer } = useViewer();
   const editing = Boolean(meeting);
   const creatable = options.projects.filter((p) => p.canCreate);
@@ -58,7 +62,7 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
   const [draft, setDraft] = useState<MeetingDraft>(() => {
     if (meeting) return draftFromMeeting(meeting);
     const only = projectRequired && creatable.length === 1 ? creatable[0]?.id : undefined;
-    return emptyDraft(Date.now(), projectId ?? only ?? "");
+    return { ...emptyDraft(Date.now(), projectId ?? only ?? ""), inviteeIds: inviteeIds ?? [] };
   });
   const [errors, setErrors] = useState<DraftErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -210,6 +214,8 @@ function MeetingForm({ onClose, options, meeting, projectId, onSaved }: MeetingF
             {formError}
           </Alert>
         )}
+
+        {notice && !editing && <Alert tone="info" title={notice} />}
 
         {series && (
           <RadioGroup legend="Change which meetings?" value={scope} onValueChange={(v) => setScope(v === "following" ? "following" : "this")}>

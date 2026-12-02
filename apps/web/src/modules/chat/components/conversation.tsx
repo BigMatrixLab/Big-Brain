@@ -35,7 +35,9 @@ import { ThreadPane } from "./thread-pane";
 import { useConversationEvents } from "./use-conversation-events";
 import { useConversationScroll } from "./use-conversation-scroll";
 import { useConversationSettings } from "./use-conversation-settings";
+import { useCardFromMessage } from "./use-card-from-message";
 import { useMessageActions } from "./use-message-actions";
+import { useScheduleMeeting } from "./use-schedule-meeting";
 
 export interface ConversationProps {
   channelId: string;
@@ -159,9 +161,12 @@ function ConversationReady({
     live.current.markRead();
   }, []);
 
+  const cardFromMessage = useCardFromMessage(detail, page.items);
+  const meeting = useScheduleMeeting(detail, viewer.id);
   const actions = useMessageActions({
     channelId,
     viewerId: viewer.id,
+    onCreateCard: cardFromMessage.onCreateCard,
     onRecord: upsert,
     onPinnedChange: (delta) => setDetail((d) => ({ ...d, pinnedCount: Math.max(0, d.pinnedCount + delta) })),
   });
@@ -323,6 +328,7 @@ function ConversationReady({
           onToggleMute={settings.toggleMute}
           onToggleClutter={settings.toggleClutter}
           onRestore={() => void settings.changeArchived(false)}
+          onScheduleMeeting={meeting.onSchedule}
         />
 
         {searchOpen && (
@@ -429,6 +435,8 @@ function ConversationReady({
       )}
 
       {actions.pickerElement}
+      {cardFromMessage.dialog}
+      {meeting.sheet}
       <MembersDialog open={dialog === "members"} onClose={() => setDialog(null)} title={title} members={detail.members} />
       <ArchiveChannelDialog
         open={dialog === "archive"}

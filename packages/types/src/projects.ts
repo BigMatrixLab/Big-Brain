@@ -212,11 +212,23 @@ export interface CardDetail extends CardSummary {
   createdBy: PersonRef;
   createdAt: string;
   permissions: ProjectPermissions;
+  /** The chat message the card was made from, or null. */
+  source: CardSource | null;
+}
+
+/** Where a card came from: a chat message. `conversationName` is null when the viewer can no longer read that conversation (show no link). */
+export interface CardSource {
+  conversationId: string;
+  conversationName: string | null;
+  messageId: string;
 }
 
 export interface CardCreateInput {
   laneId: string;
   title: string;
+  description?: string;
+  /** Set when the card is made from a chat message in a channel of the same project. */
+  source?: { conversationId: string; messageId: string };
 }
 
 export interface CardUpdateInput {

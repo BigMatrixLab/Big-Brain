@@ -28,10 +28,12 @@ import { uploadFile } from "../files";
 import { rememberBlob } from "../mock/blobs";
 import { hoursFromNow, people, personRef, projectSeeds } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, notFound, nowIso, viewer } from "../mock/transport";
+import { mockReadableChannel } from "./chat";
+import { httpCardChat, mockCardChat, type CardChatApi } from "./projects-chat";
 import { httpProjectHub, mockProjectExtras, mockProjectHub, type ProjectHubApi } from "./projects-hub";
 import { NEW_PROJECT_LABELS, NEW_PROJECT_LANES, PROJECT_EXTRAS, type LabelSeed, type LaneSeed } from "./projects-seed";
 
-export interface ProjectsApi extends ProjectHubApi {
+export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   /** Projects the signed-in person may see: their own for Members, all for Admins and Superadmins. */
   list(query?: ProjectListQuery): Promise<Project[]>;
   get(id: string): Promise<Project>;
@@ -199,6 +201,8 @@ interface CardRow {
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
+  /** The chat message the card was made from. */
+  source?: { conversationId: string; messageId: string };
 }
 
 interface EventRow {
@@ -562,6 +566,7 @@ function cardDetail(c: CardRow): CardDetail {
     createdBy: personRef(c.createdById),
     createdAt: c.createdAt,
     permissions: { canEdit: perms.canEdit, canManage: perms.canManage },
+    source: c.source ? { ...c.source, conversationName: mockReadableChannel(c.source.conversationId)?.name ?? null } : null,
   };
 }
 
@@ -892,6 +897,14 @@ function moveLane(laneId: string, index: number): Lane[] {
   return order.map(laneView);
 }
 
+/** The server's rule: the message must be in a conversation of the card's own project that the viewer can read. */
+function checkedSource(projectId: string, source: { conversationId: string; messageId: string }) {
+  const channel = mockReadableChannel(source.conversationId);
+  if (!channel) throw new ApiError("forbidden", "You cannot read that conversation, so you cannot make a card from it.", 403);
+  if (channel.projectId !== projectId) invalid("Make a card only from a message in this project's channel.");
+  return source;
+}
+
 function createCard(boardId: string, input: CardCreateInput): CardSummary {
   const b = boardRow(boardId);
   const p = projectRow(b.projectId);
@@ -899,6 +912,7 @@ function createCard(boardId: string, input: CardCreateInput): CardSummary {
   const lane = laneRow(input.laneId);
   if (lane.boardId !== b.id) invalid("That lane is on another board.");
   const title = cleanName(input.title, "card title", 200);
+  const source = input.source ? checkedSource(p.id, input.source) : undefined;
   const now = nowIso();
   const card: CardRow = {
     id: nextId("crd"),
@@ -908,7 +922,7 @@ function createCard(boardId: string, input: CardCreateInput): CardSummary {
     laneId: lane.id,
     position: laneCards(lane.id).length,
     title,
-    description: "",
+    description: input.description ?? "",
     labelIds: [],
     assigneeIds: [],
     startOn: null,
@@ -921,6 +935,7 @@ function createCard(boardId: string, input: CardCreateInput): CardSummary {
     createdAt: now,
     updatedAt: now,
     archivedAt: null,
+    ...(source ? { source } : {}),
   };
   p.nextRef += 1;
   db().cards.push(card);
@@ -1176,6 +1191,13 @@ function projectFiles(projectId: string): ProjectFile[] {
 
 export function mockProjectsApi(): ProjectsApi {
   return {
+    ...mockCardChat((projectId, cardId) => {
+      const p = projectRow(projectId);
+      requireSee(p);
+      const card = cardRow(cardId);
+      if (card.projectId !== p.id) notFound("That card");
+      return { projectId: p.id, ref: card.ref, title: card.title };
+    }),
     ...mockProjectHub((id) => {
       const p = projectRow(id);
       requireSee(p);
@@ -1241,6 +1263,7 @@ export function httpProjectsApi(http: Http): ProjectsApi {
   const items = <T>(p: Promise<{ items: T[] }>) => p.then((r) => r.items);
   return {
     ...httpProjectHub(http),
+    ...httpCardChat(http),
     list: (query = {}) => items(http.get(`/v1/projects${qs({ entity: query.entity, status: query.status, q: query.search })}`)),
     get: (id) => http.get(`/v1/projects/${enc(id)}`),
     create: (input) => http.post("/v1/projects", input),

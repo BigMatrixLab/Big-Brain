@@ -70,6 +70,7 @@ export async function addActionItem(c: Context<AppEnv>, viewer: Viewer, id: stri
     dueOn: input.dueDate ?? null,
     doneAt: null,
     doneBy: null,
+    cardId: null,
     position: String(nowMs).padStart(15, "0"),
     createdBy: viewer.id,
     createdAt: nowMs,

@@ -32,3 +32,8 @@ export function chunk<T>(items: readonly T[], size = 90): T[][] {
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }
+
+/** Conversation id of a project's channel: "prj_scriptor" -> "ch_scriptor". */
+export function projectConversationId(projectId: string): string {
+  return `ch_${projectId.replace(/^prj_/, "")}`;
+}

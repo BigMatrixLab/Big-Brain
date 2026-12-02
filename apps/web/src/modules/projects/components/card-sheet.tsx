@@ -14,6 +14,7 @@ import { routes } from "@/shared/nav/routes";
 import { Sheet } from "@/shell/sheet";
 import { ActivityFeed } from "./activity-feed";
 import { AssigneesField, CardTitle, DatesFields, DescriptionField, LabelsField, LaneField } from "./card-fields";
+import { CardChatMentions, CardSourceLine, DiscussButton } from "./card-chat-panel";
 import { CardAttachments, CardChecklist, CardComments } from "./card-sections";
 
 export interface CardSheetProps {
@@ -183,6 +184,12 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
                 {formatDateTime(res.data.createdAt)}
               </time>
             </p>
+            <CardSourceLine card={res.data} />
+            {res.data.permissions.canEdit && !res.data.archivedAt ? (
+              <span className="mt-1">
+                <DiscussButton card={res.data} projectId={board.project.id} />
+              </span>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -199,6 +206,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
           <CardChecklist card={res.data} setCard={setCard} />
           <CardAttachments card={res.data} setCard={setCard} />
           <CardComments card={res.data} setCard={setCard} />
+          <CardChatMentions card={res.data} projectId={board.project.id} />
           <CardHistory card={res.data} projectId={board.project.id} />
         </div>
       )}
