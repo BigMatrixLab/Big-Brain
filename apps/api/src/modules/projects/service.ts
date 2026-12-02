@@ -126,3 +126,5 @@ export async function cardRefs(db: Db, ids: readonly string[]): Promise<Map<stri
   }
   return out;
 }
+
+export { searchCards, searchProjects } from "./search";

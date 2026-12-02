@@ -15,6 +15,7 @@ import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } fro
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
 import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
+import { httpSearchApi, mockSearchApi, type SearchApi } from "./modules/search";
 
 export type ApiClientOptions = { mode: "mock" } | ({ mode: "http" } & HttpOptions);
 
@@ -37,6 +38,8 @@ export interface ApiClient {
   audit: AuditApi;
   /** Voice rooms, DM calls and their sockets. */
   voice: VoiceApi;
+  /** Global search across modules, for the command menu. */
+  search: SearchApi;
   /** Download links for stored files (card attachments, chat files, receipts). */
   files: FilesApi;
 }
@@ -59,6 +62,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       dashboard: mockDashboardApi(),
       audit: mockAuditApi(),
       voice: mockVoiceApi(),
+      search: mockSearchApi(),
       files: mockFilesApi(),
     };
   }
@@ -79,6 +83,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     dashboard: httpDashboardApi(http),
     audit: httpAuditApi(http),
     voice: httpVoiceApi(http),
+    search: httpSearchApi(http),
     files: httpFilesApi(http),
   };
 }

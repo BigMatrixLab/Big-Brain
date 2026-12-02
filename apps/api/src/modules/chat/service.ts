@@ -138,3 +138,5 @@ export function leaveChannelsItem(db: Db, userId: string, now: number): BatchIte
     .set({ leftAt: now })
     .where(and(eq(m.userId, userId), isNull(m.leftAt), inArray(m.conversationId, db.select({ id: schema.conversations.id }).from(schema.conversations).where(ne(schema.conversations.kind, "dm")))));
 }
+
+export { searchChannels } from "./search";

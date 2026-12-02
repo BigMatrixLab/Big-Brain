@@ -78,7 +78,7 @@ const GROUPS: { title: string; rows: ShortcutRow[] }[] = [
     title: "Everywhere",
     rows: [
       { label: "Open the command menu", keys: ["Mod", "K"] },
-      { label: "Search pages, people and actions", keys: ["/"] },
+      { label: "Search pages, projects, cards, people and more", keys: ["/"] },
       { label: "Show keyboard shortcuts", keys: ["?"] },
       { label: "Close a dialog or menu", keys: ["Esc"] },
     ],

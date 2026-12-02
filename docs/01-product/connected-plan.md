@@ -111,6 +111,8 @@ Web (`apps/web/src/modules/projects`):
 
 ### Phase 4: find and follow
 
+**Status: search built** (API, api-client, mock, command menu). Timelines and dashboard drill-down are next.
+
 - **Search:** `GET /v1/search?q=` fan-out to module services (projects, cards by reference and title, meetings, channels the viewer can read, documents, funds for Superadmins, people the viewer can open), at most 8 results per kind, within 50 queries; the command menu groups results by kind with keyboard navigation.
 - **Timelines:** `GET /v1/people/:id/timeline` and `GET /v1/projects/:id/timeline` merge existing history tables (card history, finance history, fund tracker history, leave history, documents, audit) into one paged list (cursor by time); shown as an Activity tab.
 - **Dashboard drill-down:** every number on `/dashboard/` links to the filtered list behind it (Overdue cards to the board filtered by overdue, Log Book missing to the team Log Book filtered, and so on); add query-parameter filters where a list lacks them.

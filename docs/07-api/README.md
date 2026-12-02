@@ -340,6 +340,14 @@ Client module: `documents`. Members see only their own issued documents and uplo
 | GET | `/api/v1/verify/:referenceNumber` | public | Data for the QR verify page: type, entity, issue date, holder initials, status. Never the content. The reference is URL-encoded, so `BMS/HR/2026/0142` arrives as one segment (`BMS%2FHR%2F2026%2F0142`). `not_found` for an unknown reference. Rate limited per IP |
 | GET / POST | `/api/v1/users/:id/files` | A, or self to read | Someone's uploaded personal files. *Planned* |
 
+### Search
+
+Client module: `search`.
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/search?q=` | M | Global search for the command menu. `q` is trimmed and must be 2 to 80 characters (else 400 `invalid_input`). Returns `SearchResult[]` (`{ kind, id, title, subtitle?, href }`), at most 8 per kind, in the fixed order person, project, card, meeting, channel, document, fund, funding_call. Each kind asks its own module, which applies its own visibility rule: **people** whose profile the viewer may open (active only, by name or email); **projects** the viewer is a member of (all for Admins and Superadmins), by name or key; **cards** (not archived) of those projects, by reference or title, an exact reference first; **meetings** the viewer organizes, is invited to or sees through a project (all for Admins and Superadmins), one result per series; **channels** the viewer can read, by name only (never DMs, never message bodies, no Durable Object call); **documents** by type name or reference number (all live documents for Admins and Superadmins, opening in the Document Hub; otherwise only the viewer's own issued or revoked ones); **funds** and **funding calls**, Superadmin only. `href` is the web page of the item (`homeRoutes` in `packages/shared`). About 13 D1 queries in all (people 1 to 3, projects 1, cards 1, meetings 2, channels 1, documents 1, funds 1, funding calls 1). Matching uses `instr(lower(col), ...)`, not LIKE, because D1 refuses a LIKE pattern over 50 bytes |
+
 ### Dashboards
 
 | Method | Path | Level | Purpose |

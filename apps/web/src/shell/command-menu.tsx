@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { LucideIcon } from "lucide-react";
 import { BookOpen, FolderKanban, History, ReceiptText, Search, SearchX, SunMoon, UserPlus } from "lucide-react";
-import { Avatar, cx, Kbd, Modal, Spinner, useToast } from "@big-brain/ui";
+import { Avatar, Kbd, Modal, Spinner, useToast } from "@big-brain/ui";
 import type { Person } from "@big-brain/types";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { navFor, routes, secondaryNav } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { useAppearance } from "@/shared/theme/theme-provider";
+import { CommandRow, KIND_ICONS, SearchStatusRows, type CommandItem } from "./command-rows";
+import { groupResults, serverQuery } from "./lib/global-search";
 import { parseRecent, pushRecent, rankCommands } from "./lib/command-search";
 import { useShell } from "./shell-context";
 import { readLocal, SHELL_KEYS, writeLocal } from "./storage";
+import { useGlobalSearch } from "./use-global-search";
 
 type GroupId = "recent" | "pages" | "actions" | "people";
 
@@ -24,18 +26,12 @@ const GROUP_TITLES: Record<GroupId, string> = {
   people: "People",
 };
 
-interface CommandItem {
-  /** Stable id, also stored in the recent list: "page:/projects/", "action:new-project", "person:usr_x". */
-  id: string;
-  label: string;
-  group: Exclude<GroupId, "recent">;
-  icon?: LucideIcon;
-  leading?: ReactNode;
-  /** Muted text after the label. */
-  hint?: string;
-  keywords?: string;
-  href?: string;
-  run?: () => void;
+/** A heading and its rows. Local groups come first; server groups (see ./lib/global-search.ts) follow. */
+interface Section {
+  group: string;
+  title: string;
+  icon?: CommandItem["icon"];
+  items: CommandItem[];
 }
 
 const PAGE_KEYWORDS: Record<string, string> = {
@@ -129,22 +125,39 @@ function CommandMenuBody({ onDone }: { onDone: () => void }) {
     return [...pages, ...actions, ...persons];
   }, [viewer, can, theme, setTheme, toast, people]);
 
-  const sections = useMemo(() => {
+  const localSections = useMemo<Section[]>(() => {
     const q = query.trim();
+    const section = (group: GroupId, list: CommandItem[]): Section => ({ group, title: GROUP_TITLES[group], items: list });
     if (!q) {
       const byId = new Map(items.map((item) => [item.id, item]));
       const recentItems = recent.map((rid) => byId.get(rid)).filter((item): item is CommandItem => Boolean(item)).slice(0, 5);
       return [
-        { group: "recent" as GroupId, items: recentItems },
-        { group: "actions" as GroupId, items: items.filter((i) => i.group === "actions") },
-        { group: "pages" as GroupId, items: items.filter((i) => i.group === "pages") },
+        section("recent", recentItems),
+        section("actions", items.filter((i) => i.group === "actions")),
+        section("pages", items.filter((i) => i.group === "pages")),
       ].filter((s) => s.items.length > 0);
     }
     const ranked = rankCommands(items, q);
     return (["pages", "actions", "people"] as const)
-      .map((group) => ({ group: group as GroupId, items: ranked.filter((i) => i.group === group).slice(0, group === "people" ? 6 : 8) }))
+      .map((group) => section(group, ranked.filter((i) => i.group === group).slice(0, group === "people" ? 6 : 8)))
       .filter((s) => s.items.length > 0);
   }, [items, recent, query]);
+
+  // Server results come below the instant ones; a person already listed above is not shown twice.
+  const search = useGlobalSearch(query);
+  const sections = useMemo<Section[]>(() => {
+    const listed = new Set(localSections.flatMap((s) => s.items).filter((i) => i.id.startsWith("person:")).map((i) => i.id.slice("person:".length)));
+    const server = groupResults(search.results, listed).map(
+      (g): Section => ({
+        group: g.kind,
+        title: g.title,
+        icon: KIND_ICONS[g.kind],
+        items: g.results.map((r) => ({ id: `result:${r.kind}:${r.id}`, label: r.title, group: g.kind, icon: KIND_ICONS[r.kind], hint: r.subtitle, href: r.href })),
+      }),
+    );
+    return [...localSections, ...server];
+  }, [localSections, search.results]);
+  const searching = serverQuery(query) !== null;
 
   const flat = sections.flatMap((s) => s.items.map((item) => ({ item, key: `${s.group}-${item.id}` })));
   const activeIndex = Math.min(active, Math.max(0, flat.length - 1));
@@ -159,9 +172,11 @@ function CommandMenuBody({ onDone }: { onDone: () => void }) {
   }, [activeKey]);
 
   const runItem = (item: CommandItem) => {
-    const next = pushRecent(recent, item.id);
-    setRecent(next);
-    writeLocal(SHELL_KEYS.recentCommands, JSON.stringify(next));
+    if (!item.id.startsWith("result:")) {
+      const next = pushRecent(recent, item.id);
+      setRecent(next);
+      writeLocal(SHELL_KEYS.recentCommands, JSON.stringify(next));
+    }
     onDone();
     if (item.href) router.push(item.href);
     else item.run?.();
@@ -196,12 +211,12 @@ function CommandMenuBody({ onDone }: { onDone: () => void }) {
           className="bb-input"
           type="text"
           role="combobox"
-          aria-label="Search pages, actions and people"
+          aria-label="Search pages, actions, people and more"
           aria-expanded="true"
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={activeKey ? optionId(activeKey) : undefined}
-          placeholder={showPeople ? "Search pages, actions and people" : "Search pages and actions"}
+          placeholder="Search pages, projects, cards, people and more"
           autoComplete="off"
           spellCheck={false}
           value={query}
@@ -213,47 +228,30 @@ function CommandMenuBody({ onDone }: { onDone: () => void }) {
         />
       </div>
 
-      <div
-        ref={listRef}
-        id={listId}
-        role="listbox"
-        aria-label="Results"
-        className="max-h-[min(420px,55dvh)] overflow-y-auto"
-      >
-        {sections.map((section) => {
-          const headingId = `${id}-${section.group}`;
-          return (
-            <div key={section.group} role="group" aria-labelledby={headingId} className="pb-2">
-              <div id={headingId} role="presentation" className="bb-label bb-menu__group flex items-center gap-1.5 px-2.5 pt-1.5 pb-1">
-                {section.group === "recent" ? <History className="size-3" aria-hidden /> : null}
-                {GROUP_TITLES[section.group]}
+      <div ref={listRef} className="max-h-[min(420px,55dvh)] overflow-y-auto">
+        <div id={listId} role="listbox" aria-label="Results">
+          {sections.map((section) => {
+            const headingId = `${id}-${section.group}`;
+            const HeadingIcon = section.icon;
+            return (
+              <div key={section.group} role="group" aria-labelledby={headingId} className="pb-2">
+                <div id={headingId} role="presentation" className="bb-label bb-menu__group flex items-center gap-1.5 px-2.5 pt-1.5 pb-1">
+                  {section.group === "recent" ? <History className="size-3" aria-hidden /> : null}
+                  {HeadingIcon ? <HeadingIcon className="size-3" aria-hidden /> : null}
+                  {section.title}
+                </div>
+                {section.items.map((item) => {
+                  index += 1;
+                  const i = index;
+                  const key = `${section.group}-${item.id}`;
+                  return <CommandRow key={key} domId={optionId(key)} item={item} selected={i === activeIndex} onHover={() => i !== activeIndex && setActive(i)} onRun={() => runItem(item)} />;
+                })}
               </div>
-              {section.items.map((item) => {
-                index += 1;
-                const i = index;
-                const key = `${section.group}-${item.id}`;
-                const selected = i === activeIndex;
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={key}
-                    id={optionId(key)}
-                    role="option"
-                    aria-selected={selected}
-                    className={cx("bb-menu__item cursor-pointer", selected && "is-active")}
-                    onPointerMove={() => i !== activeIndex && setActive(i)}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => runItem(item)}
-                  >
-                    {item.leading ?? (Icon ? <Icon className="bb-ico" aria-hidden /> : null)}
-                    <span className="min-w-0 truncate">{item.label}</span>
-                    {item.hint ? <span className="bb-muted min-w-0 truncate text-[12px]">{item.hint}</span> : null}
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        {searching && (search.status === "loading" || search.status === "error") ? <SearchStatusRows status={search.status} onRetry={search.retry} /> : null}
 
         {query.trim() && showPeople && people.status === "loading" ? (
           <div className="px-2.5 py-2">
@@ -261,7 +259,7 @@ function CommandMenuBody({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
 
-        {flat.length === 0 && !(showPeople && people.status === "loading") ? (
+        {flat.length === 0 && !(showPeople && people.status === "loading") && !(searching && (search.status === "loading" || search.status === "error")) ? (
           <div className="flex flex-col items-center gap-2 px-4 py-8 text-center" role="status">
             <span className="bb-empty__icon" aria-hidden>
               <SearchX className="bb-ico" aria-hidden />

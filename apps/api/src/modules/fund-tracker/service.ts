@@ -132,3 +132,5 @@ export async function closingFundCalls(db: Db, input: { today: string; withinDay
     .all();
   return rows.flatMap((r) => (r.closesOn ? [{ id: r.id, title: r.title, funder: r.funder, closesOn: r.closesOn }] : []));
 }
+
+export { searchFundCalls } from "./search";

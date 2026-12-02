@@ -182,3 +182,5 @@ export async function meetingsOfPerson(c: Context<AppEnv>, viewer: Viewer, perso
   const recent = seen.filter((r) => r.end <= nowMs || r.cancelledAt !== null).filter((r) => r.start <= nowMs).sort(byStart(-1));
   return { upcoming: upcoming.map((r) => toSummary(r, viewer, lk)), recent: recent.map((r) => toSummary(r, viewer, lk)) };
 }
+
+export { searchMeetings } from "./search";

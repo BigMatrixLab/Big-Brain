@@ -144,3 +144,5 @@ export const ENTITY_IDS: EntityId[] = ["solutions", "lab"];
 export function orderedEntities(ids: readonly string[]): EntityId[] {
   return ENTITY_IDS.filter((id) => ids.includes(id));
 }
+
+export { searchPeople } from "./search";

@@ -15,6 +15,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { homeRoutes } from "@big-brain/shared";
 import type { Level, Person } from "@big-brain/types";
 import { hasLevel } from "@/shared/session/viewer";
 
@@ -23,27 +24,27 @@ export const routes = {
   home: "/",
   dashboard: "/dashboard/",
   projects: "/projects/",
-  project: (id: string) => `/projects/view/?id=${encodeURIComponent(id)}`,
-  board: (id: string, card?: string) => `/projects/board/?id=${encodeURIComponent(id)}${card ? `&card=${encodeURIComponent(card)}` : ""}`,
-  chat: (channel?: string) => (channel ? `/chat/?c=${encodeURIComponent(channel)}` : "/chat/"),
+  project: homeRoutes.project,
+  board: homeRoutes.board,
+  chat: homeRoutes.chat,
   /** A voice room: a channel's or DM's conversation id, or a lounge id ("lng_..."). */
   // Voice channels and calls open inside Chat; /voice/?room= still redirects there for older links.
   voice: (roomId: string) => `/chat/?v=${encodeURIComponent(roomId)}`,
   meetings: "/meetings/",
-  meeting: (id: string) => `/meetings/view/?id=${encodeURIComponent(id)}`,
+  meeting: homeRoutes.meeting,
   logBook: "/logbook/",
   logBookTeam: "/logbook/team/",
   leave: "/leave/",
   leaveRequest: (id: string, tab?: string) => `/leave/?${tab ? `tab=${encodeURIComponent(tab)}&` : ""}request=${encodeURIComponent(id)}`,
   logBookPerson: (personId: string) => `/logbook/?person=${encodeURIComponent(personId)}`,
   finance: "/finance/",
-  fund: (id: string) => `/finance/fund/?id=${encodeURIComponent(id)}`,
+  fund: homeRoutes.fund,
   expenseRequests: "/finance/requests/",
   expenseRequest: (id: string) => `/finance/requests/?id=${encodeURIComponent(id)}`,
   salary: "/finance/salary/",
   fundTracker: "/fund-tracker/",
   /** A funding call's card, open in the Fund tracker. */
-  fundCall: (id: string) => `/fund-tracker/?card=${encodeURIComponent(id)}`,
+  fundCall: homeRoutes.fundCall,
   documents: "/documents/",
   documentHub: "/documents/hub/",
   issueDocument: "/documents/issue/",
@@ -52,7 +53,7 @@ export const routes = {
   settings: (tab?: string) => (tab ? `/settings/?tab=${encodeURIComponent(tab)}` : "/settings/"),
   setup2fa: "/settings/security/2fa/",
   people: "/people/",
-  person: (id: string) => `/people/view/?id=${encodeURIComponent(id)}`,
+  person: homeRoutes.person,
   roles: "/people/roles/",
   audit: "/audit/",
   signIn: "/sign-in/",

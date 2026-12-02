@@ -14,3 +14,4 @@ export * from "./leave";
 export * from "./people-profile";
 export * from "./projects-hub";
 export * from "./cross-module";
+export * from "./search";
