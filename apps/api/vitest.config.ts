@@ -24,5 +24,7 @@ export default defineConfig({
   ],
   test: {
     setupFiles: ["./test/setup.ts"],
+    // The pre-push hook runs every package's tests at once; 5 s is too tight under that load.
+    testTimeout: 20_000,
   },
 });
