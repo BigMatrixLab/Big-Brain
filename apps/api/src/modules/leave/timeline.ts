@@ -11,6 +11,7 @@ const VERB: Record<string, string> = {
   approved: "approved leave",
   declined: "declined leave",
   withdrawn: "withdrew leave",
+  restored: "brought back leave",
   cancelled: "cancelled leave",
 };
 

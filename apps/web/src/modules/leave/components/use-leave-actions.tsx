@@ -54,19 +54,9 @@ export function useLeaveActions(onChanged: (updated: LeaveRequest) => void): Lea
         icon: Undo2,
         title: "Leave request withdrawn",
         description: `${requestSummary(r)}, ${rangeLabel(r.startOn, r.endOn, r.part)}`,
-        // A withdrawn request cannot be reopened, so Undo asks again with the same details.
+        // Undo brings back the same request (and tells the approvers again).
         onUndo: () => {
-          void api.leave
-            .createRequest({
-              typeId: r.type.id,
-              start: r.startOn,
-              end: r.endOn,
-              part: r.part,
-              reason: r.reason,
-              attachmentFileId: r.attachment?.fileId ?? null,
-              coverUserId: r.cover?.id ?? null,
-            })
-            .then(onChanged, (error: unknown) => fail("Could not ask again", error));
+          void api.leave.restore(r.id).then(onChanged, (error: unknown) => fail("Could not undo", error));
         },
       });
     } catch (error) {

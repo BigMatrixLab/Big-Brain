@@ -56,7 +56,7 @@ export const leaveRequestHistory = sqliteTable(
   {
     id: id(),
     requestId: text("request_id").notNull(),
-    action: text("action", { enum: ["requested", "recorded", "approved", "declined", "withdrawn", "cancelled"] }).notNull(),
+    action: text("action", { enum: ["requested", "recorded", "approved", "declined", "withdrawn", "restored", "cancelled"] }).notNull(),
     oldValue: text("old_value", { mode: "json" }),
     newValue: text("new_value", { mode: "json" }),
     changedBy: text("changed_by").notNull(),

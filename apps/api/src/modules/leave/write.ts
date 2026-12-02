@@ -44,7 +44,7 @@ export async function checkRefs(db: Db, uploaderId: string, subjectId: string, i
   }
 }
 
-export type HistoryAction = "requested" | "recorded" | "approved" | "declined" | "withdrawn" | "cancelled";
+export type HistoryAction = "requested" | "recorded" | "approved" | "declined" | "withdrawn" | "restored" | "cancelled";
 
 export function history(db: Db, requestId: string, action: HistoryAction, oldValue: unknown, newValue: unknown, by: string, now: number) {
   return db.insert(schema.leaveRequestHistory).values({ id: newId("lvh", now), requestId, action, oldValue, newValue, changedBy: by, changedAt: now });

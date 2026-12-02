@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../client";
 import { ApiError } from "../errors";
 import { resetMockSettings, setMockSettings } from "../mock/scenario";
@@ -141,6 +141,37 @@ describe("leave (mock): asking, withdrawing, cancelling and deciding", () => {
     expect(await api.leave.withdraw(r.id)).toMatchObject({ status: "withdrawn", canWithdraw: false });
     expect(await code(api.leave.withdraw(r.id))).toBe("conflict");
     expect(await ask("lvt_casual", "2026-12-13", "2026-12-13")).toMatchObject({ status: "pending" });
+  });
+
+  it("restores a withdrawn request (the same one) for the person, within 10 minutes, if the days are free", async () => {
+    const r = await ask("lvt_casual", "2099-01-04", "2099-01-04");
+    await api.leave.withdraw(r.id);
+    as("usr_ayesha");
+    expect(await code(api.leave.restore(r.id))).toBe("not_found");
+    as("usr_misbah");
+    const back = await api.leave.restore(r.id);
+    expect(back).toMatchObject({ id: r.id, status: "pending", canWithdraw: true });
+    expect((await api.leave.getRequest(r.id)).history[0]).toMatchObject({ action: "restored" });
+    expect(await code(api.leave.restore(r.id))).toBe("conflict");
+    // Taken days: another request of theirs now holds them.
+    await api.leave.withdraw(r.id);
+    const other = await ask("lvt_casual", "2099-01-04", "2099-01-04");
+    expect(await message(api.leave.restore(r.id))).toMatch(/already have leave on these days/);
+    await api.leave.withdraw(other.id);
+    // After 10 minutes it is too late.
+    const later = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 11 * 60_000);
+    try {
+      expect(await message(api.leave.restore(r.id))).toMatch(/10 minutes/);
+    } finally {
+      later.mockRestore();
+    }
+    expect(await api.leave.restore(r.id)).toMatchObject({ status: "pending" });
+  });
+
+  it("does not restore approved-then-cancelled leave", async () => {
+    as("usr_farhan");
+    await api.leave.cancel("lvr_farhan_next_month");
+    expect(await code(api.leave.restore("lvr_farhan_next_month"))).toBe("conflict");
   });
 
   it("cancels approved leave before it starts, and only a Superadmin after", async () => {

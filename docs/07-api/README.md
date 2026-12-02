@@ -249,6 +249,7 @@ Days are Dhaka day keys (`YYYY-MM-DD`); amounts are integer half days (`halfDays
 | GET | `/api/v1/leave/preview?typeId=&start=&end=&part=` | M | `{ halfDays, leftHalfDays, afterHalfDays, overBalance, overlap, problem }` for the form. A refusal comes back in `problem`, not as an error |
 | POST | `/api/v1/leave/requests` | M | Body `{ typeId, start, end, part?, reason, attachmentFileId?, coverUserId? }`. `part`: `full` (default), `am`, `pm` (single day only). Reason 3 to 500 characters. Starts from today. Pending; Superadmins get a notification, email and push. `invalid_input` for an unknown, retired or not-enabled type, no working days, overlap with a pending or approved request, or going over the balance (not Unpaid), with the days left in the message |
 | POST | `/api/v1/leave/requests/:id/withdraw` | M, owner | Pending only (`conflict` otherwise) |
+| POST | `/api/v1/leave/requests/:id/restore` | M, owner | Undo on withdraw: the same request goes back to pending. Only the person (`not_found` for anyone else), only within 10 minutes of withdrawing, only a request they withdrew while pending (not declined, cancelled, or withdrawn by offboarding), and only while the days are still ahead (Dhaka), free of their other pending or approved leave and within the balance. Each failure is `conflict` with a message that says what to do. Writes a `restored` history row and notifies the Superadmins again, as asking does, in one batch |
 | POST | `/api/v1/leave/requests/:id/cancel` | M, owner; S any | Body `{ note? }`. Approved only. The person before the first day; from the first day on, `forbidden` unless a Superadmin. *Audited* (`leave.cancelled`) when a Superadmin does it. Notifies the other side |
 | GET | `/api/v1/leave/requests?status=` | S | Pending first (soonest start), then the rest newest first, 80 of each at most. `status`: one status or `decided` |
 | GET | `/api/v1/leave/requests/:id` | M, owner; S any | `{ request, balances, overlapping, history }`. `overlapping` (other people's leave on those days) and every balance type are for Superadmins. Anyone else gets `not_found` |
@@ -308,11 +309,13 @@ Client module: `finance`. Finance records are never deleted or silently overwrit
 
 All Superadmin only (`forbidden` otherwise). Cards are archived, never deleted; every change writes `fund_opportunity_history`.
 
+Notification kind `fund_call_assigned` (no settings row, always on): "Misbah Khan handed you the funding call ICT Innovation Fund", with an email and a push. It is sent when the owner changes (tracker edit) and when offboarding hands a call over. Nothing is sent when you give a call to yourself. The link is `/fund-tracker/?card=<id>`; a new owner who is not a Superadmin cannot open the tracker, so they get the news with no link.
+
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
 | GET | `/api/v1/fund-opportunities?entity=` | S | Every card not archived, by stage (`found`, `applying`, `applied`, `approved`, `rejected`) then position |
 | POST | `/api/v1/fund-opportunities` | S | Body `{ title, funder, type, entityId, amountPoisha, closesOn?, link?, ownerId?, projectId?, notes?, stage? }`. `type`: `grant`, `fellowship`, `award`, `investment`, `contract`, `other`. Starts in Found |
-| PATCH | `/api/v1/fund-opportunities/:id` | S | Same body, changes the details |
+| PATCH | `/api/v1/fund-opportunities/:id` | S | Same body, changes the details. A new `ownerId` (not yourself) notifies the new owner with `fund_call_assigned`, in the same batch |
 | POST | `/api/v1/fund-opportunities/:id/move` | S | Body `{ stage, index?, reason? }`. Not to Approved; an approved card cannot move (`conflict`). Applied stamps `appliedOn`; Rejected keeps `reason` |
 | POST | `/api/v1/fund-opportunities/:id/approve` | S | Body `{ name?, totalPoisha, startsOn, endsOn, code? }`. Opens the fund in Finance and approves the card in one batch. A taken code is `conflict` and nothing changes. *Audited* (`finance.opportunity_approved`) |
 | DELETE / POST | `/api/v1/fund-opportunities/:id`, `.../restore` | S | Archive and Undo |

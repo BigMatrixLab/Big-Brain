@@ -4,7 +4,9 @@ import { addDayKeys } from "@big-brain/shared";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { invalid } from "../../common/errors";
+import type { Env } from "../../env";
 import { newId } from "../../lib/ids";
+import { fundCallAssignedItems } from "./notify";
 import { snapshot } from "./queries";
 
 /*
@@ -39,20 +41,22 @@ export async function fundCallsOfPerson(db: Db, userId: string): Promise<PersonF
 
 /**
  * Batch statements that give funding calls a new owner (or none), with history rows.
- * Each call must be one `fromId` owns. The new owner must be active and leaves the team list (2 queries).
+ * Each call must be one `fromId` owns. The new owner must be active and leaves the team list. The new owners are
+ * told, in the same batch, one notice each (2 queries, plus 1 per new owner).
  */
 export async function reassignFundCallItems(
   db: Db,
-  input: { fromId: string; actorId: string; handovers: readonly { id: string; ownerId: string | null }[]; now: number },
+  input: { env: Env; fromId: string; actorId: string; actorName: string; handovers: readonly { id: string; ownerId: string | null }[]; now: number },
 ): Promise<{ items: BatchItem<"sqlite">[]; lines: string[] }> {
   if (input.handovers.length === 0) return { items: [], lines: [] };
   const owned = new Map((await fundCallsOfPerson(db, input.fromId)).filter((c) => c.role === "owner").map((c) => [c.id, c]));
   const rows = await db.select().from(opp).where(inArray(opp.id, input.handovers.map((h) => h.id))).all();
   const targetIds = input.handovers.map((h) => h.ownerId ?? "");
-  const users = await db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.status }).from(schema.users).where(inArray(schema.users.id, targetIds)).all();
+  const users = await db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.status, level: schema.users.permissionLevel }).from(schema.users).where(inArray(schema.users.id, targetIds)).all();
   const user = new Map(users.map((u) => [u.id, u]));
   const items: BatchItem<"sqlite">[] = [];
   const lines: string[] = [];
+  const received = new Map<string, { id: string; title: string }[]>();
   for (const h of input.handovers) {
     const row = rows.find((r) => r.id === h.id);
     if (!row || !owned.has(h.id)) invalid("One of the funding calls is not owned by this person any more. Reload the list.", { id: h.id });
@@ -71,7 +75,12 @@ export async function reassignFundCallItems(
         changedAt: input.now,
       }),
     );
+    if (h.ownerId) received.set(h.ownerId, [...(received.get(h.ownerId) ?? []), { id: row.id, title: row.title }]);
     lines.push(to ? `${row.title}: ${to.name} is the new owner` : `${row.title}: no owner`);
+  }
+  // One notice per new owner, however many calls they get: queries stay at one per person, not per call.
+  for (const [toId, calls] of received) {
+    items.push(...(await fundCallAssignedItems(db, input.env, { toId, canOpenTracker: user.get(toId)?.level === "superadmin", calls, actor: { id: input.actorId, name: input.actorName } })));
   }
   return { items, lines };
 }

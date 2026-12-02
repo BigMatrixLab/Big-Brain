@@ -50,6 +50,7 @@ export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | nul
   expense_rejected: "expense_decided",
   expense_paid: "expense_decided",
   fund_deadline: "fund_deadlines",
+  fund_call_assigned: null,
   leave_requested: "leave",
   leave_decided: "leave",
   leave_cancelled: "leave",

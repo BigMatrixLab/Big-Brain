@@ -5,12 +5,14 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { createFundStatements } from "../finance/service";
 import { todayDhaka } from "../finance/rules";
+import { fundCallAssignedItems } from "./notify";
 import { lanePositions, loadOpportunities, loadOpportunity, snapshot, type OpportunityRow } from "./queries";
 
 // Fund tracker (docs/07-api, "Fund tracker"). Superadmin only, checked on every route.
@@ -112,10 +114,14 @@ routes.patch("/v1/fund-opportunities/:id", async (c) => {
   await checkRefs(db, input);
   const now = Date.now();
   const next = columns(input);
+  const newOwner = input.ownerId && input.ownerId !== old.ownerId ? await db.select({ level: schema.users.permissionLevel }).from(schema.users).where(eq(schema.users.id, input.ownerId)).get() : undefined;
+  const handed = input.ownerId && newOwner ? await fundCallAssignedItems(db, c.env, { toId: input.ownerId, canOpenTracker: newOwner.level === "superadmin", calls: [{ id: old.id, title: input.title }], actor: viewer }) : [];
   await db.batch([
     db.update(opp).set({ ...next, updatedAt: now }).where(eq(opp.id, old.id)),
     history(db, viewer, old.id, "edited", snapshot(old), snapshot({ ...old, ...next }), now),
+    ...handed,
   ]);
+  if (handed.length > 0) kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadOpportunity(db, c, old.id));
 });
 

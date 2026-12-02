@@ -80,7 +80,7 @@ export interface LeaveRequest {
 
 export interface LeaveHistoryEntry {
   id: string;
-  action: "requested" | "recorded" | "approved" | "declined" | "withdrawn" | "cancelled";
+  action: "requested" | "recorded" | "approved" | "declined" | "withdrawn" | "restored" | "cancelled";
   summary: string;
   actor: PersonRef;
   /** UTC ISO timestamp. */

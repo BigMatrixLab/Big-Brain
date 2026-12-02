@@ -20,6 +20,7 @@ export type NotificationKind =
   | "expense_rejected"
   | "expense_paid"
   | "fund_deadline"
+  | "fund_call_assigned"
   | "leave_requested"
   | "leave_decided"
   | "leave_cancelled"

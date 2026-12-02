@@ -55,7 +55,7 @@ routes.post("/v1/users/:id/offboard", async (c) => {
     (input.requests ?? []).filter((r) => r.kind === kind && r.action !== "skip").map((r) => ({ id: r.id, action: r.action as "approve" | "reject" | "cancel", ...(r.note ? { note: r.note } : {}) }));
   const expenses = await decideExpenseItems(c, db, { personId: target.id, actorId: viewer.id, decisions: decided("expense"), now });
   const leaves = await decideLeaveItems(c, db, { personId: target.id, personName: target.name, actorId: viewer.id, decisions: decided("leave"), now });
-  const funds = await reassignFundCallItems(db, { fromId: target.id, actorId: viewer.id, handovers: input.fundCalls ?? [], now });
+  const funds = await reassignFundCallItems(db, { env: c.env, fromId: target.id, actorId: viewer.id, actorName: viewer.name, handovers: input.fundCalls ?? [], now });
 
   const items: BatchItem<"sqlite">[] = [...cards.items, ...leads.items, ...meetings.items, ...expenses.items, ...leaves.items, ...funds.items];
   // The people who receive cards or a project role hear about it.

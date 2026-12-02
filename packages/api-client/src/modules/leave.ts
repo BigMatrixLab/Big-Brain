@@ -72,6 +72,8 @@ export interface LeaveApi {
   createRequest(input: LeaveRequestInput): Promise<LeaveRequest>;
   /** The person withdraws their own pending request. */
   withdraw(id: string): Promise<LeaveRequest>;
+  /** Undo a withdraw: the same request goes back to pending. Only the person, within 10 minutes, if the days are still ahead and free. */
+  restore(id: string): Promise<LeaveRequest>;
   /** The person cancels approved leave before it starts; a Superadmin can cancel it any time. */
   cancel(id: string, input?: LeaveDecisionInput): Promise<LeaveRequest>;
   /** Superadmin: pending first (soonest start first), then the rest, newest first. */
@@ -104,6 +106,8 @@ export interface LeaveApi {
 }
 
 const thisYear = () => leaveYearOf(MOCK_TODAY);
+/** Same window as apps/api: Undo on a withdraw is open for 10 minutes. */
+const RESTORE_WINDOW_MS = 10 * 60 * 1000;
 const PENDING_FIRST: Array<RequestRow["status"]> = ["pending"];
 
 export function mockLeaveApi(): LeaveApi {
@@ -163,6 +167,25 @@ export function mockLeaveApi(): LeaveApi {
         addHistory(row, "withdrawn", "Withdrawn");
         return toRequest(row);
       }),
+    restore: (id) =>
+      mockWrite(() => {
+        const v = viewer();
+        const row = liveRow(id);
+        if (row.userId !== v.id) notFound("That leave request");
+        if (row.status !== "withdrawn") conflict("Only a request you just withdrew can be brought back. Ask for the leave again.");
+        const last = historyOf(row)[0];
+        if (last?.action !== "withdrawn" || last.actor.id !== v.id) conflict("This request was not withdrawn by you while pending, so it cannot be brought back. Ask for the leave again.");
+        if (Date.now() - Date.parse(last.at) > RESTORE_WINDOW_MS) conflict("Undo is only open for 10 minutes after withdrawing. Ask for the leave again.");
+        const ev = evaluate(v.id, { typeId: row.typeId, start: row.startOn, end: row.endOn, part: row.part }, { ignoreId: row.id });
+        if (ev.problem) {
+          if (!ev.overlap && row.startOn < MOCK_TODAY) conflict("These days have already started, so the request cannot come back. Ask for the leave again with new dates.");
+          conflict(`${ev.problem} Change the dates or ask for the leave again.`);
+        }
+        row.status = "pending";
+        row.halfDays = ev.halfDays;
+        addHistory(row, "restored", "Brought back after withdrawing");
+        return toRequest(row);
+      }),
     cancel: (id, input = {}) =>
       mockWrite(() => {
         const v = viewer();
@@ -219,6 +242,7 @@ export function httpLeaveApi(http: Http): LeaveApi {
     uploadAttachment: (file, name) => uploadFile(http, file, { name, ownerModule: "leave" }),
     createRequest: (input) => http.post("/v1/leave/requests", input),
     withdraw: (id) => http.post(`/v1/leave/requests/${enc(id)}/withdraw`),
+    restore: (id) => http.post(`/v1/leave/requests/${enc(id)}/restore`),
     cancel: (id, input = {}) => http.post(`/v1/leave/requests/${enc(id)}/cancel`, input),
     listRequests: (query = {}) => http.get(`/v1/leave/requests${qs({ status: query.status })}`),
     getRequest: (id) => http.get(`/v1/leave/requests/${enc(id)}`),

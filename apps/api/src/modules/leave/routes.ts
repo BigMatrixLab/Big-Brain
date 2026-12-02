@@ -163,6 +163,47 @@ routes.post("/v1/leave/requests/:id/withdraw", async (c) => {
   return c.json((await toRequests(c, db, viewer, [{ ...row, status: "withdrawn", updatedAt: now }]))[0]);
 });
 
+/** How long after withdrawing the person can bring the same request back (the Undo window). */
+const RESTORE_WINDOW_MS = 10 * 60 * 1000;
+
+routes.post("/v1/leave/requests/:id/restore", async (c) => {
+  const viewer = requireViewer(c);
+  const db = c.var.db;
+  const row = await liveRequest(db, c.req.param("id"));
+  if (!row || row.userId !== viewer.id) notFound("That leave request");
+  if (row.status !== "withdrawn") conflict("Only a request you just withdrew can be brought back. Ask for the leave again.");
+  const last = await db.select().from(schema.leaveRequestHistory).where(eq(schema.leaveRequestHistory.requestId, row.id)).orderBy(desc(schema.leaveRequestHistory.changedAt), desc(schema.leaveRequestHistory.id)).limit(1).get();
+  const was = last?.oldValue as { status?: string } | null;
+  const forced = (last?.newValue as { offboarding?: boolean } | null)?.offboarding === true;
+  if (!last || last.action !== "withdrawn" || last.changedBy !== viewer.id || forced || was?.status !== "pending") {
+    conflict("This request was not withdrawn by you while pending, so it cannot be brought back. Ask for the leave again.");
+  }
+  const now = Date.now();
+  if (now - last.changedAt > RESTORE_WINDOW_MS) conflict("Undo is only open for 10 minutes after withdrawing. Ask for the leave again.");
+  const ev = await evaluateRequest(db, viewer.id, { typeId: row.typeId, start: row.startOn, end: row.endOn, part: row.part }, { ignoreId: row.id });
+  if (ev.problem || !ev.type) {
+    if (!ev.overlap && row.startOn < todayKey()) conflict("These days have already started, so the request cannot come back. Ask for the leave again with new dates.");
+    conflict(`${ev.problem ?? "This leave type is no longer open."} Change the dates or ask for the leave again.`);
+  }
+  const next: RequestRow = { ...row, status: "pending", halfDays: ev.halfDays, updatedAt: now };
+  const notices = await noticeItems(db, c, {
+    recipientIds: await superadminIds(db),
+    kind: "leave_requested",
+    title: `${viewer.name} asked for ${describeLeave(ev.type, next)}`,
+    body: row.reason,
+    request: row,
+    forApprovers: true,
+    actorId: viewer.id,
+  });
+  await run(db, [
+    db.update(req).set({ status: "pending", halfDays: ev.halfDays, updatedAt: now }).where(and(eq(req.id, row.id), eq(req.status, "withdrawn"))),
+    history(db, row.id, "restored", { status: "withdrawn" }, { status: "pending", halfDays: ev.halfDays }, viewer.id, now),
+    ...notices,
+  ]);
+  wake(c);
+  return c.json((await toRequests(c, db, viewer, [next]))[0]);
+});
+
 routes.post("/v1/leave/requests/:id/cancel", async (c) => {
   const viewer = requireViewer(c);
   const db = c.var.db;

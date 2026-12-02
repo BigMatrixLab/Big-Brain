@@ -8,6 +8,9 @@ import { seed as projectsSeed } from "../src/modules/projects/seed";
 import { clock } from "../src/modules/finance/rules";
 import { call, db, json, seedModule, seedPeople } from "./helpers";
 
+const MONIR = "usr_monir";
+const notices = (userId: string) => db().select().from(schema.notifications).where(and(eq(schema.notifications.userId, userId), eq(schema.notifications.kind, "fund_call_assigned"))).all();
+
 // Fund tracker (testing.md): permissions per level, moves, approving opens exactly one fund, archive and restore.
 
 const TANVIR = "usr_tanvir";
@@ -69,6 +72,28 @@ describe("fund tracker", () => {
     expect((await call("POST", `/api/v1/fund-opportunities/${created.id}/move`, { as: TANVIR, body: { stage: "approved" } })).status).toBe(400);
     const history = await db().select().from(schema.fundOpportunityHistory).where(eq(schema.fundOpportunityHistory.opportunityId, created.id)).all();
     expect(history.map((h) => h.action)).toEqual(["created", "edited", "moved", "moved", "moved"]);
+  });
+
+  it("tells the new owner when a call is handed over, but not when it changes nothing or goes to the person themselves", async () => {
+    const made = await json<FundOpportunity>("POST", "/api/v1/fund-opportunities", { as: TANVIR, body: card });
+    const edit = (as: string, ownerId: string | undefined) => json<FundOpportunity>("PATCH", `/api/v1/fund-opportunities/${made.id}`, { as, body: { ...card, ownerId } });
+    // Creating with an owner is not a handover.
+    expect(await notices("usr_rafi")).toHaveLength(0);
+    await edit(TANVIR, MONIR);
+    const [got] = await notices(MONIR);
+    expect(got?.payload).toMatchObject({ title: "Tanvir Hasan handed you the funding call Open data challenge", link: `/fund-tracker/?card=${made.id}`, actorId: TANVIR });
+    // Same owner again: nothing new. Someone who cannot open the tracker hears it without a link.
+    await edit(TANVIR, MONIR);
+    expect(await notices(MONIR)).toHaveLength(1);
+    await edit(TANVIR, MISBAH);
+    expect((await notices(MISBAH))[0]?.payload).toMatchObject({ link: null });
+    // Assigning it to yourself, or to nobody, tells no one.
+    await edit(MONIR, MONIR);
+    expect(await notices(MONIR)).toHaveLength(1);
+    await edit(TANVIR, undefined);
+    expect(await notices(TANVIR)).toHaveLength(0);
+    const pushes = await db().select().from(schema.outbox).where(and(eq(schema.outbox.channel, "push"), eq(schema.outbox.recipient, MONIR))).all();
+    expect(pushes.some((p) => (p.payload as { url?: string }).url === `/fund-tracker/?card=${made.id}`)).toBe(true);
   });
 
   it("approves a card by opening exactly one fund in Finance, in one step, and audits it", async () => {

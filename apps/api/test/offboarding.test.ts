@@ -125,6 +125,8 @@ describe("handing over in one go", () => {
     const call_ = await db().select().from(schema.fundOpportunities).where(eq(schema.fundOpportunities.id, "opp_asr")).get();
     expect(call_?.ownerId).toBe(RAFI);
     expect(await db().select().from(schema.fundOpportunityHistory).where(eq(schema.fundOpportunityHistory.opportunityId, "opp_asr")).all()).not.toHaveLength(0);
+    // The new owner hears about the funding call (Rafi cannot open the Fund tracker, so no link).
+    expect((await notices(RAFI, "fund_call_assigned"))[0]?.payload).toMatchObject({ title: expect.stringMatching(/^Tanvir Hasan handed you the funding call /), link: null, actorId: TANVIR });
     // Sessions ended, channels left.
     expect(await db().select().from(schema.sessions).where(eq(schema.sessions.userId, TAHMINA)).all()).toEqual([]);
     // Channels are left, DMs are kept as history.
@@ -188,6 +190,26 @@ describe("handing over in one go", () => {
     // Her open cards were skipped, so they stay with her.
     expect(result.skipped.join(" ")).toContain("open cards left as they are");
     expect((await assignees("crd_mon9")).includes(NADIA)).toBe(true);
+  });
+
+  it("tells each new owner once, however many funding calls they get", async () => {
+    const IMRAN = "usr_imran";
+    const base = await db().select().from(schema.fundOpportunities).where(eq(schema.fundOpportunities.id, "opp_asr")).get();
+    if (!base) throw new Error("seed missing");
+    const ids = ["opp_multi_1", "opp_multi_2", "opp_multi_3", "opp_multi_4", "opp_multi_5"];
+    for (const id of ids) await db().insert(schema.fundOpportunities).values({ ...base, id, title: `Multi call ${id.slice(-1)}`, ownerId: IMRAN, assigneeIds: [], deletedAt: null, deletedBy: null });
+    const result = await json<OffboardResult>("POST", `/api/v1/users/${IMRAN}/offboard`, {
+      as: TANVIR,
+      body: { fundCalls: ids.map((id, i) => ({ id, ownerId: i < 3 ? RAFI : "usr_monir" })) },
+    });
+    expect(result.handedOver.filter((l) => l.includes("new owner"))).toHaveLength(5);
+    const rafi = (await notices(RAFI, "fund_call_assigned")).filter((n) => n.payload.title.includes("3 funding calls"));
+    expect(rafi).toHaveLength(1);
+    expect(rafi[0]?.payload).toMatchObject({ title: "Tanvir Hasan handed you 3 funding calls", body: "Multi call 1, Multi call 2, Multi call 3", link: null });
+    const monir = await notices("usr_monir", "fund_call_assigned");
+    expect(monir).toHaveLength(1);
+    expect(monir[0]?.payload).toMatchObject({ title: "Tanvir Hasan handed you 2 funding calls", link: "/fund-tracker/" });
+    for (const id of ids) expect((await db().select().from(schema.fundOpportunities).where(eq(schema.fundOpportunities.id, id)).get())?.ownerId).toBe(id < "opp_multi_4" ? RAFI : "usr_monir");
   });
 
   it("can skip everything: only deactivates", async () => {

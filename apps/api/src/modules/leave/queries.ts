@@ -80,6 +80,7 @@ export async function historyOf(c: Context<AppEnv>, db: Db, row: RequestRow): Pr
     approved: "Approved",
     declined: "Declined",
     withdrawn: "Withdrawn",
+    restored: "Brought back after withdrawing",
     cancelled: "Cancelled",
   };
   return rows.map((h) => {
