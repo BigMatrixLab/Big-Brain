@@ -1,0 +1,9 @@
+[
+  { "name": "sign-in", "path": "/sign-in/", "signedIn": false },
+  { "name": "home", "path": "/", "signedIn": true },
+  { "name": "chat", "path": "/chat/", "signedIn": true },
+  { "name": "project-board", "path": "/projects/board/?id=prj_scriptor", "signedIn": true },
+  { "name": "finance-fund", "path": "/finance/fund/?id=fund_sol_operating", "signedIn": true },
+  { "name": "leave", "path": "/leave/", "signedIn": true },
+  { "name": "person", "path": "/people/view/?id=usr_nadia", "signedIn": true }
+]
