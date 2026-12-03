@@ -69,6 +69,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       aria-labelledby={urgent ? undefined : titleId}
       className={cx("bb-alert min-w-0", tone === "danger" && "bb-alert--danger", className)}
       style={{ ...toneStyle(tone), ...style }}
+      data-tone={tone}
       {...rest}
     >
       <Icon className="bb-ico" aria-hidden />
@@ -79,7 +80,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
           </TitleTag>
           {children ? <div className="bb-alert__text">{children}</div> : null}
         </div>
-        {actions ? <div className="bb-alert__actions mt-2 flex flex-wrap gap-2">{actions}</div> : null}
+        {actions ? <div className="bb-alert__actions mt-2 flex flex-wrap gap-2 standard:mt-0">{actions}</div> : null}
       </div>
       {onDismiss ? <DismissButton onClick={onDismiss} label={dismissLabel} /> : null}
     </div>
@@ -110,6 +111,7 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
       ref={ref}
       className={cx("bb-banner flex min-w-0 flex-wrap items-center gap-3", className)}
       style={tone === "info" ? style : { ...toneStyle(tone), ...style }}
+      data-tone={tone}
       {...rest}
     >
       <Icon className="bb-ico" aria-hidden />

@@ -9,7 +9,10 @@
     { "name": "person", "path": "/people/view/?id=usr_nadia", "signedIn": true },
     { "name": "dashboard", "path": "/dashboard/", "signedIn": true },
     { "name": "gallery", "path": "/dev/components/", "signedIn": false, "busyOk": true, "expectErrors": ["/missing-photo.jpg"] },
-    { "name": "settings", "path": "/settings/", "signedIn": true }
+    { "name": "settings", "path": "/settings/", "signedIn": true },
+    { "name": "overlay-sheet", "path": "/projects/board/?id=prj_scriptor&card=SCR-45", "signedIn": true, "actions": [{ "waitFor": "[role=dialog]" }, { "wait": 500 }] },
+    { "name": "overlay-modal", "path": "/dev/components/", "signedIn": false, "busyOk": true, "expectErrors": ["/missing-photo.jpg"], "actions": [{ "click": "Open dialog" }, { "waitFor": "[role=dialog]" }, { "wait": 500 }] },
+    { "name": "overlay-toast", "path": "/dev/components/", "signedIn": false, "busyOk": true, "expectErrors": ["/missing-photo.jpg"], "actions": [{ "click": "Archive card" }, { "waitFor": ".bb-toast" }, { "wait": 500 }] }
   ],
   "waivers": [
     {
@@ -60,6 +63,13 @@
       "rule": "clipped",
       "reason": "the Settings profile card is 132px wide at 768 on the old code too (page layout fault)",
       "until": "Phase 4"
+    },
+    {
+      "page": "overlay-sheet",
+      "match": "Attachments",
+      "rule": "contrast",
+      "reason": "false finding: the heading sits below the sheet's 8px bottom inset, hidden by its overflow; the gate samples the page behind it",
+      "until": "none"
     }
   ]
 }

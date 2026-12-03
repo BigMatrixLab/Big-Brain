@@ -38,3 +38,19 @@ Checked by an Opus validator over three rounds plus a final gate run, Chromium, 
 - Waived: gallery pagination (34px) and "Show all 7 members" (32px), the same on the old code (until Phase 16); gallery step date notes (false contrast reading); Settings "PNG, JPG or WebP" at 768, from a page layout fault on the old code (until Phase 4).
 - FUI parity 96/96. E2E 277 of 287; all 10 failures also fail on the old code (8 known, `fund-tracker` where a card covers the "Approved" menu item, and flaky 2FA).
 - Gate tool: ignores React ids in keys and screen-reader-only text; per-page `busyOk` and `expectErrors`.
+
+## Phase 3: overlays and feedback, 3 Dec 2026: PASS
+
+Checked by an Opus validator, Chromium, four widths, light and dark. Three gate pages added: a card sheet on the board, the gallery dialog and the gallery Undo toast.
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Sheet | Pass | 8px from the edges with a 24px radius and glass at 768 and 1440; full screen with no radius on phones. Header buttons 44px on phones and tablets (the header rules missed the header because the grip comes first; fixed). Title 600 18px as in the mockup. |
+| Modal | Pass | Head stacks icon over title. Escape closes, focus returns to "Open dialog". |
+| Toast, alert, banner | Pass | Tone set with `data-tone`; actions sit on the text line. |
+| Reduced motion and transparency | Pass | No slide; glass turns solid white. |
+| Other 10 gate pages | Pass 8/8 each | |
+
+- Waived: "Attachments" on the sheet at 1440 light (2.12:1), a false reading. The heading is below the sheet's bottom edge, hidden by its overflow, so the gate sampled the page behind it.
+- FUI parity 96/96. E2E 279 of 287; all 8 failures are on the known list.
+- Not checked: a desktop browser narrower than 640px shows the phone sheet 378px wide, not 390 (likely the scrollbar; touch devices measure 390). The toast page's wait matches the gallery's static toasts, so a manual probe confirmed the new toast appears.

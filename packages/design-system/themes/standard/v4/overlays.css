@@ -70,8 +70,8 @@
 
 /* ---------- Sheet: a floating glass panel 8px from the edges ---------- */
 .bb-sheet { background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); overflow: hidden; }
-.bb-sheet > :first-child { border-bottom-color: color-mix(in srgb, var(--text) 10%, transparent); }
-.bb-sheet > :first-child .bb-section { font: 600 18px/24px var(--font-display); letter-spacing: -0.018em; }
+.bb-sheet > .bb-sheet__grip + * { border-bottom-color: color-mix(in srgb, var(--text) 10%, transparent); }
+.bb-sheet > .bb-sheet__grip + * .bb-section { font: 600 18px/24px var(--font-display); letter-spacing: -0.018em; }
 
 /* ---------- Menu: glass, grouped, shortcuts, a danger group ---------- */
 .bb-menu { padding: 6px; border: 0; border-radius: 18px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); color: var(--text); }
@@ -248,3 +248,14 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
 :root .bb-menu > .bb-glide { border-radius: 11px; }
 :root .bb-menu > .bb-glide--active, :root .bb-menu > .bb-glide--hover, :root .bb-menu__item.is-focus { background: color-mix(in srgb, var(--text) 8%, transparent); }
 :root .bb-menu[data-glide] .bb-menu__item.is-focus:not(:focus-visible) { background: transparent; }
+/* Sheet geometry: floats 8px from the edges (the notification panel, every form sheet). A side sheet is full screen on phones; the bottom sheet keeps its inset. */
+:root:not(#bb-ov) .bb-sheet--right { top: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); max-width: 420px; border: 0; border-radius: var(--radius-sheet); }
+:root:not(#bb-ov) .bb-sheet--bottom { left: 8px; right: 8px; bottom: 8px; border: 0; border-radius: var(--radius-sheet); padding-bottom: env(safe-area-inset-bottom); }
+:root:not(#bb-ov) .bb-sheet > .bb-sheet__grip + * .bb-btn--icon { min-width: 44px; min-height: 44px; }
+@media (min-width: 1440px) {
+  :root:not(#bb-ov) .bb-sheet > .bb-sheet__grip + * .bb-btn--icon { min-width: 24px; min-height: 24px; }
+}
+@media (max-width: 639px) {
+  :root:not(#bb-ov) .bb-sheet--right { inset: 0; width: 100%; max-width: none !important; max-height: none; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); animation-name: bb-ov-up-in; }
+  :root:not(#bb-ov) .bb-sheet--right > .bb-sheet__grip { display: none; }
+}
