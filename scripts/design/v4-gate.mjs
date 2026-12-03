@@ -5,7 +5,7 @@
  * Needs the built app: `pnpm build` first. Serves apps/web/out the way tests/e2e does (serve.mjs),
  * drives Chromium at 390x844, 768x1024, 1024x768 and 1440x900, in Standard light and dark, and for
  * every page (and state) saves a screenshot, measures overflow, clipped text, small tap targets,
- * missing focus rings, text contrast and console or network errors, then appends a pass/fail table
+ * missing focus rings, text contrast (text over gradients is sampled from the screenshot pixels) and console or network errors, then appends a pass/fail table
  * to docs/04-design/v4-port-log.md and writes JSON to docs/04-design/v4-gate/<label>.json.
  *
  *   pnpm design:gate -- --mode before                 baseline run, stored as v4-gate/before.json
@@ -14,6 +14,8 @@
  *   pnpm design:gate -- --pages my-pages.json         another pages file (default scripts/design/v4-pages.json)
  *   Other flags: --widths 390,1440  --modes light,dark  --no-log  --no-shots  --port 4792
  *
+ * The pages file is { pages: [...], waivers: [{ page, match, rule: small|contrast|focus|clipped, reason, until }] } (a plain array also works).
+ * A waiver turns a named finding into "waived" in the log until the phase that fixes it.
  * A page entry: { name, path, signedIn: true|false, actions?: [...] }. Actions reach a state:
  *   { click: "Name" }  { press: "Control+k" }  { fill: ["Label", "text"] }  { waitFor: "css selector" }
  *   { wait: 500 }  ({ click } matches a button, link, tab or menuitem by its accessible name).
@@ -97,7 +99,7 @@ function measure(viewportWidth) {
     return r;
   };
   const minSize = viewportWidth >= 1440 ? 24 : 44;
-  const out = { overflow: [], clipped: [], ellipsis: 0, small: [], contrast: [], pageOverflow: false };
+  const out = { overflow: [], clipped: [], ellipsis: 0, small: [], contrast: [], pending: [], pageOverflow: false };
 
   // Horizontal overflow: the page, then any visible element past the right edge that is not inside a scroller.
   const de = document.documentElement;
@@ -122,6 +124,28 @@ function measure(viewportWidth) {
     if (hasText && (cs.overflowX === "hidden" || cs.overflowX === "clip") && el.scrollWidth > el.clientWidth + 1) {
       if (cs.textOverflow === "ellipsis") out.ellipsis += 1;
       else out.clipped.push(`${label(el)} "${(el.textContent || "").trim().slice(0, 30)}" ${el.scrollWidth}>${el.clientWidth}`);
+    } else if (hasText && cs.display !== "inline" && cs.overflowX === "visible" && el.clientWidth > 0 && !el.closest("svg")) {
+      // Overflow visible: text that runs past its own box or past the box of the parent that holds it (a narrow chip).
+      // Union of the visible text nodes only (screen-reader-only spans are 1px and would stretch the range).
+      let left = Infinity;
+      let right = -Infinity;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement.closest(".bb-sr") || !visible(n.parentElement)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const nr = range.getBoundingClientRect();
+        if (nr.width === 0) continue;
+        left = Math.min(left, nr.left);
+        right = Math.max(right, nr.right);
+      }
+      const tr = { left, right, width: right - left };
+      let pe = el.parentElement; while (pe && getComputedStyle(pe).display === "contents") pe = pe.parentElement; const par = pe.getBoundingClientRect(); // display: contents has no box
+      const wraps = cs.whiteSpace === "normal" || cs.whiteSpace === "pre-wrap";
+      // Up to 2px past the box is glyph overhang on wrapped text, not a clip (the Wed chip clip was 2.4px).
+      if (right > -Infinity && !["auto", "scroll"].includes(getComputedStyle(el.parentElement).overflowX) && ((!wraps && tr.right > r.right + 2) || tr.right > par.right + 2 || tr.left < par.left - 2)) {
+        out.clipped.push(`${label(el)} "${(el.textContent || "").trim().slice(0, 30)}" text ${Math.round(tr.width)}px in box ${Math.round(r.width)}px (overflow visible)`);
+      }
     }
   }
 
@@ -204,7 +228,10 @@ function measure(viewportWidth) {
     for (let p = el; p; p = p.parentElement) opacity *= Number(getComputedStyle(p).opacity);
     const { layer, gradient, unresolved } = backdrop(el);
     if (unresolved) {
-      out.unverified = (out.unverified ?? 0) + 1; // text over a gradient or image with no opaque colour behind it
+      // Text over a gradient or image with no opaque colour behind it: sampled from the screenshot afterwards.
+      const tr = el.getBoundingClientRect();
+      const f0 = rgba(cs.color);
+      out.pending.push({ key: `${el.tagName.toLowerCase()}|${own.slice(0, 40)}`, text: own.slice(0, 40), rect: { x: tr.left + scrollX, y: tr.top + scrollY, w: tr.width, h: tr.height }, fg: [f0[0], f0[1], f0[2], f0[3] * opacity], need: (parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && Number(cs.fontWeight) >= 700)) ? 3 : 4.5 });
       continue;
     }
     const fg0 = rgba(cs.color);
@@ -221,6 +248,62 @@ function measure(viewportWidth) {
     }
   }
   return out;
+}
+
+
+/* Samples the real pixels behind text that has no opaque CSS background (gradient or glass over an image). */
+async function sampleContrast(page, buffer, pending) {
+  if (!pending.length) return { checked: 0, low: [], failed: 0 };
+  return page.evaluate(
+    async ({ b64, pending }) => {
+      const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
+      const bmp = await createImageBitmap(blob);
+      const cv = document.createElement("canvas");
+      cv.width = bmp.width;
+      cv.height = bmp.height;
+      const cx = cv.getContext("2d", { willReadFrequently: true });
+      cx.drawImage(bmp, 0, 0);
+      const lum = ([r, g, b]) => {
+        const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const res = { checked: 0, low: [], failed: 0 };
+      for (const p of pending) {
+        const x = Math.max(0, Math.floor(p.rect.x));
+        const y = Math.max(0, Math.floor(p.rect.y));
+        const w = Math.min(bmp.width - x, Math.ceil(p.rect.w));
+        const h = Math.min(bmp.height - y, Math.ceil(p.rect.h));
+        if (w < 2 || h < 2) { res.offscreen = (res.offscreen ?? 0) + 1; continue; }
+        const d = cx.getImageData(x, y, w, h).data;
+        // Most common colour in the box, ignoring pixels near the text colour (glyph edges). When nearly every pixel is
+        // near the text colour the background is the text colour itself (ratio about 1), so count everything then.
+        const tally = (skipNear) => {
+          const counts = new Map();
+          for (let i = 0; i < d.length; i += 4) {
+            if (skipNear && Math.abs(d[i] - p.fg[0]) + Math.abs(d[i + 1] - p.fg[1]) + Math.abs(d[i + 2] - p.fg[2]) < 90) continue;
+            const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3);
+            const c = counts.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
+            c.n += 1; c.r += d[i]; c.g += d[i + 1]; c.b += d[i + 2];
+            counts.set(k, c);
+          }
+          let top = null;
+          for (const c of counts.values()) if (!top || c.n > top.n) top = c;
+          return top;
+        };
+        let best = tally(true);
+        if (!best || best.n < 6) best = tally(false);
+        if (!best) { res.failed += 1; continue; }
+        const bg = [best.r / best.n, best.g / best.n, best.b / best.n];
+        const a = p.fg[3];
+        const fg = [0, 1, 2].map((i) => p.fg[i] * a + bg[i] * (1 - a));
+        const ratio = (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05);
+        res.checked += 1;
+        if (ratio < p.need) res.low.push({ key: p.key, text: p.text, ratio: Math.round(ratio * 100) / 100, need: p.need, gradient: true, sampled: true });
+      }
+      return res;
+    },
+    { b64: buffer.toString("base64"), pending },
+  );
 }
 
 /* ---------- actions ---------- */
@@ -267,7 +350,9 @@ function shotPath(name, width, themeMode) {
   return file;
 }
 
-const pages = JSON.parse(readFileSync(pagesFile, "utf8")).filter((p) => !only || only.includes(p.name));
+const pagesDoc = JSON.parse(readFileSync(pagesFile, "utf8"));
+const waivers = Array.isArray(pagesDoc) ? [] : (pagesDoc.waivers ?? []); // { page, match, rule: small|contrast|focus, reason, until }
+const pages = (Array.isArray(pagesDoc) ? pagesDoc : pagesDoc.pages).filter((p) => !only || only.includes(p.name));
 if (!pages.length) throw new Error("no pages to run");
 const beforeFile = join(RESULTS, "before.json");
 const before = mode === "compare" && existsSync(beforeFile) ? JSON.parse(readFileSync(beforeFile, "utf8")) : null;
@@ -310,10 +395,18 @@ try {
           await page.waitForTimeout(1000);
           const m = await page.evaluate(measure, width);
           row.measures = m;
+          const shotOpts = { fullPage: true, animations: "disabled", caret: "hide" };
           if (!flag("no-shots", false)) {
             row.shot = shotPath(spec.name, width, themeMode);
-            await page.screenshot({ path: row.shot, fullPage: true, animations: "disabled", caret: "hide" });
+            shotOpts.path = row.shot;
           }
+          const buffer = await page.screenshot(shotOpts);
+          const sampled = await sampleContrast(page, buffer, m.pending);
+          m.contrast.push(...sampled.low);
+          m.sampled = sampled.checked;
+          m.unverified = sampled.failed;
+          m.offscreen = sampled.offscreen ?? 0;
+          delete m.pending;
           // Tab last: focus moves scroll and open hover cards, which would spoil the screenshot.
           row.focus = await focusMisses(page);
         } catch (e) {
@@ -350,10 +443,25 @@ for (const r of rows) {
       })
     : contrast;
   const overflow = (m?.pageOverflow ? 1 : 0) + (m?.overflow?.length ?? 0);
-  r.summary = { overflow, small: small.length, smallNew: smallNew.length, focus: (r.focus ?? []).length, focusNew: focusNew.length, contrast: contrast.length, contrastNew: contrastNew.length, clipped: m?.clipped?.length ?? 0, errors: r.errors.length };
-  r.new = { small: smallNew, focus: focusNew, contrast: contrastNew };
+  const waivedIn = (rule, items, text) => items.filter((i) => waivers.some((w) => w.page === r.page && w.rule === rule && String(text(i)).includes(w.match)));
+  const wSmall = waivedIn("small", smallNew, (i) => i.name + i.key);
+  const wContrast = waivedIn("contrast", contrastNew, (i) => i.text);
+  const wFocus = waivedIn("focus", focusNew, (i) => i.name);
+  r.waived = [...wSmall, ...wContrast, ...wFocus].map((i) => i.key);
+  const keep = (items, gone) => items.filter((i) => !gone.includes(i));
+  const smallLeft = keep(smallNew, wSmall);
+  const contrastLeft = keep(contrastNew, wContrast);
+  const focusLeft = keep(focusNew, wFocus);
+  const clipKey = (c) => c.replace(/ \d+>\d+$| text \d+px in box \d+px \(overflow visible\)/, "");
+  const clipped = m?.clipped ?? [];
+  const clippedFresh = b ? clipped.filter((c) => !(b.measures?.clipped ?? []).some((o) => clipKey(o) === clipKey(c))) : clipped;
+  const wClipped = clippedFresh.filter((c) => waivers.some((w) => w.page === r.page && w.rule === "clipped" && c.includes(w.match)));
+  r.waived.push(...wClipped);
+  const clippedNew = keep(clippedFresh, wClipped);
+  r.summary = { overflow, small: small.length, smallNew: smallLeft.length, focus: (r.focus ?? []).length, focusNew: focusLeft.length, contrast: contrast.length, contrastNew: contrastLeft.length, clipped: clipped.length, clippedNew: clippedNew.length, waived: r.waived.length, unverified: m?.unverified ?? 0, verified: m?.sampled ?? 0, errors: r.errors.length };
+  r.new = { small: smallLeft, focus: focusLeft, contrast: contrastLeft, clipped: clippedNew };
   const strict = mode === "compare" || mode === "run";
-  r.result = mode === "before" ? "baseline" : r.notes.length || overflow || r.errors.length || (strict && (smallNew.length || focusNew.length || contrastNew.length)) ? "FAIL" : "pass";
+  r.result = mode === "before" ? "baseline" : r.notes.length || overflow || r.errors.length || (strict && (smallLeft.length || focusLeft.length || contrastLeft.length || clippedNew.length)) ? "FAIL" : "pass";
 }
 
 mkdirSync(RESULTS, { recursive: true });
@@ -362,11 +470,17 @@ writeFileSync(join(RESULTS, `${label}.json`), JSON.stringify({ mode, label, date
 const cell = (n, nw) => (mode === "compare" && before ? `${n} (${nw} new)` : String(n));
 let md = `\n## ${mode} run \`${label}\` (${date})\n\n`;
 for (const name of [...new Set(rows.map((r) => r.page))]) {
-  md += `### ${name}\n\n| page | width | mode | overflow | small targets | focus misses | low contrast | console errors | result |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n`;
+  md += `### ${name}\n\n| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n`;
   for (const r of rows.filter((x) => x.page === name)) {
     const s = r.summary;
-    md += `| ${r.page} | ${r.width} | ${r.mode} | ${s.overflow} | ${cell(s.small, s.smallNew)} | ${cell(s.focus, s.focusNew)} | ${cell(s.contrast, s.contrastNew)} | ${s.errors} | ${r.result} |\n`;
+    md += `| ${r.page} | ${r.width} | ${r.mode} | ${s.overflow} | ${cell(s.clipped, s.clippedNew)} | ${cell(s.small, s.smallNew)} | ${cell(s.focus, s.focusNew)} | ${cell(s.contrast, s.contrastNew)} | ${s.errors} | ${s.waived} | ${r.result} |\n`;
   }
+  md += "\n";
+}
+const waivedRows = rows.filter((r) => r.waived?.length);
+if (waivedRows.length) {
+  md += "Waived findings (counted in the waived column, not in pass or fail):\n\n";
+  for (const w of waivers) md += `- ${w.page}, ${w.rule}, "${w.match}": ${w.reason} (until ${w.until})\n`;
   md += "\n";
 }
 if (!flag("no-log", false)) {

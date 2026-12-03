@@ -20,6 +20,31 @@
         ],
         "createdAt": "2026-11-19T15:42:22.479Z",
         "reason": "Claude triage: L270 is FUI's hard-stop two-colour label (solid grey ref, then solid mark colour) clipped to text, from the teammate FUI 4.0 commit; gitignored generated copy"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-03T03:06:58.995Z",
+        "reason": "Claude triage: Geist is the owner-approved Standard v4 typeface (_redesign/DECISIONS.md, Global: 'Geist type')"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "packages/design-system/themes/standard/v4/charts.css",
+          "apps/web/public/themes/standard/components.css"
+        ],
+        "createdAt": "2026-12-03T03:10:00.000Z",
+        "reason": "Claude triage: charts.css L238/L263 is the 3px ink edge on a selected table row, approved in D2.2 (_redesign/DECISIONS.md); not a card side-tab"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "packages/design-system/themes/standard/components.css"
+        ],
+        "createdAt": "2026-12-03T03:10:00.000Z",
+        "reason": "Claude triage: L109 .bb-select::after is a rotated chevron; L428 .bb-timerail__event tone edge is the v3 week rail the owner kept (DECISIONS.md D3.6)"
       }
     ]
   }
