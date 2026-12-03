@@ -1,0 +1,85 @@
+/* Standard v4: shared base for the component-by-component redesign.
+   Approved mockups: design/components/standard/_redesign (DECISIONS.md).
+   Loaded after components.css, Standard only. FUI never loads these files.
+   Order: base, shell, nav, charts, cards, forms, overlays (see apps/web/scripts/sync-themes.mjs). */
+
+/* ---------- Shared tokens: glass, the ambient field, motion ---------- */
+:root {
+  --canvas: color-mix(in srgb, var(--surface) 55%, var(--bg));
+  --thumb: var(--surface);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --glass: color-mix(in srgb, var(--surface) 58%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 74%, transparent);
+  --glass-blur: saturate(170%) blur(28px);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 0.5px rgba(255, 255, 255, 0.55), 0 0 0 0.5px rgba(17, 17, 19, 0.06);
+  --glass-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.2);
+  --ink-glass: color-mix(in srgb, var(--ink) 86%, transparent);
+  --rail: var(--ink-glass);
+  --rail-text: var(--on-ink);
+  --rail-muted: var(--ink-muted);
+  --rail-active: var(--on-ink);
+  --rail-on-active: var(--ink);
+  --on-danger: #ffffff;
+  --ambient:
+    radial-gradient(42% 52% at 12% 8%, rgba(255, 255, 255, 0.95) 0, transparent 70%),
+    radial-gradient(38% 46% at 88% 14%, color-mix(in srgb, var(--accent) 22%, transparent) 0, transparent 70%),
+    radial-gradient(50% 60% at 72% 96%, rgba(17, 17, 19, 0.12) 0, transparent 70%),
+    radial-gradient(36% 40% at 30% 70%, rgba(17, 17, 19, 0.07) 0, transparent 70%),
+    linear-gradient(160deg, #f1f1ef 0%, #e6e6e3 100%);
+}
+:root[data-mode="dark"] {
+  --thumb: #2a2a2e;
+  --glass: color-mix(in srgb, var(--surface) 52%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 70%, transparent);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 0.5px rgba(255, 255, 255, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.4);
+  --glass-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  --rail: color-mix(in srgb, #1c1c1f 82%, transparent);
+  --rail-text: var(--text);
+  --rail-muted: var(--text-muted);
+  --rail-active: var(--ink);
+  --rail-on-active: var(--on-ink);
+  --on-danger: #111113;
+  --ambient:
+    radial-gradient(42% 52% at 12% 8%, rgba(255, 255, 255, 0.07) 0, transparent 70%),
+    radial-gradient(38% 46% at 88% 14%, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 70%),
+    radial-gradient(50% 60% at 72% 96%, rgba(255, 255, 255, 0.05) 0, transparent 70%),
+    linear-gradient(160deg, #111113 0%, #08080a 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    --thumb: #2a2a2e;
+    --glass: color-mix(in srgb, var(--surface) 52%, transparent);
+    --glass-strong: color-mix(in srgb, var(--surface) 70%, transparent);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 0.5px rgba(255, 255, 255, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.4);
+    --glass-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+    --rail: color-mix(in srgb, #1c1c1f 82%, transparent);
+    --rail-text: var(--text);
+    --rail-muted: var(--text-muted);
+    --rail-active: var(--ink);
+    --rail-on-active: var(--on-ink);
+    --on-danger: #111113;
+    --ambient:
+      radial-gradient(42% 52% at 12% 8%, rgba(255, 255, 255, 0.07) 0, transparent 70%),
+      radial-gradient(38% 46% at 88% 14%, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 70%),
+      radial-gradient(50% 60% at 72% 96%, rgba(255, 255, 255, 0.05) 0, transparent 70%),
+      linear-gradient(160deg, #111113 0%, #08080a 100%);
+  }
+}
+/* Reduced transparency: every glass surface turns solid. */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-mode="dark"] { --glass: var(--surface); --glass-strong: var(--surface); --ink-glass: var(--ink); --glass-blur: none; }
+}
+
+/* ---------- The page sits on the ambient field so glass has something to blur ---------- */
+html, body { background: var(--ambient) fixed; }
+
+/* ---------- Helpers any batch may use ---------- */
+.bb-glass { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); }
+.bb-glass--strong { background: var(--glass-strong); }
+
+/* Bridge (remove in Phase 5): the sign-in stage sits on the amber glow, where --text-muted and --accent-text fall to about 4.2:1 in light.
+   Darker values inside the stage only, light mode only (dark is not affected). */
+:root[data-mode="light"] .bb-opsstage { --text-muted: #57575c; --text-label: #57575c; --accent-text: #92400e; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-mode="dark"]):not([data-mode="light"]) .bb-opsstage { --text-muted: #57575c; --text-label: #57575c; --accent-text: #92400e; }
+}

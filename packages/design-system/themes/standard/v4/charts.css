@@ -1,0 +1,278 @@
+/* Standard v4, batch 2: data and charts (DECISIONS.md D2.1 to D2.8).
+   Mockup: design/components/standard/_redesign/data-charts.html. Standard only; FUI never loads this file.
+   Colour rules: categorical order is ink, accent, then greys; text never wears a series colour;
+   an amber mark is always labelled; red marks a problem once. */
+
+/* ---------- Chart tokens ---------- */
+:root {
+  --chart-3: color-mix(in srgb, var(--text) 58%, var(--surface));
+  --chart-4: color-mix(in srgb, var(--text) 36%, var(--surface));
+  --chart-5: color-mix(in srgb, var(--text) 20%, var(--surface));
+  --chart-6: color-mix(in srgb, var(--text) 12%, var(--surface));
+  --chart-bar: color-mix(in srgb, var(--text) 20%, var(--surface));
+  --chart-track: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --chart-grid: color-mix(in srgb, var(--text) 8%, transparent);
+  --chart-base: color-mix(in srgb, var(--text) 24%, transparent);
+  --chart-hair: color-mix(in srgb, var(--text) 10%, transparent);
+  --chart-hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 62%, transparent) 0 2px, transparent 2px 5px);
+  --chart-hatch-edge: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent);
+  --chart-on-ink-muted: color-mix(in srgb, var(--on-ink) 62%, var(--ink));
+}
+
+/* ---------- Hero figure and change capsule (stat cards, chart heads, share of a total) ---------- */
+.bb-figrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bb-fig { font: 300 34px/38px var(--font-display); letter-spacing: -0.045em; font-variant-numeric: proportional-nums; white-space: nowrap; color: var(--text); }
+.bb-fig small { margin-left: 5px; font: 400 15px/20px var(--font-body); letter-spacing: -0.01em; color: var(--text-muted); }
+.bb-delta { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 2px 9px 2px 7px; border-radius: var(--radius-pill); background: var(--hover); font: 500 12px/16px var(--font-body); color: var(--text); white-space: nowrap; }
+.bb-chart__hero { margin: 2px 0 12px; }
+
+/* ---------- StatCard (D2.1): light hero figure, delta capsule beside it, neutral icon ---------- */
+/* A card without a chart flows as wrapping lines: the change capsule sits beside the figure and
+   drops under it when the figure is too wide, instead of squeezing into a narrow column. */
+.bb-stat { position: relative; overflow: hidden; display: flex; flex-flow: row wrap; align-items: center; align-content: flex-start; column-gap: 12px; row-gap: 8px; }
+.bb-stat > * { flex: 1 0 100%; min-width: 0; }
+.bb-stat > .bb-stat__value { flex: 0 1 auto; }
+.bb-stat > .bb-stat__foot:has(.bb-trend, .bb-tag) { flex: 0 1 auto; justify-content: flex-start; text-align: left; }
+/* A plain note (no change, no tag) reads as a line under the figure. */
+.bb-stat > .bb-stat__foot:not(:has(.bb-trend, .bb-tag)) { font: var(--type-meta); color: var(--text-muted); }
+.bb-stat > .bb-stat__foot:has(.bb-tag + .bb-tag, .bb-tag + .contents, .contents .bb-tag) { flex-basis: 100%; }
+/* A card with a chart or a sparkline is a grid, so the chart sits on the card's bottom edge. */
+.bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-auto-rows: auto; align-content: stretch; }
+.bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) > * { grid-column: 1 / -1; }
+/* The striped overdue tape is absolutely positioned; keep it out of the grid so it hugs the card edge. */
+.bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) > .bb-tape { grid-column: auto; grid-row: auto; }
+.bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) > .bb-stat__value { grid-column: 1; }
+.bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) > .bb-stat__foot:has(.bb-trend, .bb-tag) { grid-column: 2; align-self: center; justify-self: start; justify-content: flex-start; text-align: left; }
+.bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) > .bb-stat__foot:has(.bb-tag + .bb-tag, .bb-tag + .contents, .contents .bb-tag) { grid-column: 1 / -1; }
+.bb-stat > .bb-stat__chart, .bb-stat > .bb-stat__spark { align-self: end; }
+/* A note under a mini chart's figure reads from the left, like every other line on the card. */
+.bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) > .bb-stat__foot { justify-content: flex-start; text-align: left; }
+.bb-stat__head { min-height: 28px; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-stat__head > .bb-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-stat__go { display: grid; flex: none; place-items: center; width: 28px; height: 28px; margin-left: auto; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--chart-hair); color: var(--text); transition: background var(--dur) var(--ease); }
+.bb-stat__go .bb-ico { width: 14px; height: 14px; }
+a.bb-stat:hover .bb-stat__go { background: var(--hover); }
+/* Narrow cards (five in a row) drop the arrow so the label is not cut; the whole card is still the link. */
+.bb-stat__head { container-type: inline-size; }
+@container (max-width: 200px) { .bb-stat__go { display: none; } }
+a.bb-stat:focus-visible { outline: none; box-shadow: var(--elevation-1), var(--ring-focus); }
+.bb-stat__value { font: 300 44px/48px var(--font-display); letter-spacing: -0.045em; white-space: nowrap; }
+/* Long taka figures shrink with the card instead of running past it (phones, tablets, four-up rows). */
+.bb-stat { container-type: inline-size; }
+.bb-stat__value { font-size: clamp(28px, 16cqi, 44px); line-height: 1.1; }
+.bb-stat__value .bb-muted { margin-left: 2px; font: 400 15px/20px var(--font-body); letter-spacing: -0.01em; color: var(--text-muted); }
+
+/* The change sits in a capsule; colour stays on the icon, the words stay in text colours. */
+.bb-stat__foot:has(> .bb-trend) { display: inline-flex; flex-wrap: wrap; gap: 0 5px; min-height: 24px; padding: 3px 10px 3px 8px; border-radius: 12px; background: var(--hover); font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-stat .bb-trend { gap: 4px; font: 500 12px/16px var(--font-body); color: var(--text); }
+.bb-stat .bb-trend .bb-ico { width: 14px; height: 14px; color: var(--text-muted); }
+.bb-stat .bb-trend--up .bb-ico { color: var(--success); }
+.bb-stat .bb-trend--down .bb-ico { color: var(--danger); }
+.bb-stat .bb-trend--attention .bb-ico { color: var(--attention); }
+
+.bb-stat .bb-progress { height: 6px; border-radius: 3px; background: var(--chart-track); }
+.bb-stat .bb-progress > span { border-radius: 3px; background: var(--ink); }
+
+/* Sparkline wash: runs to the card's side and bottom edges. */
+.bb-stat__spark { display: block; width: calc(100% + 40px); height: 56px; margin: 4px -20px -20px; overflow: visible; }
+.bb-stat__wash { fill: color-mix(in srgb, var(--ink) 9%, transparent); }
+.bb-stat__line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+/* ---------- Chart frame ---------- */
+.bb-chart > figcaption { margin-bottom: 12px; }
+.bb-legend { gap: 6px 16px; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-legend > span { white-space: nowrap; }
+/* Legend samples follow the series: ink, then a grey dash. The inline styles are FUI's. */
+.bb-legend__line--0 { stroke: var(--ink) !important; stroke-width: 2 !important; stroke-dasharray: none !important; }
+.bb-legend__line--1 { stroke: var(--chart-3) !important; stroke-width: 2 !important; stroke-dasharray: 4 3 !important; }
+.bb-chart__toggle { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: -10px; padding: 0 10px !important; border-radius: var(--radius-pill); color: var(--text) !important; font: 500 13px/18px var(--font-body); text-decoration: none; transition: background var(--dur) var(--ease); }
+.bb-chart__toggle.bb-link, .bb-chart__toggle.bb-link:hover { text-decoration: none; }
+.bb-chart__toggle:hover { background: var(--hover) !important; }
+.bb-chart__toggle:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-chart__toggle .bb-ico { width: 16px; height: 16px; }
+
+/* Glass tooltip for chart marks. */
+.bb-tooltip.bb-charttip { display: block; min-width: 150px; padding: 10px 12px; border-radius: 14px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 14px 34px -12px rgba(0, 0, 0, 0.3); color: var(--text); font: 400 12px/18px var(--font-body); }
+.bb-tooltip.bb-charttip::before { display: none; }
+.bb-charttip > .font-semibold { margin-bottom: 4px; font-weight: 600; }
+.bb-charttip .font-code { font-family: var(--font-body); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---------- LineChart (D2.3): ink line over a wash, hairline grid, the current point in accent ---------- */
+.bb-chart .gridline { stroke: var(--chart-grid); }
+.bb-chart .axis { stroke: var(--chart-base); }
+.bb-chart .series { stroke: var(--ink); stroke-width: 2; }
+.bb-chart .series-2 { stroke: var(--chart-3); stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round; }
+.bb-chart .point { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.bb-chart .area-top { stop-color: var(--ink); stop-opacity: 0.14; }
+.bb-chart .area-bottom { stop-color: var(--ink); stop-opacity: 0; }
+.bb-chart .pulse { fill: var(--accent); opacity: 0.24; transform: scale(2.4); animation: none; }
+
+/* ---------- BarChart (D2.4): grey bars, the hovered one in ink with a dark value capsule ---------- */
+.bb-chart .bar-shape { fill: var(--chart-1); transition: fill var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+.bb-chart .bar-shape--single { fill: var(--chart-bar); }
+.bb-chart .bar-shape--single.is-on { fill: var(--ink); }
+.bb-chart .bar-shape--1 { fill: var(--chart-2); }
+.bb-chart .bar-shape--2 { fill: var(--chart-3); }
+.bb-chart .bar-shape.is-dim:not(.bar-shape--single) { opacity: 0.5; }
+.bb-chart text.bar-value.is-on, .bb-chart text.bar-value.is-quiet { display: none; }
+.bb-chart .bar-pill rect { fill: var(--ink); }
+.bb-chart .bar-pill text { fill: var(--on-ink); font-weight: 600; }
+
+/* ---------- Share of a total (D2.5, option B): one 100% bar and a ranked list ---------- */
+.bb-donut__lead { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.bb-sharebar { display: flex; height: 14px; }
+.bb-sharebar i { display: block; min-width: 4px; background: var(--part); transition: opacity var(--dur) var(--ease); }
+.bb-sharebar i + i { box-shadow: inset 2px 0 0 var(--surface); }
+.bb-sharebar i:first-child { border-radius: 4px 0 0 4px; }
+.bb-sharebar i:last-child { border-radius: 0 4px 4px 0; }
+.bb-sharebar i:only-child { border-radius: 4px; }
+.bb-donut__body { display: block; }
+.bb-donut__legend { min-width: 0; gap: 0; clip-path: inset(1px 0 0 0); }
+.bb-donut__item { order: var(--rank, 0); height: 34px; gap: 10px; box-shadow: inset 0 0.5px 0 var(--separator); font: 400 13px/18px var(--font-body); }
+.bb-donut__item.is-dim { opacity: 1; }
+.bb-donut__swatch { border-radius: 3px; background: var(--part-rank, var(--part)); }
+.bb-donut__share { color: var(--text-muted); }
+
+/* Parts with a status tone: done reads as ink, a problem as a red hatch (labelled in the legend). */
+.bb-stack, .bb-donut, .bb-mini--split, .bb-mini--bars { --chart-success: var(--ink); --chart-danger: var(--chart-hatch); }
+
+/* ---------- StackedBar: name and total, the bar, then counts; late parts hatched ---------- */
+.bb-stack > ul { gap: 18px; }
+.bb-stack__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px 12px; }
+.bb-stack__head { display: contents; }
+.bb-stack__label { grid-row: 1; grid-column: 1; font: 500 14px/18px var(--font-body); }
+.bb-stack__scale { display: contents; }
+.bb-stack__scale > span { display: none; }
+.bb-stack__scale > span:last-child { display: block; grid-row: 1; grid-column: 2; font: 400 13px/18px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bb-stack__bar { grid-row: 2; grid-column: 1 / -1; height: 12px; gap: 0; border-radius: 4px; background: var(--chart-track); }
+.bb-stack__bar i, .bb-stack__bar i:first-child, .bb-stack__bar i:last-child, .bb-stack__bar i:only-child { border-radius: 0; }
+.bb-stack__bar i + i { box-shadow: inset 2px 0 0 var(--surface); }
+.bb-stack__bar--cells { gap: 2px; background: none; border-radius: 0; }
+.bb-stack__bar--cells i, .bb-stack__bar--cells i:first-child, .bb-stack__bar--cells i:last-child { border-radius: 3px; background: var(--chart-track); }
+.bb-stack__bar--cells i + i { box-shadow: none; }
+.bb-stack__bar--cells i.is-on { background: var(--part); }
+.bb-stack__counts { grid-row: 3; grid-column: 1 / -1; gap: 4px 14px; font: 400 12px/16px var(--font-body); }
+.bb-stack__counts span::before, .bb-stack__swatch { border-radius: 3px; }
+
+/* ---------- Mini charts in stat cards ---------- */
+.bb-mini--bars { gap: 8px; }
+/* Narrow cards: tighter columns so week labels (W42) are not cut. */
+.bb-stat__chart { container-type: inline-size; }
+.bb-mini__col { --part: var(--ink); gap: 6px; }
+.bb-mini__col.is-on { --part: var(--accent); }
+.bb-mini__col i { position: relative; width: 100%; max-width: 24px; margin: 0 auto; border-radius: 0; background: none; }
+.bb-mini__col i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 0%); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--part); }
+.bb-mini__col.is-zero i::after { height: 2px; border-radius: 1px; background: var(--chart-5); }
+.bb-mini__col b { font: 500 11px/12px var(--font-body); color: var(--text-muted); }
+.bb-mini__col.is-on b { font-weight: 600; color: var(--text); }
+/* After the base label rule, so its font shorthand does not reset these sizes. */
+@container (max-width: 180px) { .bb-mini--bars { gap: 4px; } .bb-mini__col b { font-size: 10px; letter-spacing: -0.02em; } }
+/* Day labels ("Wed", "Mon") fit in Geist in four-up stat rows. */
+@container (max-width: 240px) { .bb-mini--bars { gap: 3px; } .bb-mini__col b { font-size: 10px; letter-spacing: -0.03em; } }
+@media (max-width: 640px) { .bb-tablecard .bb-cardcell__title { display: inline-block; padding-block: 13px; margin-block: -13px; } }
+.bb-mini--split { gap: 10px; }
+.bb-mini__cells { gap: 2px; height: 16px; overflow: visible; border-radius: 0; background: none; }
+.bb-mini__cells i { border-radius: 4px; background: var(--chart-track); }
+.bb-mini__cells i.is-on { background: var(--part); }
+.bb-mini__legend { gap: 6px 14px; }
+.bb-mini__legend span::before { width: 10px; height: 10px; border-radius: 3px; }
+.bb-mini__legend b { font-weight: 500; }
+/* Ranks: name over a bar, the count large on the right. Ink bars: the card's own tag says what is wrong. */
+.bb-mini--ranks { --chart-danger: var(--ink); --chart-accent: var(--ink); gap: 10px; }
+.bb-mini__rank { grid-template-columns: minmax(0, 1fr) 24px; gap: 4px 10px; font: 400 12px/16px var(--font-body); }
+.bb-mini__rank > .bb-mini__name { grid-row: 1; grid-column: 1; }
+.bb-mini__rank > .bb-mini__track { grid-row: 2; grid-column: 1; height: 6px; background: var(--chart-track); }
+.bb-mini__rank > b { grid-row: 1 / span 2; grid-column: 2; font: 500 14px/18px var(--font-body); }
+
+/* ---------- Gauge (D2.6): a ring of ticks, filled in ink, the last one in the accent ---------- */
+.bb-gauge .track, .bb-gauge .value { display: none; }
+.bb-gauge__ring line { stroke: var(--chart-5); stroke-width: 2; stroke-linecap: round; }
+.bb-gauge__ring line.is-on { stroke: var(--ink); }
+.bb-gauge__ring line.is-end { stroke: var(--tone, var(--accent)); stroke-width: 3; }
+.bb-gauge text.bb-gauge__value { font: 300 32px/1 var(--font-display); letter-spacing: -0.04em; fill: var(--text); }
+.bb-gauge text.bb-gauge__unit { font: 400 12px/1 var(--font-body); fill: var(--text-muted); }
+.bb-gauge figcaption.bb-label { font: 500 13px/18px var(--font-body); color: var(--text); }
+
+/* ---------- Budget head meter (D2.7): a continuous bar with a pace line ---------- */
+.bb-meter { gap: 8px; }
+.bb-meter__row { font: 500 14px/18px var(--font-body); }
+.bb-meter__row .bb-money { font: 400 13px/18px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.bb-segbar { position: relative; display: block; height: 8px; overflow: visible; border-radius: 4px; background: var(--chart-track); }
+/* Quarter marks: 2px surface gaps at 25, 50 and 75%, over the fill too. */
+.bb-segbar::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent calc(25% - 1px), var(--surface) calc(25% - 1px) calc(25% + 1px), transparent calc(25% + 1px) calc(50% - 1px), var(--surface) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px) calc(75% - 1px), var(--surface) calc(75% - 1px) calc(75% + 1px), transparent calc(75% + 1px)); }
+.bb-segbar > i { display: none; }
+.bb-meter__fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; background: var(--ink); }
+.bb-meter__over { position: absolute; top: 0; right: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--chart-hatch); box-shadow: var(--chart-hatch-edge); text-decoration: none; }
+.bb-meter__fill:has(+ .bb-meter__over) { border-radius: 4px 0 0 4px; }
+.bb-meter__pace { position: absolute; z-index: 2; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+
+/* ---------- Matrix (D2.8): tiles with icons ---------- */
+.bb-matrix { --bb-cell-w: 34px; gap: 6px; }
+.bb-matrix__head { font: 500 11px/14px var(--font-body); color: var(--text-muted); }
+.bb-matrix__head.is-current { padding-bottom: 4px; box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; color: var(--text); }
+.bb-matrix__name { font: 500 13px/18px var(--font-body); }
+.bb-cell { height: 34px; border: 0; border-radius: 10px; background: var(--chart-track); color: var(--text-muted); }
+.bb-cell .bb-ico { width: 15px; height: 15px; }
+.bb-cell--done { background: var(--ink); color: var(--on-ink); }
+.bb-cell--late { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--attention); color: var(--attention); }
+.bb-cell--missing { background: var(--chart-hatch); box-shadow: var(--chart-hatch-edge); color: var(--danger); }
+.bb-cell--open { border: 0; background: transparent; box-shadow: inset 0 0 0 1.5px var(--chart-4); }
+.bb-matrix .bb-cell[role="gridcell"]:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text); }
+.bb-matrix .bb-cell--late[role="gridcell"]:hover { box-shadow: inset 0 0 0 1.5px var(--attention), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text); }
+.bb-matrix .bb-cell[role="gridcell"]:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-legend .bb-cell { border-radius: 6px; }
+
+/* ---------- TimeRail: white blocks on a grey day, the meeting on now in ink, Now as an amber capsule ---------- */
+.bb-timerail { padding-top: 30px; }
+.bb-timerail__track { height: 60px; border-radius: 14px; background: var(--chart-track); }
+.bb-timerail__tick { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.bb-timerail__tick.is-major { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.bb-timerail__event { top: 9px; bottom: 9px; flex-direction: column-reverse; justify-content: center; gap: 1px; padding: 0 10px; border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 0.5px var(--chart-hair), 0 4px 10px -6px rgba(0, 0, 0, 0.25); color: var(--text); font: 500 12px/16px var(--font-body); transition: box-shadow var(--dur) var(--ease); }
+.bb-timerail__event:hover { background: var(--surface); box-shadow: 0 0 0 1.5px var(--text), 0 8px 18px -8px rgba(0, 0, 0, 0.3); }
+.bb-timerail__event:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-timerail__event .bb-timerail__when { font: 400 11px/14px var(--font-body); color: var(--text-muted); }
+.bb-timerail__event.is-past { background: var(--surface); box-shadow: inset 0 0 0 1px var(--chart-hair); color: var(--text-muted); }
+.bb-timerail__event.is-past:hover { box-shadow: inset 0 0 0 1px var(--text-muted); }
+.bb-timerail__event.is-live { background: var(--ink); color: var(--on-ink); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.5); }
+.bb-timerail__event.is-live .bb-timerail__when { color: var(--chart-on-ink-muted); }
+.bb-timerail__now { top: -28px; bottom: -6px; background: var(--accent); }
+.bb-timerail__nowlabel, .bb-timerail__now.is-flip .bb-timerail__nowlabel { top: 0; left: 50%; right: auto; padding: 0 8px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 600 11px/20px var(--font-body); font-variant-numeric: tabular-nums; transform: translateX(-50%); }
+.bb-timerail__hours { margin-top: 8px; font: 400 11px/16px var(--font-body); }
+
+/* ---------- Table (D2.2): glass sticky header, hairlines only, hover actions, an ink edge on the selected row ---------- */
+.bb-table th { z-index: 2; height: 40px; padding-top: 0; padding-bottom: 0; border-bottom: 0; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 -0.5px 0 var(--separator); font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-table td { transition: background var(--dur) var(--ease); }
+.bb-table tbody tr:hover td { background: color-mix(in srgb, var(--text) 3.5%, var(--surface)); }
+.bb-table tbody tr.is-selected td { background: color-mix(in srgb, var(--text) 5.5%, var(--surface)); }
+.bb-table tbody tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
+.bb-th-sort { height: 28px; margin: 0 -6px; padding: 0 6px; border-radius: 8px; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-th-sort:hover { background: var(--hover); color: var(--text); }
+.bb-th-sort:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-th-sort .bb-ico { width: 14px; height: 14px; opacity: 0.45; }
+.bb-table th:is([aria-sort="ascending"], [aria-sort="descending"]) .bb-th-sort { color: var(--text); }
+.bb-table th:is([aria-sort="ascending"], [aria-sort="descending"]) .bb-th-sort .bb-ico { opacity: 1; }
+.bb-rowactions { opacity: 0; transition: opacity var(--dur) var(--ease); }
+.bb-table tr:hover .bb-rowactions, .bb-table tr:focus-within .bb-rowactions { opacity: 1; }
+
+/* Phones: two-line rows in one panel. The first column leads, the first number sits right, the rest is line two. */
+@media (max-width: 640px) {
+  .bb-tablecard .bb-table, .bb-tablecard .bb-table tbody { display: block; }
+  .bb-tablecard .bb-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bb-tablecard .bb-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 62px; padding: 11px 16px; box-shadow: inset 0 -0.5px 0 var(--separator); }
+  .bb-tablecard .bb-table tbody tr:last-child { box-shadow: none; }
+  .bb-tablecard .bb-table tbody tr::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  .bb-tablecard .bb-table tbody td { order: 3; display: block; height: auto; padding: 0; border: 0; background: none; box-shadow: none; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-align: left !important; }
+  .bb-tablecard .bb-table tbody td:has(> .bb-check) { order: 0; align-self: center; margin-right: 2px; }
+  .bb-tablecard .bb-table tbody td:first-child:not(:has(> .bb-check)),
+  .bb-tablecard .bb-table tbody td:has(> .bb-check) + td { order: 1; flex: 1 1 0; min-width: 0; font: 500 14px/18px var(--font-body); color: var(--text); }
+  .bb-tablecard .bb-table tbody td.is-num { order: 1; margin-left: auto; font: 500 14px/18px var(--font-body); color: var(--text); text-align: right !important; }
+  .bb-tablecard .bb-table tbody td.is-num ~ td.is-num { order: 3; margin-left: 0; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+  .bb-tablecard .bb-table tbody td:has(> .bb-rowactions) { order: 1; }
+  .bb-tablecard .bb-table tbody tr:hover td { background: none; }
+  .bb-tablecard .bb-table tbody tr.is-selected { background: color-mix(in srgb, var(--text) 5.5%, var(--surface)); box-shadow: inset 3px 0 0 var(--ink), inset 0 -0.5px 0 var(--separator); }
+  .bb-tablecard .bb-table tbody tr.is-selected td, .bb-tablecard .bb-table tbody tr.is-selected td:first-child { background: none; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-chart .bar-shape, .bb-sharebar i, .bb-stat__go, .bb-timerail__event, .bb-table td, .bb-th-sort, .bb-rowactions { transition: opacity var(--dur) var(--ease); }
+}

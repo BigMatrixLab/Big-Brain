@@ -1,0 +1,152 @@
+/* Standard v4, batch 1: the shell. The ink rail, the glass context panel, the
+   week card, the canvas, the toolbar and the phone tab bar.
+   Mockup: design/components/standard/_redesign/shell-nav.html. Standard only;
+   the markup that uses these classes carries `fui:hidden`, FUI keeps its shell.
+   Tokens from base.css: --glass*, --rail*, --ink-glass, --ease-out. */
+
+/* ---------- Canvas: the page on a glass sheet, 8px from the edges (768px and up) ---------- */
+@media (min-width: 768px) {
+  .bb-canvas { margin: 8px 8px 8px 0; min-height: calc(100dvh - 16px); border-radius: 22px; background: var(--glass-strong); box-shadow: var(--glass-edge), var(--glass-shadow); }
+  /* Collapsed: the rail sits straight beside the canvas. */
+  .bb-rail + .bb-canvas { margin-left: 8px; }
+  .bb-canvas > .bb-statusbar { border-radius: 22px 22px 0 0; padding: 0 12px 0 10px; }
+}
+
+/* ---------- Toolbar: clear at rest, glass with a hairline once the page scrolls under it ---------- */
+.bb-statusbar { height: 56px; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.bb-statusbar.is-scrolled { background: color-mix(in srgb, var(--surface) 40%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 0.5px 0 color-mix(in srgb, var(--text) 9%, transparent); }
+.bb-statusbar .bb-btn--icon.bb-btn--ghost { border-radius: 50%; color: var(--text-muted); }
+.bb-statusbar .bb-btn--icon.bb-btn--ghost:hover { background: var(--hover); color: var(--text); }
+.bb-statusbar .bb-badge-count { box-shadow: 0 0 0 2px var(--canvas); }
+
+/* Breadcrumb chips (chip look from nav.css): one line, the project chip switches project. */
+.bb-toolbar-crumbs .bb-crumbs { display: flex; min-width: 0; flex-wrap: nowrap; align-items: center; }
+.bb-toolbar-crumbs .bb-crumbs li { display: flex; min-width: 0; align-items: center; }
+.bb-toolbar-crumbs .bb-crumb { max-width: 240px; }
+.bb-toolbar-crumbs .bb-crumb--home, .bb-toolbar-crumbs .bb-crumb--more { flex: none; }
+.bb-toolbar-crumbs .bb-crumb--switch { color: var(--text); cursor: pointer; }
+.bb-toolbar-crumbs .bb-crumb--switch .bb-ico { flex: none; color: var(--text-muted); }
+
+/* ---------- Rail: ink glass, module icons, counts and dots (768px and up) ---------- */
+.bb-rail { --rail-ring: var(--ink); top: 8px; height: calc(100dvh - 16px); width: 68px; margin: 8px 0 8px 8px; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; border-radius: 22px; background: var(--rail); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--rail-text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.45); }
+.bb-rail__logo { display: grid; flex: none; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 12px; background: color-mix(in srgb, var(--rail-text) 10%, transparent); }
+.bb-rail__logo .bb-logo { width: 22px; height: 22px; }
+.bb-rail__logo:focus-visible, .bb-rail__item:focus-visible, .bb-rail .bb-rail__avatar:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--rail-ring), 0 0 0 4px var(--rail-active); }
+.bb-rail__list { display: flex; min-height: 0; flex: 1; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 2px 0; overflow-y: auto; scrollbar-width: none; }
+.bb-rail__list::-webkit-scrollbar { display: none; }
+.bb-rail__item { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--rail-muted); text-decoration: none; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-rail__item:hover { background: color-mix(in srgb, var(--rail-text) 10%, transparent); color: var(--rail-text); }
+.bb-rail__item.is-active, .bb-rail__item.is-active:hover { background: var(--rail-active); color: var(--rail-on-active); }
+.bb-rail__item .bb-ico { width: 20px; height: 20px; color: inherit; }
+.bb-rail__dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--rail-ring); }
+.bb-rail__count { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font: 600 10px/18px var(--font-body); font-variant-numeric: tabular-nums; text-align: center; box-shadow: 0 0 0 2px var(--rail-ring); }
+.bb-rail__sep { flex: none; width: 20px; height: 1px; margin: 6px 0; background: color-mix(in srgb, var(--rail-text) 18%, transparent); }
+.bb-rail__end { display: flex; flex: none; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; }
+.bb-rail .bb-rail__avatar { width: 40px; height: 40px; min-height: 40px; margin-top: 6px; padding: 0; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rail-text) 28%, transparent); }
+.bb-rail .bb-rail__avatar:hover, .bb-rail .bb-rail__avatar[aria-expanded="true"] { background: color-mix(in srgb, var(--rail-text) 10%, transparent); }
+
+/* ---------- Context panel: the open module's own sections, on glass ---------- */
+.bb-ctxpanel { top: 8px; height: calc(100dvh - 16px); width: 232px; margin: 8px; flex-direction: column; padding: 12px 10px 12px 12px; overflow: hidden; border-radius: 22px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); color: var(--text); }
+.bb-ctxpanel__top { display: flex; flex: none; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+.bb-ctxpanel__title { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 4px 0 12px; margin-top: 2px; }
+.bb-ctxpanel__title h2 { margin: 0; font: 600 20px/26px var(--font-display); letter-spacing: -0.02em; color: var(--text); }
+.bb-ctxpanel__body { display: flex; min-height: 0; flex: 1; flex-direction: column; margin: 0 -4px; padding: 0 4px; overflow-y: auto; scrollbar-width: thin; }
+.bb-ctxpanel__body:has(.bb-ctxpanel__slot) { overflow: hidden; }
+.bb-ctxpanel__end { flex: none; padding-top: 10px; }
+
+/* Scope switcher: the entity filter as the panel's first control. */
+.bb-scope { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 10px 0 8px; border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease); }
+.bb-scope:hover, .bb-scope[aria-expanded="true"] { background: var(--hover); }
+.bb-scope:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-scope__mark { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface); box-shadow: var(--elevation-1); color: var(--text); }
+.bb-scope__mark .bb-logo { width: 20px; height: 20px; }
+.bb-scope__mark .bb-ico { width: 16px; height: 16px; }
+.bb-scope__text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.bb-scope__name { overflow: hidden; font: 600 14px/18px var(--font-body); letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
+.bb-scope__meta { overflow: hidden; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.bb-scope > .bb-ico { flex: none; color: var(--text-muted); }
+.bb-scope__menumark { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--hover); color: var(--text); }
+.bb-scope__menumark .bb-logo { width: 16px; height: 16px; }
+.bb-scope__menumark .bb-ico { width: 14px; height: 14px; color: inherit; }
+
+/* Search or jump to: opens the command menu. */
+.bb-cmd { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 8px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--hover); color: var(--text-muted); font: var(--type-ui); letter-spacing: var(--type-ui-tracking); white-space: nowrap; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-cmd:hover { background: var(--press); color: var(--text); }
+.bb-cmd:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-cmd__keys { display: inline-flex; gap: 2px; margin-left: auto; font: inherit; }
+.bb-cmd .bb-kbd { height: 20px; padding: 0 6px; background: var(--surface); font-size: 11px; }
+
+/* Groups and links. */
+.bb-navgroup { display: flex; flex-direction: column; gap: 2px; padding: 2px 0; }
+.bb-navgroup + .bb-navgroup { margin-top: 12px; }
+.bb-navgroup__label { display: flex; align-items: center; height: 24px; margin: 0; padding: 0 12px; font: 500 12px/16px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.bb-navgroup__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.bb-ctxpanel .bb-nav { height: 36px; padding: 0 10px 0 12px; }
+.bb-ctxpanel .bb-nav__count { margin-left: auto; height: 20px; min-width: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); font: 500 12px/20px var(--font-body); text-align: center; }
+.bb-ctxpanel .bb-nav.is-active .bb-nav__count { box-shadow: none; background: color-mix(in srgb, var(--on-ink) 18%, transparent); color: var(--on-ink); }
+.bb-nav__label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-nav__late { flex: none; margin-left: auto; font: 500 12px/16px var(--font-body); font-variant-numeric: tabular-nums; color: var(--danger); }
+.bb-nav.is-active .bb-nav__late { color: var(--on-ink); }
+.bb-nav__mono { display: grid; flex: none; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: var(--surface); box-shadow: var(--hairline); color: var(--text); font: 600 10px/1 var(--font-body); }
+.bb-tree { position: relative; display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px 18px; padding: 0 0 0 10px; list-style: none; }
+.bb-tree::before { content: ""; position: absolute; top: 4px; bottom: 16px; left: 0; width: 1px; background: var(--separator); }
+.bb-ctxpanel .bb-tree .bb-nav { height: 32px; font-size: 13px; }
+
+/* Chat's conversation list, moved into the panel (chat-page.tsx). */
+.bb-ctxpanel__slot { display: flex; height: 100%; min-height: 0; flex-direction: column; }
+.bb-ctxpanel__slot > .bb-chatlist > :first-child { padding: 0 0 10px !important; border-bottom: 0 !important; }
+.bb-ctxpanel__slot > .bb-chatlist > :last-child { padding: 0 0 8px !important; }
+.bb-ctxpanel__slot .bb-sidebar__group { padding-left: 12px; }
+
+/* ---------- Week card: Dhaka time and the Log Book week in one place ---------- */
+.bb-weekcard { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 8px 24px -14px rgba(0, 0, 0, 0.2); color: var(--text); text-decoration: none; transition: background var(--dur) var(--ease); }
+a.bb-weekcard:hover { background: var(--glass-strong); }
+.bb-weekcard:focus-visible { outline: none; box-shadow: var(--glass-edge), var(--ring-focus); }
+.bb-weekcard--empty { min-height: 64px; }
+.bb-weekcard__time { display: flex; align-items: baseline; gap: 4px; }
+.bb-weekcard__time b { font: 300 28px/30px var(--font-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.bb-weekcard__time small { font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-weekcard__zone { align-self: center; margin-left: auto; padding: 0 8px; border-radius: var(--radius-pill); background: var(--hover); font: 500 11px/20px var(--font-body); color: var(--text-muted); }
+.bb-weekcard__date { margin-top: -6px; font: var(--type-meta); color: var(--text-muted); }
+.bb-weekcard__days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bb-weekcard__day { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 500 11px/12px var(--font-body); color: var(--text-muted); }
+.bb-weekcard__day i { display: block; width: 100%; height: 6px; border-radius: var(--radius-pill); background: var(--hover); }
+.bb-weekcard__day.is-logged i { background: var(--ink); }
+.bb-weekcard__day.is-missed i { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 55%, transparent) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 30%, transparent); }
+.bb-weekcard__day.is-today { color: var(--text); }
+.bb-weekcard__day.is-today i { box-shadow: 0 0 0 1.5px var(--accent); }
+.bb-weekcard__status { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--type-meta); }
+.bb-weekcard__status b { font-weight: 500; white-space: nowrap; }
+.bb-weekcard__state { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); white-space: nowrap; }
+.bb-weekcard__state .bb-ico { width: 14px; height: 14px; }
+.bb-weekcard__state.is-late { color: var(--danger); }
+
+/* ---------- Phone tab bar: a floating ink pill; the open tab opens into a paper capsule ---------- */
+/* Bridge (remove in Phase 4): scoped to nav.bb-tabbar so main's old ul.bb-tabbar is not shifted; Phase 4 markup is the nav. */
+nav.bb-tabbar { --rail-ring: var(--ink); left: 16px; right: 16px; bottom: calc(8px + env(safe-area-inset-bottom)); height: 56px; padding: 4px; border-radius: var(--radius-pill); background: var(--rail); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 36px -10px color-mix(in srgb, #000 45%, transparent); }
+.bb-tabbar__list { display: flex; align-items: center; justify-content: space-between; height: 100%; margin: 0; padding: 0; list-style: none; }
+.bb-tabbar__list li { display: flex; }
+.bb-tabbar__tab { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--rail-muted); font: 600 14px/18px var(--font-body); letter-spacing: -0.01em; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 320ms var(--ease-out), padding 320ms var(--ease-out), color var(--dur) var(--ease); }
+.bb-tabbar__tab .bb-ico { width: 22px; height: 22px; flex: none; color: inherit; }
+.bb-tabbar__label { display: none; white-space: nowrap; }
+.bb-tabbar__tab[aria-current="page"] { padding: 0 18px 0 14px; background: var(--rail-active); color: var(--rail-on-active); }
+.bb-tabbar__tab[aria-current="page"] .bb-tabbar__label { display: inline; }
+.bb-tabbar__tab:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--rail-ring), 0 0 0 4px var(--rail-active); }
+.bb-tabbar__badge { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font: 600 10px/16px var(--font-body); font-variant-numeric: tabular-nums; text-align: center; box-shadow: 0 0 0 2px var(--rail-ring); }
+@media (hover: hover) {
+  .bb-tabbar__tab:not([aria-current="page"]):hover { color: var(--rail-text); }
+}
+
+/* ---------- Dark: the rail and the tab bar keep a dark pill; the open item is the paper tile ---------- */
+:root[data-mode="dark"] :is(.bb-rail, nav.bb-tabbar) { --rail-ring: #1c1c1f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 16px 36px -10px rgba(0, 0, 0, 0.6); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) :is(.bb-rail, nav.bb-tabbar) { --rail-ring: #1c1c1f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 16px 36px -10px rgba(0, 0, 0, 0.6); }
+}
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .bb-tabbar__tab, .bb-rail__item, .bb-statusbar, .bb-cmd, .bb-scope, .bb-weekcard { transition: none; }
+}
+
+/* Bridge (remove in Phase 4): the sidebar's count pills (outlined, on the 5% tint) need the full text colour to reach 4.5:1 in light. */
+.bb-sidebar .bb-nav__count { color: var(--text); }

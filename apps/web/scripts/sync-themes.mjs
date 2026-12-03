@@ -8,7 +8,7 @@
 // order declared first, so Tailwind utilities can still adjust a bb- element
 // and preflight never overrides the component styles.
 
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { flipTokens, lightAccents, lightBlock, wrapNeutrals } from "./fui-light.mjs";
@@ -20,13 +20,20 @@ const overrides = readFileSync(join(appDir, "src", "styles", "component-override
 // Voice rooms (decision 0016): one shared layout for both themes, theme tokens with fallbacks.
 const voice = readFileSync(join(appDir, "src", "styles", "voice.css"), "utf8");
 
+// Standard's v4 layers (standard-v4-plan.md), after components.css in this order. A missing file is skipped.
+const STANDARD_V4 = ["base", "shell", "nav", "charts", "cards", "forms", "overlays"];
+
 for (const theme of ["standard", "fui"]) {
   mkdirSync(join(target, theme), { recursive: true });
   copyFileSync(join(source, theme, "tokens.css"), join(target, theme, "tokens.css"));
   const components = readFileSync(join(source, theme, "components.css"), "utf8");
   // Standard adds the approved voice and chat look on top: ink and glass tokens, then its voice layer.
   const standardVoice = theme === "standard" ? ["voice-tokens.css", "voice.css"].map((f) => readFileSync(join(source, theme, "v4", f), "utf8")).join("\n") : "";
-  let body = `${components}\n${overrides}\n${voice}\n${standardVoice}`;
+  const v4 =
+    theme === "standard"
+      ? STANDARD_V4.map((n) => join(source, theme, "v4", `${n}.css`)).filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n")
+      : "";
+  let body = `${components}\n${overrides}\n${voice}\n${v4 ? `${v4}\n` : ""}${standardVoice}`;
   let light = "";
   if (theme === "fui") {
     // FUI light mode: neutral literals become var(--fl-N, literal), and a light block
