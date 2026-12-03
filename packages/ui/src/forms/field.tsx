@@ -103,7 +103,8 @@ export function Field({
   );
   const hasLabelRow = count !== undefined || labelAction !== undefined;
   return (
-    <div className={cx("bb-field", className)} {...rest}>
+    // bb-field--well: Standard draws the label inside a filled well (v4/forms.css); FUI has no rule for it.
+    <div className={cx("bb-field bb-field--well", className)} {...rest}>
       {hasLabelRow ? (
         <div className="bb-field__labelrow">
           {labelEl}

@@ -7,7 +7,9 @@
     { "name": "finance-fund", "path": "/finance/fund/?id=fund_sol_operating", "signedIn": true },
     { "name": "leave", "path": "/leave/", "signedIn": true },
     { "name": "person", "path": "/people/view/?id=usr_nadia", "signedIn": true },
-    { "name": "dashboard", "path": "/dashboard/", "signedIn": true }
+    { "name": "dashboard", "path": "/dashboard/", "signedIn": true },
+    { "name": "gallery", "path": "/dev/components/", "signedIn": false, "busyOk": true, "expectErrors": ["/missing-photo.jpg"] },
+    { "name": "settings", "path": "/settings/", "signedIn": true }
   ],
   "waivers": [
     {
@@ -30,6 +32,34 @@
       "rule": "clipped",
       "reason": "2px glyph overhang on wrapped message text at 1024, not a clip (text 410px in a 408px box, nothing hidden)",
       "until": "Phase 8"
+    },
+    {
+      "page": "gallery",
+      "match": "bb-pages",
+      "rule": "small",
+      "reason": "pagination buttons were 34x34 on the old code too; only their class names changed",
+      "until": "Phase 16"
+    },
+    {
+      "page": "gallery",
+      "match": "Show all 7 members",
+      "rule": "small",
+      "reason": "32x32 on the old code too; only its class names changed",
+      "until": "Phase 16"
+    },
+    {
+      "page": "gallery",
+      "match": " · 1",
+      "rule": "contrast",
+      "reason": "false finding: the step date note sits below the ink capsule on the page background and is visible",
+      "until": "none"
+    },
+    {
+      "page": "settings",
+      "match": "PNG, JPG or WebP",
+      "rule": "clipped",
+      "reason": "the Settings profile card is 132px wide at 768 on the old code too (page layout fault)",
+      "until": "Phase 4"
     }
   ]
 }

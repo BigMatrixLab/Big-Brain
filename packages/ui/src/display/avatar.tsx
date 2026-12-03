@@ -104,7 +104,7 @@ export interface AvatarStackProps {
 export function AvatarStack({ people, max = 4, size = "md", onShowAll, noun = "members", className }: AvatarStackProps) {
   const shown = people.slice(0, max);
   const hidden = people.length - shown.length;
-  const counterClass = cx("bb-avatar bb-cut", size !== "md" && `bb-avatar--${size}`);
+  const counterClass = cx("bb-avatar bb-avatar--more bb-cut", size !== "md" && `bb-avatar--${size}`);
   const mutedRole = { "--role": "var(--text-muted)" } as CSSProperties;
   const summary =
     hidden > 0

@@ -16,7 +16,7 @@
  *
  * The pages file is { pages: [...], waivers: [{ page, match, rule: small|contrast|focus|clipped, reason, until }] } (a plain array also works).
  * A waiver turns a named finding into "waived" in the log until the phase that fixes it.
- * A page entry: { name, path, signedIn: true|false, actions?: [...] }. Actions reach a state:
+ * A page entry: { name, path, signedIn: true|false, busyOk?: true, expectErrors?: ["substring"], actions?: [...] }. Actions reach a state:
  *   { click: "Name" }  { press: "Control+k" }  { fill: ["Label", "text"] }  { waitFor: "css selector" }
  *   { wait: 500 }  ({ click } matches a button, link, tab or menuitem by its accessible name).
  * A page passes with zero horizontal overflow, zero console errors and, in compare mode, no small
@@ -121,7 +121,9 @@ function measure(viewportWidth) {
     if (r.right > de.clientWidth + 1 && !inScroller(el) && cs.position !== "fixed" && !el.closest("svg")) out.overflow.push(`${label(el)} right=${Math.round(r.right)}`);
     // Clipped text: a text container with hidden overflow whose content is wider than its box.
     const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-    if (hasText && (cs.overflowX === "hidden" || cs.overflowX === "clip") && el.scrollWidth > el.clientWidth + 1) {
+    // Screen-reader-only text (.bb-sr, sr-only: a 1px box or clip-path inset(50%)) is hidden on purpose, not clipped.
+    const srOnly = (r.width <= 1 && r.height <= 1) || cs.clipPath === "inset(50%)" || cs.clip === "rect(0px, 0px, 0px, 0px)";
+    if (hasText && !srOnly && (cs.overflowX === "hidden" || cs.overflowX === "clip") && el.scrollWidth > el.clientWidth + 1) {
       if (cs.textOverflow === "ellipsis") out.ellipsis += 1;
       else out.clipped.push(`${label(el)} "${(el.textContent || "").trim().slice(0, 30)}" ${el.scrollWidth}>${el.clientWidth}`);
     } else if (hasText && cs.display !== "inline" && cs.overflowX === "visible" && el.clientWidth > 0 && !el.closest("svg")) {
@@ -390,7 +392,8 @@ try {
         try {
           await page.goto(spec.path);
           await page.waitForSelector("main, form, h1", { state: "visible", timeout: 15000 });
-          await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 15000 });
+          // A page that shows a busy state on purpose (the gallery's busy specimens) sets "busyOk": true.
+          if (!spec.busyOk) await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 15000 });
           await runActions(page, spec.actions);
           await page.waitForTimeout(1000);
           const m = await page.evaluate(measure, width);
@@ -412,7 +415,8 @@ try {
         } catch (e) {
           row.notes.push(`run failed: ${String(e.message).split("\n")[0]}`);
         }
-        row.errors = [...new Set(errors)];
+        // "expectErrors": substrings of errors a page causes on purpose (the gallery's broken-photo avatar).
+        row.errors = [...new Set(errors)].filter((e) => !(spec.expectErrors ?? []).some((s) => e.includes(s)));
         await page.close();
         rows.push(row);
         process.stdout.write(`${spec.name} ${width} ${themeMode}\n`);
@@ -429,12 +433,14 @@ try {
 
 const keyOf = (r) => `${r.page}|${r.width}|${r.mode}`;
 const baseline = new Map((before?.rows ?? []).map((r) => [keyOf(r), r]));
+// React useId values (#_r_d1_-tab-board, #bb_r_ar_) shift whenever a component gains a hook, so they are not part of an identity.
+const stable = (k) => String(k).replace(/#[\w-]*?_?r_[0-9a-z]+_[\w-]*/gi, "#id");
 for (const r of rows) {
   const m = r.measures;
   const b = baseline.get(keyOf(r));
   const small = m?.small ?? [];
-  const smallNew = b ? small.filter((s) => !(b.measures?.small ?? []).some((o) => o.key === s.key)) : small;
-  const focusNew = b ? (r.focus ?? []).filter((f) => !(b.focus ?? []).some((o) => o.key === f.key)) : (r.focus ?? []);
+  const smallNew = b ? small.filter((s) => !(b.measures?.small ?? []).some((o) => stable(o.key) === stable(s.key))) : small;
+  const focusNew = b ? (r.focus ?? []).filter((f) => !(b.focus ?? []).some((o) => stable(o.key) === stable(f.key))) : (r.focus ?? []);
   const contrast = m?.contrast ?? [];
   const contrastNew = b
     ? contrast.filter((c) => {
@@ -452,7 +458,7 @@ for (const r of rows) {
   const smallLeft = keep(smallNew, wSmall);
   const contrastLeft = keep(contrastNew, wContrast);
   const focusLeft = keep(focusNew, wFocus);
-  const clipKey = (c) => c.replace(/ \d+>\d+$| text \d+px in box \d+px \(overflow visible\)/, "");
+  const clipKey = (c) => stable(c.replace(/ \d+>\d+$| text \d+px in box \d+px \(overflow visible\)/, ""));
   const clipped = m?.clipped ?? [];
   const clippedFresh = b ? clipped.filter((c) => !(b.measures?.clipped ?? []).some((o) => clipKey(o) === clipKey(c))) : clipped;
   const wClipped = clippedFresh.filter((c) => waivers.some((w) => w.page === r.page && w.rule === "clipped" && c.includes(w.match)));

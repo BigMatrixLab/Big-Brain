@@ -103,7 +103,7 @@ export interface SpinnerProps {
 export function Spinner({ label, srLabel = "Loading", className }: SpinnerProps) {
   return (
     <span role="status" className={cx("inline-flex items-center gap-2", className)}>
-      <span className="bb-spin text-accent-text" aria-hidden />
+      <span className="bb-spin text-accent-text standard:text-current" aria-hidden />
       {label ?? <span className="bb-sr">{srLabel}</span>}
     </span>
   );
@@ -132,7 +132,7 @@ export function ProgressBar({ label, value, hint, onCancel, cancelLabel = "Cance
     <div className={cx("flex min-w-0 flex-col gap-2.5", className)}>
       <div className="flex items-center justify-between gap-3 text-[13px]">
         <span className="flex min-w-0 items-center gap-2">
-          {spinner && <span className="bb-spin text-accent-text" aria-hidden />}
+          {spinner && <span className="bb-spin text-accent-text standard:text-current" aria-hidden />}
           {label}
         </span>
         {pct !== undefined && <span className="bb-mono bb-muted">{pct}%</span>}

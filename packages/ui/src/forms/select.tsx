@@ -279,7 +279,7 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
           "bb-input bb-select__trigger",
           // Themes only dim disabled `.bb-input`; use the same token here.
           "disabled:opacity-(--opacity-disabled)",
-          Icon && "pl-[38px]",
+          Icon && "fui:pl-[38px]",
           tone === "error" && "bb-input--error border-danger",
           tone === "warning" && "border-attention",
           isPlaceholder && "is-placeholder",

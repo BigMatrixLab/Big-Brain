@@ -275,7 +275,7 @@ export function Matrix({
           </div>
         </div>
         {tip && tipPerson && tipWeek && tipState && (
-          <FloatingTip anchor={tip.el} ariaHidden className="pointer-events-none whitespace-nowrap">
+          <FloatingTip anchor={tip.el} ariaHidden className="bb-charttip pointer-events-none whitespace-nowrap">
             Week of {formatShortDhakaDate(tipWeek.start)}: {MATRIX_STATES[tipState].word}
           </FloatingTip>
         )}

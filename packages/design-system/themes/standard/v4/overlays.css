@@ -244,3 +244,7 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
   .bb-skel { animation: none; }
   .bb-spin { animation-duration: 2.4s; }
 }
+/* Menus: main's sliding glide (useGlide) and the keyboard row (.is-focus) take the same soft fill as hover. */
+:root .bb-menu > .bb-glide { border-radius: 11px; }
+:root .bb-menu > .bb-glide--active, :root .bb-menu > .bb-glide--hover, :root .bb-menu__item.is-focus { background: color-mix(in srgb, var(--text) 8%, transparent); }
+:root .bb-menu[data-glide] .bb-menu__item.is-focus:not(:focus-visible) { background: transparent; }

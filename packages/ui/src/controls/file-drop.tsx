@@ -262,17 +262,20 @@ export const FileDrop = forwardRef<HTMLInputElement, FileDropProps>(function Fil
   const errorId = error ? `${zoneId}-error` : undefined;
 
   return (
-    <div className={cx("flex min-w-0 flex-col gap-3", className)}>
+    // bb-dropwrap: Standard draws the zone and the file chips as one dashed glass tray (v4/forms.css).
+    <div className={cx("bb-dropwrap flex min-w-0 flex-col gap-3", className)}>
       <button
         type="button"
         id={zoneId}
         className={cx(
           "bb-drop min-w-0 cursor-pointer",
-          over && "border-accent bg-accent-soft",
-          Boolean(error) && !over && "border-danger",
+          // FUI marks drag-over and errors with these tokens; Standard styles the tray from data-over and the error line.
+          over && "fui:border-accent fui:bg-accent-soft",
+          Boolean(error) && !over && "fui:border-danger",
           "disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
         )}
         disabled={disabled}
+        data-over={over || undefined}
         aria-labelledby={`${zoneId}-title ${zoneId}-browse`}
         aria-describedby={describedBy(`${zoneId}-hint`, errorId)}
         onClick={() => picker.current?.click()}
@@ -331,7 +334,7 @@ export const FileDrop = forwardRef<HTMLInputElement, FileDropProps>(function Fil
       )}
       {error && <FieldError id={errorId}>{error}</FieldError>}
       {rows.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Files">
+        <ul className="m-0 flex list-none fui:flex-col gap-2 p-0" aria-label="Files">
           {rows.map((item) => (
             <FileRow
               key={item.id}
@@ -368,7 +371,7 @@ function FileRow({
   const progress = Math.max(0, Math.min(100, Math.round(item.progress ?? 0)));
   const size = formatFileSize(item.size);
   return (
-    <li className={cx("bb-receipt flex w-full items-center gap-2.5", item.status === "error" && "border-danger")}>
+    <li className={cx("bb-receipt flex fui:w-full items-center gap-2.5", item.status === "error" && "border-danger")}>
       <IconTile icon={iconFor(item)} tone={toneFor[item.status]} size="sm" />
       <span className="min-w-0 flex-1 wrap-anywhere">
         {item.name}

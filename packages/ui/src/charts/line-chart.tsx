@@ -1,5 +1,14 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { ChartDataTable, ChartFrame, ChartTooltip, useElementWidth, useRovingMarks, type ChartStatus } from "./chart-parts";
+import {
+  ChartDataTable,
+  ChartFrame,
+  ChartHero,
+  ChartTooltip,
+  useElementWidth,
+  useRovingMarks,
+  type ChartHeadline,
+  type ChartStatus,
+} from "./chart-parts";
 import { linearScale, niceTicks, pointPositions, segments } from "./chart-scale";
 import { ChartReadouts, type ChartReadout } from "./readouts";
 import { partColor, type ChartTone } from "./tones";
@@ -44,6 +53,8 @@ export interface LineChartProps {
   highlightLast?: boolean;
   /** Plot height in pixels, axis labels included. Default 220. */
   height?: number;
+  /** Standard only: the headline value above the plot, for example this month's spending. */
+  headline?: ChartHeadline;
   status?: ChartStatus;
   /** Shown when every value is missing. */
   empty?: ReactNode;
@@ -86,6 +97,7 @@ export function LineChart({
   readouts,
   difference,
   height = 220,
+  headline,
   status = "ready",
   empty,
   error,
@@ -157,6 +169,7 @@ export function LineChart({
       empty={empty}
       error={error}
       height={height}
+      hero={headline ? <ChartHero headline={headline} /> : undefined}
       tableToggle={{ open: tableOpen, onToggle: () => setTableOpen((o) => !o) }}
       className={["bb-linechart", className].filter(Boolean).join(" ")}
     >

@@ -277,6 +277,17 @@
 .bb-weekstrip__day[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; background: transparent; }
 .bb-weekstrip__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bb-weekstrip__nav { display: flex; gap: 4px; }
+/* Phones and tablets: every day and the week buttons stay 44px to tap. */
+@media (max-width: 1439px) {
+  .bb-field--well:has(> .bb-weekstrip) { min-width: min(100%, 340px); }
+  .bb-weekstrip__day { min-width: 44px; }
+  .bb-weekstrip__bar .bb-btn { min-height: 44px; min-width: 44px; }
+}
+/* Phone-width field: seven days share the strip's full width (about 45px each) instead of overflowing it. */
+@container (max-width: 320px) {
+  .bb-weekstrip__days { margin-inline: -5px; padding: 0; gap: 0; }
+  .bb-weekstrip__day { min-width: 0; flex: 1 1 0; }
+}
 /* A narrow field (a date beside two times): smaller days, so all seven still fit inside the strip. */
 @container (max-width: 300px) {
   .bb-weekstrip__days { gap: 0; padding: 3px; border-radius: 18px; }
@@ -464,10 +475,17 @@
 .bb-dropwrap .bb-receipt small { font: 400 12px/15px var(--font-body); font-variant-numeric: tabular-nums; }
 .bb-dropwrap .bb-receipt .bb-progress { height: 4px; background: color-mix(in srgb, var(--text) 10%, transparent); }
 .bb-dropwrap .bb-receipt .bb-btn--icon { width: 36px; height: 36px; }
-@media (max-width: 560px) {
+/* Laid out by the tray's own width, so a narrow column (Settings photo at 1024) stacks like a phone does. */
+.bb-dropwrap { container-type: inline-size; }
+@container (max-width: 520px) {
   .bb-dropwrap .bb-drop { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
   .bb-dropwrap .bb-drop > .bb-btn { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 10px; }
   .bb-dropwrap .bb-drop > .bb-icon-tile { grid-row: 1 / span 2; }
+}
+@container (max-width: 260px) {
+  .bb-dropwrap .bb-drop { grid-template-columns: minmax(0, 1fr); }
+  .bb-dropwrap .bb-drop > * { grid-column: 1; grid-row: auto; }
+  .bb-dropwrap .bb-drop > .bb-btn { min-width: 0; max-width: 100%; height: auto; white-space: normal; }
 }
 @media (pointer: coarse) { .bb-dropwrap .bb-receipt .bb-btn--icon { width: 44px; height: 44px; } }
 
@@ -500,6 +518,7 @@
   .bb-steps--track { display: flex; }
   .bb-steps--track .bb-step { flex: none; width: 44px; }
   .bb-steps--track .bb-step:not(.is-current) { justify-content: center; padding: 0; }
+  .bb-steps--track .bb-step:not(.is-current) > button { width: 100%; justify-content: center; padding: 0; }
   .bb-steps--track .bb-step:not(.is-current) .bb-step__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .bb-steps--track .bb-step.is-current { flex: 1; width: auto; }
   .bb-steps--track .bb-step.is-current .bb-step__label small { left: 6px; }

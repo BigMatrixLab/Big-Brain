@@ -13,6 +13,9 @@ const TONE_VAR: Record<GaugeTone, string | undefined> = {
 /** Ticks every 10 degrees, majors at the quarters. Standard hides them; FUI draws them. */
 const TICKS = Array.from({ length: 36 }, (_, i) => i * 10);
 
+/** Standard's tick ring: 60 ticks, filled up to the value, the last filled one in the accent. */
+const RING_TICKS = 60;
+
 export interface GaugeProps {
   /** Percentage, 0 to 100. Values above 100 fill the ring and still print the real number. */
   value: number;
@@ -29,6 +32,7 @@ export function Gauge({ value, label, unit, tone = "accent", className }: GaugeP
   const shown = Math.round(Number.isFinite(value) ? value : 0);
   const fill = Math.min(100, Math.max(0, shown));
   const toneVar = TONE_VAR[tone];
+  const filled = Math.round((fill / 100) * RING_TICKS);
   return (
     <figure
       className={cx("bb-gauge m-0", className)}
@@ -60,6 +64,23 @@ export function Gauge({ value, label, unit, tone = "accent", className }: GaugeP
             transform="rotate(-90 80 80)"
           />
         )}
+        {/* Standard: a ring of ticks (D2.6); FUI never shows it. */}
+        <g className="bb-gauge__ring fui:hidden" aria-hidden>
+          {Array.from({ length: RING_TICKS }, (_, i) => {
+            const on = filled > 0 && i < filled;
+            return (
+              <line
+                key={i}
+                className={cx(on && "is-on", on && i === filled - 1 && "is-end")}
+                x1="80"
+                y1="8"
+                x2="80"
+                y2={i % 5 === 0 ? 21 : 19}
+                transform={`rotate(${i * 6} 80 80)`}
+              />
+            );
+          })}
+        </g>
         {/* FUI: cuts the ring into 40 segments. */}
         <circle className="gaps" cx="80" cy="80" r="64" pathLength={100} transform="rotate(-90 80 80)" />
         <text className="bb-gauge__value" x="80" y={unit ? 84 : 89} textAnchor="middle">

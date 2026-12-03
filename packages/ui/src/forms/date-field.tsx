@@ -21,6 +21,7 @@ import { Field, fieldDescribedBy, fieldTone, inputToneClass, type FieldBaseProps
 import { useBlurValidation, useControllableValue } from "./use-controllable";
 import { DateCalendar, addDays } from "./date-calendar";
 import { TimeWheel, displayTime } from "./time-wheel";
+import { DateWeekStrip } from "./date-week-strip";
 
 export interface DateQuickPick {
   label: string;
@@ -224,33 +225,48 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
       warning={warning}
       labelAction={labelAction}
       className={className}
+      data-empty={value === "" || undefined}
       extra={
-        picks.length > 0 || (clearable && editable) ? (
-          <div className="bb-row gap-1.5" role="group" aria-label="Quick picks">
-            {picks.map((pick) => {
-              const selected = pick.value === value;
-              return (
-                <button
-                  key={pick.label}
-                  type="button"
-                  className={cx("bb-chip cursor-pointer", selected && "bg-accent-soft text-accent-text")}
-                  aria-pressed={selected}
-                  disabled={!editable || !inRange(pick.value)}
-                  title={show(pick.value)}
-                  onClick={() => set(pick.value)}
-                >
-                  {pick.label}
+        <>
+          {isDate && editable && today ? (
+            <DateWeekStrip
+              value={/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ""}
+              today={today}
+              min={min}
+              max={max}
+              onSelect={set}
+              onOpenMonth={() => setCalendar({ grid: true })}
+              onEscape={() => inputRef.current?.focus()}
+              inactive={calendar !== null}
+            />
+          ) : null}
+          {picks.length > 0 || (clearable && editable) ? (
+            <div className="bb-row gap-1.5" role="group" aria-label="Quick picks">
+              {picks.map((pick) => {
+                const selected = pick.value === value;
+                return (
+                  <button
+                    key={pick.label}
+                    type="button"
+                    className={cx("bb-chip cursor-pointer", selected && "fui:bg-accent-soft fui:text-accent-text")}
+                    aria-pressed={selected}
+                    disabled={!editable || !inRange(pick.value)}
+                    title={show(pick.value)}
+                    onClick={() => set(pick.value)}
+                  >
+                    {pick.label}
+                  </button>
+                );
+              })}
+              {clearable && editable ? (
+                <button type="button" className="bb-chip cursor-pointer" disabled={value === ""} onClick={() => set("")}>
+                  <X className="bb-ico" aria-hidden />
+                  {isDate ? "No date" : "No time"}
                 </button>
-              );
-            })}
-            {clearable && editable ? (
-              <button type="button" className="bb-chip cursor-pointer" disabled={value === ""} onClick={() => set("")}>
-                <X className="bb-ico" aria-hidden />
-                {isDate ? "No date" : "No time"}
-              </button>
-            ) : null}
-          </div>
-        ) : null
+              ) : null}
+            </div>
+          ) : null}
+        </>
       }
     >
       <div ref={controlRef} className="bb-control relative">

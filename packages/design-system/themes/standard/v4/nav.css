@@ -11,6 +11,8 @@
 .bb-tabs[data-fade="start"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px); mask-image: linear-gradient(to right, transparent, black 28px); }
 .bb-tabs[data-fade="start end"] { -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); }
 .bb-tabs__thumb { position: absolute; top: 0; left: 0; z-index: -1; width: 0; height: 0; border-radius: var(--radius-pill); background: var(--ink); pointer-events: none; opacity: 0; }
+/* The shared glide rule makes every child of [data-glide] relative; the thumbs must stay out of the row. */
+:root [data-glide] > :is(.bb-tabs__thumb, .bb-segctrl__thumb) { position: absolute; }
 .bb-tabs.is-ready .bb-tabs__thumb { opacity: 1; transition: transform 320ms var(--ease-out), width 320ms var(--ease-out); }
 .bb-tab { flex: none; }
 .bb-tab:hover:not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current="page"]) { background: transparent; color: var(--text); }
@@ -75,18 +77,19 @@
   .bb-breadcrumbs .bb-crumb--home, .bb-breadcrumbs .bb-crumb--more { width: 44px; }
 }
 
-/* ---------- Bridge (remove in Phase 4): main's sliding glide spans (useGlide) carry the ink look until the thumb markup lands ----------
-   The current tab or link is white (--on-ink) on a glide span, so that span must be the ink capsule. */
-.bb-tabs > .bb-glide, :root:not([data-theme="fui"]) .bb-tabs > .bb-glide { border-radius: var(--radius-pill); }
-.bb-tabs > .bb-glide--active { background: var(--ink); }
-.bb-tabs > .bb-glide--hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+/* ---------- Bridge (remove in Phase 4): the shell's glide spans carry the ink look until the shell markup lands ---------- */
 :is(.bb-sidebar, .bb-settingsnav, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--active,
 .bb-settingsnav[data-glide] > .bb-glide--active { background: var(--ink); }
-/* Bridge (remove in Phase 2): idle tab labels sit on the 5% track tint, where --text-muted alone is 4.16:1 in light; nudge toward --text (4.5:1 needed). */
+
+/* ---------- useGlide spans (packages/ui) ----------
+   Main's sliding highlights stay in the DOM because FUI draws them; Standard draws tabs and segments with the
+   thumb instead, so the glide spans are hidden here and the selected item keeps its own fill until the thumb is placed
+   (component-overrides.css clears item fills under [data-glide], so these lift the fill back). */
+.bb-tabs > .bb-glide, .bb-segctrl > .bb-glide, .bb-pages > .bb-glide--active { display: none; }
+.bb-tabs:not(.is-ready)[data-glide] .bb-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { background: var(--ink); }
+.bb-segctrl:not(.is-ready)[data-glide] button[aria-pressed="true"]:not(:focus-visible) { background: var(--thumb); box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent), 0 0 0 0.5px color-mix(in srgb, #000 6%, transparent); }
+/* Pagination keeps the sliding hover fill; the current page is the ink chip itself. */
+.bb-pages > .bb-glide--hover { border-radius: 11px; background: var(--hover); }
+:root .bb-pages[data-glide] button.bb-pages__num[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+/* Not a bridge: idle tab labels sit on the 5% track tint, where --text-muted alone is 4.16:1 in light; nudge toward --text (4.5:1 needed). */
 .bb-tab:not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current="page"]) { color: color-mix(in srgb, var(--text-muted), var(--text) 25%); }
-/* Bridge (remove in Phase 2): link tabs (project sections) get the v3 look from utilities in tabs.tsx; !important wins until then. */
-.bb-tab[aria-current="page"] { color: var(--on-ink) !important; font-weight: 500 !important; }
-.bb-tab[aria-current="page"]::after { display: none !important; }
-.bb-tab[aria-current="page"] .bb-ico { color: var(--on-ink) !important; }
-/* Bridge (remove in Phase 2): before hydration the current link tab has white text and no glide span yet, so it paints its own ink capsule. */
-.bb-tabs[data-glide]:not([data-glide-ready]) > .bb-tab[aria-current="page"], .bb-tabs:not([data-glide]) > .bb-tab[aria-current="page"] { background: var(--ink); border-radius: var(--radius-pill); }

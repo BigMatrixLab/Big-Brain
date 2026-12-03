@@ -18,7 +18,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
-import { Check, Search } from "lucide-react";
+import { Check, ChevronRight, Search } from "lucide-react";
 import { cx } from "../lib/cx";
 import { useGlide } from "../lib/glide";
 import { useIsClient } from "./dom";
@@ -44,6 +44,8 @@ export interface MenuActionItem extends MenuEntryBase {
   shortcut?: string;
   /** Destructive: red, and placed last after a separator. */
   danger?: boolean;
+  /** Opens another menu: shows a chevron and sets `aria-haspopup`. */
+  submenu?: boolean;
 }
 
 export interface MenuCheckItem extends MenuEntryBase {
@@ -318,6 +320,7 @@ export function Menu({
         aria-disabled={item.disabled || undefined}
         aria-keyshortcuts={shortcut}
         data-glide-hover={i === active ? "" : undefined}
+        aria-haspopup={action?.submenu ? "menu" : undefined}
         tabIndex={-1}
         className={cx(
           "bb-menu__item",
@@ -346,6 +349,7 @@ export function Menu({
             {shortcut}
           </span>
         ) : null}
+        {action?.submenu ? <ChevronRight className="bb-ico bb-menu__chev ml-auto" aria-hidden /> : null}
         {check?.checked ? <Check className="bb-ico bb-menu__check ml-auto" aria-hidden /> : null}
       </button>
     );

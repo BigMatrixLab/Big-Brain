@@ -20,3 +20,21 @@ Checked by an Opus validator over four rounds, Chromium, 390, 768, 1024 and 1440
 - FUI: generated FUI CSS byte-identical to the old sources; parity spec 96/96. With zero tolerance, one phone screen (project page) differs by 2px in 3 of 7 runs even unchanged, so the spec keeps its 0.2% allowance until that screen is stable.
 - E2E sign-in, home, two-factor: `home-cards` fails, and `two-factor-setup` is flaky. Both do the same on the old code.
 - Not checked: WebKit and Firefox (Chromium only, as agreed for Big Brain).
+
+## Phase 2: shared controls, forms, charts and data, 3 Dec 2026: PASS
+
+Checked by an Opus validator over three rounds plus a final gate run, Chromium, four widths, light and dark.
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Tabs and segmented control | Pass | Thumb sat in page flow (1.28:1 selected tab on every page); fixed by keeping thumbs absolute. Thumb follows load, click and link tabs; edge fade only when tabs overflow. |
+| Menu, select, pagination | Pass | Keyboard and pointer. Pagination drops the word "Showing" in Standard only (no test reads it). |
+| Date field (Option B) | Pass | Week strip days and week buttons 44px on phones and tablets; seven days share the strip at phone width. "Tomorrow" saves. |
+| Money field, code input, stepper, switch, checkbox | Pass | Stepper done steps 44px wide on phones. |
+| File drop | Pass | Laid out by its own width (container queries), so the Settings photo column at 1024 fits. |
+| Charts and data | Pass | Share of a total is one 100% bar with a ranked list (Option B). |
+| Gate pages | Pass | 10 pages x 4 widths x 2 modes. Gallery and Settings added. |
+
+- Waived: gallery pagination (34px) and "Show all 7 members" (32px), the same on the old code (until Phase 16); gallery step date notes (false contrast reading); Settings "PNG, JPG or WebP" at 768, from a page layout fault on the old code (until Phase 4).
+- FUI parity 96/96. E2E 277 of 287; all 10 failures also fail on the old code (8 known, `fund-tracker` where a card covers the "Approved" menu item, and flaky 2FA).
+- Gate tool: ignores React ids in keys and screen-reader-only text; per-page `busyOk` and `expectErrors`.

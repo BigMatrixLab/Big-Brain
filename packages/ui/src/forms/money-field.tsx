@@ -177,6 +177,8 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
   const tone = fieldTone({ error: shownError, warning: shownWarning });
   const words =
     wordsFrom !== false && poisha !== null && Math.abs(poisha) >= wordsFrom ? amountInWords(poisha) : undefined;
+  // Share of the head's remaining money this amount uses, for the Standard budget bar.
+  const used = remaining && remaining.poisha > 0 && poisha !== null ? Math.max(0, Math.min(1, poisha / remaining.poisha)) : 0;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
@@ -211,10 +213,21 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
       error={shownError}
       warning={shownWarning}
       labelAction={labelAction}
-      className={className}
-      footer={words ? <span className="bb-field__hint">{words}</span> : null}
+      className={cx("bb-moneyfield", className)}
+      extra={
+        remaining ? (
+          // Standard only: how much of what is left this amount takes. The hint says it in words.
+          <span className="bb-moneyfield__bar fui:hidden" aria-hidden>
+            <span className={over > 0 ? "is-over" : undefined} style={over > 0 ? undefined : { width: `${used * 100}%` }} />
+          </span>
+        ) : null
+      }
+      footer={words ? <span className="bb-field__hint bb-moneyfield__words">{words}</span> : null}
     >
       <div className="bb-affix">
+        <span className="bb-moneyfield__cur fui:hidden" aria-hidden>
+          BDT
+        </span>
         <span className="bb-affix__pre" aria-hidden>
           ৳
         </span>

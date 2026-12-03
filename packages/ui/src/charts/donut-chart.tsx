@@ -86,6 +86,15 @@ export function DonutChart({
   });
 
   const autoSummary = parts.map((p) => `${p.label} ${formatValue(p.value)}, ${p.share}%`).join("; ");
+  // Standard lists the parts largest first (decision D2.5, option B); FUI keeps the given order.
+  const rank = new Map(
+    parts
+      .slice()
+      .sort((a, b) => b.value - a.value)
+      .map((p, i) => [p.id, i]),
+  );
+  // Standard colours plain parts by rank (ink for the largest, then the accent, then greys); toned parts keep their tone.
+  const rankColor = (p: (typeof parts)[number]) => (p.tone ? p.color : partColor(rank.get(p.id) ?? 0));
 
   const legend = (
     <ul className="bb-donut__legend m-0 list-none p-0">
@@ -93,7 +102,7 @@ export function DonutChart({
         <li
           key={p.id}
           className={cx("bb-donut__item", active && active.id !== p.id && "is-dim", p.value <= 0 && "is-zero")}
-          style={{ "--part": p.color, "--share": `${p.share}%` } as CSSProperties}
+          style={{ "--part": p.color, "--part-rank": rankColor(p), "--share": `${p.share}%`, "--rank": rank.get(p.id) ?? 0 } as CSSProperties}
         >
           <span className="bb-donut__swatch" aria-hidden />
           <span className="bb-donut__name">{p.label}</span>
@@ -115,9 +124,37 @@ export function DonutChart({
       tableToggle={{ open: tableOpen, onToggle: () => setTableOpen((o) => !o) }}
       className={cx("bb-donut", className)}
     >
+      {/* Standard: the total as a hero figure over one 100% bar, then the ranked list (no ring). */}
+      <div className="bb-donut__lead fui:hidden">
+        <span className="bb-figrow">
+          <span className="bb-fig">
+            {formatValue(total)}
+            <small>{centerLabel}</small>
+          </span>
+        </span>
+        <span className="bb-sharebar" role="img" aria-label={summary ?? autoSummary}>
+          {drawn
+            .slice()
+            .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
+            .map((p) => (
+              <i
+                key={p.id}
+                className={cx(active && active.id === p.id && "is-on")}
+                style={{ "--part": rankColor(p), width: `${(p.value / total) * 100}%` } as CSSProperties}
+              />
+            ))}
+        </span>
+      </div>
       {readouts && readouts.length > 0 ? <ChartReadouts items={readouts} /> : null}
       <div className="bb-donut__body">
-        <svg width={size} height={size} viewBox="0 0 160 160" role="group" aria-label={summary ?? autoSummary} className="bb-donut__ring">
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 160 160"
+          role="group"
+          aria-label={summary ?? autoSummary}
+          className="bb-donut__ring standard:hidden"
+        >
           <g aria-hidden>
             {TICKS.map((deg) => (
               <line key={deg} className={cx("tick", deg % 90 === 0 && "major")} x1="80" y1="2" x2="80" y2={deg % 90 === 0 ? 9 : 6} transform={`rotate(${deg} 80 80)`} />

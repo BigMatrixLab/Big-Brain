@@ -67,6 +67,8 @@ export function ToggleChip({ selected, onSelectedChange, disabled, className, ..
       className={cx(
         "bb-chip cursor-pointer focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50",
         "aria-pressed:bg-accent-soft aria-pressed:text-accent-text",
+        // Standard marks selection in ink (decision 0014); the accent is a highlight only.
+        "standard:aria-pressed:bg-(--ink) standard:aria-pressed:text-(--on-ink)",
         className,
       )}
       aria-pressed={selected}

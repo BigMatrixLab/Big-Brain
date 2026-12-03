@@ -123,7 +123,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
     <input
       ref={inputRef}
       id={id}
-      className={cx("bb-input", inputToneClass(tone), !Icon && wrapped && "pl-3", inputClassName)}
+      className={cx("bb-input", inputToneClass(tone), !Icon && wrapped && "fui:pl-3", inputClassName)}
       type={isPassword && revealed ? "text" : type}
       value={value}
       maxLength={maxLength}
@@ -160,6 +160,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       success={success}
       labelAction={labelAction}
       className={className}
+      data-empty={value === "" || undefined}
       count={counting ? `${value.length} / ${maxLength}` : undefined}
       extra={
         isPassword && capsLock ? (
