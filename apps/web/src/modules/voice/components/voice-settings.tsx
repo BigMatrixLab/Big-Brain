@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, Lock, Mic, Video } from "lucide-react";
-import { Button, SegmentedControl, Select, Slider, Switch, useToast } from "@big-brain/ui";
+import { AudioLines, BellOff, Headphones, Keyboard, Lock, Mic, MicOff, Music2, Radio, SlidersHorizontal, Video, Volume2 } from "lucide-react";
+import { Button, Panel, SegmentedControl, Select, SettingRow, Slider, useToast } from "@big-brain/ui";
 import { LevelMeter, getCamera, getMic } from "../lib/media";
 import { keyName, setPrefs, useVoicePrefs } from "../lib/prefs";
 import { audioContext } from "../lib/sounds";
@@ -60,12 +60,9 @@ function MicTest({ onDevices }: { onDevices: () => void }) {
   const on = level ?? 0;
   const sending = level !== null && on >= prefs.sensitivity;
   return (
-    <section className="bb-vc-sheet" aria-labelledby="vc-test">
-      <h3 id="vc-test">
-        <Mic className="bb-ico" aria-hidden />
-        Microphone test
-      </h3>
-      <p className="bb-vc-note m-0">Say something. Others hear you only above the line.</p>
+    <Panel title="Microphone test" icon={Mic} headingLevel={3} meta={level === null ? undefined : sending ? "Sending now" : "Too quiet to send"}>
+      <div className="flex flex-col gap-4">
+      <p className="bb-muted m-0">Say something. Others hear you only above the line.</p>
       <div className="bb-vc-meter" style={{ ["--t" as string]: `${prefs.sensitivity}%` }} role="meter" aria-label="Input level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={on}>
         {Array.from({ length: BARS }, (_, i) => {
           const at = ((i + 1) / BARS) * 100;
@@ -86,7 +83,8 @@ function MicTest({ onDevices }: { onDevices: () => void }) {
         )}
       </div>
       <Slider label="Input sensitivity" min={0} max={100} step={1} value={prefs.sensitivity} onValueChange={(v) => setPrefs({ sensitivity: v })} hint="Lower picks up quieter speech; higher ignores more background." />
-    </section>
+      </div>
+    </Panel>
   );
 }
 
@@ -107,7 +105,7 @@ function PttKey() {
     <div className="flex items-center justify-between gap-3">
       <span>
         <b className="block">Push to talk key</b>
-        <span className="bb-vc-note">Hold it to talk. On phones, hold the microphone button.</span>
+        <span className="bb-muted type-meta">Hold it to talk. On phones, hold the microphone button.</span>
       </span>
       <Button size="sm" icon={Keyboard} aria-live="polite" onClick={() => setListening(true)}>
         {listening ? "Press a key" : `Change key: ${keyName(prefs.pttKey)}`}
@@ -121,7 +119,7 @@ function CameraPreview() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   useEffect(() => () => stream?.getTracks().forEach((t) => t.stop()), [stream]);
   return (
-    <div className="bb-vc-campv">
+    <div className="bb-vc-campv w-full max-w-md">
       {stream ? <MediaView stream={stream} label="Your camera preview" /> : null}
       <span className="bb-vc-word bb-vc-dglass">
         <Lock className="bb-ico" aria-hidden />
@@ -145,40 +143,48 @@ export function VoiceSettings() {
   const cameras = useDevices("videoinput", refresh);
   const options = (list: MediaDeviceInfo[], fallback: string) => [{ value: "", label: "System default" }, ...list.filter((d) => d.deviceId && d.deviceId !== "default").map((d, i) => ({ value: d.deviceId, label: d.label || `${fallback} ${i + 1}` }))];
 
+  // Panels stacked like the other settings sections, one topic each; switches are setting rows with a short line of help.
   return (
-    <div className="bb-vc-settings">
-      <section className="bb-vc-sheet" aria-labelledby="vc-devices">
-        <h3 id="vc-devices">Devices</h3>
-        <Select label="Microphone" value={prefs.micId} onChange={(e) => setPrefs({ micId: e.target.value })} options={options(mics, "Microphone")} />
-        <Select label="Speaker" value={prefs.speakerId} onChange={(e) => setPrefs({ speakerId: e.target.value })} options={options(speakers, "Speaker")} hint="Chrome and Edge only; other browsers use the system speaker." />
-        <Select label="Camera, off when joining" value={prefs.cameraId} onChange={(e) => setPrefs({ cameraId: e.target.value })} options={options(cameras, "Camera")} />
-        <CameraPreview />
-      </section>
+    <div className="flex flex-col gap-5">
+      <Panel title="Devices" icon={Headphones} headingLevel={3} meta="Kept on this device">
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Microphone" value={prefs.micId} onChange={(e) => setPrefs({ micId: e.target.value })} options={options(mics, "Microphone")} />
+            <Select label="Speaker" value={prefs.speakerId} onChange={(e) => setPrefs({ speakerId: e.target.value })} options={options(speakers, "Speaker")} hint="Chrome and Edge only; other browsers use the system speaker." />
+            <Select label="Camera, off when joining" value={prefs.cameraId} onChange={(e) => setPrefs({ cameraId: e.target.value })} options={options(cameras, "Camera")} />
+          </div>
+          <CameraPreview />
+        </div>
+      </Panel>
       <MicTest onDevices={() => setRefresh((n) => n + 1)} />
-      <section className="bb-vc-sheet" aria-labelledby="vc-input">
-        <h3 id="vc-input">How you talk</h3>
-        <SegmentedControl
-          label="Input mode"
-          value={prefs.inputMode}
-          onValueChange={(inputMode) => setPrefs({ inputMode })}
-          options={[
-            { value: "voice", label: "Voice activity" },
-            { value: "ptt", label: "Push to talk" },
-          ]}
-        />
-        {prefs.inputMode === "ptt" ? <PttKey /> : null}
-        <Switch label="Noise suppression (the browser's filter)" checked={prefs.noiseSuppression} onCheckedChange={(on) => setPrefs({ noiseSuppression: on })} />
-        <Switch label="Echo cancellation" checked={prefs.echoCancellation} onCheckedChange={(on) => setPrefs({ echoCancellation: on })} />
-        <Switch label="Join muted" checked={prefs.joinMuted} onCheckedChange={(on) => setPrefs({ joinMuted: on })} />
-        <p className="bb-vc-note m-0">Shortcuts in a room: Ctrl Shift M mutes, Ctrl Shift D deafens.</p>
-      </section>
-      <section className="bb-vc-sheet" aria-labelledby="vc-calls">
-        <h3 id="vc-calls">Calls and sounds</h3>
-        <Switch label="Do not disturb: direct message calls do not ring me" checked={status?.doNotDisturb ?? false} disabled={!status?.configured} onCheckedChange={(on) => void setDoNotDisturb(on)} />
-        <Switch label="Join and leave sounds" checked={prefs.joinSounds} onCheckedChange={(on) => setPrefs({ joinSounds: on })} />
-        <Switch label="Clear Clutter: no soundboard sounds from others" checked={prefs.soundboardOff} onCheckedChange={(on) => setPrefs({ soundboardOff: on })} />
-        {status && !status.configured ? <p className="bb-vc-note m-0">Voice is not set up yet. These settings apply once it is.</p> : null}
-      </section>
+      <Panel title="How you talk" icon={AudioLines} headingLevel={3}>
+        <div className="flex flex-col gap-4">
+          <SegmentedControl
+            label="Input mode"
+            value={prefs.inputMode}
+            onValueChange={(inputMode) => setPrefs({ inputMode })}
+            options={[
+              { value: "voice", label: "Voice activity", icon: Mic },
+              { value: "ptt", label: "Push to talk", icon: Keyboard },
+            ]}
+          />
+          {prefs.inputMode === "ptt" ? <PttKey /> : null}
+          <div className="flex flex-col gap-3">
+            <SettingRow icon={SlidersHorizontal} title="Noise suppression" description="The browser's filter for background noise." checked={prefs.noiseSuppression} onCheckedChange={(on) => setPrefs({ noiseSuppression: on })} />
+            <SettingRow icon={Radio} title="Echo cancellation" description="Stops your speakers feeding back into your microphone." checked={prefs.echoCancellation} onCheckedChange={(on) => setPrefs({ echoCancellation: on })} />
+            <SettingRow icon={MicOff} title="Join muted" description="Open every room with your microphone off." checked={prefs.joinMuted} onCheckedChange={(on) => setPrefs({ joinMuted: on })} />
+          </div>
+          <p className="bb-muted type-meta m-0">Shortcuts in a room: Ctrl Shift M mutes, Ctrl Shift D deafens.</p>
+        </div>
+      </Panel>
+      <Panel title="Calls and sounds" icon={Volume2} headingLevel={3}>
+        <div className="flex flex-col gap-3">
+          <SettingRow icon={BellOff} title="Do not disturb" description="Direct message calls do not ring you." checked={status?.doNotDisturb ?? false} disabled={!status?.configured} onCheckedChange={(on) => void setDoNotDisturb(on)} />
+          <SettingRow icon={Volume2} title="Join and leave sounds" description="A short sound when someone joins or leaves your room." checked={prefs.joinSounds} onCheckedChange={(on) => setPrefs({ joinSounds: on })} />
+          <SettingRow icon={Music2} title="Clear Clutter" description="No soundboard sounds from others." checked={prefs.soundboardOff} onCheckedChange={(on) => setPrefs({ soundboardOff: on })} />
+          {status && !status.configured ? <p className="bb-muted type-meta m-0">Voice is not set up yet. These settings apply once it is.</p> : null}
+        </div>
+      </Panel>
     </div>
   );
 }

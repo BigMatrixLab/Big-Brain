@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail, RotateCcw } from "lucide-react";
 import type { ApiError } from "@big-brain/api-client";
@@ -28,6 +28,12 @@ export function SignInPage() {
   const [status, setStatus] = useState<Status>("idle");
   const [problem, setProblem] = useState<ApiError | null>(null);
   const session = useResource(() => api.auth.session(), []);
+  // Already signed in (a bookmark, the back button, a second tab): go straight to where they were headed, or Home.
+  // Only while idle: a sign-in in progress sends its own redirect. To switch accounts, sign out first.
+  const alreadySignedIn = session.status === "ready" && session.data.signedIn && status === "idle";
+  useEffect(() => {
+    if (alreadySignedIn) router.replace(safeNextPath(nextParam));
+  }, [alreadySignedIn, router, nextParam]);
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -62,6 +68,17 @@ export function SignInPage() {
 
   const busy = status !== "idle";
   const attemptsLeft = typeof problem?.details.attemptsLeft === "number" ? problem.details.attemptsLeft : undefined;
+
+  // Signed in: no form to flash while the redirect happens.
+  if (alreadySignedIn) {
+    return (
+      <OpsStage>
+        <AuthCard title="Opening Big-Matrix Ops..." subtitle="You are already signed in.">
+          <span className="bb-sr" role="status">Opening Big-Matrix Ops</span>
+        </AuthCard>
+      </OpsStage>
+    );
+  }
 
   // The full-screen stage around the card: status bar, product name, orbit map and ticker.
   return (
@@ -107,11 +124,8 @@ export function SignInPage() {
                 </Alert>
               )}
             </div>
-          ) : session.status === "ready" && session.data.signedIn && status === "idle" ? (
-            <Alert tone="info" title="You are already signed in" actions={<TextLink href={routes.home}>Go to Home</TextLink>}>
-              Sign in below to switch to another account.
-            </Alert>
           ) : null}
+
 
           <TextField
             {...email.props}
