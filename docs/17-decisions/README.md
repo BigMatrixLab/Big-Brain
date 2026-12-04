@@ -20,5 +20,7 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0014](0014-fund-tracker-opens-funds.md) | Fund tracker opens funds through the finance service | Accepted |
 | [0016](0016-voice-on-cloudflare-realtime.md) | Voice, video and streaming on Cloudflare Realtime SFU; nothing about calls stored | Accepted |
 | [0017](0017-leave-management.md) | Leave is its own module and counts half days | Accepted |
+| [0018](0018-library-storage-on-r2-with-export.md) | Library files stay on R2, with a storage meter and a full export | Accepted |
+| [0019](0019-frontend-and-api-on-separate-accounts.md) | Frontend and API on separate Cloudflare accounts, joined by a proxy | Accepted, not built yet |
 
 Each file has: status, date, context, decision, consequences.

@@ -390,6 +390,30 @@ The Document Hub generates and stores official documents, each on the issuing en
 - A QR code on each document links to a verification page, so outside parties can confirm it is genuine.
 - Signatories' signature images are stored securely and placed only on documents an Admin or Superadmin issues.
 
+**Library**
+
+One place for the organisation's own paperwork that is not generated in the app: MoUs, NDAs, contracts, funding applications, funding documents, disbursement forms and similar.
+
+- Each library document has a title, a category, an entity (Company, Lab or both), an optional counterparty (the other organisation), optional links to a project and a fund tracker opportunity, an optional signed date and expiry date, tags and notes.
+- Categories at launch: MoU, NDA, Contract, Funding application, Funding document, Disbursement form, Invoice, Other. Admins and Superadmins can add, rename and retire categories.
+- Files are mostly PDFs and images, up to 25 MB each. Images are shrunk in the browser before upload. A document can hold several files, and replacing a file keeps the old one as an earlier version.
+- Admins and Superadmins see and manage the whole library. A Member sees a library document only when it is linked to a project they belong to.
+- Search and filter by title, category, entity, counterparty, project, tag and expiry ("expiring in 30 days").
+- Nothing is deleted: removing a document archives it, and archived documents can be restored.
+- Viewing and downloading follow **Viewing files** below. Opening another person's or a confidential document writes to the audit log.
+
+**Storage meter and export (Superadmin)**
+
+- A storage meter shows the space every stored file uses against the free 10 GB, split by module. At 8 GB Superadmins get a banner and a notification.
+- **Download file list**: a CSV and a JSON of every stored file (name, module, entity, project, owner, uploaded date, size, checksum and storage key). This is the map that makes an export usable elsewhere.
+- **Export all files** (Chrome or Edge on a computer): pick a folder and every file is saved into readable folders such as `Lab/Funding application/<title>.pdf`, one at a time, with progress. Running it again skips files already saved. Each export writes to the audit log.
+- For moving to another server, the bucket can also be copied in one command with rclone; the steps live in `docs/13-operations/` (see decision 0018).
+
+**Viewing files (whole app)**
+
+- PDFs and images (PNG, JPG, WebP, GIF, AVIF) open inside the app in a viewer with **Download** and **Open in new tab**. PDFs render page by page so they work on phones and tablets.
+- Every other file type is download only. The server never lets a browser display other types, so an uploaded web page or SVG cannot run inside the app.
+
 ## Entity Dashboards
 
 One dashboard covers both entities, with an entity filter (All, Company, Lab) and entity badges on items. Only Admins and Superadmins can open it.
@@ -426,6 +450,30 @@ Notifications arrive through three channels: the in-app notification center, ema
 | Document issued to you | Yes | Yes | |
 | Password reset requested (to Superadmins) | Yes | | Yes |
 | Sign-in from a new device | | Yes | |
+
+**Superadmin activity email**
+
+Superadmins get an email for every action in the app, not only for things addressed to them. Each event below can be set, per Superadmin, to **Instant**, **Hourly digest**, **Daily digest** (18:00 Dhaka) or **Off** in Settings > Notifications. Every event starts at Instant.
+
+| Group | Events |
+| --- | --- |
+| People and access | Invite sent, invite accepted, role or level changed, account deactivated, offboarding started or finished, password reset requested, 2FA reset |
+| Projects | Project created or archived, person added to or removed from a project, card created, card assigned, card moved to done, card comment, card overdue, file attached to a card |
+| Meetings | Meeting scheduled, changed or cancelled, action item turned into a card |
+| Log Book | Entry submitted, entry edited after submitting, entry late, Friday list of missing entries |
+| Leave | Leave requested, approved, declined, cancelled or recorded by a Superadmin |
+| Finance | Expense submitted, approved, rejected or paid; transaction recorded or edited; month closed or reopened; budget head changed; salary paid |
+| Fund tracker | Opportunity added, stage changed, person assigned, deadline in 7 days, application submitted, fund opened |
+| Documents | Document issued or revised, file uploaded to a person's folder, library document added, new version, archived, expiring in 30 days |
+| Chat | Channel created or archived (never message content) |
+| System | Storage past 8 GB, file export run, a scheduled job failed |
+
+- The email says who did what, where, and when in Dhaka time, with a link to it. No salaries, passwords, codes or file contents in the email.
+- A Superadmin never gets an email about their own action.
+- Chat messages are never part of this email: Superadmins cannot read private channels or DMs (Security), and public channel messages would flood the inbox. Mentions of the Superadmin still follow their normal message settings.
+- A digest is one email listing every event in the period, grouped as in the table, and is skipped when empty.
+- **Daily email budget.** Brevo's free plan sends 300 emails a day for the whole app. Once 250 are sent in a day (Dhaka), Instant events switch to the hourly digest until midnight, and Superadmins see a banner saying so. Invites, password resets and sign-in codes always send instantly.
+- Members' and Admins' own notifications work as in the table above. The new events are added to their settings only where the event is about them (for example, being added to a project).
 
 **Recommendations**
 
