@@ -70,7 +70,7 @@ function AccountBody({
     <div className="flex flex-col gap-5">
       <AccountSummary person={person} sessions={isSuperadmin ? sessions : null} weeks={weeks} />
       {/* Same split as the Dashboard: the side column takes one third. Each card keeps its own height. */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+      <div className="bb-split grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <AccessPanel person={person} roles={roles.status === "ready" ? roles.data : []} canEdit={isSuperadmin} onChanged={changed} />
           {isSuperadmin ? (

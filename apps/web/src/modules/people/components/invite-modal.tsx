@@ -100,6 +100,7 @@ export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProp
       open={open}
       onClose={onClose}
       title="Invite a person"
+      className="bb-cardsheet"
       icon={UserPlus}
       footer={
         <>

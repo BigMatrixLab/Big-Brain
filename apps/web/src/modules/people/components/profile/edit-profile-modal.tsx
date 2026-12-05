@@ -107,6 +107,7 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
       open={open}
       onClose={onClose}
       icon={Pencil}
+      className="bb-cardsheet"
       title={`Edit ${first}'s profile`}
       footer={
         <>

@@ -29,22 +29,22 @@ export function InlineError({ message, onRetry }: { message: string; onRetry: ()
 /** The whole page failed: not found (also what a viewer gets for someone they may not open) or a server error. */
 export function PersonError({ error, onRetry, canSeePeople }: { error: ApiError; onRetry: () => void; canSeePeople: boolean }) {
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader title="Person" breadcrumbs={canSeePeople ? [{ label: "People", href: routes.people }] : undefined} />
       <PageError error={error} onRetry={onRetry} title={error.code === "not_found" ? "We could not find that person" : "Could not load this person"} />
-    </>
+    </div>
   );
 }
 
 export function PersonSkeleton({ canSeePeople }: { canSeePeople: boolean }) {
   usePageTitle("Person", { breadcrumbs: canSeePeople ? [{ label: "People", href: routes.people }] : undefined });
   return (
-    <LoadingRegion label="Loading this person" className="flex flex-col gap-5">
+    <LoadingRegion label="Loading this person" className="bb-cq flex flex-col gap-5">
       <div className="flex flex-col gap-3">
         <Skeleton width={240} height={28} />
         <Skeleton width="35%" />
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+      <div className="bb-split grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-4 rounded-card border border-separator bg-surface p-5">
             <Skeleton shape="avatar" width={56} />

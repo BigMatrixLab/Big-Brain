@@ -33,7 +33,7 @@ export function AccountSummary({
   const late = counted.filter((w) => w.status === "late").length;
 
   return (
-    <section aria-label="Summary" className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+    <section aria-label="Summary" className="bb-sumgrid grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 [&>*]:min-w-0">
       <StatCard
         className="bb-stat--stack"
         label="Account"

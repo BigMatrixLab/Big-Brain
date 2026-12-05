@@ -54,7 +54,7 @@ function Roles() {
   ];
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title="Roles"
         breadcrumbs={[{ label: "People", href: routes.people }]}
@@ -100,6 +100,6 @@ function Roles() {
           roles.reload();
         }}
       />
-    </>
+    </div>
   );
 }
