@@ -47,6 +47,7 @@ export const routes = {
   fundCall: homeRoutes.fundCall,
   documents: "/documents/",
   documentHub: "/documents/hub/",
+  library: "/documents/library/",
   issueDocument: "/documents/issue/",
   verify: (ref: string) => `/verify/?ref=${encodeURIComponent(ref)}`,
   notifications: "/notifications/",

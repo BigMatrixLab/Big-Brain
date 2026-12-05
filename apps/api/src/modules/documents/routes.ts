@@ -1,4 +1,5 @@
 import { schema } from "@big-brain/db";
+import { homeRoutes } from "@big-brain/shared";
 import {
   createDraftBody,
   hubQuery,
@@ -11,9 +12,11 @@ import {
 import type { DocumentTypeId, UploadedDocument } from "@big-brain/types";
 import { and, eq, isNull } from "drizzle-orm";
 import { Hono, type Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { notFound, rateLimited } from "../../common/errors";
 import { createUpload, downloadUrl } from "../../common/files";
+import { kickDispatcher } from "../../common/notify";
 import { isAdmin } from "../../common/permissions";
 import { apiOrigin, loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import { requireLevel, requireViewer } from "../../common/session";
@@ -26,6 +29,9 @@ import { findDocument, listHub, loadTypes, myDocuments, toRecords, verifyReferen
 
 // Routes for the Document Hub (docs/07-api/README.md). Paths start with /v1; mounted under /api.
 export const routes = new Hono<AppEnv>();
+
+/** How an upload is named in the activity text. The file's title is the person's own words, so it stays out. */
+const UPLOAD_KIND_PHRASE = { cv: "a CV", nid: "an ID document", certificate: "a certificate", contract: "a contract", other: "a file" } as const;
 
 const ADMIN_ONLY = "Only Admins and Superadmins can use the Document Hub.";
 
@@ -46,7 +52,15 @@ routes.post("/v1/me/documents/uploads", async (c) => {
   const db = c.var.db;
   const now = Date.now();
   const id = newId("upl", now);
-  await db.insert(schema.personFiles).values({ id, userId: viewer.id, fileId: upload.fileId, title: input.title, kind: input.kind, uploadedBy: viewer.id, uploadedAt: now });
+  const activity = await activityItems(db, c.env, {
+    event: "documents.person_file_uploaded",
+    actorId: viewer.id,
+    text: `uploaded ${UPLOAD_KIND_PHRASE[input.kind]} to ${viewer.name}'s folder`,
+    place: "Documents",
+    link: homeRoutes.documents,
+  });
+  await db.batch([db.insert(schema.personFiles).values({ id, userId: viewer.id, fileId: upload.fileId, title: input.title, kind: input.kind, uploadedBy: viewer.id, uploadedAt: now }), ...activity]);
+  kickDispatcher(c.env, c.executionCtx);
   const refs = await loadPersonRefs(db, apiOrigin(c), [viewer.id]);
   const record: UploadedDocument = {
     id,

@@ -345,6 +345,65 @@ Client module: `documents`. Members see only their own issued documents and uplo
 | GET | `/api/v1/verify/:referenceNumber` | public | Data for the QR verify page: type, entity, issue date, holder initials, status. Never the content. The reference is URL-encoded, so `BMS/HR/2026/0142` arrives as one segment (`BMS%2FHR%2F2026%2F0142`). `not_found` for an unknown reference. Rate limited per IP |
 | GET / POST | `/api/v1/users/:id/files` | A, or self to read | Someone's uploaded personal files. *Planned* |
 
+### Library
+
+Part of the Document Hub. Client module: `documents` (library). Contracts: `packages/types/src/library.ts`, `packages/validation/src/library.ts`. Decision 0018. Upload the file first (`POST /api/v1/files/upload-url` with `ownerModule` `library`, up to 25 MB, then confirm), then send its `fileId`. The file must be confirmed, uploaded by the caller, and not yet linked to a library document; otherwise the error has a `fileId` field message.
+
+Admins and Superadmins see and change everything. A Member sees only active, non-confidential documents linked to a project they belong to; anything else is a 404, never a 403. Members never write. Dates are Dhaka days (`YYYY-MM-DD`); `daysToExpiry` and `expiryStatus` (`none`, `ok`, `soon` for 0 to 30 days, `expired`) are worked out on the Dhaka day.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/library/access` | any | `{ canView, canManage }`. Drives the Library nav entry. A Member can view when at least one document is visible to them |
+| GET | `/api/v1/library?q=&category=&entity=&project=&tag=&expiring=30&archived=&cursor=` | M (filtered), A, S | `{ items, nextCursor }`, 50 per page, `updatedAt` then `id` descending, opaque keyset cursor. `entity=solutions` or `lab` also matches documents for both, `both` matches only those. `q` searches title, counterparty, notes and tags. `archived=true` lists only archived ones (nothing for a Member) |
+| POST | `/api/v1/library` | A, S | Create from metadata and `fileId`. Category must exist and not be retired; `projectId` and `opportunityId` must exist. Writes the document, version 1 and history in one batch. Returns the document, 201 |
+| GET | `/api/v1/library/:id` | M (if allowed), A, S | Document with `versions` and `history`, newest first |
+| PATCH | `/api/v1/library/:id` | A, S | Edit metadata. History keeps only the changed fields |
+| POST | `/api/v1/library/:id/versions` | A, S | `{ fileId, note? }`. Adds the next version and makes it current. Returns the document, 201 |
+| POST | `/api/v1/library/:id/archive`, `/restore` | A, S | Soft archive or restore. 409 if already in that state. *Audited* (`library.archived`, `library.restored`) in the same batch |
+| GET | `/api/v1/library/:id/versions/:versionId/url` | M (if allowed), A, S | `{ url, expiresAt }`, valid 5 minutes. Opening a confidential document's file is *audited* (`library.file_viewed`) |
+| GET | `/api/v1/library/categories` | any | Categories by position, retired ones included |
+| POST | `/api/v1/library/categories` | A, S | `{ name }`. New category at the end. Names are unique ignoring case. Returns 201 |
+| PATCH | `/api/v1/library/categories/:id` | A, S | `{ name?, position?, retired? }` |
+
+Files of library documents are also served through `GET /api/v1/files/:id/url` with the same read rule.
+
+### Admin: storage
+
+Client module: `settings` (Storage). Contracts: `packages/types/src/storage.ts`, `packages/validation/src/storage.ts`. Decision 0018. Superadmin only; Members and Admins get `forbidden` (403). Only confirmed files count anywhere here.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/storage` | S | `StorageUsage`: `totalBytes`, `byModule` (`{ module, bytes, files }`, largest first, `module` is `files.owner_module`), `limitBytes` (10 GiB) and `warnBytes` (8 GiB). One query: `SUM(size_bytes)` and `COUNT(*)` grouped by module |
+| GET | `/api/v1/admin/files/manifest?cursor=` | S | `FileManifestPage`: 500 rows, oldest first by `(created_at, id)`, opaque keyset `nextCursor` (null on the last page). Bad cursor is `invalid_input`. At most 3 queries a page (files; library links with document, category and project; same-title check), so it fits the 10 ms CPU budget. Ids go into the SQL as one JSON parameter (`json_each`) because D1 allows 100 bound parameters per query |
+| POST | `/api/v1/admin/files/urls` | S | Body `{ fileIds }`, 1 to 50 ids. Returns `FileUrls`: signed download links in request order with `&dl=1` added (forces a download), valid 5 minutes. Unknown and unconfirmed ids are left out. *Audited* once per call (`files.urls_issued`, `metadata.count`) |
+| POST | `/api/v1/admin/files/events` | S | Body `{ kind: "list_downloaded" \| "export_started", fileCount }`. The browser calls it when it saves the file list or starts an export. Returns 204. *Audited* (`files.list_downloaded`, `files.export_started`, `metadata.count`) |
+
+Export `path` (always `/` separated; every segment is cleaned for Windows, macOS and Linux):
+
+- Library files: `Library/<Company|Lab|Both>/<category>/<title> (v<n>).<ext>`. `Both` means the document has no entity. The extension comes from the stored file name, lower case, and is left out when there is none.
+- Other files: `<Module>/<yyyy-mm>/<id>-<filename>`. Folders: card `Projects`, chat `Chat`, expense `Expenses`, fund `Funds`, fund_call `Fund tracker`, document `Documents`, person_file `People`, leave `Leave`, avatar `Avatars`; any other module keeps its raw name. The month is the Dhaka month of `createdAt`.
+- Cleaning: `/ \ : * ? " < > |` and control characters become `-`; trailing dots and spaces are removed; Windows device names (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9) get `_` added; each segment is at most 120 characters, cut in the title so the extension stays; an empty name becomes `untitled`.
+- Same title: two library documents in the same entity and category with the same title (ignoring case, archived ones included, because their files are exported too) would clash. Their files get ` [<last 6 characters of the document id>]` after the version, for example `Twin (v1) [aaa111].pdf`. Titles that are unique never carry a suffix.
+- `entity` is `Company`, `Lab` or `Both` for library files and `project` is the linked project name or null; both are null for other files.
+
+### Activity email
+
+Client module: `settings` (Notifications). Contracts: `packages/types/src/activity-email.ts`, `packages/validation/src/activity-email.ts`, catalog in `packages/shared/src/activity-events.ts`. Superadmin only; everyone else gets `forbidden` (403).
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/me/activity-email` | S | `ActivityEmailSettings`: every event of the catalog in catalog order with its mode (`instant`, `hourly`, `daily`, `off`; `instant` when no row), and `budget` (`sentToday`, `limit` 300, `cutoff` 250, `instantPaused`). `sentToday` counts email outbox rows since midnight Dhaka. 2 queries |
+| PUT | `/api/v1/me/activity-email` | S | Body `{ changes: [{ event, mode }] }`, 1 to 100 entries. An event key that is not in the catalog is `invalid_input` with a message under `changes.<n>.event`. Only modes other than `instant` are stored; setting `instant` deletes the row. One batch. Returns the new `ActivityEmailSettings` |
+
+How events become email:
+
+- Modules call `activityItems(db, env, input)` (`apps/api/src/common/activity.ts`) in the same batch as the change. It adds an `activity_events` row and one plain-text outbox email per active Superadmin whose mode for the event is `instant`, never to the actor. It reads 3 queries at most.
+- When the email outbox rows of today (Dhaka) plus the emails this event would add reach 250, no Instant email is queued and the event row gets `budget_deferred = true`. Instant recipients get it in the next hourly digest.
+- The `activity-digest` job (hourly) sends one email per Superadmin listing the events after their last `activity_digest_state` of kind `hourly`: events set to Hourly, plus deferred events set to Instant. In the 18:00 Dhaka hour it also sends the daily digest for events set to Daily. Digests are grouped as in the catalog, skipped when empty, capped at 2,000 events ("and N more"), and always sent even over the budget.
+- The same 18:00 run adds `documents.library_expiring` events (library documents, not archived, with `expires_on` 30 days from today) and `system.storage_warning` (confirmed files past 8 GB, once a day).
+- `system.job_failed` is recorded when a job in `/api/internal/jobs/:name` throws (at most once an hour per job). `system.file_export` is recorded with the audit row when `POST /api/v1/admin/files/events` has `kind` `export_started`.
+- `activity_events` older than 60 days are removed by the `housekeeping` job.
+
 ### Search
 
 Client module: `search`.

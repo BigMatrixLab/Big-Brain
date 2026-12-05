@@ -138,6 +138,9 @@ export function auditPerson(db: Db, c: Context<AppEnv>, viewer: Pick<Viewer, "id
   return auditInsert(db, c, { actorId: viewer.id, action, target: { type: "person", id: target.id, label: target.name }, details });
 }
 
+/** The person's page in the web app, for activity email links. */
+export const personLink = (id: string) => `/people/view/?id=${encodeURIComponent(id)}`;
+
 export const ENTITY_IDS: EntityId[] = ["solutions", "lab"];
 
 /** Entity ids in the app's fixed order, without repeats. */

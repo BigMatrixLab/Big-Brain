@@ -5,13 +5,14 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { conflict } from "../../common/errors";
+import { activityItems } from "../../common/activity";
 import { kickDispatcher, outboxEmail } from "../../common/notify";
 import { apiOrigin } from "../../common/people";
 import { requireLevel } from "../../common/session";
 import { randomToken, sha256Hex } from "../../lib/crypto";
 import { newId } from "../../lib/ids";
 import { appLink } from "../auth/helpers";
-import { LEVEL_WORD, REVOKED_MARK, auditPerson, bad, entityWords, findPerson, loadAccount, orderedEntities, parseFieldBody } from "./service";
+import { LEVEL_WORD, REVOKED_MARK, auditPerson, bad, entityWords, findPerson, loadAccount, orderedEntities, parseFieldBody, personLink } from "./service";
 
 // Superadmin side of invites: send, resend, withdraw. The public side (check, accept) is in the auth module.
 // The `:id` in these routes is the invited person's id, as the api-client sends it.
@@ -97,6 +98,16 @@ routes.post("/v1/invites", async (c) => {
     outboxEmail(db, input.email, mail.subject, mail.text, now),
     auditPerson(db, c, viewer, "person.invited", { id: userId, name: input.name }, `${role.name}, ${LEVEL_WORD[input.level]}, ${entityWords(entityIds)}`),
   );
+  items.push(
+    ...(await activityItems(db, c.env, {
+      event: "people.invite_sent",
+      actorId: viewer.id,
+      text: `invited ${input.name} as ${/^[aeiou]/i.test(role.name) ? "an" : "a"} ${role.name} (${LEVEL_WORD[input.level]})`,
+      place: "People",
+      link: personLink(userId),
+      at: now,
+    })),
+  );
   const [first, ...rest] = items;
   await db.batch([first!, ...rest]);
   kickDispatcher(c.env, c.executionCtx);
@@ -142,6 +153,7 @@ routes.post("/v1/invites/:id/resend", async (c) => {
     db.update(schema.users).set({ invitedAt: now, updatedAt: now }).where(eq(schema.users.id, target.id)),
     outboxEmail(db, target.email, mail.subject, mail.text, now),
     auditPerson(db, c, viewer, "person.invite_resent", target, "Invite email sent again"),
+    ...(await activityItems(db, c.env, { event: "people.invite_sent", actorId: viewer.id, text: `sent the invite to ${target.name} again`, place: "People", link: personLink(target.id), at: now })),
   ];
   const [first, ...rest] = items;
   await db.batch([first!, ...rest]);

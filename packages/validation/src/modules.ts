@@ -17,3 +17,5 @@ export * from "./cross-module";
 export * from "./search";
 export * from "./timeline";
 export * from "./library";
+export * from "./storage";
+export * from "./activity-email";

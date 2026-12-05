@@ -11,6 +11,9 @@ import { missingWeeksFor, weekStateFor, logBookGrid } from "../src/modules/logbo
 import { seed as projectsSeed } from "../src/modules/projects/seed";
 import { call, db, json, seedModule, seedPeople } from "./helpers";
 
+/** Superadmin activity emails (feature-plan.md) are governed by their own settings, not the Leave row. */
+const isActivityEmail = (payload: unknown) => JSON.stringify(payload).includes("Change these emails in Settings > Notifications.");
+
 // Leave settings (types, holidays, adjustments, eligibility) and the Log Book exemption. Demo clock: Wed 18 Nov 2026.
 
 const TANVIR = "usr_tanvir";
@@ -175,7 +178,7 @@ describe("leave: notification settings", () => {
     // Turning email off for Leave stops the email for a request, and still leaves the in-app row.
     await json("PATCH", "/api/v1/me/notification-preferences", { as: TANVIR, body: { changes: [{ event: "leave", channel: "email", enabled: false }] } });
     const r = await json<LeaveRequest>("POST", "/api/v1/leave/requests", { as: FARHAN, body: { typeId: "lvt_casual", start: "2026-12-22", end: "2026-12-22", reason: "Errand." } });
-    const mail = (await db().select().from(schema.outbox).all()).filter((o) => o.channel === "email" && JSON.stringify(o.payload).includes("Farhan Mahmud asked for"));
+    const mail = (await db().select().from(schema.outbox).all()).filter((o) => o.channel === "email" && JSON.stringify(o.payload).includes("Farhan Mahmud asked for") && !isActivityEmail(o.payload));
     expect(mail.map((m) => m.recipient)).toEqual(["monir@big-matrix.com"]);
     const inApp = await db().select().from(schema.notifications).where(eq(schema.notifications.userId, TANVIR)).all();
     expect(inApp.some((n) => n.payload.link?.includes(r.id))).toBe(true);

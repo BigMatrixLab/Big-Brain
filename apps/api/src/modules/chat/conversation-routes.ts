@@ -1,12 +1,15 @@
 import { schema } from "@big-brain/db";
+import { homeRoutes } from "@big-brain/shared";
 import type { ChannelSummary, ChatMessageRecord, ChatPerson, ChatSearchHit } from "@big-brain/types";
 import { channelNameProblem } from "./text";
 import { chatSearchQuery, conversationMeInput, createConversationInput } from "@big-brain/validation";
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { conflict, invalid } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import { apiOrigin } from "../../common/people";
 import { requireLevel, requireViewer, type Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
@@ -165,6 +168,8 @@ conversationRoutes.post("/v1/conversations", async (c) => {
   const id = newId("ch", now);
   // A public channel is open to everyone, so only the creator gets a row now; the rest start tracking on first visit.
   const rowIds = body.private ? memberIds : [viewer.id];
+  // Only the channel's name goes in the activity, never any message.
+  const activity = await activityItems(db, c.env, { event: "chat.channel_created", actorId: viewer.id, text: `created the channel #${name}`, place: `#${name}`, link: homeRoutes.chat(id) });
   await db.batch([
     db.insert(schema.conversations).values({
       id,
@@ -180,7 +185,9 @@ conversationRoutes.post("/v1/conversations", async (c) => {
       createdAt: now,
     }),
     ...chunk(rowIds, 9).map((part) => db.insert(m).values(part.map((userId) => defaultRow(id, userId, now)))),
+    ...activity,
   ]);
+  kickDispatcher(c.env, c.executionCtx);
   await callConversation(c, id, viewer.id, { op: "system", event: "created", text: `${viewer.name} created #${name}` });
   const conv = (await db.select().from(schema.conversations).where(eq(schema.conversations.id, id)).get()) as ConversationRow;
   return c.json(await summaryOf(c, viewer, conv));
@@ -229,6 +236,7 @@ async function setChannelArchived(c: Context<AppEnv>, archived: boolean) {
 
   const db = c.var.db;
   const now = Date.now();
+  const activity = archived ? await activityItems(db, c.env, { event: "chat.channel_archived", actorId: viewer.id, text: `archived the channel #${conv.name}`, place: `#${conv.name}`, link: homeRoutes.chat(conv.id) }) : [];
   await db.batch([
     db
       .update(schema.conversations)
@@ -240,7 +248,9 @@ async function setChannelArchived(c: Context<AppEnv>, archived: boolean) {
       target: { type: "conversation", id: conv.id, label: `#${conv.name}` },
       details: archived ? "Read-only now. Nothing was deleted." : "Members can post again.",
     }),
+    ...activity,
   ]);
+  if (activity.length > 0) kickDispatcher(c.env, c.executionCtx);
   await callConversation(c, conv.id, viewer.id, {
     op: "system",
     event: archived ? "archived" : "restored",

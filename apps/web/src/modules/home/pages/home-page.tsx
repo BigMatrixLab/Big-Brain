@@ -10,6 +10,7 @@ import { firstName } from "@/shared/utils/names";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
 import { OffTodayPanel } from "@/modules/leave/components/off-today";
+import { EmailBudgetBanner } from "../components/email-budget-banner";
 import { ApprovalsPanel } from "../components/approvals-panel";
 import { LogBookPanel, MeetingsPanel, MyCardsPanel, RecentNotifications } from "../components/home-panels";
 
@@ -25,6 +26,7 @@ export default function HomePage() {
   return (
     <>
       <PageHeader title={`${greeting(now)}, ${firstName(viewer.name)}`} navTitle="Home" description={[formatDate(now)]} />
+      <EmailBudgetBanner />
       {home.status === "loading" ? (
         <HomeSkeleton withLog={!viewer.logBookExempt} />
       ) : home.status === "error" ? (

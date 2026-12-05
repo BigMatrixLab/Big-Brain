@@ -1,14 +1,15 @@
 import { schema, type Db } from "@big-brain/db";
-import { fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
+import { FUND_STAGE_LABEL, fundTypeOfOpportunity, homeRoutes, positionAt } from "@big-brain/shared";
 import { approveFundOpportunityInput, fundOpportunityInput, fundOpportunityQuery, moveFundOpportunityInput } from "@big-brain/validation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
+import { activityItems } from "../../common/activity";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { kickDispatcher } from "../../common/notify";
 import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
-import type { AppEnv } from "../../env";
+import type { AppEnv, Env } from "../../env";
 import { newId } from "../../lib/ids";
 import { createFundStatements } from "../finance/service";
 import { todayDhaka } from "../finance/rules";
@@ -45,6 +46,27 @@ async function checkRefs(db: Db, input: Body): Promise<void> {
     const project = await db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, input.projectId)).get();
     if (!project) invalid("Pick a project from the list.", { projectId: "not_found" });
   }
+}
+
+/** "A", "A and B", "A, B and C". */
+function nameList(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** Activity for people newly put on a call (1 query for their names, plus activityItems). Nothing when nobody is new. */
+async function assignedActivity(db: Db, env: Env, viewer: Viewer, call: { id: string; title: string }, ids: readonly string[]): Promise<BatchItem<"sqlite">[]> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  const people = await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, unique)).all();
+  const names = unique.map((id) => people.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
+  if (names.length === 0) return [];
+  return activityItems(db, env, {
+    event: "fund_tracker.person_assigned",
+    actorId: viewer.id,
+    text: `assigned ${nameList(names)} to ${call.title}`,
+    place: "Fund tracker",
+    link: homeRoutes.fundCall(call.id),
+  });
 }
 
 function columns(input: Body) {
@@ -102,7 +124,12 @@ routes.post("/v1/fund-opportunities", async (c) => {
     updatedAt: now,
     createdBy: viewer.id,
   };
-  await db.batch([db.insert(opp).values(values), history(db, viewer, id, "created", null, snapshot(values), now)]);
+  const activity = [
+    ...(await activityItems(db, c.env, { event: "fund_tracker.opportunity_added", actorId: viewer.id, text: `added the funding call ${input.title}`, place: "Fund tracker", link: homeRoutes.fundCall(id) })),
+    ...(await assignedActivity(db, c.env, viewer, { id, title: input.title }, [...(input.ownerId ? [input.ownerId] : []), ...values.assigneeIds])),
+  ];
+  await db.batch([db.insert(opp).values(values), history(db, viewer, id, "created", null, snapshot(values), now), ...activity]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadOpportunity(db, c, id));
 });
 
@@ -116,12 +143,16 @@ routes.patch("/v1/fund-opportunities/:id", async (c) => {
   const next = columns(input);
   const newOwner = input.ownerId && input.ownerId !== old.ownerId ? await db.select({ level: schema.users.permissionLevel }).from(schema.users).where(eq(schema.users.id, input.ownerId)).get() : undefined;
   const handed = input.ownerId && newOwner ? await fundCallAssignedItems(db, c.env, { toId: input.ownerId, canOpenTracker: newOwner.level === "superadmin", calls: [{ id: old.id, title: input.title }], actor: viewer }) : [];
+  const oldTeam = new Set([old.ownerId ?? "", ...(old.assigneeIds ?? [])]);
+  const added = [...(input.ownerId && input.ownerId !== old.ownerId ? [input.ownerId] : []), ...(next.assigneeIds ?? []).filter((id) => !oldTeam.has(id))];
+  const activity = await assignedActivity(db, c.env, viewer, { id: old.id, title: input.title }, added);
   await db.batch([
     db.update(opp).set({ ...next, updatedAt: now }).where(eq(opp.id, old.id)),
     history(db, viewer, old.id, "edited", snapshot(old), snapshot({ ...old, ...next }), now),
     ...handed,
+    ...activity,
   ]);
-  if (handed.length > 0) kickDispatcher(c.env, c.executionCtx);
+  if (handed.length > 0 || activity.length > 0) kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadOpportunity(db, c, old.id));
 });
 
@@ -141,10 +172,20 @@ routes.post("/v1/fund-opportunities/:id/move", async (c) => {
     rejectionReason: input.stage === "rejected" ? (rejecting ? input.reason?.trim() || null : old.rejectionReason) : null,
     updatedAt: now,
   };
+  const link = homeRoutes.fundCall(old.id);
+  const activity =
+    input.stage === old.stage
+      ? []
+      : [
+          ...(await activityItems(db, c.env, { event: "fund_tracker.stage_changed", actorId: viewer.id, text: `moved ${old.title} to ${FUND_STAGE_LABEL[input.stage]}`, place: "Fund tracker", link })),
+          ...(input.stage === "applied" ? await activityItems(db, c.env, { event: "fund_tracker.application_submitted", actorId: viewer.id, text: `submitted the application for ${old.title}`, place: "Fund tracker", link }) : []),
+        ];
   await db.batch([
     db.update(opp).set(set).where(and(eq(opp.id, old.id), eq(opp.stage, old.stage))),
     history(db, viewer, old.id, "moved", { stage: old.stage, position: old.position }, { stage: set.stage, position: set.position, reason: set.rejectionReason }, now),
+    ...activity,
   ]);
+  if (activity.length > 0) kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadOpportunity(db, c, old.id));
 });
 
@@ -181,7 +222,9 @@ routes.post("/v1/fund-opportunities/:id/approve", async (c) => {
       .where(and(eq(opp.id, old.id), eq(opp.stage, old.stage))),
     history(db, viewer, old.id, "approved", { stage: old.stage }, { stage: "approved", fundId, totalPoisha: input.totalPoisha }, now),
   );
+  batch.push(...(await activityItems(db, c.env, { event: "fund_tracker.fund_opened", actorId: viewer.id, text: `approved ${old.title} and opened the fund ${name}`, place: "Fund tracker", link: homeRoutes.fund(fundId) })));
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadOpportunity(db, c, old.id));
 });
 

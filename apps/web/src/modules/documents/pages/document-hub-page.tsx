@@ -28,6 +28,7 @@ import { PageHeader } from "@/shell/page-header";
 import { RequireLevel } from "@/shell/states";
 import { DocumentSheet } from "../components/document-sheet";
 import { DocumentStatusTag, STATUS_OPTIONS } from "../components/document-status";
+import { LibraryLink } from "../components/library-link";
 import { RevokeDialog } from "../components/revoke-dialog";
 import { continueDraftRoute, ENTITY_LABEL, KIND_FOR_TYPE, openPrintView } from "../lib/documents";
 
@@ -197,10 +198,13 @@ function DocumentHub() {
             : `Every document issued by ${ENTITY_LABEL[entity].name}. Opening someone's document is recorded in the audit log.`
         }
         actions={
-          <Link href={routes.issueDocument} className="bb-btn bb-btn--solid">
-            <Plus className="bb-ico" aria-hidden />
-            Issue a document
-          </Link>
+          <>
+            <LibraryLink />
+            <Link href={routes.issueDocument} className="bb-btn bb-btn--solid">
+              <Plus className="bb-ico" aria-hidden />
+              Issue a document
+            </Link>
+          </>
         }
       />
 

@@ -3,7 +3,9 @@ import type { MeetingItemCardResult } from "@big-brain/types";
 import { and, eq, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { conflict, invalid, notFound } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { assertEditable, cardRefs, cardTarget, newCardItems, projectAccess, projectMemberIds, touchProject } from "../projects/service";
@@ -70,7 +72,16 @@ export async function makeCardFromItem(c: Context<AppEnv>, viewer: Viewer, id: s
   const target = await cardTarget(db, projectId, listId);
   const memberIds = await projectMemberIds(db, projectId);
   const made = itemToCard(c, { rec, row, projectId, target, memberIds, actorId: viewer.id, nowMs });
-  await runBatch(db, [...made.items, touchProject(db, projectId, nowMs)]);
+  const activity = await activityItems(db, c.env, {
+    event: "meetings.action_item_to_card",
+    actorId: viewer.id,
+    text: `turned the action item ${row.text.length > 80 ? `${row.text.slice(0, 77).trimEnd()}...` : row.text} into a card`,
+    place: rec.title,
+    link: `/meetings/view/?id=${encodeURIComponent(rec.id)}`,
+    at: nowMs,
+  });
+  await runBatch(db, [...made.items, touchProject(db, projectId, nowMs), ...activity]);
+  kickDispatcher(c.env, c.executionCtx);
   const card = (await cardRefs(db, [made.id])).get(made.id);
   return { itemId: row.id, cardId: made.id, reference: card?.reference ?? "", projectId };
 }
@@ -84,7 +95,16 @@ export async function makeCardsFromAllItems(c: Context<AppEnv>, viewer: Viewer, 
   const memberIds = await projectMemberIds(db, projectId);
   // Each card's statements read the project's counter the previous card left, so the references run on in order.
   const made = rows.map((row) => ({ row, ...itemToCard(c, { rec, row, projectId, target, memberIds, actorId: viewer.id, nowMs }) }));
-  await runBatch(db, [...made.flatMap((m) => m.items), touchProject(db, projectId, nowMs)]);
+  const activity = await activityItems(db, c.env, {
+    event: "meetings.action_item_to_card",
+    actorId: viewer.id,
+    text: made.length === 1 ? "turned 1 action item into a card" : `turned ${made.length} action items into cards`,
+    place: rec.title,
+    link: `/meetings/view/?id=${encodeURIComponent(rec.id)}`,
+    at: nowMs,
+  });
+  await runBatch(db, [...made.flatMap((m) => m.items), touchProject(db, projectId, nowMs), ...activity]);
+  kickDispatcher(c.env, c.executionCtx);
   const cards = await cardRefs(db, made.map((m) => m.id));
   return made.map((m) => ({ itemId: m.row.id, cardId: m.id, reference: cards.get(m.id)?.reference ?? "", projectId }));
 }

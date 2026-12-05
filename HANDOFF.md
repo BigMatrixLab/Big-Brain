@@ -20,15 +20,24 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
   - Known pre-existing e2e failures, not caused by this work: a11y `/projects/` (desktop and phone), `fund-sheet`, `fund-tracker`, `home-cards`, logbook keyboard (desktop and phone), projects "Member sees only their projects", and a flaky 2FA test.
 - Branch `wip/standard-v4-phase4` holds the Standard v4 Phase 4 app shell: rail, context panel, tablet overlay and voice dock. It is **paused** and not validated. The owner said "feature first, redesign later". When it resumes, the gate failures left to fix are listed in `docs/04-design/v4-port-log.md` and in the plan `docs/01-product/standard-v4-plan.md`. FUI parity runs once, in Phase 17, against snapshots taken from `3d2303b`.
 
+### Done on doc-hub (5 Dec 2026)
+
+- Slice B, the library (`/documents/library/`, Settings > Library categories), and Slice C, the storage
+  meter and export (Settings > Storage, `docs/13-operations/file-export.md`).
+- The Superadmin activity email: event catalog in `packages/shared/src/activity-events.ts`, helper
+  `apps/api/src/common/activity.ts`, settings in Settings > Notifications, hourly cron `activity-digest`.
+- Open points:
+  - `finance.salary_paid` has no call site: no endpoint pays salaries yet. Add `activityItems` there.
+  - `documents.issued` fires on issue only; the module has no revise path.
+  - `packages/api-client` and `apps/web` import `packages/validation` by relative path; add
+    `@big-brain/validation` as a workspace dependency of both and switch to the package import.
+  - FUI parity snapshots exist only for win32; in a Linux container the spec writes new snapshots and
+    fails. Do not commit `*-linux.png`.
+
 ### Next, in order
 
-1. Finish Slice A's validation (the list above), then commit.
-2. **Slice B, the library**, then **Slice C, the storage meter and export**, both from `docs/01-product/document-hub-library-plan.md`. Each slice:
-   - build;
-   - check: typecheck, unit tests, API permission tests (Member, Admin, Superadmin, an outsider), its own e2e spec on the mock build, and screenshots at 1440 and 390 in Standard light, Standard dark and FUI;
-   - commit.
-3. Then the Superadmin activity email (`feature-plan.md`, Notifications, "Superadmin activity email").
-4. Later: the remaining Standard v4 redesign phases (5 to 17), and decision 0019 (two Cloudflare accounts), which waits until the owner says to start.
+1. Standard v4 redesign, Phases 4 to 17, on `wip/standard-v4-phase4` (merges `doc-hub` first).
+2. Later: decision 0019 (two Cloudflare accounts), which waits until the owner says to start.
 
 ### Cloud environment rules
 

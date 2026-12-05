@@ -4,6 +4,7 @@ import type { NotificationKind } from "@big-brain/types";
 import { and, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { invalid } from "../../common/errors";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import type { AppEnv } from "../../env";
@@ -88,4 +89,9 @@ export const wake = (c: Context<AppEnv>): void => kickDispatcher(c.env, c.execut
 export function describeLeave(type: Pick<TypeRow, "name">, row: Pick<RequestRow, "halfDays" | "startOn" | "endOn" | "part">): string {
   const half = row.part === "am" ? " (morning)" : row.part === "pm" ? " (afternoon)" : "";
   return `${leaveDaysLabel(row.halfDays)} of ${type.name.toLowerCase()} leave, ${leaveSpan(row.startOn, row.endOn)}${half}`;
+}
+
+/** Superadmin activity email row for a leave event (up to 3 queries); the caller adds it to its batch. */
+export function leaveActivity(db: Db, c: Context<AppEnv>, event: "leave.requested" | "leave.approved" | "leave.declined" | "leave.cancelled" | "leave.recorded", actorId: string, text: string, requestId: string): Promise<BatchItem<"sqlite">[]> {
+  return activityItems(db, c.env, { event, actorId, text, place: "Leave", link: `/leave/?tab=requests&request=${encodeURIComponent(requestId)}` });
 }

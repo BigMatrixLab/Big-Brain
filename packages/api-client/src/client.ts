@@ -12,6 +12,8 @@ import { httpFundTrackerApi, mockFundTrackerApi, type FundTrackerApi } from "./m
 import { httpLeaveApi, mockLeaveApi, type LeaveApi } from "./modules/leave";
 import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules/documents";
 import { httpLibraryApi, mockLibraryApi, type LibraryApi } from "./modules/library";
+import { httpStorageApi, mockStorageApi, type StorageApi } from "./modules/storage";
+import { httpActivityEmailApi, mockActivityEmailApi, type ActivityEmailApi } from "./modules/activity-email";
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
@@ -34,6 +36,9 @@ export interface ApiClient {
   fundTracker: FundTrackerApi;
   documents: DocumentsApi;
   library: LibraryApi;
+  storage: StorageApi;
+  /** Superadmin activity email settings and today's email budget. */
+  activityEmail: ActivityEmailApi;
   /** Leave requests, the team calendar, balances and (Superadmin) decisions and settings. */
   leave: LeaveApi;
   notifications: NotificationsApi;
@@ -63,6 +68,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       fundTracker: mockFundTrackerApi(),
       documents: mockDocumentsApi(),
       library: mockLibraryApi(),
+      storage: mockStorageApi(),
+      activityEmail: mockActivityEmailApi(),
       leave: mockLeaveApi(),
       notifications: mockNotificationsApi(),
       dashboard: mockDashboardApi(),
@@ -86,6 +93,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     fundTracker: httpFundTrackerApi(http),
     documents: httpDocumentsApi(http),
     library: httpLibraryApi(http),
+    storage: httpStorageApi(http),
+    activityEmail: httpActivityEmailApi(http),
     leave: httpLeaveApi(http),
     notifications: httpNotificationsApi(http),
     dashboard: httpDashboardApi(http),

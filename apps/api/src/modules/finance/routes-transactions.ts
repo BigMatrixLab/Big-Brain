@@ -1,11 +1,14 @@
 import { schema, type Db } from "@big-brain/db";
+import { formatTaka } from "@big-brain/shared";
 import { monthParam, reopenMonthInput, transactionInput, voidTransactionInput } from "@big-brain/validation";
 import type { DayKey, MonthKey } from "@big-brain/types";
 import { and, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { conflict, fromZod, invalid, notFound } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import { requireLevel } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -80,6 +83,13 @@ routes.post("/v1/funds/:id/transactions", async (c) => {
     createdAt: now,
     updatedAt: now,
   };
+  const activity = await activityItems(db, c.env, {
+    event: "finance.transaction_recorded",
+    actorId: viewer.id,
+    text: `recorded ${input.direction === "income" ? "an income" : "an expense"} transaction of ${formatTaka(input.amountPoisha)} in ${fund.name}`,
+    place: fund.name,
+    link: `/finance/fund/?id=${fund.id}`,
+  });
   const batch: BatchItem<"sqlite">[] = [];
   if (receipt?.insert) batch.push(receipt.insert);
   batch.push(
@@ -92,8 +102,10 @@ routes.post("/v1/funds/:id/transactions", async (c) => {
       details: `Added ${input.direction === "income" ? "income" : "an expense"} to ${fund.name}: ${input.description}.`,
       metadata: { transactionId: values.id, amountPoisha: input.amountPoisha },
     }),
+    ...activity,
   );
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadTransaction(db, c, values.id));
 });
 
@@ -124,6 +136,13 @@ routes.patch("/v1/transactions/:id", async (c) => {
   const fund = await requireFundRow(db, old.fundId, notFound);
   // Income turned into an expense gets a number; a number once given is kept.
   const expenseNo = old.expenseNo ?? (input.direction === "expense" ? await nextExpenseNo(db, fund) : null);
+  const activity = await activityItems(db, c.env, {
+    event: "finance.transaction_edited",
+    actorId: viewer.id,
+    text: `edited a transaction of ${formatTaka(input.amountPoisha)} in ${fund.name}`,
+    place: fund.name,
+    link: `/finance/fund/?id=${fund.id}`,
+  });
   const batch: BatchItem<"sqlite">[] = [];
   if (receipt?.insert) batch.push(receipt.insert);
   batch.push(
@@ -136,8 +155,10 @@ routes.patch("/v1/transactions/:id", async (c) => {
       details: `Edited a transaction in ${fund.name}: ${input.description}.`,
       metadata: { transactionId: old.id, oldAmountPoisha: old.amountPoisha, newAmountPoisha: input.amountPoisha },
     }),
+    ...activity,
   );
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadTransaction(db, c, old.id));
 });
 
@@ -208,6 +229,7 @@ routes.post("/v1/finance/months/:month/close", async (c) => {
   const earlier = await firstOpenBefore(db, month);
   if (earlier) conflict(`Close ${monthName(earlier)} first. Months close in order.`, { month: earlier });
   const now = Date.now();
+  const activity = await activityItems(db, c.env, { event: "finance.month_closed", actorId: viewer.id, text: `closed ${monthName(month)}`, place: "Finance", link: "/finance/" });
   await db.batch([
     db
       .insert(schema.financeMonths)
@@ -215,7 +237,9 @@ routes.post("/v1/finance/months/:month/close", async (c) => {
       .onConflictDoUpdate({ target: schema.financeMonths.month, set: { status: "closed", closedAt: now, closedBy: viewer.id } }),
     db.insert(schema.financeMonthHistory).values({ id: newId("fmh", now), month, action: "closed", reason: null, actedBy: viewer.id, actedAt: now }),
     auditInsert(db, c, { actorId: viewer.id, action: "finance.month_closed", target: { type: "month", id: month, label: monthName(month) }, details: `Closed ${monthName(month)}.` }),
+    ...activity,
   ]);
+  kickDispatcher(c.env, c.executionCtx);
   const [out] = await buildMonths(db, c, [month], current);
   return c.json(out);
 });
@@ -228,11 +252,14 @@ routes.post("/v1/finance/months/:month/reopen", async (c) => {
   if (!row || row.status !== "closed") conflict(`${monthName(month)} is already open.`);
   const { reason } = await parseBody(c, reopenMonthInput);
   const now = Date.now();
+  const activity = await activityItems(db, c.env, { event: "finance.month_reopened", actorId: viewer.id, text: `reopened ${monthName(month)}`, place: "Finance", link: "/finance/" });
   await db.batch([
     db.update(schema.financeMonths).set({ status: "open", reopenedAt: now, reopenedBy: viewer.id, reopenReason: reason }).where(eq(schema.financeMonths.month, month)),
     db.insert(schema.financeMonthHistory).values({ id: newId("fmh", now), month, action: "reopened", reason, actedBy: viewer.id, actedAt: now }),
     auditInsert(db, c, { actorId: viewer.id, action: "finance.month_reopened", target: { type: "month", id: month, label: monthName(month) }, details: `Reopened ${monthName(month)}: ${reason}` }),
+    ...activity,
   ]);
+  kickDispatcher(c.env, c.executionCtx);
   const [out] = await buildMonths(db, c, [month], monthOfDay(todayDhaka()));
   return c.json(out);
 });

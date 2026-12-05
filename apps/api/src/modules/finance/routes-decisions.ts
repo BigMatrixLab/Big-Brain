@@ -5,6 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { conflict, forbidden, invalid, notFound } from "../../common/errors";
 import { kickDispatcher, notifyItems } from "../../common/notify";
@@ -46,6 +47,21 @@ function tellRequester(db: Db, c: Context<AppEnv>, viewer: Viewer, row: RequestR
   });
 }
 
+/** Superadmin activity row for a decision. Names the requester, not the actor (up to 4 queries). */
+async function decisionActivity(db: Db, c: Context<AppEnv>, viewer: Viewer, row: RequestRow, event: "finance.expense_approved" | "finance.expense_rejected", verb: string, requesterName: string) {
+  return activityItems(db, c.env, {
+    event,
+    actorId: viewer.id,
+    text: `${verb} ${requesterName}'s expense request of ${formatTaka(row.amountPoisha)}`,
+    place: "Expense requests",
+    link: `/finance/requests/?id=${row.id}`,
+  });
+}
+
+async function requesterName(db: Db, id: string): Promise<string> {
+  return (await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, id)).get())?.name ?? "someone";
+}
+
 routes.post("/v1/expense-requests/:id/approve", async (c) => {
   const viewer = requireLevel(c, "superadmin", DECIDE_MESSAGE);
   const db = c.var.db;
@@ -53,11 +69,13 @@ routes.post("/v1/expense-requests/:id/approve", async (c) => {
   if (row.requesterId === viewer.id) forbidden("You cannot approve your own request. Another Superadmin must.");
   const now = Date.now();
   const notify = await tellRequester(db, c, viewer, row, "expense_approved", "approved");
+  const activity = await decisionActivity(db, c, viewer, row, "finance.expense_approved", "approved", await requesterName(db, row.requesterId));
   await db.batch([
     db.update(req).set({ status: "approved", decidedBy: viewer.id, decidedAt: now }).where(and(eq(req.id, row.id), eq(req.status, "pending"))),
     db.insert(schema.expenseRequestHistory).values({ id: newId("erh", now), expenseRequestId: row.id, action: "approved", actorId: viewer.id, comment: null, at: now }),
     auditInsert(db, c, { actorId: viewer.id, action: "finance.expense_decided", target: { type: "expense", id: row.id, label: row.reference }, details: `Approved expense request ${row.reference}.`, metadata: { decision: "approved" } }),
     ...notify,
+    ...activity,
   ]);
   kickDispatcher(c.env, c.executionCtx);
   const [out] = await loadRequests(db, c, eq(req.id, row.id));
@@ -71,11 +89,13 @@ routes.post("/v1/expense-requests/:id/reject", async (c) => {
   const { reason } = await parseBody(c, rejectRequestInput);
   const now = Date.now();
   const notify = await tellRequester(db, c, viewer, row, "expense_rejected", "rejected", `Reason: ${reason}`);
+  const activity = await decisionActivity(db, c, viewer, row, "finance.expense_rejected", "rejected", await requesterName(db, row.requesterId));
   await db.batch([
     db.update(req).set({ status: "rejected", decidedBy: viewer.id, decidedAt: now, rejectionReason: reason }).where(and(eq(req.id, row.id), eq(req.status, "pending"))),
     db.insert(schema.expenseRequestHistory).values({ id: newId("erh", now), expenseRequestId: row.id, action: "rejected", actorId: viewer.id, comment: reason, at: now }),
     auditInsert(db, c, { actorId: viewer.id, action: "finance.expense_decided", target: { type: "expense", id: row.id, label: row.reference }, details: `Rejected expense request ${row.reference}: ${reason}`, metadata: { decision: "rejected" } }),
     ...notify,
+    ...activity,
   ]);
   kickDispatcher(c.env, c.executionCtx);
   const [out] = await loadRequests(db, c, eq(req.id, row.id));
@@ -101,6 +121,13 @@ routes.post("/v1/expense-requests/:id/mark-paid", async (c) => {
   const txnId = newId("txn", now);
   const description = `${row.reference} ${row.purpose}`;
   const notify = await tellRequester(db, c, viewer, row, "expense_paid", payNow ? "approved and paid" : "marked as paid", `Paid from ${fund.name}, ${head.name}.`);
+  const activity = await activityItems(db, c.env, {
+    event: "finance.expense_paid",
+    actorId: viewer.id,
+    text: `${payNow ? "approved and paid" : "marked as paid"} ${requester?.name ?? "someone"}'s expense request of ${formatTaka(row.amountPoisha)} from ${fund.name}`,
+    place: fund.name,
+    link: `/finance/requests/?id=${row.id}`,
+  });
   const batch: BatchItem<"sqlite">[] = [
     db.insert(schema.transactions).values({
       id: txnId,
@@ -144,6 +171,7 @@ routes.post("/v1/expense-requests/:id/mark-paid", async (c) => {
       metadata: { decision: "paid", payNow, transactionId: txnId, fundId: fund.id, budgetHeadId: head.id },
     }),
     ...notify,
+    ...activity,
   ];
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
   kickDispatcher(c.env, c.executionCtx);

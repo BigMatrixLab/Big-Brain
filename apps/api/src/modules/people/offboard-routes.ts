@@ -7,6 +7,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { conflict, invalid } from "../../common/errors";
+import { activityItems } from "../../common/activity";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import { apiOrigin } from "../../common/people";
 import { endAllSessions, requireLevel } from "../../common/session";
@@ -17,7 +18,7 @@ import { decideLeaveItems } from "../leave/person";
 import { offboardMeetingItems } from "../meetings/offboarding";
 import { reassignCardItems, replaceLeadershipItems } from "../projects/service";
 import { loadHeld, loadOffboarding } from "./offboard-read";
-import { auditPerson, bad, findPerson, guardLastSuperadmin, loadAccount, parseFieldBody, sessionCounts } from "./service";
+import { auditPerson, bad, findPerson, guardLastSuperadmin, loadAccount, parseFieldBody, personLink, sessionCounts } from "./service";
 
 // Offboarding (docs/01-product/connected-plan.md, 1.3): what a person holds, handing it over in one batch,
 // and deactivating now or at 18:00 Dhaka on their last day. The bare /deactivate route still works.
@@ -106,11 +107,13 @@ routes.post("/v1/users/:id/offboard", async (c) => {
       endAllSessions(db, target.id),
       leaveChannelsItem(db, target.id, now),
       auditPerson(db, c, viewer, "person.offboarded", target, `${lead}${rest}. Deactivated now, signed out of ${plural(ended, "session")}`),
+      ...(await activityItems(db, c.env, { event: "people.offboarding_finished", actorId: viewer.id, text: `finished offboarding for ${target.name}`, place: "People", link: personLink(target.id), at: now })),
     );
   } else {
     items.push(
       db.update(schema.users).set({ deactivateOn: lastDay, deactivateScheduledBy: viewer.id, updatedAt: now }).where(eq(schema.users.id, target.id)),
       auditPerson(db, c, viewer, "person.deactivation_scheduled", target, `${lead}${rest}. Deactivation set for 18:00 on ${formatDayKey(lastDay)}`),
+      ...(await activityItems(db, c.env, { event: "people.offboarding_started", actorId: viewer.id, text: `started offboarding for ${target.name}, last working day ${formatDayKey(lastDay)}`, place: "People", link: personLink(target.id), at: now })),
     );
   }
   const [first, ...more] = items;

@@ -5,8 +5,10 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { conflict, invalid, notFound } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -150,6 +152,7 @@ routes.patch("/v1/funds/:id", async (c) => {
     batch.push(db.delete(schema.fundPeople).where(and(eq(schema.fundPeople.fundId, old.id), eq(schema.fundPeople.role, "ra"))));
     if (assistants.length) batch.push(db.insert(schema.fundPeople).values(peopleRows(old.id, assistants, salaries)));
   }
+  const changedHeads: string[] = [];
   if (input.heads?.length) {
     const existing = await db.select().from(schema.budgetHeads).where(eq(schema.budgetHeads.fundId, old.id)).all();
     for (const h of input.heads) {
@@ -157,12 +160,14 @@ routes.patch("/v1/funds/:id", async (c) => {
       if (h.id && !match) invalid("That category is not in this fund. Reload and try again.", { heads: "not_found" });
       if (match) {
         if (match.allocatedPoisha === h.allocatedPoisha && match.name === h.name) continue;
+        changedHeads.push(h.name);
         batch.push(
           db.update(schema.budgetHeads).set({ name: h.name, allocatedPoisha: h.allocatedPoisha }).where(eq(schema.budgetHeads.id, match.id)),
           db.insert(schema.budgetHeadHistory).values({ id: newId("bhh", now), budgetHeadId: match.id, action: "edited", oldValue: { name: match.name, allocatedPoisha: match.allocatedPoisha }, newValue: { name: h.name, allocatedPoisha: h.allocatedPoisha }, changedBy: viewer.id, changedAt: now }),
         );
       } else {
         const headId = newId("head", now);
+        changedHeads.push(h.name);
         batch.push(
           db.insert(schema.budgetHeads).values({ id: headId, fundId: old.id, name: h.name, allocatedPoisha: h.allocatedPoisha }),
           db.insert(schema.budgetHeadHistory).values({ id: newId("bhh", now), budgetHeadId: headId, action: "created", oldValue: null, newValue: { name: h.name, allocatedPoisha: h.allocatedPoisha }, changedBy: viewer.id, changedAt: now }),
@@ -172,6 +177,10 @@ routes.patch("/v1/funds/:id", async (c) => {
   }
   // A new code numbers every expense that has none yet; numbers already given never change.
   if (columns.code) batch.push(...(await numberMissingExpenses(db, old.id, columns.code)));
+  if (changedHeads.length) {
+    const named = changedHeads.length === 1 ? `the budget head ${changedHeads[0]}` : `the budget heads ${changedHeads.slice(0, -1).join(", ")} and ${changedHeads[changedHeads.length - 1]}`;
+    batch.push(...(await activityItems(db, c.env, { event: "finance.budget_head_changed", actorId: viewer.id, text: `changed ${named} in ${input.name}`, place: input.name, link: `/finance/fund/?id=${old.id}` })));
+  }
   batch.push(
     auditInsert(db, c, {
       actorId: viewer.id,
@@ -182,5 +191,6 @@ routes.patch("/v1/funds/:id", async (c) => {
     }),
   );
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+  if (changedHeads.length) kickDispatcher(c.env, c.executionCtx);
   return c.json(await respond(c, old.id));
 });

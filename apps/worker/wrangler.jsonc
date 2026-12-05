@@ -8,7 +8,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "triggers": {
-    "crons": ["0 4 * * 5", "*/5 * * * *", "0 18 * * *"]
+    "crons": ["0 4 * * 5", "*/5 * * * *", "0 * * * *", "0 18 * * *"]
   },
   "services": [{ "binding": "API", "service": "big-brain" }]
 }
