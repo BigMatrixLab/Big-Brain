@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Landmark, Pencil, Plus, X } from "lucide-react";
 import type { EntityId, Fund, FundType } from "@big-brain/types";
 import { categoryOfHead, dhakaDayKey, EXPENSE_CATEGORY_LABEL, formatTaka } from "@big-brain/shared";
-import { Alert, Button, DateField, IconButton, Modal, MoneyField, Select, TextField } from "@big-brain/ui";
+import { Alert, Button, DateField, IconButton, Modal, MoneyField, Note, Select, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { hasErrors } from "../lib/finance-view";
@@ -125,7 +125,7 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
           {draft.pi === OUTSIDE_PI ? <TextField label="PI name" value={draft.piName} onValueChange={(piName) => update({ piName })} onBlur={() => check("piName")} error={errors.piName} placeholder="Dr Farhana Akter" maxLength={120} /> : null}
           <div className="flex flex-col gap-2">
             <span className="bb-label">Assigned RAs</span>
-            {draft.assistantIds.length > 0 ? <p className="bb-muted type-meta m-0">Each RA has their own monthly salary from this fund. Leave it blank if it is not set yet.</p> : null}
+            {draft.assistantIds.length > 0 ? <Note>Each RA has their own monthly salary from this fund. Leave it blank if it is not set yet.</Note> : null}
             {draft.assistantIds.map((id, i) => (
               <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-start">
                 <Select className="min-w-0 flex-1" label={`Assigned RA ${i + 1}`} placeholder="Choose a person" value={id} onChange={(e) => setAssistant(i, e.target.value)} options={personOptions.filter((o) => o.value === id || !draft.assistantIds.includes(o.value))} />
@@ -182,7 +182,7 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
 
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="bb-label mb-2">Budget per category</legend>
-          <p className="bb-muted type-meta m-0">Optional. Leave a new category blank to skip it.</p>
+          <Note>Optional. Leave a new category blank to skip it.</Note>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {draft.heads.map((h, i) =>
               // The salary budget follows the RAs' own salaries once any is set, so it is shown, not typed.

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Headphones } from "lucide-react";
 import type { PersonRef } from "@big-brain/types";
-import { Alert, Button, Modal, Switch } from "@big-brain/ui";
+import { Alert, Button, Modal, Note, Switch } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
 import { useVoice } from "@/modules/voice/components/voice-provider";
@@ -76,7 +76,7 @@ export function InstantMeetingDialog({ open, onClose, people }: InstantMeetingDi
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="bb-muted m-0 text-[14px]">Everyone you pick gets a call on their phone and computer right away. Nothing is scheduled.</p>
+        <Note size="small">Everyone you pick gets a call on their phone and computer right away. Nothing is scheduled.</Note>
         <PeoplePicker
           label="People to call"
           emptyHint={`Nobody yet. Pick up to ${INSTANT_MEETING_MAX} people.`}

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { KeyRound, Shield, UserX } from "lucide-react";
 import type { PersonAccount } from "@big-brain/types";
-import { Button, EmptyState, Panel, cx, useToast } from "@big-brain/ui";
+import { Button, cx, EmptyState, Note, Panel, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -24,7 +24,7 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
     return (
       <Panel title="Account actions" icon={KeyRound}>
         <div className="flex flex-col gap-2">
-          <p className="bb-muted m-0 type-meta">These are for other people&apos;s accounts.</p>
+          <Note>These are for other people&apos;s accounts.</Note>
           <ViewAllFoot href={routes.settings("security")}>Change your password and 2FA</ViewAllFoot>
         </div>
       </Panel>

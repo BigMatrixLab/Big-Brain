@@ -38,7 +38,6 @@ export interface VoiceSnapshot {
   screen: MediaStream | null;
   sharing: { mode: VoiceShareMode; audio: boolean } | null;
   talking: boolean;
-  pttHeld: boolean;
   remote: Record<TrackKey, MediaStreamTrack>;
   watching: string[];
   focusCamera: string | null;
@@ -57,7 +56,6 @@ const IDLE: Omit<VoiceSnapshot, "deviceId"> = {
   screen: null,
   sharing: null,
   talking: false,
-  pttHeld: false,
   remote: {},
   watching: [],
   focusCamera: null,
@@ -341,9 +339,8 @@ export class VoiceEngine {
 
   private applyMic(): void {
     if (!this.mic) return;
-    const prefs = getPrefs();
     const elsewhere = !!myDevice(this.snap.room, this.snap.deviceId)?.soundElsewhere;
-    this.mic.enabled = !this.snap.muted && !this.snap.deafened && !elsewhere && (prefs.inputMode !== "ptt" || this.snap.pttHeld);
+    this.mic.enabled = !this.snap.muted && !this.snap.deafened && !elsewhere;
   }
 
   private startMeter(): void {
@@ -381,12 +378,6 @@ export class VoiceEngine {
     this.set({ deafened, muted: deafened ? true : this.snap.muted });
     this.applyPrefs();
     this.send({ type: "state", deafened, muted: this.snap.muted });
-  }
-
-  setPtt(held: boolean): void {
-    if (held === this.snap.pttHeld) return;
-    this.set({ pttHeld: held });
-    this.applyMic();
   }
 
   /** "Unmute here": the sound comes back to this device and the person's other devices go quiet. */

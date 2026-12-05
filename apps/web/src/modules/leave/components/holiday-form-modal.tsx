@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import type { EntityId, Holiday } from "@big-brain/types";
-import { Alert, Button, DateField, Modal, Select, TextField } from "@big-brain/ui";
+import { Alert, Button, DateField, Modal, Note, Select, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 
@@ -84,7 +84,7 @@ export function HolidayFormModal({ target, year, onClose, onSaved }: HolidayForm
       }
     >
       <form className="flex flex-col gap-4" noValidate onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-        <p className="bb-muted m-0">Leave does not use days up on a holiday.</p>
+        <Note size="body">Leave does not use days up on a holiday.</Note>
         <DateField label="Date" value={draft.day} onValueChange={(day) => update({ day })} onBlur={() => setErrors((c) => ({ ...c, day: validate(draft).day }))} error={errors.day} />
         <TextField label="Name" value={draft.name} onValueChange={(name) => update({ name })} onBlur={() => setErrors((c) => ({ ...c, name: validate(draft).name }))} error={errors.name} placeholder="Victory Day" maxLength={80} data-autofocus />
         <Select

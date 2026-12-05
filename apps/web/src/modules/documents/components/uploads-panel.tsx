@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download, FileImage, FileText, Lock, Paperclip } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
 import type { UploadedDocument, UploadKind } from "@big-brain/types";
-import { FileDrop, formatFileSize, IconButton, Panel, Select, useToast, type FileDropItem } from "@big-brain/ui";
+import { FileDrop, type FileDropItem, formatFileSize, IconButton, Note, Panel, Select, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useOpenFile } from "@/shared/files/use-open-file";
 import { UPLOAD_KINDS, uploadTitle } from "../lib/uploads";
@@ -109,7 +109,7 @@ export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
       className="h-fit"
     >
       <div className="flex flex-col gap-4">
-        <p className="bb-muted m-0 type-ui">Add your CV, ID scan or signed contracts. Only you, Admins and Superadmins can see them.</p>
+        <Note size="ui">Add your CV, ID scan or signed contracts. Only you, Admins and Superadmins can see them.</Note>
         <Select
           label="What are you adding?"
           value={kind}

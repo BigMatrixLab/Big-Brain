@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Building2, CircleAlert, FlaskConical, Mail, SendHorizontal, ShieldCheck, UserPlus } from "lucide-react";
 import type { EntityId, Level, PersonAccount, RoleSummary } from "@big-brain/types";
-import { Alert, Button, Checkbox, Modal, Radio, RadioGroup, Select, TextField } from "@big-brain/ui";
+import { Alert, Button, Checkbox, Modal, Note, Radio, RadioGroup, Select, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { LEVEL_DESCRIPTION, LEVEL_LABEL, LEVELS, needsTwoFactor } from "../lib/labels";
@@ -113,7 +113,7 @@ export function InviteModal({ open, onClose, roles, onInvited }: InviteModalProp
       }
     >
       <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <p className="bb-muted m-0">They get an email with a one-time link to set their password and finish their profile.</p>
+        <Note size="body">They get an email with a one-time link to set their password and finish their profile.</Note>
         {formError ? (
           <Alert tone="danger" title="Could not send the invite" urgent>
             {formError.message}

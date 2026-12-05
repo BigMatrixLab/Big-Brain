@@ -1,7 +1,7 @@
 "use client";
 
 import { Wallet } from "lucide-react";
-import { EmptyState, Table } from "@big-brain/ui";
+import { EmptyState, Note, Table } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { AccountStats, AccountTotalsBar, accountColumns } from "./account-summary";
@@ -15,7 +15,7 @@ export function MyAccountPanel() {
 
   return (
     <section aria-label="My expense account" className="flex flex-col gap-4">
-      <p className="bb-muted m-0">Money owed to you for approved requests, by project. It is kept apart from your salary and never added to it.</p>
+      <Note size="body">Money owed to you for approved requests, by project. It is kept apart from your salary and never added to it.</Note>
       <AccountStats figures={data} rows={data?.rows} label="My account totals" />
       <Table
         caption="My expense account by project"

@@ -1614,3 +1614,177 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   html:has(.bb-frame) { scrollbar-gutter: auto; overflow: hidden; }
   .bb-frame__main { scrollbar-gutter: stable; }
 }
+
+/* ---------- Settings > Voice and video ----------
+   Notes as readout lines, the test as one row (state, level bar, button),
+   shortcuts as key caps, and in FUI a segmented sensitivity bar. */
+/* The icon stays beside the text when it wraps; only the shortcut line wraps its key sets. */
+.bb-vc-hint { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 6px 8px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.bb-vc-hint > .bb-ico { flex: none; width: 14px; height: 14px; }
+.bb-vc-hint > span { min-width: 0; }
+.bb-vc-hint.is-attention { color: var(--attention); }
+.bb-vc-hint.bb-vc-keys { flex-wrap: wrap; align-items: center; }
+.bb-vc-hint > .bb-ico { margin-top: 1px; }
+.bb-vc-keys__set { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.bb-vc-keys__set .bb-kbd:last-of-type { margin-right: 4px; }
+.bb-vc-testrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.bb-vc-state { display: inline-flex; flex-direction: column; min-width: 84px; font-size: 13px; font-weight: 600; line-height: 16px; color: var(--text-muted); }
+.bb-vc-state small { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
+.bb-vc-state.is-on { color: var(--success); }
+.bb-vc-state.is-low { color: var(--attention); }
+.bb-vc-sens { display: flex; flex-direction: column; gap: 6px; }
+.bb-vc-sens .bb-range { width: auto; }
+@media (max-width: 479px) {
+  .bb-vc-testrow { grid-template-columns: auto auto; }
+  .bb-vc-testrow .bb-vc-meter { grid-column: 1 / -1; grid-row: 2; }
+}
+
+[data-theme="fui"] .bb-vc-hint {
+  padding: 6px 10px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark);
+  font-family: var(--font-display); font-size: 11px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label);
+}
+[data-theme="fui"] .bb-vc-hint > .bb-ico { color: var(--accent-text); }
+[data-theme="fui"] .bb-vc-hint.is-attention { background: color-mix(in srgb, var(--attention) 12%, transparent); box-shadow: inset 2px 0 0 var(--attention); color: var(--attention); }
+[data-theme="fui"] .bb-vc-hint.is-attention > .bb-ico { color: var(--attention); }
+[data-theme="fui"] .bb-vc-keys .bb-kbd { height: 18px; padding: 0 5px; background: var(--hud-btn); color: var(--hud-text); box-shadow: inset 0 -2px 0 var(--hud-line); }
+[data-theme="fui"] .bb-vc-keys__set + .bb-vc-keys__set { padding-left: 10px; box-shadow: inset 1px 0 0 var(--hud-line); }
+[data-theme="fui"] .bb-vc-state {
+  padding: 5px 10px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-line);
+  font-family: var(--font-display); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hud-text-dim);
+}
+[data-theme="fui"] .bb-vc-state small { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.14em; }
+[data-theme="fui"] .bb-vc-state.is-on { box-shadow: inset 2px 0 0 var(--success); color: var(--success); }
+[data-theme="fui"] .bb-vc-state.is-low { box-shadow: inset 2px 0 0 var(--attention); color: var(--attention); }
+/* The level bar: square slanted cells, lit cells glow, the sensitivity line in the accent. */
+[data-theme="fui"] .bb-vc-meter { gap: 2px; height: 22px; }
+[data-theme="fui"] .bb-vc-meter i { border-radius: 0; background: var(--hud-track); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+[data-theme="fui"] .bb-vc-meter i.on { background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent); }
+[data-theme="fui"] .bb-vc-meter i.on.below { background: color-mix(in srgb, var(--accent) 35%, var(--hud-track)); box-shadow: none; }
+[data-theme="fui"] .bb-vc-meter__th { top: -5px; bottom: -5px; width: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+/* Sensitivity: a segmented bar lit up to the value, a tall accent thumb, the value as a readout. */
+[data-theme="fui"] .bb-vc-sens .bb-range { height: 22px; }
+[data-theme="fui"] .bb-vc-sens .bb-range::-webkit-slider-runnable-track {
+  height: 10px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--surface) calc(5% - 2px) 5%),
+    linear-gradient(90deg, var(--accent) 0 var(--p, 0%), var(--hud-track) var(--p, 0%) 100%);
+}
+[data-theme="fui"] .bb-vc-sens .bb-range::-moz-range-track {
+  height: 10px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--surface) calc(5% - 2px) 5%),
+    var(--hud-track);
+}
+[data-theme="fui"] .bb-vc-sens .bb-range::-moz-range-progress { height: 10px; background: var(--accent); }
+[data-theme="fui"] .bb-vc-sens .bb-range::-webkit-slider-thumb { width: 6px; height: 20px; margin-top: -5px; background: var(--hud-text); box-shadow: 0 0 0 2px var(--surface), 0 0 10px var(--accent); }
+[data-theme="fui"] .bb-vc-sens .bb-range::-moz-range-thumb { width: 6px; height: 20px; background: var(--hud-text); box-shadow: 0 0 0 2px var(--surface), 0 0 10px var(--accent); }
+[data-theme="fui"] .bb-vc-sens .bb-mono {
+  width: auto; min-width: 48px; padding: 2px 8px; text-align: center; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--accent);
+  font-family: var(--font-display) !important; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent-text);
+}
+/* Camera preview: square corners and a hairline, no cut corner. */
+[data-theme="fui"] .bb-vc-campv { border-radius: 0; box-shadow: inset 0 0 0 1px var(--hud-line); clip-path: none; }
+[data-theme="fui"] .bb-vc-campv .bb-vc-word { border-radius: 0; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Devices: the camera preview fills the pickers column's height, so its top
+   and bottom edges line up with the first label and the note. */
+/* The preview column is fixed (340px) from wide screens up, so the card stays as short as its pickers;
+   narrower, the preview sits under them at 16:9. (The 16:9 rule must not override the wide one.) */
+@media (max-width: 1023px) { .bb-vc-devices > .bb-vc-campv { aspect-ratio: 16 / 9; max-width: 420px; } }
+@media (min-width: 1024px) {
+  .bb-vc-devices { align-items: stretch; }
+  .bb-vc-devices > .bb-vc-campv { aspect-ratio: auto; height: 100%; min-height: 0; }
+}
+
+/* Microphone test: the level bar is also the sensitivity control. A range input
+   covers the bar; its thumb is the threshold line. Arrow keys move it by 1. */
+.bb-vc-testrow { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.bb-vc-meter { height: 30px; }
+.bb-vc-meter__range {
+  position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); margin: 0; padding: 0;
+  -webkit-appearance: none; appearance: none; background: transparent; cursor: ew-resize;
+}
+.bb-vc-meter__range::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.bb-vc-meter__range::-moz-range-track { height: 100%; background: transparent; }
+.bb-vc-meter__range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 42px; border: 0; border-radius: 2px; background: var(--vc-speak, var(--accent)); box-shadow: 0 0 0 2px var(--surface); }
+.bb-vc-meter__range::-moz-range-thumb { width: 4px; height: 42px; border: 0; border-radius: 2px; background: var(--vc-speak, var(--accent)); box-shadow: 0 0 0 2px var(--surface); }
+.bb-vc-meter__range:focus { outline: none; }
+.bb-vc-meter__range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.bb-vc-meter__range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.bb-vc-sensval { display: inline-flex; flex-direction: column; align-items: flex-end; min-width: 44px; font-size: 13px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-vc-sensval small { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
+@media (max-width: 479px) {
+  .bb-vc-testrow { grid-template-columns: auto 1fr auto; }
+  .bb-vc-testrow .bb-vc-meter { grid-column: 1 / -1; grid-row: 2; }
+}
+/* FUI: the line is a tall accent bar with a glow and a grip cap. */
+[data-theme="fui"] .bb-vc-meter { height: 26px; }
+[data-theme="fui"] .bb-vc-meter__range::-webkit-slider-thumb { width: 4px; height: 38px; border-radius: 0; background: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 10px var(--accent); }
+[data-theme="fui"] .bb-vc-meter__range::-moz-range-thumb { width: 4px; height: 38px; border-radius: 0; background: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 10px var(--accent); }
+[data-theme="fui"] .bb-vc-sensval {
+  align-items: flex-start; padding: 5px 10px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--accent);
+  font-family: var(--font-display); font-size: 13px; letter-spacing: 0.04em; color: var(--accent-text);
+}
+[data-theme="fui"] .bb-vc-sensval small { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.14em; }
+[data-theme="fui"] .bb-vc-devices > .bb-vc-campv { box-shadow: inset 0 0 0 1px var(--hud-line); }
+
+/* Segmented controls and tabs are as wide as their options, never stretched to the row (a flex column stretches
+   children with an auto width). Like the top bar's tabs. */
+[data-theme="fui"] .bb-segctrl, [data-theme="fui"] .bb-tabs { width: fit-content; max-width: 100%; }
+
+/* FUI notices (Alert, Banner, bb-notice) read like the Voice settings notice: a tinted strip with a 2px
+   bar in the tone, square corners, the icon beside condensed uppercase type in the tone. Danger keeps its tape. */
+[data-theme="fui"] :is(.bb-alert, .bb-banner) {
+  gap: 8px; padding: 7px 12px; border-radius: 0; clip-path: none;
+  background: color-mix(in srgb, var(--tone, var(--accent-text)) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--tone, var(--accent-text));
+}
+[data-theme="fui"] .bb-alert.bb-alert--danger { box-shadow: none; padding-left: 14px; background-image: var(--bb-tape-wash); }
+[data-theme="fui"] :is(.bb-alert, .bb-banner) > .bb-ico { flex: none; width: 14px; height: 14px; margin-top: 1px; color: var(--tone, var(--accent-text)); }
+[data-theme="fui"] .bb-banner > .bb-ico { margin-top: 0; }
+[data-theme="fui"] :is(.bb-alert__title, .bb-banner__text) {
+  font-family: var(--font-display); font-size: 11px; line-height: 16px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tone, var(--accent-text));
+}
+[data-theme="fui"] .bb-alert__text { margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--text-muted); }
+[data-theme="fui"] .bb-alert__actions { margin-top: 6px; }
+/* Note: a neutral strip (accent icon, label-grey type); attention is amber. */
+[data-theme="fui"] .bb-notice {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark);
+  font-family: var(--font-display); font-size: 11px; line-height: 16px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label);
+}
+[data-theme="fui"] .bb-notice > .bb-ico { flex: none; width: 14px; height: 14px; margin-top: 1px; color: var(--accent-text); }
+[data-theme="fui"] .bb-notice > span { min-width: 0; }
+[data-theme="fui"] .bb-notice.is-attention { background: color-mix(in srgb, var(--attention) 12%, transparent); box-shadow: inset 2px 0 0 var(--attention); color: var(--attention); }
+[data-theme="fui"] .bb-notice.is-attention > .bb-ico { color: var(--attention); }
+
+/* Approve and Decline (FUI): the icon carries the tone at rest; on hover the button fills with it,
+   green for Approve and red for Decline, with a matching edge and corner tick. */
+[data-theme="fui"] .bb-btn--approve .bb-ico { color: var(--success); }
+[data-theme="fui"] .bb-btn--decline .bb-ico { color: var(--hud-red-text); }
+[data-theme="fui"] .bb-btn--approve:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--success) 18%, var(--hud-btn)); color: var(--success);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 55%, transparent); --bb-tick: var(--success);
+}
+[data-theme="fui"] .bb-btn--decline:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--hud-red) 20%, var(--hud-btn)); color: var(--hud-red-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hud-red-text) 55%, transparent); --bb-tick: var(--hud-red-text);
+}
+
+/* FUI: field hints, warnings, errors and success lines, and the status line (bb-note), are the same
+   notice strip as Note: tint, 2px bar on the left, icon, condensed uppercase type. Neutral for hints,
+   amber for warnings (text-attention), red for errors, green for success. */
+[data-theme="fui"] :is(.bb-field__hint, .bb-field__error, .bb-field__ok, .bb-note) {
+  --tone: var(--hud-mark); --tone-ink: var(--text-label); --tone-icon: var(--accent-text); --tone-bg: var(--hud-tab-dim);
+  display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 6px 10px;
+  background: var(--tone-bg); box-shadow: inset 2px 0 0 var(--tone);
+  font-family: var(--font-display); font-size: 11px; line-height: 16px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--tone-ink);
+}
+[data-theme="fui"] .bb-field__hint.text-attention { --tone: var(--attention); --tone-ink: var(--attention); --tone-icon: var(--attention); --tone-bg: color-mix(in srgb, var(--attention) 12%, transparent); }
+[data-theme="fui"] .bb-field__error { --tone: var(--hud-red-text); --tone-ink: var(--hud-red-text); --tone-icon: var(--hud-red-text); --tone-bg: color-mix(in srgb, var(--hud-red) 14%, transparent); }
+[data-theme="fui"] .bb-field__ok { --tone: var(--success); --tone-ink: var(--success); --tone-icon: var(--success); --tone-bg: color-mix(in srgb, var(--success) 12%, transparent); }
+[data-theme="fui"] :is(.bb-field__hint, .bb-field__error, .bb-field__ok, .bb-note) > .bb-ico { flex: none; width: 14px; height: 14px; margin-top: 1px; color: var(--tone-icon); }
+[data-theme="fui"] .bb-note::before { content: none; }
+[data-theme="fui"] .bb-notice.is-danger { background: color-mix(in srgb, var(--hud-red) 14%, transparent); box-shadow: inset 2px 0 0 var(--hud-red-text); color: var(--hud-red-text); }
+[data-theme="fui"] .bb-notice.is-danger > .bb-ico { color: var(--hud-red-text); }
+[data-theme="fui"] .bb-gridhint { padding: 6px 10px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }

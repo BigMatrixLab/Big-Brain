@@ -108,7 +108,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
         </span>
       </div>
       {joined ? <SoundElsewhereBanner /> : null}
-      {joinProblem && !joined ? <p className="bb-vc-note">{joinProblem}</p> : null}
+      {joinProblem && !joined ? <p className="bb-vc-note bb-notice">{joinProblem}</p> : null}
       {joined && live.length > 0 ? (
         <div className="bb-vc-livebar" role="group" aria-label="Live now">
           {live.map((p) => (

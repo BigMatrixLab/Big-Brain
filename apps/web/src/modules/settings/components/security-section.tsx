@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CircleAlert, CircleCheck, CircleDashed, Copy, Download, KeyRound, QrCode, RefreshCw, Shield, ShieldCheck } from "lucide-react";
 import type { SecurityOverview } from "@big-brain/types";
 import { formatDate } from "@big-brain/shared";
-import { Alert, Button, LoadingRegion, Modal, Panel, SkeletonItem, SkeletonText, StatusTag, TextField, useToast } from "@big-brain/ui";
+import { Alert, Button, LoadingRegion, Modal, Note, Panel, SkeletonItem, SkeletonText, StatusTag, TextField, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -218,13 +218,13 @@ function TwoFactorPanel({ security }: { security: SecurityOverview }) {
         </dl>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-            <span className="type-meta text-text-muted">
+            <Note tone={security.twoFactorEnabled || !security.twoFactorRequired ? undefined : "attention"}>
               {security.twoFactorEnabled
                 ? `You sign in with a password and ${methods.join(" or ").toLowerCase()}.`
                 : security.twoFactorRequired
                   ? "Your level requires a second step at sign-in. It protects salary and document data."
                   : "Optional for you, and recommended. A code from your phone keeps your account safe if your password leaks."}
-            </span>
+            </Note>
           </div>
           <Link href={routes.setup2fa} className={security.twoFactorEnabled ? "bb-btn bb-btn--secondary" : "bb-btn"}>
             <QrCode className="bb-ico" aria-hidden />
@@ -247,7 +247,7 @@ function RecoveryCodesPanel({ security, onChanged }: { security: SecurityOvervie
   if (!security.twoFactorEnabled) {
     return (
       <Panel title="Recovery codes" icon={KeyRound} headingLevel={3}>
-        <p className="bb-muted m-0">Recovery codes come with 2FA. Set up 2FA first, then keep the codes somewhere safe.</p>
+        <Note size="body">Recovery codes come with 2FA. Set up 2FA first, then keep the codes somewhere safe.</Note>
       </Panel>
     );
   }
@@ -287,7 +287,7 @@ function RecoveryCodesPanel({ security, onChanged }: { security: SecurityOvervie
           meterLabel={`${left} of ${CODE_COUNT} recovery codes left`}
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="type-meta min-w-0 flex-1 basis-60 text-text-muted">Use one if you lose your phone. Each code works once.</span>
+          <Note className="min-w-0 flex-1 basis-60">Use one if you lose your phone. Each code works once.</Note>
           <Button variant="secondary" icon={RefreshCw} onClick={() => setConfirmOpen(true)}>
             Regenerate codes
           </Button>

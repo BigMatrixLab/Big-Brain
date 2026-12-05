@@ -49,7 +49,7 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" description="Your profile, how Big-Matrix Ops looks, what reaches you, and how you sign in." />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[248px_minmax(0,1fr)] md:items-start">
-        <nav aria-label="Settings sections" className={cx(chosen !== null && "max-md:hidden", "md:sticky md:top-20")}>
+        <nav aria-label="Settings sections" className={cx(chosen !== null && "max-md:hidden", "md:sticky md:top-0")}>
           {/* Each section as a tile: its number, icon, name and what is in it. */}
           <ul ref={sectionsRef} className="bb-settingsnav m-0 flex list-none flex-col gap-0.5 p-0 max-md:overflow-hidden max-md:rounded-card max-md:border max-md:border-separator max-md:bg-surface">
             {SETTINGS_SECTIONS.map((section, index) => {

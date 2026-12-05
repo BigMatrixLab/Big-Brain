@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CircleCheck, CircleX, Info } from "lucide-react";
 import type { FundOpportunity } from "@big-brain/types";
 import { dhakaDayKey, suggestFundCode } from "@big-brain/shared";
-import { Alert, Button, DateField, Modal, MoneyField, TextArea, TextField } from "@big-brain/ui";
+import { Alert, Button, DateField, Modal, MoneyField, Note, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { defaultDates } from "../lib/tracker-view";
@@ -71,7 +71,7 @@ export function ApproveModal({ card, onClose, onApproved }: { card: FundOpportun
             void submit();
           }}
         >
-          <p className="bb-muted m-0">The fund opens in Finance. Add the PI, RAs and award ID there with Edit details.</p>
+          <Note size="body">The fund opens in Finance. Add the PI, RAs and award ID there with Edit details.</Note>
           <TextField label="Project title" value={name} onValueChange={setName} maxLength={120} data-autofocus />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <MoneyField label="Total award amount" value={total} onValueChange={setTotal} hint="From the card. Change it if the award differs." />
@@ -79,10 +79,11 @@ export function ApproveModal({ card, onClose, onApproved }: { card: FundOpportun
             <DateField label="Starts on" value={dates.startsOn} today={today} onValueChange={(startsOn) => setDates((d) => ({ ...d, startsOn }))} />
             <DateField label="Ends on" value={dates.endsOn} today={today} onValueChange={(endsOn) => setDates((d) => ({ ...d, endsOn }))} />
           </div>
-          <p className="m-0 flex items-start gap-2 rounded-control bg-surface-raised px-3 py-2 type-meta">
+          <p className="m-0 flex items-start gap-2 rounded-control bg-surface-raised px-3 py-2 type-meta fui:hidden">
             <Info className="bb-ico mt-0.5 flex-none text-text-muted" aria-hidden />
             The fund starts with the five categories: RA salary, Equipment, Data collection, Transportation and Others.
           </p>
+          <Note className="standard:hidden">The fund starts with the five categories: RA salary, Equipment, Data collection, Transportation and Others.</Note>
           {error || state.error ? (
             <Alert tone="danger" title="Not approved yet">
               {error ?? state.error?.message}

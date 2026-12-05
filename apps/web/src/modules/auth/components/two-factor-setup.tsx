@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Download, KeyRound, RotateCcw, ShieldCheck } from "lucide-react";
 import type { ApiError } from "@big-brain/api-client";
-import { Alert, Button, Checkbox, CodeInput, LoadingRegion, Skeleton, Stepper } from "@big-brain/ui";
+import { Alert, Button, Checkbox, CodeInput, LoadingRegion, Note, Skeleton, Stepper } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { downloadText, groupSecret, RECOVERY_FILE_NAME, recoveryCodesText } from "../lib/recovery-codes";
@@ -107,7 +107,7 @@ export function TwoFactorSetup({
                 >
                   {groupSecret(setup.data.secret)}
                 </code>
-                <span className="type-meta text-text-muted">Choose a time-based key with 6 digits.</span>
+                <Note>Choose a time-based key with 6 digits.</Note>
               </div>
               <div>
                 <CopyButton text={setup.data.secret} label="Copy key" />

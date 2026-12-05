@@ -112,13 +112,12 @@ test.describe("Voice rooms", () => {
     await expect(card).toBeHidden();
   });
 
-  test("Settings > Voice and video: push to talk key and switches @phone", async ({ page }) => {
+  test("Settings > Voice and video: switches, no input mode tabs @phone", async ({ page }) => {
     await setMock(page, { viewerId: people.misbah });
     await page.goto("/settings/?tab=voice");
     const m = main(page);
     await expect(m.getByRole("heading", { name: "Microphone test" })).toBeVisible();
-    await m.getByRole("button", { name: "Push to talk" }).click();
-    await expect(m.getByRole("button", { name: "Change key: `" })).toBeVisible();
+    await expect(m.getByRole("group", { name: "Input mode" })).toHaveCount(0);
     const joinMuted = m.getByRole("switch", { name: "Join muted" });
     await joinMuted.click();
     await expect(joinMuted).toBeChecked();

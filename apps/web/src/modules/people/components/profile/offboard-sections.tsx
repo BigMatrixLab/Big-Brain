@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Alert, Select, type SelectOption } from "@big-brain/ui";
+import { Alert, Note, Select, type SelectOption } from "@big-brain/ui";
 import { formatDateTime, formatTaka } from "@big-brain/shared";
 import type { Offboarding, Person, PersonRef } from "@big-brain/types";
 import { routes } from "@/shared/nav/routes";
@@ -23,7 +23,7 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
     <section className="flex flex-col gap-3" aria-label={title}>
       <div className="flex flex-col gap-0.5">
         <h3 className="bb-label m-0">{title}</h3>
-        {hint ? <p className="bb-muted type-meta m-0">{hint}</p> : null}
+        {hint ? <Note>{hint}</Note> : null}
       </div>
       {children}
     </section>

@@ -7,7 +7,7 @@ import { deviceKind } from "./device";
 import { canShareAudio, levelFromRms, tuneOpus } from "./media";
 import { mainSpeaker, personLine, roomPeople } from "./people";
 import { diffPlans, otherDevicesOf, planTracks, type PlanInput } from "./plan";
-import { DEFAULT_PREFS, keyName, parsePrefs, volumeFor } from "./prefs";
+import { DEFAULT_PREFS, parsePrefs, volumeFor } from "./prefs";
 import { projectRoomId, roomIdFromLink, roomLink } from "./room-link";
 
 function device(userId: string, deviceId: string, extra: Partial<VoiceDevice> = {}): VoiceDevice {
@@ -134,16 +134,15 @@ describe("media helpers", () => {
 
 describe("prefs, shortcuts and display", () => {
   it("keeps only known prefs of the right type", () => {
-    const p = parsePrefs(JSON.stringify({ sensitivity: 140, inputMode: "shout", joinMuted: true, volumes: { usr_a: 150 }, mutedForMe: ["usr_b", 3], extra: 1 }));
+    const p = parsePrefs(JSON.stringify({ sensitivity: 140, echoCancellation: "yes", noiseSuppression: false, joinMuted: true, volumes: { usr_a: 150 }, mutedForMe: ["usr_b", 3], extra: 1 }));
     expect(p.sensitivity).toBe(100);
-    expect(p.inputMode).toBe("voice");
+    expect(p.noiseSuppression).toBe(false);
+    expect(p.echoCancellation).toBe(true);
     expect(p.joinMuted).toBe(true);
     expect(p.mutedForMe).toEqual(["usr_b"]);
     expect(volumeFor(p, "usr_a")).toBe(150);
     expect(volumeFor(p, "usr_c")).toBe(100);
     expect(parsePrefs("not json")).toEqual(DEFAULT_PREFS);
-    expect(keyName("Backquote")).toBe("`");
-    expect(keyName("KeyV")).toBe("V");
   });
 
   it("maps Ctrl Shift M and D to mute and deafen", () => {

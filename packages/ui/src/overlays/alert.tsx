@@ -2,7 +2,7 @@
 
 import { forwardRef, useId, type HTMLAttributes, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { X } from "lucide-react";
+import { Info, TriangleAlert, X } from "lucide-react";
 import { cx } from "../lib/cx";
 import { TONE_ICON, toneStyle, type Tone } from "./tone";
 
@@ -122,5 +122,40 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
       {action}
       {onDismiss ? <DismissButton onClick={onDismiss} label={dismissLabel} /> : null}
     </div>
+  );
+});
+
+const NOTE_SIZE = {
+  meta: "standard:type-meta",
+  ui: "standard:type-ui",
+  small: "standard:text-[14px]",
+  body: "",
+} as const;
+
+export interface NoteProps extends HTMLAttributes<HTMLParagraphElement> {
+  /** A short explanation or tip inside a card. */
+  children: ReactNode;
+  /** Defaults to Info. Shown in FUI only. */
+  icon?: LucideIcon;
+  /** attention: amber, for a caveat. */
+  tone?: "attention";
+  /** Standard type size: meta (13px), ui, small (14px), or the body size. FUI is always the notice type. */
+  size?: keyof typeof NOTE_SIZE;
+}
+
+/**
+ * A one-line note in a card: plain muted text in Standard; in FUI the notice strip
+ * (tint, bar on the left, icon, condensed uppercase type), like the Voice settings notice.
+ */
+export const Note = forwardRef<HTMLParagraphElement, NoteProps>(function Note(
+  { icon, tone, size = "meta", className, children, ...rest },
+  ref,
+) {
+  const Icon = icon ?? (tone === "attention" ? TriangleAlert : Info);
+  return (
+    <p ref={ref} className={cx("bb-notice m-0 standard:text-text-muted", tone && `is-${tone}`, NOTE_SIZE[size], className)} {...rest}>
+      <Icon className="bb-ico standard:hidden" aria-hidden />
+      <span>{children}</span>
+    </p>
   );
 });

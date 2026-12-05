@@ -219,7 +219,7 @@ Live voice rooms with the feel of Discord voice channels: drop in, talk, share a
 
 **Talking**
 
-- Join with the microphone on and the camera off ("Join muted" in Settings). Mute, deafen, push to talk (a key on desktop), voice activity with a sensitivity slider and a live meter, a speaking ring, volume per person from 0 to 200% and Mute for me, remembered on that device.
+- Join with the microphone on and the camera off ("Join muted" in Settings). Mute, deafen, voice activity with a sensitivity slider and a live meter, a speaking ring, volume per person from 0 to 200% and Mute for me, remembered on that device.
 - Noise suppression and echo cancellation (the browser's own filters), join and leave sounds, a soundboard of short built-in sounds (Clear Clutter turns other people's off), music mode per room (128 kbps stereo, filters off), a connection panel, Ctrl Shift M and Ctrl Shift D.
 - Rooms reconnect on their own after a drop and keep the person's place for 30 seconds.
 

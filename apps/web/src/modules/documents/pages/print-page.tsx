@@ -63,10 +63,12 @@ export default function PrintPage() {
           ) : null}
         </div>
         {data ? (
-          <p className="bb-muted mx-auto m-0 flex max-w-[860px] items-start gap-1.5 px-4 pb-3 type-meta">
-            <Info className="bb-ico mt-0.5 flex-none" aria-hidden />
-            To save a PDF, choose Save as PDF as the destination in the print dialog. Set margins to Default and turn headers and footers off.
-          </p>
+          <div className="mx-auto max-w-[860px] px-4 pb-3">
+            <p className="bb-notice bb-muted m-0 flex items-start gap-1.5 standard:type-meta">
+              <Info className="bb-ico mt-0.5 flex-none" aria-hidden />
+              <span>To save a PDF, choose Save as PDF as the destination in the print dialog. Set margins to Default and turn headers and footers off.</span>
+            </p>
+          </div>
         ) : null}
       </div>
 
