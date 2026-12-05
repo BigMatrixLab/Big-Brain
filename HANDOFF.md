@@ -8,7 +8,7 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
 
 ### State
 
-- `main` (`49e0813` and earlier) is **live**. It includes the Standard v4 redesign Phases 0 to 3, the teammate's settings and UI update (`3d2303b`), and the plan docs.
+- `main` (`6ae8a92` and earlier) is **live**. It includes the Standard v4 redesign Phases 0 to 3, the teammate's settings and UI update (`3d2303b`), and the plan docs.
 - Branch `doc-hub`, commit "feat(files): view pdfs and images...", holds **Slice A** of `docs/01-product/document-hub-library-plan.md`. It is built but its validation is **not finished**:
   - Done and passing: typecheck, `pnpm test` (api 409, web 272, ui 59, api-client 390, shared 52, document-templates 7), `pnpm build`, and `tests/e2e/specs/file-viewer.spec.ts` (5 of 5, desktop).
   - Partly done: chat attachments. The name opens the viewer through a new optional `onOpenAttachment` prop on `ChatMessage`, and the icon downloads. Run the chat e2e specs to confirm.
@@ -34,9 +34,9 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
 
 ### Cloud environment rules
 
-- **A push to `main` deploys**, from anywhere, the cloud included.
-  - The pre-push hook runs typecheck and unit tests. Then GitHub Actions (workflow Deploy, `.github/workflows/deploy.yml`) applies D1 migrations, builds and deploys, using the repository secret `CLOUDFLARE_API_TOKEN`. See the README, "Auto-deploy when you push to main".
-  - Work on `doc-hub`. When a slice is validated and committed, merge it into `main` and push `main` to put it live, but only when the owner says to deploy. Afterwards, check the Deploy run passed (`gh run list --workflow Deploy`) and that the live site answers (https://big-brain.mkhanmisbah007.workers.dev/sign-in/ gives 200).
+- **Every change to `main` deploys** through GitHub Actions (workflow Deploy, `.github/workflows/deploy.yml`): D1 migrations, build, deploy, using the repository secret `CLOUDFLARE_API_TOKEN`. See the README, "Auto-deploy when you push to main".
+  - `main` is protected by a GitHub rule: a direct `git push origin main` is rejected ("commit_refs_rules"). Change `main` only through a pull request.
+  - Work on `doc-hub`. When the owner says to deploy: open a pull request from `doc-hub` to `main` and merge it. Afterwards, check the Deploy run passed (`gh run list --workflow Deploy`) and that the live site answers (https://big-brain.mkhanmisbah007.workers.dev/sign-in/ gives 200).
 - Setup:
   - `pnpm install`, which also enables the pre-push checks;
   - `pnpm exec playwright install --with-deps chromium`.
@@ -45,8 +45,11 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
   - conventional commits, with no line over 100 characters;
   - **no `Co-Authored-By` or other AI attribution lines** (project rule);
   - never `--no-verify`;
-  - push `doc-hub` after each committed slice; push `main` (which deploys) only when the owner asks.
-- Models: Opus (medium effort) writes code and checks it. One agent at a time.
+  - push `doc-hub` after each committed slice; change `main` (which deploys) only when the owner asks.
+- Models (the cloud has no RAM limit):
+  - Opus plans, splits the work, writes exact briefs, reviews every agent's result and runs the final gates.
+  - Sonnet agents write the code. Run several in parallel when the work splits cleanly, with no two agents editing the same file.
+  - After each batch, Opus checks the result (typecheck, tests, review) before starting the next.
 - Replies to the owner: short bullets, the result first, one screenful.
 
 ## Previous hand-off (updated 2 Dec 2026)
