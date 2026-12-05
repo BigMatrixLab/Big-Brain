@@ -71,7 +71,7 @@ Run locally (the mock build the e2e suite serves, and the full dev stack for pag
 | 14 | People: list, person hub tabs, edit profile, offboarding sheet | Each |
 | 15 | Leave: my leave, calendar, requests, settings | Each |
 | 16 | Notifications, Settings, command menu search, Activity timeline | Each |
-| 17 | Final: full e2e, full FUI parity, every page at all four widths in one sweep; decision record `0018-standard-ink-world.md` (the branch's 0014, renumbered), component READMEs and previews, `CHANGELOG.md`, `HANDOFF.md`; owner approves the screenshots, then merge to main and deploy | All |
+| 17 | Final: full e2e, full FUI parity, every page at all four widths in one sweep; decision record `0020-standard-ink-world.md` (the branch's 0014, renumbered), component READMEs and previews, `CHANGELOG.md`, `HANDOFF.md`; owner approves the screenshots, then merge to main and deploy | All |
 
 Each phase is committed on `feat/standard-v4` when its gate passes. The owner can look at any phase's screenshots on the way.
 
