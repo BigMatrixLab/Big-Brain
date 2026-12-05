@@ -76,7 +76,7 @@ export type AuditAction =
 /** The area an action belongs to, for the action filter. */
 export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "leave" | "documents" | "other";
 
-export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "voice_room" | "trash" | "audit";
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "voice_room" | "trash" | "audit" | "storage";
 
 export interface AuditTarget {
   type: AuditTargetType;

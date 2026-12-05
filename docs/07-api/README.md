@@ -367,6 +367,25 @@ Admins and Superadmins see and change everything. A Member sees only active, non
 
 Files of library documents are also served through `GET /api/v1/files/:id/url` with the same read rule.
 
+### Admin: storage
+
+Client module: `settings` (Storage). Contracts: `packages/types/src/storage.ts`, `packages/validation/src/storage.ts`. Decision 0018. Superadmin only; Members and Admins get `forbidden` (403). Only confirmed files count anywhere here.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/storage` | S | `StorageUsage`: `totalBytes`, `byModule` (`{ module, bytes, files }`, largest first, `module` is `files.owner_module`), `limitBytes` (10 GiB) and `warnBytes` (8 GiB). One query: `SUM(size_bytes)` and `COUNT(*)` grouped by module |
+| GET | `/api/v1/admin/files/manifest?cursor=` | S | `FileManifestPage`: 500 rows, oldest first by `(created_at, id)`, opaque keyset `nextCursor` (null on the last page). Bad cursor is `invalid_input`. At most 3 queries a page (files; library links with document, category and project; same-title check), so it fits the 10 ms CPU budget. Ids go into the SQL as one JSON parameter (`json_each`) because D1 allows 100 bound parameters per query |
+| POST | `/api/v1/admin/files/urls` | S | Body `{ fileIds }`, 1 to 50 ids. Returns `FileUrls`: signed download links in request order with `&dl=1` added (forces a download), valid 5 minutes. Unknown and unconfirmed ids are left out. *Audited* once per call (`files.urls_issued`, `metadata.count`) |
+| POST | `/api/v1/admin/files/events` | S | Body `{ kind: "list_downloaded" \| "export_started", fileCount }`. The browser calls it when it saves the file list or starts an export. Returns 204. *Audited* (`files.list_downloaded`, `files.export_started`, `metadata.count`) |
+
+Export `path` (always `/` separated; every segment is cleaned for Windows, macOS and Linux):
+
+- Library files: `Library/<Company|Lab|Both>/<category>/<title> (v<n>).<ext>`. `Both` means the document has no entity. The extension comes from the stored file name, lower case, and is left out when there is none.
+- Other files: `<Module>/<yyyy-mm>/<id>-<filename>`. Folders: card `Projects`, chat `Chat`, expense `Expenses`, fund `Funds`, fund_call `Fund tracker`, document `Documents`, person_file `People`, leave `Leave`, avatar `Avatars`; any other module keeps its raw name. The month is the Dhaka month of `createdAt`.
+- Cleaning: `/ \ : * ? " < > |` and control characters become `-`; trailing dots and spaces are removed; Windows device names (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9) get `_` added; each segment is at most 120 characters, cut in the title so the extension stays; an empty name becomes `untitled`.
+- Same title: two library documents in the same entity and category with the same title (ignoring case, archived ones included, because their files are exported too) would clash. Their files get ` [<last 6 characters of the document id>]` after the version, for example `Twin (v1) [aaa111].pdf`. Titles that are unique never carry a suffix.
+- `entity` is `Company`, `Lab` or `Both` for library files and `project` is the linked project name or null; both are null for other files.
+
 ### Search
 
 Client module: `search`.
