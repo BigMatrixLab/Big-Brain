@@ -45,12 +45,12 @@ export default function MeetingPage() {
 
 function MeetingSkeleton() {
   return (
-    <LoadingRegion label="Loading meeting" className="flex flex-col gap-6">
+    <LoadingRegion label="Loading meeting" className="bb-cq flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <Skeleton width={280} height={28} />
         <Skeleton width="40%" />
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="bb-split grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">
           <Skeleton shape="block" height={140} />
           <Skeleton shape="block" height={220} />
@@ -135,7 +135,7 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
   );
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title={meeting.title}
         breadcrumbs={[{ label: "Meetings", href: routes.meetings }]}
@@ -158,7 +158,7 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="bb-split grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
           <Panel title="Details" headingLevel={2} icon={Calendar}>
             <MeetingDetails meeting={meeting} />
@@ -238,6 +238,6 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
           });
         }}
       />
-    </>
+    </div>
   );
 }

@@ -93,7 +93,7 @@ export default function MeetingsPage() {
   const projectName = planning?.projects.find((p) => p.id === projectId)?.name;
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title="Meetings"
         description="Meetings you are invited to or organise. Times are Dhaka time."
@@ -172,7 +172,7 @@ export default function MeetingsPage() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 

@@ -196,7 +196,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
       open
       onClose={onClose}
       title={editing ? "Edit meeting" : "New meeting"}
-      className="sm:max-w-[520px]"
+      className="bb-cardsheet sm:max-w-[520px]"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
@@ -252,7 +252,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
 
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="bb-label mb-2 p-0">When (Dhaka time)</legend>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="bb-mtgwhengrid grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <DateField
               id={FIELD_IDS.date}
               className="col-span-2 sm:col-span-1"

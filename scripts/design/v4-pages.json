@@ -52,7 +52,13 @@
     {"name": "chat-dm", "path": "/chat/?c=dm_farhan_tanvir", "signedIn": true, "actions": [{"waitFor": "[role=log] article"}, {"wait": 400}]},
     {"name": "chat-thread", "path": "/chat/?c=ch_scriptor", "signedIn": true, "actions": [{"waitFor": "[role=log] article"}, {"hover": "[role=log] article:has-text('Looks right')"}, {"click": "Reply in thread", "within": "[role=log] article:has-text('Looks right')"}, {"waitFor": "aside[aria-labelledby=chat-thread-title] [role=log]"}, {"wait": 500}]},
     {"name": "chat-menu", "path": "/chat/?c=ch_scriptor", "signedIn": true, "actions": [{"waitFor": "[role=log] article"}, {"hover": "[role=log] article:has-text('Looks right')"}, {"click": "More actions", "within": "[role=log] article:has-text('Looks right')"}, {"waitFor": "[role=menu]"}, {"wait": 400}]},
-    {"name": "chat-voice", "path": "/chat/?v=lng_scriptor", "signedIn": true, "actions": [{"waitFor": "text=In the room"}, {"wait": 400}]}
+    {"name": "chat-voice", "path": "/chat/?v=lng_scriptor", "signedIn": true, "actions": [{"waitFor": "text=In the room"}, {"wait": 400}]},
+    {"name": "meetings-past", "path": "/meetings/", "signedIn": true, "actions": [{"click": "Past"}, {"wait": 600}]},
+    {"name": "meeting", "path": "/meetings/view/?id=mtg_townhall", "signedIn": true, "actions": [{"waitFor": "text=Action items"}, {"wait": 400}]},
+    {"name": "meeting-actions", "path": "/meetings/view/?id=mtg_scr_review_1112", "signedIn": true, "actions": [{"waitFor": "text=Action items"}, {"scrollTo": "ul[aria-label='Action items']"}, {"wait": 400}]},
+    {"name": "meeting-new", "path": "/meetings/", "signedIn": true, "actions": [{"click": "New meeting"}, {"waitFor": "[role=dialog]"}, {"wait": 600}]},
+    {"name": "meeting-edit", "path": "/meetings/view/?id=mtg_townhall", "signedIn": true, "actions": [{"click": "Edit meeting"}, {"waitFor": "[role=dialog]"}, {"wait": 600}]},
+    {"name": "meet-now", "path": "/meetings/", "signedIn": true, "actions": [{"click": "Meet now"}, {"waitFor": "[role=dialog]"}, {"wait": 600}]}
   ],
   "waivers": [
     { "page": "sign-in-verify", "match": "input|on|", "rule": "small", "reason": "the 24px box is inside a 44px checkbox row whose label toggles it (the row is the target)", "until": "none" },
@@ -66,10 +72,6 @@
     { "page": "two-factor-setup", "match": "Help", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
     { "page": "two-factor-setup", "match": "Collapse sidebar", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
     { "page": "home", "match": "Help", "rule": "small", "reason": "app shell control, 40px with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
-    { "page": "home", "match": "11:00 AM Scriptor weekly sync", "rule": "small", "reason": "the timeline chip repeats the meeting row listed below it; the row is the touch target and the chip is a visual summary", "until": "Phase 9" },
-    { "page": "dashboard", "match": "11:00 AM Scriptor weekly sync", "rule": "small", "reason": "the timeline chip repeats the meeting row listed below it; the row is the touch target and the chip is a visual summary", "until": "Phase 9" },
-    { "page": "dashboard", "match": "9:30 AM Scriptor standup", "rule": "small", "reason": "timeline chip repeats the meeting row below it (see Scriptor weekly sync)", "until": "Phase 9" },
-    { "page": "dashboard", "match": "3:00 PM Monsoon sensor review", "rule": "small", "reason": "timeline chip repeats the meeting row below it (see Scriptor weekly sync)", "until": "Phase 9" },
     { "page": "dashboard", "match": "week of", "rule": "small", "reason": "Log Book grid cells are 34px on a six-week grid that has to fit a phone card; they are spaced 6px apart (WCAG 2.5.8 passes); Log Book grid is Phase 10", "until": "Phase 10" },
     { "page": "home-decline", "match": "Close", "rule": "small", "reason": "shared modal close button is 32px with a mouse pointer; 44px on touch (pointer: coarse, forms.css); the modal is Phase 3", "until": "Phase 16" },
     { "page": "home-decline", "match": "Go back", "rule": "small", "reason": "shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css)", "until": "Phase 16" },
@@ -276,6 +278,18 @@
     {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "Collapse sidebar", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
     {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu"], "match": "bb-mention", "rule": "small", "reason": "inline @mention button inside a sentence; WCAG 2.5.8 exempts inline targets", "until": "none"},
     {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "input.bb-sr", "rule": "small", "reason": "visually hidden file input (1px); the Attach file button is the target", "until": "none"},
-    {"page": "chat-thread", "match": "input|on|", "rule": "small", "reason": "the 22px box is inside a 44px checkbox row (Also send to #scriptor) whose label toggles it", "until": "none"}
+    {"page": "chat-thread", "match": "input|on|", "rule": "small", "reason": "the 22px box is inside a 44px checkbox row (Also send to #scriptor) whose label toggles it", "until": "none"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "Skip to content", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "Entity: All", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "|Search|", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "Notifications, 5 unread", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "Account menu", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "|Help|", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "Collapse sidebar", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meetings-past", "meeting", "meeting-actions", "meeting-new", "meeting-edit", "meet-now"], "match": "Back to Meetings", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["meeting-actions", "meeting-new", "meeting-edit", "meet-now", "meeting"], "match": "input|", "rule": "small", "reason": "the checkbox, radio or switch box sits inside a 44px row whose label toggles it (the row is the target)", "until": "none"},
+    {"page": ["meetings", "meetings-past"], "match": "Now ", "rule": "clipped", "reason": "false reading: the Now label is 76px of text in a 92px capsule (nothing is cut)", "until": "none"},
+    {"page": ["meeting-new", "meeting-edit"], "match": "/ 4000", "rule": "contrast", "reason": "false reading at 768: the field's counter and the invited count sit below the form sheet's scroll area (past its footer edge), so the gate samples the page behind it", "until": "none"},
+    {"page": ["meeting-new", "meeting-edit"], "match": " invited", "rule": "contrast", "reason": "false reading at 768: the field's counter and the invited count sit below the form sheet's scroll area (past its footer edge), so the gate samples the page behind it", "until": "none"}
   ]
 }

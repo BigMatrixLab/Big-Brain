@@ -162,6 +162,27 @@ Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light a
 - Typecheck passes; `@big-brain/web` 313 tests and `@big-brain/ui` 59 tests pass. FUI files untouched (`themes/fui`, `hud-kit`).
 - Not checked: FUI (per owner, Phase 17); WebKit and Firefox; the gate's screenshot step (Windows path), so screenshots were taken separately into `/home/user/bb-v4-shots` as `v4-p8-<page>-<width>-<mode>.png` (chat, channel, thread, dm, call; chat at 390 is the conversation list); reduced transparency (read from the CSS, as before: `--glass-strong` becomes `--surface`); the connected call view in the gate (needs a microphone).
 
+## Phase 9: Meetings, 5 Dec 2026: PASS
+
+Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light and dark, plus hand checks with the keyboard (Tab to a meeting title and Enter opens it, Enter on "Edit meeting" opens the form and focus lands on Title, Escape closes it and focus returns to "Edit meeting") at 1440 and 390. Gate pages: meetings (existing), and 6 new states: meetings-past (the Past view), meeting (Company town hall: details, agenda, notes, people), meeting-actions (a past meeting scrolled to its action items and "Make a card"), meeting-new (the New meeting sheet), meeting-edit (the Edit meeting sheet) and meet-now (the Start a meeting now dialog). Re-run because they share the time rail or the sheet: home, dashboard, chat, overlay-sheet. 11 pages x 4 widths x 2 modes = 88 checks, 88 pass. The first run of the 7 meetings pages failed 54 of 56 (list and meeting links, buttons and segments under 44px, sheet and dialog buttons, checkbox rows, a date field button wider than its box in a third of the sheet row, muted words over glass); each was fixed or waived and re-run.
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Meetings list (Today rail, Upcoming and Past, project filter) | Pass 8/8 each | The page is in `.bb-cq`. Titles, segments, buttons and people links are 44px below 1440 (padding with matching negative margin), 24px from 1440. The time column was 52px, so "11:00 AM" broke into three lines; it is 72px and does not wrap (the tag row on phones is indented to match). Rows get a quiet hover. |
+| Time rail (shared by Meetings, Home, Dashboard) | Pass | Blocks are 44px tall (track 60px, 8px above and below), so the chips are targets on phones and tablets; the Home and Dashboard chip waivers are gone. "No meetings today" leans toward the text colour (4.34:1 before). |
+| Meeting page (details, agenda, notes, people, action items) | Pass 8/8 each | In `.bb-cq`; the two columns use `.bb-split`, so they follow the content column. The Where, Project and Organiser tiles fill the Details card by its own width (`auto-fit`, 190px at least), so a name no longer wraps letter by letter. Facts links, person links and action item buttons are 44px below 1440. |
+| Meeting form sheet (date field Option B) | Pass 8/8 each | The sheet carries `.bb-cardsheet`, so its buttons, week strip days, chips and radio rows follow Phase 7. Date takes its own row; Start and Duration share the next ("Open the month" ran past its box in a third of the row). Muted labels in wells keep 4.5:1. |
+| Meet now dialog, Cancel dialog | Pass 8/8 (Meet now) | `.bb-cardsheet` on the modal: footer and close buttons 44px below 1440, the lead note 4.5:1. |
+| Action items to cards | Pass | "Make a card" and "Make cards from all" are buttons that act at once (no sheet), so the state is the action items list scrolled into view; the toast and board link are unchanged. |
+
+- Waivers removed: the four Home and Dashboard timeline chip waivers (until Phase 9).
+- Waivers added (`scripts/design/v4-pages.json`): app shell controls on the 6 new pages (until Phase 16); the checkbox, radio or switch box inside a 44px row on the meeting pages (until none); "Now 11:00 AM" label on Meetings (false reading, as on Home); the "0 / 4000" counter and "10 invited" count at 768 on the two sheets (false reading: below the sheet scroll area's edge, so the gate samples the page behind it).
+- Edits outside `modules/meetings` and v4 CSS: only `scripts/design/v4-pages.json` (pages and waivers). `packages/ui` is untouched (the TimeRail fix is Standard CSS in `v4/cards.css`; the component keeps its markup). Shell untouched. FUI files untouched; every new class is styled only in `v4/cards.css` (Standard), and no class FUI uses was removed or renamed.
+- Behaviour and copy unchanged.
+- E2E (`E2E_PORT=4793`, desktop and phone, FUI parity excluded): accessibility, activity-email, cross-module, dashboard-drilldown, person-hub, timelines, voice, home-cards, search, project-hub: 142 passed, 1 failed (home-cards "a card added on the Scriptor board", known).
+- Typecheck passes; `@big-brain/web` 313 tests pass; `@big-brain/ui` not touched.
+- Not checked: FUI (per owner, Phase 17); WebKit and Firefox; the gate's screenshot step (Windows path), so screenshots were taken separately into `/home/user/bb-v4-shots` as `v4-p9-<list|meeting|form>-<width>-<mode>.png` at 390, 1024 and 1440; reduced transparency (read from the CSS); the date field keyboard path beyond focus and Escape (covered in Phase 2).
+
 ## compare run `p7` (2026-12-05)
 
 ### project-board

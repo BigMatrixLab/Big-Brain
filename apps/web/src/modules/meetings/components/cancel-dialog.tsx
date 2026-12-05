@@ -38,6 +38,7 @@ export function CancelDialog({ open, meeting, onClose, onCancelled }: CancelDial
       open={open}
       onClose={close}
       role="alertdialog"
+      className="bb-cardsheet"
       icon={CircleX}
       title={following ? `Cancel ${meeting.title} from ${formatShortDate(meeting.start)} on?` : `Cancel ${meeting.title}?`}
       footer={

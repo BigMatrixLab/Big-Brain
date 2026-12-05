@@ -431,3 +431,34 @@
 }
 /* Lane names under the stat card bars ("In progress") wrap instead of running into the next label. */
 .bb-statgrid--four .bb-mini__col b { white-space: normal; overflow-wrap: anywhere; text-align: center; }
+
+/* ---------- Meetings (Phase 9) ----------
+   The list and the meeting page sit in .bb-cq; the form sheet and the dialogs carry .bb-cardsheet (they are portals), so targets and muted words follow Phases 6 and 7. */
+/* Time rail: blocks are 44px tall (the track is 60px, so 8px above and below), so a block is a target on phones and tablets. */
+.bb-timerail__event { top: 8px; bottom: 8px; }
+.bb-timerail__empty { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+/* Row title and the facts' links: the hit area grows with matching negative margin, so the layout does not move. */
+.bb-cq .bb-mtgrow__title { display: inline-block; padding-block: 2px; margin-block: -2px; }
+.bb-cq :is(.bb-mtgfact__value, .bb-mtgfact__sub) a { display: inline-flex; padding-block: 2px; margin-block: -2px; }
+.bb-cq a.rounded-control.text-inherit { display: inline-block; padding-block: 3px; margin-block: -3px; }
+/* "11:00 AM" and "12:00 PM" stay on one line each (the 52px column broke them into three). */
+.bb-mtgrow__time { width: 72px !important; white-space: nowrap; }
+@media (max-width: 767.98px) { .bb-mtgrow > div:last-child { padding-left: 88px !important; } }
+.bb-mtgrow { transition: background-color var(--dur) var(--ease); }
+.bb-mtgrow:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+/* Meeting page: the fact tiles fill the Details card by its own width (190px at least), not the window. */
+.bb-mtgfacts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important; }
+/* The form sheet is 520px wide: Date takes its own row, Start and Duration share the next (the date field's "Open the month" ran past its box in a third of the row). */
+.bb-mtgwhengrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.bb-mtgwhengrid > :first-child { grid-column: 1 / -1 !important; }
+/* Labels inside a well and the dialog's lead text keep 4.5:1 over the glass. */
+.bb-cardsheet .bb-field--well .bb-label { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }
+.bb-cardsheet .bb-notice { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)) !important; }
+.bb-cardsheet .bb-modal__body, .bb-cardsheet .bb-modal__body :is(.type-meta, .type-ui) { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+.bb-cardsheet .bb-modal__body :is(input, select, textarea, label, .bb-field, .bb-control) { color: var(--text); }
+@media (max-width: 1439.98px) {
+  .bb-cq .bb-mtgrow__title { padding-block: 12px; margin-block: -12px; }
+  .bb-cq :is(.bb-mtgfact__value, .bb-mtgfact__sub) a { padding-block: 13px; margin-block: -13px; }
+  .bb-cq a.rounded-control.text-inherit { padding-block: 13px; margin-block: -13px; }
+  .bb-cq .bb-check, .bb-cardsheet .bb-check { min-height: 44px; }
+}

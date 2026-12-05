@@ -63,7 +63,7 @@ export function InstantMeetingDialog({ open, onClose, people }: InstantMeetingDi
       onClose={onClose}
       icon={Headphones}
       title="Start a meeting now"
-      className="w-[520px]!"
+      className="bb-cardsheet w-[520px]!"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

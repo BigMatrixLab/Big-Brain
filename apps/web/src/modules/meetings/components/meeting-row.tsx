@@ -35,9 +35,9 @@ export function MeetingRow({ meeting, now, past = false }: MeetingRowProps) {
   const people = [meeting.organizer, ...meeting.invitees.map((i) => i.person)].map((p) => ({ id: p.id, name: p.name, color: p.role.color, src: p.avatarUrl }));
 
   return (
-    <li className="flex flex-col gap-3 border-t border-separator px-4 py-3.5 first:border-t-0 md:flex-row md:items-center md:gap-4">
+    <li className="bb-mtgrow flex flex-col gap-3 border-t border-separator px-4 py-3.5 first:border-t-0 md:flex-row md:items-center md:gap-4">
       <div className="flex min-w-0 flex-1 gap-4">
-        <p className={cx("m-0 w-[52px] shrink-0 pt-px text-text", cancelled && "text-text-muted line-through")}>
+        <p className={cx("bb-mtgrow__time m-0 w-[52px] shrink-0 pt-px text-text", cancelled && "text-text-muted line-through")}>
           <span className="block type-ui font-semibold">{formatTime(meeting.start)}</span>
           <span className="block type-meta text-text-muted">{formatTime(meeting.end)}</span>
           <span className="bb-sr">Dhaka time</span>
@@ -47,7 +47,7 @@ export function MeetingRow({ meeting, now, past = false }: MeetingRowProps) {
             <Link
               href={routes.meeting(meeting.id)}
               className={cx(
-                "type-ui min-w-0 rounded-control font-semibold text-text no-underline hover:underline focus-visible:shadow-focus focus-visible:outline-none",
+                "bb-mtgrow__title type-ui min-w-0 rounded-control font-semibold text-text no-underline hover:underline focus-visible:shadow-focus focus-visible:outline-none",
                 cancelled && "text-text-muted line-through",
               )}
             >
