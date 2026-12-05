@@ -52,22 +52,14 @@ GitHub Actions is switched off for this repository, so the checks run on your co
 
 ### Auto-deploy when you push to main
 
-A push to `main` also updates the live site: after the checks pass, your computer builds the app and deploys it to Cloudflare, then the push goes ahead (about 2 more minutes).
+Every push to `main` goes live, from any computer or a Claude cloud session. Your computer runs the checks (typecheck and unit tests) before the push. Then GitHub Actions (workflow **Deploy**, `.github/workflows/deploy.yml`) applies new D1 migrations, builds the app and deploys it to Cloudflare, in about 3 to 5 minutes. Pushes to other branches never deploy. Watch it under the repository's **Actions** tab.
 
-It deploys only when all of these are true, and otherwise says why and pushes without deploying:
+**One-time setup (owner)**
 
-- the push goes to `main` (pushes to other branches never deploy);
-- you have no uncommitted changes (so only what is on `main` goes live);
-- your `main` is up to date with GitHub (run `git pull` first);
-- your computer can reach the Big Brain Cloudflare account.
+1. Cloudflare: **My Profile > API Tokens > Create Token**, template **Edit Cloudflare Workers**, then add the permission **Account > D1 > Edit**. Copy the token.
+2. GitHub: the repository's **Settings > Secrets and variables > Actions > New repository secret**, named `CLOUDFLARE_API_TOKEN`, with the token as its value.
 
-If the deploy itself fails, the push stops, so `main` and the live site never drift apart.
-
-**One-time setup for each teammate**
-
-1. The account owner adds you in Cloudflare: **Manage account > Members > Invite**, role **Administrator** (or one that can edit Workers and D1). Accept the email invite.
-2. In the project folder run `pnpm install` (turns on the push checks), then `cd apps/api` and `npx wrangler login`, and approve in the browser.
-3. That's it. Your next push to `main` deploys. To deploy by hand without pushing: `pnpm deploy:live`.
+**Deploy from your own computer instead** (when Actions is down): `BB_LOCAL_DEPLOY=1 git push` on `main`, or `pnpm deploy:live`. This needs `cd apps/api && npx wrangler login` with access to the Big Brain Cloudflare account.
 
 Deploy settings everyone shares (site address, email sender, who may receive email, push key) are in `apps/api/deploy.config.json`. Secrets stay in Cloudflare.
 
