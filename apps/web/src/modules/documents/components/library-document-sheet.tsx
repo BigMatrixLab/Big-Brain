@@ -74,7 +74,7 @@ export function LibraryDocumentSheet({ documentId, title, canManage, categories,
   const record = doc.status === "ready" ? doc.data : null;
   return (
     <>
-      <Sheet open={documentId !== null} onClose={onClose} title={title ?? "Document"}>
+      <Sheet open={documentId !== null} onClose={onClose} title={title ?? doc.data?.title ?? "Document"}>
         {doc.status === "loading" ? (
           <LoadingRegion label="Loading document" className="flex flex-col gap-4 p-4">
             <SkeletonText lines={["60%", "40%"]} />

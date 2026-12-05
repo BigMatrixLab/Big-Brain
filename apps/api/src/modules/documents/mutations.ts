@@ -1,10 +1,11 @@
 import { schema, type Db } from "@big-brain/db";
 import type { DocumentFields, DocumentPrefill, DocumentType, EntityId } from "@big-brain/types";
 import { validateDocumentFields } from "@big-brain/api-client/modules/documents";
-import { dhakaDayKey } from "@big-brain/shared";
+import { dhakaDayKey, homeRoutes } from "@big-brain/shared";
 import { and, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { loadPeople } from "../../common/people";
@@ -179,6 +180,13 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
         text: `Hello ${person.name},\n\nYour ${title.toLowerCase()} has been issued with reference ${next.reference}.\nOpen Big-Matrix Ops and go to Documents to view it.`,
       },
     });
+    const activity = await activityItems(db, c.env, {
+      event: "documents.issued",
+      actorId: viewer.id,
+      text: `issued the ${title} ${next.reference} to ${person.name}`,
+      place: "Documents",
+      link: homeRoutes.document(id, true),
+    });
     const statements: BatchItem<"sqlite">[] = [
       db
         .insert(schema.referenceCounters)
@@ -219,6 +227,7 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
         metadata: { referenceNo: next.reference, sha256 },
       }),
       ...notify,
+      ...activity,
     ];
     try {
       await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);

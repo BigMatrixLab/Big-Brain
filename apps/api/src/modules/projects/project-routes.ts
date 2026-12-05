@@ -6,6 +6,8 @@ import { Hono, type Context } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { isAdmin } from "../../common/permissions";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
+import { activityItems as recordActivity } from "../../common/activity";
+import { kickDispatcher } from "../../common/notify";
 import { requireLevel } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -103,7 +105,9 @@ routes.post("/v1/projects", async (c) => {
   items.push(db.insert(schema.labels).values(NEW_PROJECT_LABELS.map((l) => ({ id: newId("lbl", now), boardId, name: l.name, colorHex: l.color }))));
   items.push(...activityItems(db, { projectId, actorId: viewer.id, now, events: [{ kind: "project_created", summary: `created the project ${body.name}` }] }));
   items.push(...projectConversationItems(db, { projectId, name: body.name, entityId: scope === "both" ? null : scope, memberIds, createdBy: viewer.id, now }));
+  items.push(...(await recordActivity(db, c.env, { event: "projects.project_created", actorId: viewer.id, text: `created the project ${body.name}`, place: body.name, link: `/projects/view/?id=${projectId}`, at: now })));
   await runBatch(db, items);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await projectView(db, origin, viewer, projectId), 201);
 });
 
@@ -163,7 +167,11 @@ async function setArchived(c: Context<AppEnv>, archived: boolean) {
         events: [{ kind: archived ? "project_archived" : "project_restored", summary: archived ? "archived the project" : "restored the project" }],
       }),
       projectConversationArchiveItem(db, { projectId: access.projectId, archived, by: viewer.id, now }),
+      ...(archived
+        ? await recordActivity(db, c.env, { event: "projects.project_archived", actorId: viewer.id, text: `archived the project ${access.name}`, place: access.name, link: `/projects/view/?id=${access.projectId}`, at: now })
+        : []),
     ]);
+    if (archived) kickDispatcher(c.env, c.executionCtx);
   }
   return c.json(await projectView(db, origin, viewer, access.projectId));
 }
@@ -230,7 +238,9 @@ routes.post("/v1/projects/:id/members", async (c) => {
   );
   items.push(...activityItems(db, { projectId: access.projectId, actorId: viewer.id, now, events: [{ kind: "member_added", summary: `added ${person.name} as ${roleWord(body.role)}` }] }));
   items.push(...(await projectConversationMemberItems(db, { projectId: access.projectId, memberIds: [...members.map((m) => m.userId), body.personId], now })));
+  items.push(...(await recordActivity(db, c.env, { event: "projects.member_added", actorId: viewer.id, text: `added ${person.name} to ${access.name}`, place: access.name, link: `/projects/view/?id=${access.projectId}`, at: now })));
   await runBatch(db, items);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await projectView(db, origin, viewer, access.projectId), 201);
 });
 
@@ -281,7 +291,9 @@ routes.delete("/v1/projects/:id/members/:personId", async (c) => {
       .where(and(eq(schema.projectMembers.projectId, access.projectId), eq(schema.projectMembers.userId, personId))),
     ...activityItems(db, { projectId: access.projectId, actorId: viewer.id, now, events: [{ kind: "member_removed", summary: `removed ${name} from the project` }] }),
     ...(await projectConversationMemberItems(db, { projectId: access.projectId, memberIds: members.filter((m) => m.userId !== personId).map((m) => m.userId), now })),
+    ...(await recordActivity(db, c.env, { event: "projects.member_removed", actorId: viewer.id, text: `removed ${name} from ${access.name}`, place: access.name, link: `/projects/view/?id=${access.projectId}`, at: now })),
   ]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await projectView(db, origin, viewer, access.projectId));
 });
 

@@ -1,8 +1,10 @@
 import { schema } from "@big-brain/db";
-import { and, isNotNull, lt } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lt } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
+import { activityItems } from "../../common/activity";
 import { notFound } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import { safeEqual } from "../../lib/crypto";
 import { cardDue, logbookReminder, meetingReminders } from "./tasks";
 
@@ -31,7 +33,8 @@ const jobs: Record<string, Job> = {
       .delete(schema.outbox)
       .where(and(isNotNull(schema.outbox.sentAt), lt(schema.outbox.sentAt, now - 30 * 86_400_000)))
       .run();
-    return { sessions: sessions.meta.changes ?? 0, pushSubscriptions: subs.meta.changes ?? 0, outbox: outbox.meta.changes ?? 0 };
+    const events = await db.delete(schema.activityEvents).where(lt(schema.activityEvents.createdAt, now - 60 * 86_400_000)).run();
+    return { sessions: sessions.meta.changes ?? 0, pushSubscriptions: subs.meta.changes ?? 0, outbox: outbox.meta.changes ?? 0, activityEvents: events.meta.changes ?? 0 };
   },
 };
 
@@ -45,5 +48,31 @@ routes.post("/internal/jobs/:name", async (c) => {
   if (!c.env.CRON_SECRET || !safeEqual(secret, c.env.CRON_SECRET)) notFound("That page");
   const job = jobs[c.req.param("name")];
   if (!job) notFound("That job");
-  return c.json({ job: c.req.param("name"), ...(await job(c)) });
+  const name = c.req.param("name");
+  try {
+    return c.json({ job: name, ...(await job(c)) });
+  } catch (err) {
+    await recordJobFailure(c, name);
+    throw err;
+  }
 });
+
+/** "A scheduled job failed" for Superadmins, at most once an hour per job. Never hides the original error. */
+async function recordJobFailure(c: Context<AppEnv>, name: string): Promise<void> {
+  try {
+    const db = c.var.db;
+    const now = Date.now();
+    const text = `The scheduled job ${name} failed`;
+    const recent = await db
+      .select({ id: schema.activityEvents.id })
+      .from(schema.activityEvents)
+      .where(and(eq(schema.activityEvents.event, "system.job_failed"), eq(schema.activityEvents.text, text), gte(schema.activityEvents.createdAt, now - 3_600_000)))
+      .get();
+    if (recent) return;
+    const items = await activityItems(db, c.env, { event: "system.job_failed", actorId: null, text, link: null, at: now });
+    await db.batch(items as [(typeof items)[number], ...typeof items]);
+    kickDispatcher(c.env, c.executionCtx);
+  } catch (inner) {
+    console.error(`could not record the failure of job ${name}`, inner);
+  }
+}

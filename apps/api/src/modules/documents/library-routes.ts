@@ -67,7 +67,7 @@ routes.get("/v1/library", async (c) => {
 routes.post("/v1/library", async (c) => {
   const viewer = requireLevel(c, "admin", ADMIN_ONLY);
   const input = await parseBody(c, createLibraryDocumentBody);
-  const id = await createLibraryDocument(c.var.db, viewer, input);
+  const id = await createLibraryDocument(c, viewer, input);
   return c.json(await libraryDetail(c.var.db, apiOrigin(c), await requireLibraryRow(c.var.db, id)), 201);
 });
 
@@ -86,7 +86,7 @@ routes.patch("/v1/library/:id", async (c) => {
 routes.post("/v1/library/:id/versions", async (c) => {
   const viewer = requireLevel(c, "admin", ADMIN_ONLY);
   const row = await requireLibraryRow(c.var.db, c.req.param("id"));
-  await addLibraryVersion(c.var.db, viewer, row, await parseBody(c, addLibraryVersionBody));
+  await addLibraryVersion(c, viewer, row, await parseBody(c, addLibraryVersionBody));
   return c.json(await libraryDetail(c.var.db, apiOrigin(c), await requireLibraryRow(c.var.db, row.id)), 201);
 });
 

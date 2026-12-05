@@ -5,6 +5,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
+import { activityItems as recordActivity } from "../../common/activity";
 import { notifyItems, kickDispatcher } from "../../common/notify";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -86,7 +87,18 @@ routes.post("/v1/lists/:id/cards", async (c) => {
   });
   const id = made.id;
   const items: BatchItem<"sqlite">[] = [...made.items, touchProject(db, board.projectId, now)];
+  items.push(
+    ...(await recordActivity(db, c.env, {
+      event: "projects.card_created",
+      actorId: viewer.id,
+      text: `created the card ${body.title}`,
+      place: access.name,
+      link: cardLink(board.projectId, id),
+      at: now,
+    })),
+  );
   await runBatch(db, items);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await cardSummary(db, origin, viewer, id), 201);
 });
 
@@ -179,15 +191,28 @@ routes.patch("/v1/cards/:idOrRef", async (c) => {
         })),
       );
     }
+    if (addedAssignees.length) {
+      const names = await db.select({ name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, addedAssignees)).all();
+      items.push(
+        ...(await recordActivity(db, c.env, {
+          event: "projects.card_assigned",
+          actorId: viewer.id,
+          text: `assigned ${set.title ?? card.title} to ${names.map((n) => n.name).join(" and ")}`,
+          place: access.name,
+          link: cardLink(card.projectId, card.reference),
+          at: now,
+        })),
+      );
+    }
     await runBatch(db, items);
-    if (addedAssignees.length) kickDispatcher(c.env, c.executionCtx);
+    kickDispatcher(c.env, c.executionCtx);
   }
   const fresh = await cardOr404(db, card.id);
   return c.json(await cardDetail(db, origin, viewer, fresh, access));
 });
 
 routes.post("/v1/cards/:idOrRef/move", async (c) => {
-  const { x, card } = await editableCard(c, c.req.param("idOrRef"));
+  const { x, card, access } = await editableCard(c, c.req.param("idOrRef"));
   const { db, viewer, origin } = x;
   if (card.archivedAt) conflict("This card is archived. Restore it to move it.");
   const body = await parseBody(c, cardMoveBody);
@@ -214,7 +239,20 @@ routes.post("/v1/cards/:idOrRef/move", async (c) => {
   if (from.id !== target.id) {
     items.push(...activityItems(db, { projectId: card.projectId, cardId: card.id, actorId: viewer.id, now, events: [{ kind: "card_moved", summary: `moved this card from ${from.name} to ${target.name}` }] }));
   }
+  if (target.isDone && !from.isDone) {
+    items.push(
+      ...(await recordActivity(db, c.env, {
+        event: "projects.card_done",
+        actorId: viewer.id,
+        text: `moved ${card.title} to ${target.name}`,
+        place: access.name,
+        link: cardLink(card.projectId, card.reference),
+        at: now,
+      })),
+    );
+  }
   await runBatch(db, items);
+  if (target.isDone && !from.isDone) kickDispatcher(c.env, c.executionCtx);
   return c.json(await cardSummary(db, origin, viewer, card.id));
 });
 

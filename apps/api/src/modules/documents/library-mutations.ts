@@ -4,8 +4,10 @@ import type { createLibraryDocumentBody, updateLibraryDocumentBody } from "@big-
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import type { z } from "zod";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { conflict, invalid } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
@@ -47,11 +49,15 @@ async function assertLinks(db: Db, input: { categoryId?: string; projectId?: str
   }
 }
 
-export async function createLibraryDocument(db: Db, viewer: Viewer, input: CreateBody): Promise<string> {
+const libraryLink = (id: string) => `/documents/library/?doc=${encodeURIComponent(id)}`;
+
+export async function createLibraryDocument(c: Context<AppEnv>, viewer: Viewer, input: CreateBody): Promise<string> {
+  const db = c.var.db;
   await assertUsableFile(db, viewer, input.fileId);
   await assertLinks(db, input, true);
   const now = Date.now();
   const id = newId("ldoc", now);
+  const activity = await activityItems(db, c.env, { event: "documents.library_added", actorId: viewer.id, text: `added ${input.title} to the library`, place: "Library", link: libraryLink(id) });
   await db.batch([
     db.insert(docs).values({
       id,
@@ -74,7 +80,9 @@ export async function createLibraryDocument(db: Db, viewer: Viewer, input: Creat
     }),
     db.insert(schema.libraryDocumentFiles).values({ id: newId("ldf", now), documentId: id, fileId: input.fileId, version: 1, note: input.versionNote ?? null, uploadedBy: viewer.id, uploadedAt: now }),
     history(db, id, "created", viewer.id, now, null, { title: input.title }),
+    ...activity,
   ]);
+  kickDispatcher(c.env, c.executionCtx);
   return id;
 }
 
@@ -104,16 +112,20 @@ export async function updateLibraryDocument(db: Db, viewer: Viewer, row: Library
   ]);
 }
 
-export async function addLibraryVersion(db: Db, viewer: Viewer, row: LibraryRow, input: { fileId: string; note?: string | null }): Promise<void> {
+export async function addLibraryVersion(c: Context<AppEnv>, viewer: Viewer, row: LibraryRow, input: { fileId: string; note?: string | null }): Promise<void> {
+  const db = c.var.db;
   await assertUsableFile(db, viewer, input.fileId);
   const max = await db.select({ v: sql<number | null>`max(${schema.libraryDocumentFiles.version})` }).from(schema.libraryDocumentFiles).where(eq(schema.libraryDocumentFiles.documentId, row.id)).get();
   const version = (max?.v ?? 0) + 1;
   const now = Date.now();
+  const activity = await activityItems(db, c.env, { event: "documents.library_version", actorId: viewer.id, text: `uploaded version ${version} of ${row.title}`, place: "Library", link: libraryLink(row.id) });
   await db.batch([
     db.insert(schema.libraryDocumentFiles).values({ id: newId("ldf", now), documentId: row.id, fileId: input.fileId, version, note: input.note ?? null, uploadedBy: viewer.id, uploadedAt: now }),
     db.update(docs).set({ currentFileId: input.fileId, updatedBy: viewer.id, updatedAt: now }).where(eq(docs.id, row.id)),
     history(db, row.id, "version_added", viewer.id, now, null, { version }),
+    ...activity,
   ]);
+  kickDispatcher(c.env, c.executionCtx);
 }
 
 export async function setLibraryArchived(c: Context<AppEnv>, viewer: Viewer, row: LibraryRow, archive: boolean): Promise<void> {
@@ -121,6 +133,7 @@ export async function setLibraryArchived(c: Context<AppEnv>, viewer: Viewer, row
   if (archive && row.archivedAt !== null) conflict("That document is already archived.");
   if (!archive && row.archivedAt === null) conflict("That document is not archived.");
   const now = Date.now();
+  const activity = archive ? await activityItems(db, c.env, { event: "documents.library_archived", actorId: viewer.id, text: `archived ${row.title} in the library`, place: "Library", link: libraryLink(row.id) }) : [];
   await db.batch([
     db.update(docs).set({ archivedAt: archive ? now : null, archivedBy: archive ? viewer.id : null, updatedBy: viewer.id, updatedAt: now }).where(eq(docs.id, row.id)),
     history(db, row.id, archive ? "archived" : "restored", viewer.id, now, null, null),
@@ -130,7 +143,9 @@ export async function setLibraryArchived(c: Context<AppEnv>, viewer: Viewer, row
       target: { type: "document", id: row.id, label: row.title },
       details: archive ? `Archived the library document ${row.title}` : `Restored the library document ${row.title}`,
     }),
+    ...activity,
   ]);
+  if (activity.length > 0) kickDispatcher(c.env, c.executionCtx);
 }
 
 export async function auditConfidentialView(c: Context<AppEnv>, viewer: Viewer, row: LibraryRow, version: number): Promise<void> {

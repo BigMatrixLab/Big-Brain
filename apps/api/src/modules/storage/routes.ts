@@ -1,6 +1,8 @@
 import { fileExportEventBody, fileManifestQuery, fileUrlsBody } from "@big-brain/validation";
 import { Hono } from "hono";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
+import { kickDispatcher } from "../../common/notify";
 import { requireLevel } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -41,12 +43,19 @@ routes.post("/v1/admin/files/urls", async (c) => {
 routes.post("/v1/admin/files/events", async (c) => {
   const viewer = requireLevel(c, "superadmin", SUPER_ONLY);
   const { kind, fileCount } = await parseBody(c, fileExportEventBody);
-  await auditInsert(c.var.db, c, {
+  const audit = auditInsert(c.var.db, c, {
     actorId: viewer.id,
     action: kind === "list_downloaded" ? "files.list_downloaded" : "files.export_started",
     target,
     details: kind === "list_downloaded" ? `Downloaded the file list (${plural(fileCount)})` : `Started a full file export (${plural(fileCount)})`,
     metadata: { count: fileCount },
   });
+  if (kind === "export_started") {
+    const activity = await activityItems(c.var.db, c.env, { event: "system.file_export", actorId: viewer.id, text: `started a full file export (${plural(fileCount)})`, place: "Storage", link: "/settings/?tab=storage" });
+    await c.var.db.batch([audit, ...activity]);
+    kickDispatcher(c.env, c.executionCtx);
+  } else {
+    await audit;
+  }
   return c.body(null, 204);
 });

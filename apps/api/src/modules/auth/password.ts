@@ -5,6 +5,7 @@ import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
 import { HttpError, invalid, rateLimited, unauthenticated } from "../../common/errors";
 import { kickDispatcher, outboxEmail } from "../../common/notify";
@@ -38,6 +39,14 @@ routes.post("/auth/forgot-password", async (c) => {
       .get();
     if (!recent) {
       const token = randomToken();
+      const activity = await activityItems(db, c.env, {
+        event: "people.password_reset_requested",
+        actorId: user.id,
+        text: "asked for a password reset",
+        place: "People",
+        link: `/people/view/?id=${encodeURIComponent(user.id)}`,
+        at: now,
+      });
       await db.batch([
         db.insert(schema.passwordResetTokens).values({ id: newId("prt", now), userId: user.id, tokenHash: await sha256Hex(token), expiresAt: now + RESET_TTL_MS, createdAt: now }),
         outboxEmail(
@@ -47,6 +56,7 @@ routes.post("/auth/forgot-password", async (c) => {
           `Hi ${user.name},\n\nSomeone asked to reset the password for your Big-Matrix Ops account. Open this link within 1 hour to choose a new one:\n\n${appLink(c.env, "/reset-password/", token)}\n\nIf you did not ask for this, ignore this email. Your password stays the same.\n`,
           now,
         ),
+        ...activity,
       ]);
       kickDispatcher(c.env, c.executionCtx);
     }

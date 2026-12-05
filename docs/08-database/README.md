@@ -177,6 +177,9 @@ Totals (spent, remaining per budget head, month income and expense, overview) ar
 | `push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `user_agent`, `created_at`, `last_used_at`, `deleted_at` | One per browser or device. Removing a browser, or the push service answering 410 Gone, sets `deleted_at`. The daily `housekeeping` job deletes rows marked gone more than 30 days ago. |
 | `notification_settings` | `user_id`, `quiet_start`, `quiet_end` | Quiet hours for push (`HH:MM`, Dhaka time). |
 | `outbox` | `id`, `channel` (`email`, `push`), `recipient`, `payload` (JSON), `status` (`pending`, `sent`, `failed`), `attempts`, `next_attempt_at`, `last_error`, `created_at`, `sent_at` | Email and push waiting to be sent by the Dispatcher Durable Object. `recipient` is an email address, or a user id for push (every subscription of that person). Email payload is `{ subject, text, html? }`, push is `{ title, body, url }`. In development without a Brevo key, email stays here and shows at `/api/dev/mail`. |
+| `activity_events` | `id`, `event` (key from `ACTIVITY_EVENTS`), `actor_id` (null for jobs), `text`, `place`, `link`, `budget_deferred`, `created_at` | One row per action the Superadmin activity email covers. Index on `created_at`. Rows older than 60 days are deleted by `housekeeping`. No chat text, salaries, codes or file contents. |
+| `activity_email_prefs` | `user_id`, `event`, `mode` (`instant`, `hourly`, `daily`, `off`), `updated_at` | Primary key (`user_id`, `event`). Only modes other than `instant` are stored. |
+| `activity_digest_state` | `user_id`, `kind` (`hourly`, `daily`), `covered_until` | Primary key (`user_id`, `kind`). The end of the period the last digest covered. |
 
 ### Voice
 

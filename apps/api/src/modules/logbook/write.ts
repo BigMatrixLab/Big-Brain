@@ -1,9 +1,11 @@
 import { schema, type Db } from "@big-brain/db";
-import { dhakaDayKey, isLate, type LogWeek } from "@big-brain/shared";
+import { dhakaDayKey, formatDate, isLate, type LogWeek } from "@big-brain/shared";
 import type { LogBookEntry, LogBookLine } from "@big-brain/types";
 import { and, desc, eq } from "drizzle-orm";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { conflict, forbidden, invalid } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
@@ -57,10 +59,10 @@ export async function saveWeek(
   if (input.submit) {
     if (existing?.submittedAt) conflict("This week is already submitted. Changes now save as you type.");
     if (lines.length === 0) invalid("Write at least one line to submit.");
-    saved = await submitEntry(db, viewer.id, week, existing, lines, nowMs);
+    saved = await submitEntry(c, db, viewer.id, week, existing, lines, nowMs);
   } else if (existing?.submittedAt) {
     if (lines.length === 0) invalid("A submitted log needs at least one line. Add a line, or keep the old ones.");
-    saved = await editEntry(db, viewer.id, existing, lines, texts, nowMs);
+    saved = await editEntry(c, db, viewer.id, week, existing, lines, texts, nowMs);
   } else {
     saved = await saveDraftEntry(db, viewer.id, week, existing, lines, nowMs);
   }
@@ -78,7 +80,7 @@ async function saveDraftEntry(db: Db, userId: string, week: LogWeek, existing: E
   return row;
 }
 
-async function submitEntry(db: Db, userId: string, week: LogWeek, existing: EntryRow | undefined, lines: LogBookLine[], nowMs: number): Promise<EntryRow> {
+async function submitEntry(c: Context<AppEnv>, db: Db, userId: string, week: LogWeek, existing: EntryRow | undefined, lines: LogBookLine[], nowMs: number): Promise<EntryRow> {
   const late = isLate(week, nowMs);
   const row: EntryRow = {
     id: existing?.id ?? newId("lbe", nowMs),
@@ -97,14 +99,21 @@ async function submitEntry(db: Db, userId: string, week: LogWeek, existing: Entr
   const write = existing
     ? db.update(schema.logbookEntries).set({ bullets: lines, status: "submitted", submittedAt: nowMs, isLate: late, editCount: 0, savedAt: nowMs, updatedAt: nowMs }).where(eq(schema.logbookEntries.id, row.id))
     : db.insert(schema.logbookEntries).values(row);
-  await db.batch([write, version]);
+  const place = "Log Book";
+  const link = `/logbook/?person=${encodeURIComponent(userId)}&week=${week.id}`;
+  const weekWords = `the week of ${formatDate(week.start)}`;
+  const submitted = await activityItems(db, c.env, { event: "logbook.entry_submitted", actorId: userId, text: `submitted the Log Book entry for ${weekWords}`, place, link, at: nowMs });
+  const lateItems = late ? await activityItems(db, c.env, { event: "logbook.entry_late", actorId: userId, text: `submitted the Log Book entry for ${weekWords} late`, place, link, at: nowMs }) : [];
+  await db.batch([write, version, ...submitted, ...lateItems]);
+  kickDispatcher(c.env, c.executionCtx);
   return row;
 }
 
-async function editEntry(db: Db, userId: string, existing: EntryRow, lines: LogBookLine[], texts: string[], nowMs: number): Promise<EntryRow> {
+async function editEntry(c: Context<AppEnv>, db: Db, userId: string, week: LogWeek, existing: EntryRow, lines: LogBookLine[], texts: string[], nowMs: number): Promise<EntryRow> {
   const last = await db.select().from(schema.logbookEntryHistory).where(eq(schema.logbookEntryHistory.entryId, existing.id)).orderBy(desc(schema.logbookEntryHistory.editedAt), desc(schema.logbookEntryHistory.id)).get();
   let editCount = existing.editCount;
   const statements = [];
+  let recorded = false;
   if (!last || !sameTexts(last.bullets, texts)) {
     const merge = last && last.kind === "edited" && last.editedBy === userId && nowMs - last.editedAt < EDIT_MERGE_MS;
     if (merge) {
@@ -112,10 +121,17 @@ async function editEntry(db: Db, userId: string, existing: EntryRow, lines: LogB
     } else {
       statements.push(db.insert(schema.logbookEntryHistory).values({ id: newId("lbv", nowMs), entryId: existing.id, kind: "edited", bullets: texts, editedBy: userId, editedAt: nowMs }));
       editCount += 1;
+      recorded = true;
     }
   }
   statements.push(db.update(schema.logbookEntries).set({ bullets: lines, editCount, savedAt: nowMs, updatedAt: nowMs }).where(eq(schema.logbookEntries.id, existing.id)));
+  // One activity row per new history version, so typing within the merge window does not flood the email.
+  if (recorded) {
+    const link = `/logbook/?person=${encodeURIComponent(userId)}&week=${week.id}`;
+    statements.push(...(await activityItems(db, c.env, { event: "logbook.entry_edited", actorId: userId, text: `edited the Log Book entry for the week of ${formatDate(week.start)} after submitting`, place: "Log Book", link, at: nowMs })));
+  }
   const [first, ...rest] = statements;
   await db.batch([first as (typeof statements)[number], ...rest]);
+  if (recorded) kickDispatcher(c.env, c.executionCtx);
   return { ...existing, bullets: lines, editCount, savedAt: nowMs, updatedAt: nowMs };
 }

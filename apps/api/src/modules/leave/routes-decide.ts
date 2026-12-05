@@ -11,7 +11,7 @@ import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { liveRequest, toRequests } from "./queries";
 import { evaluateRequest, halfDaysInYear, balancesFor, entitiesOf, holidayDaysFor, loadHolidayRows, loadTypes, type RequestRow } from "./service";
-import { activePerson, checkRefs, describeLeave, history, noticeItems, ONLY, run, superadminIds, wake } from "./write";
+import { activePerson, checkRefs, describeLeave, history, leaveActivity, noticeItems, ONLY, run, superadminIds, wake } from "./write";
 
 // Superadmin decisions on leave: approve, decline, and record leave for someone (docs/07-api, "Leave").
 export const routes = new Hono<AppEnv>();
@@ -56,6 +56,7 @@ routes.post("/v1/leave/requests/:id/approve", async (c) => {
     forApprovers: false,
     actorId: viewer.id,
   });
+  const activity = await leaveActivity(db, c, "leave.approved", viewer.id, own ? `approved their own ${what}` : `approved ${person.name}'s ${what}`, row.id);
   const next = { ...row, status: "approved" as const, decidedBy: viewer.id, decidedAt: now, decisionNote: note?.trim() || null, selfApproved: own, updatedAt: now };
   await run(db, [
     db.update(req).set({ status: "approved", decidedBy: viewer.id, decidedAt: now, decisionNote: next.decisionNote, selfApproved: own, updatedAt: now }).where(and(eq(req.id, row.id), eq(req.status, "pending"))),
@@ -68,6 +69,7 @@ routes.post("/v1/leave/requests/:id/approve", async (c) => {
       metadata: { selfApproved: own },
     }),
     ...notices,
+    ...activity,
   ]);
   wake(c);
   return c.json((await toRequests(c, db, viewer, [next]))[0]);
@@ -92,12 +94,14 @@ routes.post("/v1/leave/requests/:id/decline", async (c) => {
     forApprovers: false,
     actorId: viewer.id,
   });
+  const activity = await leaveActivity(db, c, "leave.declined", viewer.id, `declined ${person.name}'s ${what}`, row.id);
   const next = { ...row, status: "declined" as const, decidedBy: viewer.id, decidedAt: now, decisionNote: note, updatedAt: now };
   await run(db, [
     db.update(req).set({ status: "declined", decidedBy: viewer.id, decidedAt: now, decisionNote: note, updatedAt: now }).where(and(eq(req.id, row.id), eq(req.status, "pending"))),
     history(db, row.id, "declined", { status: "pending" }, { status: "declined", note }, viewer.id, now),
     auditInsert(db, c, { actorId: viewer.id, action: "leave.declined", target: { type: "leave", id: row.id, label: `${person.name}'s leave` }, details: `Declined ${person.name}'s ${what}.` }),
     ...notices,
+    ...activity,
   ]);
   wake(c);
   return c.json((await toRequests(c, db, viewer, [next]))[0]);
@@ -147,11 +151,13 @@ routes.post("/v1/leave/records", async (c) => {
     forApprovers: false,
     actorId: viewer.id,
   });
+  const activity = await leaveActivity(db, c, "leave.recorded", viewer.id, `recorded ${what} for ${person.name}`, row.id);
   await run(db, [
     db.insert(req).values(row),
     history(db, row.id, "recorded", null, { status: "approved", halfDays: row.halfDays }, viewer.id, now),
     auditInsert(db, c, { actorId: viewer.id, action: "leave.recorded", target: { type: "leave", id: row.id, label: `${person.name}'s leave` }, details: `Recorded ${what} for ${person.name}.` }),
     ...notices,
+    ...activity,
   ]);
   wake(c);
   return c.json((await toRequests(c, db, viewer, [row]))[0]);

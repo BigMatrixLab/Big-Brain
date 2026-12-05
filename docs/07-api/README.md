@@ -386,6 +386,24 @@ Export `path` (always `/` separated; every segment is cleaned for Windows, macOS
 - Same title: two library documents in the same entity and category with the same title (ignoring case, archived ones included, because their files are exported too) would clash. Their files get ` [<last 6 characters of the document id>]` after the version, for example `Twin (v1) [aaa111].pdf`. Titles that are unique never carry a suffix.
 - `entity` is `Company`, `Lab` or `Both` for library files and `project` is the linked project name or null; both are null for other files.
 
+### Activity email
+
+Client module: `settings` (Notifications). Contracts: `packages/types/src/activity-email.ts`, `packages/validation/src/activity-email.ts`, catalog in `packages/shared/src/activity-events.ts`. Superadmin only; everyone else gets `forbidden` (403).
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/me/activity-email` | S | `ActivityEmailSettings`: every event of the catalog in catalog order with its mode (`instant`, `hourly`, `daily`, `off`; `instant` when no row), and `budget` (`sentToday`, `limit` 300, `cutoff` 250, `instantPaused`). `sentToday` counts email outbox rows since midnight Dhaka. 2 queries |
+| PUT | `/api/v1/me/activity-email` | S | Body `{ changes: [{ event, mode }] }`, 1 to 100 entries. An event key that is not in the catalog is `invalid_input` with a message under `changes.<n>.event`. Only modes other than `instant` are stored; setting `instant` deletes the row. One batch. Returns the new `ActivityEmailSettings` |
+
+How events become email:
+
+- Modules call `activityItems(db, env, input)` (`apps/api/src/common/activity.ts`) in the same batch as the change. It adds an `activity_events` row and one plain-text outbox email per active Superadmin whose mode for the event is `instant`, never to the actor. It reads 3 queries at most.
+- When the email outbox rows of today (Dhaka) plus the emails this event would add reach 250, no Instant email is queued and the event row gets `budget_deferred = true`. Instant recipients get it in the next hourly digest.
+- The `activity-digest` job (hourly) sends one email per Superadmin listing the events after their last `activity_digest_state` of kind `hourly`: events set to Hourly, plus deferred events set to Instant. In the 18:00 Dhaka hour it also sends the daily digest for events set to Daily. Digests are grouped as in the catalog, skipped when empty, capped at 2,000 events ("and N more"), and always sent even over the budget.
+- The same 18:00 run adds `documents.library_expiring` events (library documents, not archived, with `expires_on` 30 days from today) and `system.storage_warning` (confirmed files past 8 GB, once a day).
+- `system.job_failed` is recorded when a job in `/api/internal/jobs/:name` throws (at most once an hour per job). `system.file_export` is recorded with the audit row when `POST /api/v1/admin/files/events` has `kind` `export_started`.
+- `activity_events` older than 60 days are removed by the `housekeeping` job.
+
 ### Search
 
 Client module: `search`.

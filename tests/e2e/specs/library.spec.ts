@@ -263,4 +263,13 @@ test.describe("Document Hub library", () => {
       expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     }
   });
+  test("a link with ?doc= opens that document's sheet, and closing it clears the link", async ({ page }) => {
+    await setMock(page, { viewerId: people.tanvir });
+    await page.goto("/documents/library/?doc=lib_nda_pathao");
+    const sheet = page.getByRole("dialog", { name: /NDA with Pathao Ltd/ });
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page).not.toHaveURL(/doc=/);
+  });
 });

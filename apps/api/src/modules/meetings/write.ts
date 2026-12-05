@@ -1,10 +1,11 @@
 import { schema } from "@big-brain/db";
-import { dhakaDayKey } from "@big-brain/shared";
+import { dhakaDayKey, formatDateTime } from "@big-brain/shared";
 import type { Meeting, MeetingInput, MeetingRecurrence, MeetingScope } from "@big-brain/types";
 import type { MeetingInputBody, MeetingPatchBody } from "@big-brain/validation";
 import { and, eq, gt, gte, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import { conflict, forbidden, invalid } from "../../common/errors";
+import { activityItems } from "../../common/activity";
 import { kickDispatcher } from "../../common/notify";
 import { apiOrigin } from "../../common/people";
 import type { Viewer } from "../../common/session";
@@ -51,6 +52,11 @@ async function afterWrite(c: Context<AppEnv>, viewer: Viewer, kind: NoticeKind, 
   await messageInvitees(c, rec.organizerId, recipients, kind, viewer.name, rec, reason);
 }
 
+/** The Superadmin activity row for a meeting event, for the same batch as the write. */
+function meetingActivity(c: Context<AppEnv>, viewer: Viewer, event: "meetings.scheduled" | "meetings.changed" | "meetings.cancelled", rec: MeetingRec, text: string, nowMs: number) {
+  return activityItems(c.var.db, c.env, { event, actorId: viewer.id, text, place: rec.title, link: `/meetings/view/?id=${encodeURIComponent(rec.id)}`, at: nowMs });
+}
+
 /** POST /projects/:id/meetings and POST /meetings. */
 export async function createMeeting(c: Context<AppEnv>, viewer: Viewer, pathProjectId: string | undefined, body: MeetingInputBody, nowMs: number): Promise<Meeting> {
   const db = c.var.db;
@@ -75,6 +81,7 @@ export async function createMeeting(c: Context<AppEnv>, viewer: Viewer, pathProj
     items = persistMeeting(db, rec, false, []);
   }
   items.push(...(await noticeItems(c, viewer, "invited", rec, clean.inviteeIds)));
+  items.push(...(await meetingActivity(c, viewer, "meetings.scheduled", rec, `scheduled ${rec.title} for ${formatDateTime(rec.start)}`, nowMs)));
   await runBatch(db, items);
   await afterWrite(c, viewer, "invited", rec, clean.inviteeIds);
   return respond(c, viewer, rec, series, resolver, nowMs);
@@ -121,6 +128,7 @@ export async function updateMeeting(c: Context<AppEnv>, viewer: Viewer, id: stri
     ({ items, seriesOut } = await followingChange(c, viewer, series, target, applied, clean, previous, nowMs));
   }
   items.push(...(await noticeItems(c, viewer, "changed", applied, recipients)));
+  items.push(...(await meetingActivity(c, viewer, "meetings.changed", applied, `changed the meeting ${applied.title} on ${formatDateTime(applied.start)}`, nowMs)));
   await runBatch(db, items);
   await afterWrite(c, viewer, "changed", applied, recipients);
   return respond(c, viewer, applied, applied.seriesId ? seriesOut : null, resolver, nowMs);
@@ -188,6 +196,7 @@ export async function cancelMeeting(c: Context<AppEnv>, viewer: Viewer, id: stri
   }
   const recipients = union(previous, [rec.organizerId]);
   items.push(...(await noticeItems(c, viewer, "cancelled", applied, recipients)));
+  items.push(...(await meetingActivity(c, viewer, "meetings.cancelled", applied, `cancelled ${applied.title} on ${formatDateTime(applied.start)}`, nowMs)));
   await runBatch(db, items);
   await afterWrite(c, viewer, "cancelled", applied, recipients, text || null);
   return respond(c, viewer, applied, series, resolver, nowMs);

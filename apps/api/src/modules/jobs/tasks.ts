@@ -4,6 +4,7 @@ import { inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
+import { activityItems } from "../../common/activity";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import { peopleWithMissingWeeks } from "../logbook/service";
 import { meetingsInRange } from "../meetings/service";
@@ -40,12 +41,14 @@ export async function logbookReminder(c: Context<AppEnv>): Promise<Record<string
   const items: BatchItem<"sqlite">[] = [];
   let people = 0;
   let weeks = 0;
+  let newest: Date | null = null;
   for (const { person, weeks: all } of missing) {
     const fresh = all.filter((w) => !already.has(`${person.id}:${w.id}`));
     if (fresh.length === 0) continue;
     people += 1;
     weeks += fresh.length;
     const latest = fresh[fresh.length - 1]!;
+    if (!newest || latest.start > newest) newest = latest.start;
     const list = fresh.map((w) => `Week ${logWeekNumber(w.id)}, starting ${formatDate(w.start)}`).join("\n");
     items.push(
       ...(await notifyItems(db, c.env, {
@@ -61,6 +64,18 @@ export async function logbookReminder(c: Context<AppEnv>): Promise<Record<string
       })),
     );
     for (const w of fresh) items.push(db.insert(schema.logbookReminders).values({ userId: person.id, weekStartOn: w.id, emailedAt: now }).onConflictDoNothing());
+  }
+  if (people > 0 && newest) {
+    items.push(
+      ...(await activityItems(db, c.env, {
+        event: "logbook.friday_missing",
+        actorId: null,
+        text: `listed ${people} ${people === 1 ? "person" : "people"} with missing Log Book entries for the week of ${formatDate(newest)}`,
+        place: "Log Book",
+        link: "/logbook/team/",
+        at: now,
+      })),
+    );
   }
   await commit(c, items);
   return { people, weeks };
@@ -110,6 +125,24 @@ export async function cardDue(c: Context<AppEnv>): Promise<Record<string, number
   const yesterday = dhakaDayKey(now - DAY_MS);
   const cards = await openCardsDueOn(db, [tomorrow, yesterday]);
   const items: BatchItem<"sqlite">[] = [];
+  // activityItems reads up to 3 rows per call and a job has 50 queries: past 8 cards, one combined event.
+  const overdueCards = cards.filter((x) => x.dueOn === yesterday);
+  if (overdueCards.length > 8) {
+    const rest = overdueCards.length - 8;
+    items.push(...(await activityItems(db, c.env, { event: "projects.card_overdue", actorId: null, text: `${rest} more cards are overdue`, place: "Projects", link: "/projects/", at: now })));
+  }
+  for (const card of overdueCards.slice(0, 8)) {
+    items.push(
+      ...(await activityItems(db, c.env, {
+        event: "projects.card_overdue",
+        actorId: null,
+        text: `${card.title} is overdue since ${formatDate(`${card.dueOn}T06:00:00Z`)}`,
+        place: card.projectName,
+        link: `/projects/board/?id=${encodeURIComponent(card.projectId)}&card=${encodeURIComponent(card.reference)}`,
+        at: now,
+      })),
+    );
+  }
   for (const card of cards.filter((x) => x.assigneeIds.length > 0)) {
     const overdue = card.dueOn === yesterday;
     items.push(

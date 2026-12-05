@@ -19,6 +19,7 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { useQueryParams } from "@/shared/nav/use-query-params";
 import { PageHeader } from "@/shell/page-header";
 import { NoAccess, PageError } from "@/shell/states";
 import { ExpiryTag } from "../components/library-expiry";
@@ -114,7 +115,14 @@ function Library({ canManage }: { canManage: boolean }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   /** Remounts the search field so Clear filters empties it. */
   const [searchKey, setSearchKey] = useState(0);
-  const [viewing, setViewing] = useState<LibraryDocumentSummary | null>(null);
+  // The open sheet is mirrored in ?doc=, so links from emails and notifications open it.
+  const [params, setParams] = useQueryParams();
+  const [viewing, setViewingState] = useState<LibraryDocumentSummary | null>(null);
+  const setViewing = (doc: LibraryDocumentSummary | null) => {
+    setViewingState(doc);
+    setParams({ doc: doc?.id ?? null });
+  };
+  const openId = viewing?.id ?? params.get("doc");
   const [adding, setAdding] = useState(false);
 
   const categories = useResource(() => api.library.categories(), []);
@@ -325,7 +333,7 @@ function Library({ canManage }: { canManage: boolean }) {
       </div>
 
       <LibraryDocumentSheet
-        documentId={viewing?.id ?? null}
+        documentId={openId}
         title={viewing?.title}
         canManage={canManage}
         categories={categories.data ?? []}

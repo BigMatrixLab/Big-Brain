@@ -5,6 +5,7 @@ import type { BudgetHeadName, EntityId, ExpenseRequestFormOptions } from "@big-b
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
+import { activityItems } from "../../common/activity";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { notifyItems, kickDispatcher } from "../../common/notify";
 import { hasLevel, isSuperadmin } from "../../common/permissions";
@@ -86,6 +87,13 @@ routes.post("/v1/me/expense-requests", async (c) => {
     actorId: viewer.id,
     push: true,
   });
+  const activity = await activityItems(db, c.env, {
+    event: "finance.expense_submitted",
+    actorId: viewer.id,
+    text: `submitted an expense request of ${formatTaka(input.amountPoisha)} for ${forWhat}`,
+    place: forWhat,
+    link: `/finance/requests/?id=${id}`,
+  });
   const batch: BatchItem<"sqlite">[] = [];
   if (receipt.insert) batch.push(receipt.insert);
   batch.push(
@@ -107,6 +115,7 @@ routes.post("/v1/me/expense-requests", async (c) => {
     }),
     db.insert(schema.expenseRequestHistory).values({ id: newId("erh", now), expenseRequestId: id, action: "submitted", actorId: viewer.id, comment: null, at: now }),
     ...notify,
+    ...activity,
   );
   await db.batch(batch as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
   kickDispatcher(c.env, c.executionCtx);

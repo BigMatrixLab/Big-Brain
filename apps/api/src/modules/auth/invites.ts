@@ -6,6 +6,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { HttpError, conflict, invalid } from "../../common/errors";
+import { activityItems } from "../../common/activity";
 import { kickDispatcher } from "../../common/notify";
 import { newSession, setSessionCookie } from "../../common/session";
 import { parseBody } from "../../common/validate";
@@ -113,8 +114,18 @@ routes.post("/v1/invites/accept", async (c) => {
   // First sign-in ever: the device is remembered without a "new device" email.
   const device = await deviceItems(db, c, { id: invite.userId, email: invite.email, name: profile.name });
   items.push(...device.items);
+  items.push(
+    ...(await activityItems(db, c.env, {
+      event: "people.invite_accepted",
+      actorId: invite.userId,
+      text: "accepted the invite",
+      place: "People",
+      link: `/people/view/?id=${encodeURIComponent(invite.userId)}`,
+      at: now,
+    })),
+  );
   await runBatch(db, items);
   setSessionCookie(c, session.token, "active");
-  if (device.emailed) kickDispatcher(c.env, c.executionCtx);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json({ ok: true });
 });

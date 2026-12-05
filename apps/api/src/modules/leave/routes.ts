@@ -14,7 +14,7 @@ import { newId } from "../../lib/ids";
 import { leaveAvailability } from "./availability";
 import { historyOf, liveRequest, loadCalendar, toRequests } from "./queries";
 import { balancesFor, evaluateRequest, loadTypes, todayKey, type RequestRow } from "./service";
-import { checkRefs, describeLeave, history, noticeItems, ONLY, run, superadminIds, wake } from "./write";
+import { checkRefs, describeLeave, history, leaveActivity, noticeItems, ONLY, run, superadminIds, wake } from "./write";
 
 // Leave (docs/07-api, "Leave"): asking, withdrawing, cancelling and reading. Deciding is in routes-decide.ts,
 // settings in routes-admin.ts. Every route checks the session; Superadmin routes check the level.
@@ -114,7 +114,8 @@ routes.post("/v1/leave/requests", async (c) => {
     forApprovers: true,
     actorId: viewer.id,
   });
-  await run(db, [db.insert(req).values(row), history(db, row.id, "requested", null, { status: "pending", halfDays: row.halfDays }, viewer.id, now), ...notices]);
+  const activity = await leaveActivity(db, c, "leave.requested", viewer.id, `asked for ${describeLeave(ev.type, row)}`, row.id);
+  await run(db, [db.insert(req).values(row), history(db, row.id, "requested", null, { status: "pending", halfDays: row.halfDays }, viewer.id, now), ...notices, ...activity]);
   wake(c);
   return c.json((await toRequests(c, db, viewer, [row]))[0]);
 });
@@ -195,10 +196,12 @@ routes.post("/v1/leave/requests/:id/restore", async (c) => {
     forApprovers: true,
     actorId: viewer.id,
   });
+  const activity = await leaveActivity(db, c, "leave.requested", viewer.id, `asked again for ${describeLeave(ev.type, next)}`, row.id);
   await run(db, [
     db.update(req).set({ status: "pending", halfDays: ev.halfDays, updatedAt: now }).where(and(eq(req.id, row.id), eq(req.status, "withdrawn"))),
     history(db, row.id, "restored", { status: "withdrawn" }, { status: "pending", halfDays: ev.halfDays }, viewer.id, now),
     ...notices,
+    ...activity,
   ]);
   wake(c);
   return c.json((await toRequests(c, db, viewer, [next]))[0]);
@@ -223,6 +226,7 @@ routes.post("/v1/leave/requests/:id/cancel", async (c) => {
   const notices = own
     ? await noticeItems(db, c, { recipientIds: await superadminIds(db), kind: "leave_cancelled", title: `${person} cancelled their ${what}`, request: row, forApprovers: true, actorId: viewer.id })
     : await noticeItems(db, c, { recipientIds: [row.userId], kind: "leave_cancelled", title: `${viewer.name} cancelled your ${what}`, body: note ?? undefined, request: row, forApprovers: false, actorId: viewer.id });
+  const activity = await leaveActivity(db, c, "leave.cancelled", viewer.id, own ? `cancelled their ${what}` : `cancelled ${person}'s ${what}`, row.id);
   const next = { ...row, status: "cancelled" as const, decisionNote: note?.trim() || null, updatedAt: now };
   await run(db, [
     db.update(req).set({ status: "cancelled", decisionNote: next.decisionNote, updatedAt: now }).where(and(eq(req.id, row.id), eq(req.status, "approved"))),
@@ -231,6 +235,7 @@ routes.post("/v1/leave/requests/:id/cancel", async (c) => {
       ? [auditInsert(db, c, { actorId: viewer.id, action: "leave.cancelled", target: { type: "leave", id: row.id, label: `${person}'s leave` }, details: `Cancelled ${own ? "their own" : `${person}'s`} approved ${what}; the days went back to the balance.` })]
       : []),
     ...notices,
+    ...activity,
   ]);
   wake(c);
   return c.json((await toRequests(c, db, viewer, [next]))[0]);

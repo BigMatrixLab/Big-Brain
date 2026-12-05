@@ -4,6 +4,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { forbidden, invalid, notFound } from "../../common/errors";
+import { activityItems as recordActivity } from "../../common/activity";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -115,7 +116,7 @@ routes.delete("/v1/checklist-items/:id", async (c) => {
 // ---------- Attachments ----------
 
 routes.post("/v1/cards/:idOrRef/attachments", async (c) => {
-  const { x, card } = await editableCard(c, c.req.param("idOrRef"));
+  const { x, card, access } = await editableCard(c, c.req.param("idOrRef"));
   const body = await parseBody(c, attachmentBody);
   let { name, sizeBytes, mimeType } = body;
   if (body.fileId) {
@@ -125,17 +126,27 @@ routes.post("/v1/cards/:idOrRef/attachments", async (c) => {
     ({ filename: name, sizeBytes, contentType: mimeType } = file);
   }
   const now = Date.now();
+  const attached = await recordActivity(x.db, c.env, {
+    event: "projects.card_file_attached",
+    actorId: x.viewer.id,
+    text: `attached ${name} to ${card.title}`,
+    place: access.name,
+    link: cardLink(card.projectId, card.reference),
+    at: now,
+  });
   await runBatch(x.db, [
     x.db.insert(schema.cardAttachments).values({ id: newId("att", now), cardId: card.id, fileId: body.fileId ?? null, name, sizeBytes: Math.round(sizeBytes), mimeType, uploadedBy: x.viewer.id, uploadedAt: now }),
     ...activityItems(x.db, { projectId: card.projectId, cardId: card.id, actorId: x.viewer.id, now, events: [{ kind: "attachment_added", summary: `attached ${name}` }] }),
+    ...attached,
   ]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await detail(c, card.id), 201);
 });
 
 // ---------- Comments ----------
 
 routes.post("/v1/cards/:idOrRef/comments", async (c) => {
-  const { x, card } = await editableCard(c, c.req.param("idOrRef"));
+  const { x, card, access } = await editableCard(c, c.req.param("idOrRef"));
   const { text } = await parseBody(c, commentBody);
   const now = Date.now();
   const { byProject } = await loadMembers(x.db, x.origin, [card.projectId]);
@@ -147,6 +158,7 @@ routes.post("/v1/cards/:idOrRef/comments", async (c) => {
     x.db.insert(schema.cardComments).values({ id: newId("cmt", now), cardId: card.id, authorId: x.viewer.id, body: text, createdAt: now }),
     x.db.insert(schema.cardWatchers).values({ cardId: card.id, userId: x.viewer.id }).onConflictDoNothing(),
     ...activityItems(x.db, { projectId: card.projectId, cardId: card.id, actorId: x.viewer.id, now, events: [{ kind: "comment_added", summary: "commented on this card" }] }),
+    ...(await recordActivity(x.db, c.env, { event: "projects.card_comment", actorId: x.viewer.id, text: `commented on ${card.title}`, place: access.name, link, at: now })),
     ...(await notifyItems(x.db, c.env, {
       recipientIds: mentioned,
       kind: "mention",

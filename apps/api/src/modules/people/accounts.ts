@@ -6,6 +6,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { conflict } from "../../common/errors";
+import { activityItems } from "../../common/activity";
 import { kickDispatcher, notifyItems, outboxEmail } from "../../common/notify";
 import { apiOrigin } from "../../common/people";
 import { endAllSessions, requireLevel, requireViewer } from "../../common/session";
@@ -24,6 +25,7 @@ import {
   loadAccountRows,
   orderedEntities,
   parseFieldBody,
+  personLink,
   sessionCounts,
 } from "./service";
 
@@ -90,6 +92,7 @@ routes.patch("/v1/users/:id/role", async (c) => {
   const items: BatchItem<"sqlite">[] = [];
   const set: Partial<typeof schema.users.$inferInsert> = {};
   let roleName = "";
+  const changed: string[] = [];
 
   if (input.roleId !== undefined && input.roleId !== target.roleId) {
     const [before, role] = await Promise.all([
@@ -99,11 +102,13 @@ routes.patch("/v1/users/:id/role", async (c) => {
     if (!role) bad("roleId", "Choose a role from the list.");
     set.roleId = role.id;
     roleName = role.name;
+    changed.push(`changed ${target.name}'s role from ${before?.name ?? "no role"} to ${role.name}`);
     items.push(auditPerson(db, c, viewer, "person.role_changed", target, `${before?.name ?? "No role"} to ${role.name}`));
   }
   if (input.level !== undefined && input.level !== target.permissionLevel) {
     if (input.level !== "superadmin") await guardLastSuperadmin(db, target);
     set.permissionLevel = input.level;
+    changed.push(`changed ${target.name}'s level from ${LEVEL_WORD[target.permissionLevel]} to ${LEVEL_WORD[input.level]}`);
     const note = input.level !== "member" && !target.twoFactorEnabled ? ". 2FA required at next sign-in" : "";
     items.push(auditPerson(db, c, viewer, "person.level_changed", target, `${LEVEL_WORD[target.permissionLevel]} to ${LEVEL_WORD[input.level]}${note}`));
   }
@@ -119,7 +124,8 @@ routes.patch("/v1/users/:id/role", async (c) => {
       const title = `${viewer.name} ${raised ? "gave you" : "changed you to"} ${LEVEL_WORD[set.permissionLevel]} permission`;
       notices.push(...(await notifyItems(db, c.env, { recipientIds: [target.id], kind: "role_changed", title, link: "/settings/", actorId: viewer.id, push: true })));
     }
-    await db.batch([db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, target.id)), ...items, ...notices]);
+    const activity = await activityItems(db, c.env, { event: "people.role_changed", actorId: viewer.id, text: changed.join(" and "), place: "People", link: personLink(target.id) });
+    await db.batch([db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, target.id)), ...items, ...notices, ...activity]);
     kickDispatcher(c.env, c.executionCtx);
   }
   return c.json(await loadAccount(db, apiOrigin(c), target.id));
@@ -186,11 +192,14 @@ routes.post("/v1/users/:id/reset-2fa", async (c) => {
   const target = (await findPerson(db, apiOrigin(c), c.req.param("id"))).user;
   if (!target.twoFactorEnabled) conflict(`${target.name} does not have 2FA turned on, so there is nothing to reset.`);
   const note = target.permissionLevel === "member" ? "2FA cleared" : "2FA cleared. Must set it up again at next sign-in";
+  const activity = await activityItems(db, c.env, { event: "people.two_factor_reset", actorId: viewer.id, text: `reset 2FA for ${target.name}`, place: "People", link: personLink(target.id) });
   await db.batch([
     db.update(schema.users).set({ twoFactorEnabled: false, twoFactorEmailEnabled: false, updatedAt: Date.now() }).where(eq(schema.users.id, target.id)),
     db.delete(schema.twoFactor).where(eq(schema.twoFactor.userId, target.id)),
     auditPerson(db, c, viewer, "person.two_factor_reset", target, note),
+    ...activity,
   ]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await loadAccount(db, apiOrigin(c), target.id));
 });
 
@@ -203,11 +212,14 @@ routes.post("/v1/users/:id/deactivate", async (c) => {
     await guardLastSuperadmin(db, target);
     const ended = (await sessionCounts(db, [target.id])).get(target.id) ?? 0;
     const now = Date.now();
+    const activity = await activityItems(db, c.env, { event: "people.account_deactivated", actorId: viewer.id, text: `deactivated ${target.name}'s account`, place: "People", link: personLink(target.id), at: now });
     await db.batch([
       db.update(schema.users).set({ status: "deactivated", deactivatedAt: now, deactivatedBy: viewer.id, updatedAt: now }).where(eq(schema.users.id, target.id)),
       endAllSessions(db, target.id),
       auditPerson(db, c, viewer, "person.deactivated", target, ended > 0 ? `Signed out of ${ended} ${ended === 1 ? "session" : "sessions"}` : "No active sessions"),
+      ...activity,
     ]);
+    kickDispatcher(c.env, c.executionCtx);
   }
   return c.json(await loadAccount(db, apiOrigin(c), target.id));
 });

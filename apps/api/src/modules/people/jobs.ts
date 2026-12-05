@@ -3,22 +3,24 @@ import { dhakaDayKey, formatDayKey, formatTime24 } from "@big-brain/shared";
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { auditInsert } from "../../common/audit";
+import { kickDispatcher } from "../../common/notify";
 import { endAllSessions } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { leaveChannelsItem } from "../chat/service";
 import { registerJob } from "../jobs/routes";
-import { activeSuperadminCount } from "./service";
+import { activeSuperadminCount, personLink } from "./service";
 
 /*
  * Offboarding deactivations (job "scheduled-deactivations", every 5 minutes from apps/worker).
  * From 18:00 Dhaka on a person's last working day (or any later run, if one was missed) it deactivates
  * the account, signs them out and takes them out of channels. The last active Superadmin is never
- * deactivated: that one is skipped and left scheduled. At most 8 people per run keeps a run within the
+ * deactivated: that one is skipped and left scheduled. At most 5 people per run (each adds an activity event that reads up to 3 rows) keeps a run within the
  * 50-query limit; the rest go in the next run.
  */
 
-const PER_RUN = 8;
+const PER_RUN = 5;
 
 export async function scheduledDeactivations(c: Context<AppEnv>): Promise<Record<string, number>> {
   const now = Date.now();
@@ -57,12 +59,14 @@ export async function scheduledDeactivations(c: Context<AppEnv>): Promise<Record
         details: `Deactivated on schedule (last working day ${formatDayKey(user.deactivateOn as string)})`,
         metadata: { scheduled: true },
       }),
+      ...(await activityItems(db, c.env, { event: "people.offboarding_finished", actorId: null, text: `finished offboarding for ${user.name}, deactivated on schedule`, place: "People", link: personLink(user.id), at: now })),
     );
   }
   for (let i = 0; i < items.length; i += 40) {
     const [first, ...rest] = items.slice(i, i + 40);
     if (first) await db.batch([first, ...rest]);
   }
+  if (items.length > 0) kickDispatcher(c.env, c.executionCtx);
   return { deactivated: ready.length - skipped, skipped };
 }
 

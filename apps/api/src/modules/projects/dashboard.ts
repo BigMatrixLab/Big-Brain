@@ -134,7 +134,7 @@ export async function myDueCards(db: Db, origin: string, userId: string, todayKe
 }
 
 /** Open cards on active projects due on one of these Dhaka days, with assignee ids (scheduled due notices). */
-export async function openCardsDueOn(db: Db, days: readonly string[]): Promise<{ reference: string; title: string; projectId: string; dueOn: string; assigneeIds: string[] }[]> {
+export async function openCardsDueOn(db: Db, days: readonly string[]): Promise<{ reference: string; title: string; projectId: string; projectName: string; dueOn: string; assigneeIds: string[] }[]> {
   if (days.length === 0) return [];
   const projects = await activeProjects(db, "all");
   const due = (await cardsOf(db, projects.map((p) => p.id))).filter((c) => !c.done && c.dueOn !== null && days.includes(c.dueOn));
@@ -144,6 +144,7 @@ export async function openCardsDueOn(db: Db, days: readonly string[]): Promise<{
     reference: c.reference,
     title: c.title,
     projectId: c.projectId,
+    projectName: projects.find((p) => p.id === c.projectId)?.name ?? "",
     dueOn: c.dueOn as string,
     assigneeIds: assignees.filter((a) => a.cardId === c.id).map((a) => a.userId),
   }));

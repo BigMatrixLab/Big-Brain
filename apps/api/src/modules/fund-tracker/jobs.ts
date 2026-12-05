@@ -3,6 +3,7 @@ import { dhakaDayKey, formatDayKey, formatTaka, formatTime24 } from "@big-brain/
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
+import { activityItems } from "../../common/activity";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import type { AppEnv } from "../../env";
 import { registerJob } from "../jobs/routes";
@@ -12,12 +13,12 @@ import { registerJob } from "../jobs/routes";
  * Between 09:00 and 10:00 Dhaka it sends, once each, a reminder 7 days and 1 day before a call
  * in Found or Applying closes: to its owner and team, or to every Superadmin when it has none.
  * fund_opportunity_reminders records what was sent, so reruns and missed runs never double up.
- * At most 8 calls per run (up to two notify groups of two queries each) keeps a run within the
+ * At most 5 calls per run (up to two notify groups of two queries each, plus 3 for the activity) keeps a run within the
  * 50-query limit; the rest go in the next run.
  */
 
 const DAY_MS = 86_400_000;
-const PER_RUN = 8;
+const PER_RUN = 5;
 
 function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
@@ -97,6 +98,7 @@ export async function fundDeadlines(c: Context<AppEnv>): Promise<Record<string, 
         })),
       );
     }
+    if (kind === 7) items.push(...(await activityItems(db, c.env, { event: "fund_tracker.deadline_soon", actorId: null, text: `${o.title} ${when(daysLeft)}`, place: "Fund tracker", link })));
     items.push(db.insert(schema.fundOpportunityReminders).values({ opportunityId: o.id, daysBefore: kind, closesOn: o.closesOn ?? today, sentAt: now }).onConflictDoNothing());
   }
   for (let i = 0; i < items.length; i += 40) await db.batch(items.slice(i, i + 40) as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);

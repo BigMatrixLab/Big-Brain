@@ -101,9 +101,10 @@ The free plan allows 5 Cron Triggers per account and 10 ms CPU per run, so each 
 | --- | --- | --- |
 | `0 4 * * 5` | Friday 10:00 | Log Book reminder: find active members (not exempt) with no entry for the week that just ended, queue one email each, mark the reminder as sent. |
 | `*/5 * * * *` | Every 5 minutes | Meeting reminders (15 minutes before), card due-soon and overdue notifications, next occurrence of recurring meetings. |
+| `0 * * * *` | Every hour | Activity digest: the hourly Superadmin activity email (events set to Hourly, plus Instant events deferred by the daily email budget). At 18:00 Dhaka it also sends the daily digest, adds "library document expiring in 30 days" events and the storage warning (past 8 GB, once a day). |
 | `0 18 * * *` | Daily 00:00 | Housekeeping: expire invites, setup links and temporary passwords; remove expired sessions and stale push subscriptions. |
 
-Two Cron Triggers are kept free for later.
+One Cron Trigger is kept free for later.
 
 ## Dispatcher (email and push)
 
