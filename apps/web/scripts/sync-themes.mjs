@@ -21,7 +21,7 @@ const overrides = readFileSync(join(appDir, "src", "styles", "component-override
 const voice = readFileSync(join(appDir, "src", "styles", "voice.css"), "utf8");
 
 // Standard's v4 layers (standard-v4-plan.md), after components.css in this order. A missing file is skipped.
-const STANDARD_V4 = ["base", "shell", "nav", "charts", "cards", "forms", "overlays", "chat"];
+const STANDARD_V4 = ["base", "shell", "nav", "charts", "cards", "forms", "overlays", "chat", "people"];
 
 for (const theme of ["standard", "fui"]) {
   mkdirSync(join(target, theme), { recursive: true });

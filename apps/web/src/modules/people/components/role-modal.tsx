@@ -106,7 +106,7 @@ export function RoleModal({ open, onClose, role, onSaved }: RoleModalProps) {
       onClose={onClose}
       title={role ? `Edit ${role.name}` : "Create a role"}
       icon={role ? Pencil : Plus}
-      className="sm:w-[560px]"
+      className="bb-cardsheet sm:w-[560px]"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

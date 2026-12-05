@@ -32,6 +32,7 @@ export function ConfirmModal({ open, onClose, onConfirm, title, icon, children, 
       open={open}
       onClose={onClose}
       role="alertdialog"
+      className="bb-cardsheet"
       title={title}
       icon={icon}
       iconTone={danger ? "danger" : "accent"}

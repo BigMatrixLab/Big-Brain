@@ -1,0 +1,60 @@
+/* Standard v4, Phase 14: People (list, person hub tabs, edit profile, offboarding sheet).
+   The list, the person hub and the Roles page sit in .bb-cq (columns follow the content column beside the rail and panel);
+   the invite, role, edit profile and confirm dialogs and the offboarding sheet carry .bb-cardsheet (they are portals),
+   so targets and muted words follow Phases 6, 7 and 9. Standard only; FUI never loads this file. */
+
+/* ---------- Person hub: Account tab summary (three cards) ---------- */
+.bb-cq .bb-sumgrid { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 520px) { .bb-cq .bb-sumgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@container bb-cq (min-width: 820px) { .bb-cq .bb-sumgrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+
+/* ---------- Person hub: profile card ----------
+   The photo and the facts stack when the content column is narrow (the window width says nothing about it).
+   Facts fill by their own width and wrap, so "Phone" and a long email are never squeezed into a third of a row. */
+.bb-cq .bb-profile__facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.bb-cq .bb-profile__facts dd { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.bb-cq .bb-profile__facts dt { white-space: nowrap; }
+@container bb-cq (max-width: 700px) {
+  .bb-profile:not(.bb-profile--edit) { flex-direction: column; align-items: center; text-align: center; }
+  .bb-profile:not(.bb-profile--edit) .bb-profile__main { align-self: stretch; }
+  .bb-profile:not(.bb-profile--edit) .bb-profile__main > div:first-child { align-items: center; }
+  .bb-profile:not(.bb-profile--edit) .bb-profile__main > div:first-child > span { justify-content: center; }
+  .bb-profile:not(.bb-profile--edit) .bb-profile__facts { text-align: left; }
+}
+
+/* ---------- Targets: 44px below 1440, 24px from 1440 ----------
+   Row links grow their hit area with padding and a matching negative margin, so the layout does not move. */
+.bb-cq :is(td, li) a:is(.truncate, .bb-link, .bb-row__title) { display: inline-block; padding-block: 2px; margin-block: -2px; }
+.bb-cq .bb-link { padding-block: 2px; margin-block: -2px; }
+.bb-cq button.bb-link { min-height: 24px; }
+@media (max-width: 1439.98px) {
+  .bb-cq :is(td, li) a:is(.truncate, .bb-link, .bb-row__title) { padding-block: 13px; margin-block: -13px; }
+  .bb-cq button.bb-link { min-height: 44px; }
+  .bb-cq .bb-link:not(td *, li *) { padding-block: 13px; margin-block: -13px; display: inline-block; }
+}
+
+/* ---------- Dialogs and the offboarding sheet ---------- */
+.bb-cardsheet legend.bb-label { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }
+
+/* The count line under the filters keeps 4.5:1 over the page gradient. */
+.bb-cq .bb-muted.type-meta { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+/* Row links (the project names on the Work tab, 16px high) reach 24px from 1440 and 44px below. */
+@media (min-width: 1440px) { .bb-cq :is(td, li) a:is(.truncate, .bb-link, .bb-row__title), .bb-cq .bb-link, .bb-cq a.bb-link.bb-link { padding-block: 4px; margin-block: -4px; display: inline-block; } }
+@media (max-width: 1439.98px) {
+  .bb-cq .bb-link { padding-block: 15px; margin-block: -15px; display: inline-block; }
+  .bb-cq :is(td, li) a:is(.truncate, .bb-link, .bb-row__title), .bb-cq a.bb-link.bb-link { padding-block: 15px; margin-block: -15px; }
+  /* Search field: the clear button is a 44px target and the field is 44px tall. */
+  .bb-cq .bb-search .bb-control__action { width: 44px; height: 44px; top: 0; right: 0; }
+  /* Row selection boxes: the label is the target. */
+  .bb-cq td:has(> .bb-check) { width: 44px !important; }
+  .bb-cq td > .bb-check { min-width: 44px; justify-content: center; }
+  /* The phone country picker in the edit profile dialog. */
+  .bb-cardsheet .bb-phone__country { min-height: 44px; }
+}
+
+/* Signed-in devices: when the column is narrow the chips take the row and Sign out drops under them (the chips were squeezed to 74px). */
+@container bb-cq (max-width: 640px) {
+  .bb-sessionrow { flex-wrap: wrap; }
+  .bb-sessionrow > .flex-1 { flex: 1 1 calc(100% - 52px) !important; } /* utilities sit above this layer */
+  .bb-sessionrow > .bb-btn { margin-left: 48px; }
+}

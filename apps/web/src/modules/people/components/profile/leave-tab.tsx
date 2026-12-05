@@ -16,7 +16,7 @@ export function LeaveTab({ personId, first }: { personId: string; first: string 
   return (
     <TabData resource={leave} label="their leave">
       {(data) => (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="bb-split grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
           <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
             <RequestPanel title="Upcoming" icon={CalendarCheck} requests={data.upcoming} empty={`${first} has no upcoming leave.`} />
             <RequestPanel title="Past" icon={History} requests={data.past} empty="No past leave." />

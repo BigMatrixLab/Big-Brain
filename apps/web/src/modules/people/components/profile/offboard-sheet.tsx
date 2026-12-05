@@ -30,7 +30,7 @@ export function OffboardSheet({ open, person, onClose, onDone }: OffboardSheetPr
     setResult(null);
   };
   return (
-    <Sheet open={open} onClose={close} title={`Offboard ${person.name}`} className="max-w-[560px]!">
+    <Sheet open={open} onClose={close} title={`Offboard ${person.name}`} className="bb-cardsheet max-w-[560px]!">
       {open ? result ? <Done result={result} first={shortName(person.name)} onClose={close} /> : <Form person={person} onClose={close} onDone={setResult} /> : null}
     </Sheet>
   );

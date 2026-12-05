@@ -57,7 +57,7 @@ export default function PersonPage() {
   const open = (next: string) => setParams({ tab: next === "overview" ? null : next });
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader title={person.name} breadcrumbs={canSeePeople ? [{ label: "People", href: routes.people }] : undefined} description={person.title ?? person.role.name} />
       <StatusBanner person={person} scheduled={data.scheduledDeactivation} canAct={can("superadmin") && person.id !== viewer.id} onChanged={profile.reload} />
       <Tabs label="Person sections" value={tab} onValueChange={open} items={[TAB_ITEMS.overview, ...data.tabs.map((t) => TAB_ITEMS[t])]} className="mb-4" panelClassName="flex flex-col gap-5">
@@ -71,6 +71,6 @@ export default function PersonPage() {
         {tab === "account" ? <AccountTab personId={person.id} onProfileChanged={profile.reload} /> : null}
         {tab === "activity" ? <TimelineTab personId={person.id} first={first} /> : null}
       </Tabs>
-    </>
+    </div>
   );
 }

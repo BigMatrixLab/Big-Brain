@@ -181,7 +181,7 @@ function People() {
           );
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title="People"
         description={
@@ -305,7 +305,7 @@ function People() {
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 

@@ -63,7 +63,7 @@ export function OverviewTab({ profile, onChanged, onOpenTab }: OverviewTabProps)
   ) : null;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+    <div className="bb-split grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
       <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
         <Panel
           title="Profile"

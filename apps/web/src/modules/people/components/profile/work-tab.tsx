@@ -30,7 +30,7 @@ function WorkBody({ work, first }: { work: PersonWork; first: string }) {
           You see the projects you and {first} are both on.
         </Alert>
       ) : null}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+      <div className="bb-split grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <Panel title="Open cards" icon={ListChecks} meta={`${work.cardsByProject.reduce((n, g) => n + g.cards.length, 0)} open`}>
             {work.cardsByProject.length === 0 ? (

@@ -24,7 +24,7 @@ export function MoneyTab({ personId, first }: { personId: string; first: string 
 function MoneyBody({ money, first }: { money: PersonMoney; first: string }) {
   const { account, requests } = money;
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+    <div className="bb-split grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
       <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
         <Panel title="Expense requests" icon={ReceiptText} meta={`${requests.length}`}>
           {requests.length === 0 ? (
