@@ -68,6 +68,11 @@
 /* Reduced transparency: every glass surface turns solid. */
 @media (prefers-reduced-transparency: reduce) {
   :root, :root[data-mode="dark"] { --glass: var(--surface); --glass-strong: var(--surface); --ink-glass: var(--ink); --glass-blur: none; }
+  /* Dark sets the rail from a literal, so it needs its own solid value (rail and phone tab bar). */
+  :root[data-mode="dark"] { --rail: #1c1c1f; }
+}
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) { --glass: var(--surface); --glass-strong: var(--surface); --rail: #1c1c1f; --glass-blur: none; }
 }
 
 /* ---------- The page sits on the ambient field so glass has something to blur ---------- */

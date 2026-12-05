@@ -119,10 +119,11 @@ export function ContextPanel({ nav }: { nav: NavItem[] }) {
         aria-label={`${title} sections`}
         {...(asOverlay ? { role: "dialog", "aria-modal": true, tabIndex: -1 } : {})}
         onKeyDown={onKeyDown}
+        // Tailwind utilities beat the theme's component layer, so the overlay drops `hidden`, `sticky` and `z-30`
+        // and lets `.bb-ctxpanel.is-open` (shell.css) place it; otherwise the panel would stay display:none.
         className={cx(
-          "bb-ctxpanel sticky z-30 hidden shrink-0 fui:hidden",
-          mode === "rail" ? "is-collapsed" : "lg:flex",
-          asOverlay && "is-open",
+          "bb-ctxpanel shrink-0 fui:hidden",
+          asOverlay ? "is-open" : cx("sticky z-30 hidden", mode === "rail" ? "is-collapsed" : "lg:flex"),
         )}
       >
         <div className="bb-ctxpanel__top">

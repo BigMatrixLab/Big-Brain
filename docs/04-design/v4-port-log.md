@@ -54,3 +54,30 @@ Checked by an Opus validator, Chromium, four widths, light and dark. Three gate 
 - Waived: "Attachments" on the sheet at 1440 light (2.12:1), a false reading. The heading is below the sheet's bottom edge, hidden by its overflow, so the gate sampled the page behind it.
 - FUI parity 96/96. E2E 279 of 287; all 8 failures are on the known list.
 - Not checked: a desktop browser narrower than 640px shows the phone sheet 378px wide, not 390 (likely the scrollbar; touch devices measure 390). The toast page's wait matches the gallery's static toasts, so a manual probe confirmed the new toast appears.
+
+## Phase 4: app shell, 5 Dec 2026: PASS
+
+Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light and dark, plus hand checks of the tablet overlay, keyboard paths and the phone tab bar. Nine top-level pages were added to the gate (Projects, Meetings, Log Book, Finance, Fund tracker, Documents, People, Audit log, Notifications), navigation only: 22 pages x 4 widths x 2 modes = 176 checks, 176 pass.
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Ink rail (768px and up) | Pass | 44px targets on tablets, 24px minimum on desktop. Fixed on short windows (1024 x 768): gap and padding tighten so all 12 module icons and the foot fit without scrolling. |
+| Context panel (1024px and up) | Pass | Inline glass column: scope switcher, module name, search, the module's sections, voice dock, week card. |
+| Tablet layout (768 to 1023px) | Pass | The panel was stuck at `display: none` when opened (Tailwind `hidden` sits in a later layer than the theme's `.is-open`). It now drops `hidden`, `sticky` and `z-30` while open. Verified by hand: toolbar button or Enter opens it, focus moves to the scope switcher, Tab stays inside, Escape or a scrim click closes it and focus returns to "Show navigation panel". |
+| Phone tab bar (under 768px) | Pass | Floating ink pill, 48px tabs, open tab opens into a paper capsule with its name, count badges, "More" opens the sheet and Escape returns focus to it. The old edge bar stays in the DOM for FUI only. |
+| Toolbar, crumbs, week card, scope switcher | Pass | Transparent toolbar turns glass when the page scrolls; crumb chips 44px on tablets. |
+| Reduced motion | Pass | The overlay and scrim have no animation (`animation-name: none` checked in the browser). |
+| Reduced transparency | Pass (CSS) | Chromium cannot be switched to it from Playwright, so this was read from the CSS. Dark mode set the rail and phone pill from a literal at 82% alpha, so they stayed see-through; `base.css` now sets them solid. Light and the other glass already turned solid. |
+| Gate pages | Pass 8/8 each | All 22 pages. |
+
+- Baseline: `v4-gate/before.json` was re-taken on the pre-Phase-4 code (`49e0813`, built and run today) because nine pages were added and the Phase 3 gallery and toast readings had drifted from the Phase 0 baseline. Phase 4 must not be worse than that code.
+- Waived (all in `scripts/design/v4-pages.json`, none in the shell):
+  - Same on the old code: gallery toast actions "Undo", "Dismiss", "Retry now" are 36px with a mouse pointer (the 44px rule is for touch; until Phase 16).
+  - False readings: the toast page's "Card archived", its message and "Undo" (a fixed toast sampled from the full-page screenshot; a viewport shot shows it legible; until none).
+  - Narrower content column beside the rail and panel, owned by the page's phase: Projects card stat labels at 1024 and 1440 and the unselected "Table" label at 390 light (Phase 7); person hub "Phone" label at 1024 (Phase 14); Finance budget head amounts at 1440 and the table scroll bar at 1024 (Phase 11); Fund tracker notes at 4.2 to 4.5 over glass (Phase 12).
+  - The Settings "PNG, JPG or WebP" waiver (until Phase 4) is no longer needed; the profile card stacks below 1280px.
+- Dashboard day labels and the two Phase 1 to 3 gallery items stay waived as before.
+- E2E (`E2E_PORT=4793`, desktop and phone, FUI parity excluded): 193 passed, 8 failed, 1 skipped. All 8 are on the known list: accessibility `/projects/` (desktop and phone), `fund-sheet`, `fund-tracker`, `home-cards`, Log Book keyboard (desktop and phone), and Projects "a Member sees only their projects".
+- Typecheck, `@big-brain/web` tests (59) and `@big-brain/ui` tests pass. FUI files untouched.
+- Not checked: FUI (per owner, Phase 17); WebKit and Firefox.
+- Gate runs longer than 30 minutes are killed when started as a background task; run the full gate with `timeout` set to 2 hours.
