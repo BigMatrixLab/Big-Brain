@@ -9,16 +9,14 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
 ### State
 
 - `main` (`6ae8a92` and earlier) is **live**. It includes the Standard v4 redesign Phases 0 to 3, the teammate's settings and UI update (`3d2303b`), and the plan docs.
-- Branch `doc-hub`, commit "feat(files): view pdfs and images...", holds **Slice A** of `docs/01-product/document-hub-library-plan.md`. It is built but its validation is **not finished**:
-  - Done and passing: typecheck, `pnpm test` (api 409, web 272, ui 59, api-client 390, shared 52, document-templates 7), `pnpm build`, and `tests/e2e/specs/file-viewer.spec.ts` (5 of 5, desktop).
-  - Partly done: chat attachments. The name opens the viewer through a new optional `onOpenAttachment` prop on `ChatMessage`, and the icon downloads. Run the chat e2e specs to confirm.
-  - Not done:
-    1. `GET /v1/people/:id/avatar` still serves any stored type. Add `nosniff` and allow only png, jpeg, webp, gif and avif (anything else gives 404), with tests.
-    2. PDF pages all render at once. Render them lazily (IntersectionObserver). Also serve pdf.js `standard_fonts/` (and `cmaps/` if small) the way `apps/web/scripts/sync-themes.mjs` copies the worker, and set `standardFontDataUrl`.
-    3. Check that `pnpm install --frozen-lockfile` works with the pinned pnpm (`packageManager` in `package.json`). The lockfile was updated with pnpm 9.
-    4. Add an `@phone` e2e test (390 wide): the viewer is full screen, buttons are at least 44px, Download and Close work by tap. Add a keyboard test (Tab stays inside, Escape closes, focus returns).
-    5. Screenshots of the viewer in Standard light, Standard dark and FUI at 1280 and 390 wide. Text contrast at least 4.5:1.
-    6. Run the e2e specs that touch files (receipts, attachments, uploads, fund tracker files, chat).
+- Branch `doc-hub` holds **Slice A** of `docs/01-product/document-hub-library-plan.md`, validated on 5 Dec 2026:
+  - typecheck, `pnpm test`, `pnpm build`, `pnpm install --frozen-lockfile` with pnpm 10.28.0;
+  - the avatar route serves only raster photos with `nosniff`; PDF pages draw lazily; pdf.js fonts,
+    cmaps and wasm are served from `/pdfjs/`;
+  - e2e: `file-viewer` (desktop and `@phone`, keyboard), `chat`, `expense-request`, `project-hub`,
+    `issue-document`;
+  - viewer screenshots in Standard light, Standard dark and FUI at 1280 and 390, text contrast 4.5:1.
+    On phones the full-screen viewer now uses the solid surface in Standard.
   - Known pre-existing e2e failures, not caused by this work: a11y `/projects/` (desktop and phone), `fund-sheet`, `fund-tracker`, `home-cards`, logbook keyboard (desktop and phone), projects "Member sees only their projects", and a flaky 2FA test.
 - Branch `wip/standard-v4-phase4` holds the Standard v4 Phase 4 app shell: rail, context panel, tablet overlay and voice dock. It is **paused** and not validated. The owner said "feature first, redesign later". When it resumes, the gate failures left to fix are listed in `docs/04-design/v4-port-log.md` and in the plan `docs/01-product/standard-v4-plan.md`. FUI parity runs once, in Phase 17, against snapshots taken from `3d2303b`.
 

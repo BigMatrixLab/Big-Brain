@@ -1799,4 +1799,6 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-file-viewer__stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 @media (max-width: 639px) {
   .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal.bb-file-viewer { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0 !important; }
+  /* Full screen, the Standard glass would show the page through at 20%: use the solid surface. */
+  :root[data-theme="standard"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal.bb-file-viewer { background: var(--surface); }
 }
