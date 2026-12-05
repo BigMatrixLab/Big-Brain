@@ -27,6 +27,9 @@ const lines = readFileSync(0, "utf8").split(/\r?\n/).filter(Boolean);
 if (process.env.BB_SKIP_DEPLOY === "1") skip("BB_SKIP_DEPLOY=1 is set, so main is pushed without deploying.");
 const main = lines.map((l) => l.split(" ")).find(([, , remoteRef]) => remoteRef === "refs/heads/main");
 if (!main) skip("this push does not update main.");
+// GitHub Actions deploys every push to main (.github/workflows/deploy.yml), from any computer.
+// Deploy from this computer instead with BB_LOCAL_DEPLOY=1 git push, or `pnpm deploy:live`.
+if (process.env.BB_LOCAL_DEPLOY !== "1") skip("GitHub Actions deploys main after the push (workflow Deploy).");
 const [, localSha, , remoteSha] = main;
 if (ZERO.test(localSha)) skip("this push deletes main.");
 

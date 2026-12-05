@@ -15,7 +15,7 @@ Every Standard screen looks like the approved mockups and works well on phones, 
 
 ## Hard rules (owner)
 
-- **Do not touch FUI.** No edit under `packages/design-system/themes/fui/`, `packages/hud-kit/`, or any FUI rule. New Standard-only elements get `fui:hidden`; old structure Standard drops gets `standard:hidden`; never remove or rename a class FUI CSS uses; never branch on the theme in TypeScript. The FUI parity spec (`tests/e2e/specs/zz-fui-parity.spec.ts`, baseline from current main) must show zero pixel difference after every phase.
+- **Do not touch FUI.** No edit under `packages/design-system/themes/fui/`, `packages/hud-kit/`, or any FUI rule. New Standard-only elements get `fui:hidden`; old structure Standard drops gets `standard:hidden`; never remove or rename a class FUI CSS uses; never branch on the theme in TypeScript. The FUI parity spec (`tests/e2e/specs/zz-fui-parity.spec.ts`, baseline from current main) must show zero pixel difference in Phase 17 (one run, not per phase).
 - **Mobile and tablet friendly everywhere**, not only desktop (see the check below).
 - **One phase at a time, one page at a time.** Each page is run locally and checked before the next one starts. Opus reviews the evidence; nothing moves on with a failure.
 - Source of truth, in order: `_redesign/DECISIONS.md` (wins: share of a total is Option B, date field is Option B, week rail and empty state stay v3), the mockups, then the built code on `feat/standard-redesign` plus `a1b0ebe`, reused where it still fits.
@@ -46,7 +46,7 @@ Run locally (the mock build the e2e suite serves, and the full dev stack for pag
   - the phone tab bar and the tablet layout of the sidebar work;
   - `prefers-reduced-motion` and `prefers-reduced-transparency` (glass turns solid).
 - **Screenshots** side by side with the matching mockup, saved to `Projects/Audit/SS` as `big-brain-v4-<page>-<width>-<mode>-<date>.png`.
-- **FUI:** the parity spec for that page, zero difference.
+- **FUI:** not checked per phase (owner, 5 Dec 2026). FUI code is never edited; the full parity spec runs once in Phase 17 against the snapshots taken from main at 3d2303b, and any difference is reverted then.
 - **Tests:** the page's e2e spec passes, typecheck passes, and the touched package unit tests pass.
 - A short pass or fail table per page goes into `docs/04-design/v4-port-log.md`.
 
