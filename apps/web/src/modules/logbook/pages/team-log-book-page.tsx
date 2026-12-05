@@ -147,6 +147,7 @@ function RemindDialog({ team, entityLabel, onClose }: RemindDialogProps) {
     <Sheet
       open
       onClose={onClose}
+      className="bb-cardsheet"
       title={`Remind ${countPeople(people.length)}?`}
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -294,7 +295,7 @@ function TeamLogBook() {
   return (
     <>
       {header}
-      <section aria-label="This week" className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <section aria-label="This week" className="bb-statgrid--three mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label="Submitted this week"
           icon={CircleCheck}
@@ -344,7 +345,7 @@ function TeamLogBook() {
       </section>
 
       {/* Same split as the Dashboard: the side card takes one third, as wide as Team. */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      <div className="bb-split grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <Panel className="lg:col-span-2" title="People by week" icon={Users} meta={scope}>
           <div className="bb-gridtools mb-4 flex flex-wrap items-end gap-3">
             {/* Same structure as Role and Search (a bb-field with its label), so the labels and controls line up. */}
@@ -443,8 +444,10 @@ function NoAccessTitled() {
 
 export default function TeamLogBookPage() {
   return (
-    <RequireLevel level="admin" fallback={<NoAccessTitled />}>
-      <TeamLogBook />
-    </RequireLevel>
+    <div className="bb-cq">
+      <RequireLevel level="admin" fallback={<NoAccessTitled />}>
+        <TeamLogBook />
+      </RequireLevel>
+    </div>
   );
 }

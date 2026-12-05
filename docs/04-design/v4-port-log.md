@@ -183,6 +183,26 @@ Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light a
 - Typecheck passes; `@big-brain/web` 313 tests pass; `@big-brain/ui` not touched.
 - Not checked: FUI (per owner, Phase 17); WebKit and Firefox; the gate's screenshot step (Windows path), so screenshots were taken separately into `/home/user/bb-v4-shots` as `v4-p9-<list|meeting|form>-<width>-<mode>.png` at 390, 1024 and 1440; reduced transparency (read from the CSS); the date field keyboard path beyond focus and Escape (covered in Phase 2).
 
+## Phase 10: Log Book, 5 Dec 2026: PASS
+
+Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light and dark, plus hand checks with the keyboard (Add a line, type two lines with Enter between them, Submit log with Enter, at 1440 and 390; the team grid: arrow keys, End and Enter open a person's week, focus ring on every stop). Gate pages: logbook (existing), and 6 new states: logbook-team (the grid), logbook-team-filtered (10 weeks and a name search), logbook-edit (a line being typed, auto-save), logbook-history (the Edit history sheet), logbook-person (an Admin reading someone's missing week, read only) and logbook-remind (the Remind people sheet). Re-run because they share the grid or the stat pieces: dashboard, home. 9 pages x 4 widths x 2 modes = 72 checks, 72 pass.
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| My week (week switcher, rail, facts, lines, Your weeks) | Pass 8/8 each | The page is in `.bb-cq` and the two columns use `.bb-split`. The week rail and the empty state keep their v3 look. LogEntry now carries `.bb-logentry`, so the v4 numbered list rules written in Phase 3 apply (they never matched before). Each line, Add a line, Import and Submit are 44px below 1440 (textarea padding with matching negative margin, so rows keep their height). On a phone the week switcher showed only arrows and its title ran under "Previous Week 46" and "Week 48"; below 520px of content the steps show arrows only (their aria-label still names the week) and the "This week" badge may wrap. |
+| Team grid (stats, People by week, Missing weeks) | Pass 8/8 each | Grid cells are 44px squares below 1440 and 34px from 1440, and the grid scrolls inside its own card. Names are links as tall as their row. The three stat cards are one column, three from 840px of content (ten weeks of bar labels need about 290px a card). Weeks and Clear search controls are 44px below 1440. |
+| History sheet, Remind people sheet | Pass 8/8 each | Both carry `.bb-cardsheet`: buttons and person links 44px below 1440; the red week chips keep 4.5:1 over the glass. |
+| Missing tag on a week row | Pass | Dark mode was 4.38:1 on the tinted row; the text leans toward the text colour. |
+
+- Waiver removed: the Dashboard Log Book grid cells at 34px (until Phase 10). The same Matrix is now 44px below 1440, so the Dashboard grid passes without it.
+- Waivers added (`scripts/design/v4-pages.json`): the 8 app shell controls on the 6 new pages (until Phase 16).
+- Known failing e2e test "Log Book keyboard" (desktop and phone): the typing, Backspace and submit steps pass; only the last assertion failed. It looked for a link named `/^Week 47 .*3 lines.*Submitted/` in "Your weeks", but the row's name is "Week 47, 15 to 19 Nov Submitted This week 3 lines" (a comma after the week, and the status tag before the counts). The row is the intended design (week code, dates and tag on the first line, counts under it), so the test was stale. Fixed in `tests/e2e/specs/logbook.spec.ts` to `/^Week 47.*Submitted.*3 lines/`. No app behaviour changed.
+- Edits outside `modules/logbook` and v4 CSS: `packages/ui/src/modules/records/log-entry.tsx` (adds the `bb-logentry` class to its five sections; no FUI rule uses it), `scripts/design/v4-pages.json` (pages and waivers), `tests/e2e/specs/logbook.spec.ts` (the stale regex above). Shell untouched. FUI files untouched; every rule is in `v4/cards.css` (Standard), and no class FUI uses was removed or renamed.
+- Behaviour and copy unchanged.
+- E2E (`E2E_PORT=4793`, desktop and phone, FUI parity excluded): logbook, dashboard-drilldown, home-cards, person-hub, project-hub, activity-email, accessibility, sign-in-2fa: 113 passed, 2 failed on the first run: home-cards "a card added on the Scriptor board" (known) and a sign-in-2fa test (known flaky; passes on a re-run, 4 of 4).
+- Typecheck passes; `@big-brain/web` 313 tests pass; `@big-brain/ui` 59 tests pass.
+- Not checked: FUI (per owner, Phase 17); WebKit and Firefox; the gate's screenshot step (Windows path), so screenshots were taken separately into `/home/user/bb-v4-shots` as `v4-p10-<myweek|team|history>-<width>-<mode>.png` at 390, 1024 and 1440; reduced transparency (read from the CSS).
+
 ## compare run `p7` (2026-12-05)
 
 ### project-board
@@ -639,4 +659,220 @@ Waived findings (counted in the waived column, not in pass or fail):
 - chat,chat-channel,chat-dm,chat-thread,chat-menu, small, "bb-mention": inline @mention button inside a sentence; WCAG 2.5.8 exempts inline targets (until none)
 - chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "input.bb-sr": visually hidden file input (1px); the Attach file button is the target (until none)
 - chat-thread, small, "input|on|": the 22px box is inside a 44px checkbox row (Also send to #scriptor) whose label toggles it (until none)
+
+
+## compare run `p10` (2026-12-05)
+
+### home
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| home | 390 | light | 0 | 1 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| home | 390 | dark | 0 | 1 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| home | 768 | light | 0 | 1 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| home | 768 | dark | 0 | 1 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| home | 1024 | light | 0 | 1 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| home | 1024 | dark | 0 | 1 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| home | 1440 | light | 0 | 1 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| home | 1440 | dark | 0 | 1 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### dashboard
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dashboard | 390 | light | 0 | 1 (0 new) | 10 (0 new) | 0 (0 new) | 1 (0 new) | 0 | 0 | pass |
+| dashboard | 390 | dark | 0 | 1 (0 new) | 10 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| dashboard | 768 | light | 0 | 1 (0 new) | 8 (0 new) | 0 (0 new) | 1 (0 new) | 0 | 0 | pass |
+| dashboard | 768 | dark | 0 | 1 (0 new) | 8 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| dashboard | 1024 | light | 0 | 1 (0 new) | 9 (0 new) | 0 (0 new) | 1 (0 new) | 0 | 0 | pass |
+| dashboard | 1024 | dark | 0 | 1 (0 new) | 9 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| dashboard | 1440 | light | 0 | 1 (0 new) | 6 (0 new) | 0 (0 new) | 1 (0 new) | 0 | 0 | pass |
+| dashboard | 1440 | dark | 0 | 1 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### logbook
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| logbook | 390 | light | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook | 390 | dark | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook | 768 | light | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook | 768 | dark | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook | 1024 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook | 1024 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### logbook-team
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| logbook-team | 390 | light | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| logbook-team | 390 | dark | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| logbook-team | 768 | light | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-team | 768 | dark | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-team | 1024 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-team | 1024 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-team | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-team | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### logbook-team-filtered
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| logbook-team-filtered | 390 | light | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| logbook-team-filtered | 390 | dark | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| logbook-team-filtered | 768 | light | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-team-filtered | 768 | dark | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-team-filtered | 1024 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-team-filtered | 1024 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-team-filtered | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-team-filtered | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### logbook-edit
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| logbook-edit | 390 | light | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+| logbook-edit | 390 | dark | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+| logbook-edit | 768 | light | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-edit | 768 | dark | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-edit | 1024 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-edit | 1024 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-edit | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-edit | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### logbook-history
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| logbook-history | 390 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-history | 390 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-history | 768 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-history | 768 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-history | 1024 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-history | 1024 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-history | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-history | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### logbook-person
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| logbook-person | 390 | light | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| logbook-person | 390 | dark | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| logbook-person | 768 | light | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-person | 768 | dark | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| logbook-person | 1024 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-person | 1024 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| logbook-person | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-person | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### logbook-remind
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| logbook-remind | 390 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-remind | 390 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-remind | 768 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-remind | 768 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-remind | 1024 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-remind | 1024 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-remind | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| logbook-remind | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+Waived findings (counted in the waived column, not in pass or fail):
+
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Help": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Search": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- logbook-team,logbook-team-filtered,logbook-edit,logbook-history,logbook-person,logbook-remind, small, "Back to Log Book": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- sign-in-verify, small, "input|on|": the 24px box is inside a 44px checkbox row whose label toggles it (the row is the target) (until none)
+- sign-in-recovery, small, "input|on|": the 24px box is inside a 44px checkbox row whose label toggles it (the row is the target) (until none)
+- invite-profile, small, "Profile photo": visually hidden file input (1px); the drop zone and Choose a photo button are the targets (until none)
+- two-factor-setup, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Search": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Help": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- home, small, "Help": app shell control, 40px with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- home-decline, small, "Close": shared modal close button is 32px with a mouse pointer; 44px on touch (pointer: coarse, forms.css); the modal is Phase 3 (until Phase 16)
+- home-decline, small, "Go back": shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css) (until Phase 16)
+- home-decline, small, "Decline request": shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css) (until Phase 16)
+- dashboard, contrast, "Left": borderline 4.49:1 on the fund summary label in the Finance section (packages/ui fund-summary); Finance is Phase 11 (until Phase 11)
+- home, clipped, "Now 11:00 AM": false reading: the now label is centred on the time line and its text (76px) sits inside its 92px box; the box is wider than the text (until none)
+- dashboard, clipped, "Now 11:00 AM": false reading: same as Home, the now label text sits inside its box (until none)
+- home, small, "mentioned you in #lab-general": inline link inside a notification sentence; WCAG 2.5.8 exempts inline targets, and the whole row opens the same notification, so it cannot be 24px high (until none)
+- sign-in, contrast, "Operations": brand wordmark (WCAG 1.4.3 logotype exemption); the name repeats at full contrast as Big-Matrix Ops (until none)
+- gallery, small, "bb-pages": pagination buttons were 34x34 on the old code too; only their class names changed (until Phase 16)
+- gallery, small, "Show all 7 members": 32x32 on the old code too; only its class names changed (until Phase 16)
+- gallery, contrast, " · 1": false finding: the step date note sits below the ink capsule on the page background and is visible (until none)
+- settings, clipped, "PNG, JPG or WebP": the Settings profile card is 132px wide at 768 on the old code too (page layout fault) (until Phase 4)
+- overlay-sheet, contrast, "Attachments": false finding: the heading sits below the sheet's 8px bottom inset, hidden by its overflow; the gate samples the page behind it (until none)
+- overlay-sheet, contrast, "Checklist": false finding at 390: the section is below the fold of the full-screen sheet, hidden by its overflow (until none)
+- overlay-sheet, contrast, "Break the card into steps": false finding at 390: below the fold of the full-screen sheet, hidden by its overflow (until none)
+- overlay-sheet, contrast, "Any file, up to 25 MB": false finding at 390: below the fold of the full-screen sheet, hidden by its overflow (until none)
+- gallery, small, "Undo": static toast actions are 36px with a mouse pointer on the old code too; the 44px rule applies to pointer: coarse (overlays.css), so phones measure 44 (until Phase 16)
+- gallery, small, "Dismiss": same as Undo: toast close is 36px with a fine pointer, 44px on touch (old code read 32px) (until Phase 16)
+- gallery, small, "Retry now": same as Undo: toast action is 36px with a fine pointer, 44px on touch (until Phase 16)
+- overlay-toast, contrast, "Card archived": false finding: the toast is position: fixed and the gate samples the full-page screenshot, where it is not at that spot; a viewport screenshot shows it legible (white on ink) (until none)
+- overlay-toast, contrast, "Draft MoU summary moved to Archive.": false finding: same as Card archived (fixed toast sampled from the full-page screenshot) (until none)
+- overlay-toast, contrast, "Undo": false finding: same as Card archived (fixed toast sampled from the full-page screenshot) (until none)
+- person, clipped, "Phone": person hub contact list label (41px text in a 31px column, overflow visible) in a narrower content column at 1024; the hub is Phase 14 (until Phase 14)
+- finance, clipped, "21.6%": budget head amount and share (146px in a 140px cell, overflow visible) at 1440 with the narrower content column; Finance overview is Phase 11 (until Phase 11)
+- finance, clipped, "47.9%": same as 21.6%: budget head amount in a narrower cell (until Phase 11)
+- finance, clipped, "16.8%": same as 21.6%: budget head amount in a narrower cell (until Phase 11)
+- finance, small, "Scroll down": the table card's scroll arrow bar (592x32) shows now that the content column is narrower at 1024; Finance tables are Phase 11 (until Phase 11)
+- fund-tracker, contrast, "Search": borderline sampled reading (4.2 at 390 light) of the search label on the board's glass; Fund tracker is Phase 12 (until Phase 12)
+- fund-tracker, contrast, "Writing the application.": borderline sampled reading (4.46 at 768 light) of a column note on glass; Fund tracker is Phase 12 (until Phase 12)
+- fund-tracker, contrast, "Sent, waiting for the funder.": borderline sampled reading (4.50 rounded at 1440 light) of a column note on glass; Fund tracker is Phase 12 (until Phase 12)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Help": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Search": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Back to Projects": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Back to Scriptor": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- project-hub-activity, small, "a.bb-link": inline link inside a sentence of the activity feed (what happened on which card); WCAG 2.5.8 exempts inline targets; the Activity timeline is restyled in Phase 16 (until Phase 16)
+- project-hub-activity, small, "a.rounded-control": person name inside a sentence of the activity feed; WCAG 2.5.8 exempts inline targets (until Phase 16)
+- project-hub-logbook, small, "a.bb-link.bb-mono": card reference inside a Log Book sentence; WCAG 2.5.8 exempts inline targets (until none)
+- card-chat, small, "input.bb-sr": visually hidden file input (1px); the attachment drop zone is the target (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Overview": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Board": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Chat": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Files": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Meetings": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Log Book": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Money": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Activity": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Settings": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "|Search|": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "|Help|": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu, small, "bb-mention": inline @mention button inside a sentence; WCAG 2.5.8 exempts inline targets (until none)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "input.bb-sr": visually hidden file input (1px); the Attach file button is the target (until none)
+- chat-thread, small, "input|on|": the 22px box is inside a 44px checkbox row (Also send to #scriptor) whose label toggles it (until none)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "|Search|": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "|Help|": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meetings-past,meeting,meeting-actions,meeting-new,meeting-edit,meet-now, small, "Back to Meetings": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- meeting-actions,meeting-new,meeting-edit,meet-now,meeting, small, "input|": the checkbox, radio or switch box sits inside a 44px row whose label toggles it (the row is the target) (until none)
+- meetings,meetings-past, clipped, "Now ": false reading: the Now label is 76px of text in a 92px capsule (nothing is cut) (until none)
+- meeting-new,meeting-edit, contrast, "/ 4000": false reading at 768: the field's counter and the invited count sit below the form sheet's scroll area (past its footer edge), so the gate samples the page behind it (until none)
+- meeting-new,meeting-edit, contrast, " invited": false reading at 768: the field's counter and the invited count sit below the form sheet's scroll area (past its footer edge), so the gate samples the page behind it (until none)
 

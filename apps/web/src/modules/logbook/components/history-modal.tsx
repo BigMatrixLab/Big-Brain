@@ -114,7 +114,7 @@ export function HistoryModal({ weekId, personId, onClose }: HistoryModalProps) {
       open
       onClose={onClose}
       title="Edit history"
-      className="sm:max-w-[480px]"
+      className="bb-cardsheet sm:max-w-[480px]"
       footer={
         <div className="flex justify-end">
           <Button variant="secondary" onClick={onClose}>

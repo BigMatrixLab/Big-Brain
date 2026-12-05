@@ -92,6 +92,14 @@ function MissingWeeksAlert({ weeks, selectedWeekId }: { weeks: LogBookWeekSummar
  * else's log read-only with `?person=`. The CEO sees the exempt state.
  */
 export default function MyLogBookPage() {
+  return (
+    <div className="bb-cq">
+      <MyLogBook />
+    </div>
+  );
+}
+
+function MyLogBook() {
   const params = useSearchParams();
   const router = useRouter();
   const { viewer, can } = useViewer();
@@ -230,7 +238,7 @@ export default function MyLogBookPage() {
     <>
       {header}
       {/* Same split as the Dashboard: "Your weeks" takes one third, as wide as Team. */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      <div className="bb-split grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           {!isOther && weeks.status === "ready" && <MissingWeeksAlert weeks={weeks.data} selectedWeekId={data?.weekId} />}
           {!data ? (

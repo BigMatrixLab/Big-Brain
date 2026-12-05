@@ -38,7 +38,7 @@ test.describe("Log Book", () => {
 
     // The list of weeks shows it too.
     const weeks = main(page).getByRole("region", { name: "Your weeks" });
-    await expect(weeks.getByRole("link", { name: /^Week 47 .*3 lines.*Submitted/ })).toBeVisible();
+    await expect(weeks.getByRole("link", { name: /^Week 47.*Submitted.*3 lines/ })).toBeVisible();
   });
 
   test("a missing past week is marked Late when filled in", async ({ page }) => {

@@ -462,3 +462,41 @@
   .bb-cq a.rounded-control.text-inherit { padding-block: 13px; margin-block: -13px; }
   .bb-cq .bb-check, .bb-cardsheet .bb-check { min-height: 44px; }
 }
+
+/* ---------- Log Book (Phase 10) ----------
+   My week, the team grid and the history sheet sit in .bb-cq (the sheets carry .bb-cardsheet), so the columns follow the content
+   column and targets are 44px below 1440 and 24px or more from 1440. The week rail and the empty state keep their v3 look. */
+/* Matrix cells (also the Dashboard's Log Book grid) are 44px squares below 1440; 34px from 1440. The grid scrolls inside its own card. */
+@media (max-width: 1439.98px) {
+  .bb-matrix { --bb-cell-w: 44px; }
+  .bb-matrix .bb-cell[role="gridcell"] { height: 44px; }
+}
+/* A person's name in the grid is a link as tall as its row (the row is the cell height). */
+.bb-matrix .bb-matrix__name .bb-name a.rounded-control { display: block; padding: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; line-height: 24px; }
+@media (max-width: 1439.98px) { .bb-matrix .bb-matrix__name .bb-name a.rounded-control { line-height: 44px; } }
+/* People by week: the grid keeps the same target sizes for its tools. */
+.bb-cq .bb-gridtools .bb-segctrl { height: 38px; }
+.bb-cq .bb-control__action { top: 50%; margin-top: -16px; }
+@media (max-width: 1439.98px) {
+  .bb-cq .bb-gridtools .bb-segctrl { height: 44px; }
+  .bb-cq .bb-control__action { width: 44px; height: 44px; margin-top: -22px; right: 0; }
+}
+/* Stat cards: one column, three from 840px of content (ten weeks of bar labels need about 290px a card). */
+.bb-cq .bb-statgrid--three { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 840px) { .bb-cq .bb-statgrid--three { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+/* The week editor's lines: each textarea is a 44px target below 1440 (padding and negative margin, so rows keep their height). */
+.bb-logentry .bb-bullets textarea { min-height: 24px; }
+@media (max-width: 1439.98px) {
+  .bb-logentry .bb-bullets textarea { box-sizing: border-box; min-height: 44px; padding-block: 12px !important; margin-block: -12px !important; }
+  .bb-logentry .bb-addline { min-height: 44px; }
+}
+/* Chips on the glass sheet keep 4.5:1 (the red chip text was 4.0 to 4.4:1 on the soft red). */
+.bb-cardsheet .bb-metachip.is-danger { color: color-mix(in srgb, var(--danger) 80%, var(--text)); }
+/* The red Missing tag on a week row (dark mode: 4.38:1 on the tinted row) leans toward the text colour. */
+.bb-weekrow .bb-tag--red, .bb-logfacts .bb-tag--red { color: color-mix(in srgb, var(--danger) 68%, var(--text)); }
+/* The week switcher: in a narrow card (a phone) the neighbouring week names would run under the title, so the steps show only their arrows
+   (their aria-label still names the week) and the "This week" badge may wrap under the title. */
+@container bb-cq (max-width: 520px) {
+  .bb-cq .bb-weeknav__text { display: none; }
+  .bb-cq .bb-weeknav__title { flex-wrap: wrap; justify-content: center; row-gap: 2px; white-space: normal; }
+}
