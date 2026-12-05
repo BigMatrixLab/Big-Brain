@@ -345,6 +345,28 @@ Client module: `documents`. Members see only their own issued documents and uplo
 | GET | `/api/v1/verify/:referenceNumber` | public | Data for the QR verify page: type, entity, issue date, holder initials, status. Never the content. The reference is URL-encoded, so `BMS/HR/2026/0142` arrives as one segment (`BMS%2FHR%2F2026%2F0142`). `not_found` for an unknown reference. Rate limited per IP |
 | GET / POST | `/api/v1/users/:id/files` | A, or self to read | Someone's uploaded personal files. *Planned* |
 
+### Library
+
+Part of the Document Hub. Client module: `documents` (library). Contracts: `packages/types/src/library.ts`, `packages/validation/src/library.ts`. Decision 0018. Upload the file first (`POST /api/v1/files/upload-url` with `ownerModule` `library`, up to 25 MB, then confirm), then send its `fileId`. The file must be confirmed, uploaded by the caller, and not yet linked to a library document; otherwise the error has a `fileId` field message.
+
+Admins and Superadmins see and change everything. A Member sees only active, non-confidential documents linked to a project they belong to; anything else is a 404, never a 403. Members never write. Dates are Dhaka days (`YYYY-MM-DD`); `daysToExpiry` and `expiryStatus` (`none`, `ok`, `soon` for 0 to 30 days, `expired`) are worked out on the Dhaka day.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/library/access` | any | `{ canView, canManage }`. Drives the Library nav entry. A Member can view when at least one document is visible to them |
+| GET | `/api/v1/library?q=&category=&entity=&project=&tag=&expiring=30&archived=&cursor=` | M (filtered), A, S | `{ items, nextCursor }`, 50 per page, `updatedAt` then `id` descending, opaque keyset cursor. `entity=solutions` or `lab` also matches documents for both, `both` matches only those. `q` searches title, counterparty, notes and tags. `archived=true` lists only archived ones (nothing for a Member) |
+| POST | `/api/v1/library` | A, S | Create from metadata and `fileId`. Category must exist and not be retired; `projectId` and `opportunityId` must exist. Writes the document, version 1 and history in one batch. Returns the document, 201 |
+| GET | `/api/v1/library/:id` | M (if allowed), A, S | Document with `versions` and `history`, newest first |
+| PATCH | `/api/v1/library/:id` | A, S | Edit metadata. History keeps only the changed fields |
+| POST | `/api/v1/library/:id/versions` | A, S | `{ fileId, note? }`. Adds the next version and makes it current. Returns the document, 201 |
+| POST | `/api/v1/library/:id/archive`, `/restore` | A, S | Soft archive or restore. 409 if already in that state. *Audited* (`library.archived`, `library.restored`) in the same batch |
+| GET | `/api/v1/library/:id/versions/:versionId/url` | M (if allowed), A, S | `{ url, expiresAt }`, valid 5 minutes. Opening a confidential document's file is *audited* (`library.file_viewed`) |
+| GET | `/api/v1/library/categories` | any | Categories by position, retired ones included |
+| POST | `/api/v1/library/categories` | A, S | `{ name }`. New category at the end. Names are unique ignoring case. Returns 201 |
+| PATCH | `/api/v1/library/categories/:id` | A, S | `{ name?, position?, retired? }` |
+
+Files of library documents are also served through `GET /api/v1/files/:id/url` with the same read rule.
+
 ### Search
 
 Client module: `search`.

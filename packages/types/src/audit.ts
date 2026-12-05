@@ -54,6 +54,9 @@ export type AuditAction =
   | "document.revised"
   | "document.revoked"
   | "document.viewed"
+  | "library.archived"
+  | "library.restored"
+  | "library.file_viewed"
   // Other
   | "chat.exported"
   | "chat.channel_archived"
