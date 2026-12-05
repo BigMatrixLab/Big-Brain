@@ -1325,6 +1325,157 @@
           "wait": 1200
         }
       ]
+    },
+    {
+      "name": "leave-calendar",
+      "path": "/leave/?tab=calendar&month=2026-11",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "Team calendar"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-requests",
+      "path": "/leave/?tab=requests",
+      "signedIn": true,
+      "actions": [
+        {
+          "waitFor": "text=Waiting for a decision"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-new",
+      "path": "/leave/",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "Ask for leave"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-request",
+      "path": "/leave/?request=lvr_nadia_pending",
+      "signedIn": true,
+      "actions": [
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-settings",
+      "path": "/leave/?tab=settings",
+      "signedIn": true,
+      "actions": [
+        {
+          "waitFor": "text=Leave types"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-holidays",
+      "path": "/leave/?tab=settings",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "Holidays",
+          "within": "[aria-label=\"Leave settings\"]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-people",
+      "path": "/leave/?tab=settings",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "People",
+          "within": "[aria-label=\"Leave settings\"]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-decline",
+      "path": "/leave/?tab=requests",
+      "signedIn": true,
+      "actions": [
+        {
+          "waitFor": "text=Waiting for a decision"
+        },
+        {
+          "click": "Decline Nadia Karim's request"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-type-new",
+      "path": "/leave/?tab=settings",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "Add type"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "leave-holiday-new",
+      "path": "/leave/?tab=settings",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "Holidays",
+          "within": "[aria-label=\"Leave settings\"]"
+        },
+        {
+          "click": "Add holiday"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "wait": 600
+        }
+      ]
     }
   ],
   "waivers": [
@@ -3141,6 +3292,191 @@
       "rule": "contrast",
       "reason": "false reading at 1440: the history line sits at the sheet scroll area's edge, so the gate samples the page behind the sheet (as Phase 9)",
       "until": "none"
+    },
+    {
+      "page": [
+        "leave-calendar",
+        "leave-requests",
+        "leave-new",
+        "leave-request",
+        "leave-settings",
+        "leave-holidays",
+        "leave-people",
+        "leave-decline",
+        "leave-type-new",
+        "leave-holiday-new"
+      ],
+      "match": "Skip to content",
+      "rule": "small",
+      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
+      "until": "Phase 16"
+    },
+    {
+      "page": [
+        "leave-calendar",
+        "leave-requests",
+        "leave-new",
+        "leave-request",
+        "leave-settings",
+        "leave-holidays",
+        "leave-people",
+        "leave-decline",
+        "leave-type-new",
+        "leave-holiday-new"
+      ],
+      "match": "Entity: All",
+      "rule": "small",
+      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
+      "until": "Phase 16"
+    },
+    {
+      "page": [
+        "leave-calendar",
+        "leave-requests",
+        "leave-new",
+        "leave-request",
+        "leave-settings",
+        "leave-holidays",
+        "leave-people",
+        "leave-decline",
+        "leave-type-new",
+        "leave-holiday-new"
+      ],
+      "match": "|Search|",
+      "rule": "small",
+      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
+      "until": "Phase 16"
+    },
+    {
+      "page": [
+        "leave-calendar",
+        "leave-requests",
+        "leave-new",
+        "leave-request",
+        "leave-settings",
+        "leave-holidays",
+        "leave-people",
+        "leave-decline",
+        "leave-type-new",
+        "leave-holiday-new"
+      ],
+      "match": "Notifications, 5 unread",
+      "rule": "small",
+      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
+      "until": "Phase 16"
+    },
+    {
+      "page": [
+        "leave-calendar",
+        "leave-requests",
+        "leave-new",
+        "leave-request",
+        "leave-settings",
+        "leave-holidays",
+        "leave-people",
+        "leave-decline",
+        "leave-type-new",
+        "leave-holiday-new"
+      ],
+      "match": "Account menu",
+      "rule": "small",
+      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
+      "until": "Phase 16"
+    },
+    {
+      "page": [
+        "leave-calendar",
+        "leave-requests",
+        "leave-new",
+        "leave-request",
+        "leave-settings",
+        "leave-holidays",
+        "leave-people",
+        "leave-decline",
+        "leave-type-new",
+        "leave-holiday-new"
+      ],
+      "match": "|Help|",
+      "rule": "small",
+      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
+      "until": "Phase 16"
+    },
+    {
+      "page": [
+        "leave-calendar",
+        "leave-requests",
+        "leave-new",
+        "leave-request",
+        "leave-settings",
+        "leave-holidays",
+        "leave-people",
+        "leave-decline",
+        "leave-type-new",
+        "leave-holiday-new"
+      ],
+      "match": "Collapse sidebar",
+      "rule": "small",
+      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
+      "until": "Phase 16"
+    },
+    {
+      "page": [
+        "leave-people",
+        "leave-type-new"
+      ],
+      "match": "input|on|",
+      "rule": "small",
+      "reason": "the 28px switch is inside a 44px row whose label toggles it (the row is the target)",
+      "until": "none"
+    },
+    {
+      "page": "leave-new",
+      "match": "input||input.bb-sr",
+      "rule": "small",
+      "reason": "visually hidden file input (1px); the drop zone and Browse files button are the targets",
+      "until": "none"
+    },
+    {
+      "page": "leave-new",
+      "match": "PDF, JPG or PNG",
+      "rule": "contrast",
+      "reason": "below the sheet scroll area's edge on phones, so the gate samples the page behind it (false reading, as on the Meetings sheets)",
+      "until": "none"
+    },
+    {
+      "page": "leave-new",
+      "match": "(optional)",
+      "rule": "contrast",
+      "reason": "below the sheet scroll area's edge on phones, so the gate samples the page behind it (false reading, as on the Meetings sheets)",
+      "until": "none"
+    },
+    {
+      "page": "leave-new",
+      "match": "Attachment",
+      "rule": "contrast",
+      "reason": "below the sheet scroll area's edge on phones, so the gate samples the page behind it (false reading, as on the Meetings sheets)",
+      "until": "none"
+    },
+    {
+      "page": "dashboard",
+      "match": "week of",
+      "rule": "small",
+      "reason": "Log Book grid cells are 34px on a six-week grid that has to fit a phone card; they are spaced 6px apart (WCAG 2.5.8 passes); Log Book grid is Phase 10",
+      "until": "Phase 10"
+    },
+    {
+      "page": "dashboard",
+      "match": "Left",
+      "rule": "contrast",
+      "reason": "borderline 4.49:1 on the fund summary label in the Finance section (packages/ui fund-summary); Finance is Phase 11",
+      "until": "Phase 11"
+    },
+    {
+      "page": "person",
+      "match": "Phone",
+      "rule": "clipped",
+      "reason": "person hub contact list label (41px text in a 31px column, overflow visible) in a narrower content column at 1024; the hub is Phase 14",
+      "until": "Phase 14"
     }
   ]
 }

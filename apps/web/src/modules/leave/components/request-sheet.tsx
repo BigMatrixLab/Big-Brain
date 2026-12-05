@@ -166,7 +166,7 @@ export function LeaveRequestSheet({ id, onClose, actions, version }: LeaveReques
   const data = detail.status === "ready" ? detail.data : null;
 
   return (
-    <Sheet open={id !== null} onClose={onClose} title={data ? `Leave request, ${data.request.person.name}` : "Leave request"} className="max-w-[520px]!">
+    <Sheet open={id !== null} onClose={onClose} title={data ? `Leave request, ${data.request.person.name}` : "Leave request"} className="bb-cardsheet max-w-[520px]!">
       {detail.status === "loading" ? (
         <div className="p-4">
           <SheetSkeleton />

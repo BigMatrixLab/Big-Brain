@@ -15,7 +15,7 @@ function EntryChip({ e }: { e: LeaveCalendarEntry }) {
   const half = e.startOn === e.endOn && e.part !== "full" ? PART_LABEL[e.part].toLowerCase() : null;
   const detail = [e.type?.name, half].filter(Boolean).join(", ");
   return (
-    <li className="flex min-w-0 flex-col rounded-chip bg-accent-soft px-1.5 py-1 type-meta text-text" title={e.status === "pending" ? `${label}, pending` : label}>
+    <li className="bb-leavechip flex min-w-0 flex-col rounded-chip bg-accent-soft px-1.5 py-1 type-meta text-text" title={e.status === "pending" ? `${label}, pending` : label}>
       <PersonLink person={e.person} className="truncate font-semibold" />
       {detail ? (
         <span className="bb-muted truncate">
@@ -64,9 +64,9 @@ export function MonthGrid({ month, entries, holidays, today }: MonthGridProps) {
                 const isToday = day === today;
                 const off = inMonth ? entriesOnDay(entries, day, holidays) : [];
                 return (
-                  <td key={day} className={cx("h-28 border-b border-r border-separator p-1.5 align-top", kind !== "work" && "bg-bg", kind === "holiday" && "bg-attention-soft", !inMonth && "opacity-50")}>
+                  <td key={day} className={cx("h-28 border-b border-r border-separator p-1.5 align-top", kind !== "work" && "bg-bg", kind === "holiday" && "bg-attention-soft", !inMonth && "bb-leavecal__out")}>
                     <div className="mb-1 flex items-center justify-between gap-1">
-                      <span className={cx("type-meta inline-flex min-w-6 justify-center", inMonth ? "text-text" : "text-text-muted", isToday && "rounded-pill bg-accent px-1.5 font-semibold text-on-accent")}>
+                      <span className={cx("type-meta inline-flex min-w-6 justify-center", inMonth ? "text-text" : "text-text-muted", isToday && "bb-leavecal__today rounded-pill bg-accent px-1.5 font-semibold text-on-accent")}>
                         {Number(day.slice(8))}
                         {isToday ? <span className="bb-sr">, today</span> : null}
                       </span>
