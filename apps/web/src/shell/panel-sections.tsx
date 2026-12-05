@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Archive,
   Banknote,
   Bell,
   BookOpen,
@@ -14,6 +15,7 @@ import {
   History,
   LayoutDashboard,
   LayoutGrid,
+  Library,
   Mic,
   Monitor,
   PiggyBank,
@@ -29,7 +31,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
-import { SETTINGS_SECTIONS } from "@/modules/settings/lib/sections";
+import { SETTINGS_SECTIONS, sectionVisible } from "@/modules/settings/lib/sections";
 import { useEntityFilter } from "./entity-filter";
 import { PanelGroup, useCurrentHref, type PanelLinkItem } from "./panel-links";
 
@@ -148,10 +150,11 @@ export function PeopleSection() {
   return <LinkList items={items} />;
 }
 
-const SETTINGS_ICONS = { profile: User, appearance: SunMoon, notifications: Bell, voice: Mic, sessions: Monitor, security: Shield } as const;
+const SETTINGS_ICONS = { profile: User, appearance: SunMoon, notifications: Bell, voice: Mic, sessions: Monitor, security: Shield, library: Library, storage: Archive } as const;
 
 export function SettingsSection() {
-  const items: PanelLinkItem[] = SETTINGS_SECTIONS.map((section, i) => ({
+  const { can } = useViewer();
+  const items: PanelLinkItem[] = SETTINGS_SECTIONS.filter((section) => sectionVisible(section, can)).map((section, i) => ({
     label: section.label,
     // The first section is the page's default, so it is the plain address.
     href: i === 0 ? routes.settings() : routes.settings(section.id),
