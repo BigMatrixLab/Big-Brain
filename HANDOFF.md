@@ -34,9 +34,9 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
 
 ### Cloud environment rules
 
-- **No deploys from the cloud.** There is no Cloudflare login there.
-  - A push to `main` runs the auto-deploy hook (`.githooks/pre-push`, `scripts/deployment/auto-deploy.mjs`). Without credentials it fails and stops the push.
-  - Push only to `doc-hub`. The owner merges to `main` and deploys from their PC, with `git push` on main or `pnpm deploy:live`.
+- **A push to `main` deploys**, from anywhere, the cloud included.
+  - The pre-push hook runs typecheck and unit tests. Then GitHub Actions (workflow Deploy, `.github/workflows/deploy.yml`) applies D1 migrations, builds and deploys, using the repository secret `CLOUDFLARE_API_TOKEN`. See the README, "Auto-deploy when you push to main".
+  - Work on `doc-hub`. When a slice is validated and committed, merge it into `main` and push `main` to put it live, but only when the owner says to deploy. Afterwards, check the Deploy run passed (`gh run list --workflow Deploy`) and that the live site answers (https://big-brain.mkhanmisbah007.workers.dev/sign-in/ gives 200).
 - Setup:
   - `pnpm install`, which also enables the pre-push checks;
   - `pnpm exec playwright install --with-deps chromium`.
@@ -45,7 +45,7 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
   - conventional commits, with no line over 100 characters;
   - **no `Co-Authored-By` or other AI attribution lines** (project rule);
   - never `--no-verify`;
-  - push only `doc-hub`, and only when the owner asks.
+  - push `doc-hub` after each committed slice; push `main` (which deploys) only when the owner asks.
 - Models: Opus (medium effort) writes code and checks it. One agent at a time.
 - Replies to the owner: short bullets, the result first, one screenful.
 
