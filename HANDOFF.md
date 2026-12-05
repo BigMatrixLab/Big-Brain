@@ -2,7 +2,54 @@
 
 First written 18 Nov 2026 for building the pages; updated 19 Nov 2026 when the backend was built. Read this first.
 
-## Current hand-off (updated 2 Dec 2026): read this section first
+## Cloud hand-off (5 Dec 2026): read this section first
+
+The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**. It holds `main` plus Slice A. The older sections below are background.
+
+### State
+
+- `main` (`49e0813` and earlier) is **live**. It includes the Standard v4 redesign Phases 0 to 3, the teammate's settings and UI update (`3d2303b`), and the plan docs.
+- Branch `doc-hub`, commit "feat(files): view pdfs and images...", holds **Slice A** of `docs/01-product/document-hub-library-plan.md`. It is built but its validation is **not finished**:
+  - Done and passing: typecheck, `pnpm test` (api 409, web 272, ui 59, api-client 390, shared 52, document-templates 7), `pnpm build`, and `tests/e2e/specs/file-viewer.spec.ts` (5 of 5, desktop).
+  - Partly done: chat attachments. The name opens the viewer through a new optional `onOpenAttachment` prop on `ChatMessage`, and the icon downloads. Run the chat e2e specs to confirm.
+  - Not done:
+    1. `GET /v1/people/:id/avatar` still serves any stored type. Add `nosniff` and allow only png, jpeg, webp, gif and avif (anything else gives 404), with tests.
+    2. PDF pages all render at once. Render them lazily (IntersectionObserver). Also serve pdf.js `standard_fonts/` (and `cmaps/` if small) the way `apps/web/scripts/sync-themes.mjs` copies the worker, and set `standardFontDataUrl`.
+    3. Check that `pnpm install --frozen-lockfile` works with the pinned pnpm (`packageManager` in `package.json`). The lockfile was updated with pnpm 9.
+    4. Add an `@phone` e2e test (390 wide): the viewer is full screen, buttons are at least 44px, Download and Close work by tap. Add a keyboard test (Tab stays inside, Escape closes, focus returns).
+    5. Screenshots of the viewer in Standard light, Standard dark and FUI at 1280 and 390 wide. Text contrast at least 4.5:1.
+    6. Run the e2e specs that touch files (receipts, attachments, uploads, fund tracker files, chat).
+  - Known pre-existing e2e failures, not caused by this work: a11y `/projects/` (desktop and phone), `fund-sheet`, `fund-tracker`, `home-cards`, logbook keyboard (desktop and phone), projects "Member sees only their projects", and a flaky 2FA test.
+- Branch `wip/standard-v4-phase4` holds the Standard v4 Phase 4 app shell: rail, context panel, tablet overlay and voice dock. It is **paused** and not validated. The owner said "feature first, redesign later". When it resumes, the gate failures left to fix are listed in `docs/04-design/v4-port-log.md` and in the plan `docs/01-product/standard-v4-plan.md`. FUI parity runs once, in Phase 17, against snapshots taken from `3d2303b`.
+
+### Next, in order
+
+1. Finish Slice A's validation (the list above), then commit.
+2. **Slice B, the library**, then **Slice C, the storage meter and export**, both from `docs/01-product/document-hub-library-plan.md`. Each slice:
+   - build;
+   - check: typecheck, unit tests, API permission tests (Member, Admin, Superadmin, an outsider), its own e2e spec on the mock build, and screenshots at 1440 and 390 in Standard light, Standard dark and FUI;
+   - commit.
+3. Then the Superadmin activity email (`feature-plan.md`, Notifications, "Superadmin activity email").
+4. Later: the remaining Standard v4 redesign phases (5 to 17), and decision 0019 (two Cloudflare accounts), which waits until the owner says to start.
+
+### Cloud environment rules
+
+- **No deploys from the cloud.** There is no Cloudflare login there.
+  - A push to `main` runs the auto-deploy hook (`.githooks/pre-push`, `scripts/deployment/auto-deploy.mjs`). Without credentials it fails and stops the push.
+  - Push only to `doc-hub`. The owner merges to `main` and deploys from their PC, with `git push` on main or `pnpm deploy:live`.
+- Setup:
+  - `pnpm install`, which also enables the pre-push checks;
+  - `pnpm exec playwright install --with-deps chromium`.
+  - The e2e tests run on the static mock build (`pnpm build`, then `pnpm e2e:only <spec>`) and need no secrets. API tests run in the local Workers pool (`pnpm test`).
+- Git:
+  - conventional commits, with no line over 100 characters;
+  - **no `Co-Authored-By` or other AI attribution lines** (project rule);
+  - never `--no-verify`;
+  - push only `doc-hub`, and only when the owner asks.
+- Models: Opus (medium effort) writes code and checks it. One agent at a time.
+- Replies to the owner: short bullets, the result first, one screenful.
+
+## Previous hand-off (updated 2 Dec 2026)
 
 All five phases of the "Connected Big Brain" plan (`docs/01-product/connected-plan.md`) are built, committed on `main` and pushed. See "Deploying" for what is live.
 
