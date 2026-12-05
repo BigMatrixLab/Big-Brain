@@ -64,6 +64,7 @@ export default function LeavePage() {
 
   return (
     <>
+      <div className="bb-cq bb-leave">
       <PageHeader
         title="Leave"
         description="Ask for time off, see who is away and how many days you have left."
@@ -92,6 +93,7 @@ export default function LeavePage() {
       >
         {panels[tab]}
       </Tabs>
+      </div>
 
       <RequestFormModal
         open={form !== null}

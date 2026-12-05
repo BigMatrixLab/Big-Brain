@@ -101,7 +101,7 @@ export function TypeFormModal({ target, onClose, onSaved }: TypeFormModalProps) 
       onClose={onClose}
       icon={creating ? Plus : Pencil}
       title={creating ? "Add leave type" : `Edit ${target && typeof target === "object" ? target.name : "leave type"}`}
-      className="w-[520px]!"
+      className="bb-cardsheet w-[520px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

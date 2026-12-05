@@ -63,7 +63,7 @@ export function NoteModal({ open, onClose, title, icon, children, noteLabel, not
       icon={icon}
       iconTone={danger ? "danger" : undefined}
       title={title}
-      className="w-[480px]!"
+      className="bb-cardsheet w-[480px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
