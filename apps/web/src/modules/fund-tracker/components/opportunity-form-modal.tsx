@@ -119,7 +119,7 @@ export function OpportunityFormModal({ open, card, onClose, onSaved, onArchive }
       onClose={onClose}
       icon={card ? Pencil : Landmark}
       title={card ? `Edit ${card.title}` : "Add a funding call"}
-      className="w-[640px]!"
+      className="bb-cardsheet w-[640px]!"
       footer={
         <>
           {card && card.stage !== "approved" ? (

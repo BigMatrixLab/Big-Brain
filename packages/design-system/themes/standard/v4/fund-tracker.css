@@ -1,0 +1,48 @@
+/* ---------- Fund tracker (Phase 12) ----------
+   The page sits in .bb-cq; the sheet, the form and the decision dialogs carry .bb-cardsheet (portals), so targets and muted words follow Phases 6, 7 and 9.
+   Standard only: FUI has its own KPI row and board and does not use these classes. */
+
+/* Pipeline summary: four figures that follow the content column (one, two, four), each with its label above. */
+.bb-cq .bb-fundsum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; }
+@container bb-cq (min-width: 400px) { .bb-cq .bb-fundsum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container bb-cq (min-width: 880px) { .bb-cq .bb-fundsum { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.bb-fundsum > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.bb-fundsum > span > :nth-child(1) { font: 500 12px/16px var(--font-body); }
+.bb-fundsum .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+
+/* Lane notes and card muted words sit on the page gradient or glass: lean toward the text colour (4.2 to 4.5 before). */
+.bb-fundboard .bb-fundhint { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+.bb-cq .bb-label { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+.bb-cq .bb-kcard .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+
+/* Lane totals ("৳41.8 lakh") sit on the lane's glass head: 4.2:1 before. The utility is in a later layer, so !important. */
+.bb-cq .bb-lane__head .text-text-muted { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)) !important; }
+.bb-cq .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+/* A long reason ("Not funded: Outside this year's scope") wraps inside the card instead of running past it. */
+.bb-cq .bb-kcard .bb-tag { height: auto; min-height: 24px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.bb-cq .bb-kcard a.bb-link, .bb-cq td a.bb-link { min-height: 24px; align-items: center; }
+/* "(optional)" and the field hints in the dialogs keep 4.5:1 over the glass. */
+.bb-cardsheet .bb-field__opt, .bb-cardsheet .bb-field :is(.bb-hint, .bb-field__hint) { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)) !important; }
+.bb-cardsheet a.bb-link { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Targets: 44px below 1440 (24px from 1440). */
+@media (max-width: 1439.98px) {
+  .bb-cq :is(.bb-btn, .bb-btn--sm) { height: 44px; min-height: 44px; }
+  .bb-cq .bb-kcard a.bb-link { display: inline-flex; min-height: 44px; }
+  .bb-cq td a.bb-link.bb-link, .bb-cq td a.rounded-control.rounded-control.text-inherit { padding-block: 14px; margin-block: -14px; }
+  .bb-cq .bb-search .bb-control__action { top: 0; right: 0; width: 44px; height: 44px; }
+  .bb-cardsheet a.bb-link { min-height: 44px; }
+}
+
+/* Board card: the funder above the title, the expected amount under it (Phase 7 styled the label strip, not the subtitle and figure).
+   Scoped to the fund board; the kanban card is not edited. */
+.bb-fundboard .bb-kcard__sub { grid-column: 1 / -1; grid-row: 1; padding: 12px 44px 0 14px; font: 500 12px/16px var(--font-body); color: color-mix(in srgb, var(--text-muted) 72%, var(--text)) !important; }
+.bb-fundboard .bb-kcard__sub + .bb-kcard__title, .bb-fundboard .bb-kcard__title { grid-row: 2; padding-top: 4px; padding-right: 14px; }
+.bb-fundboard .bb-kcard__figure { grid-column: 1 / -1; grid-row: 3; padding: 6px 14px 0; font-variant-numeric: tabular-nums; }
+.bb-fundboard .bb-kcard__foot { grid-row: 4; }
+/* The tags (type, entity, deadline) come before the people, with the card's own side padding. */
+.bb-fundboard .bb-kcard__extra { grid-column: 1 / -1; grid-row: 4; padding: 12px 14px 0; }
+.bb-fundboard .bb-kcard__foot { grid-row: 5; padding-top: 10px; }
+.bb-fundboard .bb-kcard__foot:not(:has(.bb-avatar)) { display: none; }
+/* History lines in the sheet: the time stays 4.5:1 on the glass (4.44 at 390 before). */
+.bb-cardsheet ol .text-text-muted { color: color-mix(in srgb, var(--text-muted) 50%, var(--text)) !important; }

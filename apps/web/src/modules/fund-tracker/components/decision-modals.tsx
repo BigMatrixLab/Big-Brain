@@ -50,7 +50,7 @@ export function ApproveModal({ card, onClose, onApproved }: { card: FundOpportun
       icon={CircleCheck}
       iconTone="success"
       title="Approve and open a fund?"
-      className="w-[560px]!"
+      className="bb-cardsheet w-[560px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -119,6 +119,7 @@ export function RejectModal({ card, onClose, onRejected }: { card: FundOpportuni
       onClose={onClose}
       icon={CircleX}
       title={card ? `Mark ${card.title} as not funded?` : "Mark as not funded"}
+      className="bb-cardsheet"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

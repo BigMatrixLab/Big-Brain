@@ -202,6 +202,7 @@ function Tracker() {
 
   return (
     <>
+      <div className="bb-cq">
       <PageHeader
         title="Fund tracker"
         breadcrumbs={[{ label: "Finance", href: routes.finance }]}
@@ -219,7 +220,7 @@ function Tracker() {
           {fui ? (
             <TrackerStats cards={cards} summary={summary} loading={board.status === "loading"} today={today} />
           ) : (
-          <section aria-label="Pipeline summary" className="bb-panel bb-cut flex flex-wrap gap-x-8 gap-y-2 px-4 py-3 type-ui">
+          <section aria-label="Pipeline summary" className="bb-panel bb-cut bb-fundsum flex flex-wrap gap-x-8 gap-y-2 px-4 py-3 type-ui">
             <span>
               <span className="bb-muted">In the pipeline </span>
               <span className="bb-mono font-semibold">{formatTakaCompact(summary.pipelinePoisha)}</span>
@@ -310,7 +311,7 @@ function Tracker() {
               )}
             </div>
           ) : (
-            <div className="flex items-start gap-3 overflow-x-auto pb-2" aria-label="Fund tracker board" {...laneReorder.rowProps}>
+            <div className="bb-fundboard flex items-start gap-3 overflow-x-auto pb-2" aria-label="Fund tracker board" {...laneReorder.rowProps}>
               {laneReorder.withGap(
                 laneOrder.map((stage, i) => ({
                   id: stage,
@@ -328,7 +329,7 @@ function Tracker() {
                         actions={laneActions(i)}
                         onAction={onLaneAction}
                       />
-                      {stage === "found" ? null : <p className="bb-muted type-meta m-0 px-1">{FUND_STAGE_HINT[stage]}</p>}
+                      {stage === "found" ? null : <p className="bb-muted bb-fundhint type-meta m-0 px-1">{FUND_STAGE_HINT[stage]}</p>}
                     </div>
                   ),
                 })),
@@ -337,6 +338,7 @@ function Tracker() {
           )}
         </div>
       )}
+      </div>
 
       <OpportunitySheet
         id={openId}
