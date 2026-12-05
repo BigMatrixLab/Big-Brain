@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CircleX, Download, Pencil, ShieldCheck } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
 import type { DocumentRecord } from "@big-brain/types";
-import { Alert, Button, LoadingRegion, Skeleton, SkeletonText } from "@big-brain/ui";
+import { Alert, Button, LoadingRegion, Note, Skeleton, SkeletonText } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { Sheet } from "@/shell/sheet";
@@ -128,7 +128,7 @@ function SheetBody({ id, onClose, onRevoke, onLoaded }: { id: string } & Pick<Do
         )}
       </div>
       {record.status !== "draft" && (
-        <p className="bb-muted m-0 type-meta">Download PDF opens a print-ready page. In the print dialog, choose Save as PDF.</p>
+        <Note>Download PDF opens a print-ready page. In the print dialog, choose Save as PDF.</Note>
       )}
     </div>
   );

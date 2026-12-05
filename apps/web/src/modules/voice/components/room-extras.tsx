@@ -98,7 +98,7 @@ export function RoomSettings({ summary, onChange }: { summary: VoiceRoomSummary;
           { value: "music", label: "Music" },
         ]}
       />
-      <p className="bb-vc-note m-0">Music sends 128 kbps stereo with echo cancellation and noise removal off. People who join next get it.</p>
+      <p className="bb-vc-note bb-notice m-0">Music sends 128 kbps stereo with echo cancellation and noise removal off. People who join next get it.</p>
     </section>
   );
 }

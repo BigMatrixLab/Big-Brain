@@ -506,10 +506,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       </div>
 
       {error && (
-        <p id={errorId} className="bb-field__error m-0 px-3.5 pb-2.5" role="alert">
-          <CircleAlert className="bb-ico" aria-hidden />
-          {error}
-        </p>
+        <div className="px-3.5 pb-2.5">
+          <p id={errorId} className="bb-field__error m-0" role="alert">
+            <CircleAlert className="bb-ico" aria-hidden />
+            {error}
+          </p>
+        </div>
       )}
     </div>
   );

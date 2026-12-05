@@ -6,7 +6,7 @@ import { ArrowLeft, CircleAlert, CircleCheck, Clock, Mail, RotateCcw, User } fro
 import { ApiError } from "@big-brain/api-client";
 import { formatDate } from "@big-brain/shared";
 import type { Invite, InviteProblem } from "@big-brain/types";
-import { Alert, Button, FileDrop, Stepper, TextField } from "@big-brain/ui";
+import { Alert, Button, FileDrop, Note, Stepper, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -182,7 +182,7 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
         <form noValidate onSubmit={continueToProfile} className="flex flex-col gap-3.5">
           <TextField label="Work email" value={invite.email} icon={Mail} readOnly name="username" autoComplete="username" hint="Your administrator set this. You sign in with it." />
           <NewPasswordFields password={password} confirm={confirm} passwordLabel="Choose a password" />
-          <p className="type-meta m-0 text-text-muted">This invite works until {formatDate(invite.expiresAt)}.</p>
+          <Note>This invite works until {formatDate(invite.expiresAt)}.</Note>
           <Button type="submit" variant="solid" size="lg">
             Continue to your profile
           </Button>

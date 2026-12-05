@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Bell, BellOff, CircleCheck, Download, Monitor, Smartphone, TriangleAlert } from "lucide-react";
-import { Alert, Button, LoadingRegion, Skeleton } from "@big-brain/ui";
+import { Alert, Button, LoadingRegion, Note, Skeleton } from "@big-brain/ui";
 import { pushSupport, type PushSupport } from "@/shared/pwa/push";
 import { routes } from "@/shared/nav/routes";
 import { AuthCard, TextLink } from "../components/auth-card";
@@ -118,7 +118,7 @@ export function InstallPage() {
           Go to <strong>Settings &gt; Notifications</strong> and allow notifications when your iPhone asks.
         </li>
       </Guide>
-      <p className="type-meta m-0 -mt-2 text-text-muted">Needs iOS or iPadOS 16.4 or later.</p>
+      <Note className="-mt-2">Needs iOS or iPadOS 16.4 or later.</Note>
 
       <Guide icon={Smartphone} title="Android">
         <li>Open Big-Matrix Ops in Chrome.</li>

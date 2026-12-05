@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "lucide-react";
-import { Kbd, Modal } from "@big-brain/ui";
+import { Kbd, Modal, Note } from "@big-brain/ui";
 import type { NavItem } from "@/shared/nav/routes";
 import { createSequenceTracker, isCommandMenuKey, isPlainKey, isTypingTarget } from "./lib/shortcuts";
 import { useShell } from "./shell-context";
@@ -127,7 +127,7 @@ export function ShortcutsDialog() {
             </dl>
           </section>
         ))}
-        <p className="bb-muted m-0 type-meta">Single-key shortcuts do nothing while you are typing in a field.</p>
+        <Note>Single-key shortcuts do nothing while you are typing in a field.</Note>
       </div>
     </Modal>
   );

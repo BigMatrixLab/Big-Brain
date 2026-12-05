@@ -1,4 +1,4 @@
-import { expect, main, people, setMock, setTheme, test } from "../fixtures";
+import { expect, main, people, setMock, setSignedOut, setTheme, test } from "../fixtures";
 
 test.describe("Themes", () => {
   test("Settings > Appearance switches to FUI and back, and the choice survives a reload @phone", async ({ page }) => {
@@ -43,6 +43,8 @@ test.describe("Themes", () => {
   });
 
   test("a saved FUI theme is applied on the first load", async ({ page }) => {
+    // Signed out: a signed-in person is sent on to Home from the sign-in page.
+    await setSignedOut(page);
     await setTheme(page, "fui", "dark");
     await page.goto("/sign-in/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "fui");

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LogOut, Monitor } from "lucide-react";
 import type { AccountSession } from "@big-brain/types";
 import { formatDate } from "@big-brain/shared";
-import { Button, EmptyState, LoadMoreBar, LoadingRegion, Panel, SkeletonItem, useToast } from "@big-brain/ui";
+import { Button, EmptyState, LoadingRegion, LoadMoreBar, Note, Panel, SkeletonItem, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { PageError } from "@/shell/states";
@@ -115,7 +115,7 @@ export function SessionsSection() {
                 Sign out of all other sessions
               </Button>
             ) : (
-              <p className="bb-muted type-meta m-0">You are only signed in here.</p>
+              <Note>You are only signed in here.</Note>
             )}
           </div>
         )}

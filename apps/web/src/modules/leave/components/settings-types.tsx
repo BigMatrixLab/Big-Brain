@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CalendarCheck, Pencil, Plus, Undo2 } from "lucide-react";
 import type { LeaveType } from "@big-brain/types";
 import { leaveDaysLabel } from "@big-brain/shared";
-import { Button, EmptyState, StatusTag, Table, useToast, type TableColumn } from "@big-brain/ui";
+import { Button, EmptyState, Note, StatusTag, Table, type TableColumn, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { errorText, LeaveError } from "./leave-parts";
@@ -68,7 +68,7 @@ export function SettingsTypes() {
   return (
     <section aria-label="Leave types" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="bb-muted m-0">Days are per person per year. Retiring a type keeps old requests; nothing is deleted.</p>
+        <Note size="body">Days are per person per year. Retiring a type keeps old requests; nothing is deleted.</Note>
         <Button icon={Plus} variant="secondary" onClick={() => setTarget("new")}>
           Add type
         </Button>

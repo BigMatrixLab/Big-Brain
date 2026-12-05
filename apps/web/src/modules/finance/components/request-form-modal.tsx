@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Ellipsis, FolderKanban, ReceiptText, RotateCcw, SendHorizontal } from "lucide-react";
 import type { ExpenseRequest, RequestCategory } from "@big-brain/types";
 import { dhakaDayKey, EXPENSE_CATEGORY_LABEL, REQUEST_CATEGORIES } from "@big-brain/shared";
-import { Alert, Button, DateField, FileDrop, Modal, MoneyField, SegmentedControl, Select, Skeleton, TextField } from "@big-brain/ui";
+import { Alert, Button, DateField, FileDrop, Modal, MoneyField, Note, SegmentedControl, Select, Skeleton, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { hasErrors, requestTarget, validateRequest, type RequestDraft, type RequestErrors } from "../lib/finance-view";
@@ -120,7 +120,7 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
       }
     >
       <form className="flex flex-col gap-4" noValidate data-request-form onSubmit={(event) => event.preventDefault()}>
-        <p className="bb-muted m-0">A Superadmin approves it, then pays you. Approved money goes to your expense account, never to your salary.</p>
+        <Note size="body">A Superadmin approves it, then pays you. Approved money goes to your expense account, never to your salary.</Note>
         <TextField
           label="Purpose"
           value={draft.purpose}
