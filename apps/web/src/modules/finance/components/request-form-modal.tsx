@@ -107,7 +107,7 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
       onClose={onClose}
       icon={ReceiptText}
       title="New expense request"
-      className="w-[560px]!"
+      className="bb-cardsheet w-[560px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -131,7 +131,7 @@ export function RequestFormModal({ open, onClose, onSubmitted }: RequestFormModa
           maxLength={120}
           data-autofocus
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="bb-finwhengrid grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MoneyField
             label="Amount"
             value={draft.amountPoisha}

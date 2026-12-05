@@ -34,7 +34,7 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
   const deductions = data?.lines.filter((l) => l.kind === "deduction") ?? [];
 
   return (
-    <Sheet open={id !== null} onClose={onClose} title={data ? `Payslip, ${monthLabel(data.month)}` : "Payslip"}>
+    <Sheet open={id !== null} onClose={onClose} title={data ? `Payslip, ${monthLabel(data.month)}` : "Payslip"} className="bb-cardsheet">
       <div className="flex flex-col gap-5 p-4">
         {slip.status === "loading" ? (
           <LoadingRegion label="Loading payslip" className="flex flex-col gap-4">

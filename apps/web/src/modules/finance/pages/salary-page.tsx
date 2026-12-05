@@ -53,7 +53,7 @@ export default function SalaryPage() {
   const loading = months.status === "loading";
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title="My salary"
         description={
@@ -134,6 +134,6 @@ export default function SalaryPage() {
         </section>
       </div>
       <PayslipSheet id={openId} onClose={() => setSlip(null)} />
-    </>
+    </div>
   );
 }

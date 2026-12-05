@@ -64,6 +64,7 @@ export function MarkPaidModal({ request, onClose, onPaid }: MarkPaidModalProps) 
       onClose={onClose}
       icon={Banknote}
       iconTone="success"
+      className="bb-cardsheet"
       title={request ? (payNow ? `Approve and pay ${request.reference}?` : `Mark ${request.reference} paid?`) : "Mark paid"}
       footer={
         <>

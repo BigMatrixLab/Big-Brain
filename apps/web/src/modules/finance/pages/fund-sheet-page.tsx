@@ -120,7 +120,7 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
   };
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title={fund.name}
         breadcrumbs={FUND_CRUMBS}
@@ -188,6 +188,6 @@ function Sheet({ sheet, reload, initialHead }: { sheet: FundSheet; reload: () =>
           reload();
         }}
       />
-    </>
+    </div>
   );
 }

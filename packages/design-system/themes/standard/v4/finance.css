@@ -1,0 +1,32 @@
+/* Standard v4, Phase 11: Finance (overview, fund page, expense requests, approvals, salary).
+   Standard only; FUI never loads this file. The pages sit in .bb-cq and their sheets and dialogs carry
+   .bb-cardsheet, so columns, targets (44px below 1440, 24px from 1440) and muted words follow
+   Phases 6, 7 and 9 (v4/cards.css). Rules here are only what Finance needs on top of that. */
+
+/* Stat card footers: a tag that is wider than the card's content wraps inside it ("Approved, not paid yet" in a 190px card). */
+.bb-cq .bb-stat__foot .bb-tag { max-width: 100%; height: auto; min-height: 24px; padding-block: 3px; white-space: normal; }
+
+/* The request form is 560px wide: Amount and Date spent each take a row (the date field's week strip ran past its column in a half row). */
+.bb-finwhengrid { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* The "For" label and the unselected segment keep 4.5:1 over the glass of the dialog. */
+.bb-cardsheet .bb-modal__body .bb-label { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }
+.bb-cardsheet .bb-segctrl button:not([aria-pressed="true"]) { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+
+/* Targets below 1440: a person's name in a table row, and the dialog's segments, are 44px tall.
+   The name grows its hit area with matching negative margin, so rows do not move. */
+@media (max-width: 1439.98px) {
+  .bb-cq td a.rounded-control.text-inherit { padding-block: 14px; margin-block: -14px; }
+  .bb-cardsheet .bb-segctrl button { min-height: 44px; height: 44px; }
+}
+
+/* The totals line under a table sits on the page's ambient wash: its words lean toward the text colour (4.37:1 before). */
+.bb-cq [role="group"][aria-label^="Totals for the rows shown"] .bb-muted { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+
+/* Expense request head (D3 expense request): the reference is a capsule and the purpose is the title on its own line,
+   so the " · " that FUI shows between them is not needed. */
+.bb-expense__dot { display: none; }
+/* The head's Tailwind utilities (flex, items-center, gap) outrank the v4 grid rules in cards.css, so the title stayed beside the reference. */
+.bb-expense > .bb-panel__head { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; align-items: center; }
+.bb-expense > .bb-panel__head > span:first-child, .bb-expense > .bb-panel__head .bb-label { display: contents !important; }
+.bb-expense > .bb-panel__head .bb-mono { white-space: nowrap; }

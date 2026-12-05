@@ -97,7 +97,7 @@ function Overview() {
   const data = last.current;
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader title="Finance" description={description} actions={<HeaderLinks onNewGrant={() => setAdding(true)} />} />
       <div className="flex flex-col gap-6">
         <Stats data={data} />
@@ -118,12 +118,12 @@ function Overview() {
           router.push(routes.fund(fund.id));
         }}
       />
-    </>
+    </div>
   );
 }
 
 /** Four cards in one row on wide screens, two by two on tablets, stacked on phones. */
-const STATS_GRID = "grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0";
+const STATS_GRID = "bb-statgrid--four grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0";
 
 /** The KPI row, built like the Dashboard summary: icon, figure, a footer tag and a small chart at the foot. */
 function Stats({ data }: { data: FinanceOverview | null }) {
