@@ -132,3 +132,79 @@ export const personFiles = sqliteTable(
   },
   (t) => [index("person_files_user_idx").on(t.userId)],
 );
+
+// Library (document-hub-library-plan.md, Slice B). Owned by apps/api/src/modules/documents/library-*.ts.
+
+/** Seeded with MoU, NDA, Contract, Funding application, Funding document, Disbursement form, Invoice, Other. */
+export const libraryCategories = sqliteTable("library_categories", {
+  id: id(),
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+  retiredAt: integer("retired_at"),
+  createdAt: integer("created_at").notNull(),
+  createdBy: text("created_by"),
+});
+
+export const libraryDocuments = sqliteTable(
+  "library_documents",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    categoryId: text("category_id").notNull(),
+    /** "solutions", "lab", or null for both. */
+    entityScope: text("entity_scope", { enum: ["solutions", "lab"] }),
+    counterparty: text("counterparty"),
+    projectId: text("project_id"),
+    opportunityId: text("opportunity_id"),
+    /** Dhaka day, "YYYY-MM-DD". */
+    signedOn: text("signed_on"),
+    /** Dhaka day, "YYYY-MM-DD". */
+    expiresOn: text("expires_on"),
+    tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
+    notes: text("notes"),
+    confidential: integer("confidential", { mode: "boolean" }).notNull().default(false),
+    currentFileId: text("current_file_id"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    archivedAt: integer("archived_at"),
+    archivedBy: text("archived_by"),
+  },
+  (t) => [
+    index("library_documents_category_idx").on(t.categoryId),
+    index("library_documents_project_idx").on(t.projectId),
+    index("library_documents_expires_idx").on(t.expiresOn),
+    index("library_documents_archived_idx").on(t.archivedAt, t.updatedAt),
+  ],
+);
+
+/** One row per stored version; the highest version is the current one. */
+export const libraryDocumentFiles = sqliteTable(
+  "library_document_files",
+  {
+    id: id(),
+    documentId: text("document_id").notNull(),
+    fileId: text("file_id").notNull(),
+    version: integer("version").notNull(),
+    note: text("note"),
+    uploadedBy: text("uploaded_by").notNull(),
+    uploadedAt: integer("uploaded_at").notNull(),
+  },
+  (t) => [uniqueIndex("library_document_files_version_idx").on(t.documentId, t.version), index("library_document_files_file_idx").on(t.fileId)],
+);
+
+/** Written in the same batch as each change. */
+export const libraryDocumentHistory = sqliteTable(
+  "library_document_history",
+  {
+    id: id(),
+    documentId: text("document_id").notNull(),
+    action: text("action", { enum: ["created", "edited", "version_added", "archived", "restored"] }).notNull(),
+    oldValue: text("old_value", { mode: "json" }).$type<Record<string, unknown>>(),
+    newValue: text("new_value", { mode: "json" }).$type<Record<string, unknown>>(),
+    changedBy: text("changed_by").notNull(),
+    changedAt: integer("changed_at").notNull(),
+  },
+  (t) => [index("library_document_history_doc_idx").on(t.documentId, t.changedAt)],
+);
