@@ -2,11 +2,9 @@ import { dhakaDayKey } from "@big-brain/shared";
 import type { DocumentFieldDef, DocumentFields, DocumentFieldValue, DocumentType, EntityId } from "@big-brain/types";
 import { formatMonth } from "@big-brain/document-templates";
 
-/** The steps of the issue flow, in order. */
+/** The steps of the issue sheet, in order: type, entity and person together, then details, then preview. */
 export const ISSUE_STEPS = [
-  { id: "type", label: "Type" },
-  { id: "entity", label: "Entity" },
-  { id: "person", label: "Person" },
+  { id: "setup", label: "What and for whom" },
   { id: "details", label: "Details" },
   { id: "preview", label: "Preview" },
 ] as const;
@@ -48,11 +46,9 @@ export function fieldErrors(type: DocumentType, fields: DocumentFields): Record<
 
 /** Index of the first step that still needs something, so a reopened draft lands in the right place. */
 export function firstIncompleteStep(draft: IssueDraft, type: DocumentType | undefined): number {
-  if (!draft.typeId || !type) return 0;
-  if (!draft.entityId) return 1;
-  if (!draft.personId) return 2;
-  if (Object.keys(fieldErrors(type, draft.fields)).length > 0) return 3;
-  return 4;
+  if (!draft.typeId || !type || !draft.entityId || !draft.personId) return 0;
+  if (Object.keys(fieldErrors(type, draft.fields)).length > 0) return 1;
+  return 2;
 }
 
 /** Pay months to choose from: this month (Dhaka) and the eleven before it, newest first. */

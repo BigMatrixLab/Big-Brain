@@ -42,9 +42,14 @@ export function printRoute(id: string, autoPrint = false): string {
   return `/documents-print/?id=${encodeURIComponent(id)}${autoPrint ? "&print=1" : ""}`;
 }
 
-/** Issue flow, continuing a draft. */
+/** The Hub with the issue sheet open on a draft. */
 export function continueDraftRoute(id: string): string {
-  return `${routes.issueDocument}?draft=${encodeURIComponent(id)}`;
+  return `${routes.documentHub}?issue=${encodeURIComponent(id)}`;
+}
+
+/** The Hub with the issue sheet open, for a new document (optionally for one person). */
+export function issueRoute(personId?: string): string {
+  return `${routes.documentHub}?issue=new${personId ? `&for=${encodeURIComponent(personId)}` : ""}`;
 }
 
 /** Full URL of the verify page for a reference number, for the QR code. Null outside the browser. */

@@ -343,7 +343,32 @@ Client module: `documents`. Members see only their own issued documents and uplo
 | POST | `/api/v1/documents/:id/revoke` | A | Body `{ reason }`. Revokes an issued document; it stays on record and the verify page shows it as revoked. Cannot be undone. *Audited* |
 | POST | `/api/v1/documents/:id/revise` | A | Start a corrected revision; the old one stays on record. *Audited*. *Planned* |
 | GET | `/api/v1/verify/:referenceNumber` | public | Data for the QR verify page: type, entity, issue date, holder initials, status. Never the content. The reference is URL-encoded, so `BMS/HR/2026/0142` arrives as one segment (`BMS%2FHR%2F2026%2F0142`). `not_found` for an unknown reference. Rate limited per IP |
-| GET / POST | `/api/v1/users/:id/files` | A, or self to read | Someone's uploaded personal files. *Planned* |
+| POST | `/api/v1/people/:id/files` | A | Body `{ title, kind, fileName, size, mimeType, categoryId?, entity?, projectId?, expiresOn?, notes?, tags? }`. An Admin or Superadmin adds a file to someone's folder (10 MB). The response carries `uploadUrl`: `PUT` the bytes to it |
+| POST | `/api/v1/me/documents/uploads/:id/changes/dismiss` | M (own) | Hides the notice about a Superadmin renaming or moving my file. `uploads[].changes` in `GET /me/documents` lists undismissed changes from the last 30 days |
+
+**The organised Hub.** One list over issued letters (`kind: "issued"`), people's files (`"upload"`) and organisation files (`"library"`: MoUs, NDAs, contracts, funding documents, invoices). Each item is filed under one category (admin-managed, one level of sub-categories) and carries any number of tags (lower case). Issued letters default to HR letters (payslips to Payroll) and people's files to Personal files. Confidential organisation files are for Superadmins only: they never appear for Admins in lists, counts, details or file links, and opening one is *audited*. Nothing is deleted: people's and organisation files are archived and restored.
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| GET / POST | `/api/v1/document-categories` | A | Every category in order (retired ones included); body `{ name, parentId? }` adds one. Sub-categories go one level deep |
+| PATCH | `/api/v1/document-categories/:id` | A | Body `{ name?, position?, retired? }`. A retired category keeps its documents and takes no new ones |
+| GET | `/api/v1/hub/items?view=&categoryId=&entity=&personId=&projectId=&tag=&kind=&status=&q=&sort=&cursor=&limit=` | A | `{ items, nextCursor, total }`. `view` is `all`, `drafts`, `expiring` (within 30 days), `confidential` (Superadmin) or `archived`. A top-level `categoryId` includes its sub-categories. `q` matches title, reference, person, counterparty, file name, tags and notes. Default 30 a page, at most 100 |
+| GET | `/api/v1/hub/counts?entity=` | A | Counts for the rail: views, each category, people and tags |
+| GET | `/api/v1/hub/items/:kind/:id` | A | One item. Organisation files include every file version (`files`, newest first) |
+| PATCH | `/api/v1/hub/items/:kind/:id` | A | Body: any of `title, categoryId, entity, personId, projectId, opportunityId, counterparty, signedOn, expiresOn, notes, tags, confidential, archived`. Issued letters take only the filing fields (`categoryId, projectId, opportunityId, notes, expiresOn, tags`). Renaming or moving someone else's own file is Superadmin only and writes a change notice for them. `confidential` is Superadmin only. *Audited* (`document.organised`) |
+| POST | `/api/v1/hub/bulk` | A | Body `{ items: [{ kind, id }], categoryId?, addTags?, removeTags?, archived? }`, up to 200. Returns `{ updated, skipped }`: items the viewer may not change that way are skipped, never failed |
+| POST | `/api/v1/library` | A | Body `{ title, categoryId, entity: "solutions" \| "lab" \| "both", counterparty?, personId?, projectId?, opportunityId?, signedOn?, expiresOn?, notes?, tags?, confidential? }`. A new organisation file, without files yet |
+| POST | `/api/v1/library/:id/files` | A | Body `{ fileName, size, mimeType }` (25 MB). A new version; earlier ones are kept. `PUT` the bytes to `uploadUrl` |
+| GET | `/api/v1/library/files/:fileId/url` | A, M (own projects) | Download URL for one version. Members may open files linked to a project they belong to (never confidential or archived). *Audited* when the file is confidential |
+| GET | `/api/v1/hub/items/:kind/:id/history` | A | What happened to an item, newest first, at most 60: filing changes and views (from the audit log) and, for letters, drafting, issue and revoke. `[{ id, at, actor, text }]` |
+| GET | `/api/v1/storage` | S | The storage meter: `{ usedBytes, limitBytes (10 GB), warnBytes (8 GB), files, modules: [{ module, label, bytes, files }] }` |
+| GET | `/api/v1/storage/files` | S | Every stored file: `{ id, name, module, moduleLabel, entity, project, owner, uploadedAt, size, sha256, storageKey, path }`, where `path` is the readable export path. *Audited* (`storage.exported`) |
+| POST | `/api/v1/storage/export` | S | Body `{ count }`. Records the start of an export in the audit log |
+| GET | `/api/v1/storage/files/:id/url` | S | Download URL for any stored file, for the export |
+
+`GET /api/v1/me/documents` also returns `projectFiles`: organisation files linked to projects I belong to, read only. Past 8 GB the `document-expiry` job tells every Superadmin once a month (`storage_warning`).
+
+The `document-expiry` job (every 5 minutes, sends between 09:00 and 10:00 Dhaka) tells every Superadmin 30 days and 7 days before an organisation file, a person's file or an issued letter expires: in-app, email and push (`document_expiring`, preference `document_expiry`). Each reminder goes once.
 
 ### Search
 
@@ -429,7 +454,7 @@ Client module: `audit`. Append-only.
 | GET | `/api/v1/files/:id/url` | Depends on what the file is attached to | Signed download URL (5 minutes) after the owning module's access check; `not_found` otherwise |
 | GET | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Download target: streams the file from R2 |
 | GET | `/api/v1/people/:id/avatar` | M | The person's profile photo (any signed-in person may read it) |
-| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due`, `fund-deadlines` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
+| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due`, `fund-deadlines`, `document-expiry` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
 | GET | `/api/dev/mail` | Development only | HTML list of the emails waiting in the outbox (invite links, reset links, sign-in codes). `not_found` unless `ENVIRONMENT` is `development` or `test` |
 | GET | `/api/v1/trash` | A | Soft-deleted items. *Planned* |
 | POST | `/api/v1/trash/:type/:id/restore` | A | Restore. *Audited*. *Planned* |

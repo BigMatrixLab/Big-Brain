@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CircleCheck, UserX } from "lucide-react";
 import { dhakaDayKey, formatDayKey } from "@big-brain/shared";
 import type { OffboardResult, PersonAccount } from "@big-brain/types";
-import { Alert, Button, DateField, LoadingRegion, Select, SkeletonItem, SkeletonText } from "@big-brain/ui";
+import { Alert, Button, DateField, LoadingRegion, Note, Select, SkeletonItem, SkeletonText } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { Sheet } from "@/shell/sheet";
@@ -58,7 +58,7 @@ function Summary({ title, lines, empty }: { title: string; lines: string[]; empt
     <section className="flex flex-col gap-1.5" aria-label={title}>
       <h3 className="bb-label m-0">{title}</h3>
       {lines.length === 0 ? (
-        <p className="bb-muted type-meta m-0">{empty}</p>
+        <Note>{empty}</Note>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {lines.map((line) => (

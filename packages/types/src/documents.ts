@@ -103,12 +103,30 @@ export interface UploadedDocument {
   owner: PersonRef;
   /** The stored file, when its bytes were uploaded. Download through `documents.uploadUrl(id)`. */
   fileId?: string;
+  /**
+   * Changes a Superadmin made to this file in the last 30 days that the owner has not dismissed
+   * (My documents shows them as a notice). Only on the owner's own list.
+   */
+  changes?: FileChange[];
+}
+
+/** A Superadmin renamed or moved someone's own file. */
+export interface FileChange {
+  id: string;
+  field: "title" | "category";
+  /** Old and new title, or old and new category name ("Personal files › CVs"). */
+  from: string;
+  to: string;
+  by: PersonRef;
+  at: string;
 }
 
 export interface MyDocuments {
   /** Issued and revoked documents for me, newest first. Drafts never show here. */
   documents: DocumentRecord[];
   uploads: UploadedDocument[];
+  /** Organisation files linked to projects I belong to (read only). Never confidential or archived ones. */
+  projectFiles?: HubItem[];
 }
 
 export interface DocumentHubQuery {
@@ -176,4 +194,263 @@ export interface DocumentVerification {
   issuedAt: string;
   holderInitials: string;
   revokedAt: string | null;
+}
+
+// ---------- The organised Hub: categories, tags, organisation files (Phase 1) ----------
+
+/** Where a Hub item comes from: an issued (or draft) letter, a file in a person's folder, or an organisation file. */
+export type HubItemKind = "issued" | "upload" | "library";
+
+/** Organisation files can belong to both entities. */
+export type HubEntity = EntityId | "both";
+
+/** One place a document is filed. One level of sub-categories: `parentId` points at a top-level category. */
+export interface DocumentCategory {
+  id: string;
+  name: string;
+  parentId: string | null;
+  position: number;
+  /** Retired categories keep their documents but take no new ones. */
+  retired: boolean;
+}
+
+/** A linked project or funding call, as a list shows it. */
+export interface HubLink {
+  id: string;
+  name: string;
+}
+
+/** A stored file of an organisation file (each upload is a new version) or of a person's file. */
+export interface HubFile {
+  id: string;
+  fileName: string;
+  size: number;
+  mimeType: string;
+  /** 1 for the first upload. Organisation files keep earlier versions. */
+  version: number;
+  uploadedAt: string;
+  uploadedBy: PersonRef;
+}
+
+/** A row of the Hub, whatever its source. */
+export interface HubItem {
+  kind: HubItemKind;
+  id: string;
+  title: string;
+  /** The category it is filed under. Issued letters and people's files fall back to a default one. */
+  categoryId: string;
+  entity: HubEntity | null;
+  person: PersonRef | null;
+  project: HubLink | null;
+  opportunity: HubLink | null;
+  /** The other organisation, for MoUs, NDAs and contracts. */
+  counterparty: string | null;
+  /** Dhaka days, "YYYY-MM-DD". */
+  signedOn: string | null;
+  expiresOn: string | null;
+  tags: string[];
+  notes: string | null;
+  /** Organisation files only. Visible to Superadmins only. */
+  confidential: boolean;
+  archived: boolean;
+  /** Issued letters only. */
+  status: DocumentStatus | null;
+  referenceNumber: string | null;
+  typeId: DocumentTypeId | null;
+  /** The latest file, for uploads and organisation files. */
+  file: HubFile | null;
+  /** When it was issued, uploaded or created. UTC ISO. */
+  date: string;
+  updatedAt: string;
+}
+
+/** An organisation file with every version of its files, newest first. */
+export interface LibraryItem extends HubItem {
+  kind: "library";
+  files: HubFile[];
+}
+
+export type HubView = "all" | "drafts" | "expiring" | "confidential" | "archived";
+
+export interface HubItemsQuery {
+  view?: HubView;
+  categoryId?: string;
+  entity?: EntityId | "all";
+  personId?: string;
+  projectId?: string;
+  tag?: string;
+  kind?: HubItemKind;
+  status?: DocumentStatus;
+  /** Title, reference, person, counterparty, tag and file name. */
+  q?: string;
+  sort?: "newest" | "oldest" | "title" | "expiry";
+  /** From the previous page's `nextCursor`. */
+  cursor?: string | null;
+  /** Default 30, at most 100. */
+  limit?: number;
+}
+
+export interface HubItemsPage {
+  items: HubItem[];
+  nextCursor: string | null;
+  /** Matches across every page. */
+  total: number;
+}
+
+/** Counts for the Hub's left rail. Confidential is 0 (and hidden) for Admins. */
+export interface HubCounts {
+  all: number;
+  drafts: number;
+  expiring: number;
+  confidential: number;
+  archived: number;
+  /** Live (not archived) items per category, sub-categories counted on their own. */
+  categories: Record<string, number>;
+  /** People with at least one document, by name. */
+  people: Array<{ person: PersonRef; count: number }>;
+  tags: Array<{ tag: string; count: number }>;
+}
+
+/** Fields that can change on any Hub item. Which ones apply depends on the kind and the viewer (docs/07-api, Document Hub). */
+export interface HubItemPatch {
+  title?: string;
+  categoryId?: string;
+  entity?: HubEntity | null;
+  personId?: string | null;
+  projectId?: string | null;
+  opportunityId?: string | null;
+  counterparty?: string | null;
+  signedOn?: string | null;
+  expiresOn?: string | null;
+  notes?: string | null;
+  tags?: string[];
+  confidential?: boolean;
+  archived?: boolean;
+}
+
+export interface HubItemRef {
+  kind: HubItemKind;
+  id: string;
+}
+
+export interface HubBulkInput {
+  items: HubItemRef[];
+  categoryId?: string;
+  addTags?: string[];
+  removeTags?: string[];
+  archived?: boolean;
+}
+
+export interface HubBulkResult {
+  updated: number;
+  /** Items the viewer may not change this way (another person's file without Superadmin, an issued letter's archive). */
+  skipped: number;
+}
+
+/** A new organisation file. The files are added one by one with `addLibraryFile`. */
+export interface LibraryItemInput {
+  title: string;
+  categoryId: string;
+  entity: HubEntity;
+  personId?: string | null;
+  projectId?: string | null;
+  opportunityId?: string | null;
+  counterparty?: string | null;
+  signedOn?: string | null;
+  expiresOn?: string | null;
+  notes?: string | null;
+  tags?: string[];
+  /** Superadmin only. */
+  confidential?: boolean;
+}
+
+export interface FileInput {
+  fileName: string;
+  size: number;
+  mimeType: string;
+  /** Uploaded by the client, never sent in JSON. */
+  file?: Blob;
+}
+
+/** An Admin or Superadmin adds a file to someone's folder. */
+export interface PersonFileInput extends FileInput {
+  personId: string;
+  title: string;
+  kind: UploadKind;
+  categoryId?: string;
+  entity?: EntityId | null;
+  projectId?: string | null;
+  expiresOn?: string | null;
+  notes?: string | null;
+  tags?: string[];
+}
+
+export interface CategoryInput {
+  name: string;
+  parentId?: string | null;
+}
+
+export interface CategoryPatch {
+  name?: string;
+  position?: number;
+  retired?: boolean;
+}
+
+/** Categories every Hub starts with. Issued letters and people's files are filed under these by default. */
+export const DEFAULT_CATEGORY_IDS = {
+  hrLetters: "cat_hr_letters",
+  payroll: "cat_payroll",
+  personal: "cat_personal",
+  contracts: "cat_contracts",
+  mous: "cat_mous",
+  funding: "cat_funding",
+  invoices: "cat_invoices",
+  other: "cat_other",
+} as const;
+
+// ---------- Phase 2: history and project files; Phase 3: storage and export ----------
+
+/** One line of a Hub item's history: "Tanvir Hasan moved it to Funding". Newest first. */
+export interface HubHistoryEntry {
+  id: string;
+  at: string;
+  actor: PersonRef | null;
+  text: string;
+}
+
+/** Storage used by one module's files. */
+export interface StorageModuleUsage {
+  /** Owner module: "chat", "library_file", "person_file". */
+  module: string;
+  /** "Chat", "Organisation files". */
+  label: string;
+  bytes: number;
+  files: number;
+}
+
+/** The storage meter (Superadmin): every stored file against the free 10 GB. */
+export interface StorageUsage {
+  usedBytes: number;
+  limitBytes: number;
+  /** A banner shows and Superadmins are told once this is passed. */
+  warnBytes: number;
+  files: number;
+  modules: StorageModuleUsage[];
+}
+
+/** One stored file, for the file list and the export (Superadmin). */
+export interface StoredFile {
+  id: string;
+  name: string;
+  module: string;
+  moduleLabel: string;
+  entity: string | null;
+  project: string | null;
+  owner: string | null;
+  uploadedAt: string;
+  size: number;
+  sha256: string | null;
+  storageKey: string;
+  /** Readable folder path for the export: "Lab/Funding/ICT Division grant award letter.pdf". */
+  path: string;
 }

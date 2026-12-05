@@ -236,7 +236,7 @@ function TodaySection({ today, now }: { today: ListResource; now: number }) {
               <MeetingPlace meeting={next} />
             </p>
           ) : (
-            <p className="bb-muted m-0 type-meta">{live.length > 0 ? "That is all for today." : "Your day is free of meetings."}</p>
+            <Note>{live.length > 0 ? "That is all for today." : "Your day is free of meetings."}</Note>
           )}
         </div>
       )}

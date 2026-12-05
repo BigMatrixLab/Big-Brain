@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
 import type { EntityId, LeaveCalendarEntry } from "@big-brain/types";
 import { dhakaDayKey } from "@big-brain/shared";
-import { Avatar, LoadingRegion, Panel, SkeletonItem, StatusTag } from "@big-brain/ui";
+import { Avatar, LoadingRegion, Note, Panel, SkeletonItem, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource, type ResourceResult } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -57,11 +57,16 @@ export function OffTodayBody({ off }: { off: ResourceResult<LeaveCalendarEntry[]
   if (off.status === "error") return <LeaveError title="Could not load who is off" message={off.error.message} onRetry={off.reload} />;
   if (off.data.length === 0) {
     return (
-      <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <CalendarCheck className="bb-ico text-accent-text" aria-hidden />
-        <span className="font-semibold text-text">Nobody is off today.</span>
-        <span className="bb-muted type-meta">Everyone is in, or today is a weekend or a company holiday.</span>
-      </p>
+      <>
+        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 fui:hidden">
+          <CalendarCheck className="bb-ico text-accent-text" aria-hidden />
+          <span className="font-semibold text-text">Nobody is off today.</span>
+          <span className="bb-muted type-meta">Everyone is in, or today is a weekend or a company holiday.</span>
+        </p>
+        <Note icon={CalendarCheck} className="standard:hidden">
+          Nobody is off today. Everyone is in, or today is a weekend or a company holiday.
+        </Note>
+      </>
     );
   }
   return <OffTodayList entries={off.data} />;

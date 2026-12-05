@@ -26,3 +26,24 @@ registerFileAccess("document", async (c, viewer, file) => {
     .get();
   return !!row && row.subject === viewer.id && row.status !== "draft";
 });
+
+/** An organisation file's stored files: Superadmins, and Admins unless it is confidential. */
+registerFileAccess("library_file", async (c, viewer, file) => {
+  if (viewer.level === "superadmin") return true;
+  const row = await c.var.db
+    .select({ confidential: schema.libraryItems.confidential, projectId: schema.libraryItems.projectId, archivedAt: schema.libraryItems.archivedAt })
+    .from(schema.libraryFiles)
+    .innerJoin(schema.libraryItems, eq(schema.libraryItems.id, schema.libraryFiles.itemId))
+    .where(eq(schema.libraryFiles.fileId, file.id))
+    .get();
+  if (!row || row.confidential) return false;
+  if (isAdmin(viewer)) return true;
+  // Members: files linked to a project they belong to.
+  if (!row.projectId || row.archivedAt) return false;
+  const member = await c.var.db
+    .select({ id: schema.projectMembers.userId })
+    .from(schema.projectMembers)
+    .where(and(eq(schema.projectMembers.projectId, row.projectId), eq(schema.projectMembers.userId, viewer.id), isNull(schema.projectMembers.removedAt)))
+    .get();
+  return !!member;
+});

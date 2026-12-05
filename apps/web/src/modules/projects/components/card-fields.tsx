@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { AlarmClock, Calendar, CircleCheck, Clock, Tag, UserPlus } from "lucide-react";
 import type { Board, CardDetail, CardUpdateInput } from "@big-brain/types";
 import { formatTime } from "@big-brain/shared";
-import { Avatar, Button, Chip, DateField, Menu, Select, StatusTag, TextArea, dueStatus, cx } from "@big-brain/ui";
+import { Avatar, Button, Chip, cx, DateField, dueStatus, Menu, Note, Select, StatusTag, TextArea } from "@big-brain/ui";
 import { dueOnToIso } from "../lib/board";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -299,7 +299,7 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
         {card.description ? (
           <p className="m-0 whitespace-pre-line text-[14px] leading-6">{card.description}</p>
         ) : (
-          <p className="bb-muted m-0 text-[14px]">No description.</p>
+          <Note size="small">No description.</Note>
         )}
       </div>
     );

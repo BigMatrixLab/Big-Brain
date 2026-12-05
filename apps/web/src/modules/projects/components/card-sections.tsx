@@ -13,6 +13,7 @@ import {
   IconButton,
   Menu,
   MessageText,
+  Note,
   TextArea,
   TextField,
   formatFileSize,
@@ -153,7 +154,7 @@ export function CardChecklist({ card, setCard }: { card: CardDetail; setCard: Se
           <span style={{ width: `${percent}%` }} />
         </div>
       ) : (
-        <p className="bb-muted m-0 text-[14px]">{editable ? "Break the card into steps. Each one ticks off as it is done." : "No checklist."}</p>
+        <Note size="small">{editable ? "Break the card into steps. Each one ticks off as it is done." : "No checklist."}</Note>
       )}
       {items.length ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -301,7 +302,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
           ))}
         </ul>
       ) : !editable ? (
-        <p className="bb-muted m-0 text-[14px]">No files.</p>
+        <Note size="small">No files.</Note>
       ) : null}
       {editable ? (
         <FileDrop
@@ -341,7 +342,7 @@ export function CardComments({ card, setCard }: { card: CardDetail; setCard: Set
       <SectionHeading id="card-comments" icon={MessageCircle}>
         {`Comments${card.comments.length ? ` (${card.comments.length})` : ""}`}
       </SectionHeading>
-      {card.comments.length === 0 ? <p className="bb-muted m-0 text-[14px]">No comments yet.</p> : null}
+      {card.comments.length === 0 ? <Note size="small">No comments yet.</Note> : null}
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {card.comments.map((c) => (
           <li key={c.id} className="flex items-start gap-3">

@@ -1,5 +1,24 @@
 import type {
+  CategoryInput,
+  CategoryPatch,
+  DocumentCategory,
   DocumentFields,
+  FileInput,
+  HubBulkInput,
+  HubBulkResult,
+  HubCounts,
+  HubHistoryEntry,
+  HubItem,
+  HubItemKind,
+  HubItemPatch,
+  HubItemRef,
+  HubItemsPage,
+  HubItemsQuery,
+  LibraryItem,
+  LibraryItemInput,
+  PersonFileInput,
+  StorageUsage,
+  StoredFile,
   DocumentHubQuery,
   DocumentPrefill,
   DocumentPrefillInput,
@@ -35,6 +54,7 @@ import {
   requireLevel,
   viewer,
 } from "../mock/transport";
+import { mockChangesFor, mockHubMethods, mockProjectFilesFor, mockUploadArchived, resetMockHub } from "./documents-hub-mock";
 
 export interface DocumentsApi {
   /** My issued (and revoked) documents and my uploads. Never drafts. */
@@ -65,6 +85,42 @@ export interface DocumentsApi {
   uploadFileUrl(uploadId: string): Promise<string>;
   /** Public. Null when no document has this reference number. */
   verify(referenceNumber: string): Promise<DocumentVerification | null>;
+
+  // ---------- The organised Hub (Admin and Superadmin) ----------
+  /** Every category in order, retired ones included. */
+  categories(): Promise<DocumentCategory[]>;
+  createCategory(input: CategoryInput): Promise<DocumentCategory>;
+  updateCategory(id: string, patch: CategoryPatch): Promise<DocumentCategory>;
+  /** One page of issued letters, people's files and organisation files. Confidential ones for Superadmins only. */
+  hubItems(query?: HubItemsQuery): Promise<HubItemsPage>;
+  /** Counts for the Hub's left rail, for the entity filter. */
+  hubCounts(entity?: HubItemsQuery["entity"]): Promise<HubCounts>;
+  /** One item. Organisation files come with every version of their files. */
+  hubItem(kind: HubItemKind, id: string): Promise<HubItem | LibraryItem>;
+  /** Files or edits an item. Renaming or moving someone's own file needs a Superadmin and tells them. */
+  updateHubItem(ref: HubItemRef, patch: HubItemPatch): Promise<HubItem>;
+  /** Moves, tags or archives many items; ones the viewer may not change that way are skipped. */
+  bulkHub(input: HubBulkInput): Promise<HubBulkResult>;
+  createLibraryItem(input: LibraryItemInput): Promise<LibraryItem>;
+  /** Adds a file to an organisation file; an earlier file stays as an older version. */
+  addLibraryFile(itemId: string, file: FileInput): Promise<LibraryItem>;
+  /** A short-lived download link for one file of an organisation file. */
+  libraryFileUrl(fileId: string): Promise<string>;
+  /** Adds a file to someone's folder. */
+  addPersonFile(input: PersonFileInput): Promise<HubItem>;
+  /** The owner hides the notice about a Superadmin's change to their file. */
+  dismissFileChanges(uploadId: string): Promise<void>;
+  /** What happened to an item, newest first. */
+  hubHistory(kind: HubItemKind, id: string): Promise<HubHistoryEntry[]>;
+
+  // ---------- Storage meter and export (Superadmin) ----------
+  storage(): Promise<StorageUsage>;
+  /** Every stored file with its export path. Audited. */
+  storedFiles(): Promise<StoredFile[]>;
+  /** Records the start of an export in the audit log. */
+  startExport(count: number): Promise<void>;
+  /** A short-lived download link for any stored file, for the export. */
+  storedFileUrl(fileId: string): Promise<string>;
 }
 
 // ---------- Mock data ----------
@@ -337,6 +393,7 @@ function freshStore(): Store {
 /** Restores the seed documents, for tests. */
 export function resetMockDocuments(): void {
   store = freshStore();
+  resetMockHub();
 }
 
 /** Audit entries written when an Admin or Superadmin opens someone else's document. For tests. */
@@ -452,6 +509,11 @@ function prefillFields(type: DocumentType, person: Person): DocumentFields {
 
 export function mockDocumentsApi(): DocumentsApi {
   return {
+    ...mockHubMethods({
+      documents: () => live().map(strip),
+      uploads: () => store.uploads,
+      addUpload: (upload) => store.uploads.push(upload),
+    }),
     mine: () =>
       mockList(
         () => {
@@ -461,10 +523,17 @@ export function mockDocumentsApi(): DocumentsApi {
               .filter((d) => d.person?.id === me.id && d.status !== "draft")
               .map(strip)
               .sort(newestFirst),
-            uploads: store.uploads.filter((u) => u.owner.id === me.id).sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)),
+            uploads: store.uploads
+              .filter((u) => u.owner.id === me.id && !mockUploadArchived(u.id))
+              .map((u) => {
+                const changes = mockChangesFor(me.id, u.id);
+                return changes ? { ...u, changes } : u;
+              })
+              .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)),
+            projectFiles: mockProjectFilesFor(me.id),
           };
         },
-        () => ({ documents: [], uploads: [] }),
+        () => ({ documents: [], uploads: [], projectFiles: [] }),
       ),
 
     hub: (query = {}) =>
@@ -697,5 +766,38 @@ export function httpDocumentsApi(http: Http): DocumentsApi {
         throw error;
       }
     },
+
+    categories: () => http.get("/v1/document-categories"),
+    createCategory: (input) => http.post("/v1/document-categories", input),
+    updateCategory: (id, patch) => http.patch(`/v1/document-categories/${encodeURIComponent(id)}`, patch),
+    hubItems: (query = {}) => http.get(`/v1/hub/items${qs({ ...query })}`),
+    hubCounts: (entity) => http.get(`/v1/hub/counts${qs({ entity })}`),
+    hubItem: (kind, id) => http.get(`/v1/hub/items/${kind}/${encodeURIComponent(id)}`),
+    updateHubItem: (ref, patch) => http.patch(`/v1/hub/items/${ref.kind}/${encodeURIComponent(ref.id)}`, patch),
+    bulkHub: (input) => http.post("/v1/hub/bulk", input),
+    createLibraryItem: (input) => http.post("/v1/library", input),
+    addLibraryFile: async (itemId, { file, ...input }) => {
+      const { uploadUrl, expiresAt: _expiresAt, ...item } = await http.post<LibraryItem & { uploadUrl: string; expiresAt: string }>(
+        `/v1/library/${encodeURIComponent(itemId)}/files`,
+        input,
+      );
+      if (file) await http.putBlob(uploadUrl, file);
+      return item;
+    },
+    libraryFileUrl: async (fileId) => (await http.get<{ url: string }>(`/v1/library/files/${encodeURIComponent(fileId)}/url`)).url,
+    addPersonFile: async ({ file, personId, ...input }) => {
+      const { uploadUrl, expiresAt: _expiresAt, ...item } = await http.post<HubItem & { uploadUrl: string; expiresAt: string }>(
+        `/v1/people/${encodeURIComponent(personId)}/files`,
+        input,
+      );
+      if (file) await http.putBlob(uploadUrl, file);
+      return item;
+    },
+    dismissFileChanges: (uploadId) => http.post(`/v1/me/documents/uploads/${encodeURIComponent(uploadId)}/changes/dismiss`),
+    hubHistory: (kind, id) => http.get(`/v1/hub/items/${kind}/${encodeURIComponent(id)}/history`),
+    storage: () => http.get("/v1/storage"),
+    storedFiles: () => http.get("/v1/storage/files"),
+    startExport: (count) => http.post("/v1/storage/export", { count }),
+    storedFileUrl: async (fileId) => (await http.get<{ url: string }>(`/v1/storage/files/${encodeURIComponent(fileId)}/url`)).url,
   };
 }

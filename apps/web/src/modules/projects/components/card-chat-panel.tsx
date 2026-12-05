@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Hash, MessageSquare, RotateCcw } from "lucide-react";
 import type { CardChatMention, CardDetail } from "@big-brain/types";
 import { formatDateTime, formatRelative } from "@big-brain/shared";
-import { Alert, Button, SkeletonText, useToast } from "@big-brain/ui";
+import { Alert, Button, Note, SkeletonText, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { chatHref } from "@/modules/chat/lib/chat-view";
 import { PersonLink } from "@/shared/people/person-link";
@@ -90,7 +90,7 @@ export function CardChatMentions({ card, projectId }: { card: CardDetail; projec
           {mentions.error.message}
         </Alert>
       ) : mentions.data.length === 0 ? (
-        <p className="bb-muted m-0">No chat messages mention {card.ref} yet.</p>
+        <Note size="body">No chat messages mention {card.ref} yet.</Note>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {mentions.data.map((m) => (

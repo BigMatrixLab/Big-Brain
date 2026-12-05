@@ -48,6 +48,10 @@ export interface SelectControlProps extends NativeProps {
   className?: string;
   /** Error or warning look on the button. */
   tone?: "error" | "warning";
+  /** A search box at the top of the open list that filters the options. For long lists such as people. */
+  searchable?: boolean;
+  /** Placeholder for the search box. */
+  searchPlaceholder?: string;
 }
 
 export interface SelectProps extends Omit<FieldBaseProps, "success">, Omit<SelectControlProps, "className" | "tone"> {}
@@ -74,6 +78,9 @@ function optionsFrom(children: ReactNode): SelectOption[] {
   return out;
 }
 
+/** Tallest a searchable list gets, search box included. */
+const SEARCH_MAX_HEIGHT = 360;
+
 function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (typeof ref === "function") ref(value);
   else if (ref) (ref as { current: T | null }).current = value;
@@ -96,6 +103,8 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
     selectClassName,
     className,
     tone,
+    searchable,
+    searchPlaceholder = "Search",
     children,
     id: givenId,
     value,
@@ -141,17 +150,31 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
   const nativeRef = useRef<HTMLSelectElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  // Searchable: the open popover holds the search box and the list.
+  const popRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const searchHeight = useRef<number | null>(null);
+  const [anchorBottom, setAnchorBottom] = useState<number | null>(null);
   const typed = useRef({ text: "", timer: 0 });
+  const inPopover = (node: Node) => !!(popRef.current?.contains(node) || listRef.current?.contains(node));
   useGlide(listRef, '[role="option"]', open && isClient);
 
+  // The options shown: all, or those whose label holds the search text.
+  const q = searchable ? query.trim().toLocaleLowerCase() : "";
+  const isPlaceholderAt = (i: number) => placeholder !== undefined && i === 0;
+  const shown = new Set(q ? [...list.keys()].filter((i) => !isPlaceholderAt(i) && list[i]!.label.toLocaleLowerCase().includes(q)) : list.keys());
+
   const enabledFrom = (start: number, step: 1 | -1): number => {
-    for (let i = start; i >= 0 && i < list.length; i += step) if (!list[i]?.disabled) return i;
+    for (let i = start; i >= 0 && i < list.length; i += step) if (!list[i]?.disabled && shown.has(i)) return i;
     return -1;
   };
 
   const show = () => {
     if (disabled) return;
     setPlacement(null);
+    setQuery("");
+    searchHeight.current = null;
     setActive(selectedIndex >= 0 ? selectedIndex : enabledFrom(0, 1));
     setOpen(true);
   };
@@ -177,9 +200,14 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
     if (!open || !isClient) return;
     const place = () => {
       const t = triggerRef.current?.getBoundingClientRect();
-      const l = listRef.current;
+      const l = searchable ? popRef.current : listRef.current;
       if (!t || !l) return;
-      setPlacement(placePopover(t, { width: Math.max(l.offsetWidth, t.width), height: l.scrollHeight }, { width: window.innerWidth, height: window.innerHeight }));
+      // Searchable: size and side come from the full list when it opens, so typing never flips it;
+      // above the trigger it is pinned by its bottom edge and shrinks towards the trigger.
+      const height = searchable ? (searchHeight.current ??= Math.min(l.scrollHeight, SEARCH_MAX_HEIGHT)) : l.scrollHeight;
+      const next = placePopover(t, { width: Math.max(l.offsetWidth, t.width), height }, { width: window.innerWidth, height: window.innerHeight });
+      setPlacement(next);
+      setAnchorBottom(searchable && next.side === "top" ? window.innerHeight - (t.top - 6) : null);
     };
     place();
     window.addEventListener("resize", place);
@@ -188,12 +216,13 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, isClient, list.length]);
+  }, [open, isClient, list.length, searchable]);
 
-  // Focus the list once placed; keep the active option in view.
+  // Focus the search box (or the list) once placed; keep the active option in view.
+  const placed = !!placement;
   useEffect(() => {
-    if (open && placement) listRef.current?.focus({ preventScroll: true });
-  }, [open, placement]);
+    if (open && placed) (searchable ? searchRef.current : listRef.current)?.focus({ preventScroll: true });
+  }, [open, placed, searchable]);
   useEffect(() => {
     if (open && active >= 0) document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
     // optionId only depends on id.
@@ -205,11 +234,13 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
     if (!open) return;
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (listRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      if (inPopover(target) || triggerRef.current?.contains(target)) return;
       hide(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
+    // inPopover only reads refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, hide]);
 
   const typeAhead = (key: string) => {
@@ -228,6 +259,23 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
     } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const hit = typeAhead(event.key);
       if (hit >= 0) choose(hit);
+    }
+  };
+
+  // Keys in the search box: arrows and Enter drive the list; everything else types.
+  const onSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    const { key } = event;
+    if (key === "Escape" || key === "Tab") {
+      event.preventDefault();
+      event.stopPropagation();
+      hide(true);
+    } else if (key === "ArrowDown" || key === "ArrowUp") {
+      event.preventDefault();
+      const next = key === "ArrowDown" ? enabledFrom(active + 1, 1) : enabledFrom(active - 1, -1);
+      if (next >= 0) setActive(next);
+    } else if (key === "Enter") {
+      event.preventDefault();
+      if (shown.has(active)) choose(active);
     }
   };
 
@@ -290,7 +338,7 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
         onFocus={onFocus as unknown as (event: ReactFocusEvent<HTMLButtonElement>) => void}
         onBlur={(event) => {
           // Moving into the list is not leaving the field.
-          if (event.relatedTarget instanceof Node && listRef.current?.contains(event.relatedTarget)) return;
+          if (event.relatedTarget instanceof Node && inPopover(event.relatedTarget)) return;
           (onBlur as unknown as ((event: ReactFocusEvent<HTMLButtonElement>) => void) | undefined)?.(event);
         }}
       >
@@ -325,51 +373,113 @@ export const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(f
       </select>
       {open && isClient
         ? createPortal(
-            <ul
-              ref={listRef}
-              id={listId}
-              role="listbox"
-              data-bb-overlay=""
-              aria-labelledby={ariaLabelledBy ?? id}
-              aria-activedescendant={active >= 0 ? optionId(active) : undefined}
-              tabIndex={-1}
-              className="bb-menu bb-listbox fixed z-[70] m-0 list-none overflow-y-auto outline-none"
-              style={{
-                top: placement?.top ?? 0,
-                left: placement?.left ?? 0,
-                minWidth: triggerRef.current?.offsetWidth,
-                maxHeight: placement ? Math.min(placement.maxHeight, 320) : undefined,
-                visibility: placement ? undefined : "hidden",
-              }}
-              onKeyDown={onListKeyDown}
-              onBlur={(event) => {
-                if (event.relatedTarget instanceof Node && (listRef.current?.contains(event.relatedTarget) || event.relatedTarget === triggerRef.current)) return;
-                hide(false);
-              }}
-            >
-              {list.map((option, i) => (
-                <li
-                  key={`${option.value}-${i}`}
-                  id={optionId(i)}
-                  role="option"
-                  aria-selected={i === selectedIndex}
-                  aria-disabled={option.disabled || undefined}
-                  data-glide-hover={i === active ? "" : undefined}
-                  className={cx("bb-menu__item bb-listbox__option", option.disabled && "is-disabled", option.value === "" && placeholder !== undefined && "is-placeholder")}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onPointerEnter={() => !option.disabled && setActive(i)}
-                  onClick={() => choose(i)}
-                >
-                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                  {i === selectedIndex ? <Check className="bb-ico bb-listbox__check" aria-hidden /> : null}
-                </li>
-              ))}
-            </ul>,
+            searchable ? (
+              // Search box on top, the filtered list under it; focus stays in the box while arrows move the choice.
+              <div
+                ref={popRef}
+                data-bb-overlay=""
+                className="bb-menu bb-listbox bb-listbox--search fixed z-[70] flex flex-col overflow-hidden"
+                style={{
+                  ...(anchorBottom !== null ? { bottom: anchorBottom } : { top: placement?.top ?? 0 }),
+                  left: placement?.left ?? 0,
+                  minWidth: triggerRef.current?.offsetWidth,
+                  maxHeight: placement ? Math.min(placement.maxHeight, SEARCH_MAX_HEIGHT) : undefined,
+                  visibility: placement ? undefined : "hidden",
+                }}
+                onBlur={(event) => {
+                  if (event.relatedTarget instanceof Node && (inPopover(event.relatedTarget) || event.relatedTarget === triggerRef.current)) return;
+                  hide(false);
+                }}
+              >
+                <input
+                  ref={searchRef}
+                  type="search"
+                  className="bb-input bb-listbox__search mb-1 h-9 w-full shrink-0"
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  aria-controls={listId}
+                  aria-activedescendant={active >= 0 && shown.has(active) ? optionId(active) : undefined}
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={query}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setQuery(next);
+                    const nq = next.trim().toLocaleLowerCase();
+                    const first = list.findIndex((o, i) => !o.disabled && (!nq || (!isPlaceholderAt(i) && o.label.toLocaleLowerCase().includes(nq))));
+                    setActive(first);
+                  }}
+                  onKeyDown={onSearchKeyDown}
+                />
+                {shown.size === 0 ? (
+                  <p className="bb-muted m-0 px-3 py-2 type-meta" role="status">
+                    No matches
+                  </p>
+                ) : null}
+                {renderList(true)}
+              </div>
+            ) : (
+              renderList(false)
+            ),
             document.body,
           )
         : null}
     </div>
   );
+
+  function renderList(nested: boolean) {
+    return (
+      <ul
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        data-bb-overlay={nested ? undefined : ""}
+        aria-labelledby={ariaLabelledBy ?? id}
+        aria-activedescendant={!nested && active >= 0 ? optionId(active) : undefined}
+        tabIndex={-1}
+        className={nested ? "m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 outline-none" : "bb-menu bb-listbox fixed z-[70] m-0 list-none overflow-y-auto outline-none"}
+        style={
+          nested
+            ? undefined
+            : {
+                top: placement?.top ?? 0,
+                left: placement?.left ?? 0,
+                minWidth: triggerRef.current?.offsetWidth,
+                maxHeight: placement ? Math.min(placement.maxHeight, 320) : undefined,
+                visibility: placement ? undefined : "hidden",
+              }
+        }
+        onKeyDown={nested ? undefined : onListKeyDown}
+        onBlur={
+          nested
+            ? undefined
+            : (event) => {
+                if (event.relatedTarget instanceof Node && (listRef.current?.contains(event.relatedTarget) || event.relatedTarget === triggerRef.current)) return;
+                hide(false);
+              }
+        }
+      >
+        {list.map((option, i) => !shown.has(i) ? null : (
+          <li
+            key={`${option.value}-${i}`}
+            id={optionId(i)}
+            role="option"
+            aria-selected={i === selectedIndex}
+            aria-disabled={option.disabled || undefined}
+            data-glide-hover={i === active ? "" : undefined}
+            className={cx("bb-menu__item bb-listbox__option", option.disabled && "is-disabled", option.value === "" && placeholder !== undefined && "is-placeholder")}
+            onPointerDown={(event) => event.preventDefault()}
+            onPointerEnter={() => !option.disabled && setActive(i)}
+            onClick={() => choose(i)}
+          >
+            <span className="min-w-0 flex-1 truncate">{option.label}</span>
+            {i === selectedIndex ? <Check className="bb-ico bb-listbox__check" aria-hidden /> : null}
+          </li>
+        ))}
+      </ul>
+    );
+  }
 });
 
 /**

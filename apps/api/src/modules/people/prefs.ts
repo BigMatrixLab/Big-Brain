@@ -35,13 +35,14 @@ const ROWS: PrefMeta[] = [
   { event: "fund_deadlines", label: "Funding call deadlines", description: "7 days and 1 day before a call you own or work on closes" },
   { event: "leave", label: "Leave", description: "Requests to decide, decisions on your leave and cancellations" },
   { event: "document_issued", label: "Documents issued to you", description: "Letters and certificates from the Document Hub" },
+  { event: "document_expiry", label: "Documents expiring", description: "30 days and 7 days before an organisation file or document expires" },
   { event: "password_reset_requested", label: "Password reset requests", description: "When someone asks a Superadmin for a reset" },
   { event: "new_device_sign_in", label: "Sign-in from a new device", description: "An email each time your account is used on a new device", notes: { email: "Kept on for security" } },
 ];
 
 /** Some events only reach Superadmins, and the CEO has no Log Book. */
 function appliesTo(event: NotificationPrefEvent, viewer: Pick<Viewer, "level" | "logbookExempt">): boolean {
-  if (event === "expense_submitted" || event === "password_reset_requested") return viewer.level === "superadmin";
+  if (event === "expense_submitted" || event === "password_reset_requested" || event === "document_expiry") return viewer.level === "superadmin";
   if (event === "logbook_missing") return !viewer.logbookExempt;
   return true;
 }

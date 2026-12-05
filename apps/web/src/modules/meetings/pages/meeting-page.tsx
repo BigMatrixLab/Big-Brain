@@ -6,7 +6,7 @@ import { Calendar, Download, FileText, List, ListChecks, Pencil, Users, Video, X
 import type { Meeting, MeetingActionItem, PersonRef } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
 import { dhakaDayKey, formatDateTime } from "@big-brain/shared";
-import { Alert, Button, LoadingRegion, Panel, Skeleton, SkeletonText, StatusTag, useToast } from "@big-brain/ui";
+import { Alert, Button, LoadingRegion, Note, Panel, Skeleton, SkeletonText, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -168,7 +168,7 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
             {agenda.length > 0 ? (
               <MeetingAgenda items={agenda} />
             ) : (
-              <p className="bb-muted m-0 type-ui">No agenda yet.{permissions.canEdit ? " Add one with Edit meeting." : ""}</p>
+              <Note size="ui">No agenda yet.{permissions.canEdit ? " Add one with Edit meeting." : ""}</Note>
             )}
           </Panel>
 

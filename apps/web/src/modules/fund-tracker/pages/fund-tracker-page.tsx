@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, Columns3, List, Plus, Undo2 } from "lucide-react";
 import type { FundOpportunity } from "@big-brain/types";
 import { deadlineState, dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_HINT, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
-import { Button, Chip, EmptyState, KanbanLane, SegmentedControl, StatusTag, useLaneReorder, useToast, type KanbanCardData, type KanbanLaneAction, type KanbanLaneRef } from "@big-brain/ui";
+import { Button, Chip, EmptyState, type KanbanCardData, KanbanLane, type KanbanLaneAction, type KanbanLaneRef, Note, SegmentedControl, StatusTag, useLaneReorder, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -328,7 +328,7 @@ function Tracker() {
                         actions={laneActions(i)}
                         onAction={onLaneAction}
                       />
-                      {stage === "found" ? null : <p className="bb-muted type-meta m-0 px-1">{FUND_STAGE_HINT[stage]}</p>}
+                      {stage === "found" ? null : <Note className="mx-1">{FUND_STAGE_HINT[stage]}</Note>}
                     </div>
                   ),
                 })),

@@ -94,6 +94,7 @@ export function defaultPrefs(): NotificationPrefRow[] {
     { event: "fund_deadlines", label: "Funding call deadlines", description: "7 days and 1 day before a call you own or work on closes", inApp: on, email: on, push: on },
     { event: "leave", label: "Leave", description: "Requests to decide, decisions on your leave and cancellations", inApp: on, email: on, push: on },
     { event: "document_issued", label: "Documents issued to you", description: "Letters and certificates from the Document Hub", inApp: on, email: on, push: na },
+    { event: "document_expiry", label: "Documents expiring", description: "30 days and 7 days before an organisation file or document expires", inApp: on, email: on, push: on },
     { event: "password_reset_requested", label: "Password reset requests", description: "When someone asks a Superadmin for a reset", inApp: on, email: na, push: on },
     { event: "new_device_sign_in", label: "Sign-in from a new device", description: "An email each time your account is used on a new device", inApp: na, email: { state: "always", note: "Kept on for security" }, push: na },
   ];
@@ -101,7 +102,7 @@ export function defaultPrefs(): NotificationPrefRow[] {
 
 /** Rows that apply to this person: some events only reach Superadmins, and the CEO has no Log Book. */
 export function prefsApplyTo(row: NotificationPrefRow, who: Person): boolean {
-  if (row.event === "expense_submitted" || row.event === "password_reset_requested") return who.level === "superadmin";
+  if (row.event === "expense_submitted" || row.event === "password_reset_requested" || row.event === "document_expiry") return who.level === "superadmin";
   if (row.event === "logbook_missing") return !who.logBookExempt;
   return true;
 }

@@ -1,49 +1,42 @@
-import { expect, main, people, setMock, softNavigate, test } from "../fixtures";
+import { expect, people, setMock, softNavigate, test } from "../fixtures";
 
 test.describe("Issue a document", () => {
   test("an Admin issues an employment certificate and its reference verifies", async ({ page }) => {
     await setMock(page, { viewerId: people.farhan });
+    // Old links to the issue page open the issue sheet on the Document Hub.
     await page.goto("/documents/issue/");
-    await expect(page.getByRole("heading", { level: 1, name: "Issue a document" })).toBeVisible();
-    const steps = main(page).getByRole("list", { name: "Steps to issue a document" });
-
-    // 1. Type
-    await expect(main(page).getByRole("heading", { name: "Step 1 of 5: Choose the document type" })).toBeVisible();
-    await main(page).getByRole("radio", { name: "Employment certificate" }).check();
-    await main(page).getByRole("button", { name: "Continue" }).click();
-
-    // 2. Entity
-    await expect(main(page).getByRole("heading", { name: "Step 2 of 5: Choose the issuing entity" })).toBeVisible();
-    await main(page).getByRole("radio", { name: "Company" }).check();
-    await main(page).getByRole("button", { name: "Continue" }).click();
-
-    // 3. Person
-    await expect(main(page).getByRole("heading", { name: "Step 3 of 5: Choose the person" })).toBeVisible();
-    await main(page).getByRole("textbox", { name: "Find a person" }).fill("Misbah");
-    await main(page).getByRole("radio", { name: "Misbah Khan" }).check();
-    await main(page).getByRole("button", { name: "Continue" }).click();
-
-    // 4. Details, filled from the profile
-    await expect(main(page).getByRole("heading", { name: "Step 4 of 5: Fill in the details" })).toBeVisible();
-    await expect(main(page).getByLabel("Position")).toHaveValue("Software Developer");
-    await main(page).getByLabel(/^Purpose/).fill("a bank account application");
-    await main(page).getByRole("button", { name: "Continue" }).click();
-
-    // 5. Preview
-    await expect(main(page).getByRole("heading", { name: "Step 5 of 5: Check the preview" })).toBeVisible();
-    await expect(steps.getByRole("button", { name: /^Person , done Misbah Khan/ })).toBeVisible();
-    const preview = main(page).getByRole("article", { name: "Employment certificate for Misbah Khan" });
+    await expect(page.getByRole("heading", { level: 1, name: "Documents" })).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "Issue a document" });
+    const steps = sheet.getByRole("list", { name: "Steps to issue a document" });
+    // 1. Type, entity and person on one screen
+    await sheet.getByRole("combobox", { name: "Document type" }).click();
+    await page.getByRole("option", { name: "Employment certificate" }).click();
+    await sheet.getByRole("radio", { name: "Company" }).check();
+    await sheet.getByRole("combobox", { name: "Person" }).click();
+    await page.getByRole("textbox", { name: "Search people" }).fill("Misbah");
+    await page.getByRole("option", { name: /^Misbah Khan/ }).click();
+    await sheet.getByRole("button", { name: "Continue" }).click();
+    // 2. Details, filled from the profile
+    await expect(sheet.getByRole("heading", { name: "Step 2 of 3: Fill in the details" })).toBeVisible();
+    await expect(sheet.getByLabel("Position")).toHaveValue("Software Developer");
+    await sheet.getByLabel(/^Purpose/).fill("a bank account application");
+    await sheet.getByRole("button", { name: "Continue" }).click();
+    // 3. Preview
+    await expect(sheet.getByRole("heading", { name: "Step 3 of 3: Check the preview" })).toBeVisible();
+    await expect(steps.getByRole("button", { name: /^What and for whom , done/ })).toBeVisible();
+    const preview = sheet.getByRole("article", { name: "Employment certificate for Misbah Khan" });
     await expect(preview).toContainText("Big-Matrix Solutions");
-    const notice = main(page).getByRole("heading", { name: /^Reference .+ is assigned when you issue$/ });
-    const reference = ((await notice.innerText()).match(/Reference (\S+) is assigned/) ?? [])[1] ?? "";
-    expect(reference).toMatch(/^BMS\/HR\/\d{4}\/\d{4}$/);
-    await expect(preview.getByRole("img", { name: `QR code to verify ${reference}` })).toBeVisible();
-
-    await main(page).getByRole("button", { name: "Issue document" }).click();
-    const issued = main(page).getByRole("status", { name: "Employment certificate issued" });
+    const notice = sheet.getByRole("heading", { name: /^Reference .+ is assigned when you issue$/ });
+    const reference = ((await notice.innerText()).match(/Reference (\S+) is assigned/i) ?? [])[1] ?? "";
+    expect(reference.toUpperCase()).toMatch(/^BMS\/HR\/\d{4}\/\d{4}$/);
+    await sheet.getByRole("button", { name: "Issue document" }).click();
+    const issued = sheet.getByRole("status", { name: "Employment certificate issued" });
     await expect(issued).toBeVisible();
-    await expect(issued).toContainText(`Reference ${reference}`);
-
+    await expect(issued).toContainText(reference);
+    // It is filed under HR letters and opens in the document sheet.
+    await sheet.getByRole("button", { name: "Open document" }).click();
+    await expect(page.getByRole("dialog").getByText(reference, { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
     // The public verify page knows it. Navigate inside the app so the mock keeps the new document.
     await softNavigate(page, "/verify/");
     await expect(page.getByRole("heading", { level: 1, name: "Verify a document" })).toBeVisible();

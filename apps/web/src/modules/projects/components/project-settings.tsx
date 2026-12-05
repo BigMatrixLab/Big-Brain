@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Archive, Settings, Undo2, UserPlus, Users, X } from "lucide-react";
 import type { Project, ProjectRole } from "@big-brain/types";
-import { Alert, Avatar, Button, cx, IconButton, Menu, Panel, RoleBadge, Select, SelectControl, TextArea, TextField, useToast } from "@big-brain/ui";
+import { Alert, Avatar, Button, cx, IconButton, Menu, Note, Panel, RoleBadge, Select, SelectControl, TextArea, TextField, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
@@ -170,9 +170,9 @@ function MembersPanel({ project, onChange }: ProjectSettingsProps) {
         )
       }
     >
-      <p className="bb-projset__note bb-muted m-0 px-4 pb-3 text-[14px] standard:border-b standard:border-separator">
-        Leads and the Overseer manage the project; it has exactly one Overseer.
-      </p>
+      <div className="bb-projset__note px-4 pb-3 standard:border-b standard:border-separator">
+        <Note size="small">Leads and the Overseer manage the project; it has exactly one Overseer.</Note>
+      </div>
       <ul className="m-0 flex list-none flex-col p-0 standard:divide-y standard:divide-separator">
         {sortMembers(project.members).map((m) => (
           <li key={m.person.id} className={cx("bb-listrow flex flex-wrap items-center gap-x-3 gap-y-2 standard:px-4 standard:py-2.5", m.projectRole === "lead" ? "is-due-soon" : m.projectRole === "overseer" ? "is-done" : undefined)}>

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Download, FileText, Paperclip, Undo2, X } from "lucide-react";
 import type { FundOpportunityDetail, FundOpportunityFile, FundOpportunityFileKind } from "@big-brain/types";
 import { formatDateTime, formatShortDate } from "@big-brain/shared";
-import { FileDrop, IconButton, Select, formatFileSize, useToast, type FileDropItem } from "@big-brain/ui";
+import { FileDrop, type FileDropItem, formatFileSize, IconButton, Note, Select, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useOpenFile } from "@/shared/files/use-open-file";
 
@@ -107,7 +107,7 @@ export function OpportunityFiles({ detail, onChange }: { detail: FundOpportunity
           ))}
         </ul>
       ) : (
-        <p className="bb-muted m-0 text-[14px]">No files yet. Add the call document, drafts and the application you sent.</p>
+        <Note size="small">No files yet. Add the call document, drafts and the application you sent.</Note>
       )}
       <Select label="Add as" value={kind} onChange={(e) => setKind(e.target.value as FundOpportunityFileKind)} options={KINDS.map((k) => ({ value: k, label: FILE_KIND_LABEL[k] }))} />
       <FileDrop

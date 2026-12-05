@@ -11,6 +11,7 @@ import {
 import { AlarmClock, BookOpen, Check, CircleAlert, CircleCheck, CircleDashed, History, ListChecks, Plus, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { formatShortDate, formatTime, logWeekFor } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
+import { Note } from "../../overlays/alert";
 import { CardScroll } from "../../lib/card-scroll";
 
 /** HUD code for FUI ("LOG01"); Standard ignores it. */
@@ -483,7 +484,7 @@ export function LogEntry({
           Add a line
         </button>
         {!isSubmitted && weekOver && (
-          <p className="bb-muted type-meta m-0 mt-1">This week ended on Thursday. Submitting now marks it Late.</p>
+          <Note tone="attention" className="mt-1">This week ended on Thursday. Submitting now marks it Late.</Note>
         )}
       </CardScroll>
       <div className="bb-panel__foot bb-logfoot flex-wrap justify-between">

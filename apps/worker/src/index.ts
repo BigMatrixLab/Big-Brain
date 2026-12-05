@@ -12,7 +12,7 @@ interface Env {
 
 export const JOBS: Record<string, string[]> = {
   "0 4 * * 5": ["logbook-reminder"],
-  "*/5 * * * *": ["meeting-reminders", "card-due", "fund-deadlines", "scheduled-deactivations"],
+  "*/5 * * * *": ["meeting-reminders", "card-due", "fund-deadlines", "document-expiry", "scheduled-deactivations"],
   "0 18 * * *": ["housekeeping"],
 };
 

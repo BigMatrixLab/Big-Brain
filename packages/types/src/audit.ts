@@ -54,6 +54,8 @@ export type AuditAction =
   | "document.revised"
   | "document.revoked"
   | "document.viewed"
+  | "document.organised"
+  | "storage.exported"
   // Other
   | "chat.exported"
   | "chat.channel_archived"

@@ -39,12 +39,13 @@ export function DocumentSheet({ documentId, title, onClose, onRevoke, onLoaded }
   const open = documentId !== null;
   return (
     <Sheet open={open} onClose={onClose} title={title ?? "Document"}>
-      {documentId ? <SheetBody id={documentId} onClose={onClose} onRevoke={onRevoke} onLoaded={onLoaded} /> : null}
+      {documentId ? <DocumentBody id={documentId} onClose={onClose} onRevoke={onRevoke} onLoaded={onLoaded} /> : null}
     </Sheet>
   );
 }
 
-function SheetBody({ id, onClose, onRevoke, onLoaded }: { id: string } & Pick<DocumentSheetProps, "onClose" | "onRevoke" | "onLoaded">) {
+/** The letter itself: facts, the letterhead preview, Download PDF and Revoke. Also used inside the Hub's document sheet. */
+export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id: string; children?: React.ReactNode } & Pick<DocumentSheetProps, "onClose" | "onRevoke" | "onLoaded">) {
   const doc = useResource(async () => {
     const record = await api.documents.get(id);
     onLoaded?.(record);
@@ -130,6 +131,7 @@ function SheetBody({ id, onClose, onRevoke, onLoaded }: { id: string } & Pick<Do
       {record.status !== "draft" && (
         <Note>Download PDF opens a print-ready page. In the print dialog, choose Save as PDF.</Note>
       )}
+      {children}
     </div>
   );
 }

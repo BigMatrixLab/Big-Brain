@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { MeetingNotes } from "@big-brain/types";
 import { displayDayKey, formatShortDate, formatTime } from "@big-brain/shared";
-import { Button, TextArea } from "@big-brain/ui";
+import { Button, Note, TextArea } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 
 const SAVE_AFTER_MS = 800;
@@ -95,10 +95,10 @@ export function NotesEditor({ meetingId, notes, canEdit, onSaved }: NotesEditorP
     return notes.text.trim() ? (
       <div className="flex flex-col gap-2">
         <p className="m-0 whitespace-pre-wrap type-body text-text">{notes.text}</p>
-        {editedLine(notes) && <p className="bb-muted m-0 type-meta">{editedLine(notes)}</p>}
+        {editedLine(notes) && <Note>{editedLine(notes)}</Note>}
       </div>
     ) : (
-      <p className="bb-muted m-0 type-ui">No notes yet. The organiser writes them during or after the meeting.</p>
+      <Note size="ui">No notes yet. The organiser writes them during or after the meeting.</Note>
     );
   }
 

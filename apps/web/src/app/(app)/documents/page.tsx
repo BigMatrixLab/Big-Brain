@@ -1,7 +1,5 @@
 "use client";
-
-import MyDocumentsPage from "@/modules/documents/pages/my-documents-page";
-
+import DocumentsPage from "@/modules/documents/pages/documents-page";
 export default function Page() {
-  return <MyDocumentsPage />;
+  return <DocumentsPage />;
 }

@@ -29,6 +29,7 @@ export const NOTIFICATION_DEFAULTS: Record<NotificationPrefEvent, Record<Notific
   fund_deadlines: { inApp: "on", email: "on", push: "on" },
   leave: { inApp: "on", email: "on", push: "on" },
   document_issued: { inApp: "on", email: "on", push: "unavailable" },
+  document_expiry: { inApp: "on", email: "on", push: "on" },
   password_reset_requested: { inApp: "on", email: "unavailable", push: "on" },
   new_device_sign_in: { inApp: "unavailable", email: "always", push: "unavailable" },
 };
@@ -55,6 +56,8 @@ export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | nul
   leave_decided: "leave",
   leave_cancelled: "leave",
   document_issued: "document_issued",
+  document_expiring: "document_expiry",
+  storage_warning: null,
   role_changed: null,
   password_reset_requested: "password_reset_requested",
   two_factor_reminder: null,

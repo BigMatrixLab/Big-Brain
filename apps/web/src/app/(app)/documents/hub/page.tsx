@@ -1,7 +1,5 @@
 "use client";
-
-import DocumentHubPage from "@/modules/documents/pages/document-hub-page";
-
+import HubRedirectPage from "@/modules/documents/pages/hub-redirect-page";
 export default function Page() {
-  return <DocumentHubPage />;
+  return <HubRedirectPage />;
 }

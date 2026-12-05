@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CalendarCheck, CalendarDays, Mic } from "lucide-react";
 import type { Project, ProjectAvailability } from "@big-brain/types";
 import { formatShortDayKey } from "@big-brain/shared";
-import { Avatar, LoadingRegion, Panel, SkeletonItem, StatusTag } from "@big-brain/ui";
+import { Avatar, LoadingRegion, Note, Panel, SkeletonItem, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource, type ResourceResult } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -58,11 +58,16 @@ function TeamWeekBody({ availability, off }: { availability: ResourceResult<Proj
   }
   if (off.length === 0) {
     return (
-      <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <CalendarCheck className="bb-ico text-accent-text" aria-hidden />
-        <span className="font-semibold text-text">Everyone is in.</span>
-        <span className="bb-muted type-meta">Nobody on the team has leave this week.</span>
-      </p>
+      <>
+        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 fui:hidden">
+          <CalendarCheck className="bb-ico text-accent-text" aria-hidden />
+          <span className="font-semibold text-text">Everyone is in.</span>
+          <span className="bb-muted type-meta">Nobody on the team has leave this week.</span>
+        </p>
+        <Note icon={CalendarCheck} className="standard:hidden">
+          Everyone is in. Nobody on the team has leave this week.
+        </Note>
+      </>
     );
   }
   return (

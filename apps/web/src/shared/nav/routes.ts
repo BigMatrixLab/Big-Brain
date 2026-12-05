@@ -46,7 +46,8 @@ export const routes = {
   /** A funding call's card, open in the Fund tracker. */
   fundCall: homeRoutes.fundCall,
   documents: "/documents/",
-  documentHub: "/documents/hub/",
+  /** Admins and Superadmins: /documents/ is the Hub. Members get My documents there. */
+  documentHub: "/documents/",
   issueDocument: "/documents/issue/",
   verify: (ref: string) => `/verify/?ref=${encodeURIComponent(ref)}`,
   notifications: "/notifications/",

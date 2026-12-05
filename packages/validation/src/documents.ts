@@ -52,3 +52,106 @@ export const uploadDocumentBody = z.object({
   size: z.number().int().positive("Choose a file with content."),
   mimeType: z.string().max(120),
 });
+
+// ---------- The organised Hub ----------
+
+const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
+const hubEntity = z.enum(["solutions", "lab", "both"]);
+export const hubItemKind = z.enum(["issued", "upload", "library"]);
+const tag = z.string().trim().min(1).max(40, "Keep a tag under 40 characters.");
+const tags = z.array(tag).max(20, "Use at most 20 tags.");
+const title = z.string().trim().min(1, "Give it a title.").max(160, "Keep the title under 160 characters.");
+const note = z.string().trim().max(2000, "Keep the notes under 2,000 characters.");
+const counterparty = z.string().trim().max(160, "Keep the name under 160 characters.");
+const fileMeta = {
+  fileName: z.string().min(1).max(200),
+  size: z.number().int().positive("Choose a file with content.").max(25 * 1024 * 1024, "Choose a file of 25 MB or less."),
+  mimeType: z.string().max(120),
+};
+
+/** GET /v1/hub/items */
+export const hubItemsQuery = z.object({
+  view: z.enum(["all", "drafts", "expiring", "confidential", "archived"]).optional(),
+  categoryId: idString.optional(),
+  entity: z.enum(["all", "solutions", "lab"]).optional(),
+  personId: idString.optional(),
+  projectId: idString.optional(),
+  tag: z.string().max(40).optional(),
+  kind: hubItemKind.optional(),
+  status: documentStatus.optional(),
+  q: z.string().max(200).optional(),
+  sort: z.enum(["newest", "oldest", "title", "expiry"]).optional(),
+  cursor: z.string().max(20).nullish(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+/** PATCH /v1/hub/items/:kind/:id */
+export const hubItemPatch = z.object({
+  title: title.optional(),
+  categoryId: idString.optional(),
+  entity: hubEntity.nullish(),
+  personId: idString.nullish(),
+  projectId: idString.nullish(),
+  opportunityId: idString.nullish(),
+  counterparty: counterparty.nullish(),
+  signedOn: dayKey.nullish(),
+  expiresOn: dayKey.nullish(),
+  notes: note.nullish(),
+  tags: tags.optional(),
+  confidential: z.boolean().optional(),
+  archived: z.boolean().optional(),
+});
+
+/** POST /v1/hub/bulk */
+export const hubBulkBody = z.object({
+  items: z.array(z.object({ kind: hubItemKind, id: idString })).min(1).max(200),
+  categoryId: idString.optional(),
+  addTags: tags.optional(),
+  removeTags: tags.optional(),
+  archived: z.boolean().optional(),
+});
+
+/** POST /v1/library */
+export const libraryItemBody = z.object({
+  title,
+  categoryId: idString,
+  entity: hubEntity,
+  personId: idString.nullish(),
+  projectId: idString.nullish(),
+  opportunityId: idString.nullish(),
+  counterparty: counterparty.nullish(),
+  signedOn: dayKey.nullish(),
+  expiresOn: dayKey.nullish(),
+  notes: note.nullish(),
+  tags: tags.optional(),
+  confidential: z.boolean().optional(),
+});
+
+/** POST /v1/library/:id/files */
+export const fileBody = z.object(fileMeta);
+
+/** POST /v1/people/:id/files */
+export const personFileBody = z.object({
+  ...fileMeta,
+  title,
+  kind: uploadKind,
+  categoryId: idString.optional(),
+  entity: entityId.nullish(),
+  projectId: idString.nullish(),
+  expiresOn: dayKey.nullish(),
+  notes: note.nullish(),
+  tags: tags.optional(),
+});
+
+/** POST /v1/document-categories */
+export const categoryBody = z.object({
+  name: z.string().trim().min(1, "Name the category.").max(60, "Keep the name under 60 characters."),
+  parentId: idString.nullish(),
+});
+
+/** PATCH /v1/document-categories/:id */
+export const categoryPatch = z.object({
+  name: z.string().trim().min(1, "Name the category.").max(60, "Keep the name under 60 characters.").optional(),
+  position: z.number().int().min(0).max(1000).optional(),
+  retired: z.boolean().optional(),
+});

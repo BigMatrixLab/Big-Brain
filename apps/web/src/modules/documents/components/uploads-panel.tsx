@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileImage, FileText, Lock, Paperclip } from "lucide-react";
+import { Download, FileImage, FileText, History, Lock, Paperclip, X } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
-import type { UploadedDocument, UploadKind } from "@big-brain/types";
+import type { FileChange, UploadedDocument, UploadKind } from "@big-brain/types";
 import { FileDrop, type FileDropItem, formatFileSize, IconButton, Note, Panel, Select, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useOpenFile } from "@/shared/files/use-open-file";
@@ -19,14 +19,52 @@ interface Pending extends FileDropItem {
 export interface UploadsPanelProps {
   uploads: UploadedDocument[];
   onUploaded: (upload: UploadedDocument) => void;
+  /** The owner hid the change notice on a file. */
+  onDismissed?: (uploadId: string) => void;
 }
 
-function UploadRow({ upload }: { upload: UploadedDocument }) {
+/** "Renamed from "CV" to "CV 2026" and moved from Personal files to Other by Tanvir Hasan on 4 Dec 2026." */
+export function changeSentence(changes: FileChange[]): string {
+  const parts = changes.map((c) => (c.field === "title" ? `renamed from "${c.from}" to "${c.to}"` : `moved from ${c.from} to ${c.to}`));
+  const last = changes[changes.length - 1]!;
+  const people = [...new Set(changes.map((c) => c.by.name))].join(" and ");
+  const text = parts.join(", then ");
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)} by ${people} on ${formatDate(last.at)}.`;
+}
+
+/** A Superadmin renamed or moved this file: what changed, who did it and when, until the owner dismisses it. */
+function ChangeNotice({ upload, onDismissed }: { upload: UploadedDocument; onDismissed?: (id: string) => void }) {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!upload.changes?.length) return null;
+  const dismiss = async () => {
+    setBusy(true);
+    try {
+      await api.documents.dismissFileChanges(upload.id);
+      onDismissed?.(upload.id);
+    } catch (error) {
+      toast({ tone: "danger", title: "Could not hide the notice", description: error instanceof Error ? error.message : undefined });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-start gap-2">
+      <Note tone="attention" icon={History} className="min-w-0 flex-1" role="status">
+        {changeSentence(upload.changes)}
+      </Note>
+      <IconButton label={`Hide the notice about ${upload.title}`} tooltip="Got it" icon={X} size="sm" disabled={busy} onClick={() => void dismiss()} />
+    </div>
+  );
+}
+
+function UploadRow({ upload, onDismissed }: { upload: UploadedDocument; onDismissed?: (id: string) => void }) {
   const Icon = upload.mimeType.startsWith("image/") ? FileImage : FileText;
   const { open, opening } = useOpenFile();
   const download = () => void open(upload.id, upload.fileName, () => api.documents.uploadFileUrl(upload.id));
   return (
-    <li className="flex min-w-0 items-center gap-3 border-t border-separator py-2.5 first:border-t-0">
+    <li className="flex min-w-0 flex-col gap-2 border-t border-separator py-2.5 first:border-t-0">
+      <span className="flex min-w-0 items-center gap-3">
       <span className="bb-icon-tile" aria-hidden>
         <Icon className="bb-ico" aria-hidden />
       </span>
@@ -40,12 +78,14 @@ function UploadRow({ upload }: { upload: UploadedDocument }) {
         <span className="bb-muted type-meta">Added {formatDate(upload.uploadedAt)}</span>
       </span>
       <IconButton label={`Download ${upload.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={opening === upload.id} onClick={download} />
+      </span>
+      <ChangeNotice upload={upload} onDismissed={onDismissed} />
     </li>
   );
 }
 
 /** My uploads: what I added to my folder, and a drop zone with progress for new files. */
-export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
+export function UploadsPanel({ uploads, onUploaded, onDismissed }: UploadsPanelProps) {
   const { toast } = useToast();
   const [kind, setKind] = useState<UploadKind>("cv");
   const [pending, setPending] = useState<Pending[]>([]);
@@ -134,11 +174,11 @@ export function UploadsPanel({ uploads, onUploaded }: UploadsPanelProps) {
           }}
         />
         {uploads.length === 0 ? (
-          <p className="bb-muted m-0 type-meta">No files yet.</p>
+          <Note>No files yet.</Note>
         ) : (
           <ul className="m-0 list-none p-0" aria-label="Files you added">
             {uploads.map((upload) => (
-              <UploadRow key={upload.id} upload={upload} />
+              <UploadRow key={upload.id} upload={upload} onDismissed={onDismissed} />
             ))}
           </ul>
         )}

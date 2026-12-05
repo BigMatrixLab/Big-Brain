@@ -14,8 +14,9 @@ import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
 import { DocumentSheet } from "../components/document-sheet";
 import { DocumentStatusTag } from "../components/document-status";
+import { ProjectFilesPanel } from "../components/project-files-panel";
 import { UploadsPanel } from "../components/uploads-panel";
-import { openPrintView, toDocumentItem } from "../lib/documents";
+import { issueRoute, openPrintView, toDocumentItem } from "../lib/documents";
 
 const SORTS = [
   { value: "newest", label: "Newest first" },
@@ -93,14 +94,7 @@ export default function MyDocumentsPage() {
     <PageHeader
       title="My documents"
       description="Letters, certificates and payslips issued to you, and files you have added."
-      actions={
-        can("admin") ? (
-          <Link href={routes.documentHub} className="bb-btn bb-btn--secondary">
-            <FileText className="bb-ico" aria-hidden />
-            Open Document Hub
-          </Link>
-        ) : null
-      }
+
     />
   );
 
@@ -133,7 +127,7 @@ export default function MyDocumentsPage() {
             emptyText="Payslips, letters and certificates appear here once they are issued to you. You get a notification each time."
             emptyAction={
               can("admin") ? (
-                <Link href={routes.issueDocument} className="bb-btn">
+                <Link href={issueRoute()} className="bb-btn">
                   <FileText className="bb-ico" aria-hidden />
                   Issue a document
                 </Link>
@@ -141,12 +135,16 @@ export default function MyDocumentsPage() {
             }
           />
           {mine.status === "ready" && <RevokedList documents={revoked} />}
+          {mine.status === "ready" && <ProjectFilesPanel items={mine.data.projectFiles ?? []} />}
         </div>
         {mine.status === "ready" ? (
           <UploadsPanel
             uploads={mine.data.uploads}
             onUploaded={(upload) =>
               mine.setData((current: MyDocuments) => ({ ...current, uploads: [upload, ...current.uploads] }))
+            }
+            onDismissed={(id) =>
+              mine.setData((current: MyDocuments) => ({ ...current, uploads: current.uploads.map((u) => (u.id === id ? { ...u, changes: undefined } : u)) }))
             }
           />
         ) : (

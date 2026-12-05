@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleDashed, Clock, Pencil } from "lucide-react";
 import { logWeekFor, shiftLogWeek } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
+import { Note } from "../../overlays/alert";
 import { Skeleton } from "../../display/loader";
 import { logWeekDayStates, logWeekLabel, logWeekNumber, type LogDay, type LogDayState } from "./records-format";
 
@@ -210,9 +211,9 @@ export function WeekRail({
         </ol>
       )}
       {showNote && !loading && (
-        <span className="bb-weekrail__note bb-muted type-meta">
+        <Note className="bb-weekrail__note" icon={submitted ? CircleCheck : weekOver ? CircleAlert : Clock} tone={!submitted && weekOver ? "attention" : undefined}>
           Week {logWeekNumber(week)} · {note}
-        </span>
+        </Note>
       )}
     </div>
   );

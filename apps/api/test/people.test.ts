@@ -68,9 +68,9 @@ describe("own profile and settings", () => {
     expect(rows.find((r) => r.event === "logbook_missing")).toMatchObject({ inApp: { state: "always", note: "Shown at sign-in" }, push: { state: "unavailable" } });
     expect(rows.find((r) => r.event === "new_device_sign_in")?.email).toEqual({ state: "always", note: "Kept on for security" });
     expect(rows.find((r) => r.event === "messages")).toMatchObject({ label: "Messages and mentions", email: { state: "unavailable" } });
-    // Superadmins also see expense and reset rows; the CEO has no Log Book.
-    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_tanvir" }))).toHaveLength(12);
-    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_monir" }))).toHaveLength(11);
+    // Superadmins also see expense, reset and document expiry rows; the CEO has no Log Book.
+    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_tanvir" }))).toHaveLength(13);
+    expect(await body<NotificationPrefRow[]>(await call("GET", "/api/v1/me/notification-preferences", { as: "usr_monir" }))).toHaveLength(12);
 
     const changed = await body<NotificationPrefRow[]>(await call("PATCH", "/api/v1/me/notification-preferences", { cookie, body: { changes: [{ event: "meeting_changes", channel: "email", enabled: false }] } }));
     expect(changed.find((r) => r.event === "meeting_changes")?.email.state).toBe("off");

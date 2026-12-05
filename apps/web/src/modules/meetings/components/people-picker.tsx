@@ -3,7 +3,7 @@
 import { useId, useMemo } from "react";
 import { CircleAlert, UserPlus, Users } from "lucide-react";
 import type { PersonRef } from "@big-brain/types";
-import { Avatar, AvatarStack, Button, Chip, Menu, type MenuEntry } from "@big-brain/ui";
+import { Avatar, AvatarStack, Button, Chip, Menu, type MenuEntry, Note } from "@big-brain/ui";
 
 export interface PeoplePickerProps {
   /** Everyone who may be invited, in display order. */
@@ -79,7 +79,7 @@ export function PeoplePicker({ candidates, value, onChange, everyone, error, onB
           ))}
         </ul>
       ) : (
-        <p className="bb-muted m-0 type-meta">{emptyHint}</p>
+        <Note>{emptyHint}</Note>
       )}
 
       <div className="flex flex-wrap gap-2">

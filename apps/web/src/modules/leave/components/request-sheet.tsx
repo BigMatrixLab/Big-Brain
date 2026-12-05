@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Paperclip } from "lucide-react";
 import type { LeaveBalance, LeaveCalendarEntry, LeaveHistoryEntry, LeaveRequest } from "@big-brain/types";
 import { formatDateTime } from "@big-brain/shared";
-import { Button, LoadingRegion, Skeleton, SkeletonText } from "@big-brain/ui";
+import { Button, LoadingRegion, Note, Skeleton, SkeletonText } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { useOpenFile } from "@/shared/files/use-open-file";
@@ -153,7 +153,7 @@ function Body({ r, balances, overlapping, history, actions, canDecide }: { r: Le
         </Section>
       ) : null}
       <Section title="History">
-        {history.length > 0 ? <History entries={history} /> : <p className="bb-muted m-0">Nothing yet.</p>}
+        {history.length > 0 ? <History entries={history} /> : <Note size="body">Nothing yet.</Note>}
       </Section>
     </div>
   );

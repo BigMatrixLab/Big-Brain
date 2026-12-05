@@ -28,15 +28,15 @@ describe("issue form", () => {
 
   it("lands a reopened draft on the first step that needs work", () => {
     expect(firstIncompleteStep({ typeId: null, entityId: null, personId: null, fields: {} }, undefined)).toBe(0);
-    expect(firstIncompleteStep({ typeId: "salary-certificate", entityId: null, personId: null, fields: {} }, salary)).toBe(1);
-    expect(firstIncompleteStep({ typeId: "salary-certificate", entityId: "lab", personId: null, fields: {} }, salary)).toBe(2);
-    expect(firstIncompleteStep({ typeId: "salary-certificate", entityId: "lab", personId: "usr_nadia", fields: {} }, salary)).toBe(3);
+    expect(firstIncompleteStep({ typeId: "salary-certificate", entityId: null, personId: null, fields: {} }, salary)).toBe(0);
+    expect(firstIncompleteStep({ typeId: "salary-certificate", entityId: "lab", personId: null, fields: {} }, salary)).toBe(0);
+    expect(firstIncompleteStep({ typeId: "salary-certificate", entityId: "lab", personId: "usr_nadia", fields: {} }, salary)).toBe(1);
     expect(
       firstIncompleteStep(
         { typeId: "salary-certificate", entityId: "lab", personId: "usr_nadia", fields: { position: "RA", joiningDate: "2025-03-02", monthlySalary: 1 } },
         salary,
       ),
-    ).toBe(4);
+    ).toBe(2);
   });
 
   it("refreshes prefilled fields and keeps what was typed elsewhere", () => {

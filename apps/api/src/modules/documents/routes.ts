@@ -21,11 +21,15 @@ import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import "./files";
+import { hubRoutes } from "./hub-routes";
 import { issueDocument, prefill, revokeDocument, saveDraft, setDraftDiscarded } from "./mutations";
 import { findDocument, listHub, loadTypes, myDocuments, toRecords, verifyReference } from "./service";
 
 // Routes for the Document Hub (docs/07-api/README.md). Paths start with /v1; mounted under /api.
 export const routes = new Hono<AppEnv>();
+
+// Categories, the item list, organisation files and people's files.
+routes.route("/", hubRoutes);
 
 const ADMIN_ONLY = "Only Admins and Superadmins can use the Document Hub.";
 
@@ -36,7 +40,7 @@ routes.get("/v1/document-types", async (c) => {
 
 routes.get("/v1/me/documents", async (c) => {
   const viewer = requireViewer(c);
-  return c.json(await myDocuments(c.var.db, apiOrigin(c), viewer.id));
+  return c.json(await myDocuments(c.var.db, apiOrigin(c), viewer.id, viewer));
 });
 
 routes.post("/v1/me/documents/uploads", async (c) => {

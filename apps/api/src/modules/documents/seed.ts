@@ -1,6 +1,7 @@
 import { schema } from "@big-brain/db";
 import { dhakaDayKey } from "@big-brain/shared";
 import { DOCUMENT_TYPES, SEEDS, SIGNATORIES, UPLOAD_SEEDS } from "@big-brain/api-client/modules/documents";
+import { LIBRARY_SEEDS } from "@big-brain/api-client/modules/documents-hub";
 import { seedRows, type ModuleSeed } from "../../seed/types";
 import { stableJson } from "./helpers";
 
@@ -125,6 +126,49 @@ export const seed: ModuleSeed = async (ctx) => {
         uploadedBy: u.ownerId,
         uploadedAt: Date.parse(u.uploadedAt),
       })),
+    ),
+    // Organisation files: one stored file each (version 1) and their tags.
+    seedRows(
+      schema.files,
+      LIBRARY_SEEDS.map((l) => ({
+        id: `fil_${l.id}`,
+        r2Key: `library_file/fil_${l.id}`,
+        filename: l.file.fileName,
+        contentType: l.file.mimeType,
+        sizeBytes: l.file.size,
+        ownerModule: "library_file",
+        uploadedBy: l.createdBy,
+        createdAt: Date.parse(l.createdAt),
+        confirmedAt: Date.parse(l.createdAt),
+      })),
+    ),
+    seedRows(
+      schema.libraryItems,
+      LIBRARY_SEEDS.map((l) => ({
+        id: l.id,
+        title: l.title,
+        categoryId: l.categoryId,
+        entity: l.entity,
+        counterparty: l.counterparty ?? null,
+        personId: l.personId ?? null,
+        projectId: l.projectId ?? null,
+        opportunityId: l.opportunityId ?? null,
+        signedOn: l.signedOn ?? null,
+        expiresOn: l.expiresOn ?? null,
+        notes: l.notes ?? null,
+        confidential: l.confidential ?? false,
+        createdBy: l.createdBy,
+        createdAt: Date.parse(l.createdAt),
+        updatedAt: Date.parse(l.createdAt),
+      })),
+    ),
+    seedRows(
+      schema.libraryFiles,
+      LIBRARY_SEEDS.map((l) => ({ id: `lbf_${l.id}`, itemId: l.id, fileId: `fil_${l.id}`, version: 1, uploadedBy: l.createdBy, uploadedAt: Date.parse(l.createdAt) })),
+    ),
+    seedRows(
+      schema.documentTagLinks,
+      LIBRARY_SEEDS.flatMap((l) => l.tags.map((tag) => ({ itemKind: "library", itemId: l.id, tag }))),
     ),
   ];
 };

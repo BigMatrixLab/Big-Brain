@@ -25,6 +25,8 @@ export type NotificationKind =
   | "leave_decided"
   | "leave_cancelled"
   | "document_issued"
+  | "document_expiring"
+  | "storage_warning"
   | "role_changed"
   | "password_reset_requested"
   | "two_factor_reminder";

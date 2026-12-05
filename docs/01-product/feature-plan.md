@@ -384,6 +384,19 @@ The Document Hub generates and stores official documents, each on the issuing en
 - Each person has a document folder: generated documents plus uploaded files such as signed contracts or NDAs.
 - Members see only their own documents; Admins and Superadmins see everyone's.
 
+**Organising the Hub (built)**
+
+- **Documents** in the sidebar is the Hub for Admins and Superadmins (Members see My documents). It lists issued letters, people's files and organisation files together, with a left rail: views (All, Drafts, Expiring in 30 days, Confidential for Superadmins, Archived), categories with counts, people and tags.
+- Every document is filed under one category and carries any number of tags. Admins and Superadmins add, rename, retire and nest categories one level deep. Issued letters file themselves (letters under HR letters, payslips under Payroll); people's own files go to Personal files.
+- Search, filters and the open document live in the address. Several documents can be moved, tagged or archived at once.
+- Opening a document, uploading and issuing all happen in side sheets. Issuing takes three steps: what and for whom, details, preview.
+- Only a Superadmin can rename or move a member's own file. The member then sees a notice on that file in My documents: what changed, who changed it and when, for 30 days or until they dismiss it.
+- Organisation files can be marked Confidential by a Superadmin: only Superadmins see them, and opening one is audited.
+- Superadmins are reminded 30 and 7 days before anything with an expiry date expires.
+- PDFs and images preview inside the document sheet; every document shows its history.
+- Members see the organisation files linked to their projects on My documents, read only.
+- The storage meter, file list and export below are built (Document Hub › Storage).
+
 **Recommendations**
 
 - Issued documents are locked. A correction creates a new revision, and the old one stays on record.

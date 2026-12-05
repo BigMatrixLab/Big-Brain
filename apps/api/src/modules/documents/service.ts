@@ -16,6 +16,8 @@ import { holderInitials } from "@big-brain/api-client/modules/documents";
 import { dhakaDayKey } from "@big-brain/shared";
 import { and, desc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
+import { changesFor, projectFilesFor } from "./hub";
+import type { Viewer } from "../../common/session";
 import { titleFor, typeMap } from "./helpers";
 
 // Reads for the Document Hub: types, records, My documents, verify, and what the dashboards show.
@@ -113,7 +115,7 @@ export async function listUploads(db: Db, origin: string, userId: string): Promi
     .select({ p: schema.personFiles, f: schema.files })
     .from(schema.personFiles)
     .innerJoin(schema.files, eq(schema.files.id, schema.personFiles.fileId))
-    .where(and(eq(schema.personFiles.userId, userId), isNull(schema.personFiles.deletedAt)))
+    .where(and(eq(schema.personFiles.userId, userId), isNull(schema.personFiles.deletedAt), isNull(schema.personFiles.archivedAt)))
     .orderBy(desc(schema.personFiles.uploadedAt))
     .all();
   if (rows.length === 0) return [];
@@ -132,15 +134,25 @@ export async function listUploads(db: Db, origin: string, userId: string): Promi
   }));
 }
 
-/** My issued and revoked documents, never drafts, and my uploads. */
-export async function myDocuments(db: Db, origin: string, userId: string) {
+/** My issued and revoked documents, never drafts, my uploads, and organisation files of my projects. */
+export async function myDocuments(db: Db, origin: string, userId: string, viewer?: Viewer) {
   const rows = await db
     .select()
     .from(schema.documents)
     .where(and(eq(schema.documents.subjectUserId, userId), ne(schema.documents.status, "draft"), isNull(schema.documents.deletedAt)))
     .all();
-  const [documents, uploads] = await Promise.all([toRecords(db, origin, rows), listUploads(db, origin, userId)]);
-  return { documents: documents.sort(newestFirst), uploads };
+  const [documents, uploads, changes, projectFiles] = await Promise.all([
+    toRecords(db, origin, rows),
+    listUploads(db, origin, userId),
+    changesFor(db, origin, userId),
+    viewer ? projectFilesFor(db, origin, viewer) : Promise.resolve(undefined),
+  ]);
+  // A Superadmin renamed or moved one of my files: the notice says what, who and when.
+  for (const upload of uploads) {
+    const list = changes.get(upload.id);
+    if (list) upload.changes = list;
+  }
+  return { documents: documents.sort(newestFirst), uploads, ...(projectFiles ? { projectFiles } : {}) };
 }
 
 /** Dhaka calendar year of a UTC instant, for reference numbers. */

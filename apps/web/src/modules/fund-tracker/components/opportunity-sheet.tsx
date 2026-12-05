@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Archive, CircleCheck, ExternalLink, History, Pencil } from "lucide-react";
 import type { FundOpportunity, FundOpportunityDetail } from "@big-brain/types";
 import { formatDateTime, formatDayKey, formatRelative, formatTaka, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL } from "@big-brain/shared";
-import { Button, LoadingRegion, Skeleton, SkeletonText } from "@big-brain/ui";
+import { Button, LoadingRegion, Note, Skeleton, SkeletonText } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -155,7 +155,7 @@ function HistoryList({ detail }: { detail: FundOpportunityDetail }) {
         History
       </h3>
       {detail.history.length === 0 ? (
-        <p className="bb-muted m-0 text-[14px]">Nothing recorded yet.</p>
+        <Note size="small">Nothing recorded yet.</Note>
       ) : (
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {detail.history.map((e) => (

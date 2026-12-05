@@ -93,6 +93,13 @@ export const documents = sqliteTable(
     revokeReason: text("revoke_reason"),
     deletedAt: integer("deleted_at"),
     deletedBy: text("deleted_by"),
+    /** Hub category. Null: the default for its type (HR letters, Payroll). */
+    categoryId: text("category_id"),
+    projectId: text("project_id"),
+    opportunityId: text("opportunity_id"),
+    notes: text("notes"),
+    /** Dhaka day, "YYYY-MM-DD". Superadmins are reminded 30 and 7 days before. */
+    expiresOn: text("expires_on"),
   },
   (t) => [
     uniqueIndex("documents_reference_idx").on(t.referenceNo),
@@ -129,6 +136,106 @@ export const personFiles = sqliteTable(
     uploadedAt: integer("uploaded_at").notNull(),
     deletedAt: integer("deleted_at"),
     deletedBy: text("deleted_by"),
+    /** Hub category. Null: Personal files. */
+    categoryId: text("category_id"),
+    entityId: text("entity_id"),
+    projectId: text("project_id"),
+    notes: text("notes"),
+    expiresOn: text("expires_on"),
+    archivedAt: integer("archived_at"),
+    updatedAt: integer("updated_at"),
   },
   (t) => [index("person_files_user_idx").on(t.userId)],
+);
+
+/** Where Hub items are filed. One level of sub-categories. Seeded with the defaults (DEFAULT_CATEGORY_IDS). */
+export const documentCategories = sqliteTable("document_categories", {
+  id: id(),
+  name: text("name").notNull(),
+  parentId: text("parent_id"),
+  position: integer("position").notNull().default(0),
+  retiredAt: integer("retired_at"),
+  createdAt: integer("created_at").notNull(),
+});
+
+/** The organisation's own paperwork: MoUs, NDAs, contracts, funding documents. */
+export const libraryItems = sqliteTable(
+  "library_items",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    categoryId: text("category_id").notNull(),
+    /** "solutions", "lab" or "both". */
+    entity: text("entity").notNull(),
+    counterparty: text("counterparty"),
+    personId: text("person_id"),
+    projectId: text("project_id"),
+    opportunityId: text("opportunity_id"),
+    signedOn: text("signed_on"),
+    expiresOn: text("expires_on"),
+    notes: text("notes"),
+    /** Superadmins only. */
+    confidential: integer("confidential", { mode: "boolean" }).notNull().default(false),
+    archivedAt: integer("archived_at"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedBy: text("updated_by"),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("library_items_category_idx").on(t.categoryId), index("library_items_expires_idx").on(t.expiresOn)],
+);
+
+/** Each upload to an organisation file is a new version; earlier ones are kept. */
+export const libraryFiles = sqliteTable(
+  "library_files",
+  {
+    id: id(),
+    itemId: text("item_id").notNull(),
+    fileId: text("file_id").notNull(),
+    version: integer("version").notNull(),
+    uploadedBy: text("uploaded_by").notNull(),
+    uploadedAt: integer("uploaded_at").notNull(),
+  },
+  (t) => [index("library_files_item_idx").on(t.itemId)],
+);
+
+/** Free tags on any Hub item. `item_kind` is "issued", "upload" or "library". */
+export const documentTagLinks = sqliteTable(
+  "document_tag_links",
+  {
+    itemKind: text("item_kind").notNull(),
+    itemId: text("item_id").notNull(),
+    tag: text("tag").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.itemKind, t.itemId, t.tag] }), index("document_tag_links_tag_idx").on(t.tag)],
+);
+
+/** A Superadmin renamed or moved someone's own file. The owner sees it as a notice for 30 days or until dismissed. */
+export const fileChanges = sqliteTable(
+  "file_changes",
+  {
+    id: id(),
+    personFileId: text("person_file_id").notNull(),
+    ownerId: text("owner_id").notNull(),
+    field: text("field", { enum: ["title", "category"] }).notNull(),
+    oldValue: text("old_value").notNull(),
+    newValue: text("new_value").notNull(),
+    actorId: text("actor_id").notNull(),
+    at: integer("at").notNull(),
+    dismissedAt: integer("dismissed_at"),
+  },
+  (t) => [index("file_changes_owner_idx").on(t.ownerId, t.at)],
+);
+
+/** Expiry reminders already sent (30 and 7 days before), so reruns never send twice. */
+export const documentExpiryReminders = sqliteTable(
+  "document_expiry_reminders",
+  {
+    itemKind: text("item_kind").notNull(),
+    itemId: text("item_id").notNull(),
+    daysBefore: integer("days_before").notNull(),
+    expiresOn: text("expires_on").notNull(),
+    sentAt: integer("sent_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.itemKind, t.itemId, t.daysBefore, t.expiresOn] })],
 );

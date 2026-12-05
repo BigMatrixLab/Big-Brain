@@ -54,6 +54,8 @@ export const NOTIFICATION_KINDS: Record<NotificationKind, { icon: LucideIcon; to
   leave_decided: { icon: CalendarCheck, tone: "accent", word: "Leave" },
   leave_cancelled: { icon: Calendar, tone: "attention", word: "Leave cancelled" },
   document_issued: { icon: Stamp, tone: "success", word: "Document" },
+  document_expiring: { icon: Timer, tone: "attention", word: "Expiring" },
+  storage_warning: { icon: Shield, tone: "attention", word: "Storage" },
   role_changed: { icon: ShieldCheck, tone: "accent", word: "Role" },
   password_reset_requested: { icon: KeyRound, tone: "attention", word: "Password reset" },
   two_factor_reminder: { icon: Shield, tone: "attention", word: "Security" },

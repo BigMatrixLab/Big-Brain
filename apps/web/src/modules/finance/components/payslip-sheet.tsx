@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Banknote, CircleDashed, FileText, Lock } from "lucide-react";
 import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
-import { LoadingRegion, Skeleton, SkeletonText, StatusTag } from "@big-brain/ui";
+import { LoadingRegion, Note, Skeleton, SkeletonText, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -84,7 +84,7 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
                 Deductions
               </h3>
               {deductions.length === 0 ? (
-                <p className="bb-muted m-0 py-2">No deductions this month.</p>
+                <Note size="body" className="my-2">No deductions this month.</Note>
               ) : (
                 <dl className="m-0">
                   {deductions.map((l) => (

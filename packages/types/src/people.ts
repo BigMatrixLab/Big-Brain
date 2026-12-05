@@ -90,6 +90,7 @@ export type NotificationPrefEvent =
   | "fund_deadlines"
   | "leave"
   | "document_issued"
+  | "document_expiry"
   | "password_reset_requested"
   | "new_device_sign_in";
 

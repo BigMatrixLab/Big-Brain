@@ -36,6 +36,8 @@ export const FEED_KIND: Record<NotificationKind, FeedKind> = {
   leave_decided: "approval",
   leave_cancelled: "approval",
   document_issued: "document",
+  document_expiring: "deadline",
+  storage_warning: "system",
   role_changed: "system",
   password_reset_requested: "system",
   two_factor_reminder: "system",

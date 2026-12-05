@@ -1788,3 +1788,70 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-notice.is-danger { background: color-mix(in srgb, var(--hud-red) 14%, transparent); box-shadow: inset 2px 0 0 var(--hud-red-text); color: var(--hud-red-text); }
 [data-theme="fui"] .bb-notice.is-danger > .bb-ico { color: var(--hud-red-text); }
 [data-theme="fui"] .bb-gridhint { padding: 6px 10px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+
+/* Document Hub rail: views, categories, people and tags with counts. */
+.bb-hubrail { display: flex; flex-direction: column; gap: 18px; height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 12px 0; }
+.bb-hubrail__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 0 8px; }
+.bb-hubrail__list { display: flex; flex-direction: column; gap: 1px; margin: 4px 0 0; padding: 0; list-style: none; }
+.bb-hubrail__item { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--radius-control, 8px); }
+.bb-hubrail__item.is-sub { padding-left: 18px; }
+.bb-hubrail__btn { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0 8px; border: 0; border-radius: inherit; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.bb-hubrail__btn:hover { background: var(--surface-raised, rgba(127, 127, 127, 0.08)); }
+.bb-hubrail__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-hubrail__btn .bb-ico { flex: none; width: 15px; height: 15px; color: var(--text-muted); }
+.bb-hubrail__item.is-active .bb-hubrail__btn { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.bb-hubrail__item.is-active .bb-hubrail__btn .bb-ico { color: var(--accent-text); }
+.bb-hubrail__count { flex: none; min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--surface-raised, rgba(127, 127, 127, 0.1)); color: var(--text-muted); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.bb-hubrail__count.is-attention { background: color-mix(in srgb, var(--attention) 16%, transparent); color: var(--attention); }
+.bb-hubrail__more { position: absolute; right: 30px; opacity: 0; }
+.bb-hubrail__item:hover .bb-hubrail__more, .bb-hubrail__more:focus-visible, .bb-hubrail__more[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) { .bb-hubrail__more { opacity: 1; } }
+.bb-hubrail__form { padding: 4px 0 4px 8px; }
+.bb-hubtag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 8px; border: 1px solid var(--separator); border-radius: 999px; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.bb-hubtag .bb-ico { width: 12px; height: 12px; }
+.bb-hubtag:hover { color: var(--text); }
+.bb-hubtag.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.bb-hubtag:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-hubrow__tags { color: var(--accent-text); font-size: 12px; line-height: 16px; }
+
+[data-theme="fui"] .bb-hubrail__head .bb-label { color: var(--hud-text-dim); }
+[data-theme="fui"] .bb-hubrail__item { border-radius: 0; }
+[data-theme="fui"] .bb-hubrail__btn { height: 30px; font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.03em; text-transform: uppercase; color: var(--hud-text); }
+[data-theme="fui"] .bb-hubrail__btn:hover { background: var(--hud-tab-dim); }
+[data-theme="fui"] .bb-hubrail__item.is-active .bb-hubrail__btn { background: var(--hud-select); color: var(--hud-on-select); box-shadow: inset 2px 0 0 var(--hud-select-mark, var(--accent)); }
+[data-theme="fui"] .bb-hubrail__item.is-active .bb-hubrail__btn .bb-ico { color: var(--hud-on-select); }
+[data-theme="fui"] .bb-hubrail__item.is-active .bb-hubrail__count { background: rgba(0, 0, 0, 0.18); color: var(--hud-on-select); }
+[data-theme="fui"] .bb-hubrail__count { border-radius: 0; background: var(--hud-btn); font-family: var(--font-display); font-weight: 600; color: var(--hud-text-dim); }
+[data-theme="fui"] .bb-hubrail__item.is-sub { padding-left: 14px; box-shadow: inset 7px 0 0 -6px var(--hud-line); }
+[data-theme="fui"] .bb-hubtag { border-radius: 0; border-color: var(--hud-line); font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 11px; }
+[data-theme="fui"] .bb-hubtag.is-active { border-color: var(--accent); background: var(--hud-tab-dim); color: var(--accent-text); }
+[data-theme="fui"] .bb-hubrow__tags { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Document Hub sheet: the file preview and the history list. */
+.bb-hubpreview { overflow: hidden; border: 1px solid var(--separator); border-radius: var(--radius-control, 8px); background: var(--surface-raised, rgba(127, 127, 127, 0.06)); }
+.bb-hubhistory { display: flex; flex-direction: column; }
+.bb-hubhistory > li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0 8px 14px; border-left: 2px solid var(--separator); }
+.bb-hubhistory > li:first-child { border-left-color: var(--accent); }
+[data-theme="fui"] .bb-hubpreview { border-radius: 0; border-color: var(--hud-line); background: var(--hud-tab-dim); }
+[data-theme="fui"] .bb-hubhistory > li { border-left-color: var(--hud-line); }
+[data-theme="fui"] .bb-hubhistory > li:first-child { border-left-color: var(--accent); }
+
+/* Documents (the Hub) fits the window from 1024px: the page itself never scrolls; the rail and the
+   documents card scroll on their own. Height: <main>'s content box. Windows under 700px tall scroll as usual. */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .bb-hubpage { display: flex; flex-direction: column; height: 100%; min-height: 420px; overflow: hidden; }
+  /* No bottom padding: the rail and its scroll line run to the window's bottom edge; the documents card keeps a small gap. */
+  main:has(> .bb-hubpage) { overflow-y: hidden; padding-bottom: 0 !important; }
+  .bb-hubpage > .bb-hub > :last-child { padding-bottom: 12px; }
+  .bb-hubpage > * { flex-shrink: 0; }
+  .bb-hubpage > .bb-hub { flex: 1 1 0; min-height: 280px; }
+  /* The documents card is as tall as its rows need and never taller than the room left: then its body scrolls. */
+  .bb-hubpage .bb-hubtable { flex: 0 1 auto; min-height: 0; }
+  .bb-hubpage .bb-hubtable > .bb-tablecard { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+  .bb-hubpage .bb-hubtable .bb-cardscroll { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+  /* Only the rows give way: the head, the arrow bar, the load bar and the bulk bar keep their height. */
+  .bb-hubpage .bb-hubtable > :not(.bb-tablecard), .bb-hubpage .bb-hubtable > .bb-tablecard > :not(.bb-cardscroll) { flex-shrink: 0; }
+}
+
+/* The week rail's status line is a notice now: its icon replaces the square marker. */
+[data-theme="fui"] .bb-weekrail__note.bb-notice::before { content: none; }

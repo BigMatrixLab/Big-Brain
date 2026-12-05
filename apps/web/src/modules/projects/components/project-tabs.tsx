@@ -126,7 +126,9 @@ export function OverviewTab({ project }: { project: Project }) {
           fit="viewport"
         >
           {attention.length === 0 ? (
-            <p className="bb-muted m-0 p-4">Nothing is due in the next two days.</p>
+            <div className="p-4">
+              <Note size="body">Nothing is due in the next two days.</Note>
+            </div>
           ) : (
             <ul className="m-0 flex list-none flex-col p-0">
               {attention.map((card) => {

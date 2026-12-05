@@ -44,6 +44,7 @@ export const FILE_LIMITS: Record<string, number> = {
   document: 10 * 1024 * 1024,
   leave: 10 * 1024 * 1024,
   person_file: 10 * 1024 * 1024,
+  library_file: 25 * 1024 * 1024,
 };
 
 const UPLOAD_TTL_MS = 10 * 60 * 1000;

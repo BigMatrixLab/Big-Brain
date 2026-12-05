@@ -157,7 +157,7 @@ describe("documents: revoking and verifying", () => {
 
   it("follows the empty and error scenarios", async () => {
     setMockSettings({ scenario: "empty" });
-    await expect(api.documents.mine()).resolves.toEqual({ documents: [], uploads: [] });
+    await expect(api.documents.mine()).resolves.toEqual({ documents: [], uploads: [], projectFiles: [] });
     setMockSettings({ scenario: "error" });
     await expect(api.documents.verify("BMS/HR/2026/0137")).rejects.toMatchObject({ code: "server_error" });
   });
