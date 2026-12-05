@@ -26,7 +26,7 @@ type Upload = FileDropItem & { kind: FundOpportunityFileKind };
 /** The call's files: open, remove (with Undo) and add, each tagged as the call, a draft, the submitted application or other. */
 export function OpportunityFiles({ detail, onChange }: { detail: FundOpportunityDetail; onChange: (next: FundOpportunityDetail) => void }) {
   const { toast } = useToast();
-  const { open, opening } = useOpenFile();
+  const { open, download, opening } = useOpenFile();
   const [kind, setKind] = useState<FundOpportunityFileKind>("call");
   const [uploads, setUploads] = useState<Upload[]>([]);
   // The Remove button is gone once its row is; keep focus (and Escape) inside the sheet.
@@ -101,7 +101,7 @@ export function OpportunityFiles({ detail, onChange }: { detail: FundOpportunity
                   </time>
                 </span>
               </span>
-              <IconButton label={`Download ${f.name}`} tooltip="Download" icon={Download} size="sm" disabled={opening === f.id} onClick={() => void open(f.id, f.name, () => api.files.url(f.fileId))} />
+              <IconButton label={`Download ${f.name}`} tooltip="Download" icon={Download} size="sm" disabled={opening === f.id} onClick={() => void download(f.id, f.name, () => api.files.url(f.fileId))} />
               <IconButton label={`Remove ${f.name}`} tooltip="Remove" icon={X} size="sm" onClick={() => void remove(f)} />
             </li>
           ))}

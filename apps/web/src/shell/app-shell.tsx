@@ -11,6 +11,7 @@ import { VoiceOverlays } from "@/modules/voice/components/voice-overlays";
 import { VoiceProvider } from "@/modules/voice/components/voice-provider";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { FileViewerProvider } from "@/shared/files/file-viewer-provider";
 import { navFor, routes } from "@/shared/nav/routes";
 import { PeopleLinksProvider } from "@/shared/people/people-links";
 import { useViewer, useViewerResource, ViewerProvider } from "@/shared/session/viewer";
@@ -69,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <EntityFilterProvider>
               <PageTitleProvider>
                 <PeopleLinksProvider>
-                  <Frame>{children}</Frame>
+                  <FileViewerProvider><Frame>{children}</Frame></FileViewerProvider>
                 </PeopleLinksProvider>
               </PageTitleProvider>
             </EntityFilterProvider>

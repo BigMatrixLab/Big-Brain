@@ -23,15 +23,15 @@ export interface UploadsPanelProps {
 
 function UploadRow({ upload }: { upload: UploadedDocument }) {
   const Icon = upload.mimeType.startsWith("image/") ? FileImage : FileText;
-  const { open, opening } = useOpenFile();
-  const download = () => void open(upload.id, upload.fileName, () => api.documents.uploadFileUrl(upload.id));
+  const { open, download, opening } = useOpenFile();
+  const getUrl = () => api.documents.uploadFileUrl(upload.id);
   return (
     <li className="flex min-w-0 items-center gap-3 border-t border-separator py-2.5 first:border-t-0">
       <span className="bb-icon-tile" aria-hidden>
         <Icon className="bb-ico" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <button type="button" className="type-ui bb-link truncate rounded-control text-left" onClick={download}>
+        <button type="button" className="type-ui bb-link truncate rounded-control text-left" onClick={() => void open(upload.id, upload.fileName, getUrl)}>
           {upload.title}
         </button>
         <span className="bb-muted truncate type-meta">
@@ -39,7 +39,7 @@ function UploadRow({ upload }: { upload: UploadedDocument }) {
         </span>
         <span className="bb-muted type-meta">Added {formatDate(upload.uploadedAt)}</span>
       </span>
-      <IconButton label={`Download ${upload.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={opening === upload.id} onClick={download} />
+      <IconButton label={`Download ${upload.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={opening === upload.id} onClick={() => void download(upload.id, upload.fileName, getUrl)} />
     </li>
   );
 }

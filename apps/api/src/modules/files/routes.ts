@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../../env";
 import { notFound } from "../../common/errors";
+import { avatarHeaders, blobHeaders, isRasterType } from "../../common/file-headers";
 import { canReadFile, createUpload, downloadUrl, getFile, verifyBlobSignature } from "../../common/files";
 import { requireViewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
@@ -55,7 +56,7 @@ routes.put("/v1/files/:id/blob", async (c) => {
   return c.json({ id, size: object.size });
 });
 
-/** Download target for a signed URL. */
+/** Download target for a signed URL. `dl=1` forces a download; it is not signed because a disposition is not a permission. */
 routes.get("/v1/files/:id/blob", async (c) => {
   const id = c.req.param("id");
   if (!(await verifyBlobSignature(c.env, "get", id, c.req.query("exp"), c.req.query("sig")))) notFound("That download link");
@@ -63,13 +64,7 @@ routes.get("/v1/files/:id/blob", async (c) => {
   if (!file) notFound("That file");
   const object = await c.env.FILES.get(file.r2Key);
   if (!object) notFound("That file");
-  return new Response(object.body, {
-    headers: {
-      "content-type": file.contentType,
-      "content-disposition": `inline; filename="${file.filename.replace(/"/g, "")}"`,
-      "cache-control": "private, max-age=300",
-    },
-  });
+  return new Response(object.body, { headers: blobHeaders(file, c.req.query("dl") === "1") });
 });
 
 /** Profile photos: any signed-in person may see them. */
@@ -78,7 +73,9 @@ routes.get("/v1/people/:id/avatar", async (c) => {
   const user = await c.var.db.select({ avatarFileId: schema.users.avatarFileId }).from(schema.users).where(eq(schema.users.id, c.req.param("id"))).get();
   if (!user?.avatarFileId) notFound("That photo");
   const file = await getFile(c.var.db, user.avatarFileId);
-  const object = file ? await c.env.FILES.get(file.r2Key) : null;
-  if (!file || !object) notFound("That photo");
-  return new Response(object.body, { headers: { "content-type": file.contentType, "cache-control": "private, max-age=86400" } });
+  // Only raster photos are served; anything else (SVG, HTML) is treated as missing.
+  if (!file || !isRasterType(file.contentType)) notFound("That photo");
+  const object = await c.env.FILES.get(file.r2Key);
+  if (!object) notFound("That photo");
+  return new Response(object.body, { headers: avatarHeaders(file.contentType) });
 });

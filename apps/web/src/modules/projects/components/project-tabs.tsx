@@ -250,11 +250,15 @@ export function ChatTab({ project }: { project: Project }) {
 
 export function FilesTab({ project }: { project: Project }) {
   const files = useResource(() => api.projects.files(project.id), [project.id]);
-  const { open, opening } = useOpenFile();
+  const { open, download, opening } = useOpenFile();
 
-  const download = (file: ProjectFile) => {
+  const openFile = (file: ProjectFile) => {
     const fileId = file.fileId;
     if (fileId) void open(file.id, file.name, () => api.files.url(fileId));
+  };
+  const downloadFile = (file: ProjectFile) => {
+    const fileId = file.fileId;
+    if (fileId) void download(file.id, file.name, () => api.files.url(fileId));
   };
 
   const columns: TableColumn<ProjectFile>[] = [
@@ -267,7 +271,7 @@ export function FilesTab({ project }: { project: Project }) {
           <FileIcon mimeType={f.mimeType} name={f.name} />
           <span className="flex min-w-0 flex-col">
             {f.fileId ? (
-              <button type="button" className="truncate rounded-control text-left font-medium text-accent-text hover:underline" onClick={() => download(f)}>
+              <button type="button" className="truncate rounded-control text-left font-medium text-accent-text hover:underline" onClick={() => openFile(f)}>
                 {f.name}
               </button>
             ) : (
@@ -323,7 +327,7 @@ export function FilesTab({ project }: { project: Project }) {
             icon={Download}
             size="sm"
             disabled={!f.fileId || opening === f.id}
-            onClick={() => download(f)}
+            onClick={() => downloadFile(f)}
           />
         )}
         empty={
