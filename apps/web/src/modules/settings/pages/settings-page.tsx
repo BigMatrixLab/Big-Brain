@@ -3,9 +3,11 @@
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronRight, Headphones, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, FolderOpen, Headphones, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
 import { cx, useGlide } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
+import { LibraryCategoriesSection } from "@/modules/documents/components/library-categories-section";
 import { VoiceSettings } from "@/modules/voice/components/voice-settings";
 import { PageHeader } from "@/shell/page-header";
 import { AppearanceSection } from "../components/appearance-section";
@@ -13,7 +15,7 @@ import { NotificationsSection } from "../components/notifications-section";
 import { ProfileSection } from "../components/profile-section";
 import { SecuritySection } from "../components/security-section";
 import { SessionsSection } from "../components/sessions-section";
-import { DEFAULT_SECTION, SETTINGS_SECTIONS, parseSection, type SettingsSection } from "../lib/sections";
+import { DEFAULT_SECTION, SETTINGS_SECTIONS, parseSection, sectionVisible, type SettingsSection } from "../lib/sections";
 
 const ICONS: Record<SettingsSection, LucideIcon> = {
   profile: User,
@@ -22,6 +24,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   voice: Headphones,
   sessions: Monitor,
   security: Shield,
+  library: FolderOpen,
 };
 
 const CONTENT: Record<SettingsSection, () => ReactNode> = {
@@ -31,6 +34,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   voice: () => <VoiceSettings />,
   sessions: () => <SessionsSection />,
   security: () => <SecuritySection />,
+  library: () => <LibraryCategoriesSection />,
 };
 
 /**
@@ -39,11 +43,14 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
  * a way back. The section lives in `?tab=` so links and Back work.
  */
 export default function SettingsPage() {
-  const chosen = parseSection(useSearchParams().get("tab"));
+  const { can } = useViewer();
+  const sections = SETTINGS_SECTIONS.filter((section) => sectionVisible(section, can));
+  const asked = parseSection(useSearchParams().get("tab"));
+  const chosen = asked && sections.some((s) => s.id === asked) ? asked : null;
   const active = chosen ?? DEFAULT_SECTION;
   const sectionsRef = useRef<HTMLUListElement>(null);
   useGlide(sectionsRef, ".bb-nav");
-  const meta = SETTINGS_SECTIONS.find((s) => s.id === active) ?? SETTINGS_SECTIONS[0];
+  const meta = sections.find((s) => s.id === active) ?? sections[0];
 
   return (
     <>
@@ -52,7 +59,7 @@ export default function SettingsPage() {
         <nav aria-label="Settings sections" className={cx(chosen !== null && "max-md:hidden", "md:sticky md:top-0")}>
           {/* Each section as a tile: its number, icon, name and what is in it. */}
           <ul ref={sectionsRef} className="bb-settingsnav m-0 flex list-none flex-col gap-0.5 p-0 max-md:overflow-hidden max-md:rounded-card max-md:border max-md:border-separator max-md:bg-surface">
-            {SETTINGS_SECTIONS.map((section, index) => {
+            {sections.map((section, index) => {
               const Icon = ICONS[section.id];
               const current = section.id === active;
               return (
@@ -89,7 +96,7 @@ export default function SettingsPage() {
           </Link>
           {/* The menu shows which section is open; the heading stays for screen readers. */}
           <h2 id="settings-section-title" className="bb-sr">
-            {meta.label}
+            {meta?.label}
           </h2>
           {CONTENT[active]()}
         </section>

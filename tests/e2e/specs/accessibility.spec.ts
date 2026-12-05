@@ -25,6 +25,7 @@ const APP_PAGES = [
   "/finance/salary/",
   "/documents/",
   "/documents/hub/",
+  "/documents/library/",
   "/documents/issue/",
   "/notifications/",
   "/settings/",

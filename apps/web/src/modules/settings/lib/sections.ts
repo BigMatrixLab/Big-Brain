@@ -5,9 +5,15 @@ export const SETTINGS_SECTIONS = [
   { id: "voice", label: "Voice and video", description: "Microphone, camera and calls" },
   { id: "sessions", label: "Sessions", description: "Devices signed in to your account" },
   { id: "security", label: "Security", description: "Password, 2FA and recovery codes" },
+  { id: "library", label: "Library categories", description: "Categories for Document Hub library files", minLevel: "admin" },
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
+
+/** Sections only some people see (`minLevel`). The API still enforces what each one does. */
+export function sectionVisible(section: (typeof SETTINGS_SECTIONS)[number], can: (level: "admin") => boolean): boolean {
+  return !("minLevel" in section) || can(section.minLevel);
+}
 
 export const DEFAULT_SECTION: SettingsSection = "profile";
 

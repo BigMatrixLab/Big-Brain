@@ -13,6 +13,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
 import { DocumentSheet } from "../components/document-sheet";
+import { LibraryLink } from "../components/library-link";
 import { DocumentStatusTag } from "../components/document-status";
 import { UploadsPanel } from "../components/uploads-panel";
 import { openPrintView, toDocumentItem } from "../lib/documents";
@@ -94,12 +95,15 @@ export default function MyDocumentsPage() {
       title="My documents"
       description="Letters, certificates and payslips issued to you, and files you have added."
       actions={
-        can("admin") ? (
-          <Link href={routes.documentHub} className="bb-btn bb-btn--secondary">
-            <FileText className="bb-ico" aria-hidden />
-            Open Document Hub
-          </Link>
-        ) : null
+        <>
+          <LibraryLink />
+          {can("admin") ? (
+            <Link href={routes.documentHub} className="bb-btn bb-btn--secondary">
+              <FileText className="bb-ico" aria-hidden />
+              Open Document Hub
+            </Link>
+          ) : null}
+        </>
       }
     />
   );
