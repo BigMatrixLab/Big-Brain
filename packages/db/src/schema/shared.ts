@@ -105,3 +105,51 @@ export const outbox = sqliteTable(
   },
   (t) => [index("outbox_pending_idx").on(t.status, t.nextAttemptAt)],
 );
+
+/**
+ * Superadmin activity email (feature-plan.md, Notifications). One row per recorded event,
+ * read by the hourly and daily digests. Kept 60 days (housekeeping).
+ */
+export const activityEvents = sqliteTable(
+  "activity_events",
+  {
+    id: id(),
+    /** Key from ACTIVITY_EVENTS in @big-brain/shared, such as "projects.card_created". */
+    event: text("event").notNull(),
+    /** Null for system events (jobs). */
+    actorId: text("actor_id"),
+    /** One plain sentence without the actor's name: "moved Login page to Done". */
+    text: text("text").notNull(),
+    /** Where it happened: a project, channel or module name. */
+    place: text("place"),
+    /** App path, such as "/projects/view/?id=prj_scriptor". */
+    link: text("link"),
+    /** Set when the daily budget had passed the cutoff: Instant recipients get it in the hourly digest. */
+    budgetDeferred: integer("budget_deferred", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("activity_events_created_idx").on(t.createdAt)],
+);
+
+/** Only choices that differ from Instant are stored. */
+export const activityEmailPrefs = sqliteTable(
+  "activity_email_prefs",
+  {
+    userId: text("user_id").notNull(),
+    event: text("event").notNull(),
+    mode: text("mode", { enum: ["instant", "hourly", "daily", "off"] }).notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.event] })],
+);
+
+/** The end of the period each Superadmin's last digest covered. */
+export const activityDigestState = sqliteTable(
+  "activity_digest_state",
+  {
+    userId: text("user_id").notNull(),
+    kind: text("kind", { enum: ["hourly", "daily"] }).notNull(),
+    coveredUntil: integer("covered_until").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind] })],
+);
