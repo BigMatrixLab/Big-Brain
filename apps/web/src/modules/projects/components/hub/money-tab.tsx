@@ -32,7 +32,7 @@ function MoneyBody({ money, name }: { money: ProjectMoney; name: string }) {
       ) : (
         <FundTotals money={money} />
       )}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      <div className="bb-split grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <RequestsPanel requests={money.requests} className="lg:col-span-2" />
         <FundsPanel funds={money.funds} />
       </div>
@@ -47,7 +47,7 @@ function FundTotals({ money }: { money: ProjectMoney }) {
   const show = (poisha: number) => (fui ? formatTakaCompact(poisha) : formatTaka(poisha));
   const spentPct = money.awardPoisha > 0 ? Math.round((money.spentPoisha * 100) / money.awardPoisha) : 0;
   return (
-    <section aria-label="Fund totals" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+    <section aria-label="Fund totals" className="bb-statgrid--four grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       <StatCard label="Total award" icon={Landmark} value={show(money.awardPoisha)} tabular footer={<span className="bb-muted">{money.funds.length === 1 ? "One fund" : `${money.funds.length} funds`}</span>} />
       <StatCard label="Received" icon={Banknote} tone="success" value={show(money.receivedPoisha)} tabular footer={<span className="bb-muted">{formatTaka(money.balancePoisha)} in hand now</span>} />
       <StatCard

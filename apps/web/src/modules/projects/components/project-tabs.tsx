@@ -79,7 +79,7 @@ export function OverviewTab({ project }: { project: Project }) {
   if (board.status === "loading") {
     return (
       <LoadingRegion label="Loading the overview" className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="bb-statgrid--four grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} shape="block" height={96} />
           ))}
@@ -115,7 +115,7 @@ export function OverviewTab({ project }: { project: Project }) {
       <ProjectStats project={project} board={data} />
 
       {/* Each card takes the height its content needs; the lanes are in the Open cards chart. */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      <div className="bb-split grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <Panel
           title="Due soon and overdue"
           icon={Clock}
@@ -426,7 +426,7 @@ export function MeetingsTab({ project }: { project: Project }) {
             const past = at ? Date.parse(at) < now : false;
             return (
               <li key={m.id}>
-                <Link href={routes.meeting(m.id)} className={cx(ROW_LINK, "bb-listrow--meeting", past ? "is-ended standard:opacity-60" : "is-due-soon")}>
+                <Link href={routes.meeting(m.id)} className={cx(ROW_LINK, "bb-listrow--meeting", past ? "is-ended" : "is-due-soon")}>
                   <span className="bb-row__time bb-mono w-16 shrink-0 tabular-nums fui:w-[76px] standard:type-meta standard:text-text-muted">
                     {at ? (
                       <>

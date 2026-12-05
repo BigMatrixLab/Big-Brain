@@ -154,7 +154,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
           </EmptyState>
         </div>
       ) : (
-        <div className="flex flex-col gap-6 p-4 sm:p-5">
+        <div className="bb-cardsheet flex flex-col gap-6 p-4 sm:p-5">
           {res.data.archivedAt ? (
             <Alert
               tone="attention"
@@ -198,7 +198,10 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
             <div className="sm:col-span-2">
               <AssigneesField card={res.data} board={board} onSave={save} hiddenIds={leave.inactiveIds} />
             </div>
-            <DatesFields card={res.data} onSave={save} />
+            {/* One column: the week strip needs the whole sheet width for 44px days. */}
+            <div className="flex flex-col gap-4 sm:col-span-2">
+              <DatesFields card={res.data} onSave={save} />
+            </div>
           </div>
           <LeaveWarning lines={leave.lines} />
 
@@ -237,7 +240,7 @@ function CardHistory({ card, projectId }: { card: CardDetail; projectId: string 
 
 function CardSkeleton() {
   return (
-    <LoadingRegion label="Loading the card" className="flex flex-col gap-6 p-4 sm:p-5">
+    <LoadingRegion label="Loading the card" className="bb-cardsheet flex flex-col gap-6 p-4 sm:p-5">
       <Skeleton width="75%" height={24} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {[0, 1, 2, 3].map((i) => (

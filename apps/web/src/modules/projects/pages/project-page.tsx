@@ -73,7 +73,7 @@ function MissingProject() {
 function ProjectSkeleton() {
   usePageTitle("Project", { breadcrumbs: CRUMBS });
   return (
-    <LoadingRegion label="Loading project" className="flex flex-col gap-6">
+    <LoadingRegion label="Loading project" className="bb-cq flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <Skeleton width={240} height={30} />
         <Skeleton width="50%" />
@@ -104,7 +104,7 @@ function ProjectView({ project, onChange, tab }: { project: Project; onChange: (
   }, [current]);
 
   return (
-    <>
+    <div className="bb-cq">
       <ProjectHeader project={project} current={current} />
 
       {project.status === "archived" && current !== "settings" ? (
@@ -132,6 +132,6 @@ function ProjectView({ project, onChange, tab }: { project: Project; onChange: (
           <ProjectSettings project={project} onChange={onChange} />
         )}
       </div>
-    </>
+    </div>
   );
 }

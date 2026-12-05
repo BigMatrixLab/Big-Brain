@@ -357,7 +357,10 @@ export function KanbanCard({
               className="bb-kcard__label"
               style={{ "--chip": label.color } as CSSProperties}
               title={label.name}
-            />
+            >
+              {/* Standard names the label next to its colour (colour is never the only signal); FUI keeps its colour bar. */}
+              <span className="fui:hidden">{label.name}</span>
+            </span>
           ))}
         </div>
       )}

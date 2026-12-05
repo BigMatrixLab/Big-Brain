@@ -15,10 +15,10 @@
  *   Other flags: --widths 390,1440  --modes light,dark  --no-log  --no-shots  --port 4792
  *
  * The pages file is { pages: [...], waivers: [{ page, match, rule: small|contrast|focus|clipped, reason, until }] } (a plain array also works).
- * A waiver turns a named finding into "waived" in the log until the phase that fixes it.
+ * A waiver's page may be one name or an array of names. A waiver turns a named finding into "waived" in the log until the phase that fixes it.
  * A page entry: { name, path, signedIn: true|false, busyOk?: true, expectErrors?: ["substring"], actions?: [...] }. Actions reach a state:
  *   { click: "Name" }  { press: "Control+k" }  { fill: ["Label", "text"] }  { waitFor: "css selector" }
- *   { wait: 500 }  ({ click } matches a button, link, tab or menuitem by its accessible name).
+ *   { scrollTo: "css selector" }  { wait: 500 }  ({ click } matches a button, link, tab or menuitem by its accessible name).
  * A page passes with zero horizontal overflow, zero console errors and, in compare mode, no small
  * targets, focus misses or low-contrast text that the baseline did not already have.
  * Before-mode screenshots are named big-brain-v4-before-<page>-... so they never mix with later ones.
@@ -319,6 +319,7 @@ async function runActions(page, actions = []) {
     else if (a.press) await page.keyboard.press(a.press);
     else if (a.fill) await page.getByLabel(a.fill[0]).first().fill(a.fill[1]);
     else if (a.waitFor) await page.waitForSelector(a.waitFor, { state: "visible", timeout: 10000 });
+    else if (a.scrollTo) await page.locator(a.scrollTo).first().scrollIntoViewIfNeeded();
     else if (a.wait) await page.waitForTimeout(a.wait);
     await page.waitForTimeout(250);
   }
@@ -452,7 +453,8 @@ for (const r of rows) {
       })
     : contrast;
   const overflow = (m?.pageOverflow ? 1 : 0) + (m?.overflow?.length ?? 0);
-  const waivedIn = (rule, items, text) => items.filter((i) => waivers.some((w) => w.page === r.page && w.rule === rule && String(text(i)).includes(w.match)));
+  const onPage = (w) => (Array.isArray(w.page) ? w.page.includes(r.page) : w.page === r.page);
+  const waivedIn = (rule, items, text) => items.filter((i) => waivers.some((w) => onPage(w) && w.rule === rule && String(text(i)).includes(w.match)));
   const wSmall = waivedIn("small", smallNew, (i) => i.name + i.key);
   const wContrast = waivedIn("contrast", contrastNew, (i) => i.text);
   const wFocus = waivedIn("focus", focusNew, (i) => i.name);
@@ -464,7 +466,7 @@ for (const r of rows) {
   const clipKey = (c) => stable(c.replace(/ \d+>\d+$| text \d+px in box \d+px \(overflow visible\)/, ""));
   const clipped = m?.clipped ?? [];
   const clippedFresh = b ? clipped.filter((c) => !(b.measures?.clipped ?? []).some((o) => clipKey(o) === clipKey(c))) : clipped;
-  const wClipped = clippedFresh.filter((c) => waivers.some((w) => w.page === r.page && w.rule === "clipped" && c.includes(w.match)));
+  const wClipped = clippedFresh.filter((c) => waivers.some((w) => onPage(w) && w.rule === "clipped" && c.includes(w.match)));
   r.waived.push(...wClipped);
   const clippedNew = keep(clippedFresh, wClipped);
   r.summary = { overflow, small: small.length, smallNew: smallLeft.length, focus: (r.focus ?? []).length, focusNew: focusLeft.length, contrast: contrast.length, contrastNew: contrastLeft.length, clipped: clipped.length, clippedNew: clippedNew.length, waived: r.waived.length, unverified: m?.unverified ?? 0, verified: m?.sampled ?? 0, errors: r.errors.length };

@@ -128,14 +128,14 @@ export function ProjectCard({ project }: { project: Project }) {
         </span>
       </div>
       {/* The whole card opens the project. The name above is the link people tab to. */}
-      <Link href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />
+      <Link href={href} tabIndex={-1} aria-hidden aria-label={`Open ${project.name}`} className="absolute inset-0 z-[1]" />
     </article>
   );
 }
 
 export function ProjectGrid({ projects }: { projects: Project[] }) {
   return (
-    <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="bb-projgrid m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
       {projects.map((p) => (
         <li key={p.id}>
           <ProjectCard project={p} />
@@ -147,7 +147,7 @@ export function ProjectGrid({ projects }: { projects: Project[] }) {
 
 export function ProjectGridSkeleton() {
   return (
-    <LoadingRegion label="Loading projects" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <LoadingRegion label="Loading projects" className="bb-projgrid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="bb-panel bb-cut flex flex-col gap-3 p-4" aria-hidden>
           <Skeleton width="50%" height={18} />

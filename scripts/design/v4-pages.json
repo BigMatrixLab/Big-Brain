@@ -36,7 +36,18 @@
     {"name": "offline", "path": "/offline/", "signedIn": false},
     {"name": "install", "path": "/install/", "signedIn": false},
     {"name": "not-found", "path": "/a-page-that-does-not-exist/", "signedIn": false, "expectErrors": ["a-page-that-does-not-exist"]},
-    {"name": "two-factor-setup", "path": "/settings/security/2fa/", "signedIn": true}
+    {"name": "two-factor-setup", "path": "/settings/security/2fa/", "signedIn": true},
+    {"name": "projects-table", "path": "/projects/", "signedIn": true, "actions": [{"click": "Table"}, {"waitFor": "table"}, {"wait": 300}]},
+    {"name": "project-hub", "path": "/projects/view/?id=prj_scriptor", "signedIn": true},
+    {"name": "project-hub-logbook", "path": "/projects/view/?id=prj_scriptor&tab=logbook", "signedIn": true},
+    {"name": "project-hub-money", "path": "/projects/view/?id=prj_scriptor&tab=money", "signedIn": true},
+    {"name": "project-hub-activity", "path": "/projects/view/?id=prj_scriptor&tab=activity", "signedIn": true},
+    {"name": "project-hub-chat", "path": "/projects/view/?id=prj_scriptor&tab=chat", "signedIn": true},
+    {"name": "project-hub-files", "path": "/projects/view/?id=prj_scriptor&tab=files", "signedIn": true},
+    {"name": "project-hub-meetings", "path": "/projects/view/?id=prj_scriptor&tab=meetings", "signedIn": true},
+    {"name": "project-hub-settings", "path": "/projects/view/?id=prj_scriptor&tab=settings", "signedIn": true},
+    {"name": "board-add-card", "path": "/projects/board/?id=prj_scriptor", "signedIn": true, "actions": [{"click": "Add card"}, {"waitFor": "form textarea, form input[type=text]"}, {"scrollTo": "h1"}, {"wait": 300}]},
+    {"name": "card-chat", "path": "/projects/board/?id=prj_scriptor&card=SCR-45", "signedIn": true, "actions": [{"waitFor": "[role=dialog]"}, {"scrollTo": "#card-mentions"}, {"wait": 500}]}
   ],
   "waivers": [
     { "page": "sign-in-verify", "match": "input|on|", "rule": "small", "reason": "the 24px box is inside a 44px checkbox row whose label toggles it (the row is the target)", "until": "none" },
@@ -181,34 +192,6 @@
       "until": "none"
     },
     {
-      "page": "projects",
-      "match": "Table",
-      "rule": "contrast",
-      "reason": "unselected Grid/Table label on the phone ambient gradient, 3.63 sampled at 390 light; the old code read 4.16, also below 4.5 (segmented control restyle with the Projects page)",
-      "until": "Phase 7"
-    },
-    {
-      "page": "projects",
-      "match": "Overdue",
-      "rule": "clipped",
-      "reason": "project card stat labels (Open cards, Overdue, Messages this week) are 3-4px wider than their cells at 1024 and 1440 because the content column is 96px to 328px narrower beside the rail and panel; card layout is Phase 7",
-      "until": "Phase 7"
-    },
-    {
-      "page": "projects",
-      "match": "Messages this week",
-      "rule": "clipped",
-      "reason": "same as Overdue: project card stat label in a narrower content column",
-      "until": "Phase 7"
-    },
-    {
-      "page": "projects",
-      "match": "Open cards",
-      "rule": "clipped",
-      "reason": "same as Overdue: project card stat label in a narrower content column",
-      "until": "Phase 7"
-    },
-    {
       "page": "person",
       "match": "Phone",
       "rule": "clipped",
@@ -263,6 +246,28 @@
       "rule": "contrast",
       "reason": "borderline sampled reading (4.50 rounded at 1440 light) of a column note on glass; Fund tracker is Phase 12",
       "until": "Phase 12"
-    }
+    },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Skip to content", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Collapse sidebar", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Notifications, 5 unread", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Help", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Entity: All", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Search", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Account menu", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Back to Projects", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": ["projects-table", "project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "card-chat"], "match": "Back to Scriptor", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": "project-hub-activity", "match": "a.bb-link", "rule": "small", "reason": "inline link inside a sentence of the activity feed (what happened on which card); WCAG 2.5.8 exempts inline targets; the Activity timeline is restyled in Phase 16", "until": "Phase 16" },
+    { "page": "project-hub-activity", "match": "a.rounded-control", "rule": "small", "reason": "person name inside a sentence of the activity feed; WCAG 2.5.8 exempts inline targets", "until": "Phase 16" },
+    { "page": "project-hub-logbook", "match": "a.bb-link.bb-mono", "rule": "small", "reason": "card reference inside a Log Book sentence; WCAG 2.5.8 exempts inline targets", "until": "none" },
+    { "page": "card-chat", "match": "input.bb-sr", "rule": "small", "reason": "visually hidden file input (1px); the attachment drop zone is the target", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Overview", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Board", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Chat", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Files", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Meetings", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Log Book", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Money", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Activity", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Settings", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" }
   ]
 }

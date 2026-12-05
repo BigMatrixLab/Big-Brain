@@ -49,7 +49,7 @@
 /* ---------- KanbanCard (D3.2): cover strip with labels as words and the reference ---------- */
 .bb-kcard:not([aria-hidden]) {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0;
-  padding: 0 0 14px; overflow: hidden; border: 0; border-radius: 16px; background: var(--surface); box-shadow: var(--cl-shadow);
+  padding: 0 0 14px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: var(--cl-shadow);
   transition: box-shadow var(--dur, 160ms) var(--ease-out), transform var(--dur, 160ms) var(--ease-out);
 }
 .bb-kcard:hover { box-shadow: var(--cl-shadow), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
@@ -59,7 +59,7 @@
 /* The soft band behind the labels and the reference. */
 .bb-kcard:is(:has(> .bb-kcard__labels), :has(> .bb-kcard__id))::before {
   content: ""; grid-column: 1 / -1; grid-row: 1; min-height: 36px;
-  background: var(--cl-soft); box-shadow: inset 0 -0.5px 0 var(--separator);
+  border-radius: 16px 16px 0 0; background: var(--cl-soft); box-shadow: inset 0 -0.5px 0 var(--separator);
 }
 .bb-kcard__labels { grid-column: 1; grid-row: 1; z-index: 1; align-self: center; display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; padding: 9px 0 9px 14px; }
 .bb-kcard__label { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; border-radius: 0; background: none; font: 500 12px/16px var(--font-body); color: var(--text); white-space: nowrap; }
@@ -86,6 +86,8 @@
 .bb-kcard [aria-haspopup="menu"] { border-radius: 50%; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--cl-float); }
 /* The move button sits over the reference: fade the reference while it shows, and leave it room on touch. */
 .bb-kcard[data-movable]:is(:hover, :focus-within) .bb-kcard__id { opacity: 0; }
+/* The reference is only text: it must not sit over the move button and swallow the click. */
+.bb-kcard__id { pointer-events: none; }
 @media (hover: none) {
   .bb-kcard[data-movable] .bb-kcard__id { padding-right: 44px; opacity: 1; }
 }
@@ -376,3 +378,56 @@
 .bb-listrow--meeting.is-ended :is(.type-ui, .font-semibold, .bb-row__title) { color: var(--text-muted); }
 .bb-mini__rank.is-zero { opacity: 1; color: var(--text-muted); }
 .bb-mini__rank.is-zero > b { color: var(--text-muted); }
+
+/* ---------- Projects (Phase 7) ----------
+   Projects, the project hub and the board sit in .bb-cq, so their columns follow the content column beside the rail and panel.
+   Project cards: one column, two from 680px of content, three from 1100px (1440 wide, with the rail and panel, gives about 1030px: two). */
+.bb-cq .bb-projgrid { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 680px) { .bb-cq .bb-projgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@container bb-cq (min-width: 1100px) { .bb-cq .bb-projgrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+/* Four stat cards (Overview, Money): one, two from 400px, four from 880px. */
+.bb-cq .bb-statgrid--four { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 400px) { .bb-cq .bb-statgrid--four { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@container bb-cq (min-width: 880px) { .bb-cq .bb-statgrid--four { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+/* The three readouts on a project card (and the Chat tab) wrap their words instead of cutting them ("Open cards" read "Open carc"). */
+.bb-projfig { padding: 8px; }
+.bb-projfig dt { align-items: flex-start; gap: 5px; overflow: visible; white-space: normal; overflow-wrap: anywhere; font: 500 12px/16px var(--font-body); }
+.bb-projfig dt .bb-ico { margin-top: 1px; }
+.bb-projfig dd { overflow-wrap: anywhere; }
+/* Unselected segments and tabs sit on the page gradient on phones (4.05:1 before): lean toward the text colour. */
+.bb-cq .bb-segctrl button:not([aria-pressed="true"]) { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+/* Settings: the two columns follow the content column too (the Alert spans both, Members spans two rows). */
+.bb-cq .bb-setgrid { grid-template-columns: minmax(0, 1fr) !important; }
+.bb-cq .bb-setgrid > * { grid-column: auto !important; grid-row: auto !important; }
+@container bb-cq (min-width: 900px) {
+  .bb-cq .bb-setgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .bb-cq .bb-setgrid > .lg\:col-span-2 { grid-column: 1 / -1 !important; }
+  .bb-cq .bb-setgrid > .lg\:row-span-2 { grid-column: 2 !important; grid-row: span 2 !important; }
+}
+.bb-cq .bb-projset__archive .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+/* Targets: 44px below 1440, as on Home and Dashboard. Tabs, segments and lane footers grow; people links in rows grow their hit area with matching negative margin. */
+.bb-cq .bb-rowmeta a { display: inline-block; padding-block: 3px; margin-block: -3px; }
+@media (max-width: 1439.98px) {
+  .bb-cq :is(.bb-tab, .bb-segctrl button, .bb-lane__add) { min-height: 44px; height: 44px; }
+  .bb-cq a.inline-flex.rounded-control.text-inherit { padding-block: 10px; margin-block: -10px; }
+  .bb-cq .bb-rowmeta a { padding-block: 13px; margin-block: -13px; }
+  /* Table links on 12px rows (the Files tab's card link) are 16px high: 14px each side makes 44. */
+  .bb-cq td a.bb-link.bb-link { padding-block: 14px; margin-block: -14px; }
+}
+/* The card sheet (a portal, so not inside .bb-cq): the same target sizes, and the muted words keep 4.5:1 over the glass. */
+.bb-cardsheet :is(.bb-label, .bb-muted, .type-meta, .bb-field__opt) { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+.bb-cardsheet a.rounded-control.text-inherit { display: inline-block; padding-block: 4px; margin-block: -4px; }
+.bb-cardsheet .text-text-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)) !important; } /* the utility sits in a later layer */
+.bb-cardsheet .bb-field--well .bb-field__opt { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }
+.bb-cardsheet .bb-chip > button { margin-block: -2px; }
+@media (max-width: 1439.98px) {
+  .bb-cardsheet :is(.bb-btn, .bb-btn--sm) { height: 44px; min-height: 44px; }
+  .bb-cardsheet .bb-btn--icon { width: 44px; min-width: 44px; }
+  .bb-cardsheet textarea.bb-section { min-height: 44px; }
+  .bb-cardsheet .bb-chip > button { min-width: 44px; min-height: 44px; margin: -10px -12px -10px -6px; }
+  .bb-cardsheet .bb-field [aria-label="Quick picks"] .bb-chip { height: 44px; }
+  .bb-cardsheet .bb-weekstrip__day { min-width: 44px; }
+  .bb-cardsheet a.rounded-control.text-inherit { padding-block: 14px; margin-block: -14px; }
+}
+/* Lane names under the stat card bars ("In progress") wrap instead of running into the next label. */
+.bb-statgrid--four .bb-mini__col b { white-space: normal; overflow-wrap: anywhere; text-align: center; }

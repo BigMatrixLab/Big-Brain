@@ -70,7 +70,7 @@ function BoardSkeleton() {
   return (
     <>
       <PageHeader title="Board" breadcrumbs={CRUMBS} compact />
-      <LoadingRegion label="Loading the board" className="flex flex-col gap-3">
+      <LoadingRegion label="Loading the board" className="bb-cq flex flex-col gap-3">
         <div className="flex gap-2">
           <Skeleton shape="block" width={240} height={36} />
           <Skeleton shape="block" width={110} height={36} />
@@ -263,7 +263,7 @@ function BoardView({
   const dialogLane = laneDialog ? board.lanes.find((l) => l.id === laneDialog.laneId) : undefined;
 
   return (
-    <>
+    <div className="bb-cq">
       {/* The same header as the project's other sections. The board's own record has only part of the project, so load the rest. */}
       {fullProject.status === "ready" ? (
         <ProjectHeader project={fullProject.data} current="board" />
@@ -348,7 +348,7 @@ function BoardView({
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 

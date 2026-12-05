@@ -70,7 +70,7 @@ export default function ProjectsListPage() {
   };
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title="Projects"
         description={[
@@ -137,7 +137,7 @@ export default function ProjectsListPage() {
       )}
 
       <NewProjectModal open={creating} onClose={() => setCreating(false)} onCreated={onCreated} />
-    </>
+    </div>
   );
 }
 

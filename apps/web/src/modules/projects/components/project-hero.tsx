@@ -108,7 +108,7 @@ export function ProjectStats({ project, board }: { project: Project; board: Boar
   }));
 
   return (
-      <section aria-label="At a glance" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+      <section aria-label="At a glance" className="bb-statgrid--four grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Open cards"
           value={open}

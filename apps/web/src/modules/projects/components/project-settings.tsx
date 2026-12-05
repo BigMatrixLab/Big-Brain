@@ -23,7 +23,7 @@ export function ProjectSettings({ project, onChange }: ProjectSettingsProps) {
   return (
     // Two columns on wide screens: Details with Archive under it on the left; Members on the right takes the
     // height its list needs, down to the bottom of the window at most, and scrolls inside past that.
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+    <div className="bb-setgrid grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
       {archived ? (
         <Alert tone="attention" title="This project is archived" icon={Archive} className="lg:col-span-2">
           Restore it to change its details or members.

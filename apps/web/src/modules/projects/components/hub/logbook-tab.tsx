@@ -78,7 +78,7 @@ function MentionRow({ item, projectId }: { item: ProjectLogbookMention; projectI
           ),
         )}
       </span>
-      <span className="bb-muted type-meta flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="bb-rowmeta bb-muted type-meta flex flex-wrap items-center gap-x-2 gap-y-1">
         <PersonName person={item.person} />
         <span aria-hidden>·</span>
         {canOpenWeek ? (
