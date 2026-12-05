@@ -90,6 +90,9 @@ function measure(viewportWidth) {
   const visible = (el) => {
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return null;
+    // An open modal makes the page behind it inert: measure only the modal (and its ancestors, for overflow).
+    const modal = document.querySelector('[aria-modal="true"]');
+    if (el.closest("[inert]") || (modal && !modal.contains(el) && !el.contains(modal))) return null;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return null;
     for (let p = el.parentElement; p; p = p.parentElement) {
