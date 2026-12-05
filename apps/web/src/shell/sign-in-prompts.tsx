@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, Shield, ShieldCheck } from "lucide-react";
 import type { LogBookWeek } from "@big-brain/types";
 import { formatShortDhakaDate, logWeekNumber } from "@big-brain/shared";
-import { Button, Modal, StatusTag } from "@big-brain/ui";
+import { Button, Modal, Note, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
@@ -117,7 +117,7 @@ export function SignInPrompts() {
           With two-factor authentication (2FA), signing in also needs a code from your phone, so a stolen password is not
           enough. It takes about two minutes.
         </p>
-        <p className="bb-muted m-0 mt-2 text-[13px]">We will remind you each time you sign in until it is on.</p>
+        <Note className="mt-2">We will remind you each time you sign in until it is on.</Note>
       </Modal>
 
       <Modal

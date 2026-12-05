@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Archive, Landmark, Pencil, UserPlus, X } from "lucide-react";
 import type { FundOpportunity, FundOpportunityType, Person } from "@big-brain/types";
 import { dhakaDayKey, FUND_OPPORTUNITY_TYPES, FUND_OPPORTUNITY_TYPE_LABEL } from "@big-brain/shared";
-import { Alert, Avatar, Button, DateField, IconButton, Menu, Modal, MoneyField, RoleName, Select, TextArea, TextField } from "@big-brain/ui";
+import { Alert, Avatar, Button, DateField, IconButton, Menu, Modal, MoneyField, Note, RoleName, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
@@ -145,7 +145,7 @@ export function OpportunityFormModal({ open, card, onClose, onSaved, onArchive }
           void submit();
         }}
       >
-        {!card ? <p className="bb-muted m-0">It starts in Found. Move it along the board as the application goes.</p> : null}
+        {!card ? <Note size="body">It starts in Found. Move it along the board as the application goes.</Note> : null}
         <TextField label="Title" value={draft.title} onValueChange={(title) => update({ title })} onBlur={() => check("title")} error={errors.title} placeholder="University research grant 2027" maxLength={160} data-autofocus />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="Funder" value={draft.funder} onValueChange={(funder) => update({ funder })} onBlur={() => check("funder")} error={errors.funder} placeholder="University Grants Commission" maxLength={160} />

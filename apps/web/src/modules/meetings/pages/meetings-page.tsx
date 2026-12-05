@@ -12,6 +12,7 @@ import {
   EmptyState,
   FilterChips,
   LoadingRegion,
+  Note,
   Panel,
   SegmentedControl,
   Select,
@@ -138,7 +139,7 @@ export default function MeetingsPage() {
             />
           ) : null}
           {projectId && projectName && (
-            <p className="bb-muted m-0 type-meta">Showing every {projectName} meeting, including ones you are not invited to.</p>
+            <Note>Showing every {projectName} meeting, including ones you are not invited to.</Note>
           )}
 
           <MeetingList

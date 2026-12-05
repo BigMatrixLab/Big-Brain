@@ -11,6 +11,7 @@ import {
   EmptyState,
   IconButton,
   LoadingRegion,
+  Note,
   Panel,
   Skeleton,
   StatusTag,
@@ -233,7 +234,7 @@ export function ChatTab({ project }: { project: Project }) {
             <dd>{project.members.length}</dd>
           </div>
         </dl>
-        <p className="bb-muted m-0">Every member of {project.name} is in this channel, and new members join it when they are added.</p>
+        <Note size="body">Every member of {project.name} is in this channel, and new members join it when they are added.</Note>
         <span className="standard:hidden">
           <Link href={routes.chat(channelId)} className="bb-list__footlink bb-link">
             Open {channel}

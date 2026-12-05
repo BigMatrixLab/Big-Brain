@@ -87,7 +87,7 @@ export const mainNav: NavItem[] = [
   { label: "Chat", href: routes.chat(), icon: MessageSquare },
   { label: "Meetings", href: routes.meetings, icon: Calendar },
   { label: "Log Book", href: routes.logBook, icon: BookOpen, match: ["/logbook/"] },
-  { label: "Leave", href: routes.leave, icon: CalendarCheck, match: ["/leave/"] },
+  { label: "Leave Request", href: routes.leave, icon: CalendarCheck, match: ["/leave/"] },
   { label: "Finance", href: routes.finance, icon: Wallet, match: ["/finance/"] },
   { label: "Fund tracker", href: routes.fundTracker, icon: PiggyBank, minLevel: "superadmin", match: ["/fund-tracker/"] },
   { label: "Documents", href: routes.documents, icon: FileText, match: ["/documents/"] },

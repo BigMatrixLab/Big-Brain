@@ -54,7 +54,7 @@ export function GoLiveDialog() {
         </>
       }
     >
-      <p className="bb-vc-note m-0">
+      <p className="bb-vc-note bb-notice m-0">
         {snap.room ? (snap.room.kind === "channel" ? `#${snap.room.name}` : snap.room.name) : "This room"} · {others} {others === 1 ? "person" : "people"} can watch
       </p>
       <div className="bb-vc-pick" role="radiogroup" aria-label="What to share">
@@ -101,7 +101,7 @@ export function GoLiveDialog() {
           <Switch aria-label="Share sound" checked={audioOk && audio} disabled={!audioOk} onCheckedChange={setAudio} />
         </div>
       </div>
-      <p className="bb-vc-note m-0 mt-3">Your browser asks which {surface === "tab" ? "tab" : surface} next.</p>
+      <p className="bb-vc-note bb-notice m-0 mt-3">Your browser asks which {surface === "tab" ? "tab" : surface} next.</p>
     </Modal>
   );
 }

@@ -15,6 +15,7 @@ import {
   DOCUMENT_KIND_LOOK,
   EmptyState,
   MoneyField,
+  Note,
   Radio,
   RadioGroup,
   SearchField,
@@ -715,7 +716,7 @@ function PreviewStep({
       <div className="mx-auto w-full max-w-[640px]">
         <ScaledDocument data={data} headingLevel={3} />
       </div>
-      <p className="bb-muted m-0 text-center type-meta">The letterhead is a placeholder until the Company and Lab brand files arrive.</p>
+      <Note className="text-center">The letterhead is a placeholder until the Company and Lab brand files arrive.</Note>
     </div>
   );
 }

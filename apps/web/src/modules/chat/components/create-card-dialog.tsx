@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Columns3, RotateCcw } from "lucide-react";
 import type { ChatMessageRecord } from "@big-brain/types";
-import { Alert, Button, Modal, Select, Skeleton, TextArea, TextField, useToast } from "@big-brain/ui";
+import { Alert, Button, Modal, Note, Select, Skeleton, TextArea, TextField, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -104,7 +104,7 @@ export function CreateCardDialog({ projectId, channelId, message, onClose }: Cre
           {board.error.message}
         </Alert>
       ) : !data ? (
-        <p className="bb-muted m-0">This project has no board yet, so there is nowhere to add a card.</p>
+        <Note size="body">This project has no board yet, so there is nowhere to add a card.</Note>
       ) : (
         <form
           className="flex flex-col gap-4"

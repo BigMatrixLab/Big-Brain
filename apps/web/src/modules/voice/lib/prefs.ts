@@ -4,19 +4,14 @@ import { useSyncExternalStore } from "react";
 
 /*
  * Voice and video settings, kept on this device only (Settings > Voice and video).
- * Nothing here goes to the server: devices, push to talk, sensitivity, per-person
+ * Nothing here goes to the server: devices, sensitivity, per-person
  * volume and the soundboard switch are personal and per browser.
  */
-
-export type InputMode = "voice" | "ptt";
 
 export interface VoicePrefs {
   micId: string;
   speakerId: string;
   cameraId: string;
-  inputMode: InputMode;
-  /** KeyboardEvent.code, such as "Backquote". */
-  pttKey: string;
   /** 0 to 100: input level above this counts as speaking (voice activity). */
   sensitivity: number;
   noiseSuppression: boolean;
@@ -38,8 +33,6 @@ export const DEFAULT_PREFS: VoicePrefs = {
   micId: "",
   speakerId: "",
   cameraId: "",
-  inputMode: "voice",
-  pttKey: "Backquote",
   sensitivity: 30,
   noiseSuppression: true,
   echoCancellation: true,
@@ -66,7 +59,6 @@ export function parsePrefs(raw: string | null): VoicePrefs {
       if (value === undefined || typeof value !== typeof DEFAULT_PREFS[key]) continue;
       (out as unknown as Record<string, unknown>)[key] = value;
     }
-    if (out.inputMode !== "voice" && out.inputMode !== "ptt") out.inputMode = "voice";
     out.sensitivity = Math.min(100, Math.max(0, out.sensitivity));
     out.mutedForMe = Array.isArray(stored.mutedForMe) ? stored.mutedForMe.filter((x): x is string => typeof x === "string") : [];
     return out;
@@ -113,10 +105,3 @@ export function volumeFor(prefs: VoicePrefs, userId: string): number {
   return typeof v === "number" ? Math.min(200, Math.max(0, v)) : 100;
 }
 
-/** "Backquote" to "`", "KeyV" to "V", "Space" to "Space". */
-export function keyName(code: string): string {
-  if (code.startsWith("Key")) return code.slice(3);
-  if (code.startsWith("Digit")) return code.slice(5);
-  const named: Record<string, string> = { Backquote: "`", Space: "Space", CapsLock: "Caps Lock", ShiftLeft: "Left Shift", ShiftRight: "Right Shift", ControlLeft: "Left Ctrl", AltLeft: "Left Alt", AltRight: "Right Alt" };
-  return named[code] ?? code;
-}

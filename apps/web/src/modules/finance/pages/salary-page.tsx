@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Banknote, CircleAlert, CircleDashed, Lock, RotateCcw, Wallet } from "lucide-react";
 import type { SalaryMonth } from "@big-brain/types";
 import { formatDate, formatDayKey, formatTaka } from "@big-brain/shared";
-import { Button, EmptyState, SegmentedControl, StatCard, StatusTag, Table, formatTakaExact, type TableColumn } from "@big-brain/ui";
+import { Button, EmptyState, formatTakaExact, Note, SegmentedControl, StatCard, StatusTag, Table, type TableColumn } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { PageHeader } from "@/shell/page-header";
@@ -130,7 +130,7 @@ export default function SalaryPage() {
               </EmptyState>
             }
           />
-          {rows.length > 0 ? <p className="bb-muted type-meta m-0">Open a month to see its payslip.</p> : null}
+          {rows.length > 0 ? <Note>Open a month to see its payslip.</Note> : null}
         </section>
       </div>
       <PayslipSheet id={openId} onClose={() => setSlip(null)} />

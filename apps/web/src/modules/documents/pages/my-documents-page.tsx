@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CircleX, FileText } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
 import type { DocumentRecord, MyDocuments } from "@big-brain/types";
-import { DocumentList, LoadingRegion, Panel, Skeleton, SkeletonItem, type DocumentItem } from "@big-brain/ui";
+import { type DocumentItem, DocumentList, LoadingRegion, Note, Panel, Skeleton, SkeletonItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -36,7 +36,7 @@ function RevokedList({ documents }: { documents: DocumentRecord[] }) {
   if (documents.length === 0) return null;
   return (
     <Panel title="No longer valid" icon={CircleX} iconTone="danger" meta={`${documents.length}`}>
-      <p className="bb-muted m-0 mb-3 type-ui">These were revoked. They stay on record, and the verify page shows them as revoked.</p>
+      <Note size="ui" className="mb-3">These were revoked. They stay on record, and the verify page shows them as revoked.</Note>
       <ul className="m-0 flex list-none flex-col p-0">
         {documents.map((doc) => (
           <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-separator py-2.5 first:border-t-0">

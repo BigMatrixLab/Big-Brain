@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Hash, Lock, MessageSquare, RotateCcw } from "lucide-react";
 import type { ChannelSummary } from "@big-brain/types";
-import { Alert, Button, Modal, Radio, RadioGroup, Skeleton, SkeletonItem, TextField } from "@big-brain/ui";
+import { Alert, Button, Modal, Note, Radio, RadioGroup, Skeleton, SkeletonItem, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { channelNameProblem } from "../lib/chat-view";
@@ -90,7 +90,7 @@ export function NewMessageDialog({ open, onClose, onOpened }: NewMessageDialogPr
         )}
         {people.status === "ready" &&
           (people.data.length === 0 ? (
-            <p className="bb-muted m-0">There is nobody else to message yet. People appear here once they accept their invite.</p>
+            <Note size="body">There is nobody else to message yet. People appear here once they accept their invite.</Note>
           ) : (
             <PeoplePicker
               legend="To"
