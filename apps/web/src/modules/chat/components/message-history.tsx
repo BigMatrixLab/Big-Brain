@@ -4,6 +4,19 @@ import { CircleAlert, MessageSquare, RotateCcw } from "lucide-react";
 import type { ChannelDetail } from "@big-brain/types";
 import { Button, ChatDayDivider, ChatLog, ClutterLine, EmptyState, Spinner } from "@big-brain/ui";
 import { buildTimeline, clutterLabel } from "../lib/chat-view";
+
+type TimelineEntry = ReturnType<typeof buildTimeline>[number];
+
+/** Entries grouped per day: the day line, then that day's messages. Each group bounds its sticky date capsule. */
+function groupByDay(timeline: TimelineEntry[]): TimelineEntry[][] {
+  const groups: TimelineEntry[][] = [];
+  for (const entry of timeline) {
+    const last = groups[groups.length - 1];
+    if (entry.type === "day" || !last) groups.push([entry]);
+    else last.push(entry);
+  }
+  return groups;
+}
 import { ChannelStart } from "./conversation-states";
 import { MessageRow, type MessageHandlers } from "./message-row";
 
@@ -69,43 +82,47 @@ export function MessageHistory({
         </EmptyState>
       ) : (
         <ChatLog label={`Messages in ${title}`}>
-          {timeline.map((entry) => {
-            if (entry.type === "day") return <ChatDayDivider key={entry.key} date={entry.date} />;
-            if (entry.type === "new")
-              return (
-                <div
-                  key={entry.key}
-                  data-new-line=""
-                  className="bb-daydivider text-accent-text before:bg-accent after:bg-accent"
-                  role="separator"
-                  aria-label="New messages"
-                >
-                  <span className="bb-label text-accent-text">New messages</span>
-                </div>
-              );
-            if (entry.type === "clutter")
-              return (
-                <ClutterLine
-                  key={entry.key}
-                  label={clutterLabel(entry.count)}
-                  expanded={entry.expanded}
-                  onToggle={() => onToggleClutter(entry.key)}
-                />
-              );
-            return (
-              <MessageRow
-                key={entry.key}
-                message={entry.message}
-                grouped={entry.grouped}
-                viewerId={viewerId}
-                editing={editingId === entry.message.data.id}
-                highlighted={highlight === entry.message.data.id}
-                canPost={detail.canPost}
-                canReact={!detail.archived}
-                handlers={handlers}
-              />
-            );
-          })}
+          {groupByDay(timeline).map((group) => (
+            <div key={group[0]?.key} className="bb-dayseg flex min-w-0 flex-col gap-1">
+              {group.map((entry) => {
+                if (entry.type === "day") return <ChatDayDivider key={entry.key} date={entry.date} />;
+                if (entry.type === "new")
+                  return (
+                    <div
+                      key={entry.key}
+                      data-new-line=""
+                      className="bb-daydivider text-accent-text before:bg-accent after:bg-accent"
+                      role="separator"
+                      aria-label="New messages"
+                    >
+                      <span className="bb-label text-accent-text">New messages</span>
+                    </div>
+                  );
+                if (entry.type === "clutter")
+                  return (
+                    <ClutterLine
+                      key={entry.key}
+                      label={clutterLabel(entry.count)}
+                      expanded={entry.expanded}
+                      onToggle={() => onToggleClutter(entry.key)}
+                    />
+                  );
+                return (
+                  <MessageRow
+                    key={entry.key}
+                    message={entry.message}
+                    grouped={entry.grouped}
+                    viewerId={viewerId}
+                    editing={editingId === entry.message.data.id}
+                    highlighted={highlight === entry.message.data.id}
+                    canPost={detail.canPost}
+                    canReact={!detail.archived}
+                    handlers={handlers}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </ChatLog>
       )}
     </>

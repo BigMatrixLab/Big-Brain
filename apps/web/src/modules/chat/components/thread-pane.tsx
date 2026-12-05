@@ -97,7 +97,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
   return (
     <aside
       aria-labelledby="chat-thread-title"
-      className="fixed inset-0 z-50 flex flex-col bg-bg md:absolute md:inset-y-0 md:right-0 md:left-auto md:z-20 md:w-[380px] md:border-l md:border-separator md:bg-surface md:shadow-sheet xl:static xl:z-auto xl:w-[360px] xl:shrink-0 xl:shadow-none"
+      className="bb-threadpane fixed inset-0 z-50 flex flex-col max-md:bg-bg md:absolute md:inset-y-0 md:right-0 md:left-auto md:z-20 md:w-[380px] fui:md:border-l fui:md:border-separator fui:md:bg-surface fui:md:shadow-sheet xl:static xl:z-auto xl:w-[360px] xl:shrink-0 fui:xl:shadow-none"
     >
       <header className="flex min-h-14 items-center gap-2 border-b border-separator px-2 py-2 md:px-3">
         <IconButton label={title ? `Back to ${title}` : "Back"} icon={ArrowLeft} onClick={onClose} className="md:hidden" />

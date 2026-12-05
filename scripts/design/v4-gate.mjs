@@ -18,7 +18,7 @@
  * A waiver's page may be one name or an array of names. A waiver turns a named finding into "waived" in the log until the phase that fixes it.
  * A page entry: { name, path, signedIn: true|false, busyOk?: true, expectErrors?: ["substring"], actions?: [...] }. Actions reach a state:
  *   { click: "Name" }  { press: "Control+k" }  { fill: ["Label", "text"] }  { waitFor: "css selector" }
- *   { scrollTo: "css selector" }  { wait: 500 }  ({ click } matches a button, link, tab or menuitem by its accessible name).
+ *   { scrollTo: "css selector" }  { hover: "css selector" }  { wait: 500 }  ({ click } matches a button, link, tab or menuitem by its accessible name; add "within": "css selector" to search only inside the first match).
  * A page passes with zero horizontal overflow, zero console errors and, in compare mode, no small
  * targets, focus misses or low-contrast text that the baseline did not already have.
  * Before-mode screenshots are named big-brain-v4-before-<page>-... so they never mix with later ones.
@@ -315,7 +315,12 @@ async function sampleContrast(page, buffer, pending) {
 
 async function runActions(page, actions = []) {
   for (const a of actions) {
-    if (a.click) await page.getByRole("button", { name: a.click }).or(page.getByRole("link", { name: a.click })).or(page.getByRole("tab", { name: a.click })).or(page.getByRole("menuitem", { name: a.click })).first().click();
+    if (a.hover) await page.locator(a.hover).first().hover();
+    else if (a.click) {
+      // { click: "Name", within: "css" } looks only inside the first element that matches (a message's own tools, for one).
+      const scope = a.within ? page.locator(a.within).first() : page;
+      await scope.getByRole("button", { name: a.click }).or(scope.getByRole("link", { name: a.click })).or(scope.getByRole("tab", { name: a.click })).or(scope.getByRole("menuitem", { name: a.click })).first().click();
+    }
     else if (a.press) await page.keyboard.press(a.press);
     else if (a.fill) await page.getByLabel(a.fill[0]).first().fill(a.fill[1]);
     else if (a.waitFor) await page.waitForSelector(a.waitFor, { state: "visible", timeout: 10000 });

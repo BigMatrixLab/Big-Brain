@@ -47,7 +47,12 @@
     {"name": "project-hub-meetings", "path": "/projects/view/?id=prj_scriptor&tab=meetings", "signedIn": true},
     {"name": "project-hub-settings", "path": "/projects/view/?id=prj_scriptor&tab=settings", "signedIn": true},
     {"name": "board-add-card", "path": "/projects/board/?id=prj_scriptor", "signedIn": true, "actions": [{"click": "Add card"}, {"waitFor": "form textarea, form input[type=text]"}, {"scrollTo": "h1"}, {"wait": 300}]},
-    {"name": "card-chat", "path": "/projects/board/?id=prj_scriptor&card=SCR-45", "signedIn": true, "actions": [{"waitFor": "[role=dialog]"}, {"scrollTo": "#card-mentions"}, {"wait": 500}]}
+    {"name": "card-chat", "path": "/projects/board/?id=prj_scriptor&card=SCR-45", "signedIn": true, "actions": [{"waitFor": "[role=dialog]"}, {"scrollTo": "#card-mentions"}, {"wait": 500}]},
+    {"name": "chat-channel", "path": "/chat/?c=ch_scriptor", "signedIn": true, "actions": [{"waitFor": "[role=log] article"}, {"wait": 400}]},
+    {"name": "chat-dm", "path": "/chat/?c=dm_farhan_tanvir", "signedIn": true, "actions": [{"waitFor": "[role=log] article"}, {"wait": 400}]},
+    {"name": "chat-thread", "path": "/chat/?c=ch_scriptor", "signedIn": true, "actions": [{"waitFor": "[role=log] article"}, {"hover": "[role=log] article:has-text('Looks right')"}, {"click": "Reply in thread", "within": "[role=log] article:has-text('Looks right')"}, {"waitFor": "aside[aria-labelledby=chat-thread-title] [role=log]"}, {"wait": 500}]},
+    {"name": "chat-menu", "path": "/chat/?c=ch_scriptor", "signedIn": true, "actions": [{"waitFor": "[role=log] article"}, {"hover": "[role=log] article:has-text('Looks right')"}, {"click": "More actions", "within": "[role=log] article:has-text('Looks right')"}, {"waitFor": "[role=menu]"}, {"wait": 400}]},
+    {"name": "chat-voice", "path": "/chat/?v=lng_scriptor", "signedIn": true, "actions": [{"waitFor": "text=In the room"}, {"wait": 400}]}
   ],
   "waivers": [
     { "page": "sign-in-verify", "match": "input|on|", "rule": "small", "reason": "the 24px box is inside a 44px checkbox row whose label toggles it (the row is the target)", "until": "none" },
@@ -85,13 +90,6 @@
       "rule": "contrast",
       "reason": "brand wordmark (WCAG 1.4.3 logotype exemption); the name repeats at full contrast as Big-Matrix Ops",
       "until": "none"
-    },
-    {
-      "page": "chat",
-      "match": "div.bb-msg__body",
-      "rule": "clipped",
-      "reason": "2px glyph overhang on wrapped message text at 1024, not a clip (text 410px in a 408px box, nothing hidden)",
-      "until": "Phase 8"
     },
     {
       "page": "gallery",
@@ -268,6 +266,16 @@
     { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Log Book", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
     { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Money", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
     { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Activity", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
-    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Settings", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" }
+    { "page": ["project-hub", "project-hub-logbook", "project-hub-money", "project-hub-activity", "project-hub-chat", "project-hub-files", "project-hub-meetings", "project-hub-settings", "board-add-card", "project-board"], "match": "Settings", "rule": "contrast", "reason": "false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to", "until": "none" },
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "Skip to content", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "Entity: All", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "|Search|", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "Notifications, 5 unread", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "Account menu", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "|Help|", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "Collapse sidebar", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu"], "match": "bb-mention", "rule": "small", "reason": "inline @mention button inside a sentence; WCAG 2.5.8 exempts inline targets", "until": "none"},
+    {"page": ["chat", "chat-channel", "chat-dm", "chat-thread", "chat-menu", "chat-voice"], "match": "input.bb-sr", "rule": "small", "reason": "visually hidden file input (1px); the Attach file button is the target", "until": "none"},
+    {"page": "chat-thread", "match": "input|on|", "rule": "small", "reason": "the 22px box is inside a 44px checkbox row (Also send to #scriptor) whose label toggles it", "until": "none"}
   ]
 }

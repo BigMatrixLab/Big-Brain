@@ -1,0 +1,5457 @@
+{
+  "mode": "compare",
+  "label": "p8",
+  "date": "2026-12-05",
+  "rows": [
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 2,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 2,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 17
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Projects|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Projects",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 4
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Projects|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 6,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 100,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 9,
+        "unverified": 0,
+        "verified": 100,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 15,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 6,
+        "unverified": 0,
+        "verified": 15,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_4s_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 101,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_4s_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 10,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 10,
+        "unverified": 0,
+        "verified": 101,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 101,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 9,
+        "unverified": 0,
+        "verified": 101,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 2,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 2,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 17
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Projects|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Projects",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 4
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Projects|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 6,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 100,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 9,
+        "unverified": 0,
+        "verified": 100,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 15,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 6,
+        "unverified": 0,
+        "verified": 15,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_4s_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 101,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_4s_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 10,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 10,
+        "unverified": 0,
+        "verified": 101,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 101,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 9,
+        "unverified": 0,
+        "verified": 101,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 23,
+        "unverified": 0,
+        "offscreen": 20
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 23,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 2,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 103,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 7,
+        "unverified": 0,
+        "verified": 103,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 16,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 16,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 2,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 114,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 8,
+        "unverified": 0,
+        "verified": 114,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 2,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 102,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 7,
+        "unverified": 0,
+        "verified": 102,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 23,
+        "unverified": 0,
+        "offscreen": 20
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 23,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 2,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 103,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 7,
+        "unverified": 0,
+        "verified": 103,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 16,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 16,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 2,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 114,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 8,
+        "unverified": 0,
+        "verified": 114,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 2,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 102,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 7,
+        "unverified": 0,
+        "verified": 102,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 54,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 54,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 18,
+        "unverified": 0,
+        "offscreen": 25
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 18,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 42,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 42,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 129,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 8,
+        "unverified": 0,
+        "verified": 129,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 45,
+        "unverified": 0,
+        "offscreen": 29
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 45,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 140,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 9,
+        "unverified": 0,
+        "verified": 140,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 128,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 8,
+        "unverified": 0,
+        "verified": 128,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 32,
+        "unverified": 0,
+        "offscreen": 28
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 32,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 54,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 54,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 18,
+        "unverified": 0,
+        "offscreen": 25
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 18,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 42,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 42,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 129,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 8,
+        "unverified": 0,
+        "verified": 129,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 45,
+        "unverified": 0,
+        "offscreen": 29
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 45,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 140,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 9,
+        "unverified": 0,
+        "verified": 140,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 128,
+        "unverified": 0,
+        "offscreen": 30
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 8,
+        "unverified": 0,
+        "verified": 128,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 32,
+        "unverified": 0,
+        "offscreen": 28
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 32,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 63,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 63,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 22,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 22,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 44,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 44,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 132,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 132,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 54,
+        "unverified": 0,
+        "offscreen": 20
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 54,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 143,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 143,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 131,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 131,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 41,
+        "unverified": 0,
+        "offscreen": 19
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 41,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat",
+      "path": "/chat/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 63,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 63,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "overlay-sheet",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 22,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 22,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "project-hub-chat",
+      "path": "/projects/view/?id=prj_scriptor&tab=chat",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 44,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 44,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "card-chat",
+      "path": "/projects/board/?id=prj_scriptor&card=SCR-45",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 43,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 43,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-channel",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 132,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 132,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-dm",
+      "path": "/chat/?c=dm_farhan_tanvir",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 54,
+        "unverified": 0,
+        "offscreen": 20
+      },
+      "focus": [],
+      "waived": [
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 54,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-thread",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          },
+          {
+            "key": "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 143,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr",
+        "input|on|input#bb_r_54_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 143,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-menu",
+      "path": "/chat/?c=ch_scriptor",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "button|@Farhan|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Farhan",
+            "size": "70x22"
+          },
+          {
+            "key": "button|@Misbah|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@Misbah",
+            "size": "72x22"
+          },
+          {
+            "key": "button|@everyone|button.bb-mention.cursor-pointer",
+            "tag": "button",
+            "name": "@everyone",
+            "size": "85x22"
+          },
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 131,
+        "unverified": 0,
+        "offscreen": 21
+      },
+      "focus": [],
+      "waived": [
+        "button|@Farhan|button.bb-mention.cursor-pointer",
+        "button|@Misbah|button.bb-mention.cursor-pointer",
+        "button|@everyone|button.bb-mention.cursor-pointer",
+        "input||input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 131,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "chat-voice",
+      "path": "/chat/?v=lng_scriptor",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 41,
+        "unverified": 0,
+        "offscreen": 19
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 41,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    }
+  ]
+}

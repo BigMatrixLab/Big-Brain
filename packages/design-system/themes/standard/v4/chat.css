@@ -1,0 +1,79 @@
+/* Standard v4: Chat (Phase 8). Standard only; FUI never loads this file.
+   Messages, composer, day capsule and reactions are in cards.css (D3.1, D3.3); voice is in voice.css.
+   This layer holds the chat page frame, the conversation list in the context panel, the thread pane
+   and the other glass pieces that float over the history. */
+
+/* ---------- Frame: fills the canvas exactly ----------
+   chat-page.tsx reads these (FUI keeps its own fallbacks). Toolbar 56px (64px from 768px, with the canvas inset),
+   canvas bottom inset 8px, and on phones the floating tab bar (64px) with the safe area. */
+:root {
+  --bb-chat-top: 56px;
+  --bb-chat-bottom: calc(64px + env(safe-area-inset-bottom));
+  --bb-chat-bottom-md: 8px;
+}
+@media (min-width: 768px) { :root { --bb-chat-top: 64px; } }
+
+/* ---------- Conversation list in the context panel ---------- */
+.bb-ctxpanel__slot > .bb-chatlist { min-height: 0; }
+.bb-chatlist .bb-sidebar__group { padding-left: 12px; font: 500 12px/16px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+/* The sliding fill behind the open conversation is the ink chip (FUI draws its own). */
+.bb-chatlist [data-glide] > .bb-glide--active { background: var(--ink); }
+.bb-chatlist .bb-nav { height: 36px; padding: 0 10px 0 12px; }
+.bb-chatlist .bb-sidebar__group { color: color-mix(in srgb, var(--text-muted), var(--text) 30%); }
+.bb-chatlist .bb-nav__count { margin-left: auto; height: 20px; min-width: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); font: 500 12px/20px var(--font-body); font-variant-numeric: tabular-nums; }
+.bb-chatlist .bb-nav.is-active .bb-nav__count { box-shadow: none; background: color-mix(in srgb, var(--on-ink) 18%, transparent); color: var(--on-ink); }
+.bb-chatlist .bb-nav.is-active .bb-ico { color: var(--on-ink); }
+
+
+
+/* ---------- Thread pane: a floating glass sheet from 768px, full screen on phones ---------- */
+@media (min-width: 768px) {
+  .bb-threadpane { margin: 8px 8px 8px 0; overflow: hidden; border-radius: 24px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--elevation-3); }
+  .bb-threadpane > header { border-bottom: 0; }
+}
+.bb-threadpane .bb-msg:hover, .bb-threadpane .bb-msg.is-hovered { background: color-mix(in srgb, var(--text) 4%, transparent); }
+
+/* ---------- Message menu: solid inside the glass tools capsule ----------
+   A backdrop filter inside another one only sees the capsule, so the menu would show the message text behind it. */
+.bb-msg__tools .bb-menu { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* The find field in the 232px panel: the clear button only takes room once there is text. */
+.bb-chatlist .bb-search .bb-input { padding-right: 14px; }
+@media (min-width: 1440px) { .bb-chatlist .bb-search .bb-input { height: 40px; } .bb-chatlist .bb-search .bb-ico { top: 11px; } .bb-chatlist .bb-search .bb-control__action { top: 4px; } }
+.bb-chatlist .bb-search .bb-input:not(:placeholder-shown) { padding-right: 44px; }
+
+/* ---------- Words that sit on glass or the phone gradient lean toward the text colour to keep 4.5:1 ---------- */
+.bb-msg__time, .bb-msg__status, :root:not(#bb-cl) .bb-msg__head > .bb-role, .bb-msg__file small, .bb-typing:not(:empty) { color: color-mix(in srgb, var(--text-muted), var(--text) 32%); }
+.bb-msg__status.is-failed { color: var(--danger); }
+
+/* ---------- Targets: 44px below 1440 (phones, tablets), 24px from 1440 ----------
+   Controls grow to 44px; chips and text links keep their look (their own pseudo-element or padding with a
+   matching negative margin carries the hit area). Inline @mentions are exempt (WCAG 2.5.8, inside a sentence). */
+.bb-chatframe .bb-msg__file .bb-link { display: inline-block; padding-block: 3px; margin-block: -3px; }
+@media (max-width: 1439.98px) {
+  .bb-chatframe .bb-btn, .bb-chatlist .bb-btn { min-height: 44px; }
+  .bb-chatframe .bb-btn--icon, .bb-chatlist .bb-btn--icon { width: 44px; min-width: 44px; height: 44px; flex: none; }
+  .bb-chatframe .bb-btn--ghost:not(.bb-btn--icon) { min-width: 44px; }
+  .bb-chatlist .bb-nav, .bb-vc-ch { min-height: 44px; height: 44px; }
+  .bb-chatframe .bb-segctrl button { min-height: 44px; }
+  .bb-chatframe .bb-vc-chip { position: relative; isolation: isolate; height: 44px; background: none; }
+  .bb-chatframe .bb-vc-chip::before { content: ""; position: absolute; inset: 8px 0; z-index: -1; border-radius: var(--vc-pill); background: color-mix(in srgb, var(--text) 7%, transparent); }
+  .bb-chatframe .bb-msg__file .bb-link { padding-block: 13px; margin-block: -13px; }
+  .bb-chatframe .bb-msg__tools { top: -26px; }
+  .bb-chatframe .bb-msg__tools .bb-btn--icon, .bb-chatframe .bb-composer__format .bb-btn--icon { width: 44px; height: 44px; }
+  .bb-chatframe .bb-msg__tools .bb-menu__item { min-height: 44px; }
+  /* Reactions: the chip is drawn on ::before so the 26px look stays inside a 44px target. */
+  .bb-chatframe .bb-reaction { position: relative; isolation: isolate; height: 44px; min-width: 44px; background: none; box-shadow: none; }
+  .bb-chatframe .bb-reaction::before { content: ""; position: absolute; inset: 9px 0; z-index: -1; border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--hairline); }
+  .bb-chatframe .bb-reaction:hover { background: none; }
+  .bb-chatframe .bb-reaction:hover::before { background: var(--hover); }
+  .bb-chatframe .bb-reaction.is-mine { background: none; }
+  .bb-chatframe .bb-reaction.is-mine::before { background: var(--ink); box-shadow: none; }
+  .bb-chatframe .bb-reaction { border-radius: var(--radius-pill); }
+  .bb-chatframe .bb-reaction:focus-visible { box-shadow: var(--ring-focus); }
+  .bb-chatframe .bb-reactions { margin-top: 0; gap: 2px; }
+  .bb-chatframe .bb-msg__thread { position: relative; isolation: isolate; min-height: 44px; margin-top: 0; background: none; }
+  .bb-chatframe .bb-msg__thread:hover { background: none; }
+  .bb-chatframe .bb-msg__thread::before { content: ""; position: absolute; inset: 7px 0; z-index: -1; border-radius: var(--radius-pill); }
+  .bb-chatframe .bb-msg__thread:hover::before { background: var(--hover); }
+}

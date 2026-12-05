@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MessageSquare } from "lucide-react";
 import type { ChannelSummary, ChatPerson, ChatSearchHit } from "@big-brain/types";
@@ -9,7 +10,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
 import { firstName } from "@/shared/utils/names";
-import { PageHeader } from "@/shell/page-header";
+import { PageHeader, usePanelSlot } from "@/shell/page-header";
 import { useShell } from "@/shell/shell-context";
 import { PageError } from "@/shell/states";
 import { VoiceRoomView } from "@/modules/voice/components/voice-room-view";
@@ -18,6 +19,7 @@ import { Conversation } from "../components/conversation";
 import { NewChannelDialog, NewMessageDialog } from "../components/new-conversation-dialogs";
 import { adjacentChannel, channelOrder, chatHref, patchChannel } from "../lib/chat-view";
 import { useIsDesktop } from "../lib/use-is-desktop";
+import { useSlotVisible } from "../lib/use-slot-visible";
 
 const LAST_KEY = "bb.chat.last";
 
@@ -57,6 +59,9 @@ export default function ChatPage() {
   const { viewer } = useViewer();
   const { refreshUnread } = useShell();
   const isDesktop = useIsDesktop();
+  // Standard shows the conversation list in the context panel; where the panel is hidden (FUI, narrow windows) it stays in the page.
+  const panelSlot = usePanelSlot();
+  const inPanel = useSlotVisible(panelSlot);
   const channels = useResource(() => api.chat.channels(), []);
   const [dialog, setDialog] = useState<"channel" | "message" | null>(null);
   const pushedThread = useRef(false);
@@ -165,34 +170,41 @@ export default function ChatPage() {
     );
   }
 
+  const list =
+    channels.status === "loading" ? (
+      <ChannelListSkeleton />
+    ) : (
+      <ChannelList
+        groups={channels.data}
+        activeId={channelId}
+        activeVoiceId={voiceId}
+        onNewChannel={() => setDialog("channel")}
+        onNewMessage={() => setDialog("message")}
+      />
+    );
+
   return (
     <>
       <PageHeader title="Chat" compact />
+      {inPanel && panelSlot ? createPortal(list, panelSlot) : null}
       <div
         className={cx(
-          "-mx-4 -mt-6 -mb-28 flex min-h-0 overflow-hidden sm:-mx-6 md:-mx-8 md:-mt-8 md:-mb-10",
-          "[--chat-top:52px] fui:[--chat-top:48px] [--chat-bottom:calc(57px+env(safe-area-inset-bottom))] md:[--chat-bottom:0px]",
+          "bb-chatframe -mx-4 -mt-6 -mb-28 flex min-h-0 overflow-hidden sm:-mx-6 md:-mx-8 md:-mt-8 md:-mb-10",
+          // Standard sets --bb-chat-top and --bb-chat-bottom in v4/cards.css (toolbar and canvas inset); FUI keeps these fallbacks.
+          "[--chat-top:var(--bb-chat-top,52px)] fui:[--chat-top:48px] [--chat-bottom:var(--bb-chat-bottom,calc(57px+env(safe-area-inset-bottom)))] md:[--chat-bottom:var(--bb-chat-bottom-md,0px)]",
           "h-[calc(100dvh-var(--chat-top)-var(--chat-bottom))]",
         )}
       >
-        <div
-          className={cx(
-            "min-h-0 w-full flex-col bg-surface md:flex md:w-[260px] md:shrink-0 md:border-r md:border-separator lg:w-[280px]",
-            channelId || voiceId ? "hidden" : "flex",
-          )}
-        >
-          {channels.status === "loading" ? (
-            <ChannelListSkeleton />
-          ) : (
-            <ChannelList
-              groups={channels.data}
-              activeId={channelId}
-              activeVoiceId={voiceId}
-              onNewChannel={() => setDialog("channel")}
-              onNewMessage={() => setDialog("message")}
-            />
-          )}
-        </div>
+        {inPanel ? null : (
+          <div
+            className={cx(
+              "min-h-0 w-full flex-col bg-surface md:flex md:w-[260px] md:shrink-0 md:border-r md:border-separator lg:w-[280px]",
+              channelId || voiceId ? "hidden" : "flex",
+            )}
+          >
+            {list}
+          </div>
+        )}
 
         <div className={cx("relative min-h-0 min-w-0 flex-1 md:flex", channelId || voiceId ? "flex" : "hidden")}>
           {voiceId ? (

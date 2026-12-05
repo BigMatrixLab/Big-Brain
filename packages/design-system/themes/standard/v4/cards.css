@@ -158,7 +158,7 @@
   background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--cl-float);
 }
 .bb-composer:focus-within { border: 0; box-shadow: var(--cl-float), 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); }
-/* Bridge (remove in Phase 8): min-width 120px keeps the textarea usable in the narrow tablet chat column (the pill wraps). */
+/* min-width 120px keeps the textarea usable in a narrow chat column or thread pane (the pill wraps). */
 .bb-composer textarea { order: 2; flex: 1 1 0; min-width: 120px; min-height: 40px; padding: 9px 6px; font: 400 15px/22px var(--font-body); letter-spacing: -0.006em; }
 .bb-composer textarea::placeholder { overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .bb-composer__bar { display: contents; }
@@ -317,8 +317,8 @@
 @media (pointer: coarse) {
   .bb-composer__bar .bb-btn--icon, .bb-composer .bb-btn.bb-composer__send { width: 44px; height: 44px; }
 }
-/* Bridge (remove in Phase 8): composer minimum sizes for the narrow chat column on tablets. */
-@media (max-width: 1024px) { .bb-composer textarea { min-height: 44px; } }
+/* The message box is a 44px target below 1440 (phones, tablets). */
+@media (max-width: 1439.98px) { .bb-composer textarea { min-height: 44px; } }
 /* Settings profile card: with the rail, panel and Settings' own section list beside it, the photo row is too narrow below 1280px, so it stacks as on phones. */
 @media (min-width: 768px) and (max-width: 1279.98px) {
   :root:not(#bb-ov) .bb-profile--edit { flex-direction: column; align-items: center; text-align: center; }

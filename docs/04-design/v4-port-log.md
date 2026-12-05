@@ -139,6 +139,29 @@ Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light a
 - Typecheck passes; `@big-brain/web` 313 tests and `@big-brain/ui` 59 tests pass. FUI files untouched.
 - Not checked: FUI (per owner, Phase 17); WebKit and Firefox; the gate's screenshot step (Windows path), so screenshots were taken separately into `/home/user/bb-v4-shots` as `v4-p7-<page>-<width>-<mode>.png`; reduced transparency (read from the CSS, as before).
 
+## Phase 8: Chat and voice, 5 Dec 2026: PASS
+
+Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light and dark, plus hand checks with the keyboard (Tab to a conversation and Enter opens it, Enter sends a message, a message's tools by Arrow keys, Home, End and Enter, "More actions" menu with Enter, Arrow Down and Escape, "Reply in thread" with Enter, Escape closes the thread on wide screens and the Back button on phones) at 1440 and 390. Gate pages: chat (existing: conversation list on phones, first conversation on wide screens) and 5 new states: chat-channel (#scriptor with a file, reactions, a pinned message and mentions), chat-dm, chat-thread (the thread pane open), chat-menu (a message's "More actions" menu open) and chat-voice (a voice channel before joining). Also re-run because they share the composer and message styles: project-hub-chat, card-chat and overlay-sheet. 9 pages x 4 widths x 2 modes = 72 checks, 72 pass. The first run of the 6 chat pages failed 44 of 48 (44px targets in the conversation list, composer, header, reactions, menu and voice room; a day capsule stacked on the one before it; muted words under 4.5:1 on the phone gradient); each was fixed or waived and the pages re-run. There was no baseline for the 5 new states, so every finding counted, shell controls included (waived below).
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Conversation list | Pass 8/8 | Standard moves it into the context panel (the shell already had the slot and the CSS, from Phase 4): `chat-page.tsx` portals the list into the slot while the slot has a size on screen, so it follows the panel and not the theme. Where the panel is hidden (phones, 768 to 1023 wide, a collapsed sidebar, FUI) the list stays in the page, as before. Rows are 44px below 1440 and 36px from 1440; unread counts are outlined capsules, the open row is the ink chip (the glide span now has its own rule here), the find field no longer cuts its placeholder, and the voice dock sits at the foot of the list while connected (V6). Voice channels and who is inside them sit in the same list. |
+| Message thread (messages, date capsule, reactions, files, tools) | Pass 8/8 each | Messages, composer and reactions were ported in Phase 2 (`cards.css`). New: each day is its own section (`.bb-dayseg`), so the sticky date capsule leaves with its day (before, every capsule stuck and they stacked on each other). The hover tools, reactions, the thread link and file names are 44px below 1440 (chips draw their 26px look on a pseudo-element inside the 44px target). The "More actions" menu is solid inside the glass tools capsule (a backdrop filter inside another one only blurs the capsule, so message text showed through the menu). Muted words (times, roles, "Pinned", "(edited)", "Seen by") lean toward the text colour for 4.5:1 on glass and the phone gradient. |
+| Composer | Pass 8/8 | Buttons keep 44px below 1440 (they were squeezed to 32px wide in a narrow column) and the formatting capsule too. |
+| Thread pane | Pass 8/8 | A floating glass sheet 8px from the edges from 768px (overlay between 768 and 1279, a column from 1280), full screen on phones with a Back button. Its old border, fill and shadow utilities are `fui:` only. |
+| Frame height | Pass | The chat frame was 20px taller than the canvas on tablets and desktop (the thread pane's "Also send to" row and the composer sat under the edge). It now reads `--bb-chat-top` and `--bb-chat-bottom` from `v4/chat.css`: toolbar 56px (64px from 768 with the canvas inset), canvas inset 8px, and 64px for the phone tab bar. FUI keeps its own fallbacks. |
+| Direct messages, voice channel view | Pass 8/8 each | DM header call buttons, "Join voice", "Join with camera", the Voice and Music switch and the Project chip are 44px below 1440. |
+| Call view and voice dock | Hand check | Joining needs a microphone, so the connected room is not a gate state; checked by hand with Chromium's fake devices at 390, 1024 and 1440, light and dark. Dock at the panel foot (V6) on wide screens, capsule above the tab bar on phones. No change was needed; the Phase 1 voice CSS holds. |
+
+- `chat-message.tsx` (620 lines) is split, exports and behaviour unchanged: `chat-message-types.ts` (types and `shouldGroupMessages`), `chat-message-parts.tsx` (day divider, typing line, clutter line, log), `chat-message-file.tsx` (attachment card), `chat-message-reactions.tsx` (reaction chips), `chat-message-tools.tsx` (the keyboard-reachable tools and More menu), `use-touch-reveal.ts` (tap to show tools), and `chat-message.tsx` (287 lines: the message itself, re-exporting the rest so `packages/ui` and the `work` index import as before). The message text container uses `whitespace-break-spaces` instead of `pre-wrap`, so spaces at the end of a wrapped line wrap instead of hanging past the box (the old "2px glyph overhang" waiver is gone).
+- Bridges removed: the two "remove in Phase 8" composer rules in `v4/cards.css` (now plain rules: 120px textarea minimum, 44px message box below 1440) and `.bb-chatlist` from the glide bridge in `v4/nav.css`. The nav bridge stays for Settings and sheets (Phase 16).
+- Waivers removed: the Chat "div.bb-msg__body" clipped waiver (until Phase 8).
+- Waivers added (`scripts/design/v4-pages.json`, on the 6 chat pages): app shell controls at 40px or less with a mouse pointer (Skip to content, Entity, Search, Notifications, Account menu, Help, Collapse sidebar; until Phase 16, as on every shell page); inline @mention buttons inside a sentence (WCAG 2.5.8, until none); the hidden 1px attach file input (until none); the 22px checkbox box on "Also send to #scriptor" inside its 44px row (until none).
+- Gate tool: new action `{ "hover": "css selector" }` and an optional `"within": "css selector"` on `{ "click": "Name" }` (looks only inside the first match), so a message's own tools can be reached.
+- E2E (`E2E_PORT=4793`, desktop and phone, FUI parity excluded): chat, voice, cross-module, accessibility, project-hub, file-viewer, search, states: 138 passed, 0 failed, 1 skipped.
+- Typecheck passes; `@big-brain/web` 313 tests and `@big-brain/ui` 59 tests pass. FUI files untouched (`themes/fui`, `hud-kit`).
+- Not checked: FUI (per owner, Phase 17); WebKit and Firefox; the gate's screenshot step (Windows path), so screenshots were taken separately into `/home/user/bb-v4-shots` as `v4-p8-<page>-<width>-<mode>.png` (chat, channel, thread, dm, call; chat at 390 is the conversation list); reduced transparency (read from the CSS, as before: `--glass-strong` becomes `--surface`); the connected call view in the gate (needs a microphone).
+
 ## compare run `p7` (2026-12-05)
 
 ### project-board
@@ -394,4 +417,205 @@ Waived findings (counted in the waived column, not in pass or fail):
 - project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Money": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
 - project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Activity": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
 - project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Settings": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+
+
+## compare run `p8` (2026-12-05)
+
+### chat
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chat | 390 | light | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat | 390 | dark | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat | 768 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat | 768 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat | 1024 | light | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat | 1024 | dark | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat | 1440 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat | 1440 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### overlay-sheet
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| overlay-sheet | 390 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| overlay-sheet | 390 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| overlay-sheet | 768 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| overlay-sheet | 768 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| overlay-sheet | 1024 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| overlay-sheet | 1024 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| overlay-sheet | 1440 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| overlay-sheet | 1440 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### project-hub-chat
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| project-hub-chat | 390 | light | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| project-hub-chat | 390 | dark | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| project-hub-chat | 768 | light | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| project-hub-chat | 768 | dark | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| project-hub-chat | 1024 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| project-hub-chat | 1024 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| project-hub-chat | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| project-hub-chat | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+### card-chat
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| card-chat | 390 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| card-chat | 390 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| card-chat | 768 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| card-chat | 768 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| card-chat | 1024 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| card-chat | 1024 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| card-chat | 1440 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| card-chat | 1440 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+
+### chat-channel
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chat-channel | 390 | light | 0 | 0 (0 new) | 9 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 9 | pass |
+| chat-channel | 390 | dark | 0 | 0 (0 new) | 9 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 9 | pass |
+| chat-channel | 768 | light | 0 | 0 (0 new) | 7 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 7 | pass |
+| chat-channel | 768 | dark | 0 | 0 (0 new) | 7 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 7 | pass |
+| chat-channel | 1024 | light | 0 | 0 (0 new) | 8 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 8 | pass |
+| chat-channel | 1024 | dark | 0 | 0 (0 new) | 8 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 8 | pass |
+| chat-channel | 1440 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| chat-channel | 1440 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+
+### chat-dm
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chat-dm | 390 | light | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| chat-dm | 390 | dark | 0 | 0 (0 new) | 6 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 6 | pass |
+| chat-dm | 768 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| chat-dm | 768 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| chat-dm | 1024 | light | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+| chat-dm | 1024 | dark | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+| chat-dm | 1440 | light | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+| chat-dm | 1440 | dark | 0 | 0 (0 new) | 1 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 1 | pass |
+
+### chat-thread
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chat-thread | 390 | light | 0 | 0 (0 new) | 10 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 10 | pass |
+| chat-thread | 390 | dark | 0 | 0 (0 new) | 10 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 10 | pass |
+| chat-thread | 768 | light | 0 | 0 (0 new) | 8 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 8 | pass |
+| chat-thread | 768 | dark | 0 | 0 (0 new) | 8 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 8 | pass |
+| chat-thread | 1024 | light | 0 | 0 (0 new) | 9 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 9 | pass |
+| chat-thread | 1024 | dark | 0 | 0 (0 new) | 9 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 9 | pass |
+| chat-thread | 1440 | light | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+| chat-thread | 1440 | dark | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+
+### chat-menu
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chat-menu | 390 | light | 0 | 0 (0 new) | 9 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 9 | pass |
+| chat-menu | 390 | dark | 0 | 0 (0 new) | 9 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 9 | pass |
+| chat-menu | 768 | light | 0 | 0 (0 new) | 7 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 7 | pass |
+| chat-menu | 768 | dark | 0 | 0 (0 new) | 7 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 7 | pass |
+| chat-menu | 1024 | light | 0 | 0 (0 new) | 8 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 8 | pass |
+| chat-menu | 1024 | dark | 0 | 0 (0 new) | 8 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 8 | pass |
+| chat-menu | 1440 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| chat-menu | 1440 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+
+### chat-voice
+
+| page | width | mode | overflow | clipped text | small targets | focus misses | low contrast | console errors | waived | result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chat-voice | 390 | light | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+| chat-voice | 390 | dark | 0 | 0 (0 new) | 5 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 5 | pass |
+| chat-voice | 768 | light | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| chat-voice | 768 | dark | 0 | 0 (0 new) | 3 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 3 | pass |
+| chat-voice | 1024 | light | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| chat-voice | 1024 | dark | 0 | 0 (0 new) | 4 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 4 | pass |
+| chat-voice | 1440 | light | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+| chat-voice | 1440 | dark | 0 | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 (0 new) | 0 | 0 | pass |
+
+Waived findings (counted in the waived column, not in pass or fail):
+
+- sign-in-verify, small, "input|on|": the 24px box is inside a 44px checkbox row whose label toggles it (the row is the target) (until none)
+- sign-in-recovery, small, "input|on|": the 24px box is inside a 44px checkbox row whose label toggles it (the row is the target) (until none)
+- invite-profile, small, "Profile photo": visually hidden file input (1px); the drop zone and Choose a photo button are the targets (until none)
+- two-factor-setup, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Search": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Help": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- two-factor-setup, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- home, small, "Help": app shell control, 40px with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- home, small, "11:00 AM Scriptor weekly sync": the timeline chip repeats the meeting row listed below it; the row is the touch target and the chip is a visual summary (until Phase 9)
+- dashboard, small, "11:00 AM Scriptor weekly sync": the timeline chip repeats the meeting row listed below it; the row is the touch target and the chip is a visual summary (until Phase 9)
+- dashboard, small, "9:30 AM Scriptor standup": timeline chip repeats the meeting row below it (see Scriptor weekly sync) (until Phase 9)
+- dashboard, small, "3:00 PM Monsoon sensor review": timeline chip repeats the meeting row below it (see Scriptor weekly sync) (until Phase 9)
+- dashboard, small, "week of": Log Book grid cells are 34px on a six-week grid that has to fit a phone card; they are spaced 6px apart (WCAG 2.5.8 passes); Log Book grid is Phase 10 (until Phase 10)
+- home-decline, small, "Close": shared modal close button is 32px with a mouse pointer; 44px on touch (pointer: coarse, forms.css); the modal is Phase 3 (until Phase 16)
+- home-decline, small, "Go back": shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css) (until Phase 16)
+- home-decline, small, "Decline request": shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css) (until Phase 16)
+- dashboard, contrast, "Left": borderline 4.49:1 on the fund summary label in the Finance section (packages/ui fund-summary); Finance is Phase 11 (until Phase 11)
+- home, clipped, "Now 11:00 AM": false reading: the now label is centred on the time line and its text (76px) sits inside its 92px box; the box is wider than the text (until none)
+- dashboard, clipped, "Now 11:00 AM": false reading: same as Home, the now label text sits inside its box (until none)
+- home, small, "mentioned you in #lab-general": inline link inside a notification sentence; WCAG 2.5.8 exempts inline targets, and the whole row opens the same notification, so it cannot be 24px high (until none)
+- sign-in, contrast, "Operations": brand wordmark (WCAG 1.4.3 logotype exemption); the name repeats at full contrast as Big-Matrix Ops (until none)
+- gallery, small, "bb-pages": pagination buttons were 34x34 on the old code too; only their class names changed (until Phase 16)
+- gallery, small, "Show all 7 members": 32x32 on the old code too; only its class names changed (until Phase 16)
+- gallery, contrast, " · 1": false finding: the step date note sits below the ink capsule on the page background and is visible (until none)
+- settings, clipped, "PNG, JPG or WebP": the Settings profile card is 132px wide at 768 on the old code too (page layout fault) (until Phase 4)
+- overlay-sheet, contrast, "Attachments": false finding: the heading sits below the sheet's 8px bottom inset, hidden by its overflow; the gate samples the page behind it (until none)
+- overlay-sheet, contrast, "Checklist": false finding at 390: the section is below the fold of the full-screen sheet, hidden by its overflow (until none)
+- overlay-sheet, contrast, "Break the card into steps": false finding at 390: below the fold of the full-screen sheet, hidden by its overflow (until none)
+- overlay-sheet, contrast, "Any file, up to 25 MB": false finding at 390: below the fold of the full-screen sheet, hidden by its overflow (until none)
+- gallery, small, "Undo": static toast actions are 36px with a mouse pointer on the old code too; the 44px rule applies to pointer: coarse (overlays.css), so phones measure 44 (until Phase 16)
+- gallery, small, "Dismiss": same as Undo: toast close is 36px with a fine pointer, 44px on touch (old code read 32px) (until Phase 16)
+- gallery, small, "Retry now": same as Undo: toast action is 36px with a fine pointer, 44px on touch (until Phase 16)
+- overlay-toast, contrast, "Card archived": false finding: the toast is position: fixed and the gate samples the full-page screenshot, where it is not at that spot; a viewport screenshot shows it legible (white on ink) (until none)
+- overlay-toast, contrast, "Draft MoU summary moved to Archive.": false finding: same as Card archived (fixed toast sampled from the full-page screenshot) (until none)
+- overlay-toast, contrast, "Undo": false finding: same as Card archived (fixed toast sampled from the full-page screenshot) (until none)
+- person, clipped, "Phone": person hub contact list label (41px text in a 31px column, overflow visible) in a narrower content column at 1024; the hub is Phase 14 (until Phase 14)
+- finance, clipped, "21.6%": budget head amount and share (146px in a 140px cell, overflow visible) at 1440 with the narrower content column; Finance overview is Phase 11 (until Phase 11)
+- finance, clipped, "47.9%": same as 21.6%: budget head amount in a narrower cell (until Phase 11)
+- finance, clipped, "16.8%": same as 21.6%: budget head amount in a narrower cell (until Phase 11)
+- finance, small, "Scroll down": the table card's scroll arrow bar (592x32) shows now that the content column is narrower at 1024; Finance tables are Phase 11 (until Phase 11)
+- fund-tracker, contrast, "Search": borderline sampled reading (4.2 at 390 light) of the search label on the board's glass; Fund tracker is Phase 12 (until Phase 12)
+- fund-tracker, contrast, "Writing the application.": borderline sampled reading (4.46 at 768 light) of a column note on glass; Fund tracker is Phase 12 (until Phase 12)
+- fund-tracker, contrast, "Sent, waiting for the funder.": borderline sampled reading (4.50 rounded at 1440 light) of a column note on glass; Fund tracker is Phase 12 (until Phase 12)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Help": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Search": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Back to Projects": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- projects-table,project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,card-chat, small, "Back to Scriptor": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- project-hub-activity, small, "a.bb-link": inline link inside a sentence of the activity feed (what happened on which card); WCAG 2.5.8 exempts inline targets; the Activity timeline is restyled in Phase 16 (until Phase 16)
+- project-hub-activity, small, "a.rounded-control": person name inside a sentence of the activity feed; WCAG 2.5.8 exempts inline targets (until Phase 16)
+- project-hub-logbook, small, "a.bb-link.bb-mono": card reference inside a Log Book sentence; WCAG 2.5.8 exempts inline targets (until none)
+- card-chat, small, "input.bb-sr": visually hidden file input (1px); the attachment drop zone is the target (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Overview": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Board": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Chat": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Files": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Meetings": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Log Book": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Money": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Activity": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- project-hub,project-hub-logbook,project-hub-money,project-hub-activity,project-hub-chat,project-hub-files,project-hub-meetings,project-hub-settings,board-add-card,project-board, contrast, "Settings": false reading: the tab row scrolls sideways and fades its edges with a mask (28px), and the scrolled-out tab sits inside that fade on purpose; the tab is fully readable once scrolled to (until none)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Skip to content": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Entity: All": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "|Search|": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Notifications, 5 unread": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Account menu": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "|Help|": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "Collapse sidebar": app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4) (until Phase 16)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu, small, "bb-mention": inline @mention button inside a sentence; WCAG 2.5.8 exempts inline targets (until none)
+- chat,chat-channel,chat-dm,chat-thread,chat-menu,chat-voice, small, "input.bb-sr": visually hidden file input (1px); the Attach file button is the target (until none)
+- chat-thread, small, "input|on|": the 22px box is inside a 44px checkbox row (Also send to #scriptor) whose label toggles it (until none)
 
