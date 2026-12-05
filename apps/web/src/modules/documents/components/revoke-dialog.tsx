@@ -47,6 +47,7 @@ export function RevokeDialog({ document: doc, onClose, onRevoked }: RevokeDialog
       onClose={busy ? () => undefined : onClose}
       role="alertdialog"
       icon={CircleX}
+      className="bb-cardsheet bb-docmodal"
       title={`Revoke ${doc.title.toLowerCase()} ${doc.referenceNumber ?? ""}?`.replace(/\s+\?$/, "?")}
       footer={
         <>

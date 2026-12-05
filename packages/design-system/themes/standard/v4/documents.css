@@ -1,0 +1,81 @@
+/* Standard v4, Phase 13: Documents (hub, issue flow, issued view, library, document sheets, file viewer).
+   Standard only; FUI never loads this file. Mockup: _redesign/cards-lists.html, "Document list".
+   Pages sit in .bb-cq.bb-docs, so columns follow the content column beside the rail and panel (see cards.css).
+   Sheets and dialogs carry .bb-cardsheet (cards.css: 44px targets below 1440, muted words keep 4.5:1 over glass)
+   plus .bb-docsheet or .bb-docmodal for the pieces below. Printable templates are not touched. */
+
+/* ---------- Filters: the quick chips sit under the search row; the count line keeps 4.5:1 over the page gradient ---------- */
+.bb-docs__filters [role="group"] { row-gap: 8px; }
+.bb-docs p.bb-muted[aria-live] { color: color-mix(in srgb, var(--text-muted) 65%, var(--text)); }
+
+/* ---------- Reference number: its own mono capsule under the title (the number people quote on the phone) ---------- */
+.bb-docs__ref { display: inline-flex; align-items: center; align-self: flex-start; height: 20px; margin-top: 2px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--hover); font: 500 12px/16px var(--font-mono); letter-spacing: -0.01em; color: var(--text); }
+.bb-docs__ref.is-none { height: auto; padding: 0; background: none; font-family: var(--font-body); letter-spacing: 0; color: var(--text-muted); }
+
+/* ---------- Phone and tablet portrait list: one paper panel of two-line rows ---------- */
+.bb-docs__cards li { padding-inline: 14px; transition: background-color var(--dur) var(--ease); }
+.bb-docs__cards li:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.bb-docs__cards .bb-icon-tile { width: 40px; height: 40px; border-radius: 12px; background: var(--hover); color: var(--text); }
+.bb-docs__cards .bb-icon-tile .bb-ico { width: 18px; height: 18px; }
+
+/* ---------- Issue flow ---------- */
+/* Room for the step names under the pills before the panel. */
+.bb-docs__steps.bb-steps--track:has(small) { margin-bottom: 36px; }
+.bb-docs__step { border-radius: 20px; }
+.bb-docs__step > div:first-child { border-bottom: 0; box-shadow: inset 0 -0.5px 0 var(--separator); }
+.bb-docs__step > div:last-child { border-top: 0; box-shadow: inset 0 0.5px 0 var(--separator); }
+.bb-docs__step .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+/* Choice cards: columns follow the content column. One, two from 560px, three (document types and people) from 900px. */
+.bb-docs__choices > div { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 560px) { .bb-docs__choices > div { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@container bb-cq (min-width: 900px) { .bb-docs__choices--three > div { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+/* Details: two columns only when the column can hold them. */
+.bb-docs__fields { grid-template-columns: minmax(0, 1fr) !important; }
+.bb-docs__fields > .sm\:col-span-2 { grid-column: auto !important; }
+@container bb-cq (min-width: 640px) {
+  .bb-docs__fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .bb-docs__fields > .sm\:col-span-2 { grid-column: 1 / -1 !important; }
+}
+/* Issued view: the confirmation and the letter. */
+.bb-docs__issued { padding-block: 28px; }
+.bb-docs__issued .bb-empty__icon { width: 56px; height: 56px; border-radius: 18px; }
+.bb-docs__issued .bb-empty__actions { gap: 8px; }
+.bb-docs__issued .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+.bb-docs .bb-docs__issued a.bb-link { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* ---------- Document sheets (hub document, library document) ---------- */
+.bb-docsheet__facts { padding: 14px 16px; border-radius: 16px; background: var(--cl-soft); box-shadow: inset 0 0 0 0.5px var(--separator); row-gap: 14px; }
+.bb-docsheet__facts .bb-mono { font: 500 13px/18px var(--font-mono); letter-spacing: -0.01em; }
+.bb-docsheet__preview { padding: 10px; border-radius: 16px; background: var(--cl-soft); box-shadow: inset 0 0 0 0.5px var(--separator); }
+.bb-docsheet__section { border-top: 0 !important; box-shadow: inset 0 0.5px 0 var(--separator); }
+.bb-docsheet__section > h4 { font: 600 14px/20px var(--font-display); letter-spacing: -0.01em; text-transform: none; color: var(--text); }
+.bb-docsheet__version .bb-icon-tile { width: 40px; height: 40px; border-radius: 12px; background: var(--hover); color: var(--text); }
+.bb-docsheet__version .bb-icon-tile .bb-ico { width: 18px; height: 18px; }
+.bb-docsheet__version .bb-link { max-width: 100%; }
+/* Muted words keep 4.5:1 over the sheet's glass. */
+.bb-docsheet .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+.bb-docsheet .bb-docsheet__facts .bb-label { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+
+/* ---------- Add, edit, upload and revoke dialogs ---------- */
+.bb-docmodal .bb-field__opt { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }
+
+/* ---------- File viewer: a reader, so its surface is solid paper (glass let the sheet behind it show through the text) ---------- */
+.bb-modal-backdrop > .bb-modal.bb-file-viewer { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bb-file-viewer__stage { border-radius: 16px; background: var(--cl-soft); box-shadow: inset 0 0 0 0.5px var(--separator); }
+.bb-file-viewer__stage [role="status"] { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+.bb-file-viewer__stage img { border-radius: 8px; }
+
+/* ---------- Targets: 44px below 1440 (phones, tablets), 24px from 1440 ---------- */
+@media (max-width: 1439.98px) {
+  .bb-docs__filters button.bb-chip { min-height: 44px; height: 44px; }
+  .bb-docs .bb-weekstrip__day { min-width: 44px; }
+  /* Seven 44px days need 308px; the field is about 314px wide on a phone, so the strip drops its gap and padding. */
+  .bb-docs .bb-weekstrip__days { gap: 0; padding: 2px; }
+  .bb-docs .bb-check { min-height: 44px; }
+  .bb-modal.bb-file-viewer :is(.bb-btn, .bb-btn--sm) { height: 44px; min-height: 44px; }
+  .bb-modal.bb-file-viewer .bb-btn--icon { width: 44px; min-width: 44px; }
+  /* The row list's open button grows to 44px by padding; the Tailwind min-h-6 utility sits in a later layer, so these are !important. */
+  .bb-docs__cards li > button, .bb-docs__cards li > div > button { min-height: 44px; }
+  .bb-docs .bb-docs__issued a.bb-link { min-height: 44px; margin-block: -10px; }
+  .bb-docsheet__version .bb-link { display: inline-flex !important; align-items: center; min-height: 44px !important; }
+}

@@ -74,7 +74,7 @@ export function LibraryDocumentSheet({ documentId, title, canManage, categories,
   const record = doc.status === "ready" ? doc.data : null;
   return (
     <>
-      <Sheet open={documentId !== null} onClose={onClose} title={title ?? doc.data?.title ?? "Document"}>
+      <Sheet open={documentId !== null} onClose={onClose} title={title ?? doc.data?.title ?? "Document"} className="bb-cardsheet bb-docsheet">
         {doc.status === "loading" ? (
           <LoadingRegion label="Loading document" className="flex flex-col gap-4 p-4">
             <SkeletonText lines={["60%", "40%"]} />
@@ -137,7 +137,7 @@ function VersionRow({ doc, version }: { doc: LibraryDocument; version: LibraryVe
   const getUrl = () => api.library.fileUrl(doc.id, version.id);
   const current = version.id === doc.current?.id;
   return (
-    <li className="flex min-w-0 items-start gap-3 border-t border-separator py-2.5 first:border-t-0">
+    <li className="bb-docsheet__version flex min-w-0 items-start gap-3 border-t border-separator py-2.5 first:border-t-0">
       <span className="bb-icon-tile" aria-hidden>
         <FileText className="bb-ico" aria-hidden />
       </span>
@@ -231,7 +231,7 @@ function SheetBody({ record, canManage, actionError, archiving, restoring, onEdi
         </div>
       ) : null}
 
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="bb-docsheet__facts m-0 grid grid-cols-2 gap-x-4 gap-y-3">
         <Meta label="Entity">{entityScopeLabel(record.entityScope)}</Meta>
         <Meta label="Counterparty">{record.counterparty ?? NONE}</Meta>
         <Meta label="Project">{record.project?.name ?? NONE}</Meta>
@@ -275,7 +275,7 @@ function SheetBody({ record, canManage, actionError, archiving, restoring, onEdi
         ) : null}
       </dl>
 
-      <section aria-label="Versions" className="flex flex-col gap-1 border-t border-separator pt-4">
+      <section aria-label="Versions" className="bb-docsheet__section flex flex-col gap-1 border-t border-separator pt-4">
         <h4 className="bb-label m-0">Versions ({record.versions.length})</h4>
         {record.versions.length === 0 ? (
           <p className="bb-muted m-0 type-meta">No file is stored yet.</p>
@@ -288,7 +288,7 @@ function SheetBody({ record, canManage, actionError, archiving, restoring, onEdi
         )}
       </section>
 
-      <section aria-label="History" className="flex flex-col gap-1 border-t border-separator pt-4">
+      <section aria-label="History" className="bb-docsheet__section flex flex-col gap-1 border-t border-separator pt-4">
         <h4 className="bb-label m-0 inline-flex items-center gap-1.5">
           <History className="bb-ico" aria-hidden />
           History

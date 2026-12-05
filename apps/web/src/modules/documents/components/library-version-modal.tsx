@@ -64,6 +64,7 @@ export function LibraryVersionModal({ doc, onClose, onAdded }: LibraryVersionMod
       onClose={busy ? () => undefined : onClose}
       icon={Upload}
       title="Upload new version"
+      className="bb-cardsheet bb-docmodal"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>

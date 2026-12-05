@@ -110,17 +110,17 @@ export default function MyDocumentsPage() {
 
   if (mine.status === "error") {
     return (
-      <>
+      <div className="bb-cq bb-docs">
         {header}
         <PageError error={mine.error} onRetry={mine.reload} title="Could not load your documents" />
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="bb-cq bb-docs">
       {header}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="bb-split grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-6">
           <DocumentList
             title="Issued to you"
@@ -159,6 +159,6 @@ export default function MyDocumentsPage() {
       </div>
 
       <DocumentSheet documentId={viewing?.id ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
-    </>
+    </div>
   );
 }

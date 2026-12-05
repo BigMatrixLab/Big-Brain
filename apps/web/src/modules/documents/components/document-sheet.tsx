@@ -38,7 +38,7 @@ function Meta({ label, children }: { label: string; children: React.ReactNode })
 export function DocumentSheet({ documentId, title, onClose, onRevoke, onLoaded }: DocumentSheetProps) {
   const open = documentId !== null;
   return (
-    <Sheet open={open} onClose={onClose} title={title ?? "Document"}>
+    <Sheet open={open} onClose={onClose} title={title ?? "Document"} className="bb-cardsheet bb-docsheet">
       {documentId ? <SheetBody id={documentId} onClose={onClose} onRevoke={onRevoke} onLoaded={onLoaded} /> : null}
     </Sheet>
   );
@@ -82,7 +82,7 @@ function SheetBody({ id, onClose, onRevoke, onLoaded }: { id: string } & Pick<Do
         </Alert>
       )}
 
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="bb-docsheet__facts m-0 grid grid-cols-2 gap-x-4 gap-y-3">
         <Meta label="Reference">
           <span className="bb-mono">{record.referenceNumber ?? "Not issued"}</span>
         </Meta>
@@ -105,7 +105,7 @@ function SheetBody({ id, onClose, onRevoke, onLoaded }: { id: string } & Pick<Do
       </dl>
 
       {data ? (
-        <section aria-label="Document preview" className="flex flex-col gap-2">
+        <section aria-label="Document preview" className="bb-docsheet__preview flex flex-col gap-2">
           <ScaledDocument data={data} headingLevel={3} />
         </section>
       ) : null}

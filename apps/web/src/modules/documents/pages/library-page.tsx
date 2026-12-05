@@ -82,30 +82,30 @@ export default function LibraryPage() {
 
   if (access.status === "loading") {
     return (
-      <>
+      <div className="bb-cq bb-docs">
         <PageHeader title="Library" description="Contracts, agreements and funding papers." />
         <LoadingRegion label="Loading the library" className="flex flex-col gap-4 py-2">
           <SkeletonItem />
           <SkeletonItem />
           <SkeletonItem />
         </LoadingRegion>
-      </>
+      </div>
     );
   }
   if (access.status === "error") {
     return (
-      <>
+      <div className="bb-cq bb-docs">
         <PageHeader title="Library" description="Contracts, agreements and funding papers." />
         <PageError error={access.error} onRetry={access.reload} title="Could not open the library" />
-      </>
+      </div>
     );
   }
   if (!access.data.canView) {
     return (
-      <>
+      <div className="bb-cq bb-docs">
         <PageHeader title="Library" description="Contracts, agreements and funding papers." />
         <NoAccess headingLevel={2}>The library shows agreements linked to your projects. None are shared with you yet.</NoAccess>
-      </>
+      </div>
     );
   }
   return <Library canManage={access.data.canManage} />;
@@ -226,7 +226,7 @@ function Library({ canManage }: { canManage: boolean }) {
   );
 
   return (
-    <>
+    <div className="bb-cq bb-docs">
       <PageHeader
         title="Library"
         description="Contracts, agreements and funding papers, with their expiry dates and every version."
@@ -239,7 +239,7 @@ function Library({ canManage }: { canManage: boolean }) {
         }
       />
 
-      <section aria-label="Filters" className="mb-4 flex flex-col gap-3">
+      <section aria-label="Filters" className="bb-docs__filters mb-4 flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:items-end">
           <div className="bb-field sm:col-span-2 lg:col-span-1">
             <label className="bb-label" htmlFor="library-search">
@@ -292,7 +292,7 @@ function Library({ canManage }: { canManage: boolean }) {
       </p>
 
       {hasRows ? (
-        <div className="bb-panel bb-cut md:hidden">
+        <div className="bb-panel bb-cut bb-docs__cards md:hidden">
           <ul className="m-0 list-none p-0" aria-label="Documents">
             {list.items.map((doc) => (
               <li key={doc.id} className="border-t border-separator first:border-t-0">
@@ -351,6 +351,6 @@ function Library({ canManage }: { canManage: boolean }) {
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }

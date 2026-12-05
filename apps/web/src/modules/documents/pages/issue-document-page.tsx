@@ -51,7 +51,9 @@ const ENTITY_IDS: EntityId[] = ["solutions", "lab"];
 export default function IssueDocumentPage() {
   return (
     <RequireLevel level="admin">
-      <IssueDocumentLoader />
+      <div className="bb-cq bb-docs">
+        <IssueDocumentLoader />
+      </div>
     </RequireLevel>
   );
 }
@@ -304,10 +306,10 @@ function IssueFlow({ types, people, draft: savedDraft, header }: IssueFlowProps)
         }))}
         current={step}
         onStepSelect={goTo}
-        className="mb-6 max-sm:[&_small]:hidden"
+        className="bb-docs__steps mb-6 max-sm:[&_small]:hidden"
       />
 
-      <section className="bb-panel bb-cut flex flex-col" aria-labelledby="issue-step-title">
+      <section className="bb-panel bb-cut bb-docs__step flex flex-col" aria-labelledby="issue-step-title">
         <div className="flex flex-col gap-1 border-b border-separator px-4 py-4 sm:px-6">
           <h2 id="issue-step-title" ref={headingRef} tabIndex={-1} className="bb-section m-0 outline-none">
             <span className="bb-sr">
@@ -467,7 +469,7 @@ const TYPE_TONE: Partial<Record<string, IconTone>> = {
 };
 
 /** RadioGroup lays options in a column; these turn the column into a grid of choice cards. */
-const CARD_GRID = "[&>div]:grid [&>div]:grid-cols-1 sm:[&>div]:grid-cols-2 xl:[&>div]:grid-cols-3 [&_.bb-choice]:min-w-0";
+const CARD_GRID = "bb-docs__choices bb-docs__choices--three [&>div]:grid [&>div]:grid-cols-1 sm:[&>div]:grid-cols-2 xl:[&>div]:grid-cols-3 [&_.bb-choice]:min-w-0";
 
 function TypeStep({ types, value, onChange }: { types: DocumentType[]; value: string | null; onChange: (id: string) => void }) {
   return (
@@ -496,7 +498,7 @@ function EntityStep({ type, value, onChange }: { type: DocumentType; value: Enti
       hint="The document uses this entity's letterhead and reference numbers."
       value={value ?? undefined}
       onValueChange={(v) => onChange(v as EntityId)}
-      className="[&>div]:grid [&>div]:grid-cols-1 sm:[&>div]:grid-cols-2 [&_.bb-choice]:min-w-0"
+      className="bb-docs__choices [&>div]:grid [&>div]:grid-cols-1 sm:[&>div]:grid-cols-2 [&_.bb-choice]:min-w-0"
     >
       {ENTITY_IDS.map((id) => {
         const entity = ENTITY_LABEL[id];
@@ -615,7 +617,7 @@ function DetailsStep({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+    <div className="bb-docs__fields grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       {type.fields.map((def) => {
         const id = `doc-field-${def.id}`;
         const value = fields[def.id];
@@ -745,8 +747,8 @@ function IssuedView({
       }
     : null;
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-      <section className="bb-panel bb-cut bb-empty" aria-labelledby="issued-title" role="status">
+    <div className="bb-split bb-docs__issuedgrid grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+      <section className="bb-panel bb-cut bb-empty bb-docs__issued" aria-labelledby="issued-title" role="status">
         <span className="bb-empty__icon bg-success-soft text-success" aria-hidden>
           <Stamp className="bb-ico" aria-hidden />
         </span>

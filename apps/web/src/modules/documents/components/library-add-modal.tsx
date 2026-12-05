@@ -79,7 +79,7 @@ export function LibraryAddModal({ categories, onClose, onAdded }: LibraryAddModa
       onClose={busy ? () => undefined : onClose}
       icon={Plus}
       title="Add document"
-      className="w-full max-w-[46rem]"
+      className="bb-cardsheet bb-docmodal w-full max-w-[46rem]"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>
