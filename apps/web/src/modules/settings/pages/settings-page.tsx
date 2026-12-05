@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronRight, FolderOpen, Headphones, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Archive, Bell, ChevronRight, FolderOpen, Headphones, Monitor, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
 import { cx, useGlide } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
@@ -15,6 +15,7 @@ import { NotificationsSection } from "../components/notifications-section";
 import { ProfileSection } from "../components/profile-section";
 import { SecuritySection } from "../components/security-section";
 import { SessionsSection } from "../components/sessions-section";
+import { StorageSection } from "../components/storage-section";
 import { DEFAULT_SECTION, SETTINGS_SECTIONS, parseSection, sectionVisible, type SettingsSection } from "../lib/sections";
 
 const ICONS: Record<SettingsSection, LucideIcon> = {
@@ -25,6 +26,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   sessions: Monitor,
   security: Shield,
   library: FolderOpen,
+  storage: Archive,
 };
 
 const CONTENT: Record<SettingsSection, () => ReactNode> = {
@@ -35,6 +37,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   sessions: () => <SessionsSection />,
   security: () => <SecuritySection />,
   library: () => <LibraryCategoriesSection />,
+  storage: () => <StorageSection />,
 };
 
 /**

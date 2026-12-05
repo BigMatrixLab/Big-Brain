@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { confirmProblem, newPasswordProblem, passwordStrength } from "./password";
-import { parseSection } from "./sections";
+import { parseSection, sectionVisible, SETTINGS_SECTIONS } from "./sections";
 import { themePreviewSrc } from "./theme-previews";
 
 describe("settings sections", () => {
@@ -8,6 +8,15 @@ describe("settings sections", () => {
     expect(parseSection("appearance")).toBe("appearance");
     expect(parseSection("billing")).toBeNull();
     expect(parseSection(null)).toBeNull();
+  });
+
+  it("shows Storage to Superadmins only", () => {
+    const storage = SETTINGS_SECTIONS.find((s) => s.id === "storage");
+    const rank = { member: 0, admin: 1, superadmin: 2 } as const;
+    const as = (level: keyof typeof rank) => (min: "admin" | "superadmin") => rank[level] >= rank[min];
+    expect(storage && sectionVisible(storage, as("superadmin"))).toBe(true);
+    expect(storage && sectionVisible(storage, as("admin"))).toBe(false);
+    expect(storage && sectionVisible(storage, as("member"))).toBe(false);
   });
 });
 
