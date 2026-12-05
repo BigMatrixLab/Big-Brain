@@ -51,7 +51,7 @@ export function LibraryEditModal({ doc, categories, onClose, onSaved }: LibraryE
       onClose={busy ? () => undefined : onClose}
       icon={Pencil}
       title="Edit details"
-      className="w-full max-w-[46rem]"
+      className="bb-cardsheet bb-docmodal w-full max-w-[46rem]"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>

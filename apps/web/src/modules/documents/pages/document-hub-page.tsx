@@ -51,7 +51,7 @@ function TitleCell({ doc }: { doc: DocumentRecord }) {
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="type-ui font-medium">{doc.title}</span>
-        <span className="bb-mono bb-muted type-meta">{doc.referenceNumber ?? "No reference yet"}</span>
+        <span className={`bb-docs__ref bb-mono bb-muted type-meta${doc.referenceNumber ? "" : " is-none"}`}>{doc.referenceNumber ?? "No reference yet"}</span>
       </span>
     </span>
   );
@@ -189,7 +189,7 @@ function DocumentHub() {
   const count = documents.status === "ready" ? documents.data.length : null;
 
   return (
-    <>
+    <div className="bb-cq bb-docs">
       <PageHeader
         title="Document Hub"
         description={
@@ -208,7 +208,7 @@ function DocumentHub() {
         }
       />
 
-      <section aria-label="Filters" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:items-end">
+      <section aria-label="Filters" className="bb-docs__filters mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:items-end">
         <div className="bb-field col-span-2 lg:col-span-1">
           <label className="bb-label" htmlFor="hub-search">
             Search
@@ -257,7 +257,7 @@ function DocumentHub() {
       </div>
 
       {documents.status === "ready" && documents.data.length > 0 && (
-        <div className="bb-panel bb-cut md:hidden">
+        <div className="bb-panel bb-cut bb-docs__cards md:hidden">
         <CardScroll>
         <ul className="m-0 list-none p-0" aria-label="Documents">
           {documents.data.map((doc) => (
@@ -359,6 +359,6 @@ function DocumentHub() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
