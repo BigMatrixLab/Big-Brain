@@ -1,0 +1,6527 @@
+{
+  "mode": "compare",
+  "label": "p11",
+  "date": "2026-12-05",
+  "rows": [
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "20x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Load 15 more|button.bb-loadbar__chip",
+            "tag": "button",
+            "name": "Load 15 more",
+            "size": "126x30"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "button|Load 15 more",
+            "text": "Load 15 more",
+            "ratio": 4.16,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 24,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "span|Abdul Karim, week of Sun 11 Oct: submitted|span.bb-cell.bb-cell--done",
+            "tag": "span",
+            "name": "Abdul Karim, week of Sun 11 Oct: submitted",
+            "size": "34x34"
+          },
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "248x20"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "span|Left",
+            "text": "Left",
+            "ratio": 4.49,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 11,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|PI|button.bb-th-sort.inline-flex",
+            "tag": "button",
+            "name": "PI",
+            "size": "41x44"
+          },
+          {
+            "key": "rect|June 2026: Expense ৳13,60,250.00, Income ৳57,50,00|rect",
+            "tag": "rect",
+            "name": "June 2026: Expense ৳13,60,250.00, Income ৳57,50,00",
+            "size": "40x196"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "27x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Finance|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 6,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "27x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Finance|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 29,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 29,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "27x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "label|Project",
+            "text": "Project",
+            "ratio": 3.04,
+            "need": 4.5,
+            "gradient": true,
+            "sampled": true
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 16,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Finance|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "label|Project"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 7,
+        "unverified": 0,
+        "verified": 16,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "span|For",
+            "text": "For",
+            "ratio": 1.89,
+            "need": 4.5,
+            "gradient": true,
+            "sampled": true
+          },
+          {
+            "key": "button|Other",
+            "text": "Other",
+            "ratio": 2.17,
+            "need": 4.5,
+            "gradient": true,
+            "sampled": true
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 15,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "span|For",
+        "button|Other",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 2,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 15,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "20x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Load 15 more|button.bb-loadbar__chip",
+            "tag": "button",
+            "name": "Load 15 more",
+            "size": "126x30"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 24,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "span|Abdul Karim, week of Sun 11 Oct: submitted|span.bb-cell.bb-cell--done",
+            "tag": "span",
+            "name": "Abdul Karim, week of Sun 11 Oct: submitted",
+            "size": "34x34"
+          },
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "248x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "248x20"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 11,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "button|PI|button.bb-th-sort.inline-flex",
+            "tag": "button",
+            "name": "PI",
+            "size": "41x44"
+          },
+          {
+            "key": "rect|June 2026: Expense ৳13,60,250.00, Income ৳57,50,00|rect",
+            "tag": "rect",
+            "name": "June 2026: Expense ৳13,60,250.00, Income ৳57,50,00",
+            "size": "40x196"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 7,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "27x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Finance|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 6,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "27x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          },
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Finance|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 29,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 29,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "a|Back to Finance|a.bb-btn.bb-btn--icon",
+            "tag": "a",
+            "name": "Back to Finance",
+            "size": "27x32"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 16,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "a|Back to Finance|a.bb-btn.bb-btn--icon",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 6,
+        "unverified": 0,
+        "verified": 16,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "span|For",
+            "text": "For",
+            "ratio": 1.55,
+            "need": 4.5,
+            "gradient": true,
+            "sampled": true
+          },
+          {
+            "key": "button|Other",
+            "text": "Other",
+            "ratio": 1.68,
+            "need": 4.5,
+            "gradient": true,
+            "sampled": true
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 15,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "span|For",
+        "button|Other",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 2,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 15,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "tr|Transportation ৳1,40,650.00 4.0%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Transportation ৳1,40,650.00 4.0%",
+            "size": "600x37"
+          },
+          {
+            "key": "tr|Equipment ৳3,39,200.00 9.7%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Equipment ৳3,39,200.00 9.7%",
+            "size": "600x37"
+          },
+          {
+            "key": "tr|Salary ৳20,95,000.00 59.8%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Salary ৳20,95,000.00 59.8%",
+            "size": "600x37"
+          },
+          {
+            "key": "tr|Others ৳9,29,050.50 26.5%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Others ৳9,29,050.50 26.5%",
+            "size": "600x37"
+          },
+          {
+            "key": "button|Load 15 more|button.bb-loadbar__chip",
+            "tag": "button",
+            "name": "Load 15 more",
+            "size": "126x30"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "button|Load 15 more",
+            "text": "Load 15 more",
+            "ratio": 4.16,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "span|Abdul Karim, week of Sun 11 Oct: submitted|span.bb-cell.bb-cell--done",
+            "tag": "span",
+            "name": "Abdul Karim, week of Sun 11 Oct: submitted",
+            "size": "34x34"
+          },
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "399x20"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "span|Left",
+            "text": "Left",
+            "ratio": 4.49,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|PI|button.bb-th-sort.inline-flex",
+            "tag": "button",
+            "name": "PI",
+            "size": "41x44"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 12,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 26,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 26,
+        "unverified": 0,
+        "verified": 12,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 6
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 14,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 2,
+        "unverified": 0,
+        "verified": 14,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "tr|Transportation ৳1,40,650.00 4.0%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Transportation ৳1,40,650.00 4.0%",
+            "size": "600x37"
+          },
+          {
+            "key": "tr|Equipment ৳3,39,200.00 9.7%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Equipment ৳3,39,200.00 9.7%",
+            "size": "600x37"
+          },
+          {
+            "key": "tr|Salary ৳20,95,000.00 59.8%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Salary ৳20,95,000.00 59.8%",
+            "size": "600x37"
+          },
+          {
+            "key": "tr|Others ৳9,29,050.50 26.5%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Others ৳9,29,050.50 26.5%",
+            "size": "600x37"
+          },
+          {
+            "key": "button|Load 15 more|button.bb-loadbar__chip",
+            "tag": "button",
+            "name": "Load 15 more",
+            "size": "126x30"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 8,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "span|Abdul Karim, week of Sun 11 Oct: submitted|span.bb-cell.bb-cell--done",
+            "tag": "span",
+            "name": "Abdul Karim, week of Sun 11 Oct: submitted",
+            "size": "34x34"
+          },
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "399x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "399x20"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|PI|button.bb-th-sort.inline-flex",
+            "tag": "button",
+            "name": "PI",
+            "size": "41x44"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 12,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 26,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 26,
+        "unverified": 0,
+        "verified": 12,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 6
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 14,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 2,
+        "unverified": 0,
+        "verified": 14,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "tr|Transportation ৳1,40,650.00 4.0%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Transportation ৳1,40,650.00 4.0%",
+            "size": "616x37"
+          },
+          {
+            "key": "tr|Equipment ৳3,39,200.00 9.7%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Equipment ৳3,39,200.00 9.7%",
+            "size": "616x37"
+          },
+          {
+            "key": "tr|Salary ৳20,95,000.00 59.8%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Salary ৳20,95,000.00 59.8%",
+            "size": "616x37"
+          },
+          {
+            "key": "tr|Others ৳9,29,050.50 26.5%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Others ৳9,29,050.50 26.5%",
+            "size": "616x37"
+          },
+          {
+            "key": "button|Load 15 more|button.bb-loadbar__chip",
+            "tag": "button",
+            "name": "Load 15 more",
+            "size": "126x30"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "button|Load 15 more",
+            "text": "Load 15 more",
+            "ratio": 4.16,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 29,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 29,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "span|Abdul Karim, week of Sun 11 Oct: submitted|span.bb-cell.bb-cell--done",
+            "tag": "span",
+            "name": "Abdul Karim, week of Sun 11 Oct: submitted",
+            "size": "34x34"
+          },
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "415x20"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "span|Left",
+            "text": "Left",
+            "ratio": 4.49,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 23,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 10,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 23,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|PI|button.bb-th-sort.inline-flex",
+            "tag": "button",
+            "name": "PI",
+            "size": "41x44"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 3
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 31,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 31,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 35,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 27,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 27,
+        "unverified": 0,
+        "verified": 35,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 34,
+        "unverified": 0,
+        "offscreen": 6
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 34,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 2,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "tr|Transportation ৳1,40,650.00 4.0%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Transportation ৳1,40,650.00 4.0%",
+            "size": "616x37"
+          },
+          {
+            "key": "tr|Equipment ৳3,39,200.00 9.7%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Equipment ৳3,39,200.00 9.7%",
+            "size": "616x37"
+          },
+          {
+            "key": "tr|Salary ৳20,95,000.00 59.8%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Salary ৳20,95,000.00 59.8%",
+            "size": "616x37"
+          },
+          {
+            "key": "tr|Others ৳9,29,050.50 26.5%|tr.cursor-pointer.focus-visible:outline-2",
+            "tag": "tr",
+            "name": "Others ৳9,29,050.50 26.5%",
+            "size": "616x37"
+          },
+          {
+            "key": "button|Load 15 more|button.bb-loadbar__chip",
+            "tag": "button",
+            "name": "Load 15 more",
+            "size": "126x30"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 29,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 9,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 29,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 3,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "span|Abdul Karim, week of Sun 11 Oct: submitted|span.bb-cell.bb-cell--done",
+            "tag": "span",
+            "name": "Abdul Karim, week of Sun 11 Oct: submitted",
+            "size": "34x34"
+          },
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "415x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "415x20"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 23,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 10,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 23,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "button|PI|button.bb-th-sort.inline-flex",
+            "tag": "button",
+            "name": "PI",
+            "size": "41x44"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 3
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 31,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 31,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          },
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 35,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 27,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 27,
+        "unverified": 0,
+        "verified": 35,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 34,
+        "unverified": 0,
+        "offscreen": 6
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 34,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 10,
+        "unverified": 0,
+        "offscreen": 5
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 2,
+        "unverified": 0,
+        "verified": 10,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Request|a.bb-link.type-meta",
+            "tag": "a",
+            "name": "Request",
+            "size": "49x22"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "button|Load 15 more",
+            "text": "Load 15 more",
+            "ratio": 4.16,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 34,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 34,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 5,
+        "small": [
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "303x20"
+          },
+          {
+            "key": "a|4 requests waiting, open the list|a.bb-link",
+            "tag": "a",
+            "name": "4 requests waiting, open the list",
+            "size": "112x22"
+          }
+        ],
+        "contrast": [
+          {
+            "key": "span|Left",
+            "text": "Left",
+            "ratio": 4.49,
+            "need": 4.5,
+            "gradient": false
+          }
+        ],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 24,
+        "unverified": 0,
+        "offscreen": 4
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 1,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 24,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "dd \"৳19,09,600.00 21.6%\" text 146px in box 140px (overflow visible)",
+          "dd \"৳42,45,000.00 47.9%\" text 146px in box 140px (overflow visible)",
+          "dd \"৳14,85,950.50 16.8%\" text 146px in box 140px (overflow visible)"
+        ],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 27,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [
+        "dd \"৳19,09,600.00 21.6%\" text 146px in box 140px (overflow visible)",
+        "dd \"৳42,45,000.00 47.9%\" text 146px in box 140px (overflow visible)",
+        "dd \"৳14,85,950.50 16.8%\" text 146px in box 140px (overflow visible)"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 3,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 27,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 31,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 31,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 35,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 23,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 23,
+        "unverified": 0,
+        "verified": 35,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 34,
+        "unverified": 0,
+        "offscreen": 6
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 34,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 14,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 2,
+        "unverified": 0,
+        "verified": 14,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-fund",
+      "path": "/finance/fund/?id=fund_sol_operating",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "a|Request|a.bb-link.type-meta",
+            "tag": "a",
+            "name": "Request",
+            "size": "49x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 34,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 34,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "dashboard",
+      "path": "/dashboard/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "span.bb-timerail__nowlabel \"Now 11:00 AM\" text 76px in box 92px (overflow visible)"
+        ],
+        "ellipsis": 5,
+        "small": [
+          {
+            "key": "a|Experience certificate, Jamal Uddin|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Experience certificate, Jamal Uddin",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Offer letter, Ruma Begum|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Offer letter, Ruma Begum",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Payment voucher, office rent November, Sadia Chowd|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Payment voucher, office rent November, Sadia Chowd",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Salary certificate, Tahmina Akter|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Salary certificate, Tahmina Akter",
+            "size": "303x20"
+          },
+          {
+            "key": "a|Invoice, Scriptor milestone 3, Farhan Mahmud|a.type-ui.truncate",
+            "tag": "a",
+            "name": "Invoice, Scriptor milestone 3, Farhan Mahmud",
+            "size": "303x20"
+          },
+          {
+            "key": "a|4 requests waiting, open the list|a.bb-link",
+            "tag": "a",
+            "name": "4 requests waiting, open the list",
+            "size": "112x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 24,
+        "unverified": 0,
+        "offscreen": 4
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 6,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 1,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 24,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance",
+      "path": "/finance/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [
+          "dd \"৳19,09,600.00 21.6%\" text 146px in box 140px (overflow visible)",
+          "dd \"৳42,45,000.00 47.9%\" text 146px in box 140px (overflow visible)",
+          "dd \"৳14,85,950.50 16.8%\" text 146px in box 140px (overflow visible)"
+        ],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 27,
+        "unverified": 0,
+        "offscreen": 2
+      },
+      "focus": [],
+      "waived": [
+        "dd \"৳19,09,600.00 21.6%\" text 146px in box 140px (overflow visible)",
+        "dd \"৳42,45,000.00 47.9%\" text 146px in box 140px (overflow visible)",
+        "dd \"৳14,85,950.50 16.8%\" text 146px in box 140px (overflow visible)"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 3,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 27,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-requests",
+      "path": "/finance/requests/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 31,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 31,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-open",
+      "path": "/finance/requests/?id=exp_204",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 1,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 1,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-approvals",
+      "path": "/finance/requests/?tab=approvals",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Select all|input",
+            "tag": "input",
+            "name": "Select all",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0205, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0205, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0204, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0204, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0200, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0200, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0202, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0202, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0201, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0201, Nadia Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0203, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0203, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0198, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0198, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0197, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0197, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0196, Imran Hossain|input",
+            "tag": "input",
+            "name": "Select EXP-0196, Imran Hossain",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0193, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0193, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0181, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0181, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0184, Tahmina Akter|input",
+            "tag": "input",
+            "name": "Select EXP-0184, Tahmina Akter",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0187, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0187, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0190, Rafiul Islam|input",
+            "tag": "input",
+            "name": "Select EXP-0190, Rafiul Islam",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0182, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0182, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0179, Farhan Mahmud|input",
+            "tag": "input",
+            "name": "Select EXP-0179, Farhan Mahmud",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0176, Misbah Khan|input",
+            "tag": "input",
+            "name": "Select EXP-0176, Misbah Khan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0175, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0175, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0174, Ayesha Rahman|input",
+            "tag": "input",
+            "name": "Select EXP-0174, Ayesha Rahman",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0171, Abdul Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0171, Abdul Karim",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0169, Tanvir Hasan|input",
+            "tag": "input",
+            "name": "Select EXP-0169, Tanvir Hasan",
+            "size": "22x22"
+          },
+          {
+            "key": "input|Select EXP-0168, Nadia Karim|input",
+            "tag": "input",
+            "name": "Select EXP-0168, Nadia Karim",
+            "size": "22x22"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 35,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Select all|input",
+        "input|Select EXP-0205, Misbah Khan|input",
+        "input|Select EXP-0204, Ayesha Rahman|input",
+        "input|Select EXP-0200, Tanvir Hasan|input",
+        "input|Select EXP-0202, Farhan Mahmud|input",
+        "input|Select EXP-0201, Nadia Karim|input",
+        "input|Select EXP-0203, Rafiul Islam|input",
+        "input|Select EXP-0198, Misbah Khan|input",
+        "input|Select EXP-0197, Tanvir Hasan|input",
+        "input|Select EXP-0196, Imran Hossain|input",
+        "input|Select EXP-0193, Tanvir Hasan|input",
+        "input|Select EXP-0181, Misbah Khan|input",
+        "input|Select EXP-0184, Tahmina Akter|input",
+        "input|Select EXP-0187, Tanvir Hasan|input",
+        "input|Select EXP-0190, Rafiul Islam|input",
+        "input|Select EXP-0182, Tanvir Hasan|input",
+        "input|Select EXP-0179, Farhan Mahmud|input",
+        "input|Select EXP-0176, Misbah Khan|input",
+        "input|Select EXP-0175, Tanvir Hasan|input",
+        "input|Select EXP-0174, Ayesha Rahman|input",
+        "input|Select EXP-0171, Abdul Karim|input",
+        "input|Select EXP-0169, Tanvir Hasan|input",
+        "input|Select EXP-0168, Nadia Karim|input"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 23,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 23,
+        "unverified": 0,
+        "verified": 35,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-accounts",
+      "path": "/finance/requests/?tab=accounts",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 34,
+        "unverified": 0,
+        "offscreen": 6
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 34,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-request-new",
+      "path": "/finance/requests/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input||input.bb-sr",
+            "tag": "input",
+            "name": "",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 14,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [
+        {
+          "tag": "input",
+          "name": "0.00",
+          "miss": true,
+          "key": "input|0.00"
+        }
+      ],
+      "waived": [
+        "input||input.bb-sr",
+        "input|0.00"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 1,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 2,
+        "unverified": 0,
+        "verified": 14,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "finance-salary",
+      "path": "/finance/salary/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 1
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    }
+  ]
+}

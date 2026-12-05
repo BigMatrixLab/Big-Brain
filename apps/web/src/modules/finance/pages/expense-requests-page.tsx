@@ -68,7 +68,7 @@ export default function ExpenseRequestsPage() {
   };
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title="Expense requests"
         breadcrumbs={superadmin ? [{ label: "Finance", href: routes.finance }] : undefined}
@@ -142,6 +142,6 @@ export default function ExpenseRequestsPage() {
           });
         }}
       />
-    </>
+    </div>
   );
 }

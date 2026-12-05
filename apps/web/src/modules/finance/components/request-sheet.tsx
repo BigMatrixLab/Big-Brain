@@ -88,7 +88,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
 
   return (
     <>
-      <Sheet open={id !== null} onClose={onClose} title={data ? `Expense request ${data.reference}` : "Expense request"} className="max-w-[520px]!">
+      <Sheet open={id !== null} onClose={onClose} title={data ? `Expense request ${data.reference}` : "Expense request"} className="bb-cardsheet max-w-[520px]!">
         <div className="p-4 outline-none" ref={bodyRef} tabIndex={-1}>
           {request.status === "loading" ? (
             <ExpenseRequest bare request={PLACEHOLDER} loading />

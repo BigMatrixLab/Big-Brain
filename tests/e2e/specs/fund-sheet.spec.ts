@@ -50,7 +50,8 @@ test.describe("Fund sheet like the finance sheet", () => {
     await expect(row).toContainText("Survey team");
     await expect(row).toContainText("৳12,000.00");
     await expect(row).toContainText("RCP-2001");
-    await expect(row).toContainText("Paid");
+    // Paid is the default for an expense, so the register shows a status only when an entry is voided.
+    await expect(row).not.toContainText("Voided");
     await expect(main(page).getByRole("group", { name: "Totals for the rows shown" })).toContainText("৳12,000.00");
   });
 });

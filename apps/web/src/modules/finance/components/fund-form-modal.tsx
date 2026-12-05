@@ -87,7 +87,7 @@ export function FundFormModal({ open, fund, onClose, onSaved }: FundFormModalPro
       onClose={onClose}
       icon={fund ? Pencil : Landmark}
       title={fund ? `Edit ${fund.name}` : "New grant"}
-      className="w-[720px]!"
+      className="bb-cardsheet w-[720px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

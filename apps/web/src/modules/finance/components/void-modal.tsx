@@ -47,6 +47,7 @@ export function VoidModal({ transaction, onClose, onVoided }: VoidModalProps) {
       onClose={onClose}
       role="alertdialog"
       icon={Trash2}
+      className="bb-cardsheet"
       title={`Void this ${noun}?`}
       footer={
         <>

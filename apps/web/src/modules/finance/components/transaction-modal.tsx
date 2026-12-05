@@ -111,7 +111,7 @@ export function TransactionModal({ open, onClose, fund, closedMonths, projects, 
       onClose={onClose}
       icon={editing ? Pencil : income ? Banknote : ReceiptText}
       title={title}
-      className="w-[560px]!"
+      className="bb-cardsheet w-[560px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
