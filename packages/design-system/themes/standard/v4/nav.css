@@ -34,6 +34,7 @@
 .bb-segctrl button:hover { background: transparent; color: var(--text); }
 .bb-segctrl button[aria-pressed="true"] { background: var(--thumb); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent), 0 0 0 0.5px color-mix(in srgb, #000 6%, transparent); }
 .bb-segctrl.is-ready button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.bb-segctrl.is-ready button[aria-pressed="true"]:focus-visible { box-shadow: var(--ring-focus); }
 .bb-segctrl button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-segctrl--sm { padding: 2px; }
 .bb-segctrl--sm button { height: 26px; padding: 0 10px; font-size: 12px; }

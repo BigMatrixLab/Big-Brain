@@ -78,12 +78,12 @@ export function OpsStage({ children }: { children: ReactNode }) {
   const clock = useLocalClock();
   return (
     <div className="bb-opsstage">
-      <div aria-hidden className="bb-opsstage__bg" />
-      <div aria-hidden className="bb-opsstage__rain">
+      <div aria-hidden className="bb-opsstage__bg standard:hidden" />
+      <div aria-hidden className="bb-opsstage__rain standard:hidden">
         <DataRain className="bb-opsstage__raincanvas" />
       </div>
 
-      <header className="bb-opsstage__bar">
+      <header className="bb-opsstage__bar standard:hidden">
         <span className="bb-opsstage__brand">
           <span aria-hidden className="bb-logo h-[26px] w-6" />
           Big-Matrix Ops
@@ -116,7 +116,7 @@ export function OpsStage({ children }: { children: ReactNode }) {
 
       <div className="bb-opsstage__card">{children}</div>
 
-      <section aria-labelledby={titleId} className="bb-opsstage__hero">
+      <section aria-labelledby={titleId} className="bb-opsstage__hero standard:hidden">
         <h2 id={titleId} className="bb-opsstage__title">
           <span>Big-Matrix</span>
           <span className="bb-opsstage__outline" data-text="Operations">
@@ -162,7 +162,7 @@ export function OpsStage({ children }: { children: ReactNode }) {
       {/* Two identical groups, each wider than any screen (the list three
           times over); moving the track by half its width brings the second
           exactly where the first was, so the loop has no seam. */}
-      <div aria-hidden className="bb-opsstage__ticker">
+      <div aria-hidden className="bb-opsstage__ticker standard:hidden">
         <div className="bb-opsstage__track">
           {[0, 1].map((group) => (
             <ul key={group}>

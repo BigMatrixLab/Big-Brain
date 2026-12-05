@@ -8,7 +8,15 @@ import { cx, LoadingRegion, Skeleton } from "@big-brain/ui";
 
 /** The Big-Matrix Ops logo at sign-in size, in the accent colour (.bb-logo in the theme CSS). */
 export function BrandMark() {
-  return <span aria-hidden className="bb-logo h-14 w-[52px]" />;
+  return (
+    <>
+      {/* FUI keeps its large logo; Standard shows the logo on an ink tile (.bb-signin__mark). */}
+      <span aria-hidden className="bb-logo bb-signin__oldlogo h-14 w-[52px] standard:hidden" />
+      <span aria-hidden className="bb-signin__mark fui:hidden">
+        <span className="bb-logo" />
+      </span>
+    </>
+  );
 }
 
 export type TileTone = "accent" | "success" | "attention" | "danger";
@@ -21,6 +29,7 @@ export function StatusTile({ icon: Icon, tone = "accent" }: { icon: LucideIcon; 
   return (
     <span
       aria-hidden
+      data-tone={tone}
       className="bb-icon-tile bb-icon-tile--lg fui:inline-grid fui:size-12 fui:place-content-center fui:border fui:border-(--tone) fui:text-(--tone)"
       style={{ "--tone": `var(--${tone})` } as CSSProperties}
     >

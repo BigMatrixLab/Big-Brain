@@ -225,6 +225,53 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
 .bb-signin :is(.bb-link, a.bb-link) { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--text) 30%, transparent); }
 .bb-signin .bb-alert { box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 12%, transparent); }
 
+/* Phase 5: auth pages. The sign-in stage (rain, readout, hero, ticker) is FUI's; Standard shows only the card, centred in the public frame.
+   The markup carries standard:hidden too; these rules win over the unlayered stage CSS that sets display. */
+:root[data-theme="standard"] .bb-opsstage { display: contents; }
+:root[data-theme="standard"] .bb-opsstage > :is(.bb-opsstage__bg, .bb-opsstage__rain, .bb-opsstage__bar, .bb-opsstage__hero, .bb-opsstage__ticker) { display: none; }
+:root[data-theme="standard"] .bb-opsstage__card { display: flex; justify-content: center; width: 100%; padding: 0; }
+:root[data-theme="standard"] .bb-signin__oldlogo { display: none; }
+.bb-signin__mark .bb-logo { width: 26px; height: 26px; }
+/* The older stage rules give the card 80% paper and a 10px blur; the glass tokens take over (and turn solid under reduced transparency). */
+:root:not(#bb-ov) .bb-signin { background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+/* Status tiles: ink for the brand tone, a tinted tile in the tone's colour for the rest. */
+.bb-signin__brand > .bb-icon-tile:not([data-tone="accent"]) { background: color-mix(in srgb, var(--tone, var(--text)) 14%, transparent); color: var(--tone, var(--text)); }
+.bb-signin__brand > .bb-icon-tile .bb-ico { stroke-width: 1.75; }
+/* The way back: a plain muted link in Standard (the decoding glyph effect and the second chevron are FUI's). */
+:root[data-theme="standard"] .bb-authback { --ab: var(--text-muted); color: var(--text); font: 500 13px/18px var(--font-body); letter-spacing: 0; text-transform: none; }
+:root[data-theme="standard"] .bb-authback::after, :root[data-theme="standard"] .bb-authback__glitch { display: none; }
+:root[data-theme="standard"] .bb-authback__ghost { color: inherit; }
+:root[data-theme="standard"] .bb-authback__chevrons .bb-ico + .bb-ico { display: none; }
+:root[data-theme="standard"] .bb-authback__chevrons .bb-ico { stroke-width: 2; translate: none !important; }
+:root[data-theme="standard"] .bb-authback:hover .bb-authback__ghost { text-decoration: underline; text-underline-offset: 3px; }
+/* The six code wells share the card's width on phones instead of overflowing its padding. */
+.bb-signin .bb-code:not(.bb-code--recovery) { width: 100%; justify-content: center; }
+.bb-signin .bb-code:not(.bb-code--recovery) .bb-code__cell { flex: 1 1 0; min-width: 0; max-width: 46px; }
+.bb-signin .bb-code:not(.bb-code--recovery) input { width: 100%; min-width: 0; }
+/* Targets: 24px on desktop, 44px below 1440 (phones and tablets). */
+.bb-signin .bb-check input { min-width: 24px; min-height: 24px; }
+.bb-signin .bb-authback { min-height: 24px; }
+.bb-signin .bb-field__labelrow .bb-link, .bb-signin__foot a, .bb-signin__foot .bb-link { display: inline-flex; align-items: center; min-height: 24px; }
+.bb-signin .bb-field__labelrow .bb-link { margin-block: -3px; }
+@media (max-width: 1439px) {
+  .bb-signin .bb-btn, .bb-signin .bb-segctrl button, .bb-signin .bb-authback, .bb-signin__foot a, .bb-signin__foot .bb-link, .bb-signin .bb-check { min-height: 44px; }
+  .bb-signin .bb-field__labelrow .bb-link { min-height: 44px; margin-block: -13px; }
+  .bb-signin .bb-phone__country { min-height: 44px; }
+  .bb-signin .bb-control__action { width: 44px; height: 44px; right: 6px; }
+  .bb-signin .bb-code:not(.bb-code--recovery) { gap: 4px; }
+  .bb-signin .bb-code:not(.bb-code--recovery) .bb-code__gap { margin: 0; }
+  /* The mock data panel button (mock builds only) is a control too. */
+  button[aria-label="Open the mock data panel"] { min-height: 44px; }
+}
+/* The email or account chip under the title: a quiet pill, not an amber outline. */
+:root[data-theme="standard"] .bb-authchip { border-radius: var(--radius-pill); background: var(--hover); color: var(--text); box-shadow: none; border: 0; }
+:root[data-theme="standard"] .bb-authchip .bb-ico { color: var(--text-muted); }
+/* Muted and amber text stay at 4.5:1 over the glass and the amber glow. */
+:root[data-mode="light"] :is(.bb-signin, .bb-publicfoot) { --text-muted: #57575c; --text-label: #57575c; --accent-text: #92400e; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-mode="dark"]):not([data-mode="light"]) :is(.bb-signin, .bb-publicfoot) { --text-muted: #57575c; --text-label: #57575c; --accent-text: #92400e; }
+}
+
 /* ---------- Touch: 44px targets ---------- */
 @media (pointer: coarse) {
   .bb-menu__item { min-height: 44px; }

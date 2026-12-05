@@ -23,7 +23,7 @@ export function TwoFactorPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <TextLink href={routes.settings("security")} className="type-meta inline-flex w-fit items-center gap-1">
+        <TextLink href={routes.settings("security")} className="type-meta inline-flex min-h-6 w-fit items-center gap-1 max-[1439px]:min-h-11">
           <ChevronLeft className="bb-ico" aria-hidden />
           Settings
         </TextLink>
@@ -91,7 +91,7 @@ export function TwoFactorPage() {
               headingLevel={2}
               title="Two-step sign-in is on"
               action={
-                <Button variant="secondary" icon={Smartphone} onClick={() => setMode("setup")}>
+                <Button variant="secondary" icon={Smartphone} className="max-[1439px]:min-h-11" onClick={() => setMode("setup")}>
                   Set up on a new phone
                 </Button>
               }

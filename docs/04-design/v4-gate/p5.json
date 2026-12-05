@@ -1,0 +1,5767 @@
+{
+  "mode": "compare",
+  "label": "p5",
+  "date": "2026-12-05",
+  "rows": [
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 16,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 16,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 390,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 11,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 11,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 16,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 16,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 390,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+            "tag": "button",
+            "name": "Entity: All",
+            "size": "64x32"
+          },
+          {
+            "key": "button|Search|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Search",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Account menu for Tanvir Hasan",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 378,
+        "clientWidth": 390,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Entity: All|button#_r_5_-trigger.bb-btn.bb-btn--ghost",
+        "button|Search|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Account menu for Tanvir Hasan|button#_r_a_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 5,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 5,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 17,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 17,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 768,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 17,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 17,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 756,
+        "clientWidth": 768,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 768,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 3,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 3,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 17,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 17,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 1024,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_b_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent",
+            "tag": "input",
+            "name": "on",
+            "size": "24x24"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|on|input#bb_r_d_.indeterminate:border-accent.indeterminate:bg-accent"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 17,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 17,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1012,
+        "clientWidth": 1024,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 1024,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [
+          {
+            "key": "a|Skip to content|a.bb-btn.bb-btn--secondary",
+            "tag": "a",
+            "name": "Skip to content",
+            "size": "135x40"
+          },
+          {
+            "key": "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Collapse sidebar",
+            "size": "32x32"
+          },
+          {
+            "key": "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Notifications, 5 unread",
+            "size": "40x40"
+          },
+          {
+            "key": "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon",
+            "tag": "button",
+            "name": "Help",
+            "size": "40x40"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "a|Skip to content|a.bb-btn.bb-btn--secondary",
+        "button|Collapse sidebar|button.bb-btn.bb-btn--icon",
+        "button|Notifications, 5 unread|button.bb-btn.bb-btn--icon",
+        "button|Help|button#_r_8_-trigger.bb-btn.bb-btn--icon"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 4,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 4,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 17,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 17,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 1440,
+      "mode": "light",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 6,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 6,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-error",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 7,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 7,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-verify",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "sign-in-recovery",
+      "path": "/sign-in/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "new-password",
+      "path": "/sign-in/new-password/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-password",
+      "path": "/forgot-password/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "forgot-sent",
+      "path": "/forgot-password/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 5,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 5,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "reset-password",
+      "path": "/reset-password/?token=demo-reset",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite",
+      "path": "/invite/?token=demo-invite",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 13,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 13,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-profile",
+      "path": "/invite/?token=demo-invite",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 1,
+        "small": [
+          {
+            "key": "input|Profile photo|input.bb-sr",
+            "tag": "input",
+            "name": "Profile photo",
+            "size": "1x1"
+          }
+        ],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 17,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [
+        "input|Profile photo|input.bb-sr"
+      ],
+      "summary": {
+        "overflow": 0,
+        "small": 1,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 1,
+        "unverified": 0,
+        "verified": 17,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "invite-expired",
+      "path": "/invite/?token=expired-invite",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 3,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 3,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "offline",
+      "path": "/offline/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 8,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 8,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "install",
+      "path": "/install/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 28,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 28,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "not-found",
+      "path": "/a-page-that-does-not-exist/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1428,
+        "clientWidth": 1440,
+        "sampled": 4,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 4,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    },
+    {
+      "page": "two-factor-setup",
+      "path": "/settings/security/2fa/",
+      "width": 1440,
+      "mode": "dark",
+      "errors": [],
+      "notes": [],
+      "measures": {
+        "overflow": [],
+        "clipped": [],
+        "ellipsis": 0,
+        "small": [],
+        "contrast": [],
+        "pageOverflow": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "sampled": 26,
+        "unverified": 0,
+        "offscreen": 0
+      },
+      "focus": [],
+      "waived": [],
+      "summary": {
+        "overflow": 0,
+        "small": 0,
+        "smallNew": 0,
+        "focus": 0,
+        "focusNew": 0,
+        "contrast": 0,
+        "contrastNew": 0,
+        "clipped": 0,
+        "clippedNew": 0,
+        "waived": 0,
+        "unverified": 0,
+        "verified": 26,
+        "errors": 0
+      },
+      "new": {
+        "small": [],
+        "focus": [],
+        "contrast": [],
+        "clipped": []
+      },
+      "result": "pass"
+    }
+  ]
+}

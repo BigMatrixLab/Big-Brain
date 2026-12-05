@@ -81,3 +81,23 @@ Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light a
 - Typecheck, `@big-brain/web` tests (59) and `@big-brain/ui` tests pass. FUI files untouched.
 - Not checked: FUI (per owner, Phase 17); WebKit and Firefox.
 - Gate runs longer than 30 minutes are killed when started as a background task; run the full gate with `timeout` set to 2 hours.
+
+## Phase 5: sign-in, 2FA, invite, 5 Dec 2026: PASS
+
+Checked with Playwright Chromium, 390, 768, 1024 and 1440 wide, Standard light and dark, plus hand checks of the keyboard path (Tab, Enter) through sign-in and the code step. 14 public pages and states were added to the gate, plus the signed-in 2FA setup page: 15 pages x 4 widths x 2 modes = 120 checks, 120 pass.
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Sign-in (and wrong-password state) | Pass 8/8 each | D5.7: one centred glass card over the ambient field. The FUI stage (data rain, readout bar, "Operations" hero, ticker) is hidden in Standard with `standard:hidden` plus an explicit rule in `v4/overlays.css` (the stage CSS is unlayered and beats the utility); FUI markup and CSS are untouched. The logo sits on an ink tile (Standard-only element, `fui:hidden`; the old logo is `standard:hidden`). The older stage rules gave the card 80% paper and a 10px blur; the glass tokens now apply, and turn solid under reduced transparency. |
+| Verify (app, email, recovery) | Pass 8/8 each | Six code wells share the card width on phones (they overflowed the card padding at 390 and were 43px wide). The way-back link is a plain link in Standard (no decoding glyphs or second chevron; those stay for FUI). Account chip is a quiet pill. Segmented control: the selected option now shows the focus ring (it was cleared by the `is-ready` rule, a Phase 2 gap). |
+| Forgot password (form and sent), reset password, new password | Pass 8/8 each | Status tiles take their tone as a tint (ink for the brand tone). |
+| Invite (step 1, profile step, expired link) | Pass 8/8 each | Same card on the wide width (560px). |
+| Offline, install, not found | Pass 8/8 each | Not found expects the 404 status the static server returns for an unknown path. |
+| Two-factor setup (Settings, in the shell) | Pass 8/8 | "Settings" back link and "Set up on a new phone" given 44px below 1440 and 24px at 1440. |
+
+- Targets: inside auth cards, buttons, segmented options, the way-back link, footer links, the "Forgot password?" link (hit area grows without moving the label), the show-password button and the country button are 44px below 1440 and 24px at 1440. The mock data panel button is 44px below 1440 (mock builds only).
+- Public frame footer ("Big-Matrix Solutions and Big-Matrix R&D Lab") now shows in Standard under the card, and its text is darkened in light mode (4.2:1 over the glow before). The Phase 1 contrast bridge in `v4/base.css` was removed and replaced by the same values scoped to `.bb-signin` and `.bb-publicfoot`.
+- Waivers (all in `scripts/design/v4-pages.json`): the 24px checkbox box on the verify and recovery states (its 44px row is the target); the 1px hidden "Profile photo" file input (its drop zone and button are the targets); seven app shell controls on the 2FA setup page that are 40px or less with a mouse pointer (same shell on every page, Phase 4 passes them against its baseline; until Phase 16).
+- Reduced motion: no new animation. Reduced transparency: read from the CSS (glass tokens become solid), as in Phase 4.
+- Tests: typecheck passes; `@big-brain/web` 313 tests pass; sign-in-2fa, invite, two-factor-setup and accessibility specs (`E2E_PORT=4793`, desktop and phone) 80 passed, 2 failed, both the known accessibility `/projects/` (desktop and phone). No visible copy changed. `@big-brain/ui` untouched.
+- Not checked: FUI (per owner, Phase 17); WebKit and Firefox; the gate's screenshot step (its output folder is a Windows path, so it was run with `--no-shots`; screenshots were taken separately into `/home/user/bb-v4-shots`).

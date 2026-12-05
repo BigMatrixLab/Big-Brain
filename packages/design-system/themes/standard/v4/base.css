@@ -81,10 +81,3 @@ html, body { background: var(--ambient) fixed; }
 /* ---------- Helpers any batch may use ---------- */
 .bb-glass { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); }
 .bb-glass--strong { background: var(--glass-strong); }
-
-/* Bridge (remove in Phase 5): the sign-in stage sits on the amber glow, where --text-muted and --accent-text fall to about 4.2:1 in light.
-   Darker values inside the stage only, light mode only (dark is not affected). */
-:root[data-mode="light"] .bb-opsstage { --text-muted: #57575c; --text-label: #57575c; --accent-text: #92400e; }
-@media (prefers-color-scheme: light) {
-  :root:not([data-mode="dark"]):not([data-mode="light"]) .bb-opsstage { --text-muted: #57575c; --text-label: #57575c; --accent-text: #92400e; }
-}
