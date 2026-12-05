@@ -5,10 +5,12 @@ import Link from "next/link";
 import { Bell, BellOff, CircleCheck, Info, Lock, Minus, Smartphone } from "lucide-react";
 import type { NotificationChannel, NotificationPrefCell, NotificationPrefRow } from "@big-brain/types";
 import { Alert, Button, LoadingRegion, Panel, SkeletonItem, StatusTag, Switch, Table, Tooltip, cx, useToast, type TableColumn } from "@big-brain/ui";
+import { ActivityEmailSection } from "./activity-email-section";
 import { LevelMeter } from "./level-meter";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
 import { pushSupport, subscribeToPush, type PushSupport } from "@/shared/pwa/push";
 import { PageError } from "@/shell/states";
 
@@ -20,10 +22,12 @@ const CHANNELS: Array<{ id: NotificationChannel; label: string; tone: string }> 
 ];
 
 export function NotificationsSection() {
+  const { can } = useViewer();
   return (
     <div className="flex flex-col gap-5">
       <DevicePush />
       <Preferences />
+      {can("superadmin") ? <ActivityEmailSection /> : null}
     </div>
   );
 }
