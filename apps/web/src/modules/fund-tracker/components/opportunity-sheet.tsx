@@ -29,7 +29,7 @@ export interface OpportunitySheetProps {
 /** One funding call in a side sheet: its facts, files and history, with Edit and Archive. */
 export function OpportunitySheet({ id, title, version, onClose, onEdit, onArchive }: OpportunitySheetProps) {
   return (
-    <Sheet open={id !== null} onClose={onClose} title={title ?? "Funding call"} className="max-w-[520px]!">
+    <Sheet open={id !== null} onClose={onClose} title={title ?? "Funding call"} className="bb-cardsheet max-w-[520px]!">
       {id ? <SheetBody id={id} version={version} onClose={onClose} onEdit={onEdit} onArchive={onArchive} /> : null}
     </Sheet>
   );
@@ -49,7 +49,7 @@ function SheetBody({ id, version, onClose, onEdit, onArchive }: { id: string; ve
 
   if (detail.status === "loading") {
     return (
-      <LoadingRegion label="Loading funding call" className="flex flex-col gap-4 p-4">
+      <LoadingRegion label="Loading funding call" className="bb-cardsheet flex flex-col gap-4 p-4">
         <SkeletonText lines={["60%", "40%", "50%"]} />
         <Skeleton shape="block" height={160} />
       </LoadingRegion>
@@ -60,7 +60,7 @@ function SheetBody({ id, version, onClose, onEdit, onArchive }: { id: string; ve
   }
   const d = detail.data;
   return (
-    <div className="flex flex-col gap-5 p-4">
+    <div className="bb-cardsheet flex flex-col gap-5 p-4">
       <Facts card={d} />
       <div className="flex flex-wrap gap-2 border-t border-separator pt-4">
         <Button variant="secondary" icon={Pencil} onClick={() => onEdit(d)}>
