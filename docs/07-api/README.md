@@ -427,7 +427,7 @@ Client module: `audit`. Append-only.
 | PUT | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Upload target: streams the body into R2 and marks the file confirmed. The signature is the permission; no session needed |
 | POST | `/api/v1/files/:id/confirm` | M (uploader) | Checks the bytes are in R2 and records the size |
 | GET | `/api/v1/files/:id/url` | Depends on what the file is attached to | Signed download URL (5 minutes) after the owning module's access check; `not_found` otherwise |
-| GET | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Download target: streams the file from R2 |
+| GET | `/api/v1/files/:id/blob?exp=&sig=&dl=` | Signed URL | Download target: streams the file from R2. Sent `inline` only for `application/pdf`, `image/png`, `image/jpeg`, `image/webp`, `image/gif` and `image/avif`; every other type (HTML, SVG, octet-stream, Office files) is an `attachment`, and so is any type with `dl=1`. `dl` is not part of the signature (a disposition is not a permission). Always sends `x-content-type-options: nosniff` and a `filename` with an ASCII fallback plus `filename*=UTF-8''...` (decision 0018) |
 | GET | `/api/v1/people/:id/avatar` | M | The person's profile photo (any signed-in person may read it) |
 | POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due`, `fund-deadlines` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
 | GET | `/api/dev/mail` | Development only | HTML list of the emails waiting in the outbox (invite links, reset links, sign-in codes). `not_found` unless `ENVIRONMENT` is `development` or `test` |

@@ -11,8 +11,10 @@ export const files = sqliteTable("files", {
   contentType: text("content_type").notNull(),
   sizeBytes: integer("size_bytes").notNull(),
   sha256: text("sha256"),
-  /** Module that decides who may read it: "avatar", "card", "chat", "expense", "fund", "fund_call", "document", "person_file". */
+  /** Module that decides who may read it: "avatar", "card", "chat", "expense", "fund", "fund_call", "document", "person_file", "library". */
   ownerModule: text("owner_module").notNull(),
+  /** Storage bucket holding the object (decision 0018). Only "r2-main" exists today. */
+  bucket: text("bucket").notNull().default("r2-main"),
   uploadedBy: text("uploaded_by").notNull(),
   createdAt: integer("created_at").notNull(),
   /** Set by POST /v1/files/:id/confirm once the bytes are in R2. */

@@ -52,7 +52,7 @@ export const MessageRow = memo(function MessageRow({
   handlers,
 }: MessageRowProps) {
   const { data, record, pending, deleted, own } = message;
-  const { open } = useOpenFile();
+  const { open, download } = useOpenFile();
 
   if (editing && record) {
     return (
@@ -120,7 +120,8 @@ export const MessageRow = memo(function MessageRow({
         }
         onRetry={pending ? () => handlers.onRetry(pending.clientId) : undefined}
         onMentionClick={handlers.onMentionClick}
-        onDownload={live ? (_id, file) => void open(file.id, file.name, () => api.files.url(file.id)) : undefined}
+        onDownload={live ? (_id, file) => void download(file.id, file.name, () => api.files.url(file.id)) : undefined}
+        onOpenAttachment={live ? (_id, file) => void open(file.id, file.name, () => api.files.url(file.id)) : undefined}
       />
       {sound && (
         <div className="pb-1 pl-16">

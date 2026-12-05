@@ -8,7 +8,7 @@
 // order declared first, so Tailwind utilities can still adjust a bb- element
 // and preflight never overrides the component styles.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { flipTokens, lightAccents, lightBlock, wrapNeutrals } from "./fui-light.mjs";
@@ -64,3 +64,15 @@ for (const file of readdirSync(flagSource)) {
   flags += 1;
 }
 console.log(`${flags} country flags copied to public/flags`);
+
+// The pdf.js worker and data files for the file viewer (shared/files/pdf-pages.tsx). Served from the
+// static export under /pdfjs/, from the pinned pdfjs-dist, so nothing is bundled or fetched from a CDN:
+// standard_fonts (the 14 base PDF fonts), cmaps (CJK text) and wasm (JPEG 2000 and JBIG2 images).
+const pdfSource = join(appDir, "node_modules", "pdfjs-dist");
+const pdfTarget = join(appDir, "public", "pdfjs");
+mkdirSync(pdfTarget, { recursive: true });
+copyFileSync(join(pdfSource, "build", "pdf.worker.min.mjs"), join(pdfTarget, "pdf.worker.min.mjs"));
+for (const dir of ["standard_fonts", "cmaps", "wasm"]) {
+  cpSync(join(pdfSource, dir), join(pdfTarget, dir), { recursive: true });
+}
+console.log("pdf.js worker, fonts, cmaps and wasm copied to public/pdfjs");

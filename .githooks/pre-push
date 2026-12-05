@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs on every `git push` (enabled by `pnpm install`):
-#   1. the CI checks on this machine (GitHub Actions is unavailable for this repository);
-#   2. when the push goes to main: build and deploy to the live site
+#   1. the CI checks on this machine (typecheck and unit tests);
+#   2. when the push goes to main: GitHub Actions deploys it (.github/workflows/deploy.yml);
+#      BB_LOCAL_DEPLOY=1 deploys from this computer instead
 #      (scripts/deployment/auto-deploy.mjs explains when it skips).
 # Full suite with the browser tests: pnpm check
 

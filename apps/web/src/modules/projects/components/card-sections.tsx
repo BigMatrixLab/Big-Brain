@@ -223,7 +223,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
   const [uploads, setUploads] = useState<Upload[]>([]);
   const cardRef = useRef(card.id);
   cardRef.current = card.id;
-  const { open, opening } = useOpenFile();
+  const { open, download, opening } = useOpenFile();
 
   const patch = (id: string, change: Partial<Upload> | null) =>
     setUploads((list) => (change === null ? list.filter((u) => u.id !== id) : list.map((u) => (u.id === id ? { ...u, ...change } : u))));
@@ -295,7 +295,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
                 icon={Download}
                 size="sm"
                 disabled={!a.fileId || opening === a.id}
-                onClick={() => void open(a.id, a.name, () => api.files.url(a.fileId as string))}
+                onClick={() => void download(a.id, a.name, () => api.files.url(a.fileId as string))}
               />
             </li>
           ))}

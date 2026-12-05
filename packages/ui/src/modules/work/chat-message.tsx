@@ -124,6 +124,8 @@ export interface ChatMessageProps {
   onDelete?: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
   onDownload?: (messageId: string, attachment: WorkAttachment) => void;
+  /** Clicking the file name. Defaults to `onDownload`; the icon always downloads. */
+  onOpenAttachment?: (messageId: string, attachment: WorkAttachment) => void;
   onMentionClick?: (mention: MessageMention) => void;
   /** Icon for a system line. Default Info. */
   systemIcon?: LucideIcon;
@@ -149,6 +151,7 @@ export function ChatMessage({
   onDelete,
   onRetry,
   onDownload,
+  onOpenAttachment,
   onMentionClick,
   systemIcon: SystemIcon = Info,
   className,
@@ -406,7 +409,7 @@ export function ChatMessage({
               </span>
               <span className="min-w-0 break-all">
                 {onDownload && settled ? (
-                  <button type="button" className="bb-link break-all text-left" onClick={() => onDownload(message.id, file)}>
+                  <button type="button" className="bb-link break-all text-left" onClick={() => (onOpenAttachment ?? onDownload)(message.id, file)}>
                     {file.name}
                   </button>
                 ) : (

@@ -2,7 +2,55 @@
 
 First written 18 Nov 2026 for building the pages; updated 19 Nov 2026 when the backend was built. Read this first.
 
-## Current hand-off (updated 2 Dec 2026): read this section first
+## Cloud hand-off (5 Dec 2026): read this section first
+
+The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**. It holds `main` plus Slice A. The older sections below are background.
+
+### State
+
+- `main` (`6ae8a92` and earlier) is **live**. It includes the Standard v4 redesign Phases 0 to 3, the teammate's settings and UI update (`3d2303b`), and the plan docs.
+- Branch `doc-hub` holds **Slice A** of `docs/01-product/document-hub-library-plan.md`, validated on 5 Dec 2026:
+  - typecheck, `pnpm test`, `pnpm build`, `pnpm install --frozen-lockfile` with pnpm 10.28.0;
+  - the avatar route serves only raster photos with `nosniff`; PDF pages draw lazily; pdf.js fonts,
+    cmaps and wasm are served from `/pdfjs/`;
+  - e2e: `file-viewer` (desktop and `@phone`, keyboard), `chat`, `expense-request`, `project-hub`,
+    `issue-document`;
+  - viewer screenshots in Standard light, Standard dark and FUI at 1280 and 390, text contrast 4.5:1.
+    On phones the full-screen viewer now uses the solid surface in Standard.
+  - Known pre-existing e2e failures, not caused by this work: a11y `/projects/` (desktop and phone), `fund-sheet`, `fund-tracker`, `home-cards`, logbook keyboard (desktop and phone), projects "Member sees only their projects", and a flaky 2FA test.
+- Branch `wip/standard-v4-phase4` holds the Standard v4 Phase 4 app shell: rail, context panel, tablet overlay and voice dock. It is **paused** and not validated. The owner said "feature first, redesign later". When it resumes, the gate failures left to fix are listed in `docs/04-design/v4-port-log.md` and in the plan `docs/01-product/standard-v4-plan.md`. FUI parity runs once, in Phase 17, against snapshots taken from `3d2303b`.
+
+### Next, in order
+
+1. Finish Slice A's validation (the list above), then commit.
+2. **Slice B, the library**, then **Slice C, the storage meter and export**, both from `docs/01-product/document-hub-library-plan.md`. Each slice:
+   - build;
+   - check: typecheck, unit tests, API permission tests (Member, Admin, Superadmin, an outsider), its own e2e spec on the mock build, and screenshots at 1440 and 390 in Standard light, Standard dark and FUI;
+   - commit.
+3. Then the Superadmin activity email (`feature-plan.md`, Notifications, "Superadmin activity email").
+4. Later: the remaining Standard v4 redesign phases (5 to 17), and decision 0019 (two Cloudflare accounts), which waits until the owner says to start.
+
+### Cloud environment rules
+
+- **Every change to `main` deploys** through GitHub Actions (workflow Deploy, `.github/workflows/deploy.yml`): D1 migrations, build, deploy, using the repository secret `CLOUDFLARE_API_TOKEN`. See the README, "Auto-deploy when you push to main".
+  - `main` is protected by a GitHub rule: a direct `git push origin main` is rejected ("commit_refs_rules"). Change `main` only through a pull request.
+  - Work on `doc-hub`. When the owner says to deploy: open a pull request from `doc-hub` to `main` and merge it. Afterwards, check the Deploy run passed (`gh run list --workflow Deploy`) and that the live site answers (https://big-brain.mkhanmisbah007.workers.dev/sign-in/ gives 200).
+- Setup:
+  - `pnpm install`, which also enables the pre-push checks;
+  - `pnpm exec playwright install --with-deps chromium`.
+  - The e2e tests run on the static mock build (`pnpm build`, then `pnpm e2e:only <spec>`) and need no secrets. API tests run in the local Workers pool (`pnpm test`).
+- Git:
+  - conventional commits, with no line over 100 characters;
+  - **no `Co-Authored-By` or other AI attribution lines** (project rule);
+  - never `--no-verify`;
+  - push `doc-hub` after each committed slice; change `main` (which deploys) only when the owner asks.
+- Models (the cloud has no RAM limit):
+  - Opus plans, splits the work, writes exact briefs, reviews every agent's result and runs the final gates.
+  - Sonnet agents write the code. Run several in parallel when the work splits cleanly, with no two agents editing the same file.
+  - After each batch, Opus checks the result (typecheck, tests, review) before starting the next.
+- Replies to the owner: short bullets, the result first, one screenful.
+
+## Previous hand-off (updated 2 Dec 2026)
 
 All five phases of the "Connected Big Brain" plan (`docs/01-product/connected-plan.md`) are built, committed on `main` and pushed. See "Deploying" for what is live.
 

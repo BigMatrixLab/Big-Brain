@@ -5,3 +5,5 @@ next-env.d.ts
 *.tsbuildinfo
 # Copied from country-flag-icons by scripts/sync-themes.mjs
 /public/flags/
+# Copied from pdfjs-dist by scripts/sync-themes.mjs
+/public/pdfjs/

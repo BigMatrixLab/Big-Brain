@@ -1788,3 +1788,17 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-notice.is-danger { background: color-mix(in srgb, var(--hud-red) 14%, transparent); box-shadow: inset 2px 0 0 var(--hud-red-text); color: var(--hud-red-text); }
 [data-theme="fui"] .bb-notice.is-danger > .bb-ico { color: var(--hud-red-text); }
 [data-theme="fui"] .bb-gridhint { padding: 6px 10px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark); }
+
+/* File viewer (shared/files/file-viewer.tsx): a large dialog, up to 1100px by 90dvh, full screen on phones.
+   The bar holds Download and Open in new tab; the stage holds the image or the PDF pages. */
+.bb-modal-backdrop > .bb-modal.bb-file-viewer { display: flex; flex-direction: column; width: min(1100px, 100%); height: min(90dvh, 100%); max-height: 90dvh; }
+.bb-modal.bb-file-viewer > .bb-modal__head { flex: none; }
+.bb-modal.bb-file-viewer > .bb-modal__head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-modal.bb-file-viewer > .bb-modal__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-3); min-height: 0; overflow: hidden; }
+.bb-file-viewer__bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.bb-file-viewer__stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+@media (max-width: 639px) {
+  .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal.bb-file-viewer { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0 !important; }
+  /* Full screen, the Standard glass would show the page through at 20%: use the solid surface. */
+  :root[data-theme="standard"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal.bb-file-viewer { background: var(--surface); }
+}
