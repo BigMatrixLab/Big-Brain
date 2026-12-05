@@ -3123,6 +3123,13 @@
     },
     {
       "page": "library-add",
+      "match": "Funding call",
+      "rule": "contrast",
+      "reason": "false reading at 390: the Funding call label sits under the dialog's footer edge, so the gate samples the page behind the dialog (same as the (optional) mark above; the row moved after the People merge)",
+      "until": "none"
+    },
+    {
+      "page": "library-add",
       "match": "Shown in the versions list",
       "rule": "contrast",
       "reason": "false reading at 768: the hint sits at the scroll area's edge under the dialog footer, so the gate samples the page behind (as Phase 9)",
