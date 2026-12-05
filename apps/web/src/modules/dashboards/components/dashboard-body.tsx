@@ -17,7 +17,7 @@ import { FinanceSection } from "./finance-section";
 export function DashboardBody({ data, now }: { data: EntityDashboard; now: number }) {
   const scope = scopeName(data.entity);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="bb-cq flex flex-col gap-8">
       <Stats data={data} />
       <Glance data={data} />
       {/* FUI's table card names itself; Standard hides that bar, so it keeps a heading. */}
@@ -26,7 +26,7 @@ export function DashboardBody({ data, now }: { data: EntityDashboard; now: numbe
         <ProjectsTable projects={data.projects} scope={scope} />
       </section>
       {/* Side by side, the shorter card takes the taller one's height and scrolls (bb-fill-*). */}
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch">
+      <div className="bb-split grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch">
         <div className="min-w-0 xl:col-span-2">
           <section id="overdue-cards" aria-label="Overdue cards" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
             <h2 className="bb-section m-0 fui:hidden">Overdue cards</h2>
@@ -36,7 +36,7 @@ export function DashboardBody({ data, now }: { data: EntityDashboard; now: numbe
         <TeamPanel team={data.team} scope={scope} />
       </div>
       {/* Each card keeps its own height: neither grows to match the one beside it. */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="bb-split bb-split--even grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <LogBookPanel data={data} />
         <Panel
           id="meetings"

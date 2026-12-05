@@ -31,7 +31,7 @@ export function Stats({ data }: { data: EntityDashboard }) {
   }));
 
   return (
-    <section aria-label="Summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
+    <section aria-label="Summary" className="bb-statgrid grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
       <StatCard
         label="Active projects"
         value={stats.activeProjects}

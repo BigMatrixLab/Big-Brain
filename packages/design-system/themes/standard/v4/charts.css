@@ -47,8 +47,8 @@
 .bb-stat > .bb-stat__chart, .bb-stat > .bb-stat__spark { align-self: end; }
 /* A note under a mini chart's figure reads from the left, like every other line on the card. */
 .bb-stat:is(:has(> .bb-stat__chart), :has(> .bb-stat__spark)) > .bb-stat__foot { justify-content: flex-start; text-align: left; }
-.bb-stat__head { min-height: 28px; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
-.bb-stat__head > .bb-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-stat__head { gap: 8px !important; min-height: 28px; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-stat__head > .bb-label { min-width: 0; overflow-wrap: anywhere; white-space: normal; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
 .bb-stat__go { display: grid; flex: none; place-items: center; width: 28px; height: 28px; margin-left: auto; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--chart-hair); color: var(--text); transition: background var(--dur) var(--ease); }
 .bb-stat__go .bb-ico { width: 14px; height: 14px; }
 a.bb-stat:hover .bb-stat__go { background: var(--hover); }
@@ -168,7 +168,7 @@ a.bb-stat:focus-visible { outline: none; box-shadow: var(--elevation-1), var(--r
 /* After the base label rule, so its font shorthand does not reset these sizes. */
 @container (max-width: 180px) { .bb-mini--bars { gap: 4px; } .bb-mini__col b { font-size: 10px; letter-spacing: -0.02em; } }
 /* Day labels ("Wed", "Mon") fit in Geist in four-up stat rows. */
-@container (max-width: 320px) { .bb-mini--bars { gap: 2px; } .bb-mini__col b { overflow: visible; font-size: 10px; letter-spacing: -0.04em; } }
+@container (max-width: 320px) { .bb-mini--bars { gap: 0; } .bb-mini__col b { overflow: visible; font-size: 10px; letter-spacing: -0.04em; } }
 @media (max-width: 1439px) { .bb-tablecard .bb-cardcell__title { display: inline-block; padding-block: 13px; margin-block: -13px; } }
 .bb-mini--split { gap: 10px; }
 .bb-mini__cells { gap: 2px; height: 16px; overflow: visible; border-radius: 0; background: none; }

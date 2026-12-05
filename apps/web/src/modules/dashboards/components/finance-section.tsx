@@ -150,7 +150,7 @@ export function FinanceSection({ data }: { data: EntityDashboard }) {
           Funds for {scope} show up here with their budget, spending and what is left.
         </EmptyState>
       ) : null}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="bb-split bb-split--even grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {balanceColumns(cards, (card) => card.size).map((column, i) => (
           <div key={i} className="flex min-w-0 flex-col gap-6">
             {column.map((card) => (

@@ -23,7 +23,7 @@ export function Glance({ data }: { data: EntityDashboard }) {
     total: c.expected,
   });
   return (
-    <section aria-label="At a glance" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+    <section aria-label="At a glance" className="bb-split bb-split--even grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
       {/* Each chart sits in a card like the rest of the page; the card's title names it. */}
       <Panel title="Projects by status" headingLevel={2} icon={FolderKanban} meta={`${stats.activeProjects} active`} className="bb-chartcard">
         <DonutChart

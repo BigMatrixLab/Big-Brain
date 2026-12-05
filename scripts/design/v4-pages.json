@@ -8,6 +8,7 @@
     { "name": "leave", "path": "/leave/", "signedIn": true },
     { "name": "person", "path": "/people/view/?id=usr_nadia", "signedIn": true },
     { "name": "dashboard", "path": "/dashboard/", "signedIn": true },
+    { "name": "home-decline", "path": "/", "signedIn": true, "actions": [{ "click": "Decline" }, { "waitFor": "[role=dialog]" }, { "wait": 500 }] },
     { "name": "gallery", "path": "/dev/components/", "signedIn": false, "busyOk": true, "expectErrors": ["/missing-photo.jpg"] },
     { "name": "settings", "path": "/settings/", "signedIn": true },
     { "name": "overlay-sheet", "path": "/projects/board/?id=prj_scriptor&card=SCR-45", "signedIn": true, "actions": [{ "waitFor": "[role=dialog]" }, { "wait": 500 }] },
@@ -48,12 +49,24 @@
     { "page": "two-factor-setup", "match": "Account menu", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
     { "page": "two-factor-setup", "match": "Help", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
     { "page": "two-factor-setup", "match": "Collapse sidebar", "rule": "small", "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": "home", "match": "Help", "rule": "small", "reason": "app shell control, 40px with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)", "until": "Phase 16" },
+    { "page": "home", "match": "11:00 AM Scriptor weekly sync", "rule": "small", "reason": "the timeline chip repeats the meeting row listed below it; the row is the touch target and the chip is a visual summary", "until": "Phase 9" },
+    { "page": "dashboard", "match": "11:00 AM Scriptor weekly sync", "rule": "small", "reason": "the timeline chip repeats the meeting row listed below it; the row is the touch target and the chip is a visual summary", "until": "Phase 9" },
+    { "page": "dashboard", "match": "9:30 AM Scriptor standup", "rule": "small", "reason": "timeline chip repeats the meeting row below it (see Scriptor weekly sync)", "until": "Phase 9" },
+    { "page": "dashboard", "match": "3:00 PM Monsoon sensor review", "rule": "small", "reason": "timeline chip repeats the meeting row below it (see Scriptor weekly sync)", "until": "Phase 9" },
+    { "page": "dashboard", "match": "week of", "rule": "small", "reason": "Log Book grid cells are 34px on a six-week grid that has to fit a phone card; they are spaced 6px apart (WCAG 2.5.8 passes); Log Book grid is Phase 10", "until": "Phase 10" },
+    { "page": "home-decline", "match": "Close", "rule": "small", "reason": "shared modal close button is 32px with a mouse pointer; 44px on touch (pointer: coarse, forms.css); the modal is Phase 3", "until": "Phase 16" },
+    { "page": "home-decline", "match": "Go back", "rule": "small", "reason": "shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css)", "until": "Phase 16" },
+    { "page": "home-decline", "match": "Decline request", "rule": "small", "reason": "shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css)", "until": "Phase 16" },
+    { "page": "dashboard", "match": "Left", "rule": "contrast", "reason": "borderline 4.49:1 on the fund summary label in the Finance section (packages/ui fund-summary); Finance is Phase 11", "until": "Phase 11" },
+    { "page": "home", "match": "Now 11:00 AM", "rule": "clipped", "reason": "false reading: the now label is centred on the time line and its text (76px) sits inside its 92px box; the box is wider than the text", "until": "none" },
+    { "page": "dashboard", "match": "Now 11:00 AM", "rule": "clipped", "reason": "false reading: same as Home, the now label text sits inside its box", "until": "none" },
     {
       "page": "home",
       "match": "mentioned you in #lab-general",
       "rule": "small",
-      "reason": "inline link in a sentence, WCAG 2.5.8 exemption",
-      "until": "Phase 6"
+      "reason": "inline link inside a notification sentence; WCAG 2.5.8 exempts inline targets, and the whole row opens the same notification, so it cannot be 24px high",
+      "until": "none"
     },
     {
       "page": "sign-in",
@@ -124,20 +137,6 @@
       "rule": "contrast",
       "reason": "false finding at 390: below the fold of the full-screen sheet, hidden by its overflow",
       "until": "none"
-    },
-    {
-      "page": "dashboard",
-      "match": "b \"Wed\"",
-      "rule": "clipped",
-      "reason": "mini bar day label overhangs its 20px column by 1.5px each side into the gap; nothing hidden or overlapping (content is 96px narrower with the rail)",
-      "until": "Phase 6"
-    },
-    {
-      "page": "dashboard",
-      "match": "b \"Mon\"",
-      "rule": "clipped",
-      "reason": "same as Wed: day label overhang into the bar gap",
-      "until": "Phase 6"
     },
     {
       "page": "gallery",

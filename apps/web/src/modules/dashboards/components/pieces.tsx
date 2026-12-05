@@ -209,7 +209,7 @@ export function MeetingSchedule({ meetings, showEntity = false, headingLevel = 3
               const Icon = meeting.kind === "online" ? Video : MapPin;
               return (
                 <li key={meeting.id}>
-                  <Link href={routes.meeting(meeting.id)} className={cx(ROW_BASE, "bb-listrow--meeting items-start", ended && "is-ended standard:opacity-60")}>
+                  <Link href={routes.meeting(meeting.id)} className={cx(ROW_BASE, "bb-listrow--meeting items-start", ended && "is-ended")}>
                     <span className="bb-row__time bb-mono w-16 shrink-0 tabular-nums fui:w-[76px] standard:type-meta standard:pt-0.5 standard:text-text-muted">
                       {formatTime(meeting.start).slice(0, -3)}
                       <small> {formatTime(meeting.start).slice(-2)}</small>

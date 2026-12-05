@@ -317,8 +317,6 @@
 }
 /* Bridge (remove in Phase 8): composer minimum sizes for the narrow chat column on tablets. */
 @media (max-width: 1024px) { .bb-composer textarea { min-height: 44px; } }
-/* Bridge: remove in Phase 6 (Home) */
-@media (min-width: 768px) and (max-width: 1023.98px) { .bb-logsum { flex-direction: column !important; align-items: stretch !important; } .bb-logsum__readout { width: auto !important; align-items: flex-start !important; text-align: left !important; } }
 /* Settings profile card: with the rail, panel and Settings' own section list beside it, the photo row is too narrow below 1280px, so it stacks as on phones. */
 @media (min-width: 768px) and (max-width: 1279.98px) {
   :root:not(#bb-ov) .bb-profile--edit { flex-direction: column; align-items: center; text-align: center; }
@@ -326,3 +324,55 @@
   :root:not(#bb-ov) .bb-profile--edit .bb-profile__main > div:first-child { align-items: center; }
   :root:not(#bb-ov) .bb-profile--edit .bb-profile__main > div:first-child > span { justify-content: center; }
 }
+
+/* ---------- Page columns follow the content column, not the window (Phase 6) ----------
+   The rail and the context panel take 320px, so a window breakpoint (lg, xl) says nothing about the room a page has.
+   Pages that split into columns (Home, Dashboard) wrap in .bb-cq and the splits read that width instead.
+   Utilities (lg:grid-cols-3) sit above this layer, so these are !important. Narrow: one column, in DOM order. Wide: a main column and a side column of at least 320px. */
+.bb-cq { container: bb-cq / inline-size; }
+.bb-cq .bb-split { grid-template-columns: minmax(0, 1fr) !important; }
+.bb-cq .bb-split > * { grid-column: auto !important; }
+@container bb-cq (max-width: 959.98px) {
+  .bb-split :is(.bb-fill-lg, .bb-fill-xl) { display: block; align-self: auto; }
+  .bb-split :is(.bb-fill-lg, .bb-fill-xl) .bb-cardscroll { flex: none; contain: none; min-height: 0; }
+}
+@container bb-cq (min-width: 960px) {
+  .bb-cq .bb-split:not(.bb-split--even) { grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr) !important; }
+}
+@container bb-cq (min-width: 840px) {
+  .bb-cq .bb-split--even { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+/* Stat cards: five across only when each gets about 190px, then three, two, one. */
+.bb-cq .bb-statgrid { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 400px) { .bb-cq .bb-statgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@container bb-cq (min-width: 560px) { .bb-cq .bb-statgrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@container bb-cq (min-width: 1000px) { .bb-cq .bb-statgrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
+/* Home week card: the rail and the readout stack when the column is narrow. */
+@container bb-cq (max-width: 700px) {
+  .bb-logsum { flex-direction: column !important; align-items: stretch !important; }
+  .bb-logsum__readout { width: auto !important; align-items: flex-start !important; text-align: left !important; }
+  .bb-logsum__readout > span:nth-child(2) { justify-content: flex-start !important; }
+}
+/* Targets on Home and Dashboard: 44px below 1440 (phones, tablets), 24px from 1440. Text links keep their look;
+   padding grows the hit area and a matching negative margin keeps the layout. */
+.bb-cq :is(td, .bb-rowtotal, .bb-panel__actions, .bb-panel__foot) a.bb-link { display: inline-block; padding-block: 2px; margin-block: -2px; }
+.bb-cq td.is-num a.bb-link { min-width: 24px; text-align: right; }
+.bb-cq .bb-row__title { padding-block: 2px; margin-block: -2px; }
+.bb-cq .bb-list__footlink { min-height: 24px; }
+@media (max-width: 1439.98px) {
+  .bb-cq :is(.bb-btn, .bb-btn--sm) { height: 44px; min-height: 44px; }
+  .bb-cq .bb-btn--icon { width: 44px; min-width: 44px; }
+  .bb-cq :is(.bb-cardscroll__arrow, .bb-chart__toggle, .bb-list__footlink) { min-height: 44px; }
+  .bb-cq .bb-th-sort { height: 44px; margin-block: -8px; }
+  .bb-cq :is(td, .bb-rowtotal, .bb-panel__actions, .bb-panel__foot) a.bb-link { padding-block: 13px; margin-block: -13px; }
+  .bb-cq td.is-num a.bb-link { min-width: 44px; }
+  .bb-cq .bb-row__title { padding-block: 12px; margin-block: -12px; }
+}
+/* Notification rows on Home: the sentence links grow their hit area the same way. */
+.bb-cq .bb-notif a { padding-block: 4px !important; margin-block: -4px !important; }
+@media (max-width: 1439.98px) { .bb-cq .bb-notif a { padding-block: 14px !important; margin-block: -14px !important; } }
+/* Ended meetings and zero rows are quieter by colour, not by opacity (opacity read 2.4:1 and 1.9:1). */
+.bb-listrow--meeting.is-ended { color: var(--text-muted); }
+.bb-listrow--meeting.is-ended :is(.type-ui, .font-semibold, .bb-row__title) { color: var(--text-muted); }
+.bb-mini__rank.is-zero { opacity: 1; color: var(--text-muted); }
+.bb-mini__rank.is-zero > b { color: var(--text-muted); }

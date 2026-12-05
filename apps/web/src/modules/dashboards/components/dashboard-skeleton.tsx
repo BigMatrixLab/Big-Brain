@@ -5,8 +5,8 @@ import { LoadingRegion, Skeleton, SkeletonItem, StatCard } from "@big-brain/ui";
 
 export function DashboardSkeleton() {
   return (
-    <LoadingRegion label="Loading the dashboard" className="flex flex-col gap-8">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
+    <LoadingRegion label="Loading the dashboard" className="bb-cq flex flex-col gap-8">
+      <div className="bb-statgrid grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
         {["Active projects", "Overdue cards", "Log Book this week", "Meetings", "Team"].map((label) => (
           <StatCard key={label} label={label} value="" icon={FolderKanban} loading />
         ))}
@@ -16,7 +16,7 @@ export function DashboardSkeleton() {
           <SkeletonItem key={i} leading="avatar" />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="bb-split grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Skeleton shape="block" height={260} className="xl:col-span-2" />
         <Skeleton shape="block" height={260} />
       </div>
