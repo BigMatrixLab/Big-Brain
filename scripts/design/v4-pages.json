@@ -70,6 +70,41 @@
       "rule": "contrast",
       "reason": "false finding: the heading sits below the sheet's 8px bottom inset, hidden by its overflow; the gate samples the page behind it",
       "until": "none"
+    },
+    {
+      "page": "overlay-sheet",
+      "match": "Checklist",
+      "rule": "contrast",
+      "reason": "false finding at 390: the section is below the fold of the full-screen sheet, hidden by its overflow",
+      "until": "none"
+    },
+    {
+      "page": "overlay-sheet",
+      "match": "Break the card into steps",
+      "rule": "contrast",
+      "reason": "false finding at 390: below the fold of the full-screen sheet, hidden by its overflow",
+      "until": "none"
+    },
+    {
+      "page": "overlay-sheet",
+      "match": "Any file, up to 25 MB",
+      "rule": "contrast",
+      "reason": "false finding at 390: below the fold of the full-screen sheet, hidden by its overflow",
+      "until": "none"
+    },
+    {
+      "page": "dashboard",
+      "match": "b \"Wed\"",
+      "rule": "clipped",
+      "reason": "mini bar day label overhangs its 20px column by 1.5px each side into the gap; nothing hidden or overlapping (content is 96px narrower with the rail)",
+      "until": "Phase 6"
+    },
+    {
+      "page": "dashboard",
+      "match": "b \"Mon\"",
+      "rule": "clipped",
+      "reason": "same as Wed: day label overhang into the bar gap",
+      "until": "Phase 6"
     }
   ]
 }

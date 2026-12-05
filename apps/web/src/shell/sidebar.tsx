@@ -73,7 +73,8 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
       id="bb-sidebar"
       aria-label="Main"
       className={cx(
-        "bb-sidebar sticky top-0 z-40 hidden h-dvh min-h-0 shrink-0 md:flex",
+        // Standard shows the ink rail and context panel instead (rail.tsx, context-panel.tsx).
+        "bb-sidebar sticky top-0 z-40 hidden h-dvh min-h-0 shrink-0 md:flex standard:hidden",
         rail && "bb-sidebar--rail",
       )}
     >
@@ -164,7 +165,7 @@ function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; cu
  * Tooltip to the right of a rail item, on hover and on keyboard focus. Fixed
  * positioning, so the scrolling nav list does not clip it.
  */
-function RailTip({ label, children }: { label: string; children: ReactNode }) {
+export function RailTip({ label, children }: { label: string; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const show = () => {

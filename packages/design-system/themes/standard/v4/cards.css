@@ -319,3 +319,10 @@
 @media (max-width: 1024px) { .bb-composer textarea { min-height: 44px; } }
 /* Bridge: remove in Phase 6 (Home) */
 @media (min-width: 768px) and (max-width: 1023.98px) { .bb-logsum { flex-direction: column !important; align-items: stretch !important; } .bb-logsum__readout { width: auto !important; align-items: flex-start !important; text-align: left !important; } }
+/* Settings profile card: with the rail, panel and Settings' own section list beside it, the photo row is too narrow below 1280px, so it stacks as on phones. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  :root:not(#bb-ov) .bb-profile--edit { flex-direction: column; align-items: center; text-align: center; }
+  :root:not(#bb-ov) .bb-profile--edit .bb-profile__main { align-self: stretch; }
+  :root:not(#bb-ov) .bb-profile--edit .bb-profile__main > div:first-child { align-items: center; }
+  :root:not(#bb-ov) .bb-profile--edit .bb-profile__main > div:first-child > span { justify-content: center; }
+}

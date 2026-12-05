@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { EntityId } from "@big-brain/types";
-import { Button, Menu, SegmentedControl } from "@big-brain/ui";
+import { Button, Menu, SegmentedControl, cx } from "@big-brain/ui";
 import { useViewer } from "@/shared/session/viewer";
 import { SHELL_KEYS, useStoredValue } from "./storage";
 
@@ -53,7 +53,7 @@ export function useEntityFilter(): EntityFilterValue {
 }
 
 /** Tabs on wide screens, a menu button on narrow ones. Admin and Superadmin only. */
-export function EntityFilterControl() {
+export function EntityFilterControl({ className }: { className?: string }) {
   const { entity, setEntity, available } = useEntityFilter();
   if (!available) return null;
   const currentLabel = ENTITY_FILTER_OPTIONS.find((o) => o.value === entity)?.label ?? "All";
@@ -61,7 +61,7 @@ export function EntityFilterControl() {
     <>
       <SegmentedControl<EntityFilter>
         look="tabs"
-        className="hidden standard:border-0 xl:inline-flex"
+        className={cx("hidden standard:border-0 xl:inline-flex", className)}
         // The whole tab track is 32px tall in FUI (2px padding), matching search.
         optionClassName="h-8 fui:h-7"
         label="Entity"
@@ -69,7 +69,7 @@ export function EntityFilterControl() {
         onValueChange={setEntity}
         options={ENTITY_FILTER_OPTIONS}
       />
-      <span className="xl:hidden">
+      <span className={cx("xl:hidden", className)}>
         <Menu
           label="Entity"
           align="end"

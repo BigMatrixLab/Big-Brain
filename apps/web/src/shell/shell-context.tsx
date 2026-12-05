@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { subscribeMockSettings } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
 
-/** Overlays the shell owns. Toolbar buttons, menus and shortcuts open them through this. */
-export type ShellOverlay = "command" | "notifications" | "shortcuts" | "more" | null;
+/** Overlays the shell owns ("panel" is Standard's context panel below 1024px). Toolbar buttons, menus and shortcuts open them through this. */
+export type ShellOverlay = "command" | "notifications" | "shortcuts" | "more" | "panel" | null;
 
 interface ShellContextValue {
   overlay: ShellOverlay;

@@ -168,8 +168,8 @@ a.bb-stat:focus-visible { outline: none; box-shadow: var(--elevation-1), var(--r
 /* After the base label rule, so its font shorthand does not reset these sizes. */
 @container (max-width: 180px) { .bb-mini--bars { gap: 4px; } .bb-mini__col b { font-size: 10px; letter-spacing: -0.02em; } }
 /* Day labels ("Wed", "Mon") fit in Geist in four-up stat rows. */
-@container (max-width: 240px) { .bb-mini--bars { gap: 3px; } .bb-mini__col b { font-size: 10px; letter-spacing: -0.03em; } }
-@media (max-width: 640px) { .bb-tablecard .bb-cardcell__title { display: inline-block; padding-block: 13px; margin-block: -13px; } }
+@container (max-width: 320px) { .bb-mini--bars { gap: 2px; } .bb-mini__col b { overflow: visible; font-size: 10px; letter-spacing: -0.04em; } }
+@media (max-width: 1439px) { .bb-tablecard .bb-cardcell__title { display: inline-block; padding-block: 13px; margin-block: -13px; } }
 .bb-mini--split { gap: 10px; }
 .bb-mini__cells { gap: 2px; height: 16px; overflow: visible; border-radius: 0; background: none; }
 .bb-mini__cells i { border-radius: 4px; background: var(--chart-track); }

@@ -77,8 +77,9 @@
   .bb-breadcrumbs .bb-crumb--home, .bb-breadcrumbs .bb-crumb--more { width: 44px; }
 }
 
-/* ---------- Bridge (remove in Phase 4): the shell's glide spans carry the ink look until the shell markup lands ---------- */
-:is(.bb-sidebar, .bb-settingsnav, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--active,
+/* ---------- Bridge (remove with Phase 8 and 16): the glide spans of the chat list, Settings nav and sheets carry the ink look ----------
+   The shell no longer needs it: the panel and rail draw the open item with .is-active. */
+:is(.bb-settingsnav, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--active,
 .bb-settingsnav[data-glide] > .bb-glide--active { background: var(--ink); }
 
 /* ---------- useGlide spans (packages/ui) ----------
