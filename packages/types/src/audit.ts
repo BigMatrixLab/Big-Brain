@@ -59,6 +59,9 @@ export type AuditAction =
   | "library.file_viewed"
   // Other
   | "chat.exported"
+  | "files.list_downloaded"
+  | "files.export_started"
+  | "files.urls_issued"
   | "chat.channel_archived"
   | "chat.channel_restored"
   | "voice.room_created"
