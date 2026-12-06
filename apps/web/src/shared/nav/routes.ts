@@ -68,10 +68,15 @@ export const routes = {
   devComponents: "/dev/components/",
 } as const;
 
+/** Sidebar group names. Standard shows them as section labels; FUI keeps one flat list. */
+export type NavSection = "Workspace" | "Operations" | "Admin" | "Account";
+
 export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** The sidebar group the item sits in. */
+  section?: NavSection;
   /** Lowest level that sees the item. */
   minLevel?: Level;
   /** Hide for people exempt from the Log Book (the CEO). */
@@ -82,23 +87,23 @@ export interface NavItem {
 
 /** Main navigation, in sidebar order. Hide what a person may not open; the API still enforces it. */
 export const mainNav: NavItem[] = [
-  { label: "Home", href: routes.home, icon: House },
-  { label: "Dashboard", href: routes.dashboard, icon: LayoutDashboard, minLevel: "admin" },
-  { label: "Projects", href: routes.projects, icon: FolderKanban },
-  { label: "Chat", href: routes.chat(), icon: MessageSquare },
-  { label: "Meetings", href: routes.meetings, icon: Calendar },
-  { label: "Log Book", href: routes.logBook, icon: BookOpen, match: ["/logbook/"] },
-  { label: "Leave Request", href: routes.leave, icon: CalendarCheck, match: ["/leave/"] },
-  { label: "Finance", href: routes.finance, icon: Wallet, match: ["/finance/"] },
-  { label: "Fund tracker", href: routes.fundTracker, icon: PiggyBank, minLevel: "superadmin", match: ["/fund-tracker/"] },
-  { label: "Documents", href: routes.documents, icon: FileText, match: ["/documents/"] },
-  { label: "People", href: routes.people, icon: Users, minLevel: "admin", match: ["/people/"] },
-  { label: "Audit log", href: routes.audit, icon: History, minLevel: "superadmin" },
+  { label: "Home", href: routes.home, icon: House, section: "Workspace" },
+  { label: "Dashboard", href: routes.dashboard, icon: LayoutDashboard, minLevel: "admin", section: "Workspace" },
+  { label: "Projects", href: routes.projects, icon: FolderKanban, section: "Workspace" },
+  { label: "Chat", href: routes.chat(), icon: MessageSquare, section: "Workspace" },
+  { label: "Meetings", href: routes.meetings, icon: Calendar, section: "Workspace" },
+  { label: "Log Book", href: routes.logBook, icon: BookOpen, match: ["/logbook/"], section: "Operations" },
+  { label: "Leave Request", href: routes.leave, icon: CalendarCheck, match: ["/leave/"], section: "Operations" },
+  { label: "Finance", href: routes.finance, icon: Wallet, match: ["/finance/"], section: "Operations" },
+  { label: "Fund tracker", href: routes.fundTracker, icon: PiggyBank, minLevel: "superadmin", match: ["/fund-tracker/"], section: "Operations" },
+  { label: "Documents", href: routes.documents, icon: FileText, match: ["/documents/"], section: "Operations" },
+  { label: "People", href: routes.people, icon: Users, minLevel: "admin", match: ["/people/"], section: "Admin" },
+  { label: "Audit log", href: routes.audit, icon: History, minLevel: "superadmin", section: "Admin" },
 ];
 
 export const secondaryNav: NavItem[] = [
-  { label: "Notifications", href: routes.notifications, icon: Bell },
-  { label: "Settings", href: routes.settings(), icon: Settings, match: ["/settings/"] },
+  { label: "Notifications", href: routes.notifications, icon: Bell, section: "Account" },
+  { label: "Settings", href: routes.settings(), icon: Settings, match: ["/settings/"], section: "Account" },
 ];
 
 /** Where Finance and Log Book should land for this person. */

@@ -6,10 +6,10 @@
 
 /* ---------- Canvas: the page on a glass sheet, 8px from the edges (768px and up) ---------- */
 @media (min-width: 768px) {
-  .bb-canvas { margin: 8px 8px 8px 0; min-height: calc(100dvh - 16px); border-radius: 22px; background: var(--glass-strong); box-shadow: var(--glass-edge), var(--glass-shadow); }
+  .bb-canvas { margin: 8px 8px 8px 0; min-height: calc(100dvh - 16px); border-radius: 14px; background: var(--glass-strong); box-shadow: var(--glass-edge), var(--glass-shadow); }
   /* Collapsed: the rail sits straight beside the canvas. */
   .bb-rail + .bb-canvas { margin-left: 8px; }
-  .bb-canvas > .bb-statusbar { border-radius: 22px 22px 0 0; padding: 0 12px 0 10px; }
+  .bb-canvas > .bb-statusbar { border-radius: 14px 14px 0 0; padding: 0 12px 0 10px; }
 }
 
 /* ---------- Toolbar: clear at rest, glass with a hairline once the page scrolls under it ---------- */
@@ -28,13 +28,13 @@
 .bb-toolbar-crumbs .bb-crumb--switch .bb-ico { flex: none; color: var(--text-muted); }
 
 /* ---------- Rail: ink glass, module icons, counts and dots (768px and up) ---------- */
-.bb-rail { --rail-ring: var(--ink); top: 8px; height: calc(100dvh - 16px); width: 68px; margin: 8px 0 8px 8px; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; border-radius: 22px; background: var(--rail); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--rail-text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.45); }
-.bb-rail__logo { display: grid; flex: none; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 12px; background: color-mix(in srgb, var(--rail-text) 10%, transparent); }
+.bb-rail { --rail-ring: var(--ink); top: 8px; height: calc(100dvh - 16px); width: 68px; margin: 8px 0 8px 8px; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; border-radius: 14px; background: var(--rail); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--rail-text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.45); }
+.bb-rail__logo { display: grid; flex: none; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 8px; background: color-mix(in srgb, var(--rail-text) 10%, transparent); }
 .bb-rail__logo .bb-logo { width: 22px; height: 22px; }
 .bb-rail__logo:focus-visible, .bb-rail__item:focus-visible, .bb-rail .bb-rail__avatar:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--rail-ring), 0 0 0 4px var(--rail-active); }
 .bb-rail__list { display: flex; min-height: 0; flex: 1; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 2px 0; overflow-y: auto; scrollbar-width: none; }
 .bb-rail__list::-webkit-scrollbar { display: none; }
-.bb-rail__item { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--rail-muted); text-decoration: none; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-rail__item { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9px; color: var(--rail-muted); text-decoration: none; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .bb-rail__item:hover { background: color-mix(in srgb, var(--rail-text) 10%, transparent); color: var(--rail-text); }
 .bb-rail__item.is-active, .bb-rail__item.is-active:hover { background: var(--rail-active); color: var(--rail-on-active); }
 .bb-rail__item .bb-ico { width: 20px; height: 20px; color: inherit; }
@@ -46,7 +46,7 @@
 .bb-rail .bb-rail__avatar:hover, .bb-rail .bb-rail__avatar[aria-expanded="true"] { background: color-mix(in srgb, var(--rail-text) 10%, transparent); }
 
 /* ---------- Context panel: the open module's own sections, on glass ---------- */
-.bb-ctxpanel { top: 8px; height: calc(100dvh - 16px); width: 232px; margin: 8px; flex-direction: column; padding: 12px 10px 12px 12px; overflow: hidden; border-radius: 22px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); color: var(--text); }
+.bb-ctxpanel { top: 8px; height: calc(100dvh - 16px); width: 232px; margin: 8px; flex-direction: column; padding: 12px 10px 12px 12px; overflow: hidden; border-radius: 14px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); color: var(--text); }
 .bb-ctxpanel__top { display: flex; flex: none; flex-direction: column; gap: 8px; padding-bottom: 10px; }
 .bb-ctxpanel__title { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 4px 0 12px; margin-top: 2px; }
 .bb-ctxpanel__title h2 { margin: 0; font: 600 20px/26px var(--font-display); letter-spacing: -0.02em; color: var(--text); }
@@ -55,10 +55,10 @@
 .bb-ctxpanel__end { flex: none; padding-top: 10px; }
 
 /* Scope switcher: the entity filter as the panel's first control. */
-.bb-scope { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 10px 0 8px; border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease); }
+.bb-scope { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 10px 0 8px; border: 0; border-radius: 9px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease); }
 .bb-scope:hover, .bb-scope[aria-expanded="true"] { background: var(--hover); }
 .bb-scope:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-.bb-scope__mark { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface); box-shadow: var(--elevation-1); color: var(--text); }
+.bb-scope__mark { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--surface); box-shadow: var(--elevation-1); color: var(--text); }
 .bb-scope__mark .bb-logo { width: 20px; height: 20px; }
 .bb-scope__mark .bb-ico { width: 16px; height: 16px; }
 .bb-scope__text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
@@ -99,7 +99,7 @@
 .bb-ctxpanel__slot .bb-sidebar__group { padding-left: 12px; }
 
 /* ---------- Week card: Dhaka time and the Log Book week in one place ---------- */
-.bb-weekcard { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 8px 24px -14px rgba(0, 0, 0, 0.2); color: var(--text); text-decoration: none; transition: background var(--dur) var(--ease); }
+.bb-weekcard { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 8px 24px -14px rgba(0, 0, 0, 0.2); color: var(--text); text-decoration: none; transition: background var(--dur) var(--ease); }
 a.bb-weekcard:hover { background: var(--glass-strong); }
 .bb-weekcard:focus-visible { outline: none; box-shadow: var(--glass-edge), var(--ring-focus); }
 .bb-weekcard--empty { min-height: 64px; }

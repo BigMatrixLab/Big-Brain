@@ -83,6 +83,7 @@ function AuditLog() {
   const actorOptions = people.status === "ready" ? [...people.data].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ value: p.id, label: p.name })) : [];
   const shown = log.status === "ready" ? log.data.items.length : 0;
   const total = log.status === "ready" ? (log.data.total ?? shown) : 0;
+  const countText = log.status === "ready" && total > 0 ? `Showing ${shown} of ${total} ${total === 1 ? "entry" : "entries"}${filtered ? " that match" : ""}` : "";
 
   return (
     <>
@@ -130,9 +131,10 @@ function AuditLog() {
         <DateField label="To" value={filters.to} min={filters.from || undefined} max={today} onValueChange={(v) => setFilter("to", v)} />
       </div>
 
-      <div className="mb-2 flex min-h-6 items-center justify-between gap-3">
+      {/* Standard from 768px: the count and Clear filters sit in the table card's head instead. */}
+      <div className="mb-2 flex min-h-6 items-center justify-between gap-3 standard:md:hidden">
         <p className="bb-muted type-meta m-0" aria-live="polite">
-          {log.status === "ready" ? (total === 0 ? "" : `Showing ${shown} of ${total} ${total === 1 ? "entry" : "entries"}${filtered ? " that match" : ""}`) : ""}
+          {countText}
         </p>
         {filtered ? (
           <Button size="sm" variant="ghost" onClick={clearFilters}>
@@ -145,6 +147,15 @@ function AuditLog() {
       <Table
         className={log.status === "ready" && log.data.items.length > 0 ? "max-md:hidden" : undefined}
         caption="Audit log entries"
+        title="Entries"
+        titleMeta={countText || undefined}
+        titleActions={
+          filtered ? (
+            <Button size="sm" variant="ghost" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : undefined
+        }
         columns={columns}
         rows={log.status === "ready" ? log.data.items : []}
         getRowId={(e) => e.id}

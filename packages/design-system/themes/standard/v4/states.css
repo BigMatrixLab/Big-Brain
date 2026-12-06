@@ -1,0 +1,65 @@
+/* Standard v4: main buttons and selected states.
+   Main (solid) buttons use the accent colour. Whatever is selected (the open tab, the chosen option of a
+   tab switch such as All / Company / Lab, the highlighted menu item, the current item in the Settings,
+   Chat and More lists, the current page number) is the sidebar's raised chip instead of black:
+   --frame-raised with --frame-raised-shadow (frame.css), text in the normal text colour.
+   Toggle buttons (mute, pin, a pressed filter) stay ink, so on and off never look alike.
+   Loaded after frame.css (apps/web/scripts/sync-themes.mjs). Standard only; FUI never loads this file. */
+
+/* ---------- Main buttons: the accent ---------- */
+.bb-btn--solid, .bb-btn--solid:hover,
+.bb-ink .bb-btn--solid, .bb-ink .bb-btn--solid:hover { color: var(--on-accent); }
+.bb-btn--solid, .bb-ink .bb-btn--solid { background: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 14px -8px color-mix(in srgb, var(--accent) 75%, transparent); }
+.bb-btn--solid:hover, .bb-ink .bb-btn--solid:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+.bb-btn--solid .bb-ico, .bb-ink .bb-btn--solid .bb-ico { color: var(--on-accent); }
+.bb-btn--solid:focus-visible { box-shadow: var(--ring-focus); }
+/* Chat's send button is the composer's main action. */
+.bb-composer .bb-btn.bb-composer__send:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- Tabs (and tab switches): the raised chip slides to the open tab ---------- */
+.bb-tabs__thumb { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); }
+:is(.bb-tab[aria-selected="true"], .bb-tab[aria-pressed="true"], .bb-tab[aria-current="page"]),
+:is(.bb-tab[aria-selected="true"], .bb-tab[aria-pressed="true"], .bb-tab[aria-current="page"]) .bb-ico { color: var(--text); }
+/* Before the thumb is placed (and without JS) the tab draws the chip itself. */
+:is(.bb-tab[aria-selected="true"], .bb-tab[aria-pressed="true"], .bb-tab[aria-current="page"]),
+.bb-tabs:not(.is-ready)[data-glide] .bb-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { background: var(--frame-raised); }
+:is(.bb-tab[aria-selected="true"], .bb-tab[aria-pressed="true"], .bb-tab[aria-current="page"]):not(:focus-visible) { box-shadow: var(--frame-raised-shadow); }
+.bb-tabs.is-ready :is(.bb-tab[aria-selected="true"], .bb-tab[aria-pressed="true"], .bb-tab[aria-current="page"]):not(:focus-visible) { box-shadow: none; }
+
+/* ---------- Menus and dropdown lists: the highlighted item is the chip ---------- */
+.bb-menu__item:hover, .bb-menu__item.is-active,
+.bb-menu__item[aria-expanded="true"],
+:root .bb-menu > .bb-glide--active, :root .bb-menu > .bb-glide--hover, :root .bb-menu__item.is-focus { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); color: var(--text); }
+.bb-menu__item[aria-expanded="true"] .bb-ico { color: var(--text-muted); }
+/* Under the sliding glide the items stay clear, so only the glide draws the chip. */
+.bb-menu[data-glide] .bb-menu__item:is(:hover, .is-active, .is-focus):not(:focus-visible) { background: transparent; box-shadow: none; }
+.bb-menu__item--danger:hover, .bb-menu__item--danger.is-active { background: var(--danger-soft); box-shadow: none; color: var(--danger); }
+
+/* ---------- Lists with a current item (Settings sections, Chat conversations, the More sheet) ---------- */
+.bb-nav.is-active, .bb-nav.is-active:hover { color: var(--text); font-weight: 600; }
+.bb-nav.is-active .bb-ico { color: var(--text); }
+.bb-nav.is-active .bb-nav__count { background: var(--hover); color: var(--text); }
+.bb-nav.is-active .bb-nav__late { color: var(--danger); }
+.bb-nav.is-active { background: var(--frame-raised); }
+.bb-nav.is-active:not(:focus-visible) { box-shadow: var(--frame-raised-shadow); }
+[data-glide] .bb-nav.is-active:not(:focus-visible) { box-shadow: none; }
+:is(.bb-settingsnav, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--active,
+.bb-settingsnav[data-glide] > .bb-glide--active { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); }
+:is(.bb-settingsnav, .bb-chatlist, .bb-sheet) [data-glide] > .bb-glide--hover,
+.bb-settingsnav[data-glide] > .bb-glide--hover { background: var(--hover); }
+
+/* ---------- Pagination: the current page is the chip ---------- */
+.bb-pages button[aria-current="page"],
+:root .bb-pages[data-glide] button.bb-pages__num[aria-current="page"] { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); color: var(--text); font-weight: 600; }
+
+/* ---------- Documents rail (views, categories, people): the current item is the chip ---------- */
+.bb-hubrail__item.is-active .bb-hubrail__btn { background: var(--frame-raised); color: var(--text); font-weight: 600; }
+.bb-hubrail__item.is-active .bb-hubrail__btn:not(:focus-visible) { box-shadow: var(--frame-raised-shadow); }
+.bb-hubrail__item.is-active .bb-hubrail__btn .bb-ico:not(.text-attention) { color: var(--text); }
+.bb-hubrail__btn:hover { background: var(--hover); }
+/* The rail scrolls, so it clips at its padding edge: room on every side for the chip's shadow. */
+.bb-hubrail { padding: 4px 10px 16px 8px; }
+
+/* ---------- Settings sections: plain icons, like the main sidebar ---------- */
+.bb-settingsnav__tile, .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: transparent; box-shadow: none; color: var(--text-muted); }
+.bb-settingsnav__item.is-active .bb-settingsnav__tile { color: var(--text); }

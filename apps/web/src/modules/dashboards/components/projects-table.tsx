@@ -75,6 +75,8 @@ export function ProjectsTable({ projects, scope }: { projects: DashboardProject[
       columns={columns}
       rows={projects}
       meta={`${projects.length} ${projects.length === 1 ? "project" : "projects"} · ${scope}`}
+      title="Active projects"
+      titleMeta={`${projects.length} ${projects.length === 1 ? "project" : "projects"}`}
       getRowId={(p) => p.id}
       onRowClick={(p) => router.push(routes.project(p.id))}
       footer={<ViewAllFoot href={routes.projects}>View all projects</ViewAllFoot>}

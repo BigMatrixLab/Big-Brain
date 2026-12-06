@@ -103,7 +103,7 @@
    carry their label inside the well; bare inputs keep the well look.
    ========================================================================== */
 .bb-input, .bb-textarea, .bb-select select {
-  height: 44px; padding: 0 16px; border: 1px solid var(--fc-edge); border-radius: 14px;
+  height: 44px; padding: 0 16px; border: 1px solid var(--fc-edge); border-radius: 9px;
   background: var(--fc-well); color: var(--text);
   font: 400 15px/22px var(--font-body); letter-spacing: -0.006em;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -173,15 +173,32 @@
 .bb-select::after { top: 17px; right: 18px; width: 7px; height: 7px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); }
 .bb-field--well .bb-select::after { top: 23px; }
 .bb-select.bb-control > .bb-ico { left: 16px; z-index: 1; }
+/* Dropdowns carry their label above the control, not inside the well (text fields keep theirs inside).
+   The control goes back to the plain 44px well with the value centred. */
+.bb-field--well:has(> .bb-select) > .bb-label,
+.bb-field--well:has(> .bb-select) > .bb-field__labelrow { position: static; padding: 0; pointer-events: auto; }
+.bb-field--well:has(> .bb-select) > .bb-label,
+.bb-field--well:has(> .bb-select) > .bb-field__labelrow .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
+.bb-field--well:has(> .bb-select) .bb-select .bb-input { height: 44px; padding-top: 0; padding-bottom: 0; }
+.bb-field--well:has(> .bb-select) .bb-select::after { top: 17px; }
+/* The phone field opens with a country dropdown: its label sits above too (inside, it ran over the flag and code),
+   and the country button matches the 44px number well beside it. */
+.bb-field--well:has(> .bb-phone) > .bb-label,
+.bb-field--well:has(> .bb-phone) > .bb-field__labelrow { position: static; padding: 0; pointer-events: auto; }
+.bb-field--well:has(> .bb-phone) > .bb-label,
+.bb-field--well:has(> .bb-phone) > .bb-field__labelrow .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
+.bb-field--well:has(> .bb-phone) .bb-phone .bb-input { height: 44px; padding-top: 0; padding-bottom: 0; }
+.bb-field--well .bb-phone__country { height: 44px; border-color: var(--fc-edge); border-radius: 9px; background: var(--fc-well); }
+.bb-field--well .bb-phone__country:hover { border-color: var(--fc-edge-strong); background: var(--fc-well-hover); }
 /* Where the browser can draw the list itself (Chromium 135+), it floats as glass. */
 @supports (appearance: base-select) {
   .bb-select select, .bb-select select::picker(select) { appearance: base-select; }
   .bb-select select::picker-icon { display: none; }
   .bb-select select::picker(select) {
-    margin-top: 6px; padding: 6px; border: 0; border-radius: 18px; color: var(--text);
+    margin-top: 6px; padding: 6px; border: 0; border-radius: 12px; color: var(--text);
     background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--fc-pop-shadow);
   }
-  .bb-select select option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 12px; font: 400 14px/20px var(--font-body); }
+  .bb-select select option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; font: 400 14px/20px var(--font-body); }
   .bb-select select option:hover, .bb-select select option:focus-visible { outline: none; background: var(--hover); }
   .bb-select select option:checked { font-weight: 600; background: transparent; }
   .bb-select select option:checked:hover { background: var(--hover); }
@@ -212,7 +229,7 @@
 .bb-moneyfield > .bb-label { top: 14px; left: 19px; }
 .bb-moneyfield .bb-affix {
   position: relative; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
-  padding: 36px 18px 12px; border: 1px solid var(--fc-edge); border-radius: 18px; background: var(--fc-well);
+  padding: 36px 18px 12px; border: 1px solid var(--fc-edge); border-radius: 12px; background: var(--fc-well);
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .bb-moneyfield .bb-affix:hover { background: var(--fc-well-hover); border-color: var(--fc-edge-strong); }
@@ -256,12 +273,12 @@
 .bb-field--well[data-empty]:not(:has(.bb-control :focus, .bb-weekstrip :focus)) > .bb-weekstrip { display: none; }
 .bb-weekstrip__days {
   /* Solid: the strip sits in the form's flow, it does not float (only the month does). */
-  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 22px;
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px;
   background: var(--surface); box-shadow: var(--fc-sheet-shadow);
 }
 .bb-weekstrip__day {
   display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-width: 0; height: 58px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--text);
+  min-width: 0; height: 58px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--text);
   font: 500 15px/18px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer;
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
@@ -290,15 +307,15 @@
 }
 /* A narrow field (a date beside two times): smaller days, so all seven still fit inside the strip. */
 @container (max-width: 300px) {
-  .bb-weekstrip__days { gap: 0; padding: 3px; border-radius: 18px; }
-  .bb-weekstrip__day { height: 50px; border-radius: 15px; font-size: 13px; line-height: 16px; }
+  .bb-weekstrip__days { gap: 0; padding: 3px; border-radius: 12px; }
+  .bb-weekstrip__day { height: 50px; border-radius: 10px; font-size: 13px; line-height: 16px; }
   .bb-weekstrip__day small { font-size: 10px; line-height: 12px; }
   .bb-weekstrip__bar .bb-btn--ghost { padding: 0 8px; }
 }
 
 /* The month: a glass calendar. */
 .bb-cal {
-  width: 316px; padding: 14px; border: 0; border-radius: 22px; color: var(--text);
+  width: 316px; padding: 14px; border: 0; border-radius: 14px; color: var(--text);
   background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--fc-pop-shadow);
 }
 .bb-cal__head { height: 36px; gap: 2px; margin-bottom: 6px; padding: 0 2px 0 12px; border-radius: var(--radius-pill); background: var(--hover); }
@@ -333,7 +350,7 @@
 .bb-code { align-items: center; gap: 6px; }
 .bb-code__cell { position: relative; display: grid; flex: none; }
 .bb-code input {
-  width: 46px; height: 58px; padding: 0; border: 1px solid var(--fc-edge); border-radius: 14px;
+  width: 46px; height: 58px; padding: 0; border: 1px solid var(--fc-edge); border-radius: 9px;
   background: var(--fc-well); color: var(--text); caret-color: transparent;
   font: 500 24px/1 var(--font-mono); font-variant-numeric: tabular-nums; text-align: center;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -370,7 +387,7 @@
 .bb-check input[type="radio"]:checked, .bb-check:hover input[type="radio"]:checked { background: var(--ink); border-color: var(--ink); }
 /* Choice cards: white cards; the chosen one gets an ink ring. The box sits on the right. */
 .bb-choice {
-  align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border: 0; border-radius: 16px;
+  align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border: 0; border-radius: 10px;
   background: var(--surface); box-shadow: var(--fc-sheet-shadow); transition: box-shadow var(--dur) var(--ease);
 }
 .bb-choice:hover { box-shadow: inset 0 0 0 1px var(--fc-edge), var(--fc-sheet-shadow); }
@@ -378,7 +395,7 @@
 .bb-choice:has(input:focus-visible) { box-shadow: var(--ring-focus); }
 .bb-choice > .bb-check { order: 3; margin-left: auto; }
 .bb-choice input { margin-top: 0; }
-.bb-choice .bb-icon-tile { width: 38px; height: 38px; border-radius: 12px; background: var(--fc-well); color: var(--text); }
+.bb-choice .bb-icon-tile { width: 38px; height: 38px; border-radius: 8px; background: var(--fc-well); color: var(--text); }
 .bb-choice .bb-icon-tile .bb-ico { width: 18px; height: 18px; }
 .bb-choice__title { font: 500 14px/20px var(--font-body); }
 .bb-choice__text { font: 400 13px/18px var(--font-body); color: var(--text-muted); }
@@ -417,7 +434,7 @@
 /* Setting rows: icon tile, words, switch on the right. */
 .bb-setting { gap: 14px; min-height: 64px; padding: 8px 14px; }
 .bb-setting + .bb-setting { border-top: 0; box-shadow: inset 0 0.5px 0 var(--separator); }
-.bb-setting .bb-icon-tile { width: 38px; height: 38px; border-radius: 12px; background: var(--fc-well); color: var(--text); }
+.bb-setting .bb-icon-tile { width: 38px; height: 38px; border-radius: 8px; background: var(--fc-well); color: var(--text); }
 .bb-setting__title { font: 500 15px/20px var(--font-body); }
 .bb-setting__text { font: 400 13px/18px var(--font-body); color: var(--text-muted); }
 
@@ -437,7 +454,7 @@
 .bb-range:focus-visible::-webkit-slider-thumb { box-shadow: var(--ring-focus), 0 2px 6px rgba(0, 0, 0, 0.18); }
 .bb-range:focus-visible::-moz-range-thumb { box-shadow: var(--ring-focus), 0 2px 6px rgba(0, 0, 0, 0.18); }
 .bb-range__val {
-  min-width: 56px; height: 32px; padding: 0 10px; border-radius: 10px; background: var(--fc-well); box-shadow: inset 0 0 0 1px var(--fc-edge);
+  min-width: 56px; height: 32px; padding: 0 10px; border-radius: 7px; background: var(--fc-well); box-shadow: inset 0 0 0 1px var(--fc-edge);
   font: 500 14px/32px var(--font-body); font-variant-numeric: tabular-nums; text-align: right; color: var(--text);
 }
 
@@ -445,7 +462,7 @@
    File drop: a dashed glass tray holding the prompt and the file chips.
    ========================================================================== */
 .bb-dropwrap {
-  gap: 14px; padding: 18px; border: 1.5px dashed var(--fc-edge); border-radius: 24px;
+  gap: 14px; padding: 18px; border: 1.5px dashed var(--fc-edge); border-radius: 14px;
   background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
@@ -454,7 +471,7 @@
 .bb-dropwrap:has(> .bb-drop:disabled) { opacity: var(--opacity-disabled, 0.4); }
 .bb-dropwrap .bb-drop {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 14px; align-items: center;
-  min-width: 0; padding: 0; border: 0; border-radius: 16px; background: transparent; text-align: left; color: var(--text);
+  min-width: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; text-align: left; color: var(--text);
 }
 .bb-dropwrap .bb-drop:disabled { opacity: 1; }
 .bb-dropwrap .bb-drop:focus-visible { outline: none; box-shadow: 0 0 0 4px transparent, var(--ring-focus); }
@@ -466,7 +483,7 @@
 .bb-dropwrap .bb-drop > .bb-btn { grid-column: 3; grid-row: 1 / span 2; }
 .bb-dropwrap > ul { flex-wrap: wrap; }
 .bb-dropwrap .bb-receipt {
-  position: relative; max-width: 100%; min-height: 48px; padding: 6px 6px 6px 6px; border: 0; border-radius: 24px;
+  position: relative; max-width: 100%; min-height: 48px; padding: 6px 6px 6px 6px; border: 0; border-radius: 14px;
   background: var(--surface); box-shadow: var(--fc-sheet-shadow); font: 500 13px/17px var(--font-body);
 }
 .bb-dropwrap .bb-receipt.border-danger { box-shadow: inset 0 0 0 1.5px var(--danger); }

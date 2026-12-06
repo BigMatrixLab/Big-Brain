@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PanelLeft } from "lucide-react";
-import { cx, IconButton, useGlide } from "@big-brain/ui";
+import { PanelLeft, Search } from "lucide-react";
+import { cx, IconButton, Kbd, useGlide } from "@big-brain/ui";
 import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { SidebarClock } from "./dhaka-clock";
 import { ProfileMenu } from "./menus";
@@ -67,6 +67,7 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
   // The current page's fill and the hover fill slide between links.
   const listRef = useRef<HTMLDivElement>(null);
   useGlide(listRef, ".bb-nav");
+  const items = [...nav, ...secondaryNav];
 
   return (
     <nav
@@ -86,7 +87,10 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
           )}
           aria-label={rail ? "Big-Matrix Ops, Home" : undefined}
         >
-          <BrandMark />
+          {/* Standard puts the logo on an ink tile; FUI drops the wrapper box (display: contents). */}
+          <span className="bb-brandtile fui:contents" aria-hidden>
+            <BrandMark />
+          </span>
           {rail ? null : (
             <span className="flex min-w-0 flex-col leading-tight">
               <span>Big-Matrix Ops</span>
@@ -96,14 +100,27 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
         </Link>
       </div>
 
+      {/* Standard: search lives in the sidebar. FUI keeps it in the toolbar. */}
+      <div className="hidden standard:block">
+        <SidebarSearch rail={rail} />
+      </div>
+
       {/* The rail list spans the sidebar exactly, so its icons sit on the same centre line as the logo. */}
       <div ref={listRef} className={cx("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", rail ? "w-full items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "-mx-1 px-1")}>
-        {/* Notifications and Settings follow straight after the main items. */}
+        {/* Notifications and Settings follow straight after the main items. Standard labels each
+            section (uppercase by CSS); FUI hides the labels and keeps one flat list. */}
         <ul className={cx("m-0 flex list-none flex-col gap-0.5 p-0", rail && "items-center")}>
-          {[...nav, ...secondaryNav].map((item) => (
-            <li key={item.label}>
-              <SidebarLink item={item} rail={rail} current={isCurrent(item, pathname)} />
-            </li>
+          {items.map((item, i) => (
+            <Fragment key={item.label}>
+              {item.section && item.section !== items[i - 1]?.section ? (
+                <li className="bb-navsec fui:hidden">
+                  <span>{item.section}</span>
+                </li>
+              ) : null}
+              <li>
+                <SidebarLink item={item} rail={rail} current={isCurrent(item, pathname)} />
+              </li>
+            </Fragment>
           ))}
         </ul>
       </div>
@@ -118,6 +135,29 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
       </div>
     </nav>
   );
+}
+
+/** Opens the command menu, like Ctrl K. An icon with a tooltip in the rail. */
+function SidebarSearch({ rail }: { rail: boolean }) {
+  const { open } = useShell();
+  const button = (
+    <button
+      type="button"
+      className="bb-cmd bb-sidebar__cmd"
+      onClick={() => open("command")}
+      aria-keyshortcuts="Control+K Meta+K /"
+      aria-label="Search"
+      title={rail ? undefined : "Search (Ctrl K)"}
+    >
+      <Search className="bb-ico" aria-hidden />
+      <span className="bb-sidebar__cmdlabel">Search</span>
+      <kbd className="bb-cmd__keys" aria-hidden>
+        <Kbd>Mod</Kbd>
+        <Kbd>K</Kbd>
+      </kbd>
+    </button>
+  );
+  return rail ? <RailTip label="Search">{button}</RailTip> : button;
 }
 
 function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; current: boolean }) {

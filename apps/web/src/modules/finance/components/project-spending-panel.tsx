@@ -46,7 +46,8 @@ export function ProjectSpendingPanel({ data }: { data: FinanceOverview | null })
 
   return (
     <section aria-labelledby="by-project-heading" className="flex min-w-0 flex-col gap-3">
-      <div className="bb-sectionhead flex flex-wrap items-center justify-between gap-2">
+      {/* Standard names it inside the card (title). */}
+      <div className="bb-sectionhead flex flex-wrap items-center justify-between gap-2 standard:hidden">
         <h2 id="by-project-heading" className="bb-section m-0">
           Spending by project
         </h2>
@@ -54,6 +55,8 @@ export function ProjectSpendingPanel({ data }: { data: FinanceOverview | null })
       </div>
       <Table
         caption="Expenses by project and category, all time"
+        title="Spending by project"
+        titleMeta={data ? `${rows.length} ${rows.length === 1 ? "project" : "projects"}` : undefined}
         columns={columns}
         rows={rows}
         getRowId={(r) => r.project?.id ?? "none"}

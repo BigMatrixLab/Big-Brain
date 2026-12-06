@@ -95,11 +95,13 @@ export default function SalaryPage() {
           </div>
         ) : null}
         <section aria-labelledby="salary-months" className="flex flex-col gap-3">
-          <h2 id="salary-months" className="bb-section m-0">
+          {/* Standard names it inside the card (title). */}
+          <h2 id="salary-months" className="bb-section m-0 standard:hidden">
             {year ? `Months in ${year}` : "Months"}
           </h2>
           <Table
             caption={year ? `Salary months in ${year}` : "Salary months"}
+            title={year ? `Months in ${year}` : "Months"}
             columns={columns}
             rows={rows}
             getRowId={(m) => m.id}

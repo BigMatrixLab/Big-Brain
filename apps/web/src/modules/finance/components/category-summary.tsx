@@ -30,12 +30,15 @@ export function CategorySummary({ fund, activeCategory, onShow }: { fund: Fund; 
   return (
     <section aria-labelledby="category-heading" className="flex min-w-0 flex-col gap-3">
       {/* FUI: the table's title bar names it, as on the Dashboard. */}
-      <h2 id="category-heading" className="bb-section m-0 fui:sr-only">
+      {/* Standard names it inside the card (title). */}
+      <h2 id="category-heading" className="bb-section m-0 standard:hidden fui:sr-only">
         Spending by category
       </h2>
       <Table
         // Short: the page title names the fund, and FUI builds the card code from the last word.
         caption="Spending by category"
+        title="Spending by category"
+        titleMeta={`${rows.length} ${rows.length === 1 ? "category" : "categories"}`}
         meta={`${rows.length} ${rows.length === 1 ? "category" : "categories"} · ${formatTaka(spentPoisha)} spent`}
         columns={columns}
         rows={rows}

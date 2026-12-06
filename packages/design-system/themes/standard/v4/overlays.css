@@ -45,7 +45,7 @@
 .bb-modal-backdrop { background: var(--ov-scrim); -webkit-backdrop-filter: blur(6px) saturate(120%); backdrop-filter: blur(6px) saturate(120%); }
 
 /* ---------- Modal: glass, large title, Cancel then the verb ---------- */
-.bb-modal { position: relative; width: 440px; border-radius: 26px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); color: var(--text); overflow: visible; }
+.bb-modal { position: relative; width: 440px; border-radius: 16px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); color: var(--text); overflow: visible; }
 .bb-modal__head { align-items: flex-start; padding: 22px 18px 0 22px; }
 .bb-modal__head .bb-section { font: 600 22px/28px var(--font-display); letter-spacing: -0.022em; color: var(--text); }
 .bb-modal--alert .bb-modal__head .bb-section { color: var(--text); }
@@ -63,7 +63,7 @@
 .bb-modal__foot .bb-btn--danger .bb-ico { color: inherit; }
 /* Phones: full-width capsules, the verb on top and Cancel under it. */
 @media (max-width: 639px) {
-  .bb-modal { border-radius: 24px; }
+  .bb-modal { border-radius: 14px; }
   .bb-modal__foot { flex-direction: column-reverse; align-items: stretch; }
   .bb-modal__foot .bb-btn { width: 100%; height: 44px; justify-content: center; }
 }
@@ -74,8 +74,8 @@
 .bb-sheet > .bb-sheet__grip + * .bb-section { font: 600 18px/24px var(--font-display); letter-spacing: -0.018em; }
 
 /* ---------- Menu: glass, grouped, shortcuts, a danger group ---------- */
-.bb-menu { padding: 6px; border: 0; border-radius: 18px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); color: var(--text); }
-.bb-menu__item { gap: 10px; min-height: 34px; padding: 0 8px 0 10px; border-radius: 11px; font: 400 14px/20px var(--font-body); letter-spacing: -0.006em; }
+.bb-menu { padding: 6px; border: 0; border-radius: 12px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); color: var(--text); }
+.bb-menu__item { gap: 10px; min-height: 34px; padding: 0 8px 0 10px; border-radius: 7px; font: 400 14px/20px var(--font-body); letter-spacing: -0.006em; }
 .bb-menu__item:has(.bb-menu__text) { padding-block: 6px; }
 .bb-menu__item .bb-ico { color: var(--text-muted); }
 .bb-menu__item:hover, .bb-menu__item.is-active { background: color-mix(in srgb, var(--text) 8%, transparent); }
@@ -92,21 +92,21 @@
 .bb-menu__search .bb-control { border-radius: var(--radius-pill); }
 /* Account menu: a solid header card for who is signed in. */
 .bb-menu--account { width: 280px; }
-.bb-menu__header { margin: 0 0 6px; padding: 10px; border: 0; border-radius: 13px; background: var(--surface); box-shadow: var(--hairline); }
+.bb-menu__header { margin: 0 0 6px; padding: 10px; border: 0; border-radius: 8px; background: var(--surface); box-shadow: var(--hairline); }
 
 /* ---------- Kbd: a soft keycap ---------- */
 .bb-kbd { display: inline-grid; place-items: center; height: 22px; min-width: 22px; padding: 0 6px; border: 0; border-radius: 7px; background: var(--surface); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 14%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 16%, transparent); color: var(--text); font: 500 11px/1 var(--font-body); font-variant-numeric: tabular-nums; }
 .bb-menu__item .bb-kbd { margin-left: auto; height: 20px; min-width: 20px; color: var(--text-muted); }
 
 /* ---------- Tooltip: a small ink glass capsule with its shortcut ---------- */
-.bb-tooltip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 12px; background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--on-ink); font: 500 12px/16px var(--font-body); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px -10px rgba(0, 0, 0, 0.45); }
+.bb-tooltip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 8px; background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--on-ink); font: 500 12px/16px var(--font-body); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px -10px rgba(0, 0, 0, 0.45); }
 .bb-tooltip:has(.bb-kbd) { padding-right: 6px; }
 .bb-tooltip::before { left: calc(var(--arrow-x, 20px) - 4px); width: 8px; height: 8px; border-radius: 2px; background: var(--ink); }
 .bb-tooltip .bb-kbd { height: 20px; min-width: 20px; margin-left: 0; background: color-mix(in srgb, var(--on-ink) 16%, transparent); box-shadow: none; color: var(--on-ink); }
 .bb-tooltip .bb-kbd + .bb-kbd { margin-left: -5px; }
 
 /* ---------- Toast: an ink glass capsule, inline Undo, a thin time line ---------- */
-.bb-toast { position: relative; align-items: center; gap: 10px; width: fit-content; max-width: min(480px, 100%); min-height: 48px; padding: 6px 6px 6px 16px; border: 0; border-radius: 24px; overflow: hidden; background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--on-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--ov-lift); font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; }
+.bb-toast { position: relative; align-items: center; gap: 10px; width: fit-content; max-width: min(480px, 100%); min-height: 48px; padding: 6px 6px 6px 16px; border: 0; border-radius: 14px; overflow: hidden; background: var(--ink-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--on-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--ov-lift); font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; }
 .bb-toast > .bb-ico { flex: none; margin-top: 0; color: var(--ov-ink-ok); }
 .bb-toast[data-tone="danger"] > .bb-ico { color: var(--ov-ink-bad); }
 .bb-toast[data-tone="attention"] > .bb-ico { color: var(--ov-ink-warn); }
@@ -134,8 +134,8 @@
 .bb-alert, .bb-banner { --ov-tone: var(--tone, var(--text)); }
 .bb-alert[data-tone="info"], .bb-banner[data-tone="info"] { --ov-tone: var(--attention); }
 .bb-alert[data-tone="attention"], .bb-banner[data-tone="attention"] { --ov-tone: var(--warning); }
-.bb-alert { align-items: flex-start; gap: 12px; min-width: 0; padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--elevation-1); color: var(--text); }
-.bb-alert > .bb-ico { box-sizing: border-box; flex: none; width: 32px; height: 32px; margin-top: 0; padding: 7.5px; border-radius: 10px; background: color-mix(in srgb, var(--ov-tone) 13%, transparent); color: color-mix(in oklab, var(--ov-tone) var(--ov-tone-amount), var(--ov-tone-mix)); }
+.bb-alert { align-items: flex-start; gap: 12px; min-width: 0; padding: 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--elevation-1); color: var(--text); }
+.bb-alert > .bb-ico { box-sizing: border-box; flex: none; width: 32px; height: 32px; margin-top: 0; padding: 7.5px; border-radius: 7px; background: color-mix(in srgb, var(--ov-tone) 13%, transparent); color: color-mix(in oklab, var(--ov-tone) var(--ov-tone-amount), var(--ov-tone-mix)); }
 .bb-alert__body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; min-height: 32px; }
 .bb-alert__body > div:first-child { flex: 1 1 220px; min-width: 0; }
 .bb-alert__title { font: 600 14px/20px var(--font-body); letter-spacing: -0.006em; color: var(--text); }
@@ -152,7 +152,12 @@
 .bb-ink .bb-alert[data-tone="danger"] { --ov-ink-tone: var(--ov-ink-bad); }
 .bb-ink .bb-alert[data-tone="attention"] { --ov-ink-tone: var(--ov-ink-warn); }
 .bb-ink .bb-alert[data-tone="info"] { --ov-ink-tone: var(--ov-ink-info); }
-.bb-banner { align-items: center; gap: 12px; min-width: 0; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--surface); box-shadow: var(--elevation-1); font: 400 13px/18px var(--font-body); color: var(--text); }
+/* Danger alerts: the striped tape runs the full left edge, 6px wide. It is painted as a background layer
+   (over the red wash), so the alert's rounded corners clip it and it never shows outside the curve.
+   This replaces the shared ::before strip (component-overrides.css), which was straight and ran past the corners. */
+.bb-alert.bb-alert--danger { background-image: var(--bb-tape), var(--bb-tape-wash); background-size: 6px 100%, 100% 100%; background-position: 0 0, 0 0; background-repeat: no-repeat; }
+.bb-alert.bb-alert--danger::before { content: none; }
+.bb-banner { align-items: center; gap: 12px; min-width: 0; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--surface); box-shadow: var(--elevation-1); font: 400 13px/18px var(--font-body); color: var(--text); }
 .bb-banner > .bb-ico { color: color-mix(in oklab, var(--ov-tone) var(--ov-tone-amount), var(--ov-tone-mix)); }
 .bb-banner__text b, .bb-banner__text strong { font-weight: 600; }
 
@@ -202,8 +207,8 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
 /* ---------- Loader: spinner, skeleton, progress ---------- */
 .bb-spin { border: 2px solid color-mix(in srgb, currentColor 18%, transparent); border-top-color: currentColor; }
 .bb-skel { border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--hover) 0 40%, color-mix(in srgb, var(--hover) 40%, var(--surface)) 50%, var(--hover) 60% 100%); background-size: 300% 100%; animation: ov-shimmer 1.6s ease-in-out infinite; }
-.bb-skel.rounded-control { border-radius: 10px; }
-.bb-skel.rounded-card { border-radius: 16px; }
+.bb-skel.rounded-control { border-radius: 7px; }
+.bb-skel.rounded-card { border-radius: 10px; }
 @keyframes ov-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .bb-progress { height: 6px; border-radius: var(--radius-pill); background: var(--hover); }
 .bb-progress > span { border-radius: inherit; background: var(--ink); }
@@ -212,9 +217,9 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
 
 /* ---------- Sign in: a centred glass card over the ambient field ---------- */
 .bb-gridbg:has(.bb-signin) { background: transparent; }
-.bb-signin { border-radius: 28px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); }
+.bb-signin { border-radius: 16px; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--ov-lift); }
 .bb-signin__brand { align-items: flex-start; gap: 4px; padding: 28px 24px 0; text-align: left; }
-.bb-signin__mark, .bb-signin__brand > .bb-icon-tile { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px; border-radius: 15px; }
+.bb-signin__mark, .bb-signin__brand > .bb-icon-tile { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px; border-radius: 10px; }
 .bb-signin__mark { background: var(--ink); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.5); }
 .bb-signin__mark .bb-logo { background: var(--on-ink); }
 .bb-signin__brand > .bb-icon-tile[data-tone="accent"] { background: var(--ink); color: var(--on-ink); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.5); }
@@ -245,7 +250,7 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
   .bb-spin { animation-duration: 2.4s; }
 }
 /* Menus: main's sliding glide (useGlide) and the keyboard row (.is-focus) take the same soft fill as hover. */
-:root .bb-menu > .bb-glide { border-radius: 11px; }
+:root .bb-menu > .bb-glide { border-radius: 7px; }
 :root .bb-menu > .bb-glide--active, :root .bb-menu > .bb-glide--hover, :root .bb-menu__item.is-focus { background: color-mix(in srgb, var(--text) 8%, transparent); }
 :root .bb-menu[data-glide] .bb-menu__item.is-focus:not(:focus-visible) { background: transparent; }
 /* Sheet geometry: floats 8px from the edges (the notification panel, every form sheet). A side sheet is full screen on phones; the bottom sheet keeps its inset. */

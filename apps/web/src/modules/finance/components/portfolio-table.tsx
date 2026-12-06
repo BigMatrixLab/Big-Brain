@@ -82,7 +82,8 @@ export function PortfolioTable({ funds }: { funds: Fund[] | null }) {
 
   return (
     <section aria-labelledby="portfolio-heading" className="flex min-w-0 flex-col gap-3">
-      <div className="bb-sectionhead flex flex-wrap items-center justify-between gap-2">
+      {/* Standard names it inside the card (title). */}
+      <div className="bb-sectionhead flex flex-wrap items-center justify-between gap-2 standard:hidden">
         <h2 id="portfolio-heading" className="bb-section m-0">
           Master funding portfolio
         </h2>
@@ -90,6 +91,8 @@ export function PortfolioTable({ funds }: { funds: Fund[] | null }) {
       </div>
       <Table
         caption="Master funding portfolio"
+        title="Master funding portfolio"
+        titleMeta={funds ? `${rows.length} ${rows.length === 1 ? "fund" : "funds"}` : undefined}
         columns={columns}
         rows={rows}
         getRowId={(f) => f.id}

@@ -56,6 +56,8 @@ export function OverdueTable({ cards, scope, now }: { cards: DashboardCard[]; sc
       columns={columns}
       rows={cards}
       meta={`${cards.length} ${cards.length === 1 ? "card" : "cards"} overdue · ${scope}`}
+      title="Overdue cards"
+      titleMeta={`${cards.length} ${cards.length === 1 ? "card" : "cards"}`}
       getRowId={(c) => c.id}
       defaultSort={{ columnId: "due", direction: "ascending" }}
       onRowClick={(c) => router.push(routes.board(c.project.id, c.ref))}

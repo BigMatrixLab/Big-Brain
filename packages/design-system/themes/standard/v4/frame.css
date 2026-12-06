@@ -1,0 +1,131 @@
+/* Standard v4: the floating frame (768px and up).
+   The sidebar and the page are two rounded panels on the page colour, with the same edge and shadow.
+   The page panel has a fixed top (the toolbar with breadcrumbs) over a body that scrolls, page title
+   included. Cards in the body get a soft rim and a gentle shade.
+   Loaded last of the v4 files (apps/web/scripts/sync-themes.mjs). Standard only; FUI never loads this file. */
+
+/* ---------- Tokens ---------- */
+:root {
+  --frame-gap: 10px;
+  --frame-radius: 14px;
+  --frame-panel: var(--canvas);
+  --frame-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(17, 17, 19, 0.05);
+  --frame-shadow: 0 1px 2px rgba(17, 17, 19, 0.04), 0 22px 44px -26px rgba(17, 17, 19, 0.26);
+  /* Sunken wells: the search field, the clock. */
+  --frame-inset: color-mix(in srgb, var(--text) 4.5%, transparent);
+  --frame-inset-edge: inset 0 1px 1px rgba(17, 17, 19, 0.05), inset 0 0 0 1px rgba(17, 17, 19, 0.04), 0 1px 0 rgba(255, 255, 255, 0.85);
+  /* Raised chips: the current page, the account card. */
+  --frame-raised: var(--surface);
+  --frame-raised-shadow: 0 0 0 0.5px rgba(17, 17, 19, 0.06), 0 1px 2px rgba(17, 17, 19, 0.06), 0 6px 14px -6px rgba(17, 17, 19, 0.16);
+  --frame-brand: var(--surface);
+  /* Cards: a white rim on top, a hairline, a long soft shadow (cards.css reads --cl-shadow). */
+  --cl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(17, 17, 19, 0.05), 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 36px -22px rgba(17, 17, 19, 0.24);
+  --card-sheen: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--text) 2.5%, transparent));
+}
+:root[data-mode="dark"] {
+  --frame-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --frame-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 22px 44px -24px rgba(0, 0, 0, 0.75);
+  --frame-inset: color-mix(in srgb, #000 28%, transparent);
+  --frame-inset-edge: inset 0 1px 1px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 0 rgba(255, 255, 255, 0.04);
+  --frame-raised: var(--surface-raised);
+  --frame-raised-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  --frame-brand: var(--surface-raised);
+  --card-sheen: linear-gradient(180deg, color-mix(in srgb, var(--text) 2%, transparent), transparent 45%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    --frame-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --frame-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 22px 44px -24px rgba(0, 0, 0, 0.75);
+    --frame-inset: color-mix(in srgb, #000 28%, transparent);
+    --frame-inset-edge: inset 0 1px 1px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 0 rgba(255, 255, 255, 0.04);
+    --frame-raised: var(--surface-raised);
+    --frame-raised-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+    --frame-brand: var(--surface-raised);
+    --card-sheen: linear-gradient(180deg, color-mix(in srgb, var(--text) 2%, transparent), transparent 45%);
+  }
+}
+
+/* ---------- Frame: two panels with a gap round them ---------- */
+@media (min-width: 768px) {
+  :is(.bb-frame, .bb-shellskel) { height: 100dvh; gap: var(--frame-gap); padding: var(--frame-gap); overflow: hidden; }
+  /* max-height wins over the sidebar's h-dvh, so it ends at the bottom gap. */
+  :is(.bb-frame, .bb-shellskel) > .bb-sidebar { max-height: calc(100dvh - 2 * var(--frame-gap)); }
+  :is(.bb-frame__col, .bb-shellskel__col) { height: auto; min-height: 0; overflow: hidden; border-radius: var(--frame-radius); background: var(--frame-panel); box-shadow: var(--frame-edge), var(--frame-shadow); }
+}
+
+/* ---------- Sidebar panel ---------- */
+.bb-sidebar { width: 256px; padding: 14px 12px 12px; border-radius: var(--frame-radius); background: linear-gradient(180deg, var(--frame-panel) 0%, color-mix(in srgb, var(--frame-panel) 55%, var(--bg)) 100%); box-shadow: var(--frame-edge), var(--frame-shadow); }
+.bb-sidebar--rail { width: 72px; padding-left: 0; padding-right: 0; }
+
+/* Brand: the logo on an ink tile, the name and the line under it. */
+/* The tile follows the mode: a white raised tile in light, a dark raised tile in dark. The logo keeps the accent colour. */
+.bb-brandtile { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 7px; background: var(--frame-brand); box-shadow: var(--frame-raised-shadow); }
+.bb-sidebar__brand { gap: 10px; }
+
+/* Search: a sunken field with the shortcut on a raised key. */
+.bb-sidebar__cmd { height: 38px; margin: 0 0 12px; padding: 0 6px 0 12px; border-radius: 8px; background: var(--frame-inset); box-shadow: var(--frame-inset-edge); }
+.bb-sidebar__cmd:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.bb-sidebar__cmd:focus-visible { box-shadow: var(--frame-inset-edge), var(--ring-focus); }
+.bb-sidebar__cmd .bb-kbd { box-shadow: var(--frame-raised-shadow); }
+.bb-sidebar--rail .bb-sidebar__cmd { justify-content: center; width: 44px; height: 40px; margin: 0 auto 10px; padding: 0; }
+.bb-sidebar--rail .bb-sidebar__cmd > :not(.bb-ico) { display: none; }
+
+/* Section labels: small mono capitals, a hairline between sections. */
+.bb-navsec { display: flex; align-items: center; height: 26px; margin: 0; padding: 0 10px; font: 500 11px/16px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.bb-navsec:not(:first-child) { height: auto; margin-top: 8px; padding-top: 10px; padding-bottom: 4px; border-top: 1px solid var(--separator); }
+/* Rail: the hairline alone; the name stays for screen readers. */
+.bb-sidebar--rail .bb-navsec { position: relative; width: 28px; height: 0; margin: 0; padding: 0; border-top: 0; }
+.bb-sidebar--rail .bb-navsec:not(:first-child) { height: 1px; margin: 8px 0; background: var(--separator); }
+.bb-sidebar--rail .bb-navsec > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Links: plain icons, a soft hover, a raised white chip for the current page. */
+.bb-sidebar .bb-nav { height: 34px; gap: 8px; padding-right: 10px; border-radius: 8px; font-weight: 450; }
+.bb-sidebar .bb-navtile { background: transparent; color: var(--text-muted); }
+.bb-sidebar .bb-nav .bb-ico { color: var(--text-muted); }
+.bb-sidebar .bb-nav:hover .bb-ico { color: var(--text); }
+.bb-sidebar .bb-nav.is-active, .bb-sidebar .bb-nav.is-active:hover { color: var(--text); font-weight: 600; }
+.bb-sidebar .bb-nav.is-active .bb-navtile { background: transparent; color: var(--text); }
+.bb-sidebar .bb-nav.is-active .bb-ico { color: var(--text); }
+.bb-sidebar [data-glide] > .bb-glide { border-radius: 8px; }
+.bb-sidebar [data-glide] > .bb-glide--active { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); }
+.bb-sidebar [data-glide] > .bb-glide--hover { background: var(--hover); }
+/* Before the glide is placed (and without JS) the link draws the chip itself. */
+.bb-sidebar div:not([data-glide]) > ul .bb-nav.is-active { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); }
+/* Unread counts: a soft accent badge, the same on the current page. */
+.bb-sidebar .bb-nav .bb-nav__count, .bb-sidebar .bb-nav.is-active .bb-nav__count { height: 22px; min-width: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent-soft); box-shadow: none; color: var(--accent-text); font: 600 12px/22px var(--font-body); font-variant-numeric: tabular-nums; }
+
+/* Clock: a sunken well, like the search field. */
+.bb-sidebar .bb-sidebar__clock { border-radius: 10px; background: var(--frame-inset); box-shadow: var(--frame-inset-edge); }
+
+/* Account: a raised white card at the foot. */
+.bb-sidebar .bb-usercard { padding: 8px 10px 8px 8px; border-radius: 10px; background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); transition: box-shadow var(--dur) var(--ease); }
+.bb-sidebar .bb-usercard:hover, .bb-sidebar .bb-usercard[aria-expanded="true"] { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow), 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }
+.bb-sidebar .bb-usercard:focus-visible { box-shadow: var(--frame-raised-shadow), var(--ring-focus); }
+
+/* ---------- Page panel: the fixed top ---------- */
+@media (min-width: 768px) {
+  /* Breadcrumbs: small mono capitals joined by "/", the current page last in full colour. */
+  .bb-frame__col > .bb-statusbar .bb-crumbs { font: 500 11px/16px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  .bb-frame__col > .bb-statusbar .bb-crumbs .bb-ico { display: none; }
+  .bb-frame__col > .bb-statusbar .bb-crumbs li::after { content: "/"; color: color-mix(in srgb, var(--text-muted) 70%, transparent); }
+  .bb-frame__col > .bb-statusbar .bb-crumbs a:hover { color: var(--text); }
+  /* !important: the title's text-[15px] utility sits in a later layer. */
+  .bb-frame__col > .bb-statusbar .bb-section { font: 500 11px/16px var(--font-mono); font-size: 11px !important; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
+
+  /* Only the toolbar (breadcrumbs) stays put; the page title scrolls with the page.
+     At the top of the page the title lifts into <main>'s top padding (md:pt-8), right under the breadcrumbs. */
+  .bb-frame__main > .bb-pagehd:first-child, .bb-frame__main > :first-child > .bb-pagehd:first-child { margin-top: -32px; padding-top: 4px; }
+}
+/* Documents fits the window and clips its overflow (component-overrides.css), which would cut off a header
+   lifted by a negative margin. Lift the whole page instead and give it the 32px back at the bottom. */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .bb-frame__main > .bb-hubpage { margin-top: -32px; height: calc(100% + 32px); }
+  .bb-frame__main > .bb-hubpage > .bb-pagehd:first-child { margin-top: 0; }
+}
+
+/* ---------- Body cards: a faint shade toward the foot (lowest specificity, so any card's own fill wins) ---------- */
+:where(.bb-panel, .bb-list):where(:not(.bb-ink)) { background-image: var(--card-sheen); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-sidebar .bb-usercard { transition: none; }
+}

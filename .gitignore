@@ -37,3 +37,6 @@ tests/e2e/test-results/
 tests/e2e/playwright-report/
 playwright-report/
 test-results/
+
+# Agent scratch files (screenshots, probe scripts, saved sessions)
+.scratch/

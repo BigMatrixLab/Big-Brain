@@ -1,7 +1,7 @@
 /* Standard v4: shared base for the component-by-component redesign.
    Approved mockups: design/components/standard/_redesign (DECISIONS.md).
    Loaded after components.css, Standard only. FUI never loads these files.
-   Order: base, shell, nav, charts, cards, forms, overlays (see apps/web/scripts/sync-themes.mjs). */
+   Order: base, shell, nav, charts, cards, forms, overlays, frame, states (see apps/web/scripts/sync-themes.mjs). */
 
 /* ---------- Shared tokens: glass, the ambient field, motion ---------- */
 :root {

@@ -171,7 +171,8 @@ export default function ChatPage() {
       <div
         className={cx(
           "-mx-4 -mt-6 -mb-28 flex min-h-0 overflow-hidden sm:-mx-6 md:-mx-8 md:-mt-8 md:-mb-10",
-          "[--chat-top:52px] fui:[--chat-top:48px] [--chat-bottom:calc(57px+env(safe-area-inset-bottom))] md:[--chat-bottom:0px]",
+          // Standard from 768px: the 56px top bar plus the floating frame's 10px gap above and below (v4/frame.css).
+          "[--chat-top:52px] fui:[--chat-top:48px] standard:md:[--chat-top:76px] [--chat-bottom:calc(57px+env(safe-area-inset-bottom))] md:[--chat-bottom:0px]",
           "h-[calc(100dvh-var(--chat-top)-var(--chat-bottom))]",
         )}
       >

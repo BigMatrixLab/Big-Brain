@@ -24,7 +24,9 @@ export function Toolbar() {
   const bellLabel = count > 0 ? `Notifications, ${count} unread` : "Notifications";
 
   return (
-    <header className="group/toolbar bb-statusbar sticky top-0 z-30 gap-2 px-2 sm:gap-3 sm:px-4 md:gap-4">
+    // Standard (768px and up): the top of the page panel. Search sits in the sidebar instead,
+    // and the padding lines the toolbar up with the page (<main> uses md:px-8).
+    <header className="group/toolbar bb-statusbar sticky top-0 z-30 gap-2 px-2 sm:gap-3 sm:px-4 md:gap-4 standard:md:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
         <span className="hidden md:inline-flex">
           <SidebarToggle />
@@ -66,7 +68,7 @@ export function Toolbar() {
 
       <button
         type="button"
-        className="bb-btn bb-btn--secondary bb-btn--sm hidden h-8 min-h-8 justify-start gap-2 md:inline-flex md:w-44 lg:w-64 xl:w-72"
+        className="bb-btn bb-btn--secondary bb-btn--sm hidden h-8 min-h-8 justify-start gap-2 md:inline-flex md:w-44 lg:w-64 xl:w-72 standard:md:hidden"
         onClick={() => open("command")}
         aria-keyshortcuts="Control+K Meta+K /"
         aria-label="Search"

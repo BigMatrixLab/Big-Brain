@@ -124,7 +124,8 @@ function Frame({ children }: { children: ReactNode }) {
 /** Full-page loading state while the signed-in person loads. */
 function ShellSkeleton() {
   return (
-    <LoadingRegion label="Loading Big-Matrix Ops" className="flex min-h-dvh bg-bg fui:bg-transparent">
+    // bb-shellskel* are Standard-only hooks (v4/frame.css) so the skeleton floats like the real frame.
+    <LoadingRegion label="Loading Big-Matrix Ops" className="bb-shellskel flex min-h-dvh bg-bg fui:bg-transparent">
       <div className="bb-sidebar hidden h-dvh shrink-0 gap-3 md:flex">
         <div className="flex items-center gap-2 px-2.5 pb-4">
           <Skeleton shape="tile" width={24} />
@@ -137,7 +138,7 @@ function ShellSkeleton() {
           </div>
         ))}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="bb-shellskel__col flex min-w-0 flex-1 flex-col">
         <div className="bb-statusbar gap-3">
           <Skeleton width={120} height={16} />
           <span className="bb-statusbar__spacer" />

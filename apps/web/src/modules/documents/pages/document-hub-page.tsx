@@ -378,7 +378,8 @@ function DocumentHub() {
             <Select label="Sort" value={filters.sort ?? "newest"} options={SORT_OPTIONS} onChange={(e) => set({ sort: e.target.value === "newest" ? null : e.target.value })} />
           </section>
 
-          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+          {/* Standard puts this head inside the table card (title, titleMeta, titleActions). */}
+          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 standard:hidden">
             <h2 className="bb-section m-0 min-w-0 truncate">{heading}</h2>
             <span className="inline-flex items-center gap-2">
               <span className="bb-muted type-meta" aria-live="polite">
@@ -394,6 +395,15 @@ function DocumentHub() {
 
           <Table<HubItem>
             caption="Documents"
+            title={heading}
+            titleMeta={list.status === "ready" ? `${list.total} ${list.total === 1 ? "document" : "documents"}` : undefined}
+            titleActions={
+              filtered ? (
+                <Button variant="ghost" size="sm" icon={X} onClick={clear}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
             className="bb-hubtable"
             columns={columns}
             rows={list.items}

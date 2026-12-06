@@ -129,9 +129,10 @@ export function MonthStatusPanel({ months, onChanged }: MonthStatusPanelProps) {
 
   return (
     <section id="months" aria-label="Month-end closing" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
-      <h2 className="bb-section m-0 fui:hidden">Month-end closing</h2>
       <Table
         caption="Month-end closing, newest month first"
+        title="Month-end closing"
+        titleMeta={`${months.length} months · ${openCount === 0 ? "all closed" : `${openCount} to close`}`}
         columns={columns}
         rows={ordered}
         getRowId={(m) => m.month}

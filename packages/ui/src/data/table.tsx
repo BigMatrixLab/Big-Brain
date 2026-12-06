@@ -103,6 +103,17 @@ export interface TableProps<Row> {
   meta?: ReactNode;
   /** Inside the card, under the rows: usually a "View all" link. */
   footer?: ReactNode;
+  /**
+   * Standard: the card's visible title, inside the card above the rows (FUI names the card with its own bar
+   * from `caption`, so this head never shows there).
+   */
+  title?: ReactNode;
+  /** Heading level for `title`. Default 2. */
+  titleLevel?: 2 | 3;
+  /** Standard: a short line beside the title, such as "37 documents" or "Showing 25 of 140 entries". */
+  titleMeta?: ReactNode;
+  /** Standard: buttons at the head's right end, such as Clear filters. */
+  titleActions?: ReactNode;
   className?: string;
   /** "viewport": in FUI the rows stop at the bottom of the window and scroll inside the card. See CardScroll. */
   fit?: "viewport";
@@ -195,6 +206,10 @@ export function Table<Row>({
   maxHeight,
   meta,
   footer,
+  title,
+  titleLevel = 2,
+  titleMeta,
+  titleActions,
   className,
   fit,
   onReachEnd,
@@ -240,6 +255,7 @@ export function Table<Row>({
   };
 
   const showBulkBar = selectable && ready && selectedRows.length > 0;
+  const Heading = `h${titleLevel}` as const;
 
   // FUI's sub header line: the count and the sort, unless the page names it.
   const sortedBy = sort ? columns.find((c) => c.id === sort.columnId)?.header : undefined;
@@ -282,6 +298,20 @@ export function Table<Row>({
             </span>
           ) : null}
         </div>
+        {/* Standard's head: the title, a count and actions inside the card. FUI never shows it. */}
+        {title || titleMeta || titleActions ? (
+          <div className="bb-tablecard__title fui:hidden">
+            <span className="bb-tablecard__name">
+              {title ? <Heading className="bb-tablecard__heading">{title}</Heading> : null}
+              {titleMeta ? (
+                <span className="bb-tablecard__meta" aria-live="polite">
+                  {titleMeta}
+                </span>
+              ) : null}
+            </span>
+            {titleActions ? <span className="bb-tablecard__actions">{titleActions}</span> : null}
+          </div>
+        ) : null}
         <CardScroll className="bb-tablewrap" fit={fit} onReachEnd={onReachEnd} style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
         <table className={cx("bb-table", compact && "bb-table--compact")} aria-busy={status === "loading" || undefined}>
           <caption className="bb-sr">{caption}</caption>

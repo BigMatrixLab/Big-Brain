@@ -20,16 +20,14 @@ export function DashboardBody({ data, now }: { data: EntityDashboard; now: numbe
     <div className="flex flex-col gap-8">
       <Stats data={data} />
       <Glance data={data} />
-      {/* FUI's table card names itself; Standard hides that bar, so it keeps a heading. */}
+      {/* Each table card names itself: FUI in its own bar, Standard in the card's head (title prop). */}
       <section id="projects" aria-label="Active projects" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
-        <h2 className="bb-section m-0 fui:hidden">Active projects</h2>
         <ProjectsTable projects={data.projects} scope={scope} />
       </section>
       {/* Side by side, the shorter card takes the taller one's height and scrolls (bb-fill-*). */}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch">
         <div className="min-w-0 xl:col-span-2">
           <section id="overdue-cards" aria-label="Overdue cards" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
-            <h2 className="bb-section m-0 fui:hidden">Overdue cards</h2>
             <OverdueTable cards={data.overdueCards} scope={scope} now={now} />
           </section>
         </div>
