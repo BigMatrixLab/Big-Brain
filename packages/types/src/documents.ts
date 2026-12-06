@@ -12,13 +12,50 @@ export type DocumentTypeId =
   | "internship-certificate"
   | "noc"
   | "release-letter"
-  | "payslip";
+  | "payslip"
+  | "probation-confirmation-letter"
+  | "promotion-letter"
+  | "salary-increment-letter"
+  | "warning-letter"
+  | "termination-letter"
+  | "recommendation-letter"
+  | "office-order"
+  | "payment-voucher"
+  | "money-receipt"
+  | "purchase-requisition"
+  | "cash-advance-requisition"
+  | "advance-settlement"
+  | "work-order"
+  | "purchase-order"
+  | "quotation"
+  | "invoice"
+  | "certificate-of-participation";
 
 /** Draft until issued; issued documents are locked; revoked ones stay on record and show as Revoked on the verify page. */
 export type DocumentStatus = "draft" | "issued" | "revoked";
 
-/** How a field is entered and shown. Money is integer poisha; dates are "YYYY-MM-DD" (Dhaka calendar day). */
-export type DocumentFieldKind = "text" | "longtext" | "date" | "money" | "month";
+/**
+ * How a field is entered and shown. Money is integer poisha; dates are "YYYY-MM-DD" (Dhaka calendar day);
+ * `number` is a plain number (a percentage, a count); `choice` is one of `options`; `items` is a JSON
+ * list of line items (see `DocumentLineItem`).
+ */
+export type DocumentFieldKind = "text" | "longtext" | "date" | "money" | "month" | "number" | "choice" | "items";
+
+/** One row of an `items` field: description, unit, quantity and unit price in poisha. Amount = round(quantity x price). */
+export interface DocumentLineItem {
+  description: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+/**
+ * Keys in `DocumentFields` that are not field ids. The issuer can edit every word on the page:
+ * `t:<key>` holds their wording for one piece of template text, and `o:<option>` a page option
+ * (`o:nsuSeal`, `o:vat`): 0 turns it off, missing or 1 keeps the default (on).
+ */
+export const DOCUMENT_TEXT_PREFIX = "t:";
+export const DOCUMENT_OPTION_PREFIX = "o:";
 
 export interface DocumentFieldDef {
   id: string;
@@ -29,7 +66,12 @@ export interface DocumentFieldDef {
   hint?: string;
   /** Filled from the person's profile or Finance records when the issuer picks a person. */
   prefilled?: boolean;
+  /** For `choice`: the options, in order. */
+  options?: string[];
 }
+
+/** Reference number departments: BMS/HR/2026/0142, BMS/FIN/..., ADM (orders, notices), PRC (procurement), SAL (sales). */
+export type DocumentDepartment = "HR" | "FIN" | "ADM" | "PRC" | "SAL";
 
 export interface DocumentType {
   id: DocumentTypeId;
@@ -38,7 +80,14 @@ export interface DocumentType {
   /** One sentence for the choice card. */
   description: string;
   /** Department part of the reference number: "HR" in BMS/HR/2026/0142. */
-  department: "HR" | "FIN";
+  department: DocumentDepartment;
+  /**
+   * `person`: issued to someone in Big Brain, who finds it under My documents.
+   * `none`: not tied to a person (voucher, invoice, office order); `partyField` names who it is for.
+   */
+  subject: "person" | "none";
+  /** For `subject: "none"`: the field that names the payee, client, vendor or audience. */
+  partyField?: string;
   fields: DocumentFieldDef[];
   /** Entities that have a template for this type ("solutions/offer-letter"). */
   entityIds: EntityId[];
@@ -134,14 +183,15 @@ export interface DocumentHubQuery {
   type?: DocumentTypeId;
   personId?: string;
   status?: DocumentStatus;
-  /** Matches title, reference number and person name. */
+  /** Matches title, reference number, person name and party (payee, client, vendor). */
   q?: string;
 }
 
 export interface IssueDocumentInput {
   typeId: DocumentTypeId;
   entityId: EntityId;
-  personId: string;
+  /** Required when the type's subject is `person`; null or left out for `none`. */
+  personId?: string | null;
   fields: DocumentFields;
   /** Issue this draft instead of creating a new record. */
   draftId?: string;
@@ -159,7 +209,8 @@ export interface SaveDraftInput {
 export interface DocumentPrefillInput {
   typeId: DocumentTypeId;
   entityId: EntityId;
-  personId: string;
+  /** Left out for types not tied to a person: only the reference number and signatory come back. */
+  personId?: string | null;
 }
 
 export interface DocumentPrefill {
@@ -405,6 +456,10 @@ export const DEFAULT_CATEGORY_IDS = {
   mous: "cat_mous",
   funding: "cat_funding",
   invoices: "cat_invoices",
+  finance: "cat_finance",
+  procurement: "cat_procurement",
+  sales: "cat_sales",
+  administration: "cat_administration",
   other: "cat_other",
 } as const;
 

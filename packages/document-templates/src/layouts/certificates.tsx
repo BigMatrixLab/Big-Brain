@@ -1,129 +1,120 @@
-import { date, firstName, formatMoney, text } from "../format";
-import type { DocumentLayout, LayoutProps } from "./types";
+import { FieldP, FirstName, Legal, LetterSign, PersonName, SigLine, Terms, TextP } from "../blocks";
+import { Fld, Txt, hasValue, tx, useDoc, useEditing } from "../edit";
+import { firstName } from "../format";
+import type { DocumentLayout } from "./types";
 
-// Certificates and the no-objection letter: addressed to whom it may concern.
+// Certificates: centred, underlined title, addressed to whom it may concern.
+
+const position = <Fld id="position" />;
 
 function Concern() {
-  return <p className="bbdoc-addressee">To whom it may concern</p>;
-}
-
-function Name({ data }: LayoutProps) {
-  return <strong>{data.personName}</strong>;
+  return (
+    <p className="bbdoc-addressee">
+      <Txt k="concern" d="To whom it may concern" />
+    </p>
+  );
 }
 
 export const experienceCertificate: DocumentLayout = {
-  signed: true,
-  Body: (props) => {
-    const { data, letterhead } = props;
-    const f = data.fields;
-    return (
-      <>
-        <Concern />
-        <p>
-          This is to certify that <Name {...props} /> worked at {letterhead.legalName} as {text(f.position)} from{" "}
-          {date(f.joiningDate)} to {date(f.lastWorkingDay)}.
-        </p>
-        {text(f.responsibilities) && <p>{text(f.responsibilities)}</p>}
-        <p>
-          During this time we found {firstName(data.personName)} sincere, capable and reliable. We wish them every success
-          in the future.
-        </p>
-      </>
-    );
-  },
+  kind: "certificate",
+  Body: () => (
+    <>
+      <Concern />
+      <p>
+        {tx("p1")`This is to certify that ${<PersonName strong />} worked at ${<Legal />} as ${position} from ${<Fld id="joiningDate" kind="date" />} to ${<Fld id="lastWorkingDay" kind="date" />}.`}
+      </p>
+      <FieldP id="responsibilities" />
+      <p>{tx("p3")`During this time we found ${<FirstName />} sincere, capable and reliable. We wish them every success in the future.`}</p>
+      <LetterSign />
+    </>
+  ),
 };
 
 export const salaryCertificate: DocumentLayout = {
-  signed: true,
-  Body: (props) => {
-    const { data, letterhead } = props;
-    const f = data.fields;
+  kind: "certificate",
+  Body: () => {
+    const { data } = useDoc();
+    const editing = useEditing();
     return (
       <>
         <Concern />
-        <p>
-          This is to certify that <Name {...props} /> has worked at {letterhead.legalName} as {text(f.position)} since{" "}
-          {date(f.joiningDate)}.
-        </p>
-        <table className="bbdoc-terms">
-          <tbody>
-            <tr>
-              <th scope="row">Monthly gross salary</th>
-              <td className="bbdoc-num">{formatMoney(f.monthlySalary)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Paid</th>
-              <td>Monthly, by bank transfer</td>
-            </tr>
-          </tbody>
-        </table>
-        {text(f.purpose) && <p>This certificate is issued at {firstName(data.personName)}&apos;s request for: {text(f.purpose)}.</p>}
-        <p>It confirms the salary on the date of issue and is not a guarantee of future employment.</p>
+        <p>{tx("p1")`This is to certify that ${<PersonName strong />} has worked at ${<Legal />} as ${position} since ${<Fld id="joiningDate" kind="date" />}.`}</p>
+        <Terms
+          rows={[
+            { k: "salary", label: "Monthly gross salary", value: <Fld id="monthlySalary" kind="money" />, num: true },
+            { k: "paid", label: "Paid", value: <Txt k="paid" d="Monthly, by bank transfer" /> },
+          ]}
+        />
+        {editing || hasValue(data.fields, "purpose") ? (
+          <p>{tx("p2")`This certificate is issued at ${<FirstName />}'s request for: ${<Fld id="purpose" />}.`}</p>
+        ) : null}
+        <TextP k="p3" d="It confirms the salary on the date of issue and is not a guarantee of future employment." />
+        <LetterSign />
       </>
     );
   },
 };
 
 export const employmentCertificate: DocumentLayout = {
-  signed: true,
-  Body: (props) => {
-    const { data, letterhead } = props;
-    const f = data.fields;
+  kind: "certificate",
+  Body: () => {
+    const { data } = useDoc();
+    const editing = useEditing();
     return (
       <>
         <Concern />
         <p>
-          This is to certify that <Name {...props} /> is employed at {letterhead.legalName} as {text(f.position)}, and has
-          been since {date(f.joiningDate)}.
+          {tx("p1")`This is to certify that ${<PersonName strong />} is employed at ${<Legal />} as ${position}, and has been since ${<Fld id="joiningDate" kind="date" />}.`}
         </p>
-        <p>
-          This certificate is issued at {firstName(data.personName)}&apos;s request
-          {text(f.purpose) ? ` for: ${text(f.purpose)}` : ""}.
-        </p>
+        {editing || hasValue(data.fields, "purpose") ? (
+          <p>{tx("p2")`This certificate is issued at ${<FirstName />}'s request for: ${<Fld id="purpose" />}.`}</p>
+        ) : (
+          <p>{tx("p2b")`This certificate is issued at ${<FirstName />}'s request.`}</p>
+        )}
+        <LetterSign />
       </>
     );
   },
 };
 
 export const internshipCertificate: DocumentLayout = {
-  signed: true,
-  Body: (props) => {
-    const { data, letterhead } = props;
-    const f = data.fields;
-    return (
-      <>
-        <Concern />
-        <p>
-          This is to certify that <Name {...props} /> completed an internship at {letterhead.legalName} as{" "}
-          {text(f.position)} from {date(f.internshipStart)} to {date(f.internshipEnd)}.
-        </p>
-        {text(f.projectSummary) && <p>{text(f.projectSummary)}</p>}
-        <p>We thank {firstName(data.personName)} for their contribution and wish them well in their studies and career.</p>
-      </>
-    );
-  },
+  kind: "certificate",
+  Body: () => (
+    <>
+      <Concern />
+      <p>
+        {tx("p1")`This is to certify that ${<PersonName strong />} completed an internship at ${<Legal />} as ${position} from ${<Fld id="internshipStart" kind="date" />} to ${<Fld id="internshipEnd" kind="date" />}.`}
+      </p>
+      <FieldP id="projectSummary" />
+      <p>{tx("p3")`We thank ${<FirstName />} for their contribution and wish them well in their studies and career.`}</p>
+      <LetterSign />
+    </>
+  ),
 };
 
-export const noObjectionLetter: DocumentLayout = {
-  signed: true,
-  Body: (props) => {
-    const { data, letterhead } = props;
+/** Lab only. Not tied to a person in Big Brain: participants are usually students. */
+export const certificateOfParticipation: DocumentLayout = {
+  kind: "certificate",
+  Body: () => {
+    const { data } = useDoc();
+    const editing = useEditing();
     const f = data.fields;
-    const from = date(f.fromDate);
-    const to = date(f.toDate);
+    const show = (id: string) => editing || hasValue(f, id);
+    const participant = typeof f.participantName === "string" ? f.participantName : "";
+    const ranged = editing || hasValue(f, "endDate");
     return (
       <>
-        <Concern />
         <p>
-          {letterhead.legalName} has no objection to <Name {...props} />, {text(f.position)}, for the following purpose:
+          {tx("p1")`This is to certify that ${<strong><Fld id="participantName" /></strong>}${show("participantDetail") ? <>, <Fld id="participantDetail" />,</> : null} took part in ${<strong><Fld id="eventName" /></strong>}, held by ${<Legal />}${show("venue") ? <> at <Fld id="venue" /></> : null}, ${ranged ? <>from <Fld id="startDate" kind="date" /> to <Fld id="endDate" kind="date" /></> : <>on <Fld id="startDate" kind="date" /></>}.`}
         </p>
-        <p>{text(f.purpose)}</p>
-        {from && to && (
-          <p>
-            This applies from {from} to {to}.
-          </p>
-        )}
-        <p>This letter does not change the terms of {firstName(data.personName)}&apos;s employment.</p>
+        <FieldP id="summary" />
+        <p>{tx("p3")`We thank ${<Txt k="participantFirst" d={participant ? firstName(participant) : "the participant"} label="Participant first name" />} for taking part.`}</p>
+        <SigLine
+          signers={[
+            { k: "lead", label: null, field: "leadName", title: "Workshop lead" },
+            { k: "head", label: null, name: data.signatory?.name || "Authorised signatory", title: data.signatory?.title || "" },
+          ]}
+        />
       </>
     );
   },

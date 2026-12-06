@@ -14,7 +14,7 @@ import type { AppEnv } from "../../env";
 import { sha256Hex } from "../../lib/crypto";
 import { newId } from "../../lib/ids";
 import { currentMonthlySalaryPoisha } from "../finance/service";
-import { stableJson, titleFor, typeMap } from "./helpers";
+import { partyOf, stableJson, titleFor, typeMap } from "./helpers";
 import { findDocument, loadSignatories, loadTypes, peekReference, signatoryFor, type DocRow } from "./service";
 
 // Writes for the Document Hub: drafts, issue, revoke. Every write that must hold together is one db.batch().
@@ -47,18 +47,27 @@ async function userRow(db: Db, id: string) {
   return db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.status }).from(schema.users).where(eq(schema.users.id, id)).get();
 }
 
-/** Field values from the person's profile and Finance records. Audited, because it reads their records. */
+/**
+ * Field values from the person's profile and Finance records, the next reference and the signatory.
+ * Audited, because it reads their records. Types not tied to a person read no records: empty fields.
+ */
 export async function prefill(
   c: Context<AppEnv>,
   viewer: Viewer,
   origin: string,
-  input: { typeId: string; entityId: EntityId; personId: string },
+  input: { typeId: string; entityId: EntityId; personId?: string | null },
 ): Promise<DocumentPrefill> {
   const db = c.var.db;
   const types = await loadTypes(db);
   const type = typeOrInvalid(types, input.typeId);
   assertTemplate(type, input.entityId);
-  const person = (await loadPeople(db, origin, [input.personId])).get(input.personId) ?? notFound("That person");
+  if (type.subject !== "person") {
+    const [signatories, next] = await Promise.all([loadSignatories(db), peekReference(db, input.entityId, type.department)]);
+    const sig = signatoryFor(signatories, input.entityId);
+    return { fields: {}, nextReferenceNumber: next.reference, signatory: { name: sig?.name ?? "", title: sig?.title ?? "" } };
+  }
+  const personId = input.personId ?? invalid("Choose the person this document is for.", { fields: { personId: "Choose a person." } });
+  const person = (await loadPeople(db, origin, [personId])).get(personId) ?? notFound("That person");
   const [gross, signatories, next] = await Promise.all([salaryOf(db, person.id), loadSignatories(db), peekReference(db, input.entityId, type.department)]);
   const values: DocumentFields = {
     position: person.title ?? person.role.name,
@@ -92,16 +101,19 @@ export async function saveDraft(db: Db, viewer: Viewer, input: DraftInput, id?: 
   const types = await loadTypes(db);
   const type = typeOrInvalid(types, input.typeId);
   assertTemplate(type, input.entityId);
-  if (input.personId && !(await userRow(db, input.personId))) notFound("That person");
+  // Types not tied to a person never hold one, whatever the form sends; they keep the party instead.
+  const personId = type.subject === "person" ? (input.personId ?? null) : null;
+  if (personId && !(await userRow(db, personId))) notFound("That person");
   const now = Date.now();
   const values = {
     documentTypeId: type.id,
     entityId: input.entityId ?? null,
-    subjectUserId: input.personId ?? null,
+    subjectUserId: personId,
+    clientName: partyOf(type, input.fields),
     data: input.fields,
     updatedAt: now,
   };
-  const meta = { typeId: type.id, entityId: input.entityId ?? null, personId: input.personId ?? null };
+  const meta = { typeId: type.id, entityId: input.entityId ?? null, personId };
   if (id) {
     const draft = await findDocument(db, id);
     if (!draft) notFound("That document");
@@ -139,50 +151,56 @@ const isUniqueViolation = (error: unknown): boolean => /UNIQUE|constraint/i.test
 
 /**
  * Issues a draft in ONE batch: reference counter, the document row (reference, sha256, locked), history,
- * audit log, and the notification. Retries when another issue took the same number first.
+ * audit log, and the notification to the person. Types not tied to a person notify nobody.
+ * Retries when another issue took the same number first.
  */
 export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: string, fieldsOverride?: DocumentFields): Promise<DocRow> {
   const db = c.var.db;
   const draft = await findDocument(db, id);
   if (!draft) notFound("That document");
   if (draft.status !== "draft") conflict("This document is already issued. Issued documents are locked.");
-  if (!draft.entityId || !draft.subjectUserId) invalid("Choose the entity and the person before you issue.");
+  const entityId = draft.entityId ?? invalid("Choose the entity before you issue.");
   const types = await loadTypes(db);
   const type = typeOrInvalid(types, draft.documentTypeId);
-  assertTemplate(type, draft.entityId);
-  const person = (await userRow(db, draft.subjectUserId)) ?? notFound("That person");
-  if (person.status === "invited" && type.id !== "offer-letter" && type.id !== "appointment-letter") {
+  assertTemplate(type, entityId);
+  const forPerson = type.subject === "person";
+  if (forPerson && !draft.subjectUserId) invalid("Choose the entity and the person before you issue.");
+  const person = forPerson && draft.subjectUserId ? ((await userRow(db, draft.subjectUserId)) ?? notFound("That person")) : null;
+  if (person && person.status === "invited" && type.id !== "offer-letter" && type.id !== "appointment-letter") {
     invalid(`${person.name} has not joined yet. Issue an offer or appointment letter first.`);
   }
   const fields = fieldsOverride ?? draft.data;
   const problems = validateDocumentFields(type, fields);
   if (Object.keys(problems).length > 0) invalid("Some fields need fixing before you issue.", { fields: problems });
-  const signatory = signatoryFor(await loadSignatories(db), draft.entityId);
+  const signatory = signatoryFor(await loadSignatories(db), entityId);
   if (!signatory) invalid("This entity has no signatory yet. Add one before you issue.");
-  const title = titleFor(type.id, type.name, fields);
+  const title = titleFor(type.id, type.name, fields, type.partyField);
+  const party = partyOf(type, fields);
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const now = Date.now();
-    const next = await peekReference(db, draft.entityId, type.department, now);
+    const next = await peekReference(db, entityId, type.department, now);
     const sha256 = await sha256Hex(
-      stableJson({ referenceNo: next.reference, typeId: type.id, entityId: draft.entityId, personId: person.id, issuedAt: new Date(now).toISOString(), fields }),
+      stableJson({ referenceNo: next.reference, typeId: type.id, entityId, personId: person?.id, issuedAt: new Date(now).toISOString(), fields }),
     );
-    const notify = await notifyItems(db, c.env, {
-      recipientIds: [person.id],
-      kind: "document_issued",
-      title: `${title} issued to you`,
-      body: `Reference ${next.reference}`,
-      link: "/documents/",
-      actorId: viewer.id,
-      email: {
-        subject: `${title} issued to you`,
-        text: `Hello ${person.name},\n\nYour ${title.toLowerCase()} has been issued with reference ${next.reference}.\nOpen Big-Matrix Ops and go to Documents to view it.`,
-      },
-    });
+    const notify = person
+      ? await notifyItems(db, c.env, {
+          recipientIds: [person.id],
+          kind: "document_issued",
+          title: `${title} issued to you`,
+          body: `Reference ${next.reference}`,
+          link: "/documents/",
+          actorId: viewer.id,
+          email: {
+            subject: `${title} issued to you`,
+            text: `Hello ${person.name},\n\nYour ${title.toLowerCase()} has been issued with reference ${next.reference}.\nOpen Big-Matrix Ops and go to Documents to view it.`,
+          },
+        })
+      : [];
     const statements: BatchItem<"sqlite">[] = [
       db
         .insert(schema.referenceCounters)
-        .values({ entityId: draft.entityId, documentTypeId: "all", year: next.year, nextNumber: next.number + 1 })
+        .values({ entityId, documentTypeId: "all", year: next.year, nextNumber: next.number + 1 })
         .onConflictDoUpdate({
           target: [schema.referenceCounters.entityId, schema.referenceCounters.documentTypeId, schema.referenceCounters.year],
           set: { nextNumber: next.number + 1 },
@@ -192,9 +210,10 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
         .update(schema.documents)
         .set({
           referenceNo: next.reference,
-          referenceKey: `${draft.entityId}/${next.year}/${next.number}`,
+          referenceKey: `${entityId}/${next.year}/${next.number}`,
           issueOn: dhakaDayKey(now),
           data: fields,
+          clientName: party,
           signatoryId: signatory.id,
           sha256,
           status: "issued",
@@ -215,7 +234,7 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
         actorId: viewer.id,
         action: "document.issued",
         target: { type: "document", id, label: `${title} ${next.reference}` },
-        details: `Issued to ${person.name}`,
+        details: person ? `Issued to ${person.name}` : party ? `Issued for ${party}` : "Issued, not tied to a person",
         metadata: { referenceNo: next.reference, sha256 },
       }),
       ...notify,
@@ -239,7 +258,8 @@ export async function revokeDocument(c: Context<AppEnv>, viewer: Viewer, id: str
   if (!doc) notFound("That document");
   if (doc.status !== "issued") invalid(doc.status === "revoked" ? "This document is already revoked." : "Only issued documents can be revoked.");
   const types = await loadTypes(db);
-  const title = titleFor(doc.documentTypeId, typeMap(types).get(doc.documentTypeId)?.name ?? doc.documentTypeId, doc.data);
+  const type = typeMap(types).get(doc.documentTypeId);
+  const title = titleFor(doc.documentTypeId, type?.name ?? doc.documentTypeId, doc.data, type?.partyField);
   const now = Date.now();
   await db.batch([
     db

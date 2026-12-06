@@ -24,13 +24,23 @@ export async function uploadFile(http: Http, blob: Blob, meta: { name: string; o
   return target.fileId;
 }
 
+/** `download: true` asks for a link that saves the file (Content-Disposition: attachment) instead of showing it. */
+export interface FileUrlOptions {
+  download?: boolean;
+}
+
+/** The query string a file URL endpoint takes for these options. */
+export function fileUrlQuery(options?: FileUrlOptions): string {
+  return options?.download ? "?download=1" : "";
+}
+
 /** A short-lived download link for a stored file. The API checks access first. */
 export interface FilesApi {
-  url(fileId: string): Promise<string>;
+  url(fileId: string, options?: FileUrlOptions): Promise<string>;
 }
 
 export function httpFilesApi(http: Http): FilesApi {
   return {
-    url: async (fileId) => (await http.get<{ url: string; expiresAt: string }>(`/v1/files/${encodeURIComponent(fileId)}/url`)).url,
+    url: async (fileId, options) => (await http.get<{ url: string; expiresAt: string }>(`/v1/files/${encodeURIComponent(fileId)}/url${fileUrlQuery(options)}`)).url,
   };
 }

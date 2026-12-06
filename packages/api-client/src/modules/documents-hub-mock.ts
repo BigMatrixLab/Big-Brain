@@ -29,6 +29,7 @@ import { blobUrl, rememberBlob } from "../mock/blobs";
 import { personRef, projectSeeds } from "../mock/fixtures";
 import { hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, requireLevel, viewer } from "../mock/transport";
 import { ApiError } from "../errors";
+import type { FileUrlOptions } from "../files";
 import {
   CHANGE_NOTICE_DAYS,
   DEFAULT_CATEGORIES,
@@ -57,6 +58,8 @@ export interface HubHooks {
   documents(): DocumentRecord[];
   uploads(): UploadedDocument[];
   addUpload(upload: UploadedDocument): void;
+  /** Who a document not tied to a person is for (payee, client, vendor, audience), shown as its counterparty. */
+  party?(doc: DocumentRecord): string | null;
 }
 
 interface Meta {
@@ -156,7 +159,7 @@ function allItems(hooks: HubHooks): HubItem[] {
       person: doc.person,
       project: link(m.projectId),
       opportunity: link(m.opportunityId),
-      counterparty: null,
+      counterparty: hooks.party?.(doc) ?? null,
       signedOn: doc.issuedAt ? dhakaDayKey(doc.issuedAt) : null,
       expiresOn: m.expiresOn ?? null,
       tags: state.tags.get(key("issued", doc.id)) ?? [],
@@ -560,12 +563,13 @@ export function mockHubMethods(hooks: HubHooks) {
         return libraryItem(hooks, itemId);
       }),
 
-    libraryFileUrl: (fileId: string) =>
+    libraryFileUrl: (fileId: string, options?: FileUrlOptions) =>
       mockRead(() => {
-        requireAdmin();
         const owner = state.library.find((l) => l.files.some((f) => f.id === fileId));
-        if (!owner || (owner.confidential && !hasLevel("superadmin"))) notFound("That file");
-        return blobUrl(fileId);
+        // Like the API: Admins and Superadmins, and Members for files of their own projects (never confidential or archived).
+        const ownProject = owner ? mockProjectFilesFor(viewer().id).some((item) => item.id === owner.id) : false;
+        if (!owner || (!hasLevel("admin") && !ownProject) || (owner.confidential && !hasLevel("superadmin"))) notFound("That file");
+        return blobUrl(fileId, options);
       }),
 
     addPersonFile: ({ file, ...input }: PersonFileInput) =>
@@ -639,10 +643,10 @@ export function mockHubMethods(hooks: HubHooks) {
         requireLevel("superadmin", "Only Superadmins can see storage and export files.");
       }),
 
-    storedFileUrl: (fileId: string) =>
+    storedFileUrl: (fileId: string, options?: FileUrlOptions) =>
       mockRead(() => {
         requireLevel("superadmin", "Only Superadmins can see storage and export files.");
-        return blobUrl(fileId);
+        return blobUrl(fileId, options);
       }),
 
     dismissFileChanges: (uploadId: string) =>

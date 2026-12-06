@@ -23,7 +23,7 @@ import {
 import { PersonLink } from "@/shared/people/person-link";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { FileIcon } from "./bits";
 
 type SetCard = (card: CardDetail) => void;
@@ -224,7 +224,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
   const [uploads, setUploads] = useState<Upload[]>([]);
   const cardRef = useRef(card.id);
   cardRef.current = card.id;
-  const { open, opening } = useOpenFile();
+  const { download, downloading } = useDownloadFile();
 
   const patch = (id: string, change: Partial<Upload> | null) =>
     setUploads((list) => (change === null ? list.filter((u) => u.id !== id) : list.map((u) => (u.id === id ? { ...u, ...change } : u))));
@@ -276,7 +276,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
                   <button
                     type="button"
                     className="truncate rounded-control text-left text-[14px] font-medium text-accent-text hover:underline"
-                    onClick={() => void open(a.id, a.name, () => api.files.url(a.fileId as string))}
+                    onClick={() => void download(a.id, a.name, () => api.files.url(a.fileId as string, { download: true }))}
                   >
                     {a.name}
                   </button>
@@ -295,8 +295,8 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
                 tooltip={a.fileId ? "Download" : "No stored file"}
                 icon={Download}
                 size="sm"
-                disabled={!a.fileId || opening === a.id}
-                onClick={() => void open(a.id, a.name, () => api.files.url(a.fileId as string))}
+                disabled={!a.fileId || downloading === a.id}
+                onClick={() => void download(a.id, a.name, () => api.files.url(a.fileId as string, { download: true }))}
               />
             </li>
           ))}

@@ -1,13 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Paperclip } from "lucide-react";
+import { Download } from "lucide-react";
 import type { LeaveBalance, LeaveCalendarEntry, LeaveHistoryEntry, LeaveRequest } from "@big-brain/types";
 import { formatDateTime } from "@big-brain/shared";
 import { Button, LoadingRegion, Note, Skeleton, SkeletonText } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { useViewer } from "@/shared/session/viewer";
 import { Sheet } from "@/shell/sheet";
 import { entryLabel, leftLabel, rangeLabel, requestSummary, usedLabel } from "../lib/leave-view";
@@ -100,7 +100,7 @@ function SheetSkeleton() {
 }
 
 function Body({ r, balances, overlapping, history, actions, canDecide }: { r: LeaveRequest; balances: LeaveBalance[]; overlapping: LeaveCalendarEntry[]; history: LeaveHistoryEntry[]; actions: LeaveActions; canDecide: boolean }) {
-  const { open, opening } = useOpenFile();
+  const { download, downloading } = useDownloadFile();
   const attachment = r.attachment;
   return (
     <div className="flex flex-col gap-4 p-4">
@@ -133,8 +133,8 @@ function Body({ r, balances, overlapping, history, actions, canDecide }: { r: Le
       <Fact label="Reason">{r.reason}</Fact>
       {r.decisionNote ? <Fact label={r.status === "declined" ? "Decline reason" : "Note"}>{r.decisionNote}</Fact> : null}
       {attachment ? (
-        <Button variant="secondary" size="sm" icon={Paperclip} className="self-start" busy={opening === r.id} busyLabel="Opening..." onClick={() => void open(r.id, attachment.name, () => api.files.url(attachment.fileId))}>
-          Open {attachment.name}
+        <Button variant="secondary" size="sm" icon={Download} className="self-start" busy={downloading === r.id} busyLabel="Downloading..." onClick={() => void download(r.id, attachment.name, () => api.files.url(attachment.fileId, { download: true }))}>
+          Download {attachment.name}
         </Button>
       ) : null}
       {(canDecide && r.status === "pending") || r.canWithdraw || r.canCancel ? (

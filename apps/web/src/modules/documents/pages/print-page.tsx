@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Info, Printer, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Download, Printer, ShieldCheck } from "lucide-react";
 import { Alert, Button, LoadingRegion, Skeleton } from "@big-brain/ui";
 import { ApiError } from "@big-brain/api-client";
 import { MockPanel } from "@/dev/mock-panel";
@@ -13,37 +13,24 @@ import { routes } from "@/shared/nav/routes";
 import { PageError } from "@/shell/states";
 import { ScaledDocument } from "../components/scaled-document";
 import { renderDataFor } from "../lib/documents";
+import { useDocumentDownload } from "../lib/use-document-download";
 
 /**
- * The print view: one A4 page and nothing else, outside the app shell.
- * "Download PDF" opens it with `print=1`, which opens the browser's print
- * dialog once the page and its fonts are ready (decision 0005).
+ * The document on its own page, outside the app shell. Download PDF saves the file directly
+ * (decision 0020); Print stays for people who want paper.
  */
 export default function PrintPage() {
   const params = useSearchParams();
   const id = params.get("id") ?? "";
-  const autoPrint = params.get("print") === "1";
   const doc = useResource(
     () => (id ? api.documents.get(id) : Promise.reject(new ApiError("not_found", "No document was chosen. Open one from My documents.", 404))),
     [id],
   );
-  const printed = useRef(false);
+  const pdf = useDocumentDownload();
 
   useEffect(() => {
     if (doc.status === "ready") document.title = `${doc.data.title}${doc.data.referenceNumber ? ` ${doc.data.referenceNumber}` : ""} · Big-Matrix Ops`;
   }, [doc.status, doc.data]);
-
-  useEffect(() => {
-    if (!autoPrint || doc.status !== "ready" || printed.current) return;
-    printed.current = true;
-    let cancelled = false;
-    void document.fonts.ready.then(() => {
-      if (!cancelled) window.setTimeout(() => window.print(), 150);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [autoPrint, doc.status]);
 
   const data = doc.status === "ready" ? renderDataFor(doc.data) : null;
 
@@ -56,20 +43,17 @@ export default function PrintPage() {
             My documents
           </Link>
           <h1 className="bb-section m-0 min-w-0 flex-1 truncate">{doc.status === "ready" ? doc.data.title : "Document"}</h1>
-          {data ? (
-            <Button variant="solid" icon={Printer} onClick={() => window.print()}>
-              Print or save as PDF
-            </Button>
+          {data && doc.status === "ready" ? (
+            <>
+              <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
+                Print
+              </Button>
+              <Button variant="solid" icon={Download} onClick={() => void pdf.download(doc.data)} busy={pdf.downloadingId === doc.data.id} busyLabel="Preparing PDF...">
+                Download PDF
+              </Button>
+            </>
           ) : null}
         </div>
-        {data ? (
-          <div className="mx-auto max-w-[860px] px-4 pb-3">
-            <p className="bb-notice bb-muted m-0 flex items-start gap-1.5 standard:type-meta">
-              <Info className="bb-ico mt-0.5 flex-none" aria-hidden />
-              <span>To save a PDF, choose Save as PDF as the destination in the print dialog. Set margins to Default and turn headers and footers off.</span>
-            </p>
-          </div>
-        ) : null}
       </div>
 
       <main className="mx-auto flex max-w-[860px] flex-col gap-4 px-4 py-6 print:m-0 print:block print:max-w-none print:p-0">

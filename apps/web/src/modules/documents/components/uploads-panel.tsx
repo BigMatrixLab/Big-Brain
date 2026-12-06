@@ -6,7 +6,7 @@ import { formatDate } from "@big-brain/shared";
 import type { FileChange, UploadedDocument, UploadKind } from "@big-brain/types";
 import { FileDrop, type FileDropItem, formatFileSize, IconButton, Note, Panel, Select, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { UPLOAD_KINDS, uploadTitle } from "../lib/uploads";
 
 const ACCEPT = [".pdf", ".jpg", ".jpeg", ".png"];
@@ -60,8 +60,8 @@ function ChangeNotice({ upload, onDismissed }: { upload: UploadedDocument; onDis
 
 function UploadRow({ upload, onDismissed }: { upload: UploadedDocument; onDismissed?: (id: string) => void }) {
   const Icon = upload.mimeType.startsWith("image/") ? FileImage : FileText;
-  const { open, opening } = useOpenFile();
-  const download = () => void open(upload.id, upload.fileName, () => api.documents.uploadFileUrl(upload.id));
+  const { download: save, downloading } = useDownloadFile();
+  const download = () => void save(upload.id, upload.fileName, () => api.documents.uploadFileUrl(upload.id, { download: true }));
   return (
     <li className="flex min-w-0 flex-col gap-2 border-t border-separator py-2.5 first:border-t-0">
       <span className="flex min-w-0 items-center gap-3">
@@ -77,7 +77,7 @@ function UploadRow({ upload, onDismissed }: { upload: UploadedDocument; onDismis
         </span>
         <span className="bb-muted type-meta">Added {formatDate(upload.uploadedAt)}</span>
       </span>
-      <IconButton label={`Download ${upload.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={opening === upload.id} onClick={download} />
+      <IconButton label={`Download ${upload.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={downloading === upload.id} onClick={download} />
       </span>
       <ChangeNotice upload={upload} onDismissed={onDismissed} />
     </li>

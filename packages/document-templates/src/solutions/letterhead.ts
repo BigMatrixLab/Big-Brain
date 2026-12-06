@@ -1,18 +1,19 @@
 import type { Letterhead } from "../letterhead-types";
+import { DOCUMENT_ASSETS } from "../paper";
 
-/**
- * PLACEHOLDER letterhead for Big-Matrix Solutions. The real one (logo, colours,
- * address, footer) comes from the Company brand files (HANDOFF.md, "Still open").
- * Replace the values here; the layout reads only this object.
- */
+/** Big-Matrix Solutions, from the company letterhead (Big-Matrix-Solutions repo, scripts/legal_letterhead.py). */
 export const solutionsLetterhead: Letterhead = {
   entityId: "solutions",
-  legalName: "Big-Matrix Solutions",
+  legalName: "Big-Matrix Solutions Ltd.",
   shortName: "Company",
   monogram: "BMS",
   markStyle: "solid",
-  tagline: "Software and digital services",
-  addressLines: ["Registered address to be confirmed", "Dhaka, Bangladesh"],
-  contactLine: "hr@big-matrix.com",
-  placeholder: true,
+  logo: { src: `${DOCUMENT_ASSETS}/solutions-logo.svg`, alt: "Big-Matrix Solutions" },
+  addressLines: ["Section# 11, Block# A, Mainroad# 3,", "Plot# 10, Pallabi, Mirpur, Dhaka - 1216"],
+  phone: "+880 1339 870730",
+  email: "contact@big-matrix.com",
+  web: "big-matrix.com",
+  footerName: "Big-Matrix Solutions Ltd.",
+  accent: "#ec362e",
+  bandDark: "#0d0f12",
 };

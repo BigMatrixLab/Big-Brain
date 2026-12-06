@@ -50,10 +50,29 @@ export const FILE_LIMITS: Record<string, number> = {
 const UPLOAD_TTL_MS = 10 * 60 * 1000;
 const DOWNLOAD_TTL_MS = 5 * 60 * 1000;
 
-async function signedUrl(c: Context<AppEnv>, verb: "put" | "get", fileId: string, ttlMs: number): Promise<{ url: string; expiresAt: string }> {
+async function signedUrl(c: Context<AppEnv>, verb: "put" | "get", fileId: string, ttlMs: number, download = false): Promise<{ url: string; expiresAt: string }> {
   const exp = Date.now() + ttlMs;
   const sig = await hmacSign(c.env.AUTH_SECRET, `${verb}:${fileId}:${exp}`);
-  return { url: `${apiOrigin(c)}/api/v1/files/${encodeURIComponent(fileId)}/blob?exp=${exp}&sig=${sig}`, expiresAt: new Date(exp).toISOString() };
+  const save = download ? "&download=1" : "";
+  return { url: `${apiOrigin(c)}/api/v1/files/${encodeURIComponent(fileId)}/blob?exp=${exp}&sig=${sig}${save}`, expiresAt: new Date(exp).toISOString() };
+}
+
+/** `?download=1` (or `true`) on a URL endpoint: the browser should save the file instead of showing it. */
+export function wantsDownload(c: Context<AppEnv>): boolean {
+  const value = c.req.query("download");
+  return value === "1" || value === "true";
+}
+
+/**
+ * The Content-Disposition header for a stored file. `attachment` makes the browser save it under
+ * its own name; `inline` shows it. The plain `filename` is an ASCII fallback, `filename*` carries
+ * the real name (Bangla and other non-ASCII names included, RFC 6266 and RFC 5987).
+ */
+export function contentDisposition(kind: "inline" | "attachment", fileName: string): string {
+  const name = fileName.replace(/[\r\n]/g, " ").trim() || "file";
+  const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `${kind}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
 export async function verifyBlobSignature(env: Env, verb: "put" | "get", fileId: string, exp: string | undefined, sig: string | undefined): Promise<boolean> {
@@ -93,9 +112,13 @@ export async function createUpload(c: Context<AppEnv>, viewer: Viewer, input: Up
   return { fileId, uploadUrl: url, expiresAt };
 }
 
-/** A short-lived download URL, after the access check. */
-export async function downloadUrl(c: Context<AppEnv>, fileId: string): Promise<{ url: string; expiresAt: string }> {
-  return signedUrl(c, "get", fileId, DOWNLOAD_TTL_MS);
+/**
+ * A short-lived download URL, after the access check. Every URL endpoint that calls this accepts
+ * `?download=1`, which makes the link answer with `Content-Disposition: attachment` so the browser
+ * saves the file under its name (the link is on the API's origin, where `<a download>` is ignored).
+ */
+export async function downloadUrl(c: Context<AppEnv>, fileId: string, options: { download?: boolean } = {}): Promise<{ url: string; expiresAt: string }> {
+  return signedUrl(c, "get", fileId, DOWNLOAD_TTL_MS, options.download ?? wantsDownload(c));
 }
 
 export async function getFile(db: Db, fileId: string): Promise<FileRow | undefined> {

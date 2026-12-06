@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../../env";
 import { notFound } from "../../common/errors";
-import { canReadFile, createUpload, downloadUrl, getFile, verifyBlobSignature } from "../../common/files";
+import { canReadFile, contentDisposition, createUpload, downloadUrl, getFile, verifyBlobSignature } from "../../common/files";
 import { requireViewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 
@@ -55,7 +55,7 @@ routes.put("/v1/files/:id/blob", async (c) => {
   return c.json({ id, size: object.size });
 });
 
-/** Download target for a signed URL. */
+/** Download target for a signed URL. `download=1` (set by the URL endpoints) saves the file instead of showing it. */
 routes.get("/v1/files/:id/blob", async (c) => {
   const id = c.req.param("id");
   if (!(await verifyBlobSignature(c.env, "get", id, c.req.query("exp"), c.req.query("sig")))) notFound("That download link");
@@ -66,7 +66,7 @@ routes.get("/v1/files/:id/blob", async (c) => {
   return new Response(object.body, {
     headers: {
       "content-type": file.contentType,
-      "content-disposition": `inline; filename="${file.filename.replace(/"/g, "")}"`,
+      "content-disposition": contentDisposition(c.req.query("download") === "1" ? "attachment" : "inline", file.filename),
       "cache-control": "private, max-age=300",
     },
   });

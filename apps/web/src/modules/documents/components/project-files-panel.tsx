@@ -5,12 +5,12 @@ import { formatDate } from "@big-brain/shared";
 import type { HubItem } from "@big-brain/types";
 import { formatFileSize, IconButton, Note, Panel } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 
 function Row({ item }: { item: HubItem }) {
-  const { open, opening } = useOpenFile();
+  const { download: save, downloading } = useDownloadFile();
   const file = item.file;
-  const download = () => file && void open(file.id, file.fileName, () => api.documents.libraryFileUrl(file.id));
+  const download = () => file && void save(file.id, file.fileName, () => api.documents.libraryFileUrl(file.id, { download: true }));
   return (
     <li className="flex min-w-0 items-center gap-3 border-t border-separator py-2.5 first:border-t-0">
       <span className="bb-icon-tile" aria-hidden>
@@ -28,7 +28,7 @@ function Row({ item }: { item: HubItem }) {
           {[item.project?.name, item.counterparty, file ? formatFileSize(file.size) : "No file yet", formatDate(item.date)].filter(Boolean).join(" · ")}
         </span>
       </span>
-      {file ? <IconButton label={`Download ${file.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={opening === file.id} onClick={download} /> : null}
+      {file ? <IconButton label={`Download ${file.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={downloading === file.id} onClick={download} /> : null}
     </li>
   );
 }

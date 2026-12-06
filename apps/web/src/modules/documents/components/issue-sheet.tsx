@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, CloudCheck, Download, FileText, Plus, Stamp, TriangleAlert } from "lucide-react";
 import { formatTime } from "@big-brain/shared";
-import type { DocumentFields, DocumentFieldDef, DocumentRecord, DocumentType, EntityId, Person } from "@big-brain/types";
-import type { DocumentRenderData } from "@big-brain/document-templates";
+import { DOCUMENT_OPTION_PREFIX, DOCUMENT_TEXT_PREFIX } from "@big-brain/types";
+import type { DocumentFields, DocumentRecord, DocumentType, EntityId, Person } from "@big-brain/types";
+import { optionOn, type DocumentRenderData } from "@big-brain/document-templates";
+import { categoryPath, DEFAULT_CATEGORIES, defaultIssuedCategory } from "@big-brain/api-client/modules/documents-hub";
 import {
   Alert,
   Button,
-  DateField,
+  Checkbox,
   EmptyState,
   LoadingRegion,
-  MoneyField,
   Note,
   Radio,
   RadioGroup,
@@ -19,20 +20,20 @@ import {
   Skeleton,
   SkeletonText,
   Stepper,
-  TextArea,
-  TextField,
   useToast,
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { Sheet } from "@/shell/sheet";
 import { PageError, PageSkeleton } from "@/shell/states";
-import { ENTITY_LABEL, openPrintView, verifyUrl } from "../lib/documents";
-import { fieldError, fieldErrors, firstIncompleteStep, ISSUE_STEPS, mergePrefill, monthOptions, type IssueDraft } from "../lib/issue-form";
+import { ENTITY_LABEL, verifyUrl } from "../lib/documents";
+import { fieldErrors, firstIncompleteStep, ISSUE_STEPS, mergePrefill, needsPerson, type IssueDraft } from "../lib/issue-form";
+import { useDocumentDownload } from "../lib/use-document-download";
+import { EditableDocument } from "./editable-document";
 import { ScaledDocument } from "./scaled-document";
 
 const EMPTY_DRAFT: IssueDraft = { typeId: null, entityId: null, personId: null, fields: {} };
-const STEP_TITLES = ["What and for whom", "Fill in the details", "Check the preview"];
+const STEP_TITLES = ["What and for whom", "Edit the document", "Check the preview"];
 const ENTITY_IDS: EntityId[] = ["solutions", "lab"];
 
 export interface IssueSheetProps {
@@ -141,8 +142,11 @@ function draftFrom(record: DocumentRecord | null, personId: string | null): Issu
   return { typeId: record.typeId, entityId: record.entityId, personId: record.person?.id ?? null, fields: record.fields };
 }
 
-function prefillKey(d: IssueDraft): string | null {
-  return d.typeId && d.entityId && d.personId ? `${d.typeId}|${d.entityId}|${d.personId}` : null;
+/** Prefill runs once type and entity are chosen, and the person too when the type is issued to one. */
+function prefillKey(d: IssueDraft, type: DocumentType | undefined): string | null {
+  if (!d.typeId || !d.entityId || !type) return null;
+  if (!needsPerson(type)) return `${d.typeId}|${d.entityId}`;
+  return d.personId ? `${d.typeId}|${d.entityId}|${d.personId}` : null;
 }
 
 function IssueFlow({
@@ -167,18 +171,20 @@ function IssueFlow({
   const [showAllErrors, setShowAllErrors] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [issued, setIssued] = useState<DocumentRecord | null>(null);
-  const [mergedKey, setMergedKey] = useState<string | null>(savedDraft ? prefillKey(initial) : null);
+  const [mergedKey, setMergedKey] = useState<string | null>(savedDraft ? prefillKey(initial, types.find((t) => t.id === initial.typeId)) : null);
+  const [overflowing, setOverflowing] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
   const type = types.find((t) => t.id === form.typeId);
-  const person = people.find((p) => p.id === form.personId);
-  const key = prefillKey(form);
+  const forPerson = needsPerson(type);
+  const person = forPerson ? people.find((p) => p.id === form.personId) : undefined;
+  const key = prefillKey(form, type);
 
   const prefill = useResource(
     () =>
-      form.typeId && form.entityId && form.personId
-        ? api.documents.prefill({ typeId: form.typeId, entityId: form.entityId, personId: form.personId })
+      key && form.typeId && form.entityId
+        ? api.documents.prefill({ typeId: form.typeId, entityId: form.entityId, personId: forPerson ? form.personId : null })
         : Promise.resolve(null),
     [key, step === 2],
   );
@@ -205,7 +211,7 @@ function IssueFlow({
       id: draftId ?? undefined,
       typeId: form.typeId as NonNullable<IssueDraft["typeId"]>,
       entityId: form.entityId,
-      personId: form.personId,
+      personId: forPerson ? form.personId : null,
       fields: form.fields,
     }),
   );
@@ -214,7 +220,7 @@ function IssueFlow({
       draftId: draftId ?? undefined,
       typeId: form.typeId as NonNullable<IssueDraft["typeId"]>,
       entityId: form.entityId as EntityId,
-      personId: form.personId as string,
+      personId: forPerson ? form.personId : null,
       fields: form.fields,
     }),
   );
@@ -230,35 +236,42 @@ function IssueFlow({
     setStep(index);
   };
 
-  const setField = (id: string, value: DocumentFields[string] | undefined) => {
-    setServerErrors((e) => {
-      if (!(id in e)) return e;
-      const { [id]: _removed, ...rest } = e;
-      return rest;
-    });
-    change((f) => {
-      const fields = { ...f.fields };
-      if (value === undefined || value === "") delete fields[id];
-      else fields[id] = value;
-      return { ...f, fields };
-    });
-  };
+  const setField = useCallback(
+    (id: string, value: DocumentFields[string] | undefined) => {
+      setServerErrors((e) => {
+        if (!(id in e)) return e;
+        const { [id]: _removed, ...rest } = e;
+        return rest;
+      });
+      setStepError(null);
+      onDirty(true);
+      setForm((f) => {
+        const fields = { ...f.fields };
+        if (value === undefined || value === "") delete fields[id];
+        else fields[id] = value;
+        return { ...f, fields };
+      });
+    },
+    [onDirty],
+  );
 
   const next = () => {
     if (step === 0) {
       if (!form.typeId) return setStepError("Choose a document type to continue.");
       if (!form.entityId) return setStepError("Choose Company or Lab to continue.");
-      if (!form.personId) return setStepError("Choose who the document is for.");
+      if (forPerson && !form.personId) return setStepError("Choose who the document is for.");
     }
     if (step === 1 && type) {
       const problems = fieldErrors(type, form.fields);
-      const first = type.fields.find((def) => problems[def.id]);
-      if (first) {
+      if (type.fields.some((def) => problems[def.id])) {
         setShowAllErrors(true);
-        setStepError("Some details need fixing. Each field says how.");
-        document.getElementById(`doc-field-${first.id}`)?.focus();
+        // Focus the first marked spot on the page once the errors render.
+        window.requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>("#issue-document [aria-invalid='true']:is([contenteditable],input,select,button)")?.focus(),
+        );
         return;
       }
+      if (overflowing) return setStepError("Make the document fit on one page to continue.");
     }
     goTo(step + 1);
   };
@@ -314,6 +327,22 @@ function IssueFlow({
   }
 
   const isLast = step === ISSUE_STEPS.length - 1;
+  const liveErrors = type && (showAllErrors || Object.keys(serverErrors).length > 0) ? { ...fieldErrors(type, form.fields), ...serverErrors } : undefined;
+  const renderData: DocumentRenderData | null =
+    type && form.entityId
+      ? {
+          typeId: type.id,
+          typeName: type.name,
+          entityId: form.entityId,
+          personName: person?.name ?? "",
+          fields: form.fields,
+          referenceNumber: prefill.data?.nextReferenceNumber ?? null,
+          issuedAt: null,
+          signatory: prefill.data?.signatory ?? null,
+          status: "preview",
+          verifyUrl: verifyUrl(prefill.data?.nextReferenceNumber ?? null),
+        }
+      : null;
   const summary = [type?.name, form.entityId ? ENTITY_LABEL[form.entityId].name : null, person?.name].filter(Boolean).join(" · ");
 
   return (
@@ -346,47 +375,33 @@ function IssueFlow({
             onType={(typeId) => {
               const nextType = types.find((t) => t.id === typeId);
               setMergedKey(null);
+              // Fields the new type shares and page options carry over; wording edits belong to the old template.
+              const keep = (id: string) => id.startsWith(DOCUMENT_OPTION_PREFIX) || (!id.startsWith(DOCUMENT_TEXT_PREFIX) && !!nextType?.fields.some((d) => d.id === id));
               change((f) => ({
                 ...f,
                 typeId: nextType?.id ?? null,
                 entityId: f.entityId && nextType?.entityIds.includes(f.entityId) ? f.entityId : null,
-                fields: Object.fromEntries(Object.entries(f.fields).filter(([id]) => nextType?.fields.some((d) => d.id === id))),
+                fields: Object.fromEntries(Object.entries(f.fields).filter(([id]) => keep(id))),
               }));
             }}
             onEntity={(entityId) => change((f) => ({ ...f, entityId }))}
             onPerson={(personId) => change((f) => ({ ...f, personId }))}
+            onOption={setField}
           />
         )}
-        {step === 1 && type && (
-          <DetailsStep
+        {step === 1 && type && renderData && (
+          <EditStep
             type={type}
-            person={person}
-            people={people}
-            fields={form.fields}
-            loading={prefill.status === "loading" && key !== mergedKey}
-            showAllErrors={showAllErrors}
-            serverErrors={serverErrors}
+            data={renderData}
+            loading={(prefill.status === "loading" && key !== mergedKey) || (prefill.status === "loading" && !prefill.data)}
+            errors={liveErrors}
+            overflowing={overflowing}
             onField={setField}
+            onOverflow={setOverflowing}
           />
         )}
-        {step === 2 && type && form.entityId && person && (
-          <PreviewStep
-            data={{
-              typeId: type.id,
-              typeName: type.name,
-              entityId: form.entityId,
-              personName: person.name,
-              fields: form.fields,
-              referenceNumber: prefill.data?.nextReferenceNumber ?? null,
-              issuedAt: null,
-              signatory: prefill.data?.signatory ?? null,
-              status: "preview",
-              verifyUrl: verifyUrl(prefill.data?.nextReferenceNumber ?? null),
-            }}
-            loading={prefill.status === "loading"}
-            error={prefill.status === "error" ? prefill.error.message : null}
-            onRetry={prefill.reload}
-          />
+        {step === 2 && renderData && (
+          <PreviewStep data={renderData} loading={prefill.status === "loading"} error={prefill.status === "error" ? prefill.error.message : null} onRetry={prefill.reload} />
         )}
 
         {stepError && (
@@ -479,6 +494,7 @@ function SetupStep({
   onType,
   onEntity,
   onPerson,
+  onOption,
 }: {
   types: DocumentType[];
   people: Person[];
@@ -486,6 +502,7 @@ function SetupStep({
   onType: (id: string) => void;
   onEntity: (id: EntityId) => void;
   onPerson: (id: string) => void;
+  onOption: (id: string, value: 0 | undefined) => void;
 }) {
   const type = types.find((t) => t.id === form.typeId);
   const personOptions = [...people]
@@ -532,164 +549,81 @@ function SetupStep({
           );
         })}
       </RadioGroup>
-      <Select
-        id="issue-person"
-        label="Person"
-        searchable
-        searchPlaceholder="Search people"
-        value={form.personId ?? ""}
-        placeholder="Choose who it is for"
-        options={personOptions}
-        onChange={(event) => onPerson(event.target.value)}
-      />
+      {form.entityId === "lab" ? (
+        <Checkbox
+          label="Include NSU logo"
+          hint="Shows the North South University seal next to the verify code."
+          checked={optionOn(form.fields, "nsuSeal")}
+          onCheckedChange={(on) => onOption(`${DOCUMENT_OPTION_PREFIX}nsuSeal`, on ? undefined : 0)}
+        />
+      ) : null}
+      {needsPerson(type) ? (
+        <Select
+          id="issue-person"
+          label="Person"
+          searchable
+          searchPlaceholder="Search people"
+          value={form.personId ?? ""}
+          placeholder="Choose who it is for"
+          options={personOptions}
+          onChange={(event) => onPerson(event.target.value)}
+        />
+      ) : (
+        <Note>This document is not issued to a person. You name the other party on the page in the next step.</Note>
+      )}
     </div>
   );
 }
 
-function hintFor(def: DocumentFieldDef, personName: string | undefined): string | undefined {
-  if (def.prefilled) {
-    const source = def.kind === "money" ? "Finance records" : `${personName ? `${personName}'s` : "the"} profile`;
-    return `Filled from ${source}. Change it if needed.`;
-  }
-  return def.hint;
-}
-
-/** Text fields that name a colleague: chosen from a searchable list of people. */
-const PERSON_FIELDS = new Set(["reportingTo"]);
-
-/** "Farhan Mahmud, Lead Developer": the letter prints the name and the job title. */
-function managerOptions(people: Person[], exceptId: string | undefined): { value: string; label: string }[] {
-  return people
-    .filter((p) => p.id !== exceptId && p.status !== "deactivated")
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((p) => {
-      const text = `${p.name}, ${p.title ?? p.role.name}`;
-      return { value: text, label: text };
-    });
-}
-
-function DetailsStep({
+/** The page itself is the form: every word and field is edited where it sits on the letterhead. */
+function EditStep({
   type,
-  person,
-  people,
-  fields,
+  data,
   loading,
-  showAllErrors,
-  serverErrors,
+  errors,
+  overflowing,
   onField,
+  onOverflow,
 }: {
   type: DocumentType;
-  person: Person | undefined;
-  people: Person[];
-  fields: DocumentFields;
+  data: DocumentRenderData;
   loading: boolean;
-  showAllErrors: boolean;
-  serverErrors: Record<string, string>;
+  errors: Record<string, string> | undefined;
+  overflowing: boolean;
   onField: (id: string, value: DocumentFields[string] | undefined) => void;
+  onOverflow: (overflowing: boolean) => void;
 }) {
-  const [touched, setTouched] = useState<Set<string>>(new Set());
-  const touch = (id: string) => setTouched((t) => (t.has(id) ? t : new Set(t).add(id)));
-  const months = useMemo(() => monthOptions(), []);
-  // Reports to: anyone active or invited, but not the person the document is for.
-  const managers = useMemo(() => managerOptions(people, person?.id), [people, person?.id]);
-
-  if (loading) {
-    return <PageSkeleton label="Filling in from the profile" />;
-  }
-
+  if (loading) return <PageSkeleton label="Filling in the document" />;
+  const hasVat = type.fields.some((def) => def.id === "vatRate");
+  const problems = errors ? type.fields.filter((def) => errors[def.id]) : [];
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-      {type.fields.map((def) => {
-        const id = `doc-field-${def.id}`;
-        const value = fields[def.id];
-        const check = (v: DocumentFields[string] | undefined) => fieldError(def, v);
-        const shown = serverErrors[def.id] ?? (showAllErrors || touched.has(def.id) ? check(value) : undefined);
-        const common = { id, label: def.label, optional: !def.required, hint: hintFor(def, person?.name) };
-        if (def.kind === "money") {
-          return (
-            <MoneyField
-              key={def.id}
-              {...common}
-              value={typeof value === "number" ? value : null}
-              onValueChange={(poisha) => onField(def.id, poisha ?? undefined)}
-              validate={(poisha) => check(poisha ?? undefined)}
-              error={showAllErrors || serverErrors[def.id] ? shown : undefined}
-              wordsFrom={false}
-            />
-          );
-        }
-        if (def.kind === "date") {
-          return (
-            <DateField
-              key={def.id}
-              {...common}
-              value={typeof value === "string" ? value : ""}
-              onValueChange={(v) => onField(def.id, v)}
-              onBlur={() => touch(def.id)}
-              error={shown}
-              clearable={!def.required}
-            />
-          );
-        }
-        if (def.kind === "month") {
-          return (
-            <Select
-              key={def.id}
-              {...common}
-              value={typeof value === "string" ? value : ""}
-              placeholder="Choose a month"
-              options={months}
-              onChange={(event) => onField(def.id, event.target.value)}
-              onBlur={() => touch(def.id)}
-              error={shown}
-            />
-          );
-        }
-        if (PERSON_FIELDS.has(def.id)) {
-          const text = typeof value === "string" ? value : "";
-          // A name typed before this was a picker stays as a choice, so it is not lost.
-          const options = text && !managers.some((o) => o.value === text) ? [{ value: text, label: text }, ...managers] : managers;
-          return (
-            <Select
-              key={def.id}
-              {...common}
-              searchable
-              searchPlaceholder="Search people"
-              value={text}
-              placeholder="Choose a person"
-              options={options}
-              onChange={(event) => onField(def.id, event.target.value || undefined)}
-              onBlur={() => touch(def.id)}
-              error={shown}
-            />
-          );
-        }
-        if (def.kind === "longtext") {
-          return (
-            <TextArea
-              key={def.id}
-              {...common}
-              className="sm:col-span-2"
-              value={typeof value === "string" ? value : ""}
-              onValueChange={(v) => onField(def.id, v)}
-              validate={(v) => check(v)}
-              error={showAllErrors || serverErrors[def.id] ? shown : undefined}
-              limit={600}
-              maxRows={6}
-            />
-          );
-        }
-        return (
-          <TextField
-            key={def.id}
-            {...common}
-            value={typeof value === "string" ? value : ""}
-            onValueChange={(v) => onField(def.id, v)}
-            validate={(v) => check(v)}
-            error={showAllErrors || serverErrors[def.id] ? shown : undefined}
-          />
-        );
-      })}
+    <div className="flex flex-col gap-4">
+      <Note>Click any text on the page to change it. Highlighted spots are fields; dates open a calendar.</Note>
+      {hasVat ? (
+        <Checkbox
+          label="Add VAT"
+          hint="Adds a VAT line at the rate shown on the page. Untick for a quote or invoice without VAT."
+          checked={optionOn(data.fields, "vat")}
+          onCheckedChange={(on) => onField(`${DOCUMENT_OPTION_PREFIX}vat`, on ? undefined : 0)}
+        />
+      ) : null}
+      {problems.length > 0 ? (
+        <Alert tone="danger" title="Some details need fixing" urgent>
+          <ul className="m-0 flex list-disc flex-col gap-0.5 pl-5">
+            {problems.map((def) => (
+              <li key={def.id}>
+                {def.label}: {errors?.[def.id]}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      ) : null}
+      {overflowing ? (
+        <Alert tone="attention" icon={TriangleAlert} title="The text runs past the end of the page" urgent>
+          Shorten some paragraphs or remove a line item so everything fits on one page.
+        </Alert>
+      ) : null}
+      <EditableDocument id="issue-document" data={data} type={type} errors={errors} onField={onField} onOverflow={onOverflow} />
     </div>
   );
 }
@@ -712,13 +646,12 @@ function PreviewStep({
   return (
     <div className="flex flex-col gap-4">
       <Alert tone="info" title={`Reference ${data.referenceNumber} is assigned when you issue`}>
-        Issued documents are locked. To correct one later, revoke it and issue a new one. {data.personName} gets a notification
-        and finds it under My documents.
+        Issued documents are locked. To correct one later, revoke it and issue a new one.
+        {data.personName ? ` ${data.personName} gets a notification and finds it under My documents.` : null}
       </Alert>
       <div className="mx-auto w-full max-w-[640px]">
         <ScaledDocument data={data} headingLevel={3} />
       </div>
-      <Note className="text-center">The letterhead is a placeholder until the Company and Lab brand files arrive.</Note>
     </div>
   );
 }
@@ -734,6 +667,7 @@ function IssuedView({
   onIssueAnother: () => void;
   onOpen?: () => void;
 }) {
+  const pdf = useDocumentDownload();
   const data: DocumentRenderData | null = record.entityId
     ? {
         typeId: record.typeId,
@@ -758,11 +692,12 @@ function IssuedView({
           {record.typeName} issued
         </h3>
         <p className="bb-empty__text bb-muted m-0">
-          Reference <span className="bb-mono text-text">{record.referenceNumber}</span>. {record.person?.name} gets a notification and finds it under My
-          documents. It is filed under {record.typeId === "payslip" ? "Payroll" : "HR letters"}.
+          Reference <span className="bb-mono text-text">{record.referenceNumber}</span>.
+          {record.person ? ` ${record.person.name} gets a notification and finds it under My documents.` : null} It is filed under{" "}
+          {categoryPath(DEFAULT_CATEGORIES, defaultIssuedCategory(record.typeId))}.
         </p>
         <div className="bb-empty__actions flex-wrap">
-          <Button variant="solid" icon={Download} onClick={() => openPrintView(record.id)}>
+          <Button variant="solid" icon={Download} onClick={() => void pdf.download(record)} busy={pdf.downloadingId === record.id} busyLabel="Preparing PDF...">
             Download PDF
           </Button>
           {onOpen ? (

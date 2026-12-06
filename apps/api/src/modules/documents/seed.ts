@@ -1,9 +1,10 @@
 import { schema } from "@big-brain/db";
 import { dhakaDayKey } from "@big-brain/shared";
+import type { DocumentType } from "@big-brain/types";
 import { DOCUMENT_TYPES, SEEDS, SIGNATORIES, UPLOAD_SEEDS } from "@big-brain/api-client/modules/documents";
 import { LIBRARY_SEEDS } from "@big-brain/api-client/modules/documents-hub";
 import { seedRows, type ModuleSeed } from "../../seed/types";
-import { stableJson } from "./helpers";
+import { partyOf, stableJson } from "./helpers";
 
 // Demo data for the documents module, from the api-client mock fixtures (same ids, references and dates).
 
@@ -11,6 +12,7 @@ const DRAFT_AT = Date.parse("2026-11-17T08:00:00Z");
 const ENTITIES = ["solutions", "lab"] as const;
 
 export const seed: ModuleSeed = async (ctx) => {
+  const typeById = new Map<string, DocumentType>(DOCUMENT_TYPES.map((t) => [t.id, t]));
   const refPattern = /^[A-Z]+\/[A-Z]+\/(\d{4})\/(\d+)$/;
 
   // One counter per entity and year: the next number after the highest demo reference.
@@ -31,6 +33,8 @@ export const seed: ModuleSeed = async (ctx) => {
     const m = s.ref?.match(refPattern);
     const revokedAt = s.revoked ? Date.parse(s.revoked.at) : null;
     const createdAt = issuedAt ?? DRAFT_AT;
+    const type = typeById.get(s.typeId);
+    const party = type ? partyOf(type, s.fields) : null;
     const sha256 =
       issuedAt === null
         ? null
@@ -41,7 +45,8 @@ export const seed: ModuleSeed = async (ctx) => {
       id: s.id,
       documentTypeId: s.typeId,
       entityId: s.entityId,
-      subjectUserId: s.personId,
+      subjectUserId: s.personId ?? null,
+      clientName: party,
       referenceNo: s.draft ? null : (s.ref ?? null),
       referenceKey: m ? `${s.entityId}/${m[1]}/${Number(m[2])}` : null,
       issueOn: issuedAt === null ? null : dhakaDayKey(issuedAt),
@@ -83,7 +88,8 @@ export const seed: ModuleSeed = async (ctx) => {
         key: t.id,
         name: t.name,
         templateKey: t.id,
-        subject: "person" as const,
+        subject: t.subject,
+        partyField: t.partyField ?? null,
         description: t.description,
         department: t.department,
         fields: t.fields,

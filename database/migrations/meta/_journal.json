@@ -99,6 +99,13 @@
       "when": 1796506281093,
       "tag": "0013_document_library",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796540176633,
+      "tag": "0014_document_types_party",
+      "breakpoints": true
     }
   ]
 }

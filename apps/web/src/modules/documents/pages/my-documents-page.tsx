@@ -16,7 +16,8 @@ import { DocumentSheet } from "../components/document-sheet";
 import { DocumentStatusTag } from "../components/document-status";
 import { ProjectFilesPanel } from "../components/project-files-panel";
 import { UploadsPanel } from "../components/uploads-panel";
-import { issueRoute, openPrintView, toDocumentItem } from "../lib/documents";
+import { issueRoute, toDocumentItem } from "../lib/documents";
+import { useDocumentDownload } from "../lib/use-document-download";
 
 const SORTS = [
   { value: "newest", label: "Newest first" },
@@ -76,7 +77,8 @@ export default function MyDocumentsPage() {
   const mine = useResource(() => api.documents.mine(), []);
   const [sort, setSort] = useState("newest");
   const [viewing, setViewing] = useState<DocumentItem | null>(null);
-  const [downloadingId, setDownloadingId] = useState<string | undefined>(undefined);
+  const pdf = useDocumentDownload();
+  const downloadingId = pdf.downloadingId ?? undefined;
 
   const items = useMemo(
     () => sortItems((mine.data?.documents ?? []).map(toDocumentItem).filter((d): d is DocumentItem => d !== null), sort),
@@ -85,9 +87,8 @@ export default function MyDocumentsPage() {
   const revoked = (mine.data?.documents ?? []).filter((d) => d.status === "revoked");
 
   const download = (doc: DocumentItem) => {
-    setDownloadingId(doc.id);
-    openPrintView(doc.id);
-    window.setTimeout(() => setDownloadingId(undefined), 1200);
+    const record = mine.data?.documents.find((d) => d.id === doc.id);
+    void pdf.download(record ?? doc.id);
   };
 
   const header = (

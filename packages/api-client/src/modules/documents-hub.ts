@@ -31,12 +31,52 @@ export const DEFAULT_CATEGORIES: DocumentCategory[] = [
   { id: DEFAULT_CATEGORY_IDS.mous, name: "MoUs", parentId: null, position: 4, retired: false },
   { id: DEFAULT_CATEGORY_IDS.funding, name: "Funding", parentId: null, position: 5, retired: false },
   { id: DEFAULT_CATEGORY_IDS.invoices, name: "Invoices", parentId: null, position: 6, retired: false },
-  { id: DEFAULT_CATEGORY_IDS.other, name: "Other", parentId: null, position: 7, retired: false },
+  { id: DEFAULT_CATEGORY_IDS.finance, name: "Finance", parentId: null, position: 7, retired: false },
+  { id: DEFAULT_CATEGORY_IDS.procurement, name: "Procurement", parentId: null, position: 8, retired: false },
+  { id: DEFAULT_CATEGORY_IDS.sales, name: "Sales", parentId: null, position: 9, retired: false },
+  { id: DEFAULT_CATEGORY_IDS.administration, name: "Administration", parentId: null, position: 10, retired: false },
+  { id: DEFAULT_CATEGORY_IDS.other, name: "Other", parentId: null, position: 11, retired: false },
 ];
 
-/** Issued letters file themselves: payslips under Payroll, every other letter under HR letters. */
+const C = DEFAULT_CATEGORY_IDS;
+
+/**
+ * Where each issued type files itself until someone moves it: HR letters, Payroll for payslips,
+ * Finance for vouchers, receipts and advances, Procurement for requisitions and orders, Sales for
+ * quotations and invoices, Administration for office orders and participation certificates.
+ */
+export const ISSUED_CATEGORY: Record<DocumentTypeId, string> = {
+  "offer-letter": C.hrLetters,
+  "appointment-letter": C.hrLetters,
+  "experience-certificate": C.hrLetters,
+  "salary-certificate": C.hrLetters,
+  "employment-certificate": C.hrLetters,
+  "internship-certificate": C.hrLetters,
+  noc: C.hrLetters,
+  "release-letter": C.hrLetters,
+  "probation-confirmation-letter": C.hrLetters,
+  "promotion-letter": C.hrLetters,
+  "salary-increment-letter": C.hrLetters,
+  "warning-letter": C.hrLetters,
+  "termination-letter": C.hrLetters,
+  "recommendation-letter": C.hrLetters,
+  payslip: C.payroll,
+  "payment-voucher": C.finance,
+  "money-receipt": C.finance,
+  "cash-advance-requisition": C.finance,
+  "advance-settlement": C.finance,
+  "purchase-requisition": C.procurement,
+  "work-order": C.procurement,
+  "purchase-order": C.procurement,
+  quotation: C.sales,
+  invoice: C.sales,
+  "office-order": C.administration,
+  "certificate-of-participation": C.administration,
+};
+
+/** The category an issued document files itself under. Types added later go to HR letters. */
 export function defaultIssuedCategory(typeId: DocumentTypeId | string): string {
-  return typeId === "payslip" ? DEFAULT_CATEGORY_IDS.payroll : DEFAULT_CATEGORY_IDS.hrLetters;
+  return ISSUED_CATEGORY[typeId as DocumentTypeId] ?? C.hrLetters;
 }
 
 /** People's own files go to Personal files. */

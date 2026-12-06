@@ -1,6 +1,7 @@
 import { schema } from "@big-brain/db";
-import type { DocumentPrefill, DocumentRecord, DocumentVerification, MyDocuments, UploadedDocument } from "@big-brain/types";
-import { eq } from "drizzle-orm";
+import type { DocumentPrefill, DocumentRecord, DocumentType, DocumentVerification, HubItemsPage, MyDocuments, SearchResult, UploadedDocument } from "@big-brain/types";
+import { serializeLineItems } from "@big-brain/shared";
+import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seed as documentsSeed } from "../src/modules/documents/seed";
 import { call, db, json, seedModule, seedPeople } from "./helpers";
@@ -45,8 +46,8 @@ describe("document hub", () => {
 
   it("lets an Admin see everything and audits opening someone else's document", async () => {
     const hub = await json<DocumentRecord[]>("GET", "/api/v1/documents", { as: "usr_farhan" });
-    expect(hub).toHaveLength(18);
-    expect(hub.filter((d) => d.status === "draft")).toHaveLength(2);
+    expect(hub).toHaveLength(25);
+    expect(hub.filter((d) => d.status === "draft")).toHaveLength(3);
     const lab = await json<DocumentRecord[]>("GET", "/api/v1/documents?entity=lab&status=issued", { as: "usr_farhan" });
     expect(lab.length).toBeGreaterThan(0);
     expect(lab.every((d) => d.entityId === "lab")).toBe(true);
@@ -65,7 +66,7 @@ describe("document hub", () => {
 
   it("lists the document types for Admins", async () => {
     const types = await json<Array<{ id: string; fields: unknown[] }>>("GET", "/api/v1/document-types", { as: "usr_farhan" });
-    expect(types).toHaveLength(9);
+    expect(types).toHaveLength(26);
     expect(types[0]?.id).toBe("offer-letter");
   });
 
@@ -200,5 +201,160 @@ describe("document hub", () => {
     expect((await call("GET", `/api/v1/files/${saved.fileId}/url`, { as: "usr_misbah" })).status).toBe(404);
     expect((await call("POST", "/api/v1/me/documents/uploads", { as: "usr_nadia", body: { ...body, size: 20 * 1024 * 1024 } })).status).toBe(400);
     expect((await call("POST", "/api/v1/me/documents/uploads", { as: "usr_nadia", body: { ...body, title: " " } })).status).toBe(400);
+  });
+});
+
+// ---------- Types not tied to a person (subject "none") ----------
+
+const MEMBER = "usr_misbah";
+const ADMIN = "usr_farhan";
+const SUPER = "usr_tanvir";
+
+const invoiceFields = {
+  clientName: "Delta Clinic Ltd",
+  dueDate: "2026-12-31",
+  subject: "Patient appointment system, milestone 3",
+  items: serializeLineItems([
+    { description: "Milestone 3", unit: "milestone", quantity: 1, unitPrice: 2_00_000_00 },
+    { description: "Support hours", unit: "hour", quantity: 2.5, unitPrice: 2_000_00 },
+  ]),
+  vatRate: 15,
+  "t:closing": "Thank you for your business.",
+  "o:vat": 1,
+};
+const invoiceDraft = { typeId: "invoice", entityId: "solutions", fields: invoiceFields };
+const seqOf = (ref: string | null) => Number(ref?.split("/").at(-1));
+
+describe("document hub: types not tied to a person", () => {
+  beforeAll(async () => {
+    await seedPeople();
+    await seedModule(documentsSeed);
+  });
+
+  it("lists every type with its subject and party field", async () => {
+    const types = await json<DocumentType[]>("GET", "/api/v1/document-types", { as: SUPER });
+    expect(types.find((t) => t.id === "invoice")).toMatchObject({ subject: "none", partyField: "clientName", department: "SAL", entityIds: ["solutions", "lab"] });
+    expect(types.find((t) => t.id === "purchase-order")).toMatchObject({ subject: "none", partyField: "vendor", department: "PRC", entityIds: ["lab"] });
+    expect(types.find((t) => t.id === "promotion-letter")).toMatchObject({ subject: "person" });
+    expect(types.find((t) => t.id === "promotion-letter")?.partyField).toBeUndefined();
+  });
+
+  it("prefills without a person for Admins and Superadmins, never for Members", async () => {
+    const body = { typeId: "invoice", entityId: "solutions" };
+    expect((await call("POST", "/api/v1/documents/prefill", { as: MEMBER, body })).status).toBe(403);
+    const admin = await json<DocumentPrefill>("POST", "/api/v1/documents/prefill", { as: ADMIN, body });
+    expect(admin.fields).toEqual({});
+    expect(admin.nextReferenceNumber).toMatch(/^BMS\/SAL\/\d{4}\/\d{4}$/);
+    expect(admin.signatory).toEqual({ name: "Tanvir Hasan", title: "Chief Operating Officer" });
+    const lab = await json<DocumentPrefill>("POST", "/api/v1/documents/prefill", { as: SUPER, body: { typeId: "purchase-order", entityId: "lab", personId: null } });
+    expect(lab.nextReferenceNumber).toMatch(/^BML\/PRC\/\d{4}\/\d{4}$/);
+    expect(lab.signatory.name).toBe("Dr Monir Uddin");
+    // Purchase orders are Lab only; a person type still needs a person.
+    expect((await call("POST", "/api/v1/documents/prefill", { as: ADMIN, body: { typeId: "purchase-order", entityId: "solutions" } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/documents/prefill", { as: ADMIN, body: { typeId: "salary-certificate", entityId: "solutions" } })).status).toBe(400);
+  });
+
+  it("keeps Members from drafting or issuing one", async () => {
+    expect((await call("POST", "/api/v1/documents", { as: MEMBER, body: invoiceDraft })).status).toBe(403);
+    expect((await call("POST", "/api/v1/documents/doc_s16/issue", { as: MEMBER, body: {} })).status).toBe(403);
+    expect((await call("GET", "/api/v1/documents/doc_s15", { as: MEMBER })).status).toBe(404);
+  });
+
+  it("lets an Admin issue an invoice with no person: party title, no notification, audited", async () => {
+    // A person sent with a type not tied to a person is dropped.
+    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as: ADMIN, body: { ...invoiceDraft, personId: MEMBER } });
+    expect(draft).toMatchObject({ status: "draft", person: null, title: "Invoice, Delta Clinic Ltd" });
+    const issued = await json<DocumentRecord>("POST", `/api/v1/documents/${draft.id}/issue`, { as: ADMIN, body: { fields: invoiceFields } });
+    expect(issued).toMatchObject({ status: "issued", person: null, title: "Invoice, Delta Clinic Ltd", typeName: "Invoice", signatory: { name: "Tanvir Hasan" } });
+    expect(issued.referenceNumber).toMatch(/^BMS\/SAL\/\d{4}\/\d{4}$/);
+    expect(issued.fields).toMatchObject({ "t:closing": "Thank you for your business.", "o:vat": 1, vatRate: 15 });
+
+    const row = await db().select().from(schema.documents).where(eq(schema.documents.id, issued.id)).get();
+    expect(row).toMatchObject({ subjectUserId: null, clientName: "Delta Clinic Ltd", status: "issued" });
+    expect(row?.sha256).toMatch(/^[0-9a-f]{64}$/);
+    const audit = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, issued.id)).all();
+    expect(audit.map((r) => [r.action, r.details])).toEqual([["document.issued", "Issued for Delta Clinic Ltd"]]);
+    const notes = await db().select().from(schema.notifications).where(eq(schema.notifications.kind, "document_issued")).all();
+    expect(notes.some((n) => n.payload.body === `Reference ${issued.referenceNumber}`)).toBe(false);
+
+    // Admins open it without an audited view: it is nobody's personal document.
+    const opened = await json<DocumentRecord>("GET", `/api/v1/documents/${issued.id}`, { as: ADMIN });
+    expect(opened.viewAudited).toBeUndefined();
+    const mine = await json<MyDocuments>("GET", "/api/v1/me/documents", { as: MEMBER });
+    expect(mine.documents.some((d) => d.id === issued.id)).toBe(false);
+  });
+
+  it("lets a Superadmin issue the office order draft in the shared sequence", async () => {
+    const before = await json<DocumentPrefill>("POST", "/api/v1/documents/prefill", { as: SUPER, body: { typeId: "office-order", entityId: "solutions" } });
+    const issued = await json<DocumentRecord>("POST", "/api/v1/documents/doc_s16/issue", { as: SUPER, body: {} });
+    expect(issued).toMatchObject({ status: "issued", person: null, title: "Office order, All staff, Big-Matrix Solutions Ltd.", issuedBy: { id: SUPER } });
+    expect(issued.referenceNumber).toBe(before.nextReferenceNumber);
+    expect(issued.referenceNumber).toMatch(/^BMS\/ADM\//);
+    // The next HR letter continues the same counter.
+    const next = await issueNew(SUPER);
+    expect(seqOf(next.referenceNumber)).toBe(seqOf(issued.referenceNumber) + 1);
+  });
+
+  it("rejects a type for an entity without its template, and incomplete items", async () => {
+    expect((await call("POST", "/api/v1/documents", { as: ADMIN, body: { typeId: "work-order", entityId: "lab", fields: {} } })).status).toBe(400);
+    const draft = await json<DocumentRecord>("POST", "/api/v1/documents", { as: ADMIN, body: { ...invoiceDraft, fields: { ...invoiceFields, items: "[]", "o:vat": 3 } } });
+    const res = await call("POST", `/api/v1/documents/${draft.id}/issue`, { as: ADMIN, body: {} });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: { details: { fields: Record<string, string> } } };
+    expect(body.error.details.fields).toEqual({ items: "Add at least one item.", "o:vat": "Turn the option on or off." });
+  });
+
+  it("limits field values: 16,000 characters each and 200 keys", async () => {
+    const long = { ...invoiceDraft, fields: { ...invoiceFields, subject: "x".repeat(16_001) } };
+    expect((await call("POST", "/api/v1/documents", { as: ADMIN, body: long })).status).toBe(400);
+    const many = { ...invoiceDraft, fields: Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`t:k${i}`, "x"])) };
+    expect((await call("POST", "/api/v1/documents", { as: ADMIN, body: many })).status).toBe(400);
+    // Thirty full rows of items fit.
+    const rows = Array.from({ length: 30 }, (_, i) => ({ description: `${"Item ".repeat(55)}${i}`, unit: "pcs", quantity: 1, unitPrice: 100 }));
+    const full = { ...invoiceDraft, fields: { ...invoiceFields, items: serializeLineItems(rows) } };
+    expect((await call("POST", "/api/v1/documents", { as: ADMIN, body: full })).status).toBe(200);
+  });
+
+  it("finds them by party in the Hub, the list and search, and files them by type", async () => {
+    const list = await json<DocumentRecord[]>("GET", "/api/v1/documents?q=techno%20scientific", { as: ADMIN });
+    expect(list.map((d) => d.id)).toEqual(["doc_l07"]);
+    const page = await json<HubItemsPage>("GET", "/api/v1/hub/items?q=Banani%20Properties&kind=issued", { as: ADMIN });
+    expect(page.items.map((i) => i.id)).toEqual(["doc_s13"]);
+    expect(page.items[0]).toMatchObject({ counterparty: "Banani Properties Ltd", categoryId: "cat_finance", person: null });
+    const all = await json<HubItemsPage>("GET", "/api/v1/hub/items?limit=100&kind=issued", { as: SUPER });
+    const category = (id: string) => all.items.find((i) => i.id === id)?.categoryId;
+    expect([category("doc_s14"), category("doc_s15"), category("doc_l07"), category("doc_l08"), category("doc_l09")]).toEqual([
+      "cat_procurement",
+      "cat_sales",
+      "cat_procurement",
+      "cat_hr_letters",
+      "cat_administration",
+    ]);
+    const found = await json<SearchResult[]>("GET", `/api/v1/search?q=${encodeURIComponent("Linkup Networks")}`, { as: ADMIN });
+    expect(found.filter((r) => r.kind === "document")).toEqual([expect.objectContaining({ id: "doc_s14", title: "Work order, Linkup Networks Ltd", subtitle: "BMS/PRC/2026/0143" })]);
+    // A Member's search never shows them.
+    const member = await json<SearchResult[]>("GET", `/api/v1/search?q=${encodeURIComponent("Linkup Networks")}`, { as: MEMBER });
+    expect(member.filter((r) => r.kind === "document")).toEqual([]);
+  });
+
+  it("verifies one publicly with the party's initials only", async () => {
+    const res = await call("GET", `/api/v1/verify/${encodeURIComponent("BMS/SAL/2026/0144")}`);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(JSON.parse(text)).toMatchObject({ valid: true, status: "issued", typeName: "Invoice", holderInitials: "D. C. L.", entityId: "solutions" });
+    expect(text).not.toMatch(/Delta|Clinic|milestone/i);
+    const lab = await json<DocumentVerification>("GET", `/api/v1/verify/${encodeURIComponent("BML/ADM/2026/0033")}`);
+    expect(lab).toMatchObject({ valid: true, typeName: "Certificate of participation", holderInitials: "S. R." });
+  });
+
+  it("keeps the seeded issue history and audit trail of a promotion letter for the person", async () => {
+    const mine = await json<MyDocuments>("GET", "/api/v1/me/documents", { as: "usr_tahmina" });
+    expect(mine.documents.map((d) => d.id)).toContain("doc_l08");
+    const rows = await db()
+      .select()
+      .from(schema.documentHistory)
+      .where(and(eq(schema.documentHistory.documentId, "doc_l08"), eq(schema.documentHistory.action, "issued")))
+      .all();
+    expect(rows).toHaveLength(1);
   });
 });

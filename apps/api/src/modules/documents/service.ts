@@ -34,7 +34,10 @@ export async function loadTypes(db: Db): Promise<DocumentType[]> {
     name: r.name,
     description: r.description,
     department: r.department,
-    fields: r.fields,
+    // "client" is an old value that was never used: anything but "person" is not tied to a person.
+    subject: r.subject === "person" ? "person" : "none",
+    ...(r.partyField ? { partyField: r.partyField } : {}),
+    fields: r.fields as DocumentType["fields"],
     entityIds: r.entityIds as EntityId[],
   }));
 }
@@ -60,13 +63,14 @@ export async function toRecords(db: Db, origin: string, rows: DocRow[], audited:
   ]);
   const byType = typeMap(types);
   return rows.map((r) => {
-    const typeName = byType.get(r.documentTypeId)?.name ?? r.documentTypeId;
+    const type = byType.get(r.documentTypeId);
+    const typeName = type?.name ?? r.documentTypeId;
     const sig = r.signatoryId ? signatories.get(r.signatoryId) : undefined;
     const record: DocumentRecord = {
       id: r.id,
       typeId: r.documentTypeId as DocumentRecord["typeId"],
       typeName,
-      title: titleFor(r.documentTypeId, typeName, r.data),
+      title: titleFor(r.documentTypeId, typeName, r.data, type?.partyField),
       templateId: r.entityId ? `${r.entityId}/${r.documentTypeId}` : null,
       entityId: r.entityId as EntityId | null,
       person: r.subjectUserId ? refOrPlaceholder(refs, r.subjectUserId) : null,
@@ -107,7 +111,9 @@ export async function listHub(db: Db, origin: string, query: DocumentHubQuery): 
   const records = (await toRecords(db, origin, rows)).sort(newestFirst);
   const q = query.q?.trim().toLowerCase();
   if (!q) return records;
-  return records.filter((d) => [d.title, d.referenceNumber ?? "", d.person?.name ?? ""].join(" ").toLowerCase().includes(q));
+  // The party (payee, client, vendor) of documents not tied to a person matches too.
+  const party = new Map(rows.map((r) => [r.id, r.clientName ?? ""]));
+  return records.filter((d) => [d.title, d.referenceNumber ?? "", d.person?.name ?? "", party.get(d.id) ?? ""].join(" ").toLowerCase().includes(q));
 }
 
 export async function listUploads(db: Db, origin: string, userId: string): Promise<UploadedDocument[]> {
@@ -176,7 +182,10 @@ export async function peekReference(db: Db, entityId: string, department: string
   return { year, number, reference: `${prefix}/${department}/${year}/${String(number).padStart(4, "0")}` };
 }
 
-/** Public verify. Null for an unknown reference. Holder initials only, never content. */
+/**
+ * Public verify. Null for an unknown reference. Holder initials only, never content: the person's, or
+ * for documents not tied to a person the party's (payee, client, vendor), or empty when there is neither.
+ */
 export async function verifyReference(db: Db, referenceNumber: string): Promise<DocumentVerification | null> {
   const ref = referenceNumber.trim().toUpperCase();
   if (!ref || ref.length > 40) return null;
@@ -185,7 +194,7 @@ export async function verifyReference(db: Db, referenceNumber: string): Promise<
     .from(schema.documents)
     .innerJoin(schema.entities, eq(schema.entities.id, schema.documents.entityId))
     .innerJoin(schema.documentTypes, eq(schema.documentTypes.id, schema.documents.documentTypeId))
-    .innerJoin(schema.users, eq(schema.users.id, schema.documents.subjectUserId))
+    .leftJoin(schema.users, eq(schema.users.id, schema.documents.subjectUserId))
     .where(and(eq(schema.documents.referenceNo, ref), isNull(schema.documents.deletedAt), isNotNull(schema.documents.issuedAt), ne(schema.documents.status, "draft")))
     .get();
   if (!row || row.d.issuedAt === null) return null;
@@ -198,13 +207,14 @@ export async function verifyReference(db: Db, referenceNumber: string): Promise<
     entityId: row.e.id as EntityId,
     entityName: row.e.legalName,
     issuedAt: new Date(row.d.issuedAt).toISOString(),
-    holderInitials: holderInitials(row.holder),
+    holderInitials: holderInitials(row.holder ?? row.d.clientName ?? ""),
     revokedAt: iso(row.d.revokedAt),
   };
 }
 
 /**
- * Recently issued documents for the dashboards, newest first. `sinceMs` limits to documents issued
+ * Recently issued documents for the dashboards, newest first. Only documents issued to a person
+ * (`DashboardDocument.issuedTo` is a person); vouchers, invoices and orders are left out. `sinceMs` limits to documents issued
  * at or after that instant. Two queries.
  */
 export async function recentDocuments(db: Db, origin: string, limit: number, entity?: EntityId, sinceMs?: number): Promise<DashboardDocument[]> {

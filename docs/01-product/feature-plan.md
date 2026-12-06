@@ -362,22 +362,34 @@ The Document Hub generates and stores official documents, each on the issuing en
 - Company and Lab each have their own letterhead, logo, colors, footer, signatories and reference number format.
 - A document is issued by one entity, chosen when it is created.
 
-**Document types at launch**
+**Document types**
 
-- Payslip
-- Offer letter and appointment letter
-- Payment voucher, invoice and quotation
-- Experience, salary and employment certificates
-- Release and no-objection letters
-- Notice or memo
-- *Admins and Superadmins can add new document types and templates later.*
+Issued to a person (they find it under **My documents**):
+
+- HR letters: offer and appointment letters; experience, salary, employment and internship certificates; no-objection and release letters; probation confirmation, promotion, salary increment, warning, termination and recommendation letters.
+- Payslip.
+- Purchase requisition, cash advance requisition and advance settlement (the person asking).
+
+Not tied to a person (the form names who it is for: payee, client, vendor or audience, and the title adds it, such as "Invoice, Delta Clinic Ltd"):
+
+- Office order, for notices to staff.
+- Payment voucher and money receipt.
+- Quotation and invoice. VAT is optional: the issuer turns it off on the page, or sets the rate (usually 15%).
+- Work order (Company only) and purchase order (Lab only).
+- Certificate of participation (Lab only), for workshops and events.
+
+Vouchers, requisitions, orders, quotations and invoices take line items (up to 30 rows of description, unit, quantity and unit price); totals and the amount in words are worked out from integer poisha. The issuer can change any wording on the page before issuing. Lab documents show the NSU seal by default and the issuer can turn it off.
+
+Reference numbers name the department: HR, FIN (finance), ADM (office orders and participation certificates), PRC (procurement) and SAL (sales), as in BMS/SAL/2026/0144. Every department shares one sequence per entity per year.
+
+*Admins and Superadmins can add new document types and templates later.*
 
 **How a document is issued**
 
-1. An Admin or Superadmin picks the type, entity and person.
-2. Fields fill in automatically from the person's profile and Finance records (name, designation, salary, dates); the rest are typed in.
+1. An Admin or Superadmin picks the type and entity, and the person for types issued to a person.
+2. For a person, fields fill in automatically from their profile and Finance records (name, designation, salary, dates); the rest are typed in.
 3. Preview, then issue as a PDF with a unique reference number and issue date.
-4. The person is notified and finds it under **My documents**.
+4. For a person, they are notified and find it under **My documents**. Documents not tied to a person notify nobody; they live in the Hub.
 
 **Storage**
 
@@ -387,7 +399,7 @@ The Document Hub generates and stores official documents, each on the issuing en
 **Organising the Hub (built)**
 
 - **Documents** in the sidebar is the Hub for Admins and Superadmins (Members see My documents). It lists issued letters, people's files and organisation files together, with a left rail: views (All, Drafts, Expiring in 30 days, Confidential for Superadmins, Archived), categories with counts, people and tags.
-- Every document is filed under one category and carries any number of tags. Admins and Superadmins add, rename, retire and nest categories one level deep. Issued letters file themselves (letters under HR letters, payslips under Payroll); people's own files go to Personal files.
+- Every document is filed under one category and carries any number of tags. Admins and Superadmins add, rename, retire and nest categories one level deep. Issued documents file themselves by type: letters under HR letters, payslips under Payroll, vouchers, receipts and advances under Finance, requisitions and orders under Procurement, quotations and invoices under Sales, office orders and participation certificates under Administration. People's own files go to Personal files.
 - Search, filters and the open document live in the address. Several documents can be moved, tagged or archived at once.
 - Opening a document, uploading and issuing all happen in side sheets. Issuing takes three steps: what and for whom, details, preview.
 - Only a Superadmin can rename or move a member's own file. The member then sees a notice on that file in My documents: what changed, who changed it and when, for 30 days or until they dismiss it.

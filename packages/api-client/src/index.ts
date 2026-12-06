@@ -1,5 +1,6 @@
 export { createApiClient, type ApiClient, type ApiClientOptions } from "./client";
 export { ApiError } from "./errors";
+export type { FileUrlOptions } from "./files";
 export {
   DEFAULT_VIEWER_ID,
   getMockSettings,

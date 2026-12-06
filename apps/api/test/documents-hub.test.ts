@@ -54,7 +54,7 @@ describe("organised document hub", () => {
     const counts = await json<HubCounts>("GET", "/api/v1/hub/counts", { as: ADMIN });
     expect(counts.confidential).toBe(0);
     expect(counts.categories.cat_funding).toBe(3);
-    expect(counts.drafts).toBe(2);
+    expect(counts.drafts).toBe(3);
     const superCounts = await json<HubCounts>("GET", "/api/v1/hub/counts", { as: SUPER });
     expect(superCounts.confidential).toBe(1);
   });

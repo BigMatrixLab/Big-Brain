@@ -4,11 +4,11 @@ import { Paperclip } from "lucide-react";
 import type { FinanceTransaction } from "@big-brain/types";
 import { IconButton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 
-/** The receipt chip on a fund sheet row. Opens the file in a new tab when it has stored bytes. */
+/** The receipt chip on a fund sheet row. Saves the file to the device when it has stored bytes. */
 export function ReceiptLink({ transaction, compact = false }: { transaction: FinanceTransaction; compact?: boolean }) {
-  const { open, opening } = useOpenFile();
+  const { download, downloading } = useDownloadFile();
   const receipt = transaction.receipt;
   if (!receipt) return null;
   const fileId = receipt.fileId;
@@ -27,10 +27,10 @@ export function ReceiptLink({ transaction, compact = false }: { transaction: Fin
       <IconButton
         icon={Paperclip}
         size="sm"
-        label={`Open receipt ${receipt.name}`}
+        label={`Download receipt ${receipt.name}`}
         tooltip={receipt.name}
-        disabled={opening === transaction.id}
-        onClick={() => void open(transaction.id, receipt.name, () => api.files.url(fileId))}
+        disabled={downloading === transaction.id}
+        onClick={() => void download(transaction.id, receipt.name, () => api.files.url(fileId, { download: true }))}
       />
     );
   }
@@ -49,9 +49,9 @@ export function ReceiptLink({ transaction, compact = false }: { transaction: Fin
       type="button"
       className="bb-link inline-flex max-w-[11rem] items-center gap-1 whitespace-nowrap rounded-control"
       title={receipt.name}
-      disabled={opening === transaction.id}
-      aria-label={`Open receipt ${receipt.name}`}
-      onClick={() => void open(transaction.id, receipt.name, () => api.files.url(fileId))}
+      disabled={downloading === transaction.id}
+      aria-label={`Download receipt ${receipt.name}`}
+      onClick={() => void download(transaction.id, receipt.name, () => api.files.url(fileId, { download: true }))}
     >
       <Paperclip className="bb-ico" aria-hidden />
       {shown}

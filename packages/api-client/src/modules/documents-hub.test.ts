@@ -66,7 +66,14 @@ describe("organised hub (mock)", () => {
     await api.documents.updateHubItem({ kind: "library", id: "lib_03" }, { tags: ["client"] });
     expect((await api.documents.hubHistory("library", "lib_03"))[0]?.text).toBe("Set the tags to client");
     setMockSettings({ viewerId: "usr_misbah" });
-    expect((await api.documents.mine()).projectFiles?.map((f) => f.id).sort()).toEqual(["lib_03", "lib_09"]);
+    const projectFiles = (await api.documents.mine()).projectFiles ?? [];
+    expect(projectFiles.map((f) => f.id).sort()).toEqual(["lib_03", "lib_09"]);
+    // Members download their projects' files like the API allows; others get not found.
+    const fileId = projectFiles[0]?.file?.id ?? "";
+    await expect(api.documents.libraryFileUrl(fileId, { download: true })).resolves.toMatch(/^blob:/);
+    setMockSettings({ viewerId: "usr_nadia" });
+    expect(await code(api.documents.libraryFileUrl(fileId, { download: true }))).toBe("not_found");
+    setMockSettings({ viewerId: "usr_misbah" });
     expect(await code(api.documents.storage())).toBe("forbidden");
     setMockSettings({ viewerId: "usr_tanvir" });
     const usage = await api.documents.storage();

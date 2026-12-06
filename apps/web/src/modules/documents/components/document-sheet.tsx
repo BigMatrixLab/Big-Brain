@@ -9,7 +9,8 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { Sheet } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
-import { continueDraftRoute, ENTITY_LABEL, openPrintView, renderDataFor } from "../lib/documents";
+import { continueDraftRoute, ENTITY_LABEL, renderDataFor } from "../lib/documents";
+import { useDocumentDownload } from "../lib/use-document-download";
 import { DocumentStatusTag } from "./document-status";
 import { ScaledDocument } from "./scaled-document";
 
@@ -46,6 +47,7 @@ export function DocumentSheet({ documentId, title, onClose, onRevoke, onLoaded }
 
 /** The letter itself: facts, the letterhead preview, Download PDF and Revoke. Also used inside the Hub's document sheet. */
 export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id: string; children?: React.ReactNode } & Pick<DocumentSheetProps, "onClose" | "onRevoke" | "onLoaded">) {
+  const pdf = useDocumentDownload();
   const doc = useResource(async () => {
     const record = await api.documents.get(id);
     onLoaded?.(record);
@@ -118,7 +120,7 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
             Continue draft
           </Link>
         ) : (
-          <Button variant="solid" icon={Download} onClick={() => openPrintView(record.id)}>
+          <Button variant="solid" icon={Download} onClick={() => void pdf.download(record)} busy={pdf.downloadingId === record.id} busyLabel="Downloading...">
             Download PDF
           </Button>
         )}
@@ -128,9 +130,6 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
           </Button>
         )}
       </div>
-      {record.status !== "draft" && (
-        <Note>Download PDF opens a print-ready page. In the print dialog, choose Save as PDF.</Note>
-      )}
       {children}
     </div>
   );

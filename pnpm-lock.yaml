@@ -203,6 +203,9 @@ importers:
       '@big-brain/types':
         specifier: workspace:*
         version: link:../types
+      html-to-image:
+        specifier: 1.11.13
+        version: 1.11.13
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
@@ -1553,6 +1556,9 @@ packages:
   hono@4.13.19:
     resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
     engines: {node: '>=16.9.0'}
+
+  html-to-image@1.11.13:
+    resolution: {integrity: sha512-cuOPoI7WApyhBElTTb9oqsawRvZ0rHhaHwghRLlTuffoD1B2aDemlCruLeZrUIIdvG7gs9xeELEPm6PhuASqrg==}
 
   is-fullwidth-code-point@3.0.0:
     resolution: {integrity: sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==}
@@ -2989,6 +2995,8 @@ snapshots:
   graceful-fs@4.2.12: {}
 
   hono@4.13.19: {}
+
+  html-to-image@1.11.13: {}
 
   is-fullwidth-code-point@3.0.0: {}
 

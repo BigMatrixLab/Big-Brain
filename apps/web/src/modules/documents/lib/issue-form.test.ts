@@ -8,6 +8,7 @@ const salary: DocumentType = {
   name: "Salary certificate",
   description: "",
   department: "HR",
+  subject: "person",
   entityIds: ["solutions", "lab"],
   fields: [
     { id: "position", label: "Position", kind: "text", required: true, prefilled: true },

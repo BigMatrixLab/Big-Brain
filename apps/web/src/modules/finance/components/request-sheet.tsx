@@ -10,6 +10,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { Sheet } from "@/shell/sheet";
 import { requestPermissions } from "../lib/finance-view";
 import { MarkPaidModal } from "./mark-paid-modal";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { useOpenFile } from "@/shared/files/use-open-file";
 import { toRequestData } from "./request-data";
 
@@ -32,6 +33,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
   const [withdrawing, setWithdrawing] = useState(false);
   const [paying, setPaying] = useState<ExpenseRequestRecord | null>(null);
   const { open: openFile } = useOpenFile();
+  const { download: downloadFile } = useDownloadFile();
   // The button that was pressed is gone once the status changes; keep focus (and Escape) inside the sheet.
   const bodyRef = useRef<HTMLDivElement>(null);
   const keepFocus = () => requestAnimationFrame(() => {
@@ -105,6 +107,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
               busy={busy}
               actions={actions}
               onViewReceipt={() => void openFile(data.id, data.receipt.name, () => (receiptId ? api.files.url(receiptId) : Promise.reject(new Error("This receipt has no stored file."))))}
+              onDownloadReceipt={receiptId ? () => void downloadFile(data.id, data.receipt.name, () => api.files.url(receiptId, { download: true })) : undefined}
             />
           ) : null}
           {data?.paidFrom ? (

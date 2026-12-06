@@ -1,13 +1,19 @@
 import { dhakaDayKey } from "@big-brain/shared";
 import type { DocumentFieldDef, DocumentFields, DocumentFieldValue, DocumentType, EntityId } from "@big-brain/types";
 import { formatMonth } from "@big-brain/document-templates";
+import { validateDocumentFields } from "@big-brain/api-client/modules/documents";
 
-/** The steps of the issue sheet, in order: type, entity and person together, then details, then preview. */
+/** The steps of the issue sheet, in order: type, entity and person together, then the document as an edit form, then preview. */
 export const ISSUE_STEPS = [
   { id: "setup", label: "What and for whom" },
-  { id: "details", label: "Details" },
+  { id: "details", label: "Edit the document" },
   { id: "preview", label: "Preview" },
 ] as const;
+
+/** Issued to someone in Big Brain (letters, payslips, requisitions), or to a party named in a field (vouchers, invoices). */
+export function needsPerson(type: DocumentType | undefined): boolean {
+  return type?.subject !== "none";
+}
 
 export type IssueStepId = (typeof ISSUE_STEPS)[number]["id"];
 
@@ -22,31 +28,20 @@ function isEmpty(value: DocumentFieldValue | undefined): boolean {
   return value === undefined || value === "" || (typeof value === "number" && Number.isNaN(value));
 }
 
-/** How to fix one field, or undefined when it is fine. Matches the API's checks. */
+/** How to fix one field, or undefined when it is fine. Same checks as the API. */
 export function fieldError(def: DocumentFieldDef, value: DocumentFieldValue | undefined): string | undefined {
-  if (isEmpty(value)) return def.required ? `Enter the ${def.label.toLowerCase()}.` : undefined;
-  if (def.kind === "money" && (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)) {
-    return `Enter the ${def.label.toLowerCase()} in taka, such as 45,000.`;
-  }
-  if (def.kind === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return `Choose a date for ${def.label.toLowerCase()}.`;
-  if (def.kind === "month" && !/^\d{4}-\d{2}$/.test(String(value))) return "Choose the pay month.";
-  if (def.kind === "longtext" && String(value).length > 600) return "Keep it under 600 characters so it fits on one page.";
-  return undefined;
+  const fields: DocumentFields = value === undefined ? {} : { [def.id]: value };
+  return validateDocumentFields({ id: "offer-letter", name: "", description: "", department: "HR", subject: "person", entityIds: [], fields: [def] }, fields)[def.id];
 }
 
-/** Problems per field id. Empty when the form can go to the preview. */
+/** Problems by field id (and by `t:` key for text that is too long). Empty when the document can be previewed. */
 export function fieldErrors(type: DocumentType, fields: DocumentFields): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const def of type.fields) {
-    const message = fieldError(def, fields[def.id]);
-    if (message) out[def.id] = message;
-  }
-  return out;
+  return validateDocumentFields(type, fields);
 }
 
 /** Index of the first step that still needs something, so a reopened draft lands in the right place. */
 export function firstIncompleteStep(draft: IssueDraft, type: DocumentType | undefined): number {
-  if (!draft.typeId || !type || !draft.entityId || !draft.personId) return 0;
+  if (!draft.typeId || !type || !draft.entityId || (needsPerson(type) && !draft.personId)) return 0;
   if (Object.keys(fieldErrors(type, draft.fields)).length > 0) return 1;
   return 2;
 }
@@ -68,7 +63,8 @@ export function monthOptions(now: Date | number = Date.now(), count = 12): { val
  * that are not prefilled stay; prefilled fields take the person's current data.
  */
 export function mergePrefill(type: DocumentType, current: DocumentFields, prefilled: DocumentFields): DocumentFields {
-  const out: DocumentFields = {};
+  // The issuer's own wording and page options stay as they are.
+  const out: DocumentFields = Object.fromEntries(Object.entries(current).filter(([k]) => k.startsWith("t:") || k.startsWith("o:")));
   for (const def of type.fields) {
     const fromProfile = prefilled[def.id];
     const typed = current[def.id];

@@ -6,6 +6,7 @@ import {
   Check,
   CircleAlert,
   CircleX,
+  Download,
   Eye,
   FileImage,
   FileText,
@@ -100,6 +101,8 @@ export interface ExpenseRequestProps {
   /** Replaces the built-in actions, for example Approve opening a fund and budget head picker. */
   actions?: ReactNode;
   onViewReceipt?: () => void;
+  /** Saves the receipt to the device. Shown next to View receipt when given. */
+  onDownloadReceipt?: () => void;
   onViewHistory?: () => void;
   /** Card variant: the request's page. */
   href?: string;
@@ -182,6 +185,7 @@ export function ExpenseRequest({
   busy,
   actions,
   onViewReceipt,
+  onDownloadReceipt,
   onViewHistory,
   href,
   loading = false,
@@ -388,6 +392,7 @@ export function ExpenseRequest({
               <small>{formatFileSize(r.receipt.sizeBytes)}</small>
             </span>
             {onViewReceipt && <IconButton label="View receipt" icon={Eye} size="sm" onClick={onViewReceipt} />}
+            {onDownloadReceipt && <IconButton label={`Download ${r.receipt.name}`} tooltip="Download" icon={Download} size="sm" onClick={onDownloadReceipt} />}
           </div>
         ) : (
           <span className="bb-muted type-meta flex items-center gap-1.5">

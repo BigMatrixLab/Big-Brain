@@ -6,7 +6,7 @@ import type { FundOpportunityDetail, FundOpportunityFile, FundOpportunityFileKin
 import { formatDateTime, formatShortDate } from "@big-brain/shared";
 import { FileDrop, type FileDropItem, formatFileSize, IconButton, Note, Select, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 
 export const FILE_KIND_LABEL: Record<FundOpportunityFileKind, string> = {
   call: "Call document",
@@ -23,10 +23,10 @@ function message(err: unknown, fallback: string): string {
 
 type Upload = FileDropItem & { kind: FundOpportunityFileKind };
 
-/** The call's files: open, remove (with Undo) and add, each tagged as the call, a draft, the submitted application or other. */
+/** The call's files: download, remove (with Undo) and add, each tagged as the call, a draft, the submitted application or other. */
 export function OpportunityFiles({ detail, onChange }: { detail: FundOpportunityDetail; onChange: (next: FundOpportunityDetail) => void }) {
   const { toast } = useToast();
-  const { open, opening } = useOpenFile();
+  const { download, downloading } = useDownloadFile();
   const [kind, setKind] = useState<FundOpportunityFileKind>("call");
   const [uploads, setUploads] = useState<Upload[]>([]);
   // The Remove button is gone once its row is; keep focus (and Escape) inside the sheet.
@@ -90,7 +90,7 @@ export function OpportunityFiles({ detail, onChange }: { detail: FundOpportunity
                 <button
                   type="button"
                   className="truncate rounded-control text-left text-[14px] font-medium text-accent-text hover:underline"
-                  onClick={() => void open(f.id, f.name, () => api.files.url(f.fileId))}
+                  onClick={() => void download(f.id, f.name, () => api.files.url(f.fileId, { download: true }))}
                 >
                   {f.name}
                 </button>
@@ -101,7 +101,7 @@ export function OpportunityFiles({ detail, onChange }: { detail: FundOpportunity
                   </time>
                 </span>
               </span>
-              <IconButton label={`Download ${f.name}`} tooltip="Download" icon={Download} size="sm" disabled={opening === f.id} onClick={() => void open(f.id, f.name, () => api.files.url(f.fileId))} />
+              <IconButton label={`Download ${f.name}`} tooltip="Download" icon={Download} size="sm" disabled={downloading === f.id} onClick={() => void download(f.id, f.name, () => api.files.url(f.fileId, { download: true }))} />
               <IconButton label={`Remove ${f.name}`} tooltip="Remove" icon={X} size="sm" onClick={() => void remove(f)} />
             </li>
           ))}

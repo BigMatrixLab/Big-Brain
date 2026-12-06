@@ -1,16 +1,18 @@
 import type { ReactNode } from "react";
-import type { DocumentRenderData, Letterhead } from "../letterhead-types";
 
-export interface LayoutProps {
-  data: DocumentRenderData;
-  letterhead: Letterhead;
-}
+/** The look of the page around the body: title size and alignment, spacing. */
+export type DocumentKind = "letter" | "certificate" | "finance" | "payslip";
 
-/** One document type's body. The shared page draws the letterhead, title, signature and footer around it. */
+/**
+ * One document type's body. The shared page draws the letterhead, reference and date, title and the
+ * verify row around it; the body draws its own text, tables and signatures with the blocks in
+ * `../blocks`, reading the document from context.
+ */
 export interface DocumentLayout {
-  Body: (props: LayoutProps) => ReactNode;
+  kind: DocumentKind;
+  /** Shows the "To" block (name and position) above the title, for letters addressed to the person. */
+  to?: boolean;
+  Body: () => ReactNode;
   /** Line under the title, such as the pay month. */
-  subtitle?: (props: LayoutProps) => string | null;
-  /** Shows the signatory's signature block. Payslips are valid without one. */
-  signed: boolean;
+  subtitle?: () => ReactNode;
 }

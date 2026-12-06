@@ -6,8 +6,22 @@ const idString = z.string().min(1).max(100);
 
 // Validation schemas for the documents module (docs/07-api/README.md, "Document Hub").
 
-const fieldValue = z.union([z.string().max(4000), z.number().int().safe()]);
-export const documentFields = z.record(z.string().max(60), fieldValue);
+/**
+ * One field value. Strings go up to 16,000 characters so an `items` field (a JSON list of up to 30 rows)
+ * fits; numbers are finite (money is checked as integer poisha per field when the document is issued,
+ * and a `number` field such as a VAT rate may have decimals).
+ */
+const fieldValue = z.union([z.string().max(16_000, "Keep each field under 16,000 characters."), z.number()]);
+/** Field ids, `t:` wording keys and `o:` page options. At most 200 keys and 64,000 characters of text in all. */
+export const MAX_DOCUMENT_FIELD_KEYS = 200;
+export const MAX_DOCUMENT_TEXT_TOTAL = 64_000;
+export const documentFields = z
+  .record(z.string().min(1).max(80), fieldValue)
+  .refine((fields) => Object.keys(fields).length <= MAX_DOCUMENT_FIELD_KEYS, `Use at most ${MAX_DOCUMENT_FIELD_KEYS} fields.`)
+  .refine(
+    (fields) => Object.values(fields).reduce<number>((sum, v) => sum + (typeof v === "string" ? v.length : 0), 0) <= MAX_DOCUMENT_TEXT_TOTAL,
+    "This document holds too much text. Shorten the longest fields.",
+  );
 
 export const documentTypeId = z.string().min(1).max(60);
 export const documentStatus = z.enum(["draft", "issued", "revoked"]);
@@ -27,8 +41,8 @@ export const updateDraftBody = createDraftBody;
 /** POST /v1/documents/:id/issue */
 export const issueDocumentBody = z.object({ fields: documentFields.optional() });
 
-/** POST /v1/documents/prefill */
-export const prefillBody = z.object({ typeId: documentTypeId, entityId, personId: idString });
+/** POST /v1/documents/prefill. `personId` is required for person types only (the API checks against the type). */
+export const prefillBody = z.object({ typeId: documentTypeId, entityId, personId: idString.nullish() });
 
 /** POST /v1/documents/:id/revoke */
 export const revokeBody = z.object({

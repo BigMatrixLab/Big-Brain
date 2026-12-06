@@ -2,11 +2,12 @@
   "name": "@big-brain/document-templates",
   "version": "0.1.0",
   "private": true,
-  "description": "Entity letterheads and document layouts, rendered in the browser for preview and print to PDF (decision 0005)",
+  "description": "Entity letterheads and document layouts, rendered in the browser for editing, preview and PDF download (decision 0005)",
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./pdf": "./src/export-pdf.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -15,6 +16,7 @@
   "dependencies": {
     "@big-brain/shared": "workspace:*",
     "@big-brain/types": "workspace:*",
+    "html-to-image": "1.11.13",
     "qrcode": "1.5.4"
   },
   "peerDependencies": {

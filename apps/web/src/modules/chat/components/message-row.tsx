@@ -6,7 +6,7 @@ import { formatDateTime, formatTime } from "@big-brain/shared";
 import { Avatar, Button, ChatMessage, cx, type MessageMention } from "@big-brain/ui";
 import type { ViewMessage } from "../lib/chat-view";
 import { api } from "@/shared/api/client";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -52,7 +52,7 @@ export const MessageRow = memo(function MessageRow({
   handlers,
 }: MessageRowProps) {
   const { data, record, pending, deleted, own } = message;
-  const { open } = useOpenFile();
+  const { download } = useDownloadFile();
 
   if (editing && record) {
     return (
@@ -120,7 +120,7 @@ export const MessageRow = memo(function MessageRow({
         }
         onRetry={pending ? () => handlers.onRetry(pending.clientId) : undefined}
         onMentionClick={handlers.onMentionClick}
-        onDownload={live ? (_id, file) => void open(file.id, file.name, () => api.files.url(file.id)) : undefined}
+        onDownload={live ? (_id, file) => void download(file.id, file.name, () => api.files.url(file.id, { download: true })) : undefined}
       />
       {sound && (
         <div className="pb-1 pl-16">

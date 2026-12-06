@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { HardDrive, Timer, Archive, ArchiveRestore, CircleAlert, Ellipsis, Eye, FilePlus2, FileText, FolderInput, FolderUp, Lock, Pencil, Plus, RotateCcw, SearchX, Tag, Trash2, X } from "lucide-react";
+import { HardDrive, Timer, Archive, ArchiveRestore, CircleAlert, Download, Ellipsis, Eye, FilePlus2, FileText, FolderInput, FolderUp, Lock, Pencil, Plus, RotateCcw, SearchX, Tag, Trash2, X } from "lucide-react";
 import { dhakaDayKey, formatDate } from "@big-brain/shared";
 import { categoryPath } from "@big-brain/api-client/modules/documents-hub";
 import type { DocumentRecord, HubItem, HubItemsPage, HubView } from "@big-brain/types";
@@ -24,6 +24,7 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { useQueryParams } from "@/shared/nav/use-query-params";
 import { useViewer } from "@/shared/session/viewer";
 import { useEntityFilter } from "@/shell/entity-filter";
@@ -36,7 +37,8 @@ import { HubUploadSheet } from "../components/hub-upload-sheet";
 import { IssueSheet } from "../components/issue-sheet";
 import { StorageBanner, StorageSheet } from "../components/storage-sheet";
 import { RevokeDialog } from "../components/revoke-dialog";
-import { KIND_FOR_TYPE, openPrintView } from "../lib/documents";
+import { KIND_FOR_TYPE } from "../lib/documents";
+import { useDocumentDownload } from "../lib/use-document-download";
 import { categoryOptions, entityLabel, expiryState, fileIcon, hubParamsFrom, itemKey, KIND_OPTIONS, parseItemKey, parseTags, SORT_OPTIONS, VIEW_LABEL } from "../lib/hub";
 
 export default function DocumentHubPage() {
@@ -144,6 +146,8 @@ function TitleCell({ item, today }: { item: HubItem; today: string }) {
 
 function DocumentHub() {
   const { toast } = useToast();
+  const { download } = useDownloadFile();
+  const pdf = useDocumentDownload();
   const { can } = useViewer();
   const superadmin = can("superadmin");
   const { entity } = useEntityFilter();
@@ -231,6 +235,13 @@ function DocumentHub() {
     }
   };
 
+  // People's files and organisation files save straight to the device (the latest version for organisation files).
+  const downloadItem = (item: HubItem) => {
+    const file = item.file;
+    if (!file) return;
+    void download(file.id, file.fileName, () => (item.kind === "upload" ? api.documents.uploadFileUrl(item.id, { download: true }) : api.documents.libraryFileUrl(file.id, { download: true })));
+  };
+
   const menuItems = (item: HubItem): MenuEntry[] => {
     if (item.kind === "issued" && item.status === "draft") {
       return [
@@ -240,8 +251,9 @@ function DocumentHub() {
       ];
     }
     const out: MenuEntry[] = [{ id: "open", label: "Open", icon: Eye, onSelect: () => openItem(item) }];
-    if (item.kind === "issued") out.push({ id: "pdf", label: "Download PDF", icon: FileText, onSelect: () => openPrintView(item.id) });
-    else out.push({ id: "archive", label: item.archived ? "Restore" : "Archive", icon: item.archived ? ArchiveRestore : Archive, onSelect: () => void archive(item) });
+    if (item.kind === "issued") out.push({ id: "pdf", label: "Download PDF", icon: FileText, onSelect: () => void pdf.download(item.id) });
+    else if (item.file) out.push({ id: "download", label: "Download file", icon: Download, onSelect: () => downloadItem(item) });
+    if (item.kind !== "issued") out.push({ id: "archive", label: item.archived ? "Restore" : "Archive", icon: item.archived ? ArchiveRestore : Archive, onSelect: () => void archive(item) });
     return out;
   };
 

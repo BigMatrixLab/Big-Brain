@@ -214,7 +214,8 @@ export async function loadHubItems(db: Db, origin: string, viewer: Viewer, optio
       person: doc.person,
       project: link(row.projectId),
       opportunity: link(row.opportunityId),
-      counterparty: null,
+      // The payee, client or vendor of a document not tied to a person.
+      counterparty: row.clientName,
       signedOn: row.issueOn,
       expiresOn: row.expiresOn,
       tags: tags("issued", doc.id),

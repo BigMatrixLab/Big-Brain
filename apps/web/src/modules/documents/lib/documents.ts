@@ -5,7 +5,10 @@ import type { DocumentItem, DocumentKind } from "@big-brain/ui";
 import type { DocumentRenderData } from "@big-brain/document-templates";
 import { routes } from "@/shared/nav/routes";
 
-/** The DocumentList look for each type. Internship certificates share the certificate look. */
+/**
+ * The DocumentList look for each type: letters share the letter look, certificates the certificate look,
+ * money documents (vouchers, receipts, requisitions, orders) the receipt look, office orders the notice look.
+ */
 export const KIND_FOR_TYPE: Record<DocumentTypeId, DocumentKind> = {
   "offer-letter": "offer-letter",
   "appointment-letter": "appointment-letter",
@@ -16,6 +19,23 @@ export const KIND_FOR_TYPE: Record<DocumentTypeId, DocumentKind> = {
   noc: "noc",
   "release-letter": "release-letter",
   payslip: "payslip",
+  "probation-confirmation-letter": "appointment-letter",
+  "promotion-letter": "appointment-letter",
+  "salary-increment-letter": "appointment-letter",
+  "warning-letter": "release-letter",
+  "termination-letter": "release-letter",
+  "recommendation-letter": "experience-certificate",
+  "office-order": "notice",
+  "payment-voucher": "payment-voucher",
+  "money-receipt": "payment-voucher",
+  "purchase-requisition": "payment-voucher",
+  "cash-advance-requisition": "payment-voucher",
+  "advance-settlement": "payment-voucher",
+  "work-order": "invoice",
+  "purchase-order": "invoice",
+  quotation: "quotation",
+  invoice: "invoice",
+  "certificate-of-participation": "experience-certificate",
 };
 
 export const ENTITY_LABEL: Record<EntityId, { name: string; legalName: string; icon: LucideIcon }> = {
@@ -37,9 +57,9 @@ export function toDocumentItem(doc: DocumentRecord): DocumentItem | null {
   };
 }
 
-/** Print view route. Lives outside the app shell so it renders only the A4 page. */
-export function printRoute(id: string, autoPrint = false): string {
-  return `/documents-print/?id=${encodeURIComponent(id)}${autoPrint ? "&print=1" : ""}`;
+/** Full-page view of one document, outside the app shell. Has Download PDF and Print. */
+export function printRoute(id: string): string {
+  return `/documents-print/?id=${encodeURIComponent(id)}`;
 }
 
 /** The Hub with the issue sheet open on a draft. */
@@ -65,7 +85,7 @@ export function renderDataFor(doc: DocumentRecord): DocumentRenderData | null {
     typeId: doc.typeId,
     typeName: doc.typeName,
     entityId: doc.entityId,
-    personName: doc.person?.name ?? "Person not chosen yet",
+    personName: doc.person?.name ?? "",
     fields: doc.fields,
     referenceNumber: doc.referenceNumber,
     issuedAt: doc.issuedAt,
@@ -74,9 +94,4 @@ export function renderDataFor(doc: DocumentRecord): DocumentRenderData | null {
     verifyUrl: verifyUrl(doc.referenceNumber),
     revokedAt: doc.revokedAt,
   };
-}
-
-/** Opens the print view in a new tab and asks the browser to print it, so people can save a PDF. */
-export function openPrintView(id: string): void {
-  window.open(printRoute(id, true), "_blank", "noopener");
 }

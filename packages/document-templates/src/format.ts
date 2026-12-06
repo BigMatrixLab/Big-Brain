@@ -5,21 +5,32 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 const dhakaParts = new Intl.DateTimeFormat("en-GB", { timeZone: DHAKA_TZ, day: "numeric", month: "numeric", year: "numeric" });
 
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /**
- * The formal date used in letters: "18 November 2026". Takes a calendar day
- * ("2026-11-18") or a UTC timestamp, read in Dhaka time.
+ * The date on documents, as everywhere in the product: "Thu 20 Nov 2026". Takes a calendar day
+ * ("2026-11-20") or a UTC timestamp, read in Dhaka time.
  */
-export function formatLetterDate(input: string | Date): string {
+export function formatDocDate(input: string | Date): string {
+  let y: number;
+  let m: number;
+  let d: number;
   if (typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input)) {
-    const [y, m, d] = input.split("-").map(Number);
-    return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`;
+    [y, m, d] = input.split("-").map(Number) as [number, number, number];
+  } else {
+    const date = input instanceof Date ? input : new Date(input);
+    if (Number.isNaN(date.getTime())) return String(input);
+    const parts: Record<string, string> = {};
+    for (const part of dhakaParts.formatToParts(date)) parts[part.type] = part.value;
+    [y, m, d] = [Number(parts.year), Number(parts.month), Number(parts.day)];
   }
-  const date = input instanceof Date ? input : new Date(input);
-  if (Number.isNaN(date.getTime())) return String(input);
-  const parts: Record<string, string> = {};
-  for (const part of dhakaParts.formatToParts(date)) parts[part.type] = part.value;
-  return `${Number(parts.day)} ${MONTHS[Number(parts.month) - 1]} ${parts.year}`;
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${DAYS[weekday]} ${d} ${SHORT_MONTHS[m - 1]} ${y}`;
 }
+
+/** Kept for callers outside the templates. Same format as `formatDocDate`. */
+export const formatLetterDate = formatDocDate;
 
 /** "2026-10" -> "October 2026". */
 export function formatMonth(month: string): string {
@@ -40,7 +51,7 @@ export function text(value: DocumentFieldValue | undefined): string {
 }
 
 export function date(value: DocumentFieldValue | undefined): string {
-  return typeof value === "string" && value ? formatLetterDate(value) : "";
+  return typeof value === "string" && value ? formatDocDate(value) : "";
 }
 
 /** "Misbah Khan" -> "Misbah"; titles such as "Dr" stay with the surname style ("Dr Uddin"). */

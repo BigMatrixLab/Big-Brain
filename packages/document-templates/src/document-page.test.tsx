@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { serializeLineItems } from "@big-brain/shared";
 import { DocumentPage, verifyHost } from "./document-page";
-import { formatLetterDate, formatMonth } from "./format";
+import type { DocumentEditor } from "./edit";
+import { formatDocDate, formatMonth } from "./format";
 import { DOCUMENT_LAYOUTS, payslipTotals } from "./layouts";
 import type { DocumentRenderData } from "./letterhead-types";
 import { qrPath } from "./qr-code";
@@ -19,42 +21,93 @@ const base: DocumentRenderData = {
   verifyUrl: "https://brain.example/verify/?ref=BMS%2FHR%2F2026%2F0137",
 };
 
+const html = (data: Partial<DocumentRenderData>, editor?: DocumentEditor) => renderToStaticMarkup(<DocumentPage data={{ ...base, ...data }} editor={editor} />);
+
+const editor: DocumentEditor = { fieldDefs: [], setField: () => {} };
+
 describe("document page", () => {
-  it("renders the letterhead, body, signature and footer", () => {
-    const html = renderToStaticMarkup(<DocumentPage data={base} />);
-    expect(html).toContain("Big-Matrix Solutions");
-    expect(html).toContain("BMS/HR/2026/0137");
-    expect(html).toContain("৳75,000.00");
-    expect(html).toContain("2 March 2025");
-    expect(html).toContain("9 November 2026");
-    expect(html).toContain("Tanvir Hasan");
-    expect(html).toContain("brain.example/verify");
-    expect(html).toContain('role="img"');
-    expect(html).not.toContain("—");
+  it("renders the company letterhead, body, signature and verify row", () => {
+    const out = html({});
+    expect(out).toContain("solutions-logo.svg");
+    expect(out).toContain("Pallabi, Mirpur, Dhaka - 1216");
+    expect(out).toContain("contact@big-matrix.com");
+    expect(out).toContain("Big-Matrix Solutions Ltd.");
+    expect(out).toContain("BMS/HR/2026/0137");
+    expect(out).toContain("৳75,000.00");
+    expect(out).toContain("Sun 2 Mar 2025");
+    expect(out).toContain("Mon 9 Nov 2026");
+    expect(out).toContain("Tanvir Hasan");
+    expect(out).toContain("brain.example/verify");
+    expect(out).toContain('role="img"');
+    expect(out).not.toContain("—");
+    expect(out).not.toContain("nsu-seal");
+  });
+
+  it("puts the NSU seal on Lab documents unless it is turned off", () => {
+    expect(html({ entityId: "lab" })).toContain("nsu-seal.png");
+    expect(html({ entityId: "lab" })).toContain("SAC-1025, North South University");
+    expect(html({ entityId: "lab", fields: { ...base.fields, "o:nsuSeal": 0 } })).not.toContain("nsu-seal.png");
+  });
+
+  it("prints the issuer's own wording in place of the template's", () => {
+    const out = html({ fields: { ...base.fields, "t:title": "Salary and employment certificate", "t:p3": "" } });
+    expect(out).toContain("Salary and employment certificate");
+    expect(out).not.toContain("is not a guarantee of future employment");
   });
 
   it("marks drafts and revoked documents, and has no QR code before issue", () => {
-    const draft = renderToStaticMarkup(<DocumentPage data={{ ...base, status: "draft", referenceNumber: null, verifyUrl: null }} />);
+    const draft = html({ status: "draft", referenceNumber: null, verifyUrl: null });
     expect(draft).toContain("Draft");
     expect(draft).toContain("QR code added when issued");
-    const revoked = renderToStaticMarkup(<DocumentPage data={{ ...base, entityId: "lab", status: "revoked", revokedAt: "2026-11-10T04:00:00Z" }} />);
+    const revoked = html({ entityId: "lab", status: "revoked", revokedAt: "2026-11-10T04:00:00Z" });
     expect(revoked).toContain("Big-Matrix R&amp;D Lab");
-    expect(revoked).toContain("revoked on 10 November 2026");
+    expect(revoked).toContain("revoked on Tue 10 Nov 2026");
   });
 
-  it("has a layout for every type that renders without throwing", () => {
+  it("totals line items and adds VAT only when it is on", () => {
+    const items = serializeLineItems([
+      { description: "Discovery and design", unit: "day", quantity: 10, unitPrice: 12_000_00 },
+      { description: "Testing", unit: "day", quantity: 2, unitPrice: 10_000_00 },
+    ]);
+    const fields = { clientName: "Delta Clinic", validUntil: "2026-12-27", subject: "Booking module", items, vatRate: 15 };
+    const withVat = html({ typeId: "quotation", typeName: "Quotation", personName: "", fields });
+    expect(withVat).toContain("৳1,40,000.00");
+    expect(withVat).toContain("VAT (15%)");
+    expect(withVat).toContain("৳21,000.00");
+    expect(withVat).toContain("৳1,61,000.00");
+    expect(withVat).toContain("Taka one lakh sixty-one thousand only");
+    const noVat = html({ typeId: "quotation", typeName: "Quotation", personName: "", fields: { ...fields, "o:vat": 0 } });
+    expect(noVat).not.toContain("VAT (15%)");
+    expect(noVat).toContain("In BDT, VAT not included");
+  });
+
+  it("has a layout for every type that renders, read-only and as the edit form", () => {
     for (const typeId of Object.keys(DOCUMENT_LAYOUTS) as Array<keyof typeof DOCUMENT_LAYOUTS>) {
-      const html = renderToStaticMarkup(<DocumentPage data={{ ...base, typeId, typeName: typeId, fields: {} }} />);
-      expect(html.length).toBeGreaterThan(500);
+      for (const entityId of ["solutions", "lab"] as const) {
+        expect(html({ typeId, typeName: typeId, entityId, fields: {} }).length).toBeGreaterThan(1500);
+        const edit = html({ typeId, typeName: typeId, entityId, fields: {}, status: "preview" }, editor);
+        expect(edit).toMatch(/contenteditable="plaintext-only"/i);
+        expect(edit).toContain("bbdoc-page--editing");
+      }
     }
+  });
+
+  it("shows field problems on the page in edit mode", () => {
+    const out = html(
+      { typeId: "offer-letter", typeName: "Offer letter", fields: {} },
+      { fieldDefs: [{ id: "startDate", label: "Start date", kind: "date", required: true }], setField: () => {}, errors: { startDate: "Enter the start date." } },
+    );
+    expect(out).toContain('aria-invalid="true"');
+    expect(out).toContain('title="Enter the start date."');
+    expect(out).toContain('type="date"');
   });
 });
 
 describe("helpers", () => {
-  it("formats letter dates in Dhaka time", () => {
-    expect(formatLetterDate("2026-11-18")).toBe("18 November 2026");
+  it("formats document dates in Dhaka time", () => {
+    expect(formatDocDate("2026-11-18")).toBe("Wed 18 Nov 2026");
     // 20:00 UTC on 17 Nov is 02:00 on 18 Nov in Dhaka.
-    expect(formatLetterDate("2026-11-17T20:00:00Z")).toBe("18 November 2026");
+    expect(formatDocDate("2026-11-17T20:00:00Z")).toBe("Wed 18 Nov 2026");
     expect(formatMonth("2026-10")).toBe("October 2026");
   });
 

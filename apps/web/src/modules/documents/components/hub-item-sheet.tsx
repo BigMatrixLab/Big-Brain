@@ -5,6 +5,7 @@ import { Archive, ArchiveRestore, Download, ExternalLink, History, Lock, Save } 
 import { formatDate, formatDateTime, formatDayKey, dhakaDayKey } from "@big-brain/shared";
 import type { DocumentCategory, DocumentRecord, HubEntity, HubFile, HubItem, HubItemKind, HubItemPatch, LibraryItem } from "@big-brain/types";
 import { categoryPath } from "@big-brain/api-client/modules/documents-hub";
+import type { FileUrlOptions } from "@big-brain/api-client";
 import {
   Alert,
   Button,
@@ -27,6 +28,7 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { useOpenFile } from "@/shared/files/use-open-file";
 import { useViewer } from "@/shared/session/viewer";
 import { Sheet } from "@/shell/sheet";
@@ -232,7 +234,9 @@ function Facts({ item, categories }: { item: HubItem; categories: DocumentCatego
 
 function FileRow({ file, item, latest }: { file: HubFile; item: HubItem; latest: boolean }) {
   const { open, opening } = useOpenFile();
-  const url = () => (item.kind === "upload" ? api.documents.uploadFileUrl(item.id) : api.documents.libraryFileUrl(file.id));
+  const { download, downloading } = useDownloadFile();
+  const url = (options?: FileUrlOptions) => (item.kind === "upload" ? api.documents.uploadFileUrl(item.id, options) : api.documents.libraryFileUrl(file.id, options));
+  const busy = opening === file.id || downloading === file.id;
   return (
     <li className="flex min-w-0 items-center gap-3 border-t border-separator py-2 first:border-t-0">
       <span className="flex min-w-0 flex-1 flex-col">
@@ -242,8 +246,8 @@ function FileRow({ file, item, latest }: { file: HubFile; item: HubItem; latest:
           {formatFileSize(file.size)} · {file.uploadedBy.name}, {formatDate(file.uploadedAt)}
         </span>
       </span>
-      <IconButton label={`Open ${file.fileName}`} tooltip="Open" icon={ExternalLink} size="sm" disabled={opening === file.id} onClick={() => void open(file.id, file.fileName, url)} />
-      <IconButton label={`Download ${file.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={opening === file.id} onClick={() => void open(file.id, file.fileName, url)} />
+      <IconButton label={`Open ${file.fileName}`} tooltip="Open" icon={ExternalLink} size="sm" disabled={busy} onClick={() => void open(file.id, file.fileName, () => url())} />
+      <IconButton label={`Download ${file.fileName}`} tooltip="Download" icon={Download} size="sm" disabled={busy} onClick={() => void download(file.id, file.fileName, () => url({ download: true }))} />
     </li>
   );
 }

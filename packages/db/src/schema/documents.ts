@@ -8,10 +8,11 @@ import { id } from "./columns";
 interface DocumentFieldDef {
   id: string;
   label: string;
-  kind: "text" | "longtext" | "date" | "money" | "month";
+  kind: "text" | "longtext" | "date" | "money" | "month" | "number" | "choice" | "items";
   required: boolean;
   hint?: string;
   prefilled?: boolean;
+  options?: string[];
 }
 type DocumentFields = Record<string, string | number>;
 
@@ -21,10 +22,17 @@ export const documentTypes = sqliteTable("document_types", {
   key: text("key").notNull().unique(),
   name: text("name").notNull(),
   templateKey: text("template_key").notNull(),
-  subject: text("subject", { enum: ["person", "client"] }).notNull().default("person"),
+  /**
+   * "person": issued to someone in Big Brain. "none": not tied to a person (vouchers, invoices, orders,
+   * office orders); `party_field` names who it is for. "client" is an old value that was never used; read it as "none".
+   * No CHECK constraint: the enum is enforced in TypeScript only.
+   */
+  subject: text("subject", { enum: ["person", "client", "none"] }).notNull().default("person"),
+  /** For subject "none": the field id that names the payee, client, vendor or audience. */
+  partyField: text("party_field"),
   description: text("description").notNull().default(""),
-  /** Department part of the reference number: "HR" or "FIN". */
-  department: text("department", { enum: ["HR", "FIN"] }).notNull(),
+  /** Department part of the reference number: HR, FIN, ADM (orders, notices), PRC (procurement) or SAL (sales). */
+  department: text("department", { enum: ["HR", "FIN", "ADM", "PRC", "SAL"] }).notNull(),
   /** Field definitions (DocumentFieldDef[]). */
   fields: text("fields", { mode: "json" }).$type<DocumentFieldDef[]>().notNull(),
   /** Entities that have a template: ["solutions", "lab"]. */
@@ -63,7 +71,9 @@ export const documents = sqliteTable(
     documentTypeId: text("document_type_id").notNull(),
     /** Null while a draft has no entity yet. */
     entityId: text("entity_id"),
+    /** The person it is issued to. Null for types not tied to a person, and for drafts without a person yet. */
     subjectUserId: text("subject_user_id"),
+    /** For types not tied to a person: the party (payee, client, vendor, audience), copied from the fields for search and the Hub. */
     clientName: text("client_name"),
     /** "BMS/HR/2026/0142". Unique; null for drafts. */
     referenceNo: text("reference_no"),

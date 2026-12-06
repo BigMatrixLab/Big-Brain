@@ -23,7 +23,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { daysUntil } from "../lib/board";
-import { useOpenFile } from "@/shared/files/use-open-file";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { fileTypeLabel, plural, PROJECT_ROLE_LABEL, sortMembers } from "../lib/project";
 import { LaneTag, ROW_LINK } from "@/modules/dashboards/components/pieces";
 import { FileIcon, PersonName } from "./bits";
@@ -252,11 +252,11 @@ export function ChatTab({ project }: { project: Project }) {
 
 export function FilesTab({ project }: { project: Project }) {
   const files = useResource(() => api.projects.files(project.id), [project.id]);
-  const { open, opening } = useOpenFile();
+  const { download: save, downloading } = useDownloadFile();
 
   const download = (file: ProjectFile) => {
     const fileId = file.fileId;
-    if (fileId) void open(file.id, file.name, () => api.files.url(fileId));
+    if (fileId) void save(file.id, file.name, () => api.files.url(fileId, { download: true }));
   };
 
   const columns: TableColumn<ProjectFile>[] = [
@@ -324,7 +324,7 @@ export function FilesTab({ project }: { project: Project }) {
             tooltip={f.fileId ? "Download" : "No stored file"}
             icon={Download}
             size="sm"
-            disabled={!f.fileId || opening === f.id}
+            disabled={!f.fileId || downloading === f.id}
             onClick={() => download(f)}
           />
         )}
