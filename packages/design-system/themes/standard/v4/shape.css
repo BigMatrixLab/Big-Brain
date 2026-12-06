@@ -1,0 +1,44 @@
+/* Standard v4: the corners of controls (buttons, tabs, switches, pagination).
+   They were full pills (999px) beside cards of 12px, which read as too round. Controls now share two sizes:
+   8px for buttons and 10px for large ones, and a 10px track with 7px pieces for tabs and switches
+   (the piece is smaller than its track by about the padding between them, so the gap looks even).
+   One file, loaded last (apps/web/scripts/sync-themes.mjs), so the sizes live in one place.
+   The floating phone tab bar and status tags and count chips keep their pill shape: they are not buttons.
+   Standard only; FUI never loads this file. */
+
+:root {
+  --ctl-radius: var(--radius-md);
+  --ctl-radius-lg: 10px;
+  --ctl-track: 10px;
+  --ctl-piece: 7px;
+}
+
+/* ---------- Buttons ---------- */
+.bb-btn, .bb-btn--sm, .bb-btn--round,
+.bb-btn--icon, .bb-btn--icon.bb-btn--sm,
+.bb-modal__foot .bb-btn, .bb-toast__actions .bb-btn,
+.bb-statusbar .bb-btn--icon.bb-btn--ghost { border-radius: var(--ctl-radius); }
+.bb-btn--lg, .bb-signin .bb-btn--lg { border-radius: var(--ctl-radius-lg); }
+
+/* Split button: one block, the ends rounded. */
+.bb-btngroup { border-radius: var(--ctl-radius); }
+.bb-btngroup .bb-btn:first-child { border-radius: var(--ctl-radius) 0 0 var(--ctl-radius); }
+.bb-btngroup .bb-btn:last-child { border-radius: 0 var(--ctl-radius) var(--ctl-radius) 0; }
+.bb-btngroup .bb-btn:only-child { border-radius: var(--ctl-radius); }
+
+/* Chat composer: its buttons are 40px, so they take the larger corner. */
+.bb-composer__bar .bb-btn--icon, .bb-composer__bar .bb-btn--sm:not(.bb-btn--icon), .bb-composer .bb-btn.bb-composer__send, .bb-msg__tools .bb-btn--icon { border-radius: var(--ctl-radius-lg); }
+.bb-composer__format { border-radius: var(--ctl-track); }
+.bb-composer__format .bb-btn--icon { border-radius: var(--ctl-piece); }
+.bb-msg__tools { border-radius: var(--ctl-track); }
+
+/* ---------- Tabs and switches ---------- */
+.bb-tabs, .bb-segctrl { border-radius: var(--ctl-track); }
+.bb-tab, .bb-tab:focus-visible, .bb-tabs__thumb, .bb-tabs > .bb-glide,
+.bb-segctrl button, .bb-segctrl__thumb, .bb-segctrl > .bb-glide { border-radius: var(--ctl-piece); }
+
+/* ---------- Pagination ---------- */
+.bb-pages button, .bb-pages .bb-pages__arrow, .bb-pages > .bb-glide--hover { border-radius: var(--ctl-radius); }
+
+/* ---------- The "View all" and "Team calendar" links in card heads are buttons too ---------- */
+.bb-panel__actions .bb-btn--ghost, .bb-panel__actions a.bb-link { border-radius: var(--ctl-radius); }

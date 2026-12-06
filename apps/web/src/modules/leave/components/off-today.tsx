@@ -78,6 +78,7 @@ export function OffTodayPanel() {
   return (
     <Panel
       title="Off today"
+      className="bb-home__off"
       headingLevel={2}
       icon={CalendarCheck}
       meta={off.status === "ready" ? `${off.data.length} ${off.data.length === 1 ? "person" : "people"}` : undefined}

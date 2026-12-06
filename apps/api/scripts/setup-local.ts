@@ -68,11 +68,15 @@ async function main(): Promise<void> {
   wrangler(["d1", "execute", "DB", "--local", `--file=${schemaFile}`]);
 
   const seedFile = join(tmp, "seed.sql");
-  const statements = await seedSql({
-    pepper: vars.PASSWORD_PEPPER ?? "",
-    totpKey: vars.TOTP_ENCRYPTION_KEY ?? "",
-    iterations: Number(vars.PBKDF2_ITERATIONS ?? 20000),
-  });
+  const statements = await seedSql(
+    {
+      pepper: vars.PASSWORD_PEPPER ?? "",
+      totpKey: vars.TOTP_ENCRYPTION_KEY ?? "",
+      iterations: Number(vars.PBKDF2_ITERATIONS ?? 20000),
+    },
+    // The live demo data (dated from today) goes in after the fixtures, for local review only.
+    { live: true },
+  );
   writeFileSync(seedFile, statements.join("\n"));
   console.log(`Loading demo data (${statements.filter((s) => !s.startsWith("--")).length} statements)...`);
   wrangler(["d1", "execute", "DB", "--local", `--file=${seedFile}`]);

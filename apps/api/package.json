@@ -9,6 +9,7 @@
     "db:generate": "drizzle-kit generate",
     "db:reset": "tsx scripts/setup-local.ts",
     "setup:local": "tsx scripts/setup-local.ts",
+    "seed:live": "tsx scripts/seed-live.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

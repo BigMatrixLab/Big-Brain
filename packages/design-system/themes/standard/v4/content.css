@@ -1,0 +1,94 @@
+/* Standard v4: what goes inside cards, on every page (the look first made for Home).
+   One card header (the title, its count as a chip beside it, a quiet "View all" pill at the right), flat rows with
+   hairline dividers drawn inside each row (never outside it, so a scrolling card cannot clip them), small mono
+   capitals for group labels, a raised chip for today in the week strip, and flat notification rows.
+   No tinted inner cards. Loaded after states.css (apps/web/scripts/sync-themes.mjs). Standard only; FUI never loads this file. */
+
+:root {
+  --row-line: color-mix(in srgb, var(--text) 8%, transparent);
+  --row-hover: color-mix(in srgb, var(--text) 4.5%, transparent);
+}
+
+/* ---------- Card header: the count as a chip beside the title, "View all" as a quiet pill ---------- */
+.bb-panel__head > .bb-panel__side > .bb-panel__meta,
+.bb-tablecard__meta { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--row-hover); font: 500 12px/16px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* A block box (not flex), so a long note can end in "..." inside the chip. */
+.bb-panel__head > .bb-panel__side > .bb-panel__meta, .bb-tablecard__meta { display: inline-block; line-height: 22px; overflow: hidden; text-overflow: ellipsis; }
+.bb-panel__actions .bb-btn--ghost { height: 30px; padding: 0 8px 0 12px; gap: 2px; font-weight: 500; color: var(--text-muted); }
+.bb-panel__actions .bb-btn--ghost:hover { background: var(--row-hover); color: var(--text); }
+.bb-panel__actions .bb-btn--ghost .bb-ico--end { width: 15px; height: 15px; margin-left: 0; margin-right: 0; }
+/* A plain link in a card head ("Team calendar") looks like the "View all" pills. */
+.bb-panel__actions a.bb-link { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; font: 500 13px/18px var(--font-body); color: var(--text-muted); text-decoration: none; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.bb-panel__actions a.bb-link:hover { background: var(--row-hover); color: var(--text); }
+
+/* ---------- Rows: flat, a hairline between them, a soft fill on hover ---------- */
+/* !important: the rows' spacing and hover come from utility classes, which sit in a later layer. */
+.bb-listrow { position: relative; padding: 12px 14px !important; border-radius: 12px !important; transition: background var(--dur) var(--ease); }
+a.bb-listrow:hover, button.bb-listrow:hover { background: var(--row-hover) !important; }
+/* In a card body with the full 20px padding, a row reaches 14px into it, so its text lines up with the card title. */
+.bb-panel__body:not([class*="1.5"]):not([class*="p-0"]) .bb-listrow { margin-inline: -14px; }
+/* In a body with no padding, the row brings its own 20px, so the text still lines up with the title. */
+.bb-panel__body[class*="p-0"]:not([class*="1.5"]):has(.bb-listrow) { padding-top: 6px !important; }
+.bb-panel__body[class*="p-0"]:not([class*="1.5"]) .bb-listrow { padding-inline: 20px !important; border-radius: 0 !important; }
+.bb-panel__body[class*="p-0"]:not([class*="1.5"]) :is(ul, ol):not([class*="divide-y"]) > li + li > .bb-listrow::before { left: 20px; right: 20px; }
+/* The line sits on the row, from its text start to its text end. Lists that draw their own lines (divide-y) keep theirs. */
+:is(ul, ol):not([class*="divide-y"]) > li + li > .bb-listrow::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--row-line); pointer-events: none; }
+.bb-listrow .bb-row__title { font: 600 14px/20px var(--font-body); letter-spacing: -0.006em; }
+.bb-listrow .bb-row__title .font-semibold { font-weight: 600; }
+.bb-listrow .bb-row__meta { font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-listrow .bb-row__meta { align-items: center; }
+/* A card reference as a small mono chip. */
+.bb-listrow .bb-row__ref { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--row-hover); font: 500 11px/18px var(--font-mono); letter-spacing: 0; color: var(--text); }
+.bb-listrow .bb-row__amount { font: 600 14px/20px var(--font-body); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text); }
+/* A person or requester leads the row at 32px. */
+.bb-listrow > .bb-avatar { width: 32px; height: 32px; font-size: 12px; }
+/* Actions in a row (Approve, Decline) are the compact buttons; Approve's tick is green, Decline's cross red. */
+.bb-listrow .bb-btn { height: 30px; padding: 0 12px; font-size: 13px; }
+.bb-btn--approve .bb-ico { color: var(--success); }
+.bb-btn--decline .bb-ico { color: var(--danger); }
+/* The total under an inbox list. */
+.bb-rowtotal { margin-top: 4px; padding: 12px 14px 8px !important; box-shadow: inset 0 1px 0 var(--row-line); font: 400 13px/18px var(--font-body); }
+.bb-rowtotal .bb-mono { font-weight: 600; color: var(--text); }
+
+/* ---------- Meetings lists: the time in its own column, day labels as small mono capitals ---------- */
+.bb-panel:has(.bb-listrow--meeting) .bb-panel__body :is(h3, h4).bb-label,
+.bb-row-group { display: block; margin: 14px 0 4px; padding: 0 14px; font: 500 11px/16px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.bb-panel:has(.bb-listrow--meeting) .bb-panel__body :is(h3, h4).bb-label:first-child { margin-top: 4px; }
+/* In a full-padding body the rows reach out to the title's line, so the labels sit on it too. */
+.bb-panel__body:not([class*="1.5"]):not([class*="p-0"]) :is(.bb-row-group, :is(h3, h4).bb-label) { padding-inline: 0; }
+.bb-listrow--meeting { gap: 14px; }
+.bb-listrow--meeting .bb-row__time { width: 68px; padding-top: 1px; font: 500 13px/20px var(--font-body); color: var(--text); font-variant-numeric: tabular-nums; }
+.bb-listrow--meeting .bb-row__time small { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+
+/* ---------- Week strip (Log Book): today is the raised chip with an accent line, the other days stay quiet ---------- */
+.bb-weekrail__day { padding: 12px 0 11px; border-radius: 12px; }
+.bb-weekrail__day.is-today { background: var(--frame-raised); color: var(--text); box-shadow: var(--frame-raised-shadow), inset 0 -2px 0 var(--accent); }
+.bb-weekrail__day.is-today small { color: var(--text-muted) !important; }
+.bb-weekrail__day.is-today .bb-ico { color: var(--accent-text) !important; }
+.bb-weekrail__day.is-today.is-logged .bb-ico { color: var(--success) !important; }
+.bb-weekrail__day.is-deadline small { color: var(--attention); }
+
+/* ---------- Notifications: flat rows, a dot and full-strength text for unread (no outlined rows) ---------- */
+.bb-notif__group { padding: 12px 14px 4px; font: 500 11px/16px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.bb-notif { padding: 12px 36px 12px 14px; border-radius: 12px; background: transparent; box-shadow: none; }
+.bb-notif + .bb-notif { margin-top: 0; }
+.bb-notif + .bb-notif::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--row-line); pointer-events: none; }
+.bb-notif.is-unread { background: transparent; box-shadow: none; }
+.bb-notif:hover { background: var(--row-hover); }
+.bb-notif__text { color: var(--text-muted); }
+.bb-notif__text b { color: var(--text); font-weight: 600; }
+.bb-notif.is-unread .bb-notif__text { color: var(--text); }
+.bb-notif.is-unread::after { top: 50%; right: 16px; margin-top: -4px; }
+/* A row with actions at its end keeps room for them. */
+.bb-notif:has(> .bb-notif__actions--end) { padding-right: 14px; }
+.bb-notif:has(> .bb-notif__actions--end).is-unread { padding-right: 36px; }
+
+/* ---------- People off today: the same row rhythm ---------- */
+ul[aria-label="People off today"] { gap: 0; }
+ul[aria-label="People off today"] > li { position: relative; gap: 12px; padding: 10px 6px; }
+ul[aria-label="People off today"] > li + li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--row-line); }
+ul[aria-label="People off today"] .bb-avatar { width: 32px; height: 32px; font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-listrow { transition: none; }
+}

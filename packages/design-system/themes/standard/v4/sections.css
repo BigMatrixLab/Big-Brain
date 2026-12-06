@@ -1,0 +1,66 @@
+/* Standard v4: every card in two parts, a header and a body.
+   The divider is the top edge of the body: a line straight across that curves down into the card's sides at both
+   ends, like a second rounded card sitting inside the first. It is drawn by the header's ::after (a box with only
+   its top and side borders and rounded top corners), so it meets the card's own edge exactly and never leaves the card.
+   Covers panels (Panel, project cards, fund summaries, log entries, expense requests, chart cards), list cards
+   (notifications, documents), table cards with a title, and stat cards. A collapsed panel has no divider.
+   Loaded last (apps/web/scripts/sync-themes.mjs). Standard only; FUI never loads this file. */
+
+:root {
+  /* How thick the divider is, and how far it curves (the card's own corner). */
+  --split-line: 1.5px;
+  --split-r: 12px;
+  --split-color: color-mix(in srgb, var(--text) 13%, transparent);
+  /* The header's own fill: a neutral grey band, a clear step from both the card body and the page around the card
+     (darker than the page in light mode, lighter than it in dark mode). It does not follow the accent. */
+  --head-bg: color-mix(in srgb, var(--text) 6.5%, var(--surface));
+}
+
+/* :root lifts these past page-level header rules (Home's), which only change spacing. */
+:root .bb-panel > .bb-panel__head,
+:root .bb-list > .bb-list__head,
+:root .bb-tablecard > .bb-tablecard__title,
+:root .bb-stat > .bb-stat__head { position: relative; border-bottom: 0; background: var(--head-bg); }
+
+/* Compact headers: one line, the title on the left, its count or note beside it, actions on the right. */
+:root .bb-panel > .bb-panel__head { min-height: 44px; padding: 8px 10px 8px 20px; }
+:root .bb-list > .bb-list__head { min-height: 44px; margin: -6px -6px 6px; padding: 8px 10px 8px 20px; }
+:root .bb-tablecard > .bb-tablecard__title { min-height: 44px; padding: 8px 10px 8px 16px; }
+:root .bb-stat > .bb-stat__head { min-height: 40px; margin: -18px -20px 6px; padding: 6px 12px 6px 20px; }
+.bb-list:has(> .bb-list__head), .bb-tablecard:has(> .bb-tablecard__title) { overflow: hidden; }
+
+/* The meta line ("4 active", "Next 7 days") moves up beside the title instead of a second row under it. */
+:root .bb-panel__head:has(> .bb-panel__side) { grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; row-gap: 0; }
+:root .bb-panel__head:has(> .bb-panel__side) > span:first-child { grid-column: 1; grid-row: 1; min-height: 0; margin-right: 0; }
+:root .bb-panel__head > .bb-panel__side > .bb-panel__meta { grid-column: 2; grid-row: 1; justify-self: start; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .bb-panel__head > .bb-panel__side > .bb-panel__actions { grid-column: 3; grid-row: 1; margin-top: 0; }
+:root .bb-panel__head > .bb-panel__side > button { grid-column: 4; grid-row: 1; margin-top: 0; }
+
+/* The divider: straight across the top of the body, curving down into both sides. */
+:root :is(.bb-panel > .bb-panel__head, .bb-list > .bb-list__head, .bb-tablecard > .bb-tablecard__title, .bb-stat > .bb-stat__head)::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--split-r);
+  box-sizing: border-box;
+  border: var(--split-line) solid var(--split-color);
+  border-bottom: 0;
+  border-radius: var(--split-r) var(--split-r) 0 0;
+  /* The header's fill follows the curve: the two corner wedges outside it take the header colour
+     (a spread shadow), clipped to the divider's box so nothing spills into the body. */
+  box-shadow: 0 0 0 var(--split-r) var(--head-bg);
+  clip-path: inset(0);
+  pointer-events: none;
+}
+
+/* A collapsed panel is all header: no divider. */
+:root .bb-panel > .bb-panel__head:has(+ [hidden])::after { content: none; }
+
+/* The body starts a little lower so its first line clears the curve. */
+.bb-panel__body { padding-top: 16px; }
+.bb-panel > .bb-panel__head + :not(.bb-panel__body):not([id]) { margin-top: 12px; }
+/* The column headers under a table card's title keep only their own bottom hairline. */
+.bb-tablecard__title + .bb-tablewrap .bb-table thead th { box-shadow: inset 0 -0.5px 0 var(--separator); }

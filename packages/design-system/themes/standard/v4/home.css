@@ -1,0 +1,12 @@
+/* Standard v4: Home's own layout. Everything inside the cards (headers, rows, the week strip, notifications) is
+   in content.css and applies to every page. Rules here sit under Home's classes (home-page.tsx), so no other page changes.
+   Loaded after content.css (apps/web/scripts/sync-themes.mjs). Standard only; FUI never loads this file. */
+
+/* The side column gets 40% (it was a third), so approval details stay on one line. */
+@media (min-width: 1024px) {
+  .bb-home__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) !important; }
+  .bb-home__main { grid-column: auto !important; }
+}
+
+/* My cards: the due date stays well clear of the title. */
+.bb-home__cards .bb-listrow { gap: 16px; }

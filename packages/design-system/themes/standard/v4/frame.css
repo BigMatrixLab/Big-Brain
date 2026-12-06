@@ -91,6 +91,11 @@
 .bb-sidebar [data-glide] > .bb-glide--hover { background: var(--hover); }
 /* Before the glide is placed (and without JS) the link draws the chip itself. */
 .bb-sidebar div:not([data-glide]) > ul .bb-nav.is-active { background: var(--frame-raised); box-shadow: var(--frame-raised-shadow); }
+/* Rail: every item is a 40px square (link, search, current-page chip), the icon centred. */
+.bb-sidebar--rail .bb-nav { justify-content: center; width: 40px; height: 40px; gap: 0; padding: 0; }
+.bb-sidebar--rail .bb-sidebar__cmd { width: 40px; height: 40px; }
+/* Rail counts: a small red badge on the icon's top-right corner, ringed in the panel colour, so the square stays whole. */
+.bb-sidebar--rail .bb-nav > .bb-badge-count { top: 3px; right: 3px; z-index: 2; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill); font: 600 10px/16px var(--font-body); box-shadow: 0 0 0 2px var(--frame-panel); }
 /* Unread counts: a soft accent badge, the same on the current page. */
 .bb-sidebar .bb-nav .bb-nav__count, .bb-sidebar .bb-nav.is-active .bb-nav__count { height: 22px; min-width: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent-soft); box-shadow: none; color: var(--accent-text); font: 600 12px/22px var(--font-body); font-variant-numeric: tabular-nums; }
 

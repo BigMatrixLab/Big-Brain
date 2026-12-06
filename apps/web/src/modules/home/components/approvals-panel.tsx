@@ -85,6 +85,7 @@ export function ApprovalsPanel({ approvals: initial, now }: { approvals: HomeApp
   return (
     <Panel
       title="Approvals"
+      className="bb-home__approvals"
       headingLevel={2}
       icon={ReceiptText}
       iconTone="attention"

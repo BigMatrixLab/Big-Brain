@@ -1,0 +1,80 @@
+/* Standard v4: links. Three kinds, told apart by where they sit, so no markup changes:
+   1. Links in a sentence (.bb-link in text, alerts, sign-in): the text colour with a soft accent underline set low;
+      on hover the text and the line turn to the accent. The underline stays, so a link never relies on colour alone.
+   2. Names in tables and lists (a project, a card, a count): no line at rest, the row already says it opens;
+      the accent line slides in on hover.
+   3. Action links ("View all notifications", any link with an icon): no underline; a quiet button shape
+      with the arrow nudging forward on hover, like the "View all" buttons in card heads.
+   Every other underlined link (names with hover:underline) gets the same line: low, thin, in the accent.
+   Loaded last (apps/web/scripts/sync-themes.mjs). Standard only; FUI never loads this file. */
+
+:root {
+  --link-line: color-mix(in srgb, var(--accent) 50%, transparent);
+  --link-line-hover: var(--accent);
+  --link-hover: var(--accent-text);
+}
+
+/* Any underlined link: the line sits low and thin, in the accent (covers hover:underline on names and titles). */
+a { text-underline-offset: 0.28em; text-decoration-thickness: 1.5px; text-decoration-color: var(--link-line-hover); }
+
+/* ---------- 1. Links in a sentence ---------- */
+.bb-link,
+:is(.bb-alert__text, .bb-signin) :is(a, .bb-link) {
+  color: var(--text);
+  font-weight: 500;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.28em;
+  text-decoration-color: var(--link-line);
+  transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease);
+}
+.bb-link:hover,
+:is(.bb-alert__text, .bb-signin) :is(a, .bb-link):hover { color: var(--link-hover); text-decoration-color: var(--link-line-hover); text-decoration-thickness: 1.5px; }
+.bb-link:focus-visible { outline: none; text-decoration: none; box-shadow: var(--ring-focus); }
+/* A link coloured for a reason (an overdue count) keeps its colour, and its line follows it. */
+.bb-link:is(.text-danger, .text-attention, .text-success) { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.bb-link:is(.text-danger, .text-attention, .text-success):hover { text-decoration-color: currentColor; }
+
+/* ---------- 2. Names in tables and lists ---------- */
+.bb-table .bb-link:not(:has(> .bb-ico)),
+.bb-cardcell__title.bb-link,
+.bb-label > .bb-link { text-decoration-color: transparent; }
+.bb-table .bb-link:not(:has(> .bb-ico)):hover,
+.bb-cardcell__title.bb-link:hover,
+.bb-label > .bb-link:hover { text-decoration-color: var(--link-line-hover); }
+.bb-table .bb-link { font-variant-numeric: tabular-nums; }
+
+/* ---------- 3. Action links ---------- */
+.bb-list__footlink,
+.bb-link:has(> .bb-ico) {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--text); font-weight: 500;
+  text-decoration: none;
+}
+.bb-link:has(> .bb-ico):hover { color: var(--link-hover); text-decoration: none; }
+.bb-link:has(> .bb-ico) .bb-ico { flex: none; color: var(--text-muted); transition: color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.bb-link:has(> .bb-ico):hover .bb-ico { color: var(--link-hover); }
+/* A trailing arrow moves forward a little on hover. */
+.bb-link:has(> .bb-ico:last-child):hover > .bb-ico:last-child { transform: translateX(2px); }
+
+/* At the foot of a card it is a quiet button: the hover fill, the control corner, the text still lined up with the card. */
+.bb-list__foot > .bb-list__footlink, .bb-panel__foot > .bb-list__footlink, .bb-list__foot > a.bb-link:has(> .bb-ico) {
+  height: 32px; margin-left: -10px; padding: 0 8px 0 10px;
+  border-radius: var(--ctl-radius, 8px);
+  font: 500 13px/18px var(--font-body); letter-spacing: -0.004em;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.bb-list__foot > .bb-list__footlink:hover, .bb-panel__foot > .bb-list__footlink:hover, .bb-list__foot > a.bb-link:has(> .bb-ico):hover { background: var(--hover); color: var(--text); }
+.bb-list__foot > .bb-list__footlink:hover .bb-ico, .bb-panel__foot > .bb-list__footlink:hover .bb-ico { color: var(--text); }
+.bb-list__foot > .bb-list__footlink .bb-ico { width: 15px; height: 15px; }
+
+/* The chart's table toggle and the file link in chat keep their own looks (charts.css, cards.css). */
+.bb-chart__toggle.bb-link, .bb-chart__toggle.bb-link:hover { color: var(--text) !important; }
+.bb-msg__file .bb-link { text-decoration: none; }
+.bb-msg__file .bb-link:hover { color: var(--text); text-decoration: underline; text-decoration-color: var(--link-line-hover); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-link, .bb-link .bb-ico, .bb-list__footlink { transition: none; }
+  .bb-link:has(> .bb-ico:last-child):hover > .bb-ico:last-child { transform: none; }
+}

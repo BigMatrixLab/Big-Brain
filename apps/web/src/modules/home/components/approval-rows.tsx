@@ -6,7 +6,6 @@ import { Calendar, Check, CircleX, ExternalLink, PiggyBank, ReceiptText, type Lu
 import { formatShortDate, formatTaka } from "@big-brain/shared";
 import { Avatar, Button, StatusTag, cx } from "@big-brain/ui";
 import { PersonLink } from "@/shared/people/person-link";
-import { useAppearance } from "@/shared/theme/theme-provider";
 import { routes } from "@/shared/nav/routes";
 import { ROW_LINK } from "@/modules/dashboards/components/pieces";
 import { KIND_WORD, deadlineLabel, leaveMeta, type ExpenseItem, type FundItem, type LeaveItem } from "../lib/approval-format";
@@ -46,8 +45,7 @@ export interface DecideProps {
 }
 
 function DecideButtons({ busy, onApprove, onDecline, canApprove = true }: DecideProps & { canApprove?: boolean }) {
-  // FUI: Decline is a button like Approve. Standard keeps the quieter ghost button.
-  const fui = useAppearance().theme === "fui";
+  // Decline is a button like Approve, in both themes.
   return (
     <>
       {canApprove ? (
@@ -55,7 +53,7 @@ function DecideButtons({ busy, onApprove, onDecline, canApprove = true }: Decide
           Approve
         </Button>
       ) : null}
-      <Button size="sm" variant={fui ? "secondary" : "ghost"} icon={CircleX} className="bb-btn--decline" onClick={onDecline} disabled={busy}>
+      <Button size="sm" variant="secondary" icon={CircleX} className="bb-btn--decline" onClick={onDecline} disabled={busy}>
         Decline
       </Button>
     </>
