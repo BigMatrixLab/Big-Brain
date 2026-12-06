@@ -49,7 +49,7 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader title="Notifications" description="Mentions, cards, meetings and approvals, newest first." />
-      <div className="flex flex-col gap-4">
+      <div className="bb-cq flex flex-col gap-4">
         <Tabs items={tabs} value={filter} onValueChange={setFilter} label="Show notifications">
           <div className="pt-4">
             <NotificationCentre key={filter} filter={filter} />

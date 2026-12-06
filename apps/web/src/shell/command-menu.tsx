@@ -54,7 +54,7 @@ export function CommandMenu() {
   const { overlay, close } = useShell();
   const open = overlay === "command";
   return (
-    <Modal open={open} onClose={close} title="Search" icon={Search} className="w-[600px]">
+    <Modal open={open} onClose={close} title="Search" icon={Search} className="bb-cmdpal w-[600px]">
       {open ? <CommandMenuBody onDone={close} /> : null}
     </Modal>
   );

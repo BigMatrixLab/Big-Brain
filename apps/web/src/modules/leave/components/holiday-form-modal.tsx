@@ -71,7 +71,7 @@ export function HolidayFormModal({ target, year, onClose, onSaved }: HolidayForm
       onClose={onClose}
       icon={creating ? Plus : Pencil}
       title={creating ? "Add holiday" : "Edit holiday"}
-      className="w-[480px]!"
+      className="bb-cardsheet w-[480px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

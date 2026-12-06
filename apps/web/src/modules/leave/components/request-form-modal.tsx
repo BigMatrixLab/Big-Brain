@@ -109,7 +109,7 @@ export function RequestFormModal({ open, onClose, mode = "ask", onSent }: Reques
       onClose={onClose}
       icon={recording ? Pencil : CalendarCheck}
       title={recording ? "Record leave" : "Ask for leave"}
-      className="w-[600px]!"
+      className="bb-cardsheet w-[600px]!"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

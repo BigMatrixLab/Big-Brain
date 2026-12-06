@@ -272,6 +272,21 @@ button.bb-chip[aria-pressed="true"] .bb-ico { color: var(--on-ink); }
   :root:not([data-mode="dark"]):not([data-mode="light"]) :is(.bb-signin, .bb-publicfoot) { --text-muted: #57575c; --text-label: #57575c; --accent-text: #92400e; }
 }
 
+/* ---------- Phase 16: modal and toast buttons are 44px below 1440 (a mouse pointer included), 24px or more from 1440 ---------- */
+@media (max-width: 1439px) {
+  .bb-modal__head .bb-btn--icon, .bb-modal__foot .bb-btn { min-width: 44px; min-height: 44px; }
+  .bb-modal__head .bb-btn--icon { width: 44px; height: 44px; }
+  .bb-toast__actions .bb-btn { height: 44px; }
+  .bb-toast__close { width: 44px; height: 44px; }
+  .bb-toast__close::before { top: 12px; }
+  /* Menu rows, and the buttons, segments and footer link inside a sheet (the notification panel). */
+  /* !important: the menu and segment rows carry utility classes (min-h-8) that sit above this layer. */
+  .bb-menu__item { min-height: 44px !important; }
+  .bb-sheet .bb-btn:not(.bb-btn--icon), .bb-sheet :is(.bb-segctrl, .bb-tabs) button { min-height: 44px !important; }
+  .bb-sheet .bb-list__footlink { min-height: 44px !important; }
+}
+.bb-sheet .bb-list__footlink { display: inline-flex; align-items: center; min-height: 24px; }
+
 /* ---------- Touch: 44px targets ---------- */
 @media (pointer: coarse) {
   .bb-menu__item { min-height: 44px; }

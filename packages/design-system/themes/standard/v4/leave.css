@@ -1,0 +1,25 @@
+/* Leave (Phase 15). Standard only.
+   The page sits in .bb-cq.bb-leave (columns and targets follow the content column, as on Meetings). The request form and the request
+   sheet are portals and carry .bb-cardsheet (Phase 7), which gives their buttons 44px below 1440 and keeps muted words readable over glass. */
+
+/* Muted words on the page keep 4.5:1 over the page gradient (the calendar note and the settings hints were 4.4 to 4.5). */
+.bb-leave .bb-muted { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+
+/* Team calendar: days outside the month fade by colour, not opacity (opacity put the numbers at 2:1). */
+.bb-leavecal__out { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.bb-leavecal__out > div > span { color: color-mix(in srgb, var(--text-muted) 72%, var(--text)); }
+/* The today pill keeps the dark word on amber in both modes. */
+.bb-leave .bb-leavecal__today { color: var(--on-accent) !important; } /* the text-text utility sits in a later layer */
+/* Names in a day cell are links but the chip is the unit: the link fills the line and does not clip. */
+.bb-cq .bb-leavechip a.rounded-control.text-inherit { display: block; padding-block: 4px; margin-block: -4px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+@media (max-width: 1439.98px) { .bb-cq .bb-leavechip a.rounded-control.text-inherit { padding-block: 14px; margin-block: -14px; } }
+.bb-leavechip { color: var(--text); }
+
+/* The dropzone's hint and the optional marker inside the request form keep 4.5:1 over the glass. */
+.bb-cardsheet .bb-dropwrap :is(span, p, small) { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }
+.bb-cardsheet .bb-dropwrap .bb-btn { color: var(--text); }
+.bb-cardsheet dt, .bb-cardsheet .bb-label { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }
+.bb-leave .bb-notice { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)) !important; }
+/* Switch rows (People settings): the row is the 44px target below 1440. */
+@media (max-width: 1439.98px) { .bb-leave .bb-switch { min-height: 44px; } }
+.bb-cardsheet .bb-field__hint { color: color-mix(in srgb, var(--text-muted) 55%, var(--text)); }

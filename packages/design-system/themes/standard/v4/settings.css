@@ -1,0 +1,89 @@
+/* Standard v4, Phase 16: Settings, Notifications, Audit log and the command menu.
+   Standard only; FUI never loads this file. The pages sit in .bb-cq (cards.css), so columns, buttons and links follow the
+   content column and the 44px-below-1440 / 24px-at-1440 target rules come with it. Everything here is page specific;
+   the shell and modal target fixes are in shell.css and overlays.css. */
+
+/* ---------- Settings: the section menu ---------- */
+.bb-settingsnav__item.bb-nav { padding-left: 10px; gap: 10px; }
+.bb-settingsnav__tile { width: 28px; height: 28px; border-radius: 9px; background: var(--hover); color: var(--text-muted); }
+/* The open section is the ink pill like every other nav; the tile inside it is a quiet inverse chip, not an amber block. */
+.bb-settingsnav__item.is-active .bb-settingsnav__tile { background: color-mix(in srgb, var(--on-ink) 16%, transparent); color: var(--on-ink); }
+.bb-settingsnav__name { font-weight: 500; }
+.bb-settingsnav__code { color: var(--text-muted); }
+.bb-settingsnav__item.is-active .bb-settingsnav__code { color: color-mix(in srgb, var(--on-ink) 72%, transparent); }
+@media (max-width: 1439.98px) {
+  .bb-settingsnav__item.bb-nav { min-height: 44px; }
+}
+/* Phones: the menu is one card of rows; no row is "current" until a section is open. */
+@media (max-width: 767.98px) {
+  .bb-settingsnav { border-radius: var(--radius-card); box-shadow: var(--elevation-1); border: 0 !important; }
+  .bb-settingsnav__item.bb-nav { min-height: 52px; }
+  .bb-settingsnav__item .bb-ico:last-child { color: var(--text-muted); }
+}
+
+/* ---------- Settings: the open section ---------- */
+/* Long cards no longer scroll inside themselves (a 420px box inside a scrolling page trapped the thumb on phones and let the
+   summary meters slide under the card title); the page scrolls. The table header sticks to nothing for the same reason. */
+.bb-settings .bb-cardscroll { max-height: none; overflow: visible; }
+.bb-settings .bb-cardscroll__arrow { display: none; }
+.bb-settings .bb-table th { position: static; }
+.bb-prefspanel .bb-cardscroll { max-height: none; overflow: visible; }
+/* Muted words keep 4.5:1 over the glass and the page gradient. */
+:root { --bb16-muted: color-mix(in srgb, var(--text-muted) 60%, var(--text)); --bb16-muted-soft: color-mix(in srgb, var(--text-muted) 80%, var(--text)); }
+.bb-settings, .bb-cmdpal, .bb-menu, .bb-sheet { --text-muted: var(--bb16-muted); --color-text-muted: var(--bb16-muted); }
+.bb-weekcard { --text-muted: var(--bb16-muted-soft); --color-text-muted: var(--bb16-muted-soft); }
+.bb-settings .bb-metachip.is-success { color: color-mix(in srgb, var(--success) 65%, var(--text)); }
+/* The readouts grid fills by the section's own width (four fixed columns cut "Standard" to 43px). */
+.bb-settings .bb-logfacts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.bb-settings .bb-logfacts dd { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+/* Voice: the device pickers and the microphone test stack when the section is narrow (the window width says nothing about it). */
+.bb-settings .bb-vc-devices { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 760px) { .bb-settings .bb-vc-devices { grid-template-columns: minmax(0, 1fr) 340px !important; } }
+@container bb-cq (max-width: 640px) {
+  .bb-settings .bb-vc-testrow { grid-template-columns: auto auto; }
+  .bb-settings .bb-vc-testrow .bb-vc-meter { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 1439.98px) { .bb-settings .bb-vc-meter__range { inset: auto 0; top: 50%; height: 44px; translate: 0 -50%; } }
+/* Two fields side by side only when the section has the room (the window width says nothing about it). */
+.bb-settings .bb-pair { grid-template-columns: minmax(0, 1fr) !important; }
+@container bb-cq (min-width: 600px) { .bb-settings .bb-pair { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+/* Phone field: the label belongs to the number, after the country button (it sat on top of the dial code). */
+.bb-field--well .bb-phone { gap: 8px; }
+.bb-field--well .bb-phone__country { width: 112px; height: 56px; justify-content: space-between; padding: 0 12px; border: 1px solid var(--fc-edge); border-radius: 14px; background: var(--fc-well); }
+.bb-field--well .bb-phone__country:hover { border-color: var(--fc-edge-strong); background: var(--fc-well-hover); }
+.bb-field--well .bb-phone__country:focus-visible { border-color: var(--fc-edge-strong); box-shadow: var(--ring-focus); }
+.bb-field--well .bb-phone__country.is-error { border-color: var(--danger); box-shadow: inset 0 0 0 0.5px var(--danger); }
+.bb-field--well:has(> .bb-phone) > :is(.bb-label, .bb-field__labelrow) { left: calc(112px + 8px + 47px); }
+/* A readouts grid with one cell left over fills its last row instead of showing a grey hole. */
+@container bb-cq (max-width: 520px) {
+  .bb-settings .bb-logfacts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* ---------- Audit log: filters follow the content column ---------- */
+.bb-cq .bb-auditfilters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.bb-cq .bb-auditfilters > :first-child { grid-column: 1 / -1 !important; }
+@container bb-cq (min-width: 760px) { .bb-cq .bb-auditfilters { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+@container bb-cq (min-width: 1000px) {
+  .bb-cq .bb-auditfilters { grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) !important; }
+  .bb-cq .bb-auditfilters > :first-child { grid-column: auto !important; }
+}
+
+/* ---------- Command menu: a palette, not a dialog ---------- */
+/* The big icon tile goes and the title is a small label over the field; the field is the focus. */
+.bb-modal.bb-cmdpal { border-radius: 22px; }
+.bb-modal.bb-cmdpal .bb-modal__head { align-items: center; padding: 10px 10px 0 20px; }
+.bb-modal.bb-cmdpal .bb-modal__head .bb-icon-tile { display: none; }
+.bb-modal.bb-cmdpal .bb-modal__head .bb-section { font: 600 13px/18px var(--font-body); letter-spacing: 0; color: var(--text-muted); }
+.bb-modal.bb-cmdpal .bb-modal__body { padding: 4px 12px 14px; }
+/* Result rows: 44px to tap below 1440. */
+@media (max-width: 1439.98px) {
+  .bb-modal.bb-cmdpal [role="option"] { min-height: 44px; }
+}
+
+/* Library categories: the name keeps room for its words; the row buttons wrap under it when they do not fit. */
+.bb-settings li[data-category] > span:first-child { flex: 1 1 140px !important; }
+
+/* The "not sent on this channel" dash and its label read at 4.5:1 (the label token alone was 2.6:1 on the card). */
+.bb-settings .bb-prefna, .bb-settings .bb-prefna > span, .bb-settings .bb-prefnote { color: var(--text-muted) !important; opacity: 1; }
+/* Notification panel: day headings and times over the glass. */
+.bb-sheet .bb-row-group, .bb-sheet .bb-label { color: color-mix(in srgb, var(--text-muted) 70%, var(--text)); }
