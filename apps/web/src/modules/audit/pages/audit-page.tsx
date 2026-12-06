@@ -85,7 +85,7 @@ function AuditLog() {
   const total = log.status === "ready" ? (log.data.total ?? shown) : 0;
 
   return (
-    <>
+    <div className="bb-cq">
       <PageHeader
         title="Audit log"
         description="Sensitive actions, newest first: who, what, when and from where. Nobody can edit it."
@@ -101,7 +101,7 @@ function AuditLog() {
         </p>
       ) : null}
 
-      <div role="search" aria-label="Filter the audit log" className="mb-4 grid grid-cols-2 items-start gap-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+      <div role="search" aria-label="Filter the audit log" className="bb-auditfilters mb-4 grid grid-cols-2 items-start gap-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
         <div className="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
           <label htmlFor="audit-search" className="bb-label">
             Search
@@ -190,6 +190,6 @@ function AuditLog() {
           )
         }
       />
-    </>
+    </div>
   );
 }

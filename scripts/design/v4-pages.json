@@ -1476,121 +1476,184 @@
           "wait": 600
         }
       ]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/?tab=profile",
+      "signedIn": true
+    },
+    {
+      "name": "settings-appearance",
+      "path": "/settings/?tab=appearance",
+      "signedIn": true
+    },
+    {
+      "name": "settings-notifications",
+      "path": "/settings/?tab=notifications",
+      "signedIn": true
+    },
+    {
+      "name": "settings-voice",
+      "path": "/settings/?tab=voice",
+      "signedIn": true
+    },
+    {
+      "name": "settings-sessions",
+      "path": "/settings/?tab=sessions",
+      "signedIn": true
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/?tab=security",
+      "signedIn": true
+    },
+    {
+      "name": "settings-library",
+      "path": "/settings/?tab=library",
+      "signedIn": true
+    },
+    {
+      "name": "settings-storage",
+      "path": "/settings/?tab=storage",
+      "signedIn": true
+    },
+    {
+      "name": "command-menu",
+      "path": "/",
+      "signedIn": true,
+      "actions": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "command-menu-search",
+      "path": "/",
+      "signedIn": true,
+      "actions": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "fill": [
+            "Search pages, actions, people and more",
+            "log"
+          ]
+        },
+        {
+          "wait": 700
+        }
+      ]
+    },
+    {
+      "name": "command-menu-empty",
+      "path": "/",
+      "signedIn": true,
+      "actions": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "fill": [
+            "Search pages, actions, people and more",
+            "zzzqx"
+          ]
+        },
+        {
+          "wait": 900
+        }
+      ]
+    },
+    {
+      "name": "audit-filtered",
+      "path": "/audit/",
+      "signedIn": true,
+      "actions": [
+        {
+          "fill": [
+            "Search the audit log",
+            "Tanvir"
+          ]
+        },
+        {
+          "wait": 900
+        }
+      ]
+    },
+    {
+      "name": "audit-empty",
+      "path": "/audit/",
+      "signedIn": true,
+      "actions": [
+        {
+          "fill": [
+            "Search the audit log",
+            "zzzqx"
+          ]
+        },
+        {
+          "wait": 900
+        }
+      ]
+    },
+    {
+      "name": "notifications-unread",
+      "path": "/notifications/?filter=unread",
+      "signedIn": true
+    },
+    {
+      "name": "notifications-empty",
+      "path": "/notifications/?filter=logbook",
+      "signedIn": true
+    },
+    {
+      "name": "notifications-panel",
+      "path": "/",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "Notifications, 5 unread",
+          "within": "header"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "account-menu",
+      "path": "/",
+      "signedIn": true,
+      "actions": [
+        {
+          "click": "Account menu for Tanvir Hasan"
+        },
+        {
+          "waitFor": "[role=menu]"
+        },
+        {
+          "wait": 400
+        }
+      ]
     }
   ],
   "waivers": [
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Help",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Search",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "logbook-team",
-        "logbook-team-filtered",
-        "logbook-edit",
-        "logbook-history",
-        "logbook-person",
-        "logbook-remind"
-      ],
-      "match": "Back to Log Book",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
     {
       "page": "sign-in-verify",
       "match": "input|on|",
@@ -1611,83 +1674,6 @@
       "rule": "small",
       "reason": "visually hidden file input (1px); the drop zone and Choose a photo button are the targets",
       "until": "none"
-    },
-    {
-      "page": "two-factor-setup",
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "two-factor-setup",
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "two-factor-setup",
-      "match": "Search",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "two-factor-setup",
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "two-factor-setup",
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "two-factor-setup",
-      "match": "Help",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "two-factor-setup",
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "home",
-      "match": "Help",
-      "rule": "small",
-      "reason": "app shell control, 40px with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "home-decline",
-      "match": "Close",
-      "rule": "small",
-      "reason": "shared modal close button is 32px with a mouse pointer; 44px on touch (pointer: coarse, forms.css); the modal is Phase 3",
-      "until": "Phase 16"
-    },
-    {
-      "page": "home-decline",
-      "match": "Go back",
-      "rule": "small",
-      "reason": "shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "home-decline",
-      "match": "Decline request",
-      "rule": "small",
-      "reason": "shared modal footer button is 40px with a mouse pointer; 44px on touch (pointer: coarse, forms.css)",
-      "until": "Phase 16"
     },
     {
       "page": "home",
@@ -1719,31 +1705,10 @@
     },
     {
       "page": "gallery",
-      "match": "bb-pages",
-      "rule": "small",
-      "reason": "pagination buttons were 34x34 on the old code too; only their class names changed",
-      "until": "Phase 16"
-    },
-    {
-      "page": "gallery",
-      "match": "Show all 7 members",
-      "rule": "small",
-      "reason": "32x32 on the old code too; only its class names changed",
-      "until": "Phase 16"
-    },
-    {
-      "page": "gallery",
       "match": " · 1",
       "rule": "contrast",
       "reason": "false finding: the step date note sits below the ink capsule on the page background and is visible",
       "until": "none"
-    },
-    {
-      "page": "settings",
-      "match": "PNG, JPG or WebP",
-      "rule": "clipped",
-      "reason": "the Settings profile card is 132px wide at 768 on the old code too (page layout fault)",
-      "until": "Phase 4"
     },
     {
       "page": "overlay-sheet",
@@ -1772,27 +1737,6 @@
       "rule": "contrast",
       "reason": "false finding at 390: below the fold of the full-screen sheet, hidden by its overflow",
       "until": "none"
-    },
-    {
-      "page": "gallery",
-      "match": "Undo",
-      "rule": "small",
-      "reason": "static toast actions are 36px with a mouse pointer on the old code too; the 44px rule applies to pointer: coarse (overlays.css), so phones measure 44",
-      "until": "Phase 16"
-    },
-    {
-      "page": "gallery",
-      "match": "Dismiss",
-      "rule": "small",
-      "reason": "same as Undo: toast close is 36px with a fine pointer, 44px on touch (old code read 32px)",
-      "until": "Phase 16"
-    },
-    {
-      "page": "gallery",
-      "match": "Retry now",
-      "rule": "small",
-      "reason": "same as Undo: toast action is 36px with a fine pointer, 44px on touch",
-      "until": "Phase 16"
     },
     {
       "page": "overlay-toast",
@@ -1865,281 +1809,6 @@
       "until": "Phase 12"
     },
     {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Help",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Search",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Back to Projects",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "projects-table",
-        "project-hub",
-        "project-hub-logbook",
-        "project-hub-money",
-        "project-hub-activity",
-        "project-hub-chat",
-        "project-hub-files",
-        "project-hub-meetings",
-        "project-hub-settings",
-        "board-add-card",
-        "card-chat"
-      ],
-      "match": "Back to Scriptor",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "|Search|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "|Help|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "fund-tracker",
-        "fund-tracker-sheet",
-        "fund-tracker-table",
-        "fund-tracker-new",
-        "fund-tracker-filters"
-      ],
-      "match": "Back to Finance",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
       "page": "fund-tracker-sheet",
       "match": "input||",
       "rule": "small",
@@ -2159,20 +1828,6 @@
       "rule": "focus",
       "reason": "false reading: the money field draws its focus ring on the wrapper (.bb-affix:focus-within), not on the input itself; the ring is visible",
       "until": "none"
-    },
-    {
-      "page": "project-hub-activity",
-      "match": "a.bb-link",
-      "rule": "small",
-      "reason": "inline link inside a sentence of the activity feed (what happened on which card); WCAG 2.5.8 exempts inline targets; the Activity timeline is restyled in Phase 16",
-      "until": "Phase 16"
-    },
-    {
-      "page": "project-hub-activity",
-      "match": "a.rounded-control",
-      "rule": "small",
-      "reason": "person name inside a sentence of the activity feed; WCAG 2.5.8 exempts inline targets",
-      "until": "Phase 16"
     },
     {
       "page": "project-hub-logbook",
@@ -2356,104 +2011,6 @@
         "chat-channel",
         "chat-dm",
         "chat-thread",
-        "chat-menu",
-        "chat-voice"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "chat",
-        "chat-channel",
-        "chat-dm",
-        "chat-thread",
-        "chat-menu",
-        "chat-voice"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "chat",
-        "chat-channel",
-        "chat-dm",
-        "chat-thread",
-        "chat-menu",
-        "chat-voice"
-      ],
-      "match": "|Search|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "chat",
-        "chat-channel",
-        "chat-dm",
-        "chat-thread",
-        "chat-menu",
-        "chat-voice"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "chat",
-        "chat-channel",
-        "chat-dm",
-        "chat-thread",
-        "chat-menu",
-        "chat-voice"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "chat",
-        "chat-channel",
-        "chat-dm",
-        "chat-thread",
-        "chat-menu",
-        "chat-voice"
-      ],
-      "match": "|Help|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "chat",
-        "chat-channel",
-        "chat-dm",
-        "chat-thread",
-        "chat-menu",
-        "chat-voice"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "chat",
-        "chat-channel",
-        "chat-dm",
-        "chat-thread",
         "chat-menu"
       ],
       "match": "bb-mention",
@@ -2481,230 +2038,6 @@
       "rule": "small",
       "reason": "the 22px box is inside a 44px checkbox row (Also send to #scriptor) whose label toggles it",
       "until": "none"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "|Search|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "|Help|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "meetings-past",
-        "meeting",
-        "meeting-actions",
-        "meeting-new",
-        "meeting-edit",
-        "meet-now"
-      ],
-      "match": "Back to Meetings",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "|Search|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "|Help|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "finance-requests",
-        "finance-request-open",
-        "finance-approvals",
-        "finance-accounts",
-        "finance-request-new",
-        "finance-salary"
-      ],
-      "match": "Back to Finance",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
     },
     {
       "page": "finance-request-new",
@@ -2793,182 +2126,6 @@
     },
     {
       "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "|Search|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "|Help|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "people-invited",
-        "people-empty",
-        "people-invite",
-        "people-roles",
-        "person-work",
-        "person-meetings",
-        "person-logbook",
-        "person-leave",
-        "person-money",
-        "person-documents",
-        "person-account",
-        "person-activity",
-        "person-edit",
-        "person-offboard"
-      ],
-      "match": "Back to People",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
         "people-invite",
         "people-invited",
         "people-empty",
@@ -2992,166 +2149,6 @@
       "rule": "contrast",
       "reason": "false reading at 1024: the label sits on the sheet's bottom edge below its scroll area, so the gate samples the page behind it",
       "until": "none"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "|Search|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "|Help|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "document-hub",
-        "document-hub-sheet",
-        "document-issue",
-        "document-issue-entity",
-        "document-issue-person",
-        "document-issue-details",
-        "document-issue-preview",
-        "document-issued",
-        "library",
-        "library-sheet",
-        "library-add",
-        "library-viewer"
-      ],
-      "match": "Back to Document Hub",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
     },
     {
       "page": [
@@ -3295,132 +2292,6 @@
     },
     {
       "page": [
-        "leave-calendar",
-        "leave-requests",
-        "leave-new",
-        "leave-request",
-        "leave-settings",
-        "leave-holidays",
-        "leave-people",
-        "leave-decline",
-        "leave-type-new",
-        "leave-holiday-new"
-      ],
-      "match": "Skip to content",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "leave-calendar",
-        "leave-requests",
-        "leave-new",
-        "leave-request",
-        "leave-settings",
-        "leave-holidays",
-        "leave-people",
-        "leave-decline",
-        "leave-type-new",
-        "leave-holiday-new"
-      ],
-      "match": "Entity: All",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "leave-calendar",
-        "leave-requests",
-        "leave-new",
-        "leave-request",
-        "leave-settings",
-        "leave-holidays",
-        "leave-people",
-        "leave-decline",
-        "leave-type-new",
-        "leave-holiday-new"
-      ],
-      "match": "|Search|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "leave-calendar",
-        "leave-requests",
-        "leave-new",
-        "leave-request",
-        "leave-settings",
-        "leave-holidays",
-        "leave-people",
-        "leave-decline",
-        "leave-type-new",
-        "leave-holiday-new"
-      ],
-      "match": "Notifications, 5 unread",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "leave-calendar",
-        "leave-requests",
-        "leave-new",
-        "leave-request",
-        "leave-settings",
-        "leave-holidays",
-        "leave-people",
-        "leave-decline",
-        "leave-type-new",
-        "leave-holiday-new"
-      ],
-      "match": "Account menu",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "leave-calendar",
-        "leave-requests",
-        "leave-new",
-        "leave-request",
-        "leave-settings",
-        "leave-holidays",
-        "leave-people",
-        "leave-decline",
-        "leave-type-new",
-        "leave-holiday-new"
-      ],
-      "match": "|Help|",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
-        "leave-calendar",
-        "leave-requests",
-        "leave-new",
-        "leave-request",
-        "leave-settings",
-        "leave-holidays",
-        "leave-people",
-        "leave-decline",
-        "leave-type-new",
-        "leave-holiday-new"
-      ],
-      "match": "Collapse sidebar",
-      "rule": "small",
-      "reason": "app shell control, 40px or less with a mouse pointer on every shell page; the shell passes at 44px on touch (Phase 4)",
-      "until": "Phase 16"
-    },
-    {
-      "page": [
         "leave-people",
         "leave-type-new"
       ],
@@ -3477,6 +2348,79 @@
       "rule": "clipped",
       "reason": "person hub contact list label (41px text in a 31px column, overflow visible) in a narrower content column at 1024; the hub is Phase 14",
       "until": "Phase 14"
+    },
+    {
+      "page": "settings-appearance",
+      "match": "Standard",
+      "rule": "small",
+      "reason": "the 22px radio sits inside a theme choice card (well over 44px) whose label selects it; the card is the target",
+      "until": "none"
+    },
+    {
+      "page": "settings-appearance",
+      "match": "FUI",
+      "rule": "small",
+      "reason": "same as Standard: the radio box is inside the whole theme card, which is the target",
+      "until": "none"
+    },
+    {
+      "page": "settings-profile",
+      "match": "input||input.bb-sr",
+      "rule": "small",
+      "reason": "visually hidden file input (1px); the drop zone and Choose a photo button are the targets",
+      "until": "none"
+    },
+    {
+      "page": [
+        "gallery",
+        "overlay-toast"
+      ],
+      "match": "Events",
+      "rule": "contrast",
+      "reason": "false reading: the card label is ink text on the white card; the gate samples the label colour swatch beside it",
+      "until": "none"
+    },
+    {
+      "page": "account-menu",
+      "match": "Now 11:00 AM",
+      "rule": "clipped",
+      "reason": "false reading: the now label on the Home time rail behind the menu; its 76px of text sits inside the 92px capsule (as on Home)",
+      "until": "none"
+    },
+    {
+      "page": "settings-notifications",
+      "match": "In-app",
+      "rule": "contrast",
+      "reason": "label of a switch that is always on and disabled (Log Book missing in-app, Password reset email); WCAG 1.4.3 exempts inactive controls and a lock icon says why",
+      "until": "none"
+    },
+    {
+      "page": "settings-notifications",
+      "match": "Email",
+      "rule": "contrast",
+      "reason": "label of a switch that is always on and disabled (Log Book missing in-app, Password reset email); WCAG 1.4.3 exempts inactive controls and a lock icon says why",
+      "until": "none"
+    },
+    {
+      "page": "fund-tracker-new",
+      "match": "Owner",
+      "rule": "contrast",
+      "reason": "false reading at 390: the full-screen dialog scrolls and this label sits below its scroll area (past the footer edge), so the gate samples the page behind it (as Phase 9)",
+      "until": "none"
+    },
+    {
+      "page": "library-add",
+      "match": "Funding call",
+      "rule": "contrast",
+      "reason": "false reading at 390: same as Owner, the label is below the dialog scroll area and the gate samples the page behind it",
+      "until": "none"
+    },
+    {
+      "page": "notifications-panel",
+      "match": "6:30",
+      "rule": "contrast",
+      "reason": "false reading at 768: the last row is cut by the panel footer edge, so the gate samples the page behind it",
+      "until": "none"
     }
   ]
 }

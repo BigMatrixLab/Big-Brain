@@ -203,7 +203,7 @@ function Preferences() {
   const onCount = prefs.data.reduce((sum, row) => sum + CHANNELS.filter((c) => row[c.id].state === "on" || row[c.id].state === "always").length, 0);
 
   return (
-    <Panel title="What reaches you" icon={Bell} headingLevel={3} bodyClassName="p-0" meta={`${onCount} on`}>
+    <Panel title="What reaches you" icon={Bell} headingLevel={3} bodyClassName="p-0" meta={`${onCount} on`} className="bb-prefspanel">
       {/* Each channel as a meter: one cell per event it can carry, lit when it is on. */}
       <div className="bb-levelmeters border-b border-separator p-4">
         {CHANNELS.map((channel) => {

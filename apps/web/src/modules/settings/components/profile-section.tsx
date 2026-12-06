@@ -178,7 +178,7 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
             error={errors.name ?? (serverField === "name" ? saving.error?.message : undefined)}
             hint="Shown on cards, in chat and on documents."
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="bb-pair grid grid-cols-1 gap-4 sm:grid-cols-2">
             <PhoneField
               optional
               value={draft.phone}

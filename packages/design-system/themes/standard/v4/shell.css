@@ -159,6 +159,10 @@ nav.bb-tabbar { --rail-ring: var(--ink); left: 16px; right: 16px; bottom: calc(8
 
 /* ---------- Tablets (768 to 1439px): every shell target is 44px to tap, as forms.css does for the week strip ---------- */
 @media (max-width: 1439px) {
+  /* Phase 16: the toolbar controls (back, collapse, search, bell, help, account, entity menu, page actions) and the skip link are 44px to tap. */
+  .bb-statusbar .bb-btn { min-width: 44px; min-height: 44px; }
+  .bb-statusbar .bb-btn--icon, .bb-statusbar .bb-usercard--compact { width: 44px; height: 44px; }
+  a[href="#content"].bb-btn { min-height: 44px; }
   .bb-rail__logo, .bb-rail .bb-rail__avatar { width: 44px; height: 44px; min-height: 44px; }
   .bb-ctxpanel .bb-nav, .bb-ctxpanel .bb-tree .bb-nav, .bb-cmd { height: 44px; }
   .bb-breadcrumbs.bb-toolbar-crumbs .bb-crumb { height: 44px; }
