@@ -10,7 +10,7 @@ import { call, db, json, seedModule, seedPeople } from "./helpers";
 
 const ADMIN = "usr_farhan";
 const SUPER = "usr_tanvir";
-const SECRET = (env as unknown as { CRON_SECRET: string }).CRON_SECRET;
+const SECRET = "test-cron-secret";
 
 const items = (query = "", as = ADMIN) => json<HubItemsPage>("GET", `/api/v1/hub/items${query}`, { as });
 
@@ -129,6 +129,7 @@ describe("organised document hub", () => {
     const inFive = dhakaDayKey(Date.now() + 5 * 86_400_000);
     await json("PATCH", "/api/v1/hub/items/library/lib_03", { as: SUPER, body: { expiresOn: inFive } });
     const run = () => call("POST", "/api/internal/jobs/document-expiry?force=1", { headers: { "x-cron-secret": SECRET } });
+    (env as { CRON_SECRET?: string }).CRON_SECRET = SECRET;
     expect((await run()).status).toBe(200);
     const notes = await db()
       .select()
