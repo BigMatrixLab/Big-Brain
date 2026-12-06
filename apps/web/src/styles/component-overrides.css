@@ -1855,3 +1855,33 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 
 /* The week rail's status line is a notice now: its icon replaces the square marker. */
 [data-theme="fui"] .bb-weekrail__note.bb-notice::before { content: none; }
+
+/* Collapsed sidebar: the unread count sits above the icon tile (which has z-index 1). */
+.bb-sidebar--rail .bb-nav .bb-badge-count { z-index: 2; }
+
+/* FUI sidebar: search under the brand and section labels, like Standard, in the HUD look. */
+[data-theme="fui"] .bb-sidebar__cmd {
+  position: relative; display: flex; align-items: center; gap: 10px; width: auto; height: 36px; margin: 0 10px 12px 8px; padding: 0 6px 0 12px;
+  border: 0; background: var(--hud-tab-dim); box-shadow: inset 0 0 0 1px var(--hud-line); color: var(--hud-text-dim);
+  font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+[data-theme="fui"] .bb-sidebar__cmd::after { content: ""; position: absolute; right: 2px; bottom: 2px; width: 8px; height: 2px; background: var(--hud-mark); }
+[data-theme="fui"] .bb-sidebar__cmd:hover { background: var(--hud-tab-mid); color: var(--hud-text); }
+[data-theme="fui"] .bb-sidebar__cmd:focus-visible { outline: none; clip-path: none; box-shadow: inset 0 0 0 2px var(--accent); }
+[data-theme="fui"] .bb-sidebar__cmd .bb-ico { flex: none; width: 15px; height: 15px; color: var(--accent-text); }
+[data-theme="fui"] .bb-sidebar__cmd .bb-cmd__keys { display: inline-flex; gap: 2px; margin-left: auto; font: inherit; }
+[data-theme="fui"] .bb-sidebar__cmd .bb-kbd { height: 18px; padding: 0 5px; background: var(--hud-btn); color: var(--hud-text); box-shadow: inset 0 -2px 0 var(--hud-line); font-size: 10px; }
+[data-theme="fui"] .bb-sidebar--rail .bb-sidebar__cmd { justify-content: center; width: 44px; height: 40px; margin: 0 auto 10px; padding: 0; }
+[data-theme="fui"] .bb-sidebar--rail .bb-sidebar__cmd > :not(.bb-ico) { display: none; }
+
+[data-theme="fui"] .bb-navsec {
+  display: flex; align-items: center; gap: 8px; height: 24px; margin: 0 10px 2px 8px; padding: 0 4px;
+  font-family: var(--font-display); font-size: 10px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hud-text-dim);
+}
+[data-theme="fui"] .bb-navsec::after { content: ""; flex: 1; height: 1px; background: var(--hud-line); }
+[data-theme="fui"] .bb-navsec:not(:first-child) { margin-top: 8px; }
+[data-theme="fui"] .bb-sidebar--rail .bb-navsec { position: relative; width: 28px; height: 1px; margin: 8px 0; padding: 0; background: var(--hud-line); }
+[data-theme="fui"] .bb-sidebar--rail .bb-navsec:first-child { height: 0; margin: 0; }
+[data-theme="fui"] .bb-sidebar--rail .bb-navsec::after { content: none; }
+[data-theme="fui"] .bb-sidebar--rail .bb-navsec > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

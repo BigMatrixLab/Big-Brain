@@ -100,20 +100,18 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
         </Link>
       </div>
 
-      {/* Standard: search lives in the sidebar. FUI keeps it in the toolbar. */}
-      <div className="hidden standard:block">
-        <SidebarSearch rail={rail} />
-      </div>
+      {/* Search lives in the sidebar in both themes (Ctrl K and / open it too). */}
+      <SidebarSearch rail={rail} />
 
       {/* The rail list spans the sidebar exactly, so its icons sit on the same centre line as the logo. */}
       <div ref={listRef} className={cx("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", rail ? "w-full items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "-mx-1 px-1")}>
-        {/* Notifications and Settings follow straight after the main items. Standard labels each
-            section (uppercase by CSS); FUI hides the labels and keeps one flat list. */}
+        {/* Notifications and Settings follow straight after the main items. Each section has a label
+            (Workspace, Operations, Admin, Account); in the rail only its dividing line shows. */}
         <ul className={cx("m-0 flex list-none flex-col gap-0.5 p-0", rail && "items-center")}>
           {items.map((item, i) => (
             <Fragment key={item.label}>
               {item.section && item.section !== items[i - 1]?.section ? (
-                <li className="bb-navsec fui:hidden">
+                <li className="bb-navsec">
                   <span>{item.section}</span>
                 </li>
               ) : null}
