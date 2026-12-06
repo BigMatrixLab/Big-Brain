@@ -23,6 +23,7 @@ import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { chatHref } from "../lib/chat-view";
 import { VoiceHeaderButtons } from "@/modules/voice/components/room-presence";
+import { ProjectMeetingButton } from "./project-meeting-button";
 
 export type ConversationDialog = "members" | "pinned" | "archive";
 
@@ -38,7 +39,7 @@ interface ConversationHeaderProps {
   onScheduleMeeting?: () => void;
 }
 
-/** The conversation's title bar: name, voice buttons, members, pinned, mute, search and the options menu. */
+/** The conversation's title bar: name, Join meeting (project channels), voice buttons, members, pinned, mute, search and the options menu. */
 export function ConversationHeader({
   detail,
   searchOpen,
@@ -123,6 +124,7 @@ export function ConversationHeader({
           {subtitle}
         </p>
       </div>
+      {detail.kind === "project" && detail.projectId && !detail.archived ? <ProjectMeetingButton projectId={detail.projectId} /> : null}
       <VoiceHeaderButtons conversationId={detail.id} kind={detail.kind} archived={detail.archived} />
       <Button
         size="sm"
