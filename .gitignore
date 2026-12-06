@@ -40,3 +40,6 @@ test-results/
 
 # Agent scratch files (screenshots, probe scripts, saved sessions)
 .scratch/
+
+# Brand design systems (Big-Matrix Solutions, Big-Matrix R&D Lab), copied from Claude for reference only
+brand-design-systems/
