@@ -2416,13 +2416,6 @@
       "until": "none"
     },
     {
-      "page": "library-add",
-      "match": "Funding call",
-      "rule": "contrast",
-      "reason": "false reading at 390: same as Owner, the label is below the dialog scroll area and the gate samples the page behind it",
-      "until": "none"
-    },
-    {
       "page": "notifications-panel",
       "match": "6:30",
       "rule": "contrast",
