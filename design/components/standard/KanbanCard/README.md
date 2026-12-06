@@ -17,3 +17,10 @@ White rounded card with a soft shadow on a grey lane. Thin colour labels on top,
 - Each card is focusable; its accessible name is the title plus due state.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: Cards lift with `--cl-shadow`, show a 0.5px edge on hover and the shared focus ring on keyboard focus. `fund-tracker.css` styles the same card on the fund board.
+- Styled by: `packages/design-system/themes/standard/v4/cards.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: The whole card is the target and is well above 44px.
+- The preview loads the v4 CSS, so it shows this look.

@@ -18,3 +18,10 @@ Rounded popover with a soft shadow. Each item: grey icon, label, optional descri
 - `role="menu"` with `menuitem`, `menuitemcheckbox` or `menuitemradio`; arrow keys, Home, End and type-ahead work.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: Menus are glass at 18px radius with an edge and lift; items, groups, search and the account menu (280px) follow the same glass.
+- Styled by: `packages/design-system/themes/standard/v4/overlays.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: Items are 44px tall below 1440 wide.
+- The preview loads the v4 CSS, so it shows this look.

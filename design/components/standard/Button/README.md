@@ -27,3 +27,10 @@ Default, hover (slightly darker), pressed (scales to 98%), focus (amber ring), b
 - 36px tall on desktop, 44px on touch screens (`pointer: coarse`).
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: Pill buttons with an edge ring instead of a border and a soft hover well; Solid is ink with `--on-ink` text; press scales to 0.97; focus is the shared `--ring-focus` ring.
+- Styled by: `packages/design-system/themes/standard/v4/forms.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: 44px high below 1440 wide (also inside `.bb-cq` and card sheets in `cards.css`), the default size at 1440 and above.
+- The preview loads the v4 CSS, so it shows this look.

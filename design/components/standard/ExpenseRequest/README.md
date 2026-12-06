@@ -17,3 +17,10 @@ Card with the amount large in mono, a details list with icons, the receipt as a 
 - The stepper is an ordered list; the amount is read as "62 thousand taka".
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: The head is a two-column grid (number and title); amounts keep mono tabular figures. `finance.css` adds the request sheet and list rows.
+- Styled by: `packages/design-system/themes/standard/v4/cards.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: Request rows and the Approve and Decline buttons are 44px below 1440 wide.
+- The preview loads the v4 CSS, so it shows this look.

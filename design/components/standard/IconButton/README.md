@@ -23,3 +23,10 @@ Default, hover, pressed, focus, toggled on (amber tint), disabled.
 - Toggle buttons (mute, pin) use `aria-pressed`.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: Round icon button with the same edge and hover well as Button; the aria-label and tooltip rules are unchanged.
+- Styled by: `packages/design-system/themes/standard/v4/forms.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: 44px by 44px below 1440 wide, the default size at 1440 and above.
+- The preview loads the v4 CSS, so it shows this look.

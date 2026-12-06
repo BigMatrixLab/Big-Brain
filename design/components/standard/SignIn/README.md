@@ -21,3 +21,10 @@ On the sign-in page the card sits in the Big-Matrix Ops stage (`bb-opsstage`, st
 - Fields use `autocomplete` (`email`, `current-password`, `one-time-code`); errors are announced; the submit button stays enabled.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: A 28px radius glass card over a transparent grid background; the brand sits top left; links and Back keep a 24px target.
+- Styled by: `packages/design-system/themes/standard/v4/overlays.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: 44px below 1440 wide for buttons, links, the segmented control and the checkbox row; 24px at 1440 and above.
+- The preview loads the v4 CSS, so it shows this look.

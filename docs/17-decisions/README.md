@@ -22,5 +22,6 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0017](0017-leave-management.md) | Leave is its own module and counts half days | Accepted |
 | [0018](0018-library-storage-on-r2-with-export.md) | Library files stay on R2, with a storage meter and a full export | Accepted |
 | [0019](0019-frontend-and-api-on-separate-accounts.md) | Frontend and API on separate Cloudflare accounts, joined by a proxy | Accepted, not built yet |
+| [0020](0020-standard-ink-world.md) | Standard v4 ink world look, Standard-only CSS with a measured gate | Accepted |
 
 Each file has: status, date, context, decision, consequences.

@@ -17,3 +17,10 @@ Grey track, white knob, amber when on. Used inside setting rows: icon tile, titl
 - `role="switch"` with `aria-checked`; the row label names it.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: The track and thumb are redrawn with an edge ring and a hover edge; the label row keeps the same markup.
+- Styled by: `packages/design-system/themes/standard/v4/forms.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: The row is at least 28px tall at 1440 and above; below 1440 the row it sits in carries the 44px target (see `leave.css` for Leave settings).
+- The preview loads the v4 CSS, so it shows this look.

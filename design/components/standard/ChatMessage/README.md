@@ -20,3 +20,10 @@ Rows with rounded hover. On hover or focus a floating toolbar offers React, Repl
 - The message list is a `log` region; new messages are announced politely. Time has a full date in `datetime`.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: Messages sit on the page with a soft hover wash (4% of the text colour), a tools menu on glass, and muted metadata (time, status, file size) raised to 4.5:1 contrast.
+- Styled by: `packages/design-system/themes/standard/v4/chat.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: Message tools are 44px below 1440 wide.
+- The preview loads the v4 CSS, so it shows this look.

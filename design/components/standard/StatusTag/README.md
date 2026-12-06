@@ -16,3 +16,10 @@ Rounded tinted tag, 22px. Green for done, indigo for attention, red for problems
 - The word is the accessible text; the icon is hidden.
 
 Shared with the FUI theme: same `bb-` classes and token names. Icons come from Lucide (see **Icons**).
+
+## Standard v4
+
+- What changed: Tags take their tone from `--ov-tone` (done, amber, red, signal, neutral); an icon and a word are always shown. Text contrast is 7.5:1 in light mode and 6.15:1 in dark mode.
+- Styled by: `packages/design-system/themes/standard/v4/overlays.css` (loaded after the base Standard theme in `STANDARD_V4` order). FUI does not load it.
+- Target sizes: Tags are read-only labels and have no tap target.
+- The preview loads the v4 CSS, so it shows this look.

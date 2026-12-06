@@ -18,7 +18,7 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
   - viewer screenshots in Standard light, Standard dark and FUI at 1280 and 390, text contrast 4.5:1.
     On phones the full-screen viewer now uses the solid surface in Standard.
   - Known pre-existing e2e failures, not caused by this work: a11y `/projects/` (desktop and phone), `fund-sheet`, `fund-tracker`, `home-cards`, logbook keyboard (desktop and phone), projects "Member sees only their projects", and a flaky 2FA test.
-- Branch `wip/standard-v4-phase4` holds the Standard v4 Phase 4 app shell: rail, context panel, tablet overlay and voice dock. It is **paused** and not validated. The owner said "feature first, redesign later". When it resumes, the gate failures left to fix are listed in `docs/04-design/v4-port-log.md` and in the plan `docs/01-product/standard-v4-plan.md`. FUI parity runs once, in Phase 17, against snapshots taken from `3d2303b`.
+- Branch `wip/standard-v4-phase4` holds the complete Standard v4 redesign, Phases 4 to 17 (decision 0020). It is validated by the measured gate (1024 checks, see `docs/04-design/v4-port-log.md`) and by e2e, and is to be merged to `main` together with `doc-hub`. FUI parity runs once in Phase 17 against snapshots taken from `3d2303b`.
 
 ### Done on doc-hub (5 Dec 2026)
 
@@ -36,7 +36,7 @@ The owner moved work to a Claude cloud environment. Work on branch **`doc-hub`**
 
 ### Next, in order
 
-1. Standard v4 redesign, Phases 4 to 17, on `wip/standard-v4-phase4` (merges `doc-hub` first).
+1. Merge the Standard v4 redesign (Phases 4 to 17, complete and validated) from `wip/standard-v4-phase4` to `main` with `doc-hub` (merge `doc-hub` first).
 2. Later: decision 0019 (two Cloudflare accounts), which waits until the owner says to start.
 
 ### Cloud environment rules
