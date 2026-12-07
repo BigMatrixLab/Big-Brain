@@ -27,7 +27,9 @@
 :root .bb-panel > .bb-panel__head { min-height: 44px; padding: 8px 10px 8px 20px; }
 :root .bb-list > .bb-list__head { min-height: 44px; margin: -6px -6px 6px; padding: 8px 10px 8px 20px; }
 :root .bb-tablecard > .bb-tablecard__title { min-height: 44px; padding: 8px 10px 8px 16px; }
-:root .bb-stat > .bb-stat__head { min-height: 40px; margin: -18px -20px 6px; padding: 6px 12px 6px 20px; }
+/* The head's basis makes up for its -20px side margins, so it always fills its line: a short figure ("0") cannot
+   slip up beside it into the 40px the margins would otherwise leave free. */
+:root .bb-stat > .bb-stat__head { flex-basis: calc(100% + 40px); min-height: 40px; margin: -18px -20px 6px; padding: 6px 12px 6px 20px; }
 .bb-list:has(> .bb-list__head), .bb-tablecard:has(> .bb-tablecard__title) { overflow: hidden; }
 
 /* The meta line ("4 active", "Next 7 days") moves up beside the title instead of a second row under it. */

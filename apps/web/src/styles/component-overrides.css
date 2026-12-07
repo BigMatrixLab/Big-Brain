@@ -2020,7 +2020,10 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-roll { display: inline; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bb-roll__value { white-space: nowrap; }
 .bb-roll__char::before { content: attr(data-g); white-space: pre; }
-.bb-roll__col { position: relative; display: inline-block; clip-path: inset(0 -0.15em); }
+/* overflow-y: clip as well as the clip-path: the digits waiting above and below on the wheel are moved there with
+   transforms, and a clip-path alone still counts them as overflow, so a scroll box holding a count (the sidebar)
+   showed a scrollbar for space it did not use. clip (not hidden) makes no scroll box of its own. */
+.bb-roll__col { position: relative; display: inline-block; clip-path: inset(0 -0.15em); overflow-x: visible; overflow-y: clip; }
 .bb-roll__col::before { content: "0"; visibility: hidden; }
 .bb-roll__wheel { position: absolute; inset: 0; }
 /* The window is one em tall around the numerals (line-height 1), not the whole line, so digits rolling past never show

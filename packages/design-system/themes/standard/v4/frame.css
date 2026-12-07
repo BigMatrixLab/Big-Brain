@@ -70,11 +70,13 @@
 .bb-sidebar--rail .bb-sidebar__cmd { justify-content: center; width: 44px; height: 40px; margin: 0 auto 10px; padding: 0; }
 .bb-sidebar--rail .bb-sidebar__cmd > :not(.bb-ico) { display: none; }
 
-/* Section labels: small mono capitals, a hairline between sections. */
-.bb-navsec { display: flex; align-items: center; height: 26px; margin: 0; padding: 0 10px; font: 500 11px/16px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
-.bb-navsec:not(:first-child) { height: auto; margin-top: 8px; padding-top: 10px; padding-bottom: 4px; border-top: 1px solid var(--separator); }
+/* Section labels: small mono capitals with a hairline running on beside the name to the sidebar's edge (like FUI's). */
+.bb-navsec { display: flex; align-items: center; gap: 10px; height: 26px; margin: 0; padding: 0 10px; font: 500 11px/16px var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.bb-navsec::after { content: ""; flex: 1; height: 1px; background: var(--separator); }
+.bb-navsec:not(:first-child) { margin-top: 10px; }
 /* Rail: the hairline alone; the name stays for screen readers. */
 .bb-sidebar--rail .bb-navsec { position: relative; width: 28px; height: 0; margin: 0; padding: 0; border-top: 0; }
+.bb-sidebar--rail .bb-navsec::after { content: none; }
 .bb-sidebar--rail .bb-navsec:not(:first-child) { height: 1px; margin: 8px 0; background: var(--separator); }
 .bb-sidebar--rail .bb-navsec > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
