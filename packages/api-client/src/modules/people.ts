@@ -1,5 +1,5 @@
 import type { AccountSession, AppearanceInput, AppearancePrefs, Entity, EntityId, InviteInput, Level, NotificationPrefChange, NotificationPrefRow, PeopleQuery, Person, PersonAccount, ProfileUpdate, PushSubscriptionInput, RoleInput, RoleSummary, SecurityOverview } from "@big-brain/types";
-import type { Http } from "../http";
+import type { Http, UploadProgress } from "../http";
 import { qs } from "../http";
 import { entities } from "../mock/fixtures";
 import { ApiError } from "../errors";
@@ -24,8 +24,8 @@ export interface PeopleApi extends PeopleHubApi, OffboardingApi {
 
   // ----- Own profile and settings -----
   updateProfile(update: ProfileUpdate): Promise<Person>;
-  /** Sets or removes (null) the profile photo. PNG, JPG or WebP up to 2 MB. */
-  setAvatar(file: Blob | null): Promise<Person>;
+  /** Sets or removes (null) the profile photo. PNG, JPG or WebP up to 2 MB. `onProgress` reports the upload, 0 to 100. */
+  setAvatar(file: Blob | null, onProgress?: UploadProgress): Promise<Person>;
   appearance(): Promise<AppearancePrefs>;
   saveAppearance(prefs: AppearanceInput): Promise<AppearancePrefs>;
   notificationPrefs(): Promise<NotificationPrefRow[]>;
@@ -65,6 +65,12 @@ export interface PeopleApi extends PeopleHubApi, OffboardingApi {
   /** Never deletes: the account stops working and every session ends. */
   deactivate(id: string): Promise<PersonAccount>;
   reactivate(id: string): Promise<PersonAccount>;
+  /**
+   * Superadmin: deletes an account. The person is signed out and leaves every list, their details are wiped, and
+   * everything that points at them (cards, expenses, Log Book, chat, history) shows "Deleted user". Not yourself,
+   * and not the last Superadmin.
+   */
+  deletePerson(id: string): Promise<void>;
 
   // ----- Roles (Superadmin) -----
   createRole(input: RoleInput): Promise<RoleSummary>;
@@ -87,12 +93,11 @@ export function httpPeopleApi(http: Http): PeopleApi {
     roles: () => http.get("/v1/roles"),
 
     updateProfile: (update) => http.patch("/v1/me", update),
-    setAvatar: async (file) => {
+    setAvatar: async (file, onProgress) => {
       if (file === null) return http.delete("/v1/me/avatar");
-      // The API returns a short-lived signed R2 URL; the photo goes straight to R2, then the profile points at it.
+      // The API returns a short-lived signed URL; the photo goes straight there, then the profile points at it.
       const { uploadUrl, fileId } = await http.post<{ uploadUrl: string; fileId: string }>("/v1/me/avatar/upload-url", { type: file.type, size: file.size });
-      const response = await globalThis.fetch(uploadUrl, { method: "PUT", body: file, headers: { "content-type": file.type } }).catch(() => null);
-      if (!response?.ok) throw new ApiError("network_error", "The photo did not upload. Check your connection and try again.", 0);
+      await http.putBlob(uploadUrl, file, onProgress);
       return http.put("/v1/me/avatar", { fileId });
     },
     appearance: () => http.get("/v1/me/appearance"),
@@ -119,6 +124,9 @@ export function httpPeopleApi(http: Http): PeopleApi {
     resetTwoFactor: (id) => http.post(`${user(id)}/reset-2fa`),
     deactivate: (id) => http.post(`${user(id)}/deactivate`),
     reactivate: (id) => http.post(`${user(id)}/reactivate`),
+    deletePerson: async (id) => {
+      await http.delete(user(id));
+    },
 
     createRole: (input) => http.post("/v1/roles", input),
     updateRole: (id, input) => http.patch(`/v1/roles/${encodeURIComponent(id)}`, input),

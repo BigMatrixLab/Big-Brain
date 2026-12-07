@@ -82,6 +82,19 @@ describe("last Superadmin rule", () => {
   it("never lets a Superadmin deactivate themselves", async () => {
     await expect(api.people.deactivate(SUPERADMIN)).rejects.toMatchObject({ code: "conflict" });
   });
+
+  it("deletes a person: Superadmins only, not yourself, gone from the list, one audit line", async () => {
+    as("usr_misbah");
+    await expect(api.people.deletePerson("usr_nadia")).rejects.toMatchObject({ code: "forbidden" });
+    as(SUPERADMIN);
+    await expect(api.people.deletePerson(SUPERADMIN)).rejects.toMatchObject({ code: "conflict" });
+    await expect(api.people.deletePerson("usr_misbah")).resolves.toBeUndefined();
+    expect((await api.people.accounts()).some((p) => p.id === "usr_misbah")).toBe(false);
+    await expect(api.people.account("usr_misbah")).rejects.toMatchObject({ code: "not_found" });
+    const lines = (await api.audit.list({ action: "person.deleted" })).items;
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.target).toMatchObject({ id: "usr_misbah", label: "Deleted user" });
+  });
 });
 
 describe("Superadmin actions write the audit log", () => {
@@ -166,9 +179,9 @@ describe("own settings", () => {
   it("saves appearance to the profile", async () => {
     as(MEMBER);
     await api.people.saveAppearance({ theme: "fui", mode: "dark", sounds: true });
-    await expect(api.people.appearance()).resolves.toEqual({ theme: "fui", mode: "dark", accent: { standard: "amber", fui: "green" }, sounds: true });
-    await api.people.saveAppearance({ theme: "fui", mode: "dark", accent: { standard: "teal", fui: "magenta" }, sounds: true });
-    await expect(api.people.appearance()).resolves.toMatchObject({ accent: { standard: "teal", fui: "magenta" } });
+    await expect(api.people.appearance()).resolves.toEqual({ theme: "fui", mode: "dark", accent: { standard: "teal", fui: "green" }, sounds: true });
+    await api.people.saveAppearance({ theme: "fui", mode: "dark", accent: { standard: "blue", fui: "magenta" }, sounds: true });
+    await expect(api.people.appearance()).resolves.toMatchObject({ accent: { standard: "blue", fui: "magenta" } });
   });
 
   it("checks password changes made through auth and shows them in the security summary", async () => {

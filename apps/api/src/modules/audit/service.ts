@@ -2,7 +2,7 @@ import { schema, type Db } from "@big-brain/db";
 import type { AuditAction, AuditEntry, AuditQuery, AuditTargetType, Page } from "@big-brain/types";
 import { formatDateTime } from "@big-brain/shared";
 import { and, desc, eq, gte, lt, or, sql, type SQL } from "drizzle-orm";
-import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
+import { DELETED_ROLE, loadPersonRefs, refOrPlaceholder } from "../../common/people";
 
 // Reads for the audit log: filters, paging, CSV. The log is append-only; nothing here writes.
 
@@ -81,13 +81,15 @@ export function deviceFromUserAgent(ua: string | null): string {
 }
 
 async function toEntries(db: Db, origin: string, rows: AuditRow[]): Promise<AuditEntry[]> {
-  const refs = await loadPersonRefs(db, origin, rows.map((r) => r.actorId));
+  const refs = await loadPersonRefs(db, origin, [...rows.map((r) => r.actorId), ...rows.filter((r) => r.targetType === "person").map((r) => r.targetId)]);
+  // The log is append-only, so a deleted person's name stays in older lines; it is not shown.
+  const labelOf = (r: AuditRow) => (r.targetType === "person" && refs.get(r.targetId)?.role.id === DELETED_ROLE.id ? (refs.get(r.targetId)?.name ?? r.targetLabel) : r.targetLabel);
   return rows.map((r) => ({
     id: r.id,
     at: new Date(r.createdAt).toISOString(),
     actor: refOrPlaceholder(refs, r.actorId),
     action: r.action as AuditAction,
-    target: { type: r.targetType as AuditTargetType, id: r.targetId, label: r.targetLabel },
+    target: { type: r.targetType as AuditTargetType, id: r.targetId, label: labelOf(r) },
     details: r.details,
     ip: r.ipAddress ?? "Unknown",
     device: deviceFromUserAgent(r.userAgent),

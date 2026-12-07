@@ -98,18 +98,32 @@ export function mockPeopleApi(): PeopleApi {
         return toPerson(who);
       }),
 
-    setAvatar: (file) =>
-      mockWrite(() => {
+    setAvatar: async (file, onProgress) => {
+      const check = () => {
+        if (file === null) return;
+        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) invalid("Choose a PNG, JPG or WebP photo.", { field: "avatar" });
+        if (file.size > 2 * 1024 * 1024) invalid("Choose a photo under 2 MB.", { field: "avatar" });
+      };
+      if (file !== null && onProgress) {
+        // The mock has no network: step the bar up like a real upload would.
+        check();
+        for (let percent = 0; percent < 100; percent += 20) {
+          onProgress(percent);
+          await new Promise((resolve) => setTimeout(resolve, 80));
+        }
+        onProgress(100);
+      }
+      return mockWrite(() => {
         const who = me();
         if (file === null) {
           who.avatarUrl = undefined;
           return toPerson(who);
         }
-        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) invalid("Choose a PNG, JPG or WebP photo.", { field: "avatar" });
-        if (file.size > 2 * 1024 * 1024) invalid("Choose a photo under 2 MB.", { field: "avatar" });
+        check();
         who.avatarUrl = objectUrl(file);
         return toPerson(who);
-      }),
+      });
+    },
 
     appearance: () =>
       mockRead(() => state.appearance.get(me().id) ?? { theme: "standard", mode: "auto", accent: { ...DEFAULT_ACCENTS }, sounds: false }),
@@ -371,6 +385,22 @@ export function mockPeopleApi(): PeopleApi {
         target.deactivatedAt = undefined;
         audit(target, "person.reactivated", target.status === "active" ? "Can sign in again" : "Invite can be used again");
         return toAccount(target);
+      }),
+
+    deletePerson: (id) =>
+      mockWrite(() => {
+        const who = superadminOnly("Only Superadmins can delete accounts.");
+        const target = find(id);
+        if (target.id === who.id) conflict("You cannot delete your own account. Ask another Superadmin.");
+        guardLastSuperadmin(target);
+        const ended = endSessions(target.id);
+        recordAudit({
+          actor: ref(me()),
+          action: "person.deleted",
+          target: { type: "person", id: target.id, label: "Deleted user" },
+          details: `Account deleted. Their records now show as Deleted user. Signed out of ${ended} ${ended === 1 ? "session" : "sessions"}`,
+        });
+        target.deletedAt = nowIso();
       }),
 
     createRole: (input) =>

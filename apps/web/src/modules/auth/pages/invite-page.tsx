@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleAlert, CircleCheck, Clock, Mail, RotateCcw, User } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
 import { formatDate } from "@big-brain/shared";
 import type { Invite, InviteProblem } from "@big-brain/types";
-import { Alert, Button, FileDrop, Note, Stepper, TextField } from "@big-brain/ui";
+import { Alert, Button, FileDrop, Note, Stepper, TextField, type FileDropItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -22,6 +22,9 @@ const STEPS = [
   { id: "profile", label: "Your profile" },
   { id: "two-factor", label: "Two-step sign-in" },
 ];
+
+/** The API takes profile photos up to 2 MB. */
+const MAX_PHOTO = 2 * 1024 * 1024;
 
 const LEVEL_NAME = { member: "Member", admin: "Admin", superadmin: "Superadmin" } as const;
 
@@ -124,7 +127,11 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
   const displayName = useField(invite.name, requiredError("Enter your name as colleagues should see it."));
   const phone = useField("", phoneError);
   const title = useField("", () => undefined);
-  const [photo, setPhoto] = useState<File | null>(null);
+  // The chosen photo as a drop-zone row: ready, then uploading with its real progress, then done or failed.
+  const [photoRow, setPhotoRow] = useState<FileDropItem | null>(null);
+  const [phase, setPhase] = useState<"account" | "photo">("account");
+  // A second submit while one is running (a double click) must not accept the invite twice.
+  const running = useRef(false);
   const required = invite.level !== "member";
 
   const finish = () => router.replace(routes.home);
@@ -134,18 +141,42 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
     if (checkAll([password, confirm])) setStep(1);
   };
 
+  /** Sends the chosen photo to the new account. The invite signs the person in, so it goes up as their own photo. */
+  const uploadPhoto = async (row: FileDropItem): Promise<boolean> => {
+    if (!row.file) return true;
+    setPhase("photo");
+    setPhotoRow({ ...row, status: "uploading", progress: 0, error: undefined });
+    try {
+      await api.people.setAvatar(row.file, (percent) =>
+        setPhotoRow((current) => (current && current.id === row.id && current.status === "uploading" ? { ...current, progress: percent } : current)),
+      );
+      setPhotoRow({ ...row, status: "done", progress: 100, error: undefined });
+      return true;
+    } catch (error) {
+      const message = toApiError(error).message;
+      setPhotoRow({ ...row, status: "error", error: `${message} Try again, or skip it and add a photo later in Settings.`, retryable: true });
+      return false;
+    }
+  };
+
   const createAccount = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (busy || !checkAll([displayName, phone])) return;
+    if (running.current || !checkAll([displayName, phone])) return;
+    running.current = true;
     setBusy(true);
     setProblem(null);
     try {
-      await api.auth.acceptInvite({
-        token,
-        password: password.value,
-        profile: { displayName: displayName.value.trim(), phone: phone.value.trim() || undefined, title: title.value.trim() || undefined },
-      });
-      setAccepted(true);
+      // Retrying after a failed photo skips this: the account already exists.
+      if (!accepted) {
+        setPhase("account");
+        await api.auth.acceptInvite({
+          token,
+          password: password.value,
+          profile: { displayName: displayName.value.trim(), phone: phone.value.trim() || undefined, title: title.value.trim() || undefined },
+        });
+        setAccepted(true);
+      }
+      if (photoRow?.file && photoRow.status !== "done" && !(await uploadPhoto(photoRow))) return;
       setStep(2);
     } catch (error) {
       const e = toApiError(error);
@@ -156,7 +187,9 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
         setProblem(e);
       }
     } finally {
+      running.current = false;
       setBusy(false);
+      setPhase("account");
     }
   };
 
@@ -207,6 +240,8 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
               {problem.message}
             </Alert>
           ) : null}
+          {/* Once the account exists these are saved; only the photo can still be retried. */}
+          <fieldset disabled={accepted} className="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0">
           <TextField
             {...displayName.props}
             label="Display name"
@@ -218,6 +253,7 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
           {/* Full width: the country picker and the number need the room. */}
           <PhoneField {...phone.props} optional name="tel" />
           <TextField {...title.props} label="Job title" optional name="job-title" autoComplete="organization-title" placeholder={invite.roleName} />
+          </fieldset>
           <div className="flex flex-col gap-1.5">
             <span className="bb-label fui:uppercase">
               Photo <span className="bb-field__opt">(optional)</span>
@@ -226,22 +262,45 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
               title="Drop a photo here"
               accept={["image/jpeg", "image/png", "image/webp"]}
               acceptLabel="JPG, PNG or WebP"
-              maxSize={5 * 1024 * 1024}
+              maxSize={MAX_PHOTO}
               browseLabel="Choose a photo"
               aria-label="Profile photo"
-              onFiles={(files) => setPhoto(files[0] ?? null)}
-              onRemove={() => setPhoto(null)}
+              disabled={busy}
+              files={photoRow ? [photoRow] : []}
+              onFiles={(files) => {
+                const file = files[0];
+                setPhotoRow(file ? { id: `photo-${file.name}-${file.size}`, name: file.name, size: file.size, type: file.type, status: "ready", file } : null);
+              }}
+              onRemove={() => setPhotoRow(null)}
+              onRetry={() => void createAccount()}
             />
             <span className="type-meta text-text-muted">
-              {photo ? "Your photo is added when you create your account." : "You can skip this and add a photo later in Settings."}
+              {photoRow?.status === "error"
+                ? "Your account is ready. Only the photo is missing."
+                : photoRow
+                  ? "Your photo uploads when you create your account."
+                  : "You can skip this and add a photo later in Settings."}
             </span>
           </div>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Button variant="ghost" icon={ArrowLeft} onClick={() => setStep(0)}>
-              Back
-            </Button>
-            <Button type="submit" variant="solid" size="lg" className="sm:w-auto" busy={busy} busyLabel="Creating your account...">
-              Create my account
+            {accepted ? (
+              <Button variant="ghost" onClick={() => setStep(2)} disabled={busy}>
+                Skip the photo
+              </Button>
+            ) : (
+              <Button variant="ghost" icon={ArrowLeft} onClick={() => setStep(0)}>
+                Back
+              </Button>
+            )}
+            <Button
+              type="submit"
+              variant="solid"
+              size="lg"
+              className="sm:w-auto"
+              busy={busy}
+              busyLabel={phase === "photo" ? "Uploading your photo..." : "Creating your account..."}
+            >
+              {accepted ? "Upload photo" : "Create my account"}
             </Button>
           </div>
         </form>

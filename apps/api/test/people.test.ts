@@ -39,7 +39,7 @@ describe("own profile and settings", () => {
 
   it("saves appearance", async () => {
     const cookie = await sessionFor("usr_karim");
-    const defaults = { standard: "amber", fui: "green" };
+    const defaults = { standard: "teal", fui: "green" };
     expect(await body(await call("GET", "/api/v1/me/appearance", { cookie }))).toEqual({ theme: "standard", mode: "auto", accent: defaults, sounds: false });
     // An older client without the accent keeps the saved one.
     const saved = await body(await call("PUT", "/api/v1/me/appearance", { cookie, body: { theme: "fui", mode: "dark", sounds: true } }));

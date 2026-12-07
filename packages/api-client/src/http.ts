@@ -46,22 +46,64 @@ export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, p
   return data as T;
 }
 
-/** PUTs a Blob to a signed upload URL. No credentials: the URL's signature is the permission. */
-export async function putBlob(options: Pick<HttpOptions, "fetch">, uploadUrl: string, blob: Blob): Promise<void> {
+/** Reports how much of an upload has gone out, 0 to 100. */
+export type UploadProgress = (percent: number) => void;
+
+/** The few XMLHttpRequest members used here (this package builds without the DOM lib). */
+interface XhrLike {
+  open(method: string, url: string): void;
+  setRequestHeader(name: string, value: string): void;
+  send(body: Blob): void;
+  status: number;
+  upload: { onprogress: ((event: { lengthComputable: boolean; loaded: number; total: number }) => void) | null };
+  onload: (() => void) | null;
+  onerror: (() => void) | null;
+  onabort: (() => void) | null;
+}
+type XhrConstructor = new () => XhrLike;
+const xhrConstructor = (): XhrConstructor | undefined => (globalThis as { XMLHttpRequest?: XhrConstructor }).XMLHttpRequest;
+
+/** Sends the bytes with XMLHttpRequest, the only browser API that reports upload progress. Resolves with the status. */
+function putWithProgress(Xhr: XhrConstructor, uploadUrl: string, blob: Blob, onProgress: UploadProgress): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const xhr = new Xhr();
+    xhr.open("PUT", uploadUrl);
+    xhr.setRequestHeader("content-type", blob.type || "application/octet-stream");
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+    };
+    xhr.onload = () => resolve(xhr.status);
+    xhr.onerror = () => reject(new Error("network"));
+    xhr.onabort = () => reject(new Error("aborted"));
+    xhr.send(blob);
+  });
+}
+/**
+ * PUTs a Blob to a signed upload URL. No credentials: the URL's signature is the permission.
+ * With `onProgress`, the upload reports its percentage as it goes (XMLHttpRequest, when the browser has it).
+ */
+export async function putBlob(options: Pick<HttpOptions, "fetch">, uploadUrl: string, blob: Blob, onProgress?: UploadProgress): Promise<void> {
   const doFetch = options.fetch ?? globalThis.fetch;
   const failed = () => new ApiError("network_error", "The file did not upload. Check your connection and try again.", 0);
-  let response: Response;
+  let status: number;
   try {
-    response = await doFetch(uploadUrl, { method: "PUT", body: blob, headers: { "content-type": blob.type || "application/octet-stream" } });
+    const Xhr = xhrConstructor();
+    if (onProgress && !options.fetch && Xhr) {
+      onProgress(0);
+      status = await putWithProgress(Xhr, uploadUrl, blob, onProgress);
+    } else {
+      const response = await doFetch(uploadUrl, { method: "PUT", body: blob, headers: { "content-type": blob.type || "application/octet-stream" } });
+      status = response.status;
+    }
   } catch {
     throw failed();
   }
-  if (!response.ok) {
-    if (response.status === 404) throw new ApiError("not_found", "The upload link expired. Choose the file again.", 404);
+  if (status < 200 || status >= 300) {
+    if (status === 404) throw new ApiError("not_found", "The upload link expired. Choose the file again.", 404);
     throw failed();
   }
+  onProgress?.(100);
 }
-
 /** A bound HTTP caller handed to each module's http implementation. */
 export interface Http {
   /** The API origin, for opening WebSockets (`/ws/*`). */
@@ -75,7 +117,7 @@ export interface Http {
    * PUTs raw bytes to a signed upload URL from the API. The signature is in the URL, so no
    * cookie is sent. Throws ApiError when the file did not arrive.
    */
-  putBlob(uploadUrl: string, blob: Blob): Promise<void>;
+  putBlob(uploadUrl: string, blob: Blob, onProgress?: UploadProgress): Promise<void>;
 }
 
 export function bindHttp(options: HttpOptions): Http {
@@ -86,7 +128,7 @@ export function bindHttp(options: HttpOptions): Http {
     put: (path, body) => httpRequest(options, "PUT", path, body),
     patch: (path, body) => httpRequest(options, "PATCH", path, body),
     delete: (path) => httpRequest(options, "DELETE", path),
-    putBlob: (uploadUrl, blob) => putBlob(options, uploadUrl, blob),
+    putBlob: (uploadUrl, blob, onProgress) => putBlob(options, uploadUrl, blob, onProgress),
   };
 }
 

@@ -1524,8 +1524,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-step__line { display: none; }
 [data-theme="fui"] .bb-step { flex-direction: row; align-items: center; gap: 8px; min-width: 0; padding: 10px 10px 9px; background: var(--hud-tab-dim); box-shadow: inset 0 3px 0 var(--hud-line); }
 [data-theme="fui"] .bb-step__num { width: 22px; height: 22px; flex: none; font-size: 11px; }
-[data-theme="fui"] .bb-step__label { display: flex; min-width: 0; flex-direction: column; gap: 2px; font-size: 12px; line-height: 14px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
-[data-theme="fui"] .bb-step__label small { overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--text-label); }
+[data-theme="fui"] .bb-step__label { display: flex; min-width: 0; flex-direction: column; gap: 2px; font-size: 12px; line-height: 14px; letter-spacing: 0.06em; text-transform: uppercase; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+[data-theme="fui"] .bb-step__label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--text-label); }
 [data-theme="fui"] .bb-step.is-done { color: var(--text); box-shadow: inset 0 3px 0 var(--success); }
 [data-theme="fui"] .bb-step.is-done .bb-step__num { background: color-mix(in srgb, var(--success) 16%, transparent); }
 [data-theme="fui"] .bb-step.is-current { color: var(--text); background: color-mix(in srgb, var(--attention) 10%, var(--hud-tab-dim)); box-shadow: inset 0 3px 0 var(--attention); }

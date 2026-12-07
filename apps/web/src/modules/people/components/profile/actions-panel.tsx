@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { KeyRound, Shield, UserX } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { KeyRound, Shield, Trash2, UserX } from "lucide-react";
 import type { PersonAccount } from "@big-brain/types";
 import { Button, cx, EmptyState, Note, Panel, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -11,14 +12,16 @@ import { ROW_LINK, ViewAllFoot } from "@/modules/dashboards/components/pieces";
 import { ConfirmModal } from "../confirm-modal";
 import { LEVEL_LABEL, needsTwoFactor, shortName } from "../../lib/labels";
 
-type Pending = "password" | "twofa" | null;
+type Pending = "password" | "twofa" | "delete" | null;
 
 export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard }: { person: PersonAccount; isSelf: boolean; onChanged: (p: PersonAccount) => void; onAudited: () => void; onOffboard: () => void }) {
   const { toast } = useToast();
+  const router = useRouter();
   const first = shortName(person.name);
   const [pending, setPending] = useState<Pending>(null);
   const [resetPassword, passwordState] = useAction(() => api.people.resetPassword(person.id));
   const [resetTwoFactor, twoFactorState] = useAction(() => api.people.resetTwoFactor(person.id));
+  const [deletePerson, deleteState] = useAction(() => api.people.deletePerson(person.id).then(() => true as const));
 
   if (isSelf) {
     return (
@@ -35,6 +38,7 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
     setPending(null);
     passwordState.reset();
     twoFactorState.reset();
+    deleteState.reset();
   };
 
   const rows: Array<{ key: string; title: string; text: string; icon: typeof KeyRound; tone?: string; action: ReactNode }> = [];
@@ -79,6 +83,20 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
       ),
     });
   }
+
+  // Any account can be deleted, active or not.
+  rows.push({
+    key: "delete",
+    title: "Delete user",
+    text: "Removes the account. Their work stays, as Deleted user",
+    icon: Trash2,
+    tone: "is-overdue",
+    action: (
+      <Button size="sm" variant="danger" icon={Trash2} onClick={() => setPending("delete")}>
+        Delete user
+      </Button>
+    ),
+  });
 
   return (
     <Panel title="Account actions" icon={KeyRound}>
@@ -146,6 +164,25 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
       >
         {first}&apos;s authenticator app, email codes and recovery codes stop working.{" "}
         {needsTwoFactor(person.level) ? `As ${LEVEL_LABEL[person.level] === "Admin" ? "an Admin" : "a Superadmin"}, ${first} must set up 2FA again before using Big-Matrix Ops.` : `${first} can set it up again any time.`}
+      </ConfirmModal>
+      <ConfirmModal
+        open={pending === "delete"}
+        onClose={close}
+        icon={Trash2}
+        title={`Delete ${person.name}?`}
+        confirmLabel="Delete user"
+        danger
+        busy={deleteState.busy}
+        busyLabel="Deleting..."
+        error={deleteState.error?.message}
+        onConfirm={async () => {
+          if (!(await deletePerson())) return;
+          close();
+          toast({ title: `${person.name} was deleted`, description: "Everything they did stays, and now shows as Deleted user." });
+          router.replace(routes.people);
+        }}
+      >
+        {first} is signed out everywhere, leaves every channel, and their name, email, phone and photo are erased. Their cards, expenses, Log Book weeks, messages and history stay, and show as Deleted user. This cannot be undone.
       </ConfirmModal>
     </Panel>
   );

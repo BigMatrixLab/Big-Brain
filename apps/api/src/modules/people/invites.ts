@@ -1,4 +1,5 @@
 import { schema } from "@big-brain/db";
+import { DEFAULT_ACCENTS } from "@big-brain/types";
 import { inviteBody } from "@big-brain/validation";
 import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -69,6 +70,9 @@ routes.post("/v1/invites", async (c) => {
         name: input.name,
         roleId: role.id,
         permissionLevel: input.level,
+        // New accounts start on the first green in each theme, even in a database made before that was the default.
+        accentStandard: DEFAULT_ACCENTS.standard,
+        accentFui: DEFAULT_ACCENTS.fui,
         status: "invited",
         joinedAt: now,
         invitedAt: now,

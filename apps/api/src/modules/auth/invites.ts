@@ -1,5 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
-import type { Invite, InviteProblem } from "@big-brain/types";
+import { DEFAULT_ACCENTS, type Invite, type InviteProblem } from "@big-brain/types";
 import { acceptInviteBody, tokenBody } from "@big-brain/validation";
 import { eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -90,6 +90,8 @@ routes.post("/v1/invites/accept", async (c) => {
         ...profile,
         roleId: invite.roleId,
         permissionLevel: invite.permissionLevel,
+        accentStandard: DEFAULT_ACCENTS.standard,
+        accentFui: DEFAULT_ACCENTS.fui,
         status: "active",
         joinedAt: now,
         passwordHash,

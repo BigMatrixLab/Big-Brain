@@ -21,11 +21,37 @@ export function avatarUrl(origin: string, user: Pick<UserRow, "id" | "avatarFile
   return user.avatarFileId ? `${origin}/api/v1/people/${encodeURIComponent(user.id)}/avatar?v=${encodeURIComponent(user.avatarFileId)}` : undefined;
 }
 
+/**
+ * A deleted person. Their row stays (so every record that points at them keeps working), with the personal details
+ * wiped and `deactivated_by` set to this mark. Every read shows them as "Deleted user"; lists leave them out.
+ */
+export const DELETED_MARK = "user_deleted";
+export const DELETED_NAME = "Deleted user";
+export const DELETED_ROLE: Role = { id: "role_deleted", name: DELETED_NAME, color: "#6b7280", defaultLevel: "member" };
+
+export function isDeletedUser(user: Pick<UserRow, "deactivatedBy">): boolean {
+  return user.deactivatedBy === DELETED_MARK;
+}
+
 export function toRole(row: RoleRow): Role {
   return { id: row.id, name: row.name, color: row.colorHex, defaultLevel: row.defaultPermissionLevel };
 }
 
 export function toPerson(origin: string, user: UserRow, role: RoleRow, entityIds: string[]): Person {
+  if (isDeletedUser(user)) {
+    return {
+      id: user.id,
+      name: DELETED_NAME,
+      email: "",
+      role: DELETED_ROLE,
+      level: "member",
+      entityIds: [],
+      status: user.status,
+      logBookExempt: true,
+      twoFactorEnabled: false,
+      joinedAt: new Date(user.joinedAt).toISOString(),
+    };
+  }
   const person: Person = {
     id: user.id,
     name: user.name,
@@ -46,6 +72,7 @@ export function toPerson(origin: string, user: UserRow, role: RoleRow, entityIds
 }
 
 export function toPersonRef(origin: string, user: UserRow, role: RoleRow): PersonRef {
+  if (isDeletedUser(user)) return { id: user.id, name: DELETED_NAME, role: DELETED_ROLE };
   const ref: PersonRef = { id: user.id, name: user.name, role: toRole(role) };
   const avatar = avatarUrl(origin, user);
   if (avatar) ref.avatarUrl = avatar;
@@ -68,7 +95,7 @@ export async function loadPeople(db: Db, origin: string, ids?: readonly string[]
   return out;
 }
 
-/** PersonRefs by id, in one query. Unknown ids map to a "Former member" placeholder so old records still render. */
+/** PersonRefs by id, in one query. Unknown ids map to a "Deleted user" placeholder so old records still render. */
 export async function loadPersonRefs(db: Db, origin: string, ids: readonly string[]): Promise<Map<string, PersonRef>> {
   const unique = [...new Set(ids.filter(Boolean))];
   const out = new Map<string, PersonRef>();
@@ -84,5 +111,5 @@ export async function loadPersonRefs(db: Db, origin: string, ids: readonly strin
 }
 
 export function refOrPlaceholder(refs: Map<string, PersonRef>, id: string): PersonRef {
-  return refs.get(id) ?? { id, name: "Former member", role: { id: "role_unknown", name: "Former member", color: "#6b7280", defaultLevel: "member" } };
+  return refs.get(id) ?? { id, name: DELETED_NAME, role: DELETED_ROLE };
 }

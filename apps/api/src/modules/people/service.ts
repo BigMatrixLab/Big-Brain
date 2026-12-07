@@ -1,12 +1,12 @@
 import { schema, type Db } from "@big-brain/db";
 import type { AuditAction, EntityId, Level, Person, PersonAccount } from "@big-brain/types";
-import { and, count, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, notInArray, or } from "drizzle-orm";
 import type { Context } from "hono";
 import type { z } from "zod";
 import type { AppEnv } from "../../env";
 import { auditInsert } from "../../common/audit";
 import { HttpError, conflict, fromZod, invalid, notFound } from "../../common/errors";
-import { toPerson } from "../../common/people";
+import { DELETED_MARK, toPerson } from "../../common/people";
 import type { Viewer } from "../../common/session";
 
 // Shared pieces of the people module: loading accounts, field errors and audit lines.
@@ -16,6 +16,8 @@ export type RoleRow = typeof schema.roles.$inferSelect;
 
 /** Stored in `deactivated_by` when an invite is withdrawn: there is no soft-delete column on users. */
 export const REVOKED_MARK = "invite_revoked";
+
+export { DELETED_MARK };
 
 export const LEVEL_WORD: Record<Level, string> = { member: "Member", admin: "Admin", superadmin: "Superadmin" };
 export const ENTITY_NAME: Record<string, string> = { solutions: "Company", lab: "Lab" };
@@ -54,12 +56,12 @@ export interface AccountRow {
   person: Person;
 }
 
-/** Everyone except withdrawn invites (people who never existed as far as the app is concerned). */
-const visible = or(isNull(schema.users.deactivatedBy), ne(schema.users.deactivatedBy, REVOKED_MARK));
+/** Everyone except withdrawn invites (people who never existed as far as the app is concerned) and deleted people. */
+export const visibleUsers = or(isNull(schema.users.deactivatedBy), notInArray(schema.users.deactivatedBy, [REVOKED_MARK, DELETED_MARK]));
 
 export async function loadAccountRows(db: Db, origin: string, ids?: readonly string[]): Promise<AccountRow[]> {
   if (ids && ids.length === 0) return [];
-  const where = ids ? and(visible, inArray(schema.users.id, [...ids])) : visible;
+  const where = ids ? and(visibleUsers, inArray(schema.users.id, [...ids])) : visibleUsers;
   const rows = await db
     .select({ u: schema.users, r: schema.roles })
     .from(schema.users)

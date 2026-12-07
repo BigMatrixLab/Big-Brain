@@ -66,7 +66,7 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
   const [draft, setDraft] = useState<Draft>(() => draftOf(person));
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [save, saving] = useAction((d: Draft) => api.people.updateProfile({ name: d.name, phone: d.phone, title: d.title }));
-  const [upload, uploading] = useAction((file: File | null) => api.people.setAvatar(file));
+  const [upload, uploading] = useAction((input: { file: File | null; onProgress?: (percent: number) => void }) => api.people.setAvatar(input.file, input.onProgress));
   const [photoRow, setPhotoRow] = useState<FileDropItem | null>(null);
 
   useEffect(() => setDraft(draftOf(person)), [person]);
@@ -94,9 +94,10 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
   const choosePhoto = async (files: File[]) => {
     const file = files[0];
     if (!file) return;
-    const row: FileDropItem = { id: `photo-${file.name}-${file.size}`, name: file.name, size: file.size, type: file.type, status: "uploading", progress: 60, file };
+    const row: FileDropItem = { id: `photo-${file.name}-${file.size}`, name: file.name, size: file.size, type: file.type, status: "uploading", progress: 0, file };
     setPhotoRow(row);
-    const next = await upload(file);
+    // The bar follows the real upload.
+    const next = await upload({ file, onProgress: (percent) => setPhotoRow((r) => (r && r.id === row.id && r.status === "uploading" ? { ...r, progress: percent } : r)) });
     if (next) {
       setPhotoRow({ ...row, status: "done", progress: 100 });
       onSaved(next);
@@ -108,7 +109,7 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
   };
 
   const removePhoto = async () => {
-    const next = await upload(null);
+    const next = await upload({ file: null });
     if (!next) return;
     setPhotoRow(null);
     onSaved(next);

@@ -1,11 +1,10 @@
 import { schema, type Db } from "@big-brain/db";
 import type { ProfileTab } from "@big-brain/types";
-import { isNull, ne, or } from "drizzle-orm";
 import { notFound } from "../../common/errors";
 import { isAdmin, isSuperadmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
 import { leadsProjectOf, peopleLedBy } from "../projects/service";
-import { REVOKED_MARK, findPerson, type AccountRow } from "./service";
+import { findPerson, visibleUsers, type AccountRow } from "./service";
 
 /*
  * Who may open whose profile (docs/01-product/connected-plan.md, decision 1): Superadmins, Admins,
@@ -25,7 +24,7 @@ export async function openableIds(db: Db, viewer: Pick<Viewer, "id" | "level">):
     const rows = await db
       .select({ id: schema.users.id })
       .from(schema.users)
-      .where(or(isNull(schema.users.deactivatedBy), ne(schema.users.deactivatedBy, REVOKED_MARK)))
+      .where(visibleUsers)
       .all();
     return rows.map((r) => r.id);
   }

@@ -1,15 +1,16 @@
 import { schema } from "@big-brain/db";
 import type { Entity, EntityId, PeopleQuery, PersonAccount } from "@big-brain/types";
 import { peopleQueryParams, setEntitiesBody, setRoleBody } from "@big-brain/validation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { conflict } from "../../common/errors";
 import { kickDispatcher, notifyItems, outboxEmail } from "../../common/notify";
-import { apiOrigin } from "../../common/people";
+import { DELETED_MARK, DELETED_NAME, apiOrigin } from "../../common/people";
 import { endAllSessions, requireLevel, requireViewer } from "../../common/session";
 import { parseQuery } from "../../common/validate";
+import { leaveChannelsItem } from "../chat/service";
 import { hashPassword } from "../../lib/password";
 import { randomBytes } from "../../lib/crypto";
 import {
@@ -225,4 +226,63 @@ routes.post("/v1/users/:id/reactivate", async (c) => {
     ]);
   }
   return c.json(await loadAccount(db, apiOrigin(c), target.id));
+});
+
+/**
+ * Deletes a person. The row is kept as a tombstone so everything that points at them (cards, expenses, Log Book weeks,
+ * chat, audit lines) keeps working, but their name, email, phone, title, photo, password and 2FA are wiped and every
+ * read shows "Deleted user". They are signed out everywhere, leave every channel and drop out of every list.
+ */
+routes.delete("/v1/users/:id", async (c) => {
+  const viewer = requireLevel(c, "superadmin", "Only Superadmins can delete accounts.");
+  const db = c.var.db;
+  const target = (await findPerson(db, apiOrigin(c), c.req.param("id"))).user;
+  if (target.id === viewer.id) conflict("You cannot delete your own account. Ask another Superadmin.");
+  await guardLastSuperadmin(db, target);
+  const ended = (await sessionCounts(db, [target.id])).get(target.id) ?? 0;
+  const now = Date.now();
+  const id = target.id;
+  const oldName = target.name;
+  // Card history keeps sentences like "assigned Nadia Karim and Ayesha Rahman". Short names would hit other words, so they are left.
+  const history = schema.cardHistory;
+  const scrubNames = oldName.length >= 5 ? [db.update(history).set({ summary: sql`replace(${history.summary}, ${oldName}, ${DELETED_NAME})` }).where(sql`instr(${history.summary}, ${oldName}) > 0`)] : [];
+  await db.batch([
+    ...scrubNames,
+    db
+      .update(schema.users)
+      .set({
+        name: DELETED_NAME,
+        email: `deleted-${id}@deleted.invalid`,
+        title: null,
+        phone: null,
+        avatarFileId: null,
+        permissionLevel: "member",
+        status: "deactivated",
+        passwordHash: null,
+        mustChangePassword: false,
+        tempPasswordExpiresAt: null,
+        twoFactorEnabled: false,
+        twoFactorEmailEnabled: false,
+        deactivatedAt: now,
+        deactivatedBy: DELETED_MARK,
+        deactivateOn: null,
+        deactivateScheduledBy: null,
+        updatedAt: now,
+      })
+      .where(eq(schema.users.id, id)),
+    endAllSessions(db, id),
+    leaveChannelsItem(db, id, now),
+    db.delete(schema.userEntities).where(eq(schema.userEntities.userId, id)),
+    db.delete(schema.twoFactor).where(eq(schema.twoFactor.userId, id)),
+    db.delete(schema.invites).where(eq(schema.invites.userId, id)),
+    db.delete(schema.passwordResetTokens).where(eq(schema.passwordResetTokens.userId, id)),
+    db.delete(schema.passwordResetRequests).where(eq(schema.passwordResetRequests.userId, id)),
+    db.delete(schema.knownDevices).where(eq(schema.knownDevices.userId, id)),
+    db.delete(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, id)),
+    db.delete(schema.notificationPreferences).where(eq(schema.notificationPreferences.userId, id)),
+    db.delete(schema.notificationSettings).where(eq(schema.notificationSettings.userId, id)),
+    db.delete(schema.notifications).where(eq(schema.notifications.userId, id)),
+    auditPerson(db, c, viewer, "person.deleted", { id, name: DELETED_NAME }, `Account deleted. Their records now show as ${DELETED_NAME}. Signed out of ${ended} ${ended === 1 ? "session" : "sessions"}`),
+  ]);
+  return c.body(null, 204);
 });

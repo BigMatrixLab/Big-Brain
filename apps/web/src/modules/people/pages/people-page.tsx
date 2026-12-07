@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Mail, SearchX, Tag, UserPlus, UserX, Users } from "lucide-react";
+import { ChevronRight, Mail, SearchX, Tag, Trash2, UserPlus, UserX, Users } from "lucide-react";
 import type { Level, PeopleQuery, PersonAccount, PersonStatus } from "@big-brain/types";
 import { formatRelative } from "@big-brain/shared";
 import { Avatar, Button, EmptyState, LoadingRegion, RoleBadge, RoleName, SearchField, Select, SkeletonItem, Table, cx, useToast, type TableColumn } from "@big-brain/ui";
@@ -16,6 +16,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { PageHeader } from "@/shell/page-header";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { PageError, RequireLevel } from "@/shell/states";
+import { ConfirmModal } from "../components/confirm-modal";
 import { InviteModal } from "../components/invite-modal";
 import { AccountStatusTag, EntityList, LevelLabel, TwoFactorTag } from "../components/person-badges";
 import { LEVEL_LABEL, LEVELS, STATUS_LABEL } from "../lib/labels";
@@ -50,6 +51,9 @@ function People() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Deleting asks first: the people to delete and how to clear the selection afterwards.
+  const [deleting, setDeleting] = useState<{ rows: PersonAccount[]; clear: () => void } | null>(null);
+  const [deleteProblem, setDeleteProblem] = useState<string | null>(null);
   const { entity } = useEntityFilter();
 
   const query: PeopleQuery = useMemo(
@@ -108,6 +112,30 @@ function People() {
         toast({ title: `${plural(done.length, "account", "accounts")} reactivated` });
       },
     });
+  };
+
+  const runDelete = async () => {
+    if (!deleting) return;
+    setBulkBusy(true);
+    setDeleteProblem(null);
+    let done = 0;
+    let failure: string | null = null;
+    for (const person of deleting.rows) {
+      try {
+        await api.people.deletePerson(person.id);
+        done += 1;
+      } catch (error) {
+        failure = error instanceof Error ? error.message : "Something went wrong.";
+      }
+    }
+    setBulkBusy(false);
+    people.reload();
+    if (done > 0) {
+      deleting.clear();
+      toast({ title: `${plural(done, "account", "accounts")} deleted`, description: "Their work stays, and now shows as Deleted user." });
+    }
+    if (failure) setDeleteProblem(done > 0 ? `${done} deleted. ${failure}` : failure);
+    else setDeleting(null);
   };
 
   const columns: TableColumn<PersonAccount>[] = [
@@ -286,12 +314,40 @@ function People() {
                 Deactivate
               </Button>
             ) : null}
+            {rows.some((p) => p.id !== viewer.id) ? (
+              <Button
+                size="sm"
+                variant="danger"
+                icon={Trash2}
+                busy={bulkBusy}
+                onClick={() => {
+                  setDeleteProblem(null);
+                  setDeleting({ rows: rows.filter((p) => p.id !== viewer.id), clear });
+                }}
+              >
+                Delete
+              </Button>
+            ) : null}
           </>
         )}
         error={people.status === "error" ? <PageError error={people.error} onRetry={people.reload} title="Could not load people" /> : null}
         empty={emptyState}
       />
 
+      <ConfirmModal
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        icon={Trash2}
+        title={deleting && deleting.rows.length === 1 ? `Delete ${deleting.rows[0]?.name}?` : `Delete ${deleting?.rows.length ?? 0} people?`}
+        confirmLabel="Delete"
+        danger
+        busy={bulkBusy}
+        busyLabel="Deleting..."
+        error={deleteProblem}
+        onConfirm={() => void runDelete()}
+      >
+        They are signed out everywhere and leave every channel, and their name, email, phone and photo are erased. Their cards, expenses, Log Book weeks, messages and history stay, and show as Deleted user. This cannot be undone.
+      </ConfirmModal>
       {isSuperadmin ? (
         <InviteModal
           open={inviteOpen}
