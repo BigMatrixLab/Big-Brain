@@ -2,6 +2,7 @@ import { schema, type Db } from "@big-brain/db";
 import type { AuditAction, AuditTargetType } from "@big-brain/types";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
+import { clientIp } from "../proxy";
 import { newId } from "../../lib/ids";
 
 export interface AuditInput {
@@ -28,7 +29,7 @@ export function auditInsert(db: Db, c: Context<AppEnv>, input: AuditInput) {
     targetLabel: input.target.label,
     details: input.details,
     metadata: input.metadata ?? null,
-    ipAddress: c.req.header("cf-connecting-ip") ?? null,
+    ipAddress: clientIp(c),
     userAgent: c.req.header("user-agent") ?? null,
     createdAt: now,
   });

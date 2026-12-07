@@ -78,13 +78,25 @@ export class Dispatcher extends DurableObject<Env> {
     if (next) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, next.at));
   }
 
-  /** Brevo transactional email. Without a key (local development) the email stays in the outbox for /api/dev/mail. */
+  /**
+   * Transactional email through Mailtrap (MAILTRAP_API_KEY) or Brevo (BREVO_API_KEY), Mailtrap first.
+   * Without either key (local development) the email stays in the outbox for /api/dev/mail.
+   */
   private async sendEmail(to: string, payload: { subject: string; text: string }): Promise<void> {
+    const from = parseFrom(this.env.MAIL_FROM ?? "Big-Matrix Ops <no-reply@example.com>");
+    if (this.env.MAILTRAP_API_KEY) {
+      const res = await fetch("https://send.api.mailtrap.io/api/send", {
+        method: "POST",
+        headers: { authorization: `Bearer ${this.env.MAILTRAP_API_KEY}`, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ from, to: [{ email: to }], subject: payload.subject, text: payload.text, category: "big-brain" }),
+      });
+      if (!res.ok) throw new Error(`Mailtrap answered ${res.status}`);
+      return;
+    }
     if (!this.env.BREVO_API_KEY) {
       console.log(`[mail] to=${to} subject=${payload.subject}`);
       return;
     }
-    const from = parseFrom(this.env.MAIL_FROM ?? "Big-Matrix Ops <no-reply@example.com>");
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": this.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },

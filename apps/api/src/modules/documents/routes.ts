@@ -16,6 +16,7 @@ import { notFound, rateLimited } from "../../common/errors";
 import { createUpload, downloadUrl } from "../../common/files";
 import { isAdmin } from "../../common/permissions";
 import { apiOrigin, loadPersonRefs, refOrPlaceholder } from "../../common/people";
+import { clientIp } from "../../common/proxy";
 import { requireLevel, requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -179,7 +180,7 @@ const VERIFY_LOCK_MS = 10 * 60 * 1000;
 /** Counts every verify request per IP in login_throttle ("verify:<ip>"). Locks the IP for 10 minutes past 60 in 10 minutes. */
 async function throttleVerify(c: Context<AppEnv>): Promise<void> {
   const db = c.var.db;
-  const key = `verify:${c.req.header("cf-connecting-ip") ?? "unknown"}`;
+  const key = `verify:${clientIp(c) ?? "unknown"}`;
   const now = Date.now();
   const row = await db.select().from(schema.loginThrottle).where(eq(schema.loginThrottle.key, key)).get();
   if (row?.lockedUntil && row.lockedUntil > now) {

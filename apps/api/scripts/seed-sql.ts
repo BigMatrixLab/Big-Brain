@@ -20,7 +20,7 @@ function contextFor(secrets: Secrets): SeedContext {
 }
 
 /** Renders each module's rows as multi-row INSERTs (values inlined). `replace` turns them into insert-or-replace. */
-async function render(list: [string, ModuleSeed][], ctx: SeedContext, replace: boolean): Promise<string[]> {
+export async function render(list: [string, ModuleSeed][], ctx: SeedContext, replace: boolean): Promise<string[]> {
   // Only used to render SQL; never executed.
   const db = drizzle({} as D1Database);
   const out: string[] = [];
