@@ -7,6 +7,7 @@ import type { AppEnv } from "../env";
 import { newId } from "../lib/ids";
 import { randomToken, sha256Hex } from "../lib/crypto";
 import { assertLevel } from "./permissions";
+import { clientIp } from "./proxy";
 import { passwordChangeRequired, twoFactorRequired, unauthenticated } from "./errors";
 
 export const SESSION_COOKIE = "bb_session";
@@ -149,7 +150,7 @@ export async function newSession(
     tokenHash: await sha256Hex(token),
     stage,
     expiresAt: now + (stage === "active" ? SESSION_TTL_MS : PENDING_TTL_MS),
-    ipAddress: c.req.header("cf-connecting-ip") ?? null,
+    ipAddress: clientIp(c),
     userAgent: c.req.header("user-agent") ?? null,
     city: (c.req.raw as { cf?: { city?: string } }).cf?.city ?? null,
     createdAt: now,

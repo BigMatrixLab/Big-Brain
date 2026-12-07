@@ -6,6 +6,7 @@ import { getCookie, setCookie } from "hono/cookie";
 import type { AppEnv, Env } from "../../env";
 import { invalid, rateLimited } from "../../common/errors";
 import { outboxEmail } from "../../common/notify";
+import { clientIp } from "../../common/proxy";
 import { SESSION_COOKIE, setSessionCookie, type SessionStage } from "../../common/session";
 import { hmacSign, hmacVerify, sha256Hex } from "../../lib/crypto";
 import { deviceFingerprintSource, parseUserAgent, sessionWords } from "../people/ua";
@@ -84,7 +85,7 @@ export function clearFailures(db: Db, key: string) {
 }
 
 export function signInKeys(c: Context<AppEnv>, email: string): { account: string; ip: string | null } {
-  const ip = c.req.header("cf-connecting-ip");
+  const ip = clientIp(c);
   return { account: `account:${email}`, ip: ip ? `ip:${ip}` : null };
 }
 

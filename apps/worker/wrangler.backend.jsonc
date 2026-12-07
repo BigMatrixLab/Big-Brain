@@ -1,0 +1,13 @@
+// The cron Worker on the backend account (decision 0019), beside big-brain-api. Same schedules as wrangler.jsonc.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "big-brain-api-cron",
+  "account_id": "1586ed53b07c78692caec4edd230c906",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "triggers": {
+    "crons": ["0 4 * * 5", "*/5 * * * *", "0 18 * * *"]
+  },
+  "services": [{ "binding": "API", "service": "big-brain-api" }]
+}

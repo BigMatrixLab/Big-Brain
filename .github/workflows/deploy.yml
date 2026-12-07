@@ -1,19 +1,15 @@
 name: Deploy
 
-# Every push to main goes live: D1 migrations, production web build, the main Worker,
-# and the cron Worker when apps/worker changed (scripts/deployment/deploy.mjs).
+# Every push to main deploys the backend to its own Cloudflare account (decision 0019):
+# D1 migrations, the API Worker and the cron Worker (apps/api/scripts/backend-setup.ts deploy).
+# The web app is not built here: Cloudflare Pages builds it from main on the other account.
 # The pre-push hook already ran typecheck and unit tests, so this job only deploys.
-# Needs the repository secret CLOUDFLARE_API_TOKEN (Workers Scripts Edit, D1 Edit,
-# Account Settings Read). The account id comes from apps/api/deploy.config.json.
+# Needs the repository secret CLOUDFLARE_API_TOKEN: the backend account's token (Workers Scripts
+# Edit, D1 Edit, Account Settings Read). The account id comes from apps/api/wrangler.backend.jsonc.
 on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      worker:
-        description: Also deploy the cron Worker
-        type: boolean
-        default: false
 
 concurrency:
   group: deploy-main
@@ -25,28 +21,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Did the cron Worker change?
-        id: worker
-        run: |
-          before="${{ github.event.before }}"
-          if [ "${{ inputs.worker }}" = "true" ] || [ -z "$before" ] || echo "$before" | grep -qE '^0+$'; then
-            echo "flag=--worker" >> "$GITHUB_OUTPUT"
-          elif [ -n "$(git diff --name-only "$before" "${{ github.sha }}" -- apps/worker)" ]; then
-            echo "flag=--worker" >> "$GITHUB_OUTPUT"
-          else
-            echo "flag=" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Deploy to Cloudflare
+      - name: Deploy the backend to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          export CLOUDFLARE_ACCOUNT_ID="$(node -p "require('./apps/api/deploy.config.json').cloudflareAccountId")"
-          node scripts/deployment/deploy.mjs ${{ steps.worker.outputs.flag }}
+        run: node scripts/deployment/deploy.mjs

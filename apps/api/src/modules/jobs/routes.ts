@@ -1,8 +1,9 @@
 import { schema } from "@big-brain/db";
-import { and, isNotNull, lt } from "drizzle-orm";
+import { and, eq, isNotNull, lt, lte } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
 import { notFound } from "../../common/errors";
+import { kickDispatcher } from "../../common/notify";
 import { safeEqual } from "../../lib/crypto";
 import { cardDue, logbookReminder, meetingReminders } from "./tasks";
 
@@ -18,6 +19,17 @@ const jobs: Record<string, Job> = {
   "logbook-reminder": logbookReminder,
   "meeting-reminders": meetingReminders,
   "card-due": cardDue,
+  /** Every 5 minutes: wake the Dispatcher when email or push is waiting, such as the first Superadmin invite or a retry. */
+  outbox: async (c) => {
+    const due = await c.var.db
+      .select({ id: schema.outbox.id })
+      .from(schema.outbox)
+      .where(and(eq(schema.outbox.status, "pending"), lte(schema.outbox.nextAttemptAt, Date.now())))
+      .limit(1)
+      .get();
+    if (due) kickDispatcher(c.env, c.executionCtx);
+    return { woken: due ? 1 : 0 };
+  },
   /** Daily: remove expired sessions and push subscriptions marked gone more than 30 days ago. */
   housekeeping: async (c) => {
     const now = Date.now();

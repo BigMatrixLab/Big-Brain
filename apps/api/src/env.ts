@@ -13,7 +13,8 @@ export interface Env {
   VOICE_ROOMS: DurableObjectNamespace<VoiceRoom>;
   VOICE_LINES: DurableObjectNamespace<VoiceLine>;
   VOICE_DIRECTORY: DurableObjectNamespace<VoiceDirectory>;
-  ASSETS: Fetcher;
+  /** The web app's static build. Absent on an API-only Worker (decision 0019). */
+  ASSETS?: Fetcher;
 
   /** "development", "test" or "production". */
   ENVIRONMENT: string;
@@ -29,6 +30,10 @@ export interface Env {
   PASSWORD_PEPPER: string;
   TOTP_ENCRYPTION_KEY: string;
   BREVO_API_KEY?: string;
+  /** Mailtrap sending API token. Used instead of Brevo when set. */
+  MAILTRAP_API_KEY?: string;
+  /** Shared with the web app's proxy Worker on the other account (decision 0019). Unset: no proxy check. */
+  PROXY_SECRET?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
@@ -61,6 +66,8 @@ export interface AppVariables {
   db: Db;
   session: SessionRecord | null;
   viewer: Viewer | null;
+  /** True when the request came through the web app's proxy Worker (common/proxy.ts). */
+  proxied?: boolean;
 }
 
 export type AppEnv = { Bindings: Env; Variables: AppVariables };
