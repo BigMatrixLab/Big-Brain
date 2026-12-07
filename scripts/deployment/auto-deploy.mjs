@@ -4,12 +4,11 @@
 // account. Otherwise it explains why and lets the push continue without deploying.
 // Exit code 1 (a failed deploy) stops the push, so main and the live site stay in step.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deploy } from "./deploy.mjs";
 
 const root = join(import.meta.dirname, "..", "..");
-const isWin = process.platform === "win32";
 const ZERO = /^0+$/;
 
 function git(args) {
@@ -43,24 +42,15 @@ if (!ZERO.test(remoteSha)) {
   }
 }
 
-const config = JSON.parse(readFileSync(join(root, "apps", "api", "deploy.config.json"), "utf8"));
-let whoami = "";
-try {
-  whoami = execFileSync(isWin ? "npx.cmd" : "npx", ["wrangler", "whoami"], { cwd: join(root, "apps", "api"), encoding: "utf8", shell: isWin, stdio: ["ignore", "pipe", "pipe"] });
-} catch {
-  // Not logged in, or wrangler failed: handled below.
-}
-if (!whoami.includes(config.cloudflareAccountId)) {
-  skip("this computer cannot reach the Big Brain Cloudflare account. Ask the owner to add you (Cloudflare: Manage account > Members), then run `npx wrangler login` in apps/api.");
+// The backend account's token lives in apps/api/.backend.vars (docs/12-deployment/backend-account.md).
+const vars = join(root, "apps", "api", ".backend.vars");
+if (!existsSync(vars) || !/^CLOUDFLARE_API_TOKEN=.+$/m.test(readFileSync(vars, "utf8"))) {
+  skip("this computer has no token for the backend Cloudflare account (apps/api/.backend.vars).");
 }
 
-// Deploy the cron Worker only when its code or config changed in this push.
-const range = ZERO.test(remoteSha) ? localSha : `${remoteSha}..${localSha}`;
-const withWorker = git(["diff", "--name-only", range, "--", "apps/worker"]) !== "";
-
-console.log("\nAuto-deploy: pushing to main, deploying to the live site first...");
+console.log("\nAuto-deploy: pushing to main, deploying the backend first...");
 try {
-  deploy({ withWorker });
+  deploy();
 } catch (error) {
   console.error(`\nAuto-deploy failed: ${error instanceof Error ? error.message : error}`);
   console.error("Push stopped so main and the live site stay in step. Fix it and push again, or deploy by hand with `pnpm deploy:live`.");

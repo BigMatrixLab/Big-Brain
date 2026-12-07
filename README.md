@@ -52,16 +52,16 @@ GitHub Actions is switched off for this repository, so the checks run on your co
 
 ### Auto-deploy when you push to main
 
-Every push to `main` goes live, from any computer or a Claude cloud session. Your computer runs the checks (typecheck and unit tests) before the push. Then GitHub Actions (workflow **Deploy**, `.github/workflows/deploy.yml`) applies new D1 migrations, builds the app and deploys it to Cloudflare, in about 3 to 5 minutes. Pushes to other branches never deploy. Watch it under the repository's **Actions** tab.
+Every push to `main` goes live, from any computer or a Claude cloud session. Your computer runs the checks (typecheck and unit tests) before the push. Then two things happen on their own: GitHub Actions (workflow **Deploy**, `.github/workflows/deploy.yml`) applies new D1 migrations and deploys the API and cron Workers to the backend Cloudflare account, and Cloudflare Pages builds the web app for `ops.big-matrix.com` on the frontend account. Both take about 3 to 5 minutes. Pushes to other branches never deploy. Watch it under the repository's **Actions** tab.
 
 **One-time setup (owner)**
 
-1. Cloudflare: **My Profile > API Tokens > Create Token**, template **Edit Cloudflare Workers**, then add the permission **Account > D1 > Edit**. Copy the token.
-2. GitHub: the repository's **Settings > Secrets and variables > Actions > New repository secret**, named `CLOUDFLARE_API_TOKEN`, with the token as its value.
+1. GitHub: the repository's **Settings > Secrets and variables > Actions**, secret `CLOUDFLARE_API_TOKEN` = the backend account's token (the same one as in `apps/api/.backend.vars`).
+2. Cloudflare Pages on the frontend account: `docs/12-deployment/frontend-pages-setup.md`.
 
-**Deploy from your own computer instead** (when Actions is down): `BB_LOCAL_DEPLOY=1 git push` on `main`, or `pnpm deploy:live`. This needs `cd apps/api && npx wrangler login` with access to the Big Brain Cloudflare account.
+**Deploy the backend from your own computer instead** (when Actions is down): `BB_LOCAL_DEPLOY=1 git push` on `main`, or `pnpm deploy:live`. This needs `apps/api/.backend.vars` (ask the owner).
 
-Deploy settings everyone shares (site address, email sender, who may receive email, push key) are in `apps/api/deploy.config.json`. Secrets stay in Cloudflare.
+Backend settings (site address, email sender) are in `apps/api/wrangler.backend.jsonc`; how it all fits is in `docs/12-deployment/backend-account.md`. Secrets stay in Cloudflare.
 
 Emails the app would send (invites, codes, reset links) show at [http://localhost:8787/api/dev/mail](http://localhost:8787/api/dev/mail).
 

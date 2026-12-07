@@ -1,5 +1,5 @@
 {
-  "$comment": "Production deploy settings, shared by everyone who deploys. Public values only; secrets live in Cloudflare (wrangler secret put) and apps/api/.prod.vars.",
+  "$comment": "LEGACY: settings of the old one-account site, used only by scripts/prod-setup.ts. Production now deploys with wrangler.backend.jsonc (docs/12-deployment/backend-account.md).",
   "appUrl": "https://big-brain.mkhanmisbah007.workers.dev",
   "mailFrom": "mkhanmisbah007@gmail.com",
   "mailAllowlist": "mkhanmisbah007@gmail.com",

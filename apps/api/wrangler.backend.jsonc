@@ -1,0 +1,44 @@
+// The API on its own Cloudflare account (decision 0019): JSON API (/api/*) and WebSockets (/ws/*) only.
+// The web app is served from another account, whose proxy Worker forwards /api/* and /ws/* here with
+// PROXY_SECRET. Deploy with `tsx scripts/backend-setup.ts deploy` (see docs/12-deployment/backend-account.md).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "big-brain-api",
+  "account_id": "1586ed53b07c78692caec4edd230c906",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "big-brain",
+      "database_id": "458e4018-3fe5-47db-906e-8c6c90adec00",
+      "migrations_dir": "../../database/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "big-brain-files" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "CONVERSATIONS", "class_name": "Conversation" },
+      { "name": "DISPATCHER", "class_name": "Dispatcher" },
+      { "name": "VOICE_ROOMS", "class_name": "VoiceRoom" },
+      { "name": "VOICE_LINES", "class_name": "VoiceLine" },
+      { "name": "VOICE_DIRECTORY", "class_name": "VoiceDirectory" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Conversation", "Dispatcher"] },
+    { "tag": "v2", "new_sqlite_classes": ["VoiceRoom", "VoiceLine"] },
+    { "tag": "v3", "new_sqlite_classes": ["VoiceDirectory"] }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "APP_URL": "https://ops.big-matrix.com",
+    "MAIL_FROM": "Big-Matrix Ops <hr@big-matrix.com>",
+    "PBKDF2_ITERATIONS": "20000",
+    // Voice rooms stay off until a Cloudflare Realtime app exists on this account (docs/12-deployment/voice.md).
+    "VOICE_ENABLED": "false"
+  },
+  "observability": { "enabled": true }
+}

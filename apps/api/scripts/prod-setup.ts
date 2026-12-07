@@ -6,6 +6,9 @@ import { generateVapidKeys } from "../src/lib/web-push";
 import { seedSql } from "./seed-sql";
 
 /*
+ * LEGACY: the old one-account site (big-brain.mkhanmisbah007.workers.dev). Production now deploys with
+ * scripts/backend-setup.ts (decision 0019, docs/12-deployment/backend-account.md). Kept for reference only.
+ *
  * Production helpers. Secrets are generated once into apps/api/.prod.vars (gitignored,
  * never printed) and kept there: the password pepper is needed again to re-seed.
  *

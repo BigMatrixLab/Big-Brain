@@ -38,4 +38,15 @@ describe("scheduled jobs", () => {
       expect(res.status, job).toBe(200);
     }
   });
+
+  it("wakes the Dispatcher only when email or push is waiting", async () => {
+    await db().update(schema.outbox).set({ status: "sent", sentAt: Date.now() }).where(eq(schema.outbox.status, "pending"));
+    const idle = (await (await call("POST", "/api/internal/jobs/outbox", { headers: { "x-cron-secret": SECRET } })).json()) as { woken: number };
+    expect(idle.woken).toBe(0);
+
+    const now = Date.now();
+    await db().insert(schema.outbox).values({ id: "out_waiting", channel: "email", recipient: "a@example.com", payload: { subject: "s", text: "t" }, status: "pending", nextAttemptAt: now, createdAt: now });
+    const busy = (await (await call("POST", "/api/internal/jobs/outbox", { headers: { "x-cron-secret": SECRET } })).json()) as { woken: number };
+    expect(busy.woken).toBe(1);
+  });
 });
