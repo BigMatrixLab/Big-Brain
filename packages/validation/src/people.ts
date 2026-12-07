@@ -28,7 +28,7 @@ export const appearanceBody = z.object({
   // Same lists as STANDARD_ACCENTS and FUI_ACCENTS in @big-brain/types. Optional, so older clients keep working.
   accent: z
     .object({
-      standard: z.enum(["amber", "blue", "violet", "pink", "teal", "graphite", "orange", "lime", "cyan", "fuchsia", "navy", "cocoa", "slate", "sage"], { error: "Choose one of the Standard colours." }),
+      standard: z.enum(["green", "amber", "blue", "violet", "pink", "teal", "graphite", "orange", "lime", "cyan", "fuchsia", "navy", "slate", "sage"], { error: "Choose one of the Standard colours." }),
       fui: z.enum(["green", "cyan", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "mint", "radium", "arc", "fuchsia"], { error: "Choose one of the FUI colours." }),
     })
     .optional(),

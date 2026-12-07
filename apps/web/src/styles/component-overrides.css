@@ -1532,6 +1532,17 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-step.is-current .bb-step__num { background: var(--attention); color: #08090b; }
 [data-theme="fui"] .bb-step.text-danger { background: color-mix(in srgb, var(--danger) 10%, var(--hud-tab-dim)); box-shadow: inset 0 3px 0 var(--danger); }
 [data-theme="fui"] .bb-step:not(.is-done, .is-current, .text-danger) .bb-step__label { color: var(--text-label); }
+/* Phones: the Stepper component (account setup) keeps every tab but only the current one shows its words, so a long
+   name ("Set your password") is never broken mid-word. Other step lists, such as an expense request's, are untouched. */
+@media (max-width: 560px) {
+  [data-theme="fui"] .bb-steps--track { display: flex; }
+  [data-theme="fui"] .bb-steps--track .bb-step { flex: none; justify-content: center; padding-inline: 9px; }
+  [data-theme="fui"] .bb-steps--track .bb-step.is-current { flex: 1; justify-content: flex-start; padding-inline: 10px; }
+  [data-theme="fui"] .bb-steps--track .bb-step:not(.is-current) .bb-step__label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  [data-theme="fui"] .bb-steps--track .bb-step:not(.is-current) > button { gap: 0; }
+}
 
 /* ---------- Close buttons in modals and sheets (FUI) ----------
    The close cross sits in the frame's cut corner, so its own top-right

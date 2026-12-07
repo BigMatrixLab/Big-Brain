@@ -59,7 +59,7 @@ describe("readStoredAppearance", () => {
 describe("themeBootstrapScript", () => {
   it("defaults to Standard, auto, with only the Standard stylesheet enabled", () => {
     const doc = runBootstrap({});
-    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "teal" });
+    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "green" });
     expect(doc.links.map((l) => l.disabled)).toEqual([false, true]);
   });
 
@@ -79,7 +79,7 @@ describe("themeBootstrapScript", () => {
 
   it("ignores unknown stored values", () => {
     const doc = runBootstrap({ "bb.theme": "neon", "bb.mode": "sepia" });
-    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "teal" });
+    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "green" });
   });
 
   it("still sets defaults when storage throws", () => {

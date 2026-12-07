@@ -18,8 +18,9 @@
 a { text-underline-offset: 0.28em; text-decoration-thickness: 1.5px; text-decoration-color: var(--link-line-hover); }
 
 /* ---------- 1. Links in a sentence ---------- */
+/* Not buttons: a link styled as a button (.bb-btn) keeps its own colour, also inside the sign-in card or an alert. */
 .bb-link,
-:is(.bb-alert__text, .bb-signin) :is(a, .bb-link) {
+:is(.bb-alert__text, .bb-signin) :is(a, .bb-link):not(.bb-btn) {
   color: var(--text);
   font-weight: 500;
   border-radius: 4px;
@@ -30,7 +31,7 @@ a { text-underline-offset: 0.28em; text-decoration-thickness: 1.5px; text-decora
   transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease);
 }
 .bb-link:hover,
-:is(.bb-alert__text, .bb-signin) :is(a, .bb-link):hover { color: var(--link-hover); text-decoration-color: var(--link-line-hover); text-decoration-thickness: 1.5px; }
+:is(.bb-alert__text, .bb-signin) :is(a, .bb-link):not(.bb-btn):hover { color: var(--link-hover); text-decoration-color: var(--link-line-hover); text-decoration-thickness: 1.5px; }
 .bb-link:focus-visible { outline: none; text-decoration: none; box-shadow: var(--ring-focus); }
 /* A link coloured for a reason (an overdue count) keeps its colour, and its line follows it. */
 .bb-link:is(.text-danger, .text-attention, .text-success) { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }

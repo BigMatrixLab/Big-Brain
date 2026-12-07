@@ -179,7 +179,7 @@ describe("own settings", () => {
   it("saves appearance to the profile", async () => {
     as(MEMBER);
     await api.people.saveAppearance({ theme: "fui", mode: "dark", sounds: true });
-    await expect(api.people.appearance()).resolves.toEqual({ theme: "fui", mode: "dark", accent: { standard: "teal", fui: "green" }, sounds: true });
+    await expect(api.people.appearance()).resolves.toEqual({ theme: "fui", mode: "dark", accent: { standard: "green", fui: "green" }, sounds: true });
     await api.people.saveAppearance({ theme: "fui", mode: "dark", accent: { standard: "blue", fui: "magenta" }, sounds: true });
     await expect(api.people.appearance()).resolves.toMatchObject({ accent: { standard: "blue", fui: "magenta" } });
   });

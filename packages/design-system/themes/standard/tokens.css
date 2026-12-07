@@ -200,6 +200,29 @@
 }
 
 /* Accent colours (Settings > Appearance), set with data-accent on <html>. */
+:root[data-accent="green"] {
+  --accent: #15803d;
+  --accent-text: #166534;
+  --accent-soft: rgba(21, 128, 61, 0.14);
+  --on-accent: #ffffff;
+  --ring-focus: 0 0 0 3px rgba(21, 128, 61, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="green"]:not([data-mode="light"]) {
+    --accent: #4ade80;
+    --accent-text: #86efac;
+    --accent-soft: rgba(74, 222, 128, 0.18);
+    --on-accent: #052e16;
+    --ring-focus: 0 0 0 3px rgba(74, 222, 128, 0.55);
+  }
+}
+:root[data-accent="green"][data-mode="dark"] {
+  --accent: #4ade80;
+  --accent-text: #86efac;
+  --accent-soft: rgba(74, 222, 128, 0.18);
+  --on-accent: #052e16;
+  --ring-focus: 0 0 0 3px rgba(74, 222, 128, 0.55);
+}
 :root[data-accent="blue"] {
   --accent: #0a72e8;
   --accent-text: #0058c4;
@@ -429,29 +452,6 @@
   --accent-soft: rgba(125, 162, 245, 0.18);
   --on-accent: #0b1a3d;
   --ring-focus: 0 0 0 3px rgba(125, 162, 245, 0.55);
-}
-:root[data-accent="cocoa"] {
-  --accent: #8b5a2b;
-  --accent-text: #7a4b20;
-  --accent-soft: rgba(139, 90, 43, 0.14);
-  --on-accent: #ffffff;
-  --ring-focus: 0 0 0 3px rgba(139, 90, 43, 0.45);
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-accent="cocoa"]:not([data-mode="light"]) {
-    --accent: #d4a373;
-    --accent-text: #e0b88f;
-    --accent-soft: rgba(212, 163, 115, 0.18);
-    --on-accent: #2b1a0c;
-    --ring-focus: 0 0 0 3px rgba(212, 163, 115, 0.55);
-  }
-}
-:root[data-accent="cocoa"][data-mode="dark"] {
-  --accent: #d4a373;
-  --accent-text: #e0b88f;
-  --accent-soft: rgba(212, 163, 115, 0.18);
-  --on-accent: #2b1a0c;
-  --ring-focus: 0 0 0 3px rgba(212, 163, 115, 0.55);
 }
 :root[data-accent="slate"] {
   --accent: #475569;

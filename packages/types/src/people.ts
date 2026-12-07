@@ -121,8 +121,8 @@ export interface NotificationPrefChange {
   enabled: boolean;
 }
 
-/** Accent colours offered in Standard. Teal, the first green, is the default. Values live in themes/standard/tokens.json. */
-export const STANDARD_ACCENTS = ["amber", "blue", "violet", "pink", "teal", "graphite", "orange", "lime", "cyan", "fuchsia", "navy", "cocoa", "slate", "sage"] as const;
+/** Accent colours offered in Standard. Green is the default. Values live in themes/standard/tokens.json. */
+export const STANDARD_ACCENTS = ["green", "amber", "blue", "violet", "pink", "teal", "graphite", "orange", "lime", "cyan", "fuchsia", "navy", "slate", "sage"] as const;
 export type StandardAccent = (typeof STANDARD_ACCENTS)[number];
 
 /** Accent colours offered in FUI. Signal green is the default. Values live in themes/fui/tokens.json. */
@@ -135,7 +135,7 @@ export interface AccentPrefs {
   fui: FuiAccent;
 }
 
-export const DEFAULT_ACCENTS: AccentPrefs = { standard: "teal", fui: "green" };
+export const DEFAULT_ACCENTS: AccentPrefs = { standard: "green", fui: "green" };
 
 /** Theme, mode, accent colours and sounds, stored on the profile (decision 0008). */
 export interface AppearancePrefs {
