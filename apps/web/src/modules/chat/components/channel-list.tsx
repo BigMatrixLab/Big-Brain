@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Archive, BellOff, Hash, Lock, MessageSquare, Plus, SearchX, Users } from "lucide-react";
 import type { ChannelGroups, ChannelSummary } from "@big-brain/types";
-import { Avatar, Button, EmptyState, SearchField, cx, useGlide } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, RollingNumber, SearchField, cx, useGlide } from "@big-brain/ui";
 import { RoomPresence, useRoomPresence } from "@/modules/voice/components/room-presence";
 import { VoiceChannelSection } from "@/modules/voice/components/voice-channel-section";
 import { VoiceDock } from "@/modules/voice/components/voice-dock";
@@ -205,7 +205,7 @@ function ChannelRow({ channel, active }: { channel: ChannelSummary; active: bool
         </span>
       ) : unread ? (
         <span className="bb-nav__count">
-          {channel.unreadCount > 99 ? "99+" : channel.unreadCount}
+          <RollingNumber value={channel.unreadCount > 99 ? "99+" : channel.unreadCount} />
           <span className="bb-sr"> unread</span>
         </span>
       ) : null}

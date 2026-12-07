@@ -3,7 +3,7 @@
 import { PiggyBank } from "lucide-react";
 import type { Fund } from "@big-brain/types";
 import { formatTaka } from "@big-brain/shared";
-import { EmptyState, Table, type TableColumn } from "@big-brain/ui";
+import { EmptyState, RollingNumber, Table, type TableColumn } from "@big-brain/ui";
 import { categoryRows, type CategoryRow } from "../lib/fund-view";
 
 /**
@@ -57,11 +57,11 @@ export function CategorySummary({ fund, activeCategory, onShow }: { fund: Fund; 
               <dl className="bb-tabletotals hidden fui:flex standard:grid" aria-label="Spending totals">
                 <div className="is-total">
                   <dt>Total spent</dt>
-                  <dd>{formatTaka(spentPoisha)}</dd>
+                  <dd><RollingNumber value={formatTaka(spentPoisha)} id={`categories:${fund.id}:spent`} /></dd>
                 </div>
                 <div>
                   <dt>Of the award</dt>
-                  <dd>{fund.totalPoisha > 0 ? `${Math.round((spentPoisha * 100) / fund.totalPoisha)}%` : "-"}</dd>
+                  <dd><RollingNumber value={fund.totalPoisha > 0 ? `${Math.round((spentPoisha * 100) / fund.totalPoisha)}%` : "-"} id={`categories:${fund.id}:share`} /></dd>
                 </div>
               </dl>
             </>

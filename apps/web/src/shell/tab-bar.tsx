@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Ellipsis, FlaskConical, Mail, Smartphone } from "lucide-react";
 import { openMockPanel } from "@/dev/mock-panel";
 import { api } from "@/shared/api/client";
-import { cx, useGlide } from "@big-brain/ui";
+import { cx, RollingNumber, useGlide } from "@big-brain/ui";
 import { isCurrent, routes, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { FEEDBACK_MAILTO } from "./menus";
 import { useShell } from "./shell-context";
@@ -79,7 +79,7 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
         <Icon className="bb-ico size-5" aria-hidden />
         {count ? (
           <span className="bb-badge-count -top-1.5 -right-3" aria-hidden>
-            {count > 99 ? "99+" : count}
+            <RollingNumber value={count > 99 ? "99+" : count} />
           </span>
         ) : null}
       </span>
@@ -151,7 +151,7 @@ function MoreLink({ item, current, onNavigate }: { item: NavItem; current: boole
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {count ? (
         <span className="bb-nav__count">
-          {count > 99 ? "99+" : count}
+          <RollingNumber value={count > 99 ? "99+" : count} />
           <span className="bb-sr"> unread</span>
         </span>
       ) : null}

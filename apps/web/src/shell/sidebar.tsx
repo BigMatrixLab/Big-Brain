@@ -4,7 +4,7 @@ import { Fragment, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeft, Search } from "lucide-react";
-import { cx, IconButton, Kbd, useGlide } from "@big-brain/ui";
+import { cx, IconButton, Kbd, RollingNumber, useGlide } from "@big-brain/ui";
 import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { SidebarClock } from "./dhaka-clock";
 import { ProfileMenu } from "./menus";
@@ -181,7 +181,7 @@ function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; cu
       {rail ? (
         countText ? (
           <span className="bb-badge-count top-0 right-0" aria-hidden>
-            {countText}
+            <RollingNumber value={countText} />
           </span>
         ) : null
       ) : (
@@ -189,7 +189,7 @@ function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; cu
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
           {countText ? (
             <span className="bb-nav__count">
-              {countText}
+              <RollingNumber value={countText} />
               <span className="bb-sr"> {countWord}</span>
             </span>
           ) : null}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, Landmark, Lock } from "lucide-react";
 import type { Fund } from "@big-brain/types";
 import { formatDayKey, formatTaka } from "@big-brain/shared";
-import { EmptyState, StatusTag, Table, type TableColumn } from "@big-brain/ui";
+import { EmptyState, RollingNumber, StatusTag, Table, type TableColumn } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { sharePct, toReceive } from "../lib/fund-view";
 
@@ -109,27 +109,27 @@ export function PortfolioTable({ funds }: { funds: Fund[] | null }) {
             <dl className="bb-tabletotals" aria-label="Total portfolio">
               <div>
                 <dt>Total awards</dt>
-                <dd>{formatTaka(award)}</dd>
+                <dd><RollingNumber value={formatTaka(award)} id="portfolio:awards" /></dd>
               </div>
               <div>
                 <dt>Received</dt>
-                <dd>{formatTaka(rows.reduce((n, f) => n + f.receivedPoisha, 0))}</dd>
+                <dd><RollingNumber value={formatTaka(rows.reduce((n, f) => n + f.receivedPoisha, 0))} id="portfolio:received" /></dd>
               </div>
               <div>
                 <dt>To receive</dt>
-                <dd>{formatTaka(rows.reduce((n, f) => n + Math.max(0, toReceive(f)), 0))}</dd>
+                <dd><RollingNumber value={formatTaka(rows.reduce((n, f) => n + Math.max(0, toReceive(f)), 0))} id="portfolio:toreceive" /></dd>
               </div>
               <div>
                 <dt>Spent</dt>
-                <dd>{formatTaka(spent)}</dd>
+                <dd><RollingNumber value={formatTaka(spent)} id="portfolio:spent" /></dd>
               </div>
               <div className="is-total">
                 <dt>Remaining</dt>
-                <dd>{formatTaka(award - spent)}</dd>
+                <dd><RollingNumber value={formatTaka(award - spent)} id="portfolio:remaining" /></dd>
               </div>
               <div>
                 <dt>Portfolio burn rate</dt>
-                <dd>{sharePct(spent, award)}</dd>
+                <dd><RollingNumber value={sharePct(spent, award)} id="portfolio:burn" /></dd>
               </div>
             </dl>
           ) : undefined

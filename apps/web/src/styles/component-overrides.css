@@ -2009,3 +2009,38 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-sidebar--rail .bb-navsec:first-child { height: 0; margin: 0; }
 [data-theme="fui"] .bb-sidebar--rail .bb-navsec::after { content: none; }
 [data-theme="fui"] .bb-sidebar--rail .bb-navsec > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Rolling numbers (RollingNumber, packages/ui), both themes ----------
+   Each digit is a column clipped to one row (clip-path, so the text baseline stays); a hidden "0" sets its width and
+   height. Inside, a wheel holds the ten glyphs round the digit showing (--o rows: 1 above, 3 below when 2 shows, 7 to 9
+   wrapping above 0). A roll starts the whole wheel at --from rows and rolls it to 0, so every digit in between passes
+   the window, with a motion blur that settles. A new number spins in through five digits; each later column takes a
+   little longer (--i), like an odometer. The glyphs and the other characters are drawn from data-g, so the visible part
+   adds no text (screen readers and copy get the plain value). */
+.bb-roll { display: inline; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bb-roll__value { white-space: nowrap; }
+.bb-roll__char::before { content: attr(data-g); white-space: pre; }
+.bb-roll__col { position: relative; display: inline-block; clip-path: inset(0 -0.15em); }
+.bb-roll__col::before { content: "0"; visibility: hidden; }
+.bb-roll__wheel { position: absolute; inset: 0; }
+.bb-roll__glyph { position: absolute; inset: 0; text-align: center; transform: translateY(calc(var(--o, 0) * 100%)); }
+.bb-roll__glyph::before { content: attr(data-g); }
+.bb-roll__col.is-roll-a > .bb-roll__wheel { animation: bb-roll-a var(--roll-ms) var(--roll-ease) both; }
+.bb-roll__col.is-roll-b > .bb-roll__wheel { animation: bb-roll-b var(--roll-ms) var(--roll-ease) both; }
+/* A change: about 0.12s per digit passed, at least 0.6s, slowing into place. Spinning in: twelve digits in 1.3s, plus
+   0.1s for each later column, so the figure settles from left to right. */
+.bb-roll__col { --roll-ease: cubic-bezier(0.33, 1, 0.68, 1); --roll-ms: max(600ms, calc(120ms * max(var(--from, 0), calc(var(--from, 0) * -1)) + 300ms)); }
+.bb-roll__col.is-spin-in { --roll-ease: cubic-bezier(0.4, 0.15, 0.2, 1); --roll-ms: calc(1400ms + var(--i, 0) * 100ms); }
+@keyframes bb-roll-a {
+  from { transform: translateY(calc(var(--from, 0) * 100%)); filter: blur(0.06em); }
+  55% { filter: blur(0.03em); }
+  to { transform: none; filter: none; }
+}
+@keyframes bb-roll-b {
+  from { transform: translateY(calc(var(--from, 0) * 100%)); filter: blur(0.06em); }
+  55% { filter: blur(0.03em); }
+  to { transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bb-roll__col.is-roll-a > .bb-roll__wheel, .bb-roll__col.is-roll-b > .bb-roll__wheel { animation: none; }
+}

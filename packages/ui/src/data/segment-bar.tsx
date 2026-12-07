@@ -4,6 +4,7 @@ import { CircleAlert, TriangleAlert } from "lucide-react";
 import { formatTaka } from "@big-brain/shared";
 import { cx } from "../lib/cx";
 import { StatusTag } from "../display/status-tag";
+import { RollingNumber } from "../display/rolling-number";
 
 /** Share of the total at which the bar turns to the attention colour and says "Near limit". */
 export const SEGMENT_BAR_WARN_AT = 90;
@@ -78,11 +79,11 @@ export function SegmentBar({ label, used, total, money, formatValue, icon: Icon,
         </span>
         <span className="flex items-center gap-2">
           <span className="bb-money">
-            {usedText} <span className="bb-muted">of {totalText}</span>
+            <RollingNumber value={usedText} /> <span className="bb-muted">of <RollingNumber value={totalText} /></span>
           </span>
           {/* The share used; the meter already says it to screen readers. */}
           <span className={cx("bb-meter__pct", over ? "is-over" : near && "is-near")} aria-hidden>
-            {pct}%
+            <RollingNumber value={`${pct}%`} />
           </span>
         </span>
       </div>

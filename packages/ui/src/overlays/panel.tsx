@@ -6,6 +6,7 @@ import { ChevronDown, TriangleAlert } from "lucide-react";
 import { cardCodeStyle } from "../lib/card-code";
 import { CardScroll } from "../lib/card-scroll";
 import { cx } from "../lib/cx";
+import { rollDigits } from "../display/rolling-number";
 import { tileStyle, type TileTone } from "./tone";
 
 export interface PanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -142,7 +143,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
         {/* Standard lets meta drop under the title and actions stay right (cards.css); FUI keeps one row. */}
         {meta || actions || collapsible ? (
           <span className="bb-panel__side flex shrink-0 items-center gap-0.5 standard:contents">
-            {meta ? <span className={cx("bb-panel__meta", isMetric(meta) && "bb-panel__meta--metric")}>{meta}</span> : null}
+            {meta ? <span className={cx("bb-panel__meta", isMetric(meta) && "bb-panel__meta--metric")}>{rollDigits(meta)}</span> : null}
             {actions ? <span className="bb-panel__actions flex items-center gap-0.5">{actions}</span> : null}
             {collapsible ? (
               <button

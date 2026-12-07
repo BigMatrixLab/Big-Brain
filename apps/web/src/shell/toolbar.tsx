@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, Bell, ChevronRight, Search } from "lucide-react";
-import { IconButton } from "@big-brain/ui";
+import { IconButton, RollingNumber } from "@big-brain/ui";
 import { EntityFilterControl } from "./entity-filter";
 import { HelpMenu, ProfileMenu } from "./menus";
 import { usePageTitleState } from "./page-header";
@@ -81,7 +81,7 @@ export function Toolbar() {
         />
         {count > 0 ? (
           <span className="bb-badge-count pointer-events-none" aria-hidden>
-            {count > 99 ? "99+" : count}
+            <RollingNumber value={count > 99 ? "99+" : count} />
           </span>
         ) : null}
       </span>

@@ -3,7 +3,7 @@
 import { Banknote, Clock, FolderKanban, Wallet } from "lucide-react";
 import type { ExpenseAccountRow } from "@big-brain/types";
 import { formatTaka } from "@big-brain/shared";
-import { MiniRanks, MiniSplit, StatCard, StatusTag, type MiniRank, type TableColumn } from "@big-brain/ui";
+import { MiniRanks, MiniSplit, RollingNumber, StatCard, StatusTag, type MiniRank, type TableColumn } from "@big-brain/ui";
 import { useFui } from "./request-stats";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -181,19 +181,19 @@ export function AccountTotalsBar({ figures }: { figures: AccountFigures }) {
     <dl className="bb-tabletotals" aria-label="Totals for the rows shown">
       <div>
         <dt>Total</dt>
-        <dd>{formatTaka(figures.totalPoisha)}</dd>
+        <dd><RollingNumber value={formatTaka(figures.totalPoisha)} id="accounts:total" /></dd>
       </div>
       <div>
         <dt>Paid</dt>
-        <dd>{formatTaka(figures.paidPoisha)}</dd>
+        <dd><RollingNumber value={formatTaka(figures.paidPoisha)} id="accounts:paid" /></dd>
       </div>
       <div className="is-total">
         <dt>Due</dt>
-        <dd>{formatTaka(figures.duePoisha)}</dd>
+        <dd><RollingNumber value={formatTaka(figures.duePoisha)} id="accounts:due" /></dd>
       </div>
       <div>
         <dt>Paid share</dt>
-        <dd>{paidPct}%</dd>
+        <dd><RollingNumber value={`${paidPct}%`} id="accounts:share" /></dd>
       </div>
     </dl>
   );

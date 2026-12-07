@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cx } from "../lib/cx";
+import { RollingNumber } from "../display/rolling-number";
 import { partColor, type ChartTone } from "./tones";
 
 /*
@@ -107,7 +108,7 @@ export function MiniSplit({ parts, label, cells = 24, hideEmpty = true, legend =
       <span className="bb-mini__legend" aria-hidden hidden={!legend}>
         {shown.map((p) => (
           <span key={p.id} style={{ "--part": colours[parts.indexOf(p)] } as CSSProperties}>
-            <b>{p.value}</b> {p.label}
+            <b><RollingNumber value={p.value} /></b> {p.label}
           </span>
         ))}
       </span>
@@ -165,7 +166,7 @@ export function MiniRanks({ rows, label, limit = 3, tone = "danger", keepOrder =
               <i key={k} className={k < (r.value > 0 ? Math.max(1, Math.round((r.value / max) * RANK_CELLS)) : 0) ? "is-on" : undefined} />
             ))}
           </span>
-          <b>{r.value}</b>
+          <b><RollingNumber value={r.value} /></b>
         </span>
       ))}
       {showMore && rest > 0 ? (

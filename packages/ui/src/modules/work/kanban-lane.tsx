@@ -5,6 +5,7 @@ import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
 import { LoadingRegion, Skeleton } from "../../display/loader";
+import { RollingNumber } from "../../display/rolling-number";
 import { KanbanCard, type KanbanCardData, type KanbanLaneRef, type KanbanMoveHandler } from "./kanban-card";
 import { announce, kanbanDrag, useKanbanDrag, KANBAN_CARD_MIME } from "./kanban-dnd";
 
@@ -307,7 +308,7 @@ export function KanbanLane({
             <span aria-hidden>{countText}</span>
             <span className="bb-sr">{countLabel}</span>
           </span>
-          {lane.meta ? <span className="bb-mono type-meta ml-2 font-normal text-text-muted">{lane.meta}</span> : null}
+          {lane.meta ? <span className="bb-mono type-meta ml-2 font-normal text-text-muted"><RollingNumber value={lane.meta} id={`lane:${lane.id}`} /></span> : null}
         </h3>
         <span className="bb-lane__tools">
           {collapsed && onCollapsedChange ? (

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Lock, Pencil, Plus, ReceiptText, SearchX, Trash2, TrendingDown, TrendingUp, Wallet, X } from "lucide-react";
 import type { ExpenseCategory, FinanceTransaction, FundSheet } from "@big-brain/types";
 import { categoryOfHead, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, formatDayKey, formatTaka } from "@big-brain/shared";
-import { Button, EmptyState, IconButton, LoadMoreBar, SegmentedControl, Select, StatusTag, Table, sortRows, type SortState, type TableColumn } from "@big-brain/ui";
+import { Button, EmptyState, IconButton, LoadMoreBar, RollingNumber, SegmentedControl, Select, StatusTag, Table, sortRows, type SortState, type TableColumn } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { isLocked, sheetTotals } from "../lib/finance-view";
 import { categoryLabel, expenseSortKey, registerStatus } from "../lib/fund-view";
@@ -201,7 +201,7 @@ export function ExpenseRegister({
               <dl className="bb-tabletotals hidden fui:flex standard:grid" aria-label="Totals for the rows shown">
                 <div className="is-total">
                   <dt>{income ? "Income received" : filtered ? `${EXPENSE_CATEGORY_LABEL[category as ExpenseCategory]} total` : "Total disbursed"}</dt>
-                  <dd>{formatTaka(income ? totals.incomePoisha : totals.expensePoisha)}</dd>
+                  <dd><RollingNumber value={formatTaka(income ? totals.incomePoisha : totals.expensePoisha)} id={income ? "register:income" : "register:total"} /></dd>
                 </div>
               </dl>
             </div>

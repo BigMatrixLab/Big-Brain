@@ -4,6 +4,7 @@ import { ArrowUpRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { cardCodeStyle } from "../lib/card-code";
 import { cx } from "../lib/cx";
 import { Skeleton } from "../display/loader";
+import { RollingNumber, rollDigits } from "../display/rolling-number";
 
 export type StatTone = "accent" | "success" | "attention" | "danger" | "muted";
 
@@ -164,21 +165,22 @@ export function StatCard({
         ) : null}
       </div>
       <span className={cx("bb-stat__value", tabular && "tabular-nums")}>
-        {value}
-        {of && <span className="bb-muted text-[20px] font-medium"> {of}</span>}
+        {/* Plain figures roll to their new value when it changes; anything richer shows as given. */}
+        {typeof value === "string" || typeof value === "number" ? <RollingNumber value={value} id={`stat:${label}`} /> : rollDigits(value)}
+        {of && <span className="bb-muted text-[20px] font-medium"> {rollDigits(of)}</span>}
       </span>
       {footer ? (
-        <span className="bb-stat__foot flex flex-wrap items-center gap-1.5">{footer}</span>
+        <span className="bb-stat__foot flex flex-wrap items-center gap-1.5">{rollDigits(footer)}</span>
       ) : trend || comparison ? (
         <span className="bb-stat__foot flex flex-wrap items-center gap-1.5">
           {trend && TrendIcon && (
             <span className={cx("bb-trend inline-flex items-center gap-[3px]", TREND_CLASS[trend.sentiment ?? "neutral"])}>
               <TrendIcon className="bb-ico" aria-hidden />
               <span className="bb-sr">{TREND_WORD[trend.direction]} </span>
-              {trend.value}
+              {rollDigits(trend.value)}
             </span>
           )}
-          {comparison}
+          {rollDigits(comparison)}
         </span>
       ) : null}
       {barPct !== undefined && (
@@ -196,7 +198,7 @@ export function StatCard({
           <span style={{ width: `${barPct}%`, "--pct": `${barPct}%` } as CSSProperties} />
         </div>
       )}
-      {chart ? <div className="bb-stat__chart">{chart}</div> : null}
+      {chart ? <div className="bb-stat__chart">{rollDigits(chart)}</div> : null}
       {spark ? <Spark values={spark} /> : null}
     </>
   );

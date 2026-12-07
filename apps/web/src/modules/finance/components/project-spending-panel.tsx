@@ -3,7 +3,7 @@
 import { FolderKanban, ReceiptText } from "lucide-react";
 import type { ExpenseCategory, FinanceOverview, ProjectSpending } from "@big-brain/types";
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, formatTaka } from "@big-brain/shared";
-import { EmptyState, Table, type TableColumn } from "@big-brain/ui";
+import { EmptyState, RollingNumber, Table, type TableColumn } from "@big-brain/ui";
 
 /** Share of `part` in `whole`, one decimal, as the finance sheet shows it: "12.5%". */
 function share(part: number, whole: number): string {
@@ -74,13 +74,13 @@ export function ProjectSpendingPanel({ data }: { data: FinanceOverview | null })
                 <div key={c}>
                   <dt>{EXPENSE_CATEGORY_LABEL[c]}</dt>
                   <dd>
-                    {formatTaka(byCategory(c))} <small>{share(byCategory(c), grand)}</small>
+                    <RollingNumber value={formatTaka(byCategory(c))} id={`spending:${c}`} /> <small>{share(byCategory(c), grand)}</small>
                   </dd>
                 </div>
               ))}
               <div className="is-total">
                 <dt>Total</dt>
-                <dd>{formatTaka(grand)}</dd>
+                <dd><RollingNumber value={formatTaka(grand)} id="spending:total" /></dd>
               </div>
             </dl>
           ) : undefined

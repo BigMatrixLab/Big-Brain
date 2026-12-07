@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Banknote, Landmark, Pencil, ReceiptText, Wallet } from "lucide-react";
+import { Banknote, FolderKanban, Hash, Landmark, Pencil, ReceiptText, Tag, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import type { FinanceTransaction, Fund } from "@big-brain/types";
 import { formatDayKey, formatTaka, formatTakaCompact } from "@big-brain/shared";
-import { Button, MiniBars, MiniRanks, Panel, StatCard, StatusTag, type MiniBar } from "@big-brain/ui";
+import { Avatar, Button, MiniBars, MiniRanks, Panel, StatCard, StatusTag, type MiniBar } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { useAppearance } from "@/shared/theme/theme-provider";
 import { categoryRows, receivedShare, toReceive } from "../lib/fund-view";
@@ -136,19 +136,8 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
           }
         />
       </div>
-      <div className="bb-panel bb-cut flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 fui:hidden">
-        <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 type-ui">
-          {facts.map((f) => (
-            <div key={f.label} className="flex min-w-0 gap-1.5">
-              <dt className="bb-muted">{f.label}</dt>
-              <dd className={`m-0 min-w-0 break-words ${f.value ? "text-text" : "bb-muted"}`}>{f.value ?? "Not set"}</dd>
-            </div>
-          ))}
-        </dl>
-        <Button variant="ghost" size="sm" icon={Pencil} onClick={onEdit}>
-          Edit details
-        </Button>
-      </div>
+      {/* Standard: the grant's people and ids as a card. The facts as soft tiles, the RAs as a list with their pay. */}
+      <StandardGrantDetails fund={fund} onEdit={onEdit} />
       {/* FUI: the grant's people and ids as readout tiles in a titled card, like the portfolio's totals. */}
       <Panel
         title="Grant details"
@@ -189,5 +178,107 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
         </dl>
       </Panel>
     </section>
+  );
+}
+
+function GrantFact({ icon: Icon, label, empty, children }: { icon: LucideIcon; label: string; empty?: boolean; children: ReactNode }) {
+  return (
+    <div className="bb-grant__tile">
+      <dt>
+        <Icon className="bb-ico" aria-hidden />
+        {label}
+      </dt>
+      <dd className={empty ? "is-empty" : undefined}>{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Standard only (FUI keeps its readout card above): the grant's dates in the head, Edit details as its action, the
+ * facts (PI, award id, expense code, project) as soft tiles, and the research assistants as a list with each one's
+ * monthly salary from this fund and the monthly total.
+ */
+function StandardGrantDetails({ fund, onEdit }: { fund: Fund; onEdit: () => void }) {
+  const salaries = fund.assistants.map((p) => fund.assistantSalaries[p.id]).filter((n): n is number => n !== undefined);
+  const monthly = salaries.reduce((sum, n) => sum + n, 0);
+  return (
+    <Panel
+      title="Grant details"
+      className="bb-grant fui:hidden"
+      meta={`${formatDayKey(fund.startsOn)} to ${formatDayKey(fund.endsOn)}`}
+      actions={
+        <Button variant="secondary" size="sm" icon={Pencil} onClick={onEdit}>
+          Edit details
+        </Button>
+      }
+    >
+      <div className="bb-grant__body">
+        <dl className="bb-grant__facts">
+          <GrantFact icon={UserRound} label="Principal investigator" empty={!fund.pi && !fund.piName}>
+            {fund.pi ? (
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <Avatar name={fund.pi.name} color={fund.pi.role.color} src={fund.pi.avatarUrl} size="sm" />
+                <span className="min-w-0 truncate">{fund.pi.name}</span>
+              </span>
+            ) : (
+              (fund.piName ?? "Not set")
+            )}
+          </GrantFact>
+          <GrantFact icon={Hash} label="Award ID" empty={!fund.awardId}>
+            {fund.awardId ? <span className="bb-mono">{fund.awardId}</span> : "Not set"}
+          </GrantFact>
+          <GrantFact icon={Tag} label="Expense code" empty={!fund.code}>
+            {fund.code ? <span className="bb-grant__code">{fund.code}</span> : "Not set"}
+          </GrantFact>
+          <GrantFact icon={FolderKanban} label="Project" empty={!fund.project}>
+            {fund.project ? (
+              <Link className="bb-link" href={routes.project(fund.project.id)}>
+                {fund.project.name}
+              </Link>
+            ) : (
+              "None"
+            )}
+          </GrantFact>
+        </dl>
+        <section className="bb-grant__ras" aria-labelledby={`grant-ras-${fund.id}`}>
+          <h3 id={`grant-ras-${fund.id}`} className="bb-grant__rashead">
+            <span className="inline-flex items-center gap-2">
+              <Users className="bb-ico" aria-hidden />
+              Research assistants
+            </span>
+            <span className="bb-grant__count">{fund.assistants.length}</span>
+          </h3>
+          {fund.assistants.length === 0 ? (
+            <p className="bb-grant__none">No research assistants on this fund yet.</p>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {fund.assistants.map((p) => {
+                const pay = fund.assistantSalaries[p.id];
+                return (
+                  <li key={p.id} className="bb-grant__ra">
+                    <Avatar name={p.name} color={p.role.color} src={p.avatarUrl} size="sm" />
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                    {pay !== undefined ? (
+                      <span className="bb-grant__pay">
+                        {formatTaka(pay)}
+                        <small> a month</small>
+                      </span>
+                    ) : (
+                      <span className="bb-grant__pay is-empty">No salary set</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {monthly > 0 ? (
+            <div className="bb-grant__total">
+              <span>Salaries each month</span>
+              <b>{formatTaka(monthly)}</b>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </Panel>
   );
 }

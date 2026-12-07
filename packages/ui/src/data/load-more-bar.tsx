@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown, CircleCheck, ListChecks, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
-
+import { RollingNumber } from "../display/rolling-number";
 
 export interface LoadMoreBarProps {
   /** Items on screen. */
@@ -41,11 +41,11 @@ export function LoadMoreBar({ shown, total, noun, next, hasMore, onLoadMore, bus
         <span className="bb-loadbar__value">
           {total !== undefined ? (
             <>
-              {shown} <span>of {total}</span> {noun}
+              <RollingNumber value={shown} /> <span>of <RollingNumber value={total} /></span> {noun}
             </>
           ) : (
             <>
-              {shown} {noun}
+              <RollingNumber value={shown} /> {noun}
             </>
           )}
         </span>

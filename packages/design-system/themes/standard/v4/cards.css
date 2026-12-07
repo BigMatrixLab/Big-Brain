@@ -548,5 +548,28 @@
 :root .bb-sheet__body .bb-expense--bare .bb-kv > dd { text-align: right; color: var(--text); overflow-wrap: anywhere; }
 :root .bb-sheet__body .bb-expense--bare .bb-kv > :is(dt, dd):nth-last-child(-n + 2) { box-shadow: none; }
 
+/* ---------- Grant details (fund page): facts as soft tiles beside a list of the research assistants ---------- */
+.bb-grant__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 1024px) { .bb-grant__body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; } }
+.bb-grant__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+@media (max-width: 479px) { .bb-grant__facts { grid-template-columns: minmax(0, 1fr); } }
+.bb-grant__tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--text) 3.5%, var(--surface)); }
+.bb-grant__tile dt { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-grant__tile dt .bb-ico { width: 14px; height: 14px; }
+.bb-grant__tile dd { min-width: 0; margin: 0; font: 500 14px/22px var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.bb-grant__tile dd.is-empty { font-weight: 400; color: var(--text-muted); }
+.bb-grant__code { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--separator); font: 600 12px/16px var(--font-mono); letter-spacing: 0.04em; }
+.bb-grant__ras { display: flex; flex-direction: column; min-width: 0; padding: 0 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-grant__rashead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 12px 0 8px; font: 600 14px/20px var(--font-body); color: var(--text); }
+.bb-grant__rashead .bb-ico { width: 15px; height: 15px; color: var(--text-muted); }
+.bb-grant__count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 7%, transparent); font: 500 12px/16px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bb-grant__ra { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 0; box-shadow: inset 0 1px 0 var(--separator); font: 500 14px/20px var(--font-body); color: var(--text); }
+.bb-grant__pay { flex: none; font: 600 14px/20px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-grant__pay small { font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-grant__pay.is-empty { font-weight: 400; color: var(--text-muted); }
+.bb-grant__none { margin: 0; padding: 9px 0 12px; box-shadow: inset 0 1px 0 var(--separator); font: 400 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-grant__total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0 12px; box-shadow: inset 0 1px 0 var(--separator); font: 400 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-grant__total b { font: 600 14px/20px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text); }
+
 /* An action row under the facts, divided by a rule: no rule, the buttons sit under the tile. */
 .bb-sheet__body div.border-t.pt-4:has(.bb-btn):not(:has(section, dl)) { border-top-width: 0 !important; padding-top: 0 !important; }

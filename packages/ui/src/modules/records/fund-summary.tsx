@@ -18,6 +18,7 @@ import { cx } from "../../lib/cx";
 import { Button } from "../../actions/button";
 import { EmptyState } from "../../display/empty-state";
 import { LoadingRegion, Skeleton, SkeletonItem } from "../../display/loader";
+import { RollingNumber } from "../../display/rolling-number";
 import { StatusTag } from "../../display/status-tag";
 import { SegmentBar } from "../../data/segment-bar";
 import { formatMonth, formatTakaExact } from "./records-format";
@@ -200,7 +201,7 @@ export function FundSummary({
             <Wallet className="bb-ico" aria-hidden />
             Total
           </span>
-          <b className="tabular-nums [overflow-wrap:anywhere]">{formatTakaExact(totalPoisha)}</b>
+          <b className="tabular-nums [overflow-wrap:anywhere]"><RollingNumber value={formatTakaExact(totalPoisha)} id={`fund:${name}:total`} /></b>
           {/* Standard: the whole, split into what is spent and what is left, in the two tiles' colours. */}
           <TileBar pct={100} tone={over ? "var(--danger)" : "var(--accent)"} inner={{ pct: over ? 0 : fundPct(spentPoisha, totalPoisha), tone: "var(--attention)" }} />
         </div>
@@ -209,7 +210,7 @@ export function FundSummary({
             <ReceiptText className="bb-ico" aria-hidden />
             Spent
           </span>
-          <b className="tabular-nums [overflow-wrap:anywhere]">{formatTakaExact(spentPoisha)}</b>
+          <b className="tabular-nums [overflow-wrap:anywhere]"><RollingNumber value={formatTakaExact(spentPoisha)} id={`fund:${name}:spent`} /></b>
           <small className="bb-fund__pct">{fundPct(spentPoisha, totalPoisha)}% of total</small>
           <TileBar pct={fundPct(spentPoisha, totalPoisha)} tone="var(--attention)" />
         </div>
@@ -223,7 +224,7 @@ export function FundSummary({
             {over ? <CircleAlert className="bb-ico" aria-hidden /> : <Banknote className="bb-ico" aria-hidden />}
             {over ? "Over by" : "Left"}
           </span>
-          <b className={cx("tabular-nums [overflow-wrap:anywhere]", over && "text-danger")}>{formatTakaExact(Math.abs(left))}</b>
+          <b className={cx("tabular-nums [overflow-wrap:anywhere]", over && "text-danger")}><RollingNumber value={formatTakaExact(Math.abs(left))} id={`fund:${name}:left`} /></b>
           <small className={cx("bb-fund__pct", over && "text-danger")}>
             {fundPct(Math.abs(left), totalPoisha)}% {over ? "over" : "of total"}
           </small>

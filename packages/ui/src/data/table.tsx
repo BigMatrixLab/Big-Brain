@@ -14,6 +14,7 @@ import { Button } from "../actions/button";
 import { cardCodeStyle } from "../lib/card-code";
 import { CardScroll } from "../lib/card-scroll";
 import { cx } from "../lib/cx";
+import { rollDigits } from "../display/rolling-number";
 import {
   nextSort,
   sortRows,
@@ -294,7 +295,7 @@ export function Table<Row>({
           </span>
           {headMeta ? (
             <span>
-              <span className="bb-panel__meta">{headMeta}</span>
+              <span className="bb-panel__meta">{rollDigits(headMeta)}</span>
             </span>
           ) : null}
         </div>
@@ -305,7 +306,7 @@ export function Table<Row>({
               {title ? <Heading className="bb-tablecard__heading">{title}</Heading> : null}
               {titleMeta ? (
                 <span className="bb-tablecard__meta" aria-live="polite">
-                  {titleMeta}
+                  {rollDigits(titleMeta)}
                 </span>
               ) : null}
             </span>
@@ -417,7 +418,8 @@ export function Table<Row>({
                         className={cx(column.numeric && "is-num", column.cellClassName)}
                         style={column.numeric ? undefined : alignStyle(alignFor(column))}
                       >
-                        {column.cell(row, index)}
+                        {/* Numbers in plain cell markup roll in (and roll when they change). */}
+                        {rollDigits(column.cell(row, index))}
                       </td>
                     ))}
                     {rowActions && (

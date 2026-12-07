@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { cx } from "../../lib/cx";
 import { Avatar } from "../../display/avatar";
+import { RollingNumber } from "../../display/rolling-number";
 import { IconButton } from "../../actions/icon-button";
 import {
   announce,
@@ -363,7 +364,11 @@ export function KanbanCard({
       )}
       <span className={cx("bb-kcard__title", movable && labels.length === 0 && "pr-7")}>{card.title}</span>
       {card.subtitle && <span className="bb-kcard__sub type-meta text-text-muted">{card.subtitle}</span>}
-      {card.figure && <span className="bb-kcard__figure bb-mono type-ui font-medium text-text">{card.figure}</span>}
+      {card.figure && (
+        <span className="bb-kcard__figure bb-mono type-ui font-medium text-text">
+          <RollingNumber value={card.figure} id={`card:${card.id}`} />
+        </span>
+      )}
       {(hasMeta || assignees.length > 0) && (
         <div className="bb-kcard__foot">
           <span className="bb-kcard__meta">

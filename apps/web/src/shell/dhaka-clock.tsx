@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Calendar } from "lucide-react";
 import { displayHour, formatDate, formatShortDate, formatTime, timeZoneLabel } from "@big-brain/shared";
-import { cx } from "@big-brain/ui";
+import { cx, RollingNumber } from "@big-brain/ui";
 
 /** Current time, updated at the start of each minute. Null until mounted, so the static HTML matches. */
 function useMinuteClock(): Date | null {
@@ -54,7 +54,7 @@ export function SidebarClock({ compact, className }: { compact?: boolean; classN
           {zone} time: {date}, {time}
         </span>
         <time dateTime={now.toISOString()} className="bb-clock__face" aria-hidden>
-          {face}
+<RollingNumber value={face} />
         </time>
         <span className="bb-clock__period" aria-hidden>
           {period}
@@ -71,7 +71,7 @@ export function SidebarClock({ compact, className }: { compact?: boolean; classN
       </span>
       <span className="bb-clock__main" aria-hidden>
         <time dateTime={now.toISOString()} className="bb-clock__face">
-          {face}
+<RollingNumber value={face} />
         </time>
         <span className="bb-clock__period">{period}</span>
         <span className="bb-clock__zone">{zone}</span>
