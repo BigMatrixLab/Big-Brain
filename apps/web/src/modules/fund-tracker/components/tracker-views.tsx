@@ -176,7 +176,7 @@ export function TrackerStats({ cards, summary, loading, today }: { cards: readon
         value={formatTakaCompact(summary.approvedPoisha)}
         tabular
         footer={<span className="bb-muted">{summary.approvedCount === 1 ? "1 fund opened" : `${summary.approvedCount} funds opened`}</span>}
-        chart={funds.length > 0 ? <MiniRanks rows={funds.map((f) => ({ id: f.id, label: f.title, value: Math.round(f.amountPoisha / 1_00_000_00) }))} tone="success" label="Approved calls, in lakh" /> : null}
+        chart={funds.length > 0 ? <MiniRanks rows={funds.map((f) => ({ id: f.id, label: f.title, value: Math.round(f.amountPoisha / 1_00_000_00) }))} tone="success" formatValue={(n) => `৳${n} lakh`} label="Approved calls, in lakh" /> : null}
       />
       <StatCard
         label="Success rate"

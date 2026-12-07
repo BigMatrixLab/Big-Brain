@@ -11,8 +11,8 @@ const GAP = 8;
 const ARROW = 19;
 
 export interface FloatingTipProps {
-  /** The element the tooltip points at. Nothing shows while it is null. */
-  anchor: HTMLElement | null;
+  /** The element the tooltip points at (HTML or an SVG mark). Nothing shows while it is null. */
+  anchor: Element | null;
   children: ReactNode;
   id?: string;
   role?: string;
@@ -20,6 +20,8 @@ export interface FloatingTipProps {
   ariaHidden?: boolean;
   /** Keep it mounted but hidden (the Tooltip component, for aria-describedby). */
   hidden?: boolean;
+  /** "above" puts it over the anchor when there is room (split bars, so it never covers the list under them). */
+  placement?: "below" | "above";
   className?: string;
   onPointerEnter?: PointerEventHandler<HTMLSpanElement>;
   onPointerLeave?: PointerEventHandler<HTMLSpanElement>;
@@ -32,7 +34,7 @@ export interface FloatingTipProps {
  * inside the viewport, flips above when there is no room below, and follows
  * the anchor when the page or a card scrolls.
  */
-export function FloatingTip({ anchor, children, id, role, ariaHidden, hidden, className, onPointerEnter, onPointerLeave }: FloatingTipProps) {
+export function FloatingTip({ anchor, children, id, role, ariaHidden, hidden, placement = "below", className, onPointerEnter, onPointerLeave }: FloatingTipProps) {
   const isClient = useIsClient();
   const tipRef = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number; arrow: number; above: boolean } | null>(null);
@@ -48,11 +50,12 @@ export function FloatingTip({ anchor, children, id, role, ariaHidden, hidden, cl
     const centre = box.left + Math.min(box.width / 2, 24);
     const left = Math.round(Math.max(EDGE, Math.min(centre - ARROW, viewW - EDGE - width)));
     const below = box.bottom + GAP;
-    const above = below + height > viewH - EDGE && box.top - GAP - height >= EDGE;
+    const roomAbove = box.top - GAP - height >= EDGE;
+    const above = placement === "above" ? roomAbove : below + height > viewH - EDGE && roomAbove;
     const top = Math.round(above ? box.top - GAP - height : below);
     const arrow = Math.round(Math.max(8, Math.min(centre - left, width - 8)));
     setPlace((p) => (p && p.left === left && p.top === top && p.arrow === arrow && p.above === above ? p : { left, top, arrow, above }));
-  }, [anchor, hidden]);
+  }, [anchor, hidden, placement]);
 
   useLayoutEffect(() => {
     measure();

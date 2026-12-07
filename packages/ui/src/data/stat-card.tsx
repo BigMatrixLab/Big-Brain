@@ -1,6 +1,9 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { MarkTooltip, TipBody, useMarkTip } from "../charts/mark-tip";
 import { cardCodeStyle } from "../lib/card-code";
 import { cx } from "../lib/cx";
 import { Skeleton } from "../display/loader";
@@ -118,6 +121,7 @@ export function StatCard({
   loading,
   className,
 }: StatCardProps) {
+  const tip = useMarkTip<"bar">();
   const bar = typeof progress === "number" ? progress : meter;
   const barPct = typeof bar === "number" && Number.isFinite(bar) ? Math.min(100, Math.max(0, bar)) : undefined;
   const codeStyle = cardCodeStyle(label);
@@ -183,8 +187,14 @@ export function StatCard({
           {rollDigits(comparison)}
         </span>
       ) : null}
+      {barPct !== undefined && tip.active ? (
+        <MarkTooltip anchor={tip.anchor}>
+          <TipBody title={label} value={`${Math.round(barPct)}%`} note={typeof value === "string" || typeof value === "number" ? String(value) : undefined} />
+        </MarkTooltip>
+      ) : null}
       {barPct !== undefined && (
         <div
+          {...tip.bind("bar")}
           // A meter-only bar is Standard's; FUI keeps the cards it had.
           className={cx("bb-progress", typeof progress !== "number" && "fui:hidden")}
           // Standard lights the ticks in the card's tone (v4/charts.css); FUI does not read --bar-tone.

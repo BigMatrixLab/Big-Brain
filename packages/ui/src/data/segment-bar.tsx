@@ -1,8 +1,11 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import type { LucideIcon } from "lucide-react";
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import { formatTaka } from "@big-brain/shared";
 import { cx } from "../lib/cx";
+import { MarkTooltip, TipBody, useMarkTip } from "../charts/mark-tip";
 import { StatusTag } from "../display/status-tag";
 import { RollingNumber } from "../display/rolling-number";
 
@@ -51,6 +54,7 @@ export function SegmentBar({ label, used, total, money, formatValue, icon: Icon,
   const valueText = over
     ? `${usedText} of ${totalText}, ${overBy}% over`
     : `${usedText} of ${totalText}, ${pct}% used`;
+  const tip = useMarkTip<"bar">();
 
   return (
     <div className={cx("bb-meter min-w-0", className)}>
@@ -87,8 +91,18 @@ export function SegmentBar({ label, used, total, money, formatValue, icon: Icon,
           </span>
         </span>
       </div>
+      {tip.active ? (
+        <MarkTooltip anchor={tip.anchor}>
+          <TipBody
+            title={label}
+            value={`${usedText} of ${totalText}`}
+            note={over ? `${overBy}% over the limit` : `${pct}% used, ${format(Math.max(0, total - used))} left`}
+          />
+        </MarkTooltip>
+      ) : null}
       <div
         className="bb-segbar"
+        {...tip.bind("bar")}
         style={{ "--segs": segments, ...(tone ? { "--tone": tone } : {}) } as CSSProperties}
         role="meter"
         aria-label={`${label} used`}

@@ -2023,7 +2023,23 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-roll__col { position: relative; display: inline-block; clip-path: inset(0 -0.15em); }
 .bb-roll__col::before { content: "0"; visibility: hidden; }
 .bb-roll__wheel { position: absolute; inset: 0; }
-.bb-roll__glyph { position: absolute; inset: 0; text-align: center; transform: translateY(calc(var(--o, 0) * 100%)); }
+/* The window is one em tall around the numerals (line-height 1), not the whole line, so digits rolling past never show
+   in the line's empty space above and below a large figure. Its baseline is still the line's, so a resting number sits
+   exactly where plain text would. Rows are 1.2em apart, so a neighbour never peeks into the window at rest. */
+.bb-roll__col { --row: 1.2em; line-height: 1; }
+/* While a digit rolls, the window's top and bottom fade out, so a digit passing by shows only in the numerals' band
+   and fades as it leaves (like a split bar chart's readout). It eases back to a full window as the digit lands. */
+@property --roll-fade { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.bb-roll__col {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 var(--roll-fade), #000 calc(100% - var(--roll-fade)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 var(--roll-fade), #000 calc(100% - var(--roll-fade)), transparent 100%);
+}
+.bb-roll__col.is-roll-a { animation: bb-roll-fade-a var(--roll-ms) var(--roll-ease) both; }
+.bb-roll__col.is-roll-b { animation: bb-roll-fade-b var(--roll-ms) var(--roll-ease) both; }
+@keyframes bb-roll-fade-a { from { --roll-fade: 38%; } 75% { --roll-fade: 30%; } to { --roll-fade: 0%; } }
+@keyframes bb-roll-fade-b { from { --roll-fade: 38%; } 75% { --roll-fade: 30%; } to { --roll-fade: 0%; } }
+@media (prefers-reduced-motion: reduce) { .bb-roll__col.is-roll-a, .bb-roll__col.is-roll-b { animation: none; } }
+.bb-roll__glyph { position: absolute; inset: 0; text-align: center; transform: translateY(calc(var(--o, 0) * var(--row))); }
 .bb-roll__glyph::before { content: attr(data-g); }
 .bb-roll__col.is-roll-a > .bb-roll__wheel { animation: bb-roll-a var(--roll-ms) var(--roll-ease) both; }
 .bb-roll__col.is-roll-b > .bb-roll__wheel { animation: bb-roll-b var(--roll-ms) var(--roll-ease) both; }
@@ -2032,15 +2048,51 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-roll__col { --roll-ease: cubic-bezier(0.33, 1, 0.68, 1); --roll-ms: max(600ms, calc(120ms * max(var(--from, 0), calc(var(--from, 0) * -1)) + 300ms)); }
 .bb-roll__col.is-spin-in { --roll-ease: cubic-bezier(0.4, 0.15, 0.2, 1); --roll-ms: calc(1400ms + var(--i, 0) * 100ms); }
 @keyframes bb-roll-a {
-  from { transform: translateY(calc(var(--from, 0) * 100%)); filter: blur(0.06em); }
+  from { transform: translateY(calc(var(--from, 0) * var(--row))); filter: blur(0.06em); }
   55% { filter: blur(0.03em); }
   to { transform: none; filter: none; }
 }
 @keyframes bb-roll-b {
-  from { transform: translateY(calc(var(--from, 0) * 100%)); filter: blur(0.06em); }
+  from { transform: translateY(calc(var(--from, 0) * var(--row))); filter: blur(0.06em); }
   55% { filter: blur(0.03em); }
   to { transform: none; filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bb-roll__col.is-roll-a > .bb-roll__wheel, .bb-roll__col.is-roll-b > .bb-roll__wheel { animation: none; }
 }
+
+/* ---------- Chart hover tooltips (MarkTooltip / TipBody, packages/ui), both themes ----------
+   The mark's name, its figure (rolling to the new value as the pointer moves from mark to mark) and a short note.
+   The tooltip box itself is each theme's .bb-charttip / .bb-tooltip. A hovered mini mark lifts a little. */
+.bb-tipbody { display: grid; gap: 2px; min-width: 120px; }
+.bb-tipbody__title { font-weight: 600; font-size: 12px; line-height: 16px; opacity: 0.8; }
+.bb-tipbody__value { font-weight: 600; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.bb-tipbody__note { font-size: 12px; line-height: 16px; opacity: 0.72; }
+[data-theme="fui"] .bb-tipbody__title, [data-theme="fui"] .bb-tipbody__note { font-family: var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.bb-mini__col, .bb-mini__rank, .bb-mini__cells > i.is-on, .bb-sharebar > i, .bb-stack__bar > i, .bb-donut__item, .bb-segbar, .bb-gauge svg, .bb-stat .bb-progress, .bb-fund__figure .bb-progress { cursor: default; }
+.bb-mini__col.is-hover > i, .bb-mini__cells > i.is-hover { filter: brightness(1.12) saturate(1.1); }
+.bb-mini__rank.is-hover .bb-mini__name { color: var(--text); }
+
+/* ---------- Split bars on hover (bb-split: stacked bars, Standard's share bar, mini split bars), both themes ----------
+   Like a split bar chart: the hovered part widens while the others close up (widths from splitWidths) and dim to half,
+   and its colour deepens. Cells (mini split, people counts) cannot widen, so they only dim and deepen. */
+.bb-split > :is(i, span) { transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), left 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bb-split.is-focus > :is(i, span):not(.is-hover) { opacity: 0.45; }
+.bb-split.is-focus > :is(i, span).is-hover { filter: saturate(1.25) brightness(0.9); }
+[data-mode="dark"] .bb-split.is-focus > :is(i, span).is-hover, [data-theme="fui"] .bb-split.is-focus > :is(i, span).is-hover { filter: saturate(1.2) brightness(1.15); }
+/* Fund card: the Total bar's parts take the pointer (side by side, not stacked), and the budget heads dim around the
+   one under the pointer; its bar deepens. */
+.bb-fund__split { cursor: default; }
+.bb-fund__split > span { cursor: pointer; }
+.bb-fund__heads > li { transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bb-fund__heads.is-focus > li:not(.is-hover) { opacity: 0.45; }
+.bb-fund__heads > li.is-hover :is(.bb-meter__fill, .bb-segbar > i.on, .bb-meter__over) { filter: saturate(1.25) brightness(0.9); transition: filter 200ms ease; }
+[data-mode="dark"] .bb-fund__heads > li.is-hover :is(.bb-meter__fill, .bb-segbar > i.on), [data-theme="fui"] .bb-fund__heads > li.is-hover :is(.bb-meter__fill, .bb-segbar > i.on) { filter: saturate(1.2) brightness(1.2); }
+@media (prefers-reduced-motion: reduce) { .bb-fund__heads > li { transition: none; } }
+.bb-split__counts > span { transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease; }
+.bb-split__counts.is-focus > span:not(.is-on) { opacity: 0.4; }
+.bb-split__counts > span.is-on { color: var(--text); font-weight: 600; }
+.bb-split__share { font-weight: inherit; color: var(--text-muted); }
+.bb-split__readout { transition: color 200ms ease; }
+.bb-split__readout.is-on { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .bb-split > i { transition: none; } }

@@ -1,6 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../lib/cx";
 import { ChartDataTable, ChartFrame, useRovingMarks, type ChartStatus } from "./chart-parts";
+import { MarkTooltip, TipBody, splitWidths, useMarkTip } from "./mark-tip";
+import { RollingNumber } from "../display/rolling-number";
 import { partColor, percentOf, type ChartTone } from "./tones";
 import { ChartReadouts, type ChartReadout } from "./readouts";
 
@@ -69,6 +71,9 @@ export function DonutChart({
   const parts = data.map((d, i) => ({ ...d, color: partColor(i, d.tone), share: percentOf(Math.max(0, d.value), total) }));
   const drawn = parts.filter((p) => p.value > 0);
   const marks = useRovingMarks(drawn.length);
+  // Hover tooltip for every part: the ring's arcs (pointing at the arc's middle), Standard's share bar and the list.
+  const tip = useMarkTip<string>();
+  const tipPart = tip.active !== null ? parts.find((p) => p.id === tip.active) : undefined;
   const active = marks.active !== null ? drawn[marks.active] : undefined;
   const largest = drawn.reduce<(typeof drawn)[number] | undefined>((top, p) => (!top || p.value > top.value ? p : top), undefined);
   const shown = active ?? (center === "largest" ? largest : undefined);
@@ -95,12 +100,21 @@ export function DonutChart({
   );
   // Standard colours plain parts by rank (ink for the largest, then the accent, then greys); toned parts keep their tone.
   const rankColor = (p: (typeof parts)[number]) => (p.tone ? p.color : partColor(rank.get(p.id) ?? 0));
+  // Standard's share bar: the part under the pointer (bar, list or ring) widens, the rest dim and close up.
+  const focusPart = tipPart ?? active;
+  const ordered = drawn.slice().sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  const focusIndex = focusPart ? ordered.findIndex((p) => p.id === focusPart.id) : -1;
+  const barWidths = splitWidths(
+    ordered.map((p) => p.value),
+    focusIndex >= 0 ? focusIndex : null,
+  );
 
   const legend = (
     <ul className="bb-donut__legend m-0 list-none p-0">
       {parts.map((p) => (
         <li
           key={p.id}
+          {...tip.bind(p.id)}
           className={cx("bb-donut__item", active && active.id !== p.id && "is-dim", p.value <= 0 && "is-zero")}
           style={{ "--part": p.color, "--part-rank": rankColor(p), "--share": `${p.share}%`, "--rank": rank.get(p.id) ?? 0 } as CSSProperties}
         >
@@ -126,23 +140,22 @@ export function DonutChart({
     >
       {/* Standard: the total as a hero figure over one 100% bar, then the ranked list (no ring). */}
       <div className="bb-donut__lead fui:hidden">
+        {/* The readout: the total, or the hovered part's value and share (its digits roll from one to the next). */}
         <span className="bb-figrow">
           <span className="bb-fig">
-            {formatValue(total)}
-            <small>{centerLabel}</small>
+            <RollingNumber value={focusPart ? formatValue(focusPart.value) : formatValue(total)} />
+            <small>{focusPart ? `${focusPart.label} · ${focusPart.share}%` : centerLabel}</small>
           </span>
         </span>
-        <span className="bb-sharebar" role="img" aria-label={summary ?? autoSummary}>
-          {drawn
-            .slice()
-            .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
-            .map((p) => (
-              <i
-                key={p.id}
-                className={cx(active && active.id === p.id && "is-on")}
-                style={{ "--part": rankColor(p), width: `${(p.value / total) * 100}%` } as CSSProperties}
-              />
-            ))}
+        <span className={cx("bb-sharebar bb-split", focusPart && "is-focus")} role="img" aria-label={summary ?? autoSummary}>
+          {ordered.map((p, i) => (
+            <i
+              key={p.id}
+              {...tip.bind(p.id)}
+              className={cx(focusPart?.id === p.id && "is-on is-hover")}
+              style={{ "--part": rankColor(p), width: `${barWidths[i] ?? 0}%` } as CSSProperties}
+            />
+          ))}
         </span>
       </div>
       {readouts && readouts.length > 0 ? <ChartReadouts items={readouts} /> : null}
@@ -164,10 +177,29 @@ export function DonutChart({
           </g>
           {arcs.map(({ part, start: from, length }, index) => {
             const on = marks.active === index;
+            const roving = marks.props(index);
+            // The tooltip points at the arc's middle (a dot drawn there), not at the whole ring.
+            const mid = (target: SVGElement) => target.ownerSVGElement?.querySelector(`[data-mid="${index}"]`) ?? target;
             return (
               <circle
                 key={part.id}
-                {...marks.props(index)}
+                {...roving}
+                onMouseEnter={(event) => {
+                  roving.onMouseEnter();
+                  tip.show(part.id, mid(event.currentTarget));
+                }}
+                onMouseLeave={() => {
+                  roving.onMouseLeave();
+                  tip.hide();
+                }}
+                onFocus={(event) => {
+                  roving.onFocus();
+                  tip.show(part.id, mid(event.currentTarget));
+                }}
+                onBlur={() => {
+                  roving.onBlur();
+                  tip.hide();
+                }}
                 role="img"
                 aria-label={`${part.label}: ${formatValue(part.value)}, ${part.share}%`}
                 className={cx("seg outline-none", on && "is-on", marks.active !== null && !on && "is-dim")}
@@ -183,6 +215,11 @@ export function DonutChart({
             );
           })}
           <circle className="gaps" cx="80" cy="80" r="62" pathLength={100} transform="rotate(-90 80 80)" aria-hidden />
+          {/* A point at the middle of each arc, for its tooltip to point at. */}
+          {arcs.map(({ part, start: from, length }, index) => {
+            const angle = ((from + length / 2) / 100) * Math.PI * 2 - Math.PI / 2;
+            return <circle key={`mid-${part.id}`} data-mid={index} cx={80 + 62 * Math.cos(angle)} cy={80 + 62 * Math.sin(angle)} r="0.5" fill="none" aria-hidden />;
+          })}
           <text className="bb-donut__total" x="80" y="84" textAnchor="middle" aria-hidden {...fit(centerText, 14, 84)}>
             {centerText}
           </text>
@@ -202,6 +239,13 @@ export function DonutChart({
         rows={parts.map((p) => ({ id: p.id, label: p.label, values: [formatValue(p.value), `${p.share}%`] }))}
         visible={tableOpen}
       />
+      {/* Only the ring (FUI) gets a tooltip: on Standard's share bar and the list, the figure above already reads out
+          the hovered part, like a split bar chart, so a tooltip would cover the list for nothing. */}
+      {tipPart && typeof SVGElement !== "undefined" && tip.anchor instanceof SVGElement ? (
+        <MarkTooltip anchor={tip.anchor}>
+          <TipBody title={tipPart.label} value={formatValue(tipPart.value)} note={`${tipPart.share}% of ${formatValue(total)}`} />
+        </MarkTooltip>
+      ) : null}
     </ChartFrame>
   );
 }

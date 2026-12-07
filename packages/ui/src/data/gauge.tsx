@@ -1,5 +1,8 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import { cx } from "../lib/cx";
+import { MarkTooltip, TipBody, useMarkTip } from "../charts/mark-tip";
 
 export type GaugeTone = "accent" | "success" | "attention" | "danger";
 
@@ -33,12 +36,18 @@ export function Gauge({ value, label, unit, tone = "accent", className }: GaugeP
   const fill = Math.min(100, Math.max(0, shown));
   const toneVar = TONE_VAR[tone];
   const filled = Math.round((fill / 100) * RING_TICKS);
+  const tip = useMarkTip<"ring">();
   return (
     <figure
       className={cx("bb-gauge m-0", className)}
       style={toneVar ? ({ "--tone": toneVar } as CSSProperties) : undefined}
     >
-      <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label={`${label} ${shown} percent`}>
+      {tip.active ? (
+        <MarkTooltip anchor={tip.anchor}>
+          <TipBody title={label} value={`${shown}%`} note={unit ? `of ${unit}` : undefined} />
+        </MarkTooltip>
+      ) : null}
+      <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label={`${label} ${shown} percent`} {...tip.bind("ring")}>
         {TICKS.map((deg) => (
           <line
             key={deg}

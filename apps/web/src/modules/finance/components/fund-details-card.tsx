@@ -14,6 +14,9 @@ import { categoryRows, receivedShare, toReceive } from "../lib/fund-view";
  * The grant's header, kept short: award, received (with what is still to come from the funder),
  * spent and remaining (with what is in hand now), then one line of PI, RAs, award id and code.
  */
+/** The category charts count in lakh of taka (one decimal): "৳3.4 lakh" in their tooltips. */
+const lakhText = (n: number) => `৳${n.toLocaleString("en", { maximumFractionDigits: 1 })} lakh`;
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Money received in each of the last six months that have any entry (oldest first), for the Received card. */
@@ -79,7 +82,7 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
           value={money(fund.totalPoisha)}
           tabular
           footer={<span className="bb-muted">From {fund.source}</span>}
-          chart={budgetRanks.length > 0 ? <MiniRanks rows={budgetRanks} keepOrder max={scale} colorBy="category" label="Budget by category, in lakh" /> : null}
+          chart={budgetRanks.length > 0 ? <MiniRanks rows={budgetRanks} keepOrder max={scale} colorBy="category" formatValue={lakhText} label="Budget by category, in lakh" /> : null}
         />
         <StatCard
           label="Received"
@@ -92,7 +95,7 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
           progress={fui ? undefined : Math.min(100, receivedShare(fund))}
           chart={
             receivedBars.length > 0 ? (
-              <MiniBars bars={receivedBars} highlight={receivedBars.length - 1} label={`Received per month: ${receivedBars.map((b) => `${b.label} ${formatTakaCompact(b.value)}`).join(", ")}`} />
+              <MiniBars bars={receivedBars} highlight={receivedBars.length - 1} formatValue={formatTakaCompact} label={`Received per month: ${receivedBars.map((b) => `${b.label} ${formatTakaCompact(b.value)}`).join(", ")}`} />
             ) : null
           }
           footer={
@@ -118,7 +121,7 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
           tabular
           footer={<span className="bb-muted">{spentPct}% of the award</span>}
           meter={fund.totalPoisha > 0 ? spentPct : undefined}
-          chart={byCategory.length > 0 ? <MiniRanks rows={byCategory} keepOrder max={scale} colorBy="category" label="Spent by category, in lakh" /> : null}
+          chart={byCategory.length > 0 ? <MiniRanks rows={byCategory} keepOrder max={scale} colorBy="category" formatValue={lakhText} label="Spent by category, in lakh" /> : null}
         />
         <StatCard
           label="Remaining"
@@ -128,7 +131,7 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
           value={money(remaining)}
           tabular
           meter={fund.totalPoisha > 0 ? Math.round((Math.max(0, remaining) * 100) / fund.totalPoisha) : undefined}
-          chart={leftRanks.length > 0 ? <MiniRanks rows={leftRanks} keepOrder max={scale} colorBy="category" label="Left in each category's budget, in lakh" /> : null}
+          chart={leftRanks.length > 0 ? <MiniRanks rows={leftRanks} keepOrder max={scale} colorBy="category" formatValue={lakhText} label="Left in each category's budget, in lakh" /> : null}
           footer={
             <span className={fund.balancePoisha < 0 ? "text-danger" : undefined}>
               <span className="bb-mono font-semibold">{formatTaka(fund.balancePoisha)}</span> in hand now

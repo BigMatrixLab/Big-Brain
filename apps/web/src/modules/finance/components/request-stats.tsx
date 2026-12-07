@@ -151,7 +151,7 @@ export function MyRequestStats({ rows }: { rows: readonly ExpenseRequest[] | nul
         tabular
         className="bb-stat--stack"
         footer={<span className="bb-muted">Not counting rejected</span>}
-        chart={asked.length > 0 ? <MiniBars bars={askedBars} highlight={askedBars.length - 1} label={spokenBars("Asked per month", askedBars)} /> : null}
+        chart={asked.length > 0 ? <MiniBars bars={askedBars} highlight={askedBars.length - 1} formatValue={formatTaka} label={spokenBars("Asked per month", askedBars)} /> : null}
       />
       <StatCard
         label="Waiting for payment"
@@ -171,7 +171,7 @@ export function MyRequestStats({ rows }: { rows: readonly ExpenseRequest[] | nul
         tabular
         className="bb-stat--stack"
         footer={<span className="bb-muted">{lastPaid ? `Last ${formatShortDate(lastPaid)}` : "Nothing paid yet"}</span>}
-        chart={paid.length > 0 ? <MiniBars bars={paidBars} highlight={paidBars.length - 1} label={spokenBars("Paid per month", paidBars)} /> : null}
+        chart={paid.length > 0 ? <MiniBars bars={paidBars} highlight={paidBars.length - 1} formatValue={formatTaka} label={spokenBars("Paid per month", paidBars)} /> : null}
       />
     </section>
   );
@@ -234,7 +234,7 @@ export function ApprovalStats({ rows, entity }: { rows: readonly ExpenseRequest[
         tabular
         className="bb-stat--stack"
         footer={<span className="bb-muted">{paid.length > 0 ? plural(paid.length, "request") : "Nothing paid yet"}</span>}
-        chart={paid.length > 0 ? <MiniBars bars={paidBars} highlight={paidBars.length - 1} label={spokenBars("Paid per month", paidBars)} /> : null}
+        chart={paid.length > 0 ? <MiniBars bars={paidBars} highlight={paidBars.length - 1} formatValue={formatTaka} label={spokenBars("Paid per month", paidBars)} /> : null}
       />
       <StatCard
         label="Requests"

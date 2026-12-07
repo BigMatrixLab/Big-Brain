@@ -134,6 +134,7 @@ export function AccountSummary({
                   id: w.weekId,
                   label: weekShortName(w.weekId),
                   value: w.status === "draft" ? 0.4 : 1,
+                  valueText: w.status.charAt(0).toUpperCase() + w.status.slice(1),
                   tone: WEEK_TONE[w.status as keyof typeof WEEK_TONE] ?? "muted",
                 }))}
                 max={1}

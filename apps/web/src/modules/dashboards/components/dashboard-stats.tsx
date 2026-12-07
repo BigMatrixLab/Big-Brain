@@ -115,6 +115,7 @@ export function Stats({ data }: { data: EntityDashboard }) {
               })}
               max={1}
               highlight={weeks.length - 1}
+              formatValue={(share) => `${Math.round(share * 100)}% logged`}
               label={`Logged per week: ${weeks.map((w) => `${w.label} ${w.logged} of ${w.counted}`).join(", ")}`}
             />
           ) : null

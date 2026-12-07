@@ -308,6 +308,7 @@ function TeamLogBook() {
               <MiniBars
                 bars={perWeek.map((w) => ({ id: w.id, label: w.label, value: w.counted > 0 ? w.logged / w.counted : 0 }))}
                 max={1}
+                formatValue={(share) => `${Math.round(share * 100)}% logged`}
                 highlight={perWeek.length - 1}
                 label={`Logged per week: ${perWeek.map((w) => `${w.label} ${w.logged} of ${w.counted}`).join(", ")}`}
               />

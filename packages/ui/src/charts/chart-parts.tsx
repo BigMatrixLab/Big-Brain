@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronRight, List } from "lucide-react";
 import { cx } from "../lib/cx";
+import { rollDigits } from "../display/rolling-number";
 import { FloatingTip } from "../overlays/floating-tip";
 
 /**
@@ -41,7 +42,8 @@ export function ChartTooltip({ x, y, children }: { x: number; y: number; contain
       <span ref={setAnchor} aria-hidden className="pointer-events-none" style={{ position: "absolute", left: x, top: y - 8, width: 0, height: 0 }} />
       {/* Standard draws it as glass (bb-charttip); FUI keeps the plain tooltip. */}
       <FloatingTip anchor={anchor} ariaHidden className="bb-charttip pointer-events-none whitespace-nowrap">
-        {children}
+        {/* Every figure rolls, so moving from one bar or point to the next rolls the numbers to the new values. */}
+        {rollDigits(children)}
       </FloatingTip>
     </>
   );
@@ -199,6 +201,9 @@ export function useRovingMarks(count: number) {
   const [active, setActive] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
   const [tabStop, setTabStop] = useState(0);
+  // Leaving a mark waits a moment, so sliding to the next keeps the tooltip open and its numbers roll across.
+  const leave = useRef(0);
+  useEffect(() => () => window.clearTimeout(leave.current), []);
 
   const move = (to: number) => {
     const index = Math.max(0, Math.min(count - 1, to));
@@ -220,9 +225,14 @@ export function useRovingMarks(count: number) {
       setFocused(false);
       setActive((a) => (a === index ? null : a));
     },
-    onMouseEnter: () => setActive(index),
+    onMouseEnter: () => {
+      window.clearTimeout(leave.current);
+      setActive(index);
+    },
     onMouseLeave: () => {
-      if (!focused) setActive(null);
+      if (focused) return;
+      window.clearTimeout(leave.current);
+      leave.current = window.setTimeout(() => setActive(null), 120);
     },
     onKeyDown: (event: { key: string; preventDefault: () => void }) => {
       const map: Record<string, number> = {

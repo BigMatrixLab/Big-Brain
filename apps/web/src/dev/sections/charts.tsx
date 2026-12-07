@@ -215,6 +215,23 @@ export default function ChartsSection() {
             ]}
           />
         </States>
+        <States label="Money: one continuous bar per row (hover a part)">
+          <StackedBar
+            className="w-full"
+            title="Spending by category"
+            formatValue={formatTakaCompact}
+            series={[
+              { id: "salary", label: "Salary" },
+              { id: "equipment", label: "Equipment" },
+              { id: "travel", label: "Travel" },
+              { id: "other", label: "Other" },
+            ]}
+            rows={[
+              { id: "lab", label: "Lab", values: [taka(1_820_000), taka(640_000), taka(210_000), taka(95_000)] },
+              { id: "company", label: "Company", values: [taka(2_400_000), taka(380_000), taka(160_000), taka(220_000)] },
+            ]}
+          />
+        </States>
       </Specimen>
     </>
   );

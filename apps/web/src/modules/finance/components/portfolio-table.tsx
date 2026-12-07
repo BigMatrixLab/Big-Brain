@@ -81,14 +81,8 @@ export function PortfolioTable({ funds }: { funds: Fund[] | null }) {
   ];
 
   return (
-    <section aria-labelledby="portfolio-heading" className="flex min-w-0 flex-col gap-3">
-      {/* Standard names it inside the card (title). */}
-      <div className="bb-sectionhead flex flex-wrap items-center justify-between gap-2 standard:hidden">
-        <h2 id="portfolio-heading" className="bb-section m-0">
-          Master funding portfolio
-        </h2>
-        <span className="bb-sectionhead__rule" aria-hidden />
-      </div>
+    // The table card names itself (Standard's title, FUI's caption bar), so there is no section bar above it.
+    <section aria-label="Master funding portfolio" className="flex min-w-0 flex-col gap-3">
       <Table
         caption="Master funding portfolio"
         title="Master funding portfolio"

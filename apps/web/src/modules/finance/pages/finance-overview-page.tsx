@@ -101,9 +101,10 @@ function Overview() {
       <PageHeader title="Finance" description={description} actions={<HeaderLinks onNewGrant={() => setAdding(true)} />} />
       <div className="flex flex-col gap-6">
         <Stats data={data} />
+        {/* Income and expense sits right under the KPI cards, above the portfolio. */}
+        <Charts data={data} onRetry={overview.reload} />
         <PortfolioTable funds={data?.funds ?? null} />
         <ProjectSpendingPanel data={data} />
-        <Charts data={data} onRetry={overview.reload} />
         {data ? (
           <MonthStatusPanel months={data.months} onChanged={overview.reload} />
         ) : null}
@@ -192,9 +193,11 @@ function Stats({ data }: { data: FinanceOverview | null }) {
               <MiniSplit
                 label={`${formatTakaCompact(data.spentPoisha)} spent, ${formatTakaCompact(left)} left of ${formatTakaCompact(data.receivedPoisha)} received`}
                 parts={[
-                  { id: "spent", label: "Spent", value: Math.round(data.spentPoisha / 100), tone: "attention" },
+                  { id: "spent", label: "Spent", value: Math.round(data.spentPoisha / 100), tone: "attention" as const },
                   { id: "left", label: "Left", value: Math.round(left / 100), tone: "success" },
                 ]}
+                // The parts are whole taka: the tooltip writes them as money.
+                formatValue={(taka) => formatTakaCompact(taka * 100)}
                 legend={false}
               />
             </div>
@@ -214,6 +217,7 @@ function Stats({ data }: { data: FinanceOverview | null }) {
             <MiniBars
               bars={months.map((m) => ({ id: m.month, label: monthShort(m.month), value: m.incomePoisha, tone: "success" as const }))}
               highlight={last}
+              formatValue={formatTakaCompact}
               label={`Received per month: ${months.map((m) => `${monthShort(m.month)} ${formatTakaCompact(m.incomePoisha)}`).join(", ")}`}
             />
           ) : null
@@ -237,6 +241,7 @@ function Stats({ data }: { data: FinanceOverview | null }) {
             <MiniBars
               bars={months.map((m) => ({ id: m.month, label: monthShort(m.month), value: m.expensePoisha, tone: "attention" as const }))}
               highlight={last}
+              formatValue={formatTakaCompact}
               label={`Spent per month: ${months.map((m) => `${monthShort(m.month)} ${formatTakaCompact(m.expensePoisha)}`).join(", ")}`}
             />
           ) : null
