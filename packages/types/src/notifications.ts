@@ -27,6 +27,8 @@ export type NotificationKind =
   | "document_issued"
   | "document_expiring"
   | "storage_warning"
+  | "document_deletion_requested"
+  | "document_deletion_decided"
   | "role_changed"
   | "password_reset_requested"
   | "two_factor_reminder";

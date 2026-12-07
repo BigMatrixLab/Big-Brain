@@ -187,12 +187,37 @@ export const libraryItems = sqliteTable(
     /** Superadmins only. */
     confidential: integer("confidential", { mode: "boolean" }).notNull().default(false),
     archivedAt: integer("archived_at"),
+    /** Deleted (hidden everywhere, files kept). A confidential file is deleted only after a second Superadmin approves. */
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
     createdBy: text("created_by").notNull(),
     createdAt: integer("created_at").notNull(),
     updatedBy: text("updated_by"),
     updatedAt: integer("updated_at").notNull(),
   },
   (t) => [index("library_items_category_idx").on(t.categoryId), index("library_items_expires_idx").on(t.expiresOn)],
+);
+
+/**
+ * A Superadmin's request to delete a confidential organisation file. It waits until another Superadmin
+ * approves it; the person who asked cannot approve their own request.
+ */
+export const libraryDeletionRequests = sqliteTable(
+  "library_deletion_requests",
+  {
+    id: id(),
+    itemId: text("item_id").notNull(),
+    /** The title when it was asked, so notices and the audit line still read once the file is gone. */
+    itemTitle: text("item_title").notNull(),
+    requestedBy: text("requested_by").notNull(),
+    requestedAt: integer("requested_at").notNull(),
+    status: text("status", { enum: ["pending", "approved", "declined", "withdrawn"] }).notNull(),
+    decidedBy: text("decided_by"),
+    decidedAt: integer("decided_at"),
+    /** Why it was declined. */
+    note: text("note"),
+  },
+  (t) => [index("library_deletion_requests_item_idx").on(t.itemId, t.status)],
 );
 
 /** Each upload to an organisation file is a new version; earlier ones are kept. */

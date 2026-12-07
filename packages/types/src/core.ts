@@ -36,6 +36,11 @@ export interface Person {
   logBookExempt: boolean;
   twoFactorEnabled: boolean;
   joinedAt: string;
+  /**
+   * Set (true) only for someone who accepted an invite and has not finished opening the account: turning notifications
+   * on. The app sends them to /welcome/ until they do. Absent for everyone else.
+   */
+  setupPending?: boolean;
 }
 
 /** A compact reference to a person, embedded in other records. */

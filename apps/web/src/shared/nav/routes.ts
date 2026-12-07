@@ -73,6 +73,8 @@ export const routes = {
   noAccess: "/no-access/",
   offline: "/offline/",
   installGuide: "/install/",
+  /** The last step of opening a new account: turn notifications on. */
+  welcome: "/welcome/",
   devComponents: "/dev/components/",
 } as const;
 

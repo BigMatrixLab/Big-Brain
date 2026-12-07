@@ -41,6 +41,7 @@ import {
   updateCategory,
   updateHubItem,
 } from "./hub";
+import { approveDeletion, declineDeletion, deleteLibraryItem, listPendingDeletions, withdrawDeletion } from "./library-deletion";
 import { storageUsage, storedFiles } from "./storage";
 // Registers the "document-expiry" job.
 import "./jobs";
@@ -119,6 +120,43 @@ hubRoutes.post("/v1/hub/bulk", async (c) => {
 hubRoutes.post("/v1/library", async (c) => {
   const viewer = requireLevel(c, "admin", ADMIN_ONLY);
   return c.json(await createLibraryItem(c, apiOrigin(c), viewer, await parseBody(c, libraryItemBody)));
+});
+
+// ---------- Deleting organisation files (Superadmins) ----------
+
+const DELETE_SUPER_ONLY = "Only Superadmins can delete organisation files.";
+
+/** Deletes an ordinary file at once; for a confidential one it asks the other Superadmins to approve, and deletes nothing yet. */
+hubRoutes.delete("/v1/library/:id", async (c) => {
+  const viewer = requireLevel(c, "superadmin", DELETE_SUPER_ONLY);
+  return c.json(await deleteLibraryItem(c, apiOrigin(c), viewer, c.req.param("id")));
+});
+
+/** Deletions waiting for a second Superadmin, oldest first. */
+hubRoutes.get("/v1/library/deletion-requests", async (c) => {
+  requireLevel(c, "superadmin", DELETE_SUPER_ONLY);
+  return c.json(await listPendingDeletions(c.var.db, apiOrigin(c)));
+});
+
+/** A different Superadmin from the one who asked approves: the file is deleted. */
+hubRoutes.post("/v1/library/deletion-requests/:id/approve", async (c) => {
+  const viewer = requireLevel(c, "superadmin", DELETE_SUPER_ONLY);
+  await approveDeletion(c, viewer, c.req.param("id"));
+  return c.json({ status: "deleted" as const });
+});
+
+hubRoutes.post("/v1/library/deletion-requests/:id/decline", async (c) => {
+  const viewer = requireLevel(c, "superadmin", DELETE_SUPER_ONLY);
+  const { note } = await parseBody(c, z.object({ note: z.string().trim().max(300).optional() }));
+  await declineDeletion(c, viewer, c.req.param("id"), note);
+  return c.json({ status: "kept" as const });
+});
+
+/** The Superadmin who asked takes the request back. */
+hubRoutes.post("/v1/library/deletion-requests/:id/withdraw", async (c) => {
+  const viewer = requireLevel(c, "superadmin", DELETE_SUPER_ONLY);
+  await withdrawDeletion(c, viewer, c.req.param("id"));
+  return c.json({ status: "kept" as const });
 });
 
 /** A new file (version) for an organisation file. PUT the bytes to `uploadUrl`. */

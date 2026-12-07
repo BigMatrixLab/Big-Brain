@@ -55,6 +55,10 @@ export interface AuthApi {
   acceptInvite(input: AcceptInviteInput): Promise<void>;
   startTwoFactorSetup(): Promise<TwoFactorSetup>;
   confirmTwoFactor(input: ConfirmTwoFactorInput): Promise<ConfirmTwoFactorResult>;
+  /** The other way to set up 2FA: emails a 6-digit code to the account address. Type it back with `confirmEmailTwoFactor`. */
+  sendEmailTwoFactorSetup(): Promise<EmailCodeSent>;
+  /** Turns on email codes for two-step sign-in when the emailed code is right. No app and no recovery codes. */
+  confirmEmailTwoFactor(input: ConfirmTwoFactorInput): Promise<void>;
   /**
    * Without `current`: finishes a sign-in with a temporary password.
    * With it: the signed-in person changes their own password (Settings).
@@ -480,6 +484,20 @@ export function mockAuthApi(): AuthApi {
         return { recoveryCodes };
       }),
 
+    sendEmailTwoFactorSetup: () =>
+      mockWrite((): EmailCodeSent => {
+        if (!isSignedIn()) unauthenticated("Sign in to set up two-step sign-in.");
+        return { sentTo: maskEmail(viewer().email), resendInSeconds: RESEND_SECONDS };
+      }),
+
+    confirmEmailTwoFactor: ({ code }) =>
+      mockWrite((): void => {
+        if (!isSignedIn()) unauthenticated("Sign in to set up two-step sign-in.");
+        if (code.trim() !== MOCK_AUTH.code) invalid("That code is not right. Check the newest email.", { code: "That code is not right." });
+        const me = people.find((p) => p.id === viewer().id);
+        if (me) me.twoFactorEnabled = true;
+      }),
+
     changePassword: ({ current, next }) =>
       mockWrite(() => {
         const pending = getPending();
@@ -544,6 +562,10 @@ export function httpAuthApi(http: Http): AuthApi {
     },
     startTwoFactorSetup: () => http.post("/auth/two-factor/setup"),
     confirmTwoFactor: (input) => http.post("/auth/two-factor/confirm", input),
+    sendEmailTwoFactorSetup: () => http.post("/auth/two-factor/email/send"),
+    confirmEmailTwoFactor: async (input) => {
+      await http.post("/auth/two-factor/email/confirm", input);
+    },
     changePassword: async (input) => {
       await http.post("/auth/change-password", input);
       // Without `current`, this finished a sign-in with a temporary password.

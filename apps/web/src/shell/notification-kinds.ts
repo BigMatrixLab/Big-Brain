@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Stamp,
   Timer,
+  Trash2,
 } from "lucide-react";
 import type { NotificationKind } from "@big-brain/types";
 
@@ -56,6 +57,8 @@ export const NOTIFICATION_KINDS: Record<NotificationKind, { icon: LucideIcon; to
   document_issued: { icon: Stamp, tone: "success", word: "Document" },
   document_expiring: { icon: Timer, tone: "attention", word: "Expiring" },
   storage_warning: { icon: Shield, tone: "attention", word: "Storage" },
+  document_deletion_requested: { icon: Trash2, tone: "danger", word: "Needs approval" },
+  document_deletion_decided: { icon: ShieldCheck, tone: "accent", word: "Deletion" },
   role_changed: { icon: ShieldCheck, tone: "accent", word: "Role" },
   password_reset_requested: { icon: KeyRound, tone: "attention", word: "Password reset" },
   two_factor_reminder: { icon: Shield, tone: "attention", word: "Security" },

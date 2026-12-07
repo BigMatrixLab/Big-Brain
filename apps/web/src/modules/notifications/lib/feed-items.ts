@@ -38,6 +38,8 @@ export const FEED_KIND: Record<NotificationKind, FeedKind> = {
   document_issued: "document",
   document_expiring: "deadline",
   storage_warning: "system",
+  document_deletion_requested: "document",
+  document_deletion_decided: "document",
   role_changed: "system",
   password_reset_requested: "system",
   two_factor_reminder: "system",

@@ -313,7 +313,29 @@ export interface HubItem {
   /** When it was issued, uploaded or created. UTC ISO. */
   date: string;
   updatedAt: string;
+  /** A confidential organisation file with a deletion waiting for a second Superadmin. Superadmins only. */
+  deletion?: LibraryDeletionRequest | null;
 }
+
+/**
+ * A Superadmin's request to delete a confidential organisation file. It is deleted only when a different
+ * Superadmin approves it; everyone else with that level is told when it is asked.
+ */
+export interface LibraryDeletionRequest {
+  id: string;
+  /** The file it is about. */
+  itemId: string;
+  itemTitle: string;
+  requestedBy: PersonRef;
+  /** UTC ISO. */
+  requestedAt: string;
+}
+
+/**
+ * What deleting an organisation file did: `deleted` for an ordinary file, `requested` for a confidential one
+ * (nothing is deleted yet; a second Superadmin has to approve).
+ */
+export type LibraryDeleteResult = { status: "deleted" } | { status: "requested"; request: LibraryDeletionRequest };
 
 /** An organisation file with every version of its files, newest first. */
 export interface LibraryItem extends HubItem {

@@ -111,7 +111,8 @@ routes.patch("/v1/me/notification-preferences", async (c) => {
 });
 
 routes.post("/v1/me/push-subscriptions", async (c) => {
-  const viewer = requireViewer(c);
+  // Also for Admins and Superadmins who have not set up 2FA yet: a new account turns notifications on first.
+  const viewer = requireViewer(c, { allowMissingTwoFactor: true });
   const input = await parseFieldBody(c, pushSubscriptionBody);
   if (!input.endpoint) bad("endpoint", "The browser did not return a push address. Try again.");
   const p256dh = input.keys?.p256dh;

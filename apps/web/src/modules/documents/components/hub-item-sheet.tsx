@@ -53,6 +53,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { Sheet, SheetActions } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
 import { categoryOptions, entityLabel, ENTITY_CHOICES, expiryState, KIND_LABEL, parseTags } from "../lib/hub";
+import { DeleteButton, DeletionNotice } from "./deletion-controls";
 import { DocumentBody } from "./document-sheet";
 
 export interface HubItemSheetProps {
@@ -65,18 +66,22 @@ export interface HubItemSheetProps {
   /** The item changed (filed, archived, a new version): the list refreshes. */
   onChanged: (item: HubItem) => void;
   onRevoke: (doc: DocumentRecord) => void;
+  /** An organisation file was deleted (by a Superadmin, or by the second one approving): the list refreshes. */
+  onDeleted?: () => void;
 }
 
 /** One Hub item in a side sheet: its facts and file (or the letter), and the filing details to edit. */
-export function HubItemSheet({ item, title, categories, onClose, onChanged, onRevoke }: HubItemSheetProps) {
+export function HubItemSheet({ item, title, categories, onClose, onChanged, onRevoke, onDeleted }: HubItemSheetProps) {
   return (
     <Sheet open={item !== null} onClose={onClose} title={title ?? "Document"} className="sm:max-w-[620px]!">
-      {item ? <Body key={`${item.kind}:${item.id}`} itemRef={item} categories={categories} onClose={onClose} onChanged={onChanged} onRevoke={onRevoke} /> : null}
+      {item ? <Body key={`${item.kind}:${item.id}`} itemRef={item} categories={categories} onClose={onClose} onChanged={onChanged} onRevoke={onRevoke} onDeleted={onDeleted} /> : null}
     </Sheet>
   );
 }
 
-function Body({ itemRef, categories, onClose, onChanged, onRevoke }: Omit<HubItemSheetProps, "item" | "title"> & { itemRef: { kind: HubItemKind; id: string } }) {
+function Body({ itemRef, categories, onClose, onChanged, onRevoke, onDeleted }: Omit<HubItemSheetProps, "item" | "title"> & { itemRef: { kind: HubItemKind; id: string } }) {
+  const { can } = useViewer();
+  const superadmin = can("superadmin");
   const loaded = useResource(() => api.documents.hubItem(itemRef.kind, itemRef.id), [itemRef.kind, itemRef.id]);
 
   if (loaded.status === "loading") {
@@ -108,10 +113,35 @@ function Body({ itemRef, categories, onClose, onChanged, onRevoke }: Omit<HubIte
   return (
     <div className="flex flex-col gap-4 p-4">
       <Facts item={item} categories={categories} />
+      {superadmin && item.kind === "library" && item.deletion ? (
+        <DeletionNotice
+          item={item}
+          onSettled={(deleted) => {
+            if (deleted) {
+              onDeleted?.();
+              onClose();
+            } else {
+              loaded.reload();
+              onChanged({ ...item, deletion: null });
+            }
+          }}
+        />
+      ) : null}
       {item.file ? <FilePreview key={item.file.id} item={item} file={item.file} /> : null}
       <Files item={item} onChanged={update} />
       {filing}
-      <ArchiveButton item={item} onChanged={update} />
+      <ArchiveButton item={item} onChanged={update}>
+        {superadmin && item.kind === "library" ? (
+          <DeleteButton
+            item={item}
+            onRequested={(request) => update({ ...item, deletion: request })}
+            onDeleted={() => {
+              onDeleted?.();
+              onClose();
+            }}
+          />
+        ) : null}
+      </ArchiveButton>
       <HistoryList item={item} />
     </div>
   );
@@ -320,7 +350,7 @@ function Files({ item, onChanged }: { item: HubItem | LibraryItem; onChanged: (i
   );
 }
 
-function ArchiveButton({ item, onChanged }: { item: HubItem; onChanged: (item: HubItem) => void }) {
+function ArchiveButton({ item, onChanged, children }: { item: HubItem; onChanged: (item: HubItem) => void; children?: ReactNode }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
@@ -345,6 +375,7 @@ function ArchiveButton({ item, onChanged }: { item: HubItem; onChanged: (item: H
         <Button variant="secondary" icon={item.archived ? ArchiveRestore : Archive} onClick={() => void toggle()} busy={busy} busyLabel="Saving...">
           {item.archived ? "Restore" : "Archive"}
         </Button>
+        {children}
       </div>
     </SheetActions>
   );

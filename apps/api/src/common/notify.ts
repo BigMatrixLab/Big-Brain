@@ -58,6 +58,9 @@ export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | nul
   document_issued: "document_issued",
   document_expiring: "document_expiry",
   storage_warning: null,
+  // Asking to delete a confidential file, and the answer, are always sent: they are not something to switch off.
+  document_deletion_requested: null,
+  document_deletion_decided: null,
   role_changed: null,
   password_reset_requested: "password_reset_requested",
   two_factor_reminder: null,

@@ -10,6 +10,8 @@ import type {
   HubHistoryEntry,
   HubItem,
   HubItemKind,
+  LibraryDeleteResult,
+  LibraryDeletionRequest,
   HubItemPatch,
   HubItemRef,
   HubItemsPage,
@@ -117,6 +119,19 @@ export interface DocumentsApi {
   dismissFileChanges(uploadId: string): Promise<void>;
   /** What happened to an item, newest first. */
   hubHistory(kind: HubItemKind, id: string): Promise<HubHistoryEntry[]>;
+  /**
+   * Superadmin: deletes an organisation file. An ordinary file is deleted at once. A confidential one never is by one
+   * person: this asks the other Superadmins, and it is deleted when a different one approves (`approveDeletion`).
+   */
+  deleteLibraryItem(id: string): Promise<LibraryDeleteResult>;
+  /** Superadmin: deletions of confidential files waiting for approval, oldest first. */
+  deletionRequests(): Promise<LibraryDeletionRequest[]>;
+  /** Superadmin, not the one who asked: approves, and the file is deleted. */
+  approveDeletion(requestId: string): Promise<void>;
+  /** Superadmin, not the one who asked: keeps the file, with an optional reason sent back. */
+  declineDeletion(requestId: string, note?: string): Promise<void>;
+  /** The Superadmin who asked takes the request back. */
+  withdrawDeletion(requestId: string): Promise<void>;
 
   // ---------- Storage meter and export (Superadmin) ----------
   storage(): Promise<StorageUsage>;
@@ -1314,6 +1329,17 @@ export function httpDocumentsApi(http: Http): DocumentsApi {
     },
     dismissFileChanges: (uploadId) => http.post(`/v1/me/documents/uploads/${encodeURIComponent(uploadId)}/changes/dismiss`),
     hubHistory: (kind, id) => http.get(`/v1/hub/items/${kind}/${encodeURIComponent(id)}/history`),
+    deleteLibraryItem: (id) => http.delete(`/v1/library/${encodeURIComponent(id)}`),
+    deletionRequests: () => http.get("/v1/library/deletion-requests"),
+    approveDeletion: async (id) => {
+      await http.post(`/v1/library/deletion-requests/${encodeURIComponent(id)}/approve`);
+    },
+    declineDeletion: async (id, note) => {
+      await http.post(`/v1/library/deletion-requests/${encodeURIComponent(id)}/decline`, note ? { note } : {});
+    },
+    withdrawDeletion: async (id) => {
+      await http.post(`/v1/library/deletion-requests/${encodeURIComponent(id)}/withdraw`);
+    },
     storage: () => http.get("/v1/storage"),
     storedFiles: () => http.get("/v1/storage/files"),
     startExport: (count) => http.post("/v1/storage/export", { count }),

@@ -24,6 +24,48 @@ beforeEach(() => {
 afterEach(() => resetMockSettings());
 
 describe("organised hub (mock)", () => {
+  it("deletes an ordinary organisation file at once, Superadmins only", async () => {
+    expect(await code(api.documents.deleteLibraryItem("lib_09"))).toBe("forbidden");
+    setMockSettings({ viewerId: "usr_tanvir" });
+    expect(await api.documents.deleteLibraryItem("lib_09")).toEqual({ status: "deleted" });
+    expect(await code(api.documents.hubItem("library", "lib_09"))).toBe("not_found");
+    expect((await api.documents.hubItems({ limit: 100 })).items.some((i) => i.id === "lib_09")).toBe(false);
+  });
+
+  it("never deletes a confidential file for one Superadmin: a different one has to approve", async () => {
+    setMockSettings({ viewerId: "usr_tanvir" });
+    const asked = await api.documents.deleteLibraryItem("lib_08");
+    expect(asked.status).toBe("requested");
+    if (asked.status !== "requested") return;
+    // Still there, marked as waiting, and listed.
+    expect((await api.documents.hubItem("library", "lib_08")).deletion).toMatchObject({ id: asked.request.id, requestedBy: { id: "usr_tanvir" } });
+    expect((await api.documents.deletionRequests()).map((r) => r.id)).toEqual([asked.request.id]);
+    // Not twice, and not by the one who asked.
+    expect(await code(api.documents.deleteLibraryItem("lib_08"))).toBe("conflict");
+    expect(await code(api.documents.approveDeletion(asked.request.id))).toBe("forbidden");
+    expect(await code(api.documents.declineDeletion(asked.request.id))).toBe("forbidden");
+    // The other Superadmin approves.
+    setMockSettings({ viewerId: "usr_monir" });
+    expect(await code(api.documents.withdrawDeletion(asked.request.id))).toBe("forbidden");
+    await api.documents.approveDeletion(asked.request.id);
+    expect(await code(api.documents.hubItem("library", "lib_08"))).toBe("not_found");
+    expect(await api.documents.deletionRequests()).toEqual([]);
+  });
+
+  it("keeps a confidential file when it is declined or withdrawn", async () => {
+    setMockSettings({ viewerId: "usr_tanvir" });
+    const first = await api.documents.deleteLibraryItem("lib_08");
+    if (first.status !== "requested") throw new Error("expected a request");
+    await api.documents.withdrawDeletion(first.request.id);
+    expect((await api.documents.hubItem("library", "lib_08")).deletion).toBeNull();
+    const second = await api.documents.deleteLibraryItem("lib_08");
+    if (second.status !== "requested") throw new Error("expected a request");
+    setMockSettings({ viewerId: "usr_monir" });
+    await api.documents.declineDeletion(second.request.id, "Still needed");
+    expect((await api.documents.hubItem("library", "lib_08")).id).toBe("lib_08");
+    expect(await code(api.documents.approveDeletion(second.request.id))).toBe("conflict");
+  });
+
   it("hides confidential files from Admins and shows them to Superadmins", async () => {
     const admin = await api.documents.hubItems({ limit: 100 });
     expect(admin.items.some((i) => i.id === "lib_08")).toBe(false);

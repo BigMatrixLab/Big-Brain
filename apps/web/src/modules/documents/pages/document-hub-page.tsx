@@ -31,6 +31,7 @@ import { useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader } from "@/shell/page-header";
 import { RequireLevel } from "@/shell/states";
 import { DocumentStatusTag, STATUS_OPTIONS } from "../components/document-status";
+import { DeletionRequestsBanner } from "../components/deletion-controls";
 import { HubItemSheet } from "../components/hub-item-sheet";
 import { HubRail } from "../components/hub-rail";
 import { HubUploadSheet } from "../components/hub-upload-sheet";
@@ -170,6 +171,14 @@ function DocumentHub() {
   const categories = useResource(() => api.documents.categories(), [version]);
   const counts = useResource(() => api.documents.hubCounts(entity), [entity, version]);
   const storage = useResource(() => (superadmin ? api.documents.storage() : Promise.resolve(null)), [superadmin, version]);
+  // Confidential files waiting for a second Superadmin (the notice links here with ?deletion=<request>).
+  const deletions = useResource(() => (superadmin ? api.documents.deletionRequests() : Promise.resolve([])), [superadmin, version]);
+  const deletionParam = params.get("deletion");
+  useEffect(() => {
+    if (!deletionParam || deletions.status !== "ready") return;
+    const request = deletions.data.find((r) => r.id === deletionParam);
+    updateParams({ deletion: null, ...(request ? { open: `library:${request.itemId}` } : {}) });
+  }, [deletionParam, deletions.status, deletions.data, updateParams]);
   const query = { ...filters, entity };
   const list = useHubPages(query, version);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -330,6 +339,18 @@ function DocumentHub() {
         }
       />
 
+      {superadmin && deletions.status === "ready" && deletions.data.length > 0 ? (
+        <div className="mb-4 shrink-0">
+          <DeletionRequestsBanner
+            requests={deletions.data}
+            onOpen={(request) => {
+              setOpenedTitle(request.itemTitle);
+              updateParams({ open: `library:${request.itemId}` });
+            }}
+          />
+        </div>
+      ) : null}
+
       {superadmin && storage.data && storage.data.usedBytes >= storage.data.warnBytes ? (
         <div className="mb-4 shrink-0">
           <StorageBanner usage={storage.data ?? null} onOpen={() => updateParams({ storage: "1" })} />
@@ -483,6 +504,7 @@ function DocumentHub() {
           list.replace(item);
           counts.reload();
         }}
+        onDeleted={refresh}
         onRevoke={(doc) => {
           updateParams({ open: null });
           setRevoking(doc);

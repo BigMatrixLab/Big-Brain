@@ -55,6 +55,10 @@ export type AuditAction =
   | "document.revised"
   | "document.revoked"
   | "document.viewed"
+  | "document.deletion_requested"
+  | "document.deleted"
+  | "document.deletion_declined"
+  | "document.deletion_withdrawn"
   | "document.organised"
   | "storage.exported"
   // Other

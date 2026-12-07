@@ -9,6 +9,8 @@ export type PushSupport = "supported" | "needs-install" | "unsupported";
 
 export function pushSupport(): PushSupport {
   if (typeof window === "undefined") return "unsupported";
+  // Without the server key nothing can be subscribed, so there is nothing to turn on.
+  if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) return "unsupported";
   const hasApis = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = window.matchMedia("(display-mode: standalone)").matches;

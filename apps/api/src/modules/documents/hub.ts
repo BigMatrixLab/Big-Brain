@@ -33,6 +33,7 @@ import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
+import { pendingDeletionsByItem } from "./library-deletion";
 import { toRecords } from "./service";
 
 /*
@@ -157,7 +158,7 @@ export async function loadHubItems(db: Db, origin: string, viewer: Viewer, optio
       ? db
           .select()
           .from(schema.libraryItems)
-          .where(and(...(superadmin ? [] : [eq(schema.libraryItems.confidential, false)]), ...(only ? [eq(schema.libraryItems.id, only.id)] : [])))
+          .where(and(isNull(schema.libraryItems.deletedAt), ...(superadmin ? [] : [eq(schema.libraryItems.confidential, false)]), ...(only ? [eq(schema.libraryItems.id, only.id)] : [])))
           .all()
       : [],
     db
@@ -179,6 +180,8 @@ export async function loadHubItems(db: Db, origin: string, viewer: Viewer, optio
         .all()
     : [];
 
+  // Deletions waiting for a second Superadmin, shown on the file for Superadmins.
+  const deletions = superadmin ? await pendingDeletionsByItem(db, origin, libraryIds) : new Map();
   const records = await toRecords(db, origin, docRows);
   const personIds = [
     ...uploadRows.flatMap(({ p }) => [p.userId, p.uploadedBy]),
@@ -280,6 +283,7 @@ export async function loadHubItems(db: Db, origin: string, viewer: Viewer, optio
       file: latest.get(r.id) ?? null,
       date: iso(r.createdAt),
       updatedAt: iso(r.updatedAt),
+      ...(r.confidential ? { deletion: deletions.get(r.id) ?? null } : {}),
     });
   }
   return items;

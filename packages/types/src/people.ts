@@ -162,6 +162,14 @@ export interface SecurityOverview {
 }
 
 /** A browser push subscription, as `PushSubscription.toJSON()` returns it. */
+/**
+ * Finishing account setup. `on`: notifications are on for this device (the API checks a push subscription exists).
+ * `unsupported`: this browser or device cannot do push at all, so there is nothing to turn on.
+ */
+export interface CompleteSetupInput {
+  notifications: "on" | "unsupported";
+}
+
 export interface PushSubscriptionInput {
   endpoint?: string;
   expirationTime?: number | null;

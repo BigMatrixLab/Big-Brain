@@ -17,6 +17,8 @@ import type {
   HubItemRef,
   HubItemsPage,
   HubItemsQuery,
+  LibraryDeleteResult,
+  LibraryDeletionRequest,
   LibraryItem,
   LibraryItemInput,
   PersonFileInput,
@@ -26,8 +28,8 @@ import type {
 } from "@big-brain/types";
 import { dhakaDayKey } from "@big-brain/shared";
 import { blobUrl, rememberBlob } from "../mock/blobs";
-import { personRef, projectSeeds } from "../mock/fixtures";
-import { hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, requireLevel, viewer } from "../mock/transport";
+import { people as fixturePeople, personRef, projectSeeds } from "../mock/fixtures";
+import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, requireLevel, viewer } from "../mock/transport";
 import { ApiError } from "../errors";
 import type { FileUrlOptions } from "../files";
 import {
@@ -87,15 +89,28 @@ interface LibraryRow {
   notes: string | null;
   confidential: boolean;
   archived: boolean;
+  /** Deleted: hidden from every list. */
+  deleted?: boolean;
   createdAt: string;
   updatedAt: string;
   files: HubFile[];
+}
+
+/** A request to delete a confidential file, waiting for a different Superadmin. */
+interface DeletionRow {
+  id: string;
+  itemId: string;
+  itemTitle: string;
+  requestedBy: string;
+  requestedAt: string;
+  status: "pending" | "approved" | "declined" | "withdrawn";
 }
 
 interface HubState {
   categories: DocumentCategory[];
   meta: Map<string, Meta>;
   library: LibraryRow[];
+  deletions: DeletionRow[];
   tags: Map<string, string[]>;
   changes: Array<FileChange & { uploadId: string; ownerId: string; dismissed?: boolean }>;
   /** Standing in for the audit log: what happened to each item. */
@@ -108,6 +123,7 @@ function fresh(): HubState {
   return {
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     meta: new Map(),
+    deletions: [],
     tags,
     changes: [],
     history: new Map(),
@@ -201,6 +217,8 @@ function allItems(hooks: HubHooks): HubItem[] {
     });
   }
   for (const l of state.library) {
+    if (l.deleted) continue;
+    const waiting = state.deletions.find((d) => d.itemId === l.id && d.status === "pending");
     out.push({
       kind: "library",
       id: l.id,
@@ -223,9 +241,24 @@ function allItems(hooks: HubHooks): HubItem[] {
       file: l.files[0] ?? null,
       date: l.createdAt,
       updatedAt: l.updatedAt,
+      ...(l.confidential ? { deletion: waiting ? toRequest(waiting) : null } : {}),
     });
   }
   return visibleTo(out, hasLevel("superadmin"));
+}
+
+function toRequest(d: DeletionRow): LibraryDeletionRequest {
+  return { id: d.id, itemId: d.itemId, itemTitle: d.itemTitle, requestedBy: personRef(d.requestedBy), requestedAt: d.requestedAt };
+}
+
+function requireSuperadmin(): void {
+  requireLevel("superadmin", "Only Superadmins can delete organisation files.");
+}
+
+function pendingRequest(id: string): DeletionRow {
+  const row = state.deletions.find((d) => d.id === id) ?? notFound("That deletion request");
+  if (row.status !== "pending") conflict(row.status === "approved" ? "That file was already deleted." : `That request was already ${row.status}.`);
+  return row;
 }
 
 function findItem(hooks: HubHooks, kind: HubItemKind, id: string): HubItem {
@@ -598,6 +631,56 @@ export function mockHubMethods(hooks: HubHooks) {
         });
         state.tags.set(key("upload", upload.id), normalizeTags(input.tags));
         return findItem(hooks, "upload", upload.id);
+      }),
+
+    deleteLibraryItem: (id: string) =>
+      mockWrite((): LibraryDeleteResult => {
+        requireSuperadmin();
+        const row = state.library.find((l) => l.id === id && !l.deleted) ?? notFound("That file");
+        if (!row.confidential) {
+          row.deleted = true;
+          return { status: "deleted" };
+        }
+        const who = viewer();
+        if (state.deletions.some((d) => d.itemId === id && d.status === "pending")) conflict("Deleting this file is already waiting for a second Superadmin to approve it.");
+        if (!fixturePeople.some((p) => p.level === "superadmin" && p.status === "active" && p.id !== who.id)) {
+          conflict("A confidential file needs a second Superadmin to approve its deletion, and there is no other active Superadmin. Make someone a Superadmin first.");
+        }
+        const request: DeletionRow = { id: newId("ldr"), itemId: id, itemTitle: row.title, requestedBy: who.id, requestedAt: nowIso(), status: "pending" };
+        state.deletions.push(request);
+        return { status: "requested", request: toRequest(request) };
+      }),
+
+    deletionRequests: () =>
+      mockRead((): LibraryDeletionRequest[] => {
+        requireSuperadmin();
+        return state.deletions.filter((d) => d.status === "pending").map(toRequest);
+      }),
+
+    approveDeletion: (requestId: string) =>
+      mockWrite((): void => {
+        requireSuperadmin();
+        const request = pendingRequest(requestId);
+        if (request.requestedBy === viewer().id) throw new ApiError("forbidden", "You asked for this deletion, so a different Superadmin has to approve it.", 403);
+        const row = state.library.find((l) => l.id === request.itemId && !l.deleted) ?? notFound("That file");
+        row.deleted = true;
+        request.status = "approved";
+      }),
+
+    declineDeletion: (requestId: string, _note?: string) =>
+      mockWrite((): void => {
+        requireSuperadmin();
+        const request = pendingRequest(requestId);
+        if (request.requestedBy === viewer().id) throw new ApiError("forbidden", "You asked for this deletion. Use Withdraw to take it back.", 403);
+        request.status = "declined";
+      }),
+
+    withdrawDeletion: (requestId: string) =>
+      mockWrite((): void => {
+        requireSuperadmin();
+        const request = pendingRequest(requestId);
+        if (request.requestedBy !== viewer().id) throw new ApiError("forbidden", "Only the Superadmin who asked can withdraw this request. Decline it instead.", 403);
+        request.status = "withdrawn";
       }),
 
     hubHistory: (kind: HubItemKind, id: string) =>

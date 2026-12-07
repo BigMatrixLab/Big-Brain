@@ -51,7 +51,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.replace(`${routes.signIn}${next}`);
   }, [unauthenticated, router]);
 
-  if (unauthenticated || (!viewer && resource.status === "loading")) return <ShellSkeleton />;
+  // A new account is not open until notifications are on: the welcome page finishes it.
+  const unfinished = Boolean(viewer?.setupPending);
+  useEffect(() => {
+    if (unfinished) router.replace(routes.welcome);
+  }, [unfinished, router]);
+
+  if (unauthenticated || unfinished || (!viewer && resource.status === "loading")) return <ShellSkeleton />;
   if (!viewer) {
     return (
       <>

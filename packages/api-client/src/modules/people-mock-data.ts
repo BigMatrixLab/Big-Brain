@@ -26,6 +26,8 @@ export interface PeopleState {
   sessions: Array<Omit<AccountSession, "current">>;
   prefs: Map<string, NotificationPrefRow[]>;
   appearance: Map<string, AppearancePrefs>;
+  /** People who turned push on for a device (the mock stands in for the subscription rows). */
+  pushDevices: Set<string>;
   security: Map<string, StoredSecurity>;
 }
 
@@ -135,7 +137,7 @@ export function seed(): PeopleState {
       passwordChangedAt: p.everSignedIn ? hoursFromNow(-24 * 41) : null,
     });
   }
-  return { people, roles, sessions, prefs: new Map(), appearance: new Map(), security };
+  return { people, roles, sessions, prefs: new Map(), appearance: new Map(), pushDevices: new Set(), security };
 }
 
 export let state: PeopleState = seed();

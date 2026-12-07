@@ -1,17 +1,18 @@
 import { schema } from "@big-brain/db";
-import type { ConfirmTwoFactorResult, TwoFactorSetup } from "@big-brain/types";
+import type { ConfirmTwoFactorResult, EmailCodeSent, TwoFactorSetup } from "@big-brain/types";
 import { confirmTwoFactorBody } from "@big-brain/validation";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { isDev, type AppEnv } from "../../env";
 import { auditInsert } from "../../common/audit";
 import { conflict, invalid, rateLimited, unauthenticated } from "../../common/errors";
+import { kickDispatcher, outboxEmail } from "../../common/notify";
 import { requireViewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import { decryptString, encryptString, safeEqual } from "../../lib/crypto";
 import { hashRecoveryCode, newRecoveryCodes } from "../../lib/recovery-codes";
 import { newTotpSecret, otpauthUrl, verifyTotp } from "../../lib/totp";
-import { assertNotLocked, clearFailures, recordFailure } from "./helpers";
+import { RESEND_SECONDS, assertNotLocked, clearFailures, emailCodeHash, maskEmail, newSignInCode, recordFailure } from "./helpers";
 
 // Authenticator setup and recovery codes (docs/07-api, "Sign-in, password and 2FA").
 // Admins and Superadmins without 2FA reach these routes: they are how they get it.
@@ -64,6 +65,67 @@ routes.post("/auth/two-factor/confirm", async (c) => {
     clearFailures(db, key),
   ]);
   return c.json<ConfirmTwoFactorResult>({ recoveryCodes });
+});
+
+// ----- Email codes as the second step -----
+// The other way to turn on 2FA: a 6-digit code sent to the account email each time you sign in. Setting it up proves
+// the inbox works: we email a code now, and the method turns on when it is typed back. No app and no recovery codes.
+
+routes.post("/auth/two-factor/email/send", async (c) => {
+  const db = c.var.db;
+  const viewer = requireViewer(c, { allowMissingTwoFactor: true });
+  const session = c.var.session;
+  if (!session) unauthenticated();
+  const row = await db.select().from(schema.sessions).where(eq(schema.sessions.id, session.id)).get();
+  if (!row) unauthenticated();
+  const now = Date.now();
+  if (row.emailCodeSentAt && now - row.emailCodeSentAt < RESEND_SECONDS * 1000) {
+    const wait = Math.ceil((RESEND_SECONDS * 1000 - (now - row.emailCodeSentAt)) / 1000);
+    rateLimited(`Wait ${wait} seconds before asking for another code.`, { retryAfterSeconds: wait });
+  }
+  const code = newSignInCode();
+  await db.batch([
+    db
+      .update(schema.sessions)
+      .set({ emailCodeHash: await emailCodeHash(row.id, code), emailCodeExpiresAt: now + 10 * 60_000, emailCodeSentAt: now })
+      .where(eq(schema.sessions.id, row.id)),
+    outboxEmail(
+      db,
+      viewer.email,
+      "Your Big-Matrix Ops sign-in code",
+      `Your sign-in code is ${code}. Type it in Big-Matrix Ops to turn on email codes for two-step sign-in. It works for 10 minutes. If you did not ask for this, ignore this email.\n`,
+      now,
+    ),
+  ]);
+  kickDispatcher(c.env, c.executionCtx);
+  return c.json<EmailCodeSent>({ sentTo: maskEmail(viewer.email), resendInSeconds: RESEND_SECONDS });
+});
+
+routes.post("/auth/two-factor/email/confirm", async (c) => {
+  const db = c.var.db;
+  const viewer = requireViewer(c, { allowMissingTwoFactor: true });
+  const session = c.var.session;
+  if (!session) unauthenticated();
+  const { code } = await parseBody(c, confirmTwoFactorBody);
+  const row = await db.select().from(schema.sessions).where(eq(schema.sessions.id, session.id)).get();
+  if (!row) unauthenticated();
+
+  const key = `two-factor-email-confirm:${viewer.id}`;
+  await assertNotLocked(db, [key]);
+  const now = Date.now();
+  const live = Boolean(row.emailCodeHash) && (row.emailCodeExpiresAt ?? 0) > now;
+  const devCode = isDev(c.env) ? c.env.DEV_FIXED_2FA_CODE : undefined;
+  const ok = (devCode !== undefined && safeEqual(code, devCode)) || (live && safeEqual(await emailCodeHash(row.id, code), row.emailCodeHash ?? ""));
+  if (!ok) {
+    if ((await recordFailure(db, key)) === null) rateLimited("Too many wrong codes. Try again in 15 minutes.", { retryAfterSeconds: 900 });
+    invalid(live ? "That code is not right. Check the newest email." : "That code has expired. Ask for a new one.", { code: "That code is not right." });
+  }
+  await db.batch([
+    db.update(schema.users).set({ twoFactorEnabled: true, twoFactorEmailEnabled: true, updatedAt: now }).where(eq(schema.users.id, viewer.id)),
+    db.update(schema.sessions).set({ emailCodeHash: null, emailCodeExpiresAt: null }).where(eq(schema.sessions.id, row.id)),
+    clearFailures(db, key),
+  ]);
+  return c.json({ ok: true });
 });
 
 routes.post("/auth/two-factor/recovery-codes", async (c) => {

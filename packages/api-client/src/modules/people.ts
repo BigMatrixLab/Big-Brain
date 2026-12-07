@@ -1,4 +1,4 @@
-import type { AccountSession, AppearanceInput, AppearancePrefs, Entity, EntityId, InviteInput, Level, NotificationPrefChange, NotificationPrefRow, PeopleQuery, Person, PersonAccount, ProfileUpdate, PushSubscriptionInput, RoleInput, RoleSummary, SecurityOverview } from "@big-brain/types";
+import type { AccountSession, AppearanceInput, CompleteSetupInput, AppearancePrefs, Entity, EntityId, InviteInput, Level, NotificationPrefChange, NotificationPrefRow, PeopleQuery, Person, PersonAccount, ProfileUpdate, PushSubscriptionInput, RoleInput, RoleSummary, SecurityOverview } from "@big-brain/types";
 import type { Http, UploadProgress } from "../http";
 import { qs } from "../http";
 import { entities } from "../mock/fixtures";
@@ -32,6 +32,11 @@ export interface PeopleApi extends PeopleHubApi, OffboardingApi {
   setNotificationPrefs(changes: NotificationPrefChange[]): Promise<NotificationPrefRow[]>;
   /** Registers this browser for Web Push. */
   registerPushSubscription(subscription: PushSubscriptionInput): Promise<void>;
+  /**
+   * Finishes opening a new account. `on` needs a push subscription from `registerPushSubscription` (the API checks);
+   * `unsupported` is for a device or browser that cannot do push at all. Returns the person without `setupPending`.
+   */
+  completeSetup(input: CompleteSetupInput): Promise<Person>;
   /**
    * Password and 2FA status for Settings. Read only: password changes, 2FA setup
    * and recovery codes go through `auth` (Better Auth, /api/auth/*).
@@ -105,6 +110,7 @@ export function httpPeopleApi(http: Http): PeopleApi {
     notificationPrefs: () => http.get("/v1/me/notification-preferences"),
     setNotificationPrefs: (changes) => http.patch("/v1/me/notification-preferences", { changes }),
     registerPushSubscription: (subscription) => http.post("/v1/me/push-subscriptions", subscription),
+    completeSetup: (input) => http.post("/v1/me/setup/complete", input),
     security: () => http.get("/v1/me/security"),
 
     sessions: (personId) => http.get(personId ? `${user(personId)}/sessions` : "/v1/me/sessions"),

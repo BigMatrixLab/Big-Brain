@@ -1,4 +1,5 @@
 import { schema } from "@big-brain/db";
+import { DEFAULT_ACCENTS } from "@big-brain/types";
 import { entities as fixtureEntities, people as fixturePeople, roles as fixtureRoles } from "@big-brain/api-client/mock/fixtures";
 import { hashRecoveryCode } from "../lib/recovery-codes";
 import { seedRows, type ModuleSeed } from "./types";
@@ -61,6 +62,10 @@ export const seedAccounts: ModuleSeed = async (ctx) => {
         twoFactorEmailEnabled: p.twoFactorEnabled,
         theme: "standard" as const,
         colorMode: "auto" as const,
+        // Seeded people are long-standing accounts: nothing left to set up.
+        setupCompletedAt: p.status === "invited" ? null : Date.parse(p.joinedAt),
+        accentStandard: DEFAULT_ACCENTS.standard,
+        accentFui: DEFAULT_ACCENTS.fui,
         soundsOn: false,
         invitedAt: Date.parse(p.joinedAt),
         deactivatedAt: p.status === "deactivated" ? Date.parse("2026-09-30T12:00:00Z") : null,

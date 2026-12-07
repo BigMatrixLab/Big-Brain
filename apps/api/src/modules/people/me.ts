@@ -1,7 +1,7 @@
 import { schema } from "@big-brain/db";
 import type { AppearancePrefs, Person, SecurityOverview, TwoFactorMethod } from "@big-brain/types";
-import { appearanceBody, avatarSetBody, avatarUploadBody, profileUpdateBody } from "@big-brain/validation";
-import { eq } from "drizzle-orm";
+import { appearanceBody, avatarSetBody, avatarUploadBody, completeSetupBody, profileUpdateBody } from "@big-brain/validation";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { FILE_LIMITS, createUpload, getFile } from "../../common/files";
@@ -9,7 +9,7 @@ import { apiOrigin } from "../../common/people";
 import { requireViewer } from "../../common/session";
 import { profileFields } from "./profile-fields";
 import { bad, findPerson, parseFieldBody } from "./service";
-import { unauthenticated } from "../../common/errors";
+import { conflict, unauthenticated } from "../../common/errors";
 
 // The signed-in person's own profile, photo, appearance and security summary (docs/07-api, "Accounts & Security").
 // Admins and Superadmins without 2FA must still reach these: Settings and the 2FA setup page need them.
@@ -33,6 +33,26 @@ routes.patch("/v1/me", async (c) => {
   const input = await parseFieldBody(c, profileUpdateBody);
   const set = profileFields(input);
   if (Object.keys(set).length > 0) await c.var.db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, viewer.id));
+  return c.json(await mePerson(c, viewer.id));
+});
+
+// ----- Finishing account setup: a new account turns notifications on before it is done -----
+
+routes.post("/v1/me/setup/complete", async (c) => {
+  const viewer = requireViewer(c, own);
+  const { notifications } = await parseFieldBody(c, completeSetupBody);
+  const db = c.var.db;
+  if (notifications === "on") {
+    const subscription = await db
+      .select({ id: schema.pushSubscriptions.id })
+      .from(schema.pushSubscriptions)
+      .where(and(eq(schema.pushSubscriptions.userId, viewer.id), isNull(schema.pushSubscriptions.deletedAt)))
+      .get();
+    if (!subscription) conflict("Notifications are not on for this device yet. Turn them on to finish setting up.");
+  }
+  const now = Date.now();
+  // Only the first time counts; asking again changes nothing.
+  await db.update(schema.users).set({ setupCompletedAt: now, updatedAt: now }).where(and(eq(schema.users.id, viewer.id), isNull(schema.users.setupCompletedAt)));
   return c.json(await mePerson(c, viewer.id));
 });
 
@@ -110,7 +130,8 @@ routes.get("/v1/me/security", async (c) => {
   const tf = user.twoFactorEnabled ? await db.select().from(schema.twoFactor).where(eq(schema.twoFactor.userId, user.id)).get() : undefined;
   const methods: TwoFactorMethod[] = [];
   if (tf?.secretEncrypted) methods.push("app");
-  if (tf && user.twoFactorEmailEnabled) methods.push("email");
+  // Email codes can be the only method (no app and no recovery codes).
+  if (user.twoFactorEnabled && user.twoFactorEmailEnabled) methods.push("email");
   return c.json<SecurityOverview>({
     twoFactorEnabled: user.twoFactorEnabled,
     twoFactorRequired: user.permissionLevel !== "member",

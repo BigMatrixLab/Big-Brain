@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createDb, schema } from "@big-brain/db";
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
 import type { Env } from "../env";
+import { renderEmailHtml } from "../lib/email-template";
 import { sendPush, type PushTarget } from "../lib/web-push";
 
 /*
@@ -84,11 +85,13 @@ export class Dispatcher extends DurableObject<Env> {
    */
   private async sendEmail(to: string, payload: { subject: string; text: string }): Promise<void> {
     const from = parseFrom(this.env.MAIL_FROM ?? "Big-Matrix Ops <no-reply@example.com>");
+    // The callers write plain text; the branded layout (logo, button, code box) is made here, and the text stays as the plain part.
+    const html = renderEmailHtml({ subject: payload.subject, text: payload.text, appUrl: this.env.APP_URL });
     if (this.env.MAILTRAP_API_KEY) {
       const res = await fetch("https://send.api.mailtrap.io/api/send", {
         method: "POST",
         headers: { authorization: `Bearer ${this.env.MAILTRAP_API_KEY}`, "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ from, to: [{ email: to }], subject: payload.subject, text: payload.text, category: "big-brain" }),
+        body: JSON.stringify({ from, to: [{ email: to }], subject: payload.subject, text: payload.text, html, category: "big-brain" }),
       });
       if (!res.ok) throw new Error(`Mailtrap answered ${res.status}`);
       return;
@@ -100,7 +103,7 @@ export class Dispatcher extends DurableObject<Env> {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": this.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ sender: from, to: [{ email: to }], subject: payload.subject, textContent: payload.text }),
+      body: JSON.stringify({ sender: from, to: [{ email: to }], subject: payload.subject, textContent: payload.text, htmlContent: html }),
     });
     if (!res.ok) throw new Error(`Brevo answered ${res.status}`);
   }

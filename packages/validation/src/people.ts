@@ -47,6 +47,8 @@ export const notificationPrefsBody = z.object({
     .max(60),
 });
 
+export const completeSetupBody = z.object({ notifications: z.enum(["on", "unsupported"], { error: "Turn notifications on to finish setting up." }) });
+
 export const pushSubscriptionBody = z.object({
   endpoint: z.string().url("The browser did not return a push address. Try again.").max(2000).optional(),
   expirationTime: z.number().nullable().optional(),

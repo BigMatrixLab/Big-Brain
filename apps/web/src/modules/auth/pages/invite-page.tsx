@@ -13,6 +13,7 @@ import { routes } from "@/shared/nav/routes";
 import { PhoneField } from "@/shared/forms/phone-field";
 import { AuthCard, AuthCardSkeleton, BackLink, LinkButton, StatusTile, TextLink } from "../components/auth-card";
 import { NewPasswordFields, useNewPasswordFields } from "../components/new-password-fields";
+import { NotificationsStep } from "../components/notifications-step";
 import { TwoFactorSetup } from "../components/two-factor-setup";
 import { phoneError, requiredError } from "../lib/forms";
 import { applyFieldErrors, checkAll, toApiError, useField } from "../lib/use-field";
@@ -20,6 +21,7 @@ import { applyFieldErrors, checkAll, toApiError, useField } from "../lib/use-fie
 const STEPS = [
   { id: "password", label: "Set password" },
   { id: "profile", label: "Your profile" },
+  { id: "notifications", label: "Alerts" },
   { id: "two-factor", label: "Two-step sign-in" },
 ];
 
@@ -304,6 +306,9 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
             </Button>
           </div>
         </form>
+      ) : step === 2 ? (
+        // The account exists and is signed in; it is not open until notifications are on (or the device cannot do them).
+        <NotificationsStep onDone={() => setStep(3)} />
       ) : (
         <div className="flex flex-col gap-4">
           {required ? (
@@ -313,13 +318,14 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
             </Alert>
           ) : (
             <p className="type-body m-0 text-text-muted">
-              Your account is ready. Two-step sign-in asks for a 6-digit code from your phone after your password, so nobody can get in
-              with your password alone. It is optional for you, and takes about 2 minutes.
+              Your account is ready. Two-step sign-in asks for a 6-digit code after your password, from an authenticator app or by email,
+              so nobody can get in with your password alone. It is optional for you, and takes about 2 minutes.
             </p>
           )}
           <TwoFactorSetup
             email={invite.email}
             showStepper={false}
+            methods={["app", "email"]}
             finishLabel="Finish and open Big-Matrix Ops"
             onFinished={finish}
             secondaryAction={

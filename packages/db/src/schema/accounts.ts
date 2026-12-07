@@ -45,7 +45,8 @@ export const users = sqliteTable(
     twoFactorEmailEnabled: integer("two_factor_email_enabled", { mode: "boolean" }).notNull().default(false),
     theme: text("theme", { enum: ["standard", "fui"] }).notNull().default("standard"),
     colorMode: text("color_mode", { enum: ["auto", "light", "dark"] }).notNull().default("auto"),
-    accentStandard: text("accent_standard", { enum: ["green", "amber", "blue", "violet", "pink", "teal", "graphite", "orange", "lime", "cyan", "fuchsia", "navy", "slate", "sage"] }).notNull().default("green"),
+    /** The SQL default is the original amber (changing it would rebuild the table); the app sets DEFAULT_ACCENTS when it creates a person. */
+    accentStandard: text("accent_standard", { enum: ["green", "amber", "blue", "violet", "pink", "teal", "graphite", "orange", "lime", "cyan", "fuchsia", "navy", "slate", "sage"] }).notNull().default("amber"),
     accentFui: text("accent_fui", { enum: ["green", "cyan", "teal", "lime", "amber", "magenta", "orange", "lemon", "purple", "sakura", "mint", "radium", "arc", "fuchsia"] }).notNull().default("green"),
     soundsOn: integer("sounds_on", { mode: "boolean" }).notNull().default(false),
     invitedAt: integer("invited_at"),
@@ -55,6 +56,12 @@ export const users = sqliteTable(
     deactivateOn: text("deactivate_on"),
     deactivateScheduledBy: text("deactivate_scheduled_by"),
     lastActiveAt: integer("last_active_at"),
+    /**
+     * When the person finished opening their account: they turned notifications on (or their device cannot).
+     * Null for someone who accepted an invite and has not finished; the app sends them to /welcome/ until they do.
+     * People who had accounts before this existed were given their join date.
+     */
+    setupCompletedAt: integer("setup_completed_at"),
     ...stamps,
   },
   (t) => [index("user_role_idx").on(t.roleId)],

@@ -37,7 +37,7 @@ export async function documentExpiry(c: Context<AppEnv>): Promise<Record<string,
     db
       .select({ id: schema.libraryItems.id, title: schema.libraryItems.title, expiresOn: schema.libraryItems.expiresOn })
       .from(schema.libraryItems)
-      .where(and(isNull(schema.libraryItems.archivedAt), isNotNull(schema.libraryItems.expiresOn), gte(schema.libraryItems.expiresOn, today), lte(schema.libraryItems.expiresOn, until)))
+      .where(and(isNull(schema.libraryItems.deletedAt), isNull(schema.libraryItems.archivedAt), isNotNull(schema.libraryItems.expiresOn), gte(schema.libraryItems.expiresOn, today), lte(schema.libraryItems.expiresOn, until)))
       .all(),
     db
       .select({ id: schema.personFiles.id, title: schema.personFiles.title, expiresOn: schema.personFiles.expiresOn })

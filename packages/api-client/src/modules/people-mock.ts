@@ -161,6 +161,13 @@ export function mockPeopleApi(): PeopleApi {
     registerPushSubscription: (subscription) =>
       mockWrite(() => {
         if (!subscription.endpoint) invalid("The browser did not return a push address. Try again.");
+        state.pushDevices.add(me().id);
+      }),
+
+    completeSetup: ({ notifications }) =>
+      mockWrite(() => {
+        if (notifications === "on" && !state.pushDevices.has(me().id)) conflict("Notifications are not on for this device yet. Turn them on to finish setting up.");
+        return toPerson(me());
       }),
 
     security: () =>
