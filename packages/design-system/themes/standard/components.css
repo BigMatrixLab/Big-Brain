@@ -672,6 +672,11 @@ html { scrollbar-gutter: stable; }
 .bb-bulkbar { display: flex; align-items: center; gap: var(--space-3); padding: 8px 12px; margin-bottom: 8px; border-radius: 8px; background: var(--text); color: var(--surface); font-size: 13px; font-weight: 500; min-width: 640px; }
 .bb-bulkbar .bb-btn--ghost { color: var(--surface); }
 .bb-bulkbar .bb-btn--ghost:hover { background: color-mix(in srgb, var(--surface) 15%, transparent); color: var(--surface); }
+/* The bar is the inverse of the page (dark on a light page, light on a dark one), so a red outline or tint would
+   fade into it. A destructive action on the bar is a solid red capsule with its own readable text (6:1 or more). */
+.bb-bulkbar .bb-btn--danger, .bb-bulkbar .bb-btn--danger:hover { background: var(--danger); color: var(--on-danger); box-shadow: none; }
+.bb-bulkbar .bb-btn--danger:hover { filter: brightness(1.08); }
+.bb-bulkbar .bb-btn--danger .bb-ico { color: inherit; }
 .bb-bulkbar__spacer { flex: 1; }
 .bb-trend { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; }
 .bb-trend .bb-ico { width: 13px; height: 13px; }

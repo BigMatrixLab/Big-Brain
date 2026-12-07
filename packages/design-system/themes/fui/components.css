@@ -675,6 +675,10 @@ body { counter-reset: bb-card; }
 .bb-bulkbar { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: 0 6px 0 12px; height: 34px; margin-bottom: 6px; background: var(--hud-select); color: var(--hud-on-select); font-family: var(--font-display); font-size: 13px; font-weight: 600; }
 .bb-bulkbar .bb-btn--ghost, .bb-bulkbar .bb-btn--ghost:hover { color: var(--hud-on-select); }
 .bb-bulkbar .bb-btn--ghost:hover { background: rgba(47, 55, 55, 0.14); }
+/* The bar is a light grey strip, where the red hatch of a danger button turns to mud. On the bar it is a solid red
+   button with the HUD's own text colour for a red fill (5:1 or more). */
+.bb-bulkbar .bb-btn--danger, .bb-bulkbar .bb-btn--danger:hover { background: var(--hud-red); color: var(--hud-red-ink); --bb-tick: var(--hud-red-ink); }
+.bb-bulkbar .bb-btn--danger:hover { background: color-mix(in srgb, var(--hud-red) 86%, white); }
 .bb-bulkbar__spacer { flex: 1; }
 
 /* ---------- Identity ---------- */

@@ -62,3 +62,6 @@
 /* Chart glows are for dark; on a light page a soft halo is enough. */
 @light .bb-mini__col i { filter: none; }
 @light :is(.bb-mini__levels > i.is-on, .bb-mini__cells i.is-on, .bb-cells > i.is-on, .bb-stack__bar i, .bb-segbar i.on) { box-shadow: 0 0 3px color-mix(in srgb, var(--part, var(--tone, var(--accent))) 30%, transparent); }
+
+/* The bulk bar is a dark strip on the light page; its grey text and close button read at 4.3:1, so they go lighter. */
+@light :is(.bb-bulkbar, .bb-bulkbar .bb-btn--ghost, .bb-bulkbar .bb-btn--ghost:hover) { color: #f1f4f4; }
