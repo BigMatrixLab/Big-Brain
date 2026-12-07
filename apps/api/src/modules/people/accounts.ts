@@ -247,7 +247,6 @@ routes.delete("/v1/users/:id", async (c) => {
   const history = schema.cardHistory;
   const scrubNames = oldName.length >= 5 ? [db.update(history).set({ summary: sql`replace(${history.summary}, ${oldName}, ${DELETED_NAME})` }).where(sql`instr(${history.summary}, ${oldName}) > 0`)] : [];
   await db.batch([
-    ...scrubNames,
     db
       .update(schema.users)
       .set({
@@ -270,6 +269,7 @@ routes.delete("/v1/users/:id", async (c) => {
         updatedAt: now,
       })
       .where(eq(schema.users.id, id)),
+    ...scrubNames,
     endAllSessions(db, id),
     leaveChannelsItem(db, id, now),
     db.delete(schema.userEntities).where(eq(schema.userEntities.userId, id)),
