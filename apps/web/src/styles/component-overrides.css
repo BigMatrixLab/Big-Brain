@@ -1261,6 +1261,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-sheet { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 /* A sticky row inside a sheet adds no fill of its own (it would stack on the sheet's and look brighter); it only blurs rows that scroll under it. */
 .bb-sheet__sticky { background: transparent; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/* FUI: the bar over the scrolling list (tabs, Mark all read) is frosted glass: a light tint and a stronger blur, so rows passing under it do not read through. */
+[data-theme="fui"] .bb-sheet__sticky { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 98%, transparent), color-mix(in srgb, var(--surface) 96%, transparent)); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); box-shadow: 0 1px 0 var(--hud-frame-soft); }
 :root:not([data-theme="fui"]) .bb-modal { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 /* FUI draws the modal's fill on its frame (::before); --bb-cover stays solid, it hides the hatching in the top-right corner. */
 [data-theme="fui"] .bb-modal.bb-cut { --bb-fill: color-mix(in srgb, var(--surface) 80%, transparent); }
@@ -2073,8 +2075,33 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-tipbody__note { font-size: 12px; line-height: 16px; opacity: 0.72; }
 [data-theme="fui"] .bb-tipbody__title, [data-theme="fui"] .bb-tipbody__note { font-family: var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
 .bb-mini__col, .bb-mini__rank, .bb-mini__cells > i.is-on, .bb-sharebar > i, .bb-stack__bar > i, .bb-donut__item, .bb-segbar, .bb-gauge svg, .bb-stat .bb-progress, .bb-fund__figure .bb-progress { cursor: default; }
-.bb-mini__col.is-hover > i, .bb-mini__cells > i.is-hover { filter: brightness(1.12) saturate(1.1); }
-.bb-mini__rank.is-hover .bb-mini__name { color: var(--text); }
+.bb-mini__cells > i.is-hover { filter: brightness(1.12) saturate(1.1); }
+.bb-mini__rank.is-hover .bb-mini__name, .bb-mini__col.is-hover b { color: var(--text); }
+/* Moving from mark to mark, the tooltip slides to the next one (FloatingTip's glide) while its numbers roll. */
+.bb-tooltip--floating.is-gliding { transition: left 280ms cubic-bezier(0.22, 1, 0.36, 1), top 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .bb-tooltip--floating.is-gliding { transition: none; } }
+
+/* ---------- Bars on hover (BarChart, mini column bars, mini ranks), both themes ----------
+   Like the split bars below: the bar under the pointer stays in focus and its colour deepens; the others dim. */
+.bb-chart .bar-group > :not(.bar-hit) { pointer-events: none; }
+.bb-chart .bar-group > :is(.bar, .bar-2, .bar-seg, .bar-cap, .bar-shape, .bar-value),
+.bb-mini--bars > .bb-mini__col, .bb-mini--ranks > .bb-mini__rank {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms cubic-bezier(0.22, 1, 0.36, 1), fill 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bb-chart .bar-group.is-dim > :is(.bar, .bar-2, .bar-seg, .bar-cap, .bar-shape, .bar-value),
+.bb-mini--bars.is-focus > .bb-mini__col:not(.is-hover),
+.bb-mini--ranks.is-focus > .bb-mini__rank:not(.is-hover) { opacity: 0.45; }
+.bb-chart .bar-group.is-on > :is(.bar, .bar-2, .bar-shape:not(.bar-shape--single)),
+.bb-mini__col.is-hover > i,
+.bb-mini__rank.is-hover :is(.bb-mini__track > i, .bb-mini__levels > i.is-on) { filter: saturate(1.25) brightness(0.9); }
+:is([data-mode="dark"], [data-theme="fui"]) .bb-chart .bar-group.is-on > :is(.bar, .bar-2, .bar-shape:not(.bar-shape--single)),
+:is([data-mode="dark"], [data-theme="fui"]) .bb-mini__col.is-hover > i,
+:is([data-mode="dark"], [data-theme="fui"]) .bb-mini__rank.is-hover :is(.bb-mini__track > i, .bb-mini__levels > i.is-on) { filter: saturate(1.2) brightness(1.15); }
+/* FUI keeps each column's glow under the deeper colour. */
+[data-theme="fui"] .bb-mini--bars > .bb-mini__col.is-hover > i { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--part) 55%, transparent)) saturate(1.2) brightness(1.15); }
+@media (prefers-reduced-motion: reduce) {
+  .bb-chart .bar-group > *, .bb-mini--bars > .bb-mini__col, .bb-mini--ranks > .bb-mini__rank { transition: none; }
+}
 
 /* ---------- Split bars on hover (bb-split: stacked bars, Standard's share bar, mini split bars), both themes ----------
    Like a split bar chart: the hovered part widens while the others close up (widths from splitWidths) and dim to half,

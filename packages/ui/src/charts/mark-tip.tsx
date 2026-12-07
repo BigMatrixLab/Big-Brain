@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { rollDigits } from "../display/rolling-number";
 import { FloatingTip } from "../overlays/floating-tip";
 
-/** How long a tooltip waits after the pointer leaves a mark, so moving to the next one keeps it (and its numbers roll). */
-const LEAVE_MS = 120;
+/** How long a tooltip waits after the pointer leaves a mark, so crossing the gap to the next one keeps it (it glides). */
+const LEAVE_MS = 240;
 
 export interface MarkTip<K> {
   /** The mark under the pointer or focus, or null. */
@@ -56,19 +56,22 @@ export function useMarkTip<K>(): MarkTip<K> {
  */
 export function MarkTooltip({ anchor, placement, children }: { anchor: Element | null; placement?: "below" | "above"; children: ReactNode }) {
   return (
-    <FloatingTip anchor={anchor} placement={placement} ariaHidden className="bb-charttip pointer-events-none whitespace-nowrap">
+    <FloatingTip anchor={anchor} placement={placement} glide ariaHidden className="bb-charttip pointer-events-none whitespace-nowrap">
       {rollDigits(children)}
     </FloatingTip>
   );
 }
 
-/** A tooltip's usual content: the mark's name, then its figure, with an optional second line. */
+/**
+ * A tooltip's usual content: the mark's name, then its figure, with an optional second line. Its numbers roll
+ * (MarkTooltip does not reach inside components), so moving to the next mark rolls them to the new values.
+ */
 export function TipBody({ title, value, note }: { title: ReactNode; value: ReactNode; note?: ReactNode }) {
   return (
     <span className="bb-tipbody">
-      <span className="bb-tipbody__title">{title}</span>
-      <span className="bb-tipbody__value">{value}</span>
-      {note ? <span className="bb-tipbody__note">{note}</span> : null}
+      <span className="bb-tipbody__title">{rollDigits(title)}</span>
+      <span className="bb-tipbody__value">{rollDigits(value)}</span>
+      {note ? <span className="bb-tipbody__note">{rollDigits(note)}</span> : null}
     </span>
   );
 }

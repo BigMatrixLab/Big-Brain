@@ -40,13 +40,13 @@ export interface MiniBarsProps {
   className?: string;
 }
 
-/** Column sparkline: one bar per period, the current one lit. Hover a bar for its period and value. */
+/** Column sparkline: one bar per period, the current one lit. Hover a bar for its period and value; the rest dim. */
 export function MiniBars({ bars, label, max, highlight, colorBy = "tone", formatValue = plain, className }: MiniBarsProps) {
   const top = Math.max(1, max ?? Math.max(...bars.map((b) => b.value), 0));
   const tip = useMarkTip<string>();
   const tipBar = tip.active !== null ? bars.find((b) => b.id === tip.active) : undefined;
   return (
-    <div className={cx("bb-mini bb-mini--bars", className)} role="img" aria-label={label}>
+    <div className={cx("bb-mini bb-mini--bars", tipBar && "is-focus", className)} role="img" aria-label={label}>
       {tipBar ? (
         <MarkTooltip anchor={tip.anchor}>
           <TipBody
@@ -195,7 +195,7 @@ export function MiniRanks({ rows, label, limit = 3, tone = "danger", keepOrder =
   const tipRow = tip.active !== null ? rows.find((r) => r.id === tip.active) : undefined;
   const rankTotal = rows.reduce((sum, r) => sum + Math.max(0, r.value), 0);
   return (
-    <div className={cx("bb-mini bb-mini--ranks", className)} role="img" aria-label={spoken} style={{ "--part": partColor(0, tone) } as CSSProperties}>
+    <div className={cx("bb-mini bb-mini--ranks", tipRow && "is-focus", className)} role="img" aria-label={spoken} style={{ "--part": partColor(0, tone) } as CSSProperties}>
       {tipRow ? (
         <MarkTooltip anchor={tip.anchor}>
           <TipBody title={tipRow.label} value={formatValue(tipRow.value)} note={rankTotal > 0 ? `${Math.round((Math.max(0, tipRow.value) / rankTotal) * 100)}% of ${formatValue(rankTotal)}` : undefined} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEventHandler, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEventHandler, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../lib/cx";
 import { useIsClient } from "./dom";
@@ -22,6 +22,8 @@ export interface FloatingTipProps {
   hidden?: boolean;
   /** "above" puts it over the anchor when there is room (split bars, so it never covers the list under them). */
   placement?: "below" | "above";
+  /** Slide to the new spot when the anchor changes (chart tooltips moving from mark to mark) instead of jumping. */
+  glide?: boolean;
   className?: string;
   onPointerEnter?: PointerEventHandler<HTMLSpanElement>;
   onPointerLeave?: PointerEventHandler<HTMLSpanElement>;
@@ -34,10 +36,23 @@ export interface FloatingTipProps {
  * inside the viewport, flips above when there is no room below, and follows
  * the anchor when the page or a card scrolls.
  */
-export function FloatingTip({ anchor, children, id, role, ariaHidden, hidden, placement = "below", className, onPointerEnter, onPointerLeave }: FloatingTipProps) {
+export function FloatingTip({ anchor, children, id, role, ariaHidden, hidden, placement = "below", glide, className, onPointerEnter, onPointerLeave }: FloatingTipProps) {
   const isClient = useIsClient();
   const tipRef = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number; arrow: number; above: boolean } | null>(null);
+  // Gliding starts a frame after the first placement, so the tooltip appears in place and only later moves slide.
+  const [settled, setSettled] = useState(false);
+  const shown = Boolean(anchor) && !hidden;
+  useEffect(() => {
+    if (!glide) return;
+    if (!shown) {
+      setSettled(false);
+      return;
+    }
+    if (!place || settled) return;
+    const frame = requestAnimationFrame(() => setSettled(true));
+    return () => cancelAnimationFrame(frame);
+  }, [glide, shown, place, settled]);
 
   const measure = useCallback(() => {
     const tip = tipRef.current;
@@ -65,6 +80,8 @@ export function FloatingTip({ anchor, children, id, role, ariaHidden, hidden, pl
     if (!anchor || hidden) return;
     let frame = 0;
     const follow = () => {
+      // Scrolling and resizing move it at once; only moving between marks glides.
+      setSettled(false);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     };
@@ -93,7 +110,7 @@ export function FloatingTip({ anchor, children, id, role, ariaHidden, hidden, pl
       role={role}
       aria-hidden={ariaHidden || undefined}
       data-bb-overlay=""
-      className={cx("bb-tooltip bb-tooltip--floating z-[1000] w-max", place?.above && "is-above", (hidden || !anchor) && "hidden", className)}
+      className={cx("bb-tooltip bb-tooltip--floating z-[1000] w-max", place?.above && "is-above", glide && settled && "is-gliding", (hidden || !anchor) && "hidden", className)}
       style={style}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}

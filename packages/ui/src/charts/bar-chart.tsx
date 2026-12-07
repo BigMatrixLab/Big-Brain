@@ -178,8 +178,13 @@ export function BarChart({
             const h = Math.max(0, baseline - barTop);
             const on = marks.active === index;
             const hue = colorBy === "category" && !grouped ? partColor(b.ci) : undefined;
+            // The pointer area fills the bar's share of its category band, so moving along the chart goes from
+            // bar to bar with no gap (the tooltip glides instead of closing and opening again).
+            const band = slots[b.ci];
+            const hitWidth = band ? band.width / seriesList.length : barWidth + gap;
+            const hitX = band ? band.start + b.si * hitWidth : x - gap / 2;
             return (
-              <g key={`${b.category.id}-${b.series.id}`}>
+              <g key={`${b.category.id}-${b.series.id}`} className={cx("bar-group", on && "is-on", marks.active !== null && !on && "is-dim")}>
                 <rect aria-hidden className="bar-track" x={x} y={top} width={barWidth} height={Math.max(0, baseline - top)} />
                 <rect
                   aria-hidden
@@ -189,7 +194,7 @@ export function BarChart({
                   width={barWidth}
                   height={h}
                   rx={Math.min(6, h / 2, barWidth / 2)}
-                  style={{ ...(b.si > 1 ? EXTRA_FILL : {}), ...(hue ? { fill: hue } : {}), opacity: marks.active !== null && !on ? 0.55 : undefined }}
+                  style={{ ...(b.si > 1 ? EXTRA_FILL : {}), ...(hue ? { fill: hue } : {}) }}
                 />
                 {h > 0 && (
                   <>
@@ -241,13 +246,13 @@ export function BarChart({
                 )}
                 <rect
                   {...marks.props(index)}
-                  x={x - gap / 2}
+                  x={hitX}
                   y={top - 18}
-                  width={barWidth + gap}
+                  width={hitWidth}
                   height={baseline - top + 18}
                   role="img"
                   aria-label={describe(b)}
-                  className="outline-none"
+                  className="bar-hit outline-none"
                   style={{ fill: "transparent" }}
                 />
               </g>

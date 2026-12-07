@@ -41,7 +41,7 @@ export function ChartTooltip({ x, y, children }: { x: number; y: number; contain
     <>
       <span ref={setAnchor} aria-hidden className="pointer-events-none" style={{ position: "absolute", left: x, top: y - 8, width: 0, height: 0 }} />
       {/* Standard draws it as glass (bb-charttip); FUI keeps the plain tooltip. */}
-      <FloatingTip anchor={anchor} ariaHidden className="bb-charttip pointer-events-none whitespace-nowrap">
+      <FloatingTip anchor={anchor} glide ariaHidden className="bb-charttip pointer-events-none whitespace-nowrap">
         {/* Every figure rolls, so moving from one bar or point to the next rolls the numbers to the new values. */}
         {rollDigits(children)}
       </FloatingTip>
@@ -232,7 +232,7 @@ export function useRovingMarks(count: number) {
     onMouseLeave: () => {
       if (focused) return;
       window.clearTimeout(leave.current);
-      leave.current = window.setTimeout(() => setActive(null), 120);
+      leave.current = window.setTimeout(() => setActive(null), 240);
     },
     onKeyDown: (event: { key: string; preventDefault: () => void }) => {
       const map: Record<string, number> = {
