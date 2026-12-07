@@ -2,7 +2,7 @@
 
 Voice rooms, DM calls, camera video and screen streaming run on Cloudflare Realtime SFU and Cloudflare TURN (decision 0016). Both are free up to 1,000 GB of outgoing media a month, then $0.05 per GB. Until the steps below are done, every room shows "Voice is not set up yet" and nothing tries to connect.
 
-You need: access to the Cloudflare account that hosts Big Brain (account id `281309b986b5c6deebe5d81fbb069486`), and a terminal in `apps/api` signed in to Wrangler (`npx wrangler login`).
+You need: access to the backend Cloudflare account (account id `1586ed53b07c78692caec4edd230c906`, see `backend-account.md`), and a terminal in `apps/api` with `apps/api/.backend.vars` in place.
 
 ## 1. Create a Realtime SFU app
 
@@ -25,12 +25,10 @@ You need: access to the Cloudflare account that hosts Big Brain (account id `281
 From `apps/api`, run each command and paste the value when asked. Never commit these values or put them in a file in the repository.
 
 ```sh
-npx wrangler secret put REALTIME_APP_TOKEN
-npx wrangler secret put TURN_KEY_ID
-npx wrangler secret put TURN_KEY_API_TOKEN
+npx tsx scripts/backend-setup.ts wrangler secret put REALTIME_APP_TOKEN --config wrangler.backend.jsonc
+npx tsx scripts/backend-setup.ts wrangler secret put TURN_KEY_ID --config wrangler.backend.jsonc
+npx tsx scripts/backend-setup.ts wrangler secret put TURN_KEY_API_TOKEN --config wrangler.backend.jsonc
 ```
-
-If you keep production secrets in `apps/api/.prod.vars` (git-ignored), you can add the three lines there instead and run `npx tsx scripts/prod-setup.ts secrets`, which uploads them with the others.
 
 | Name | Where it comes from | Secret |
 | --- | --- | --- |
@@ -38,18 +36,18 @@ If you keep production secrets in `apps/api/.prod.vars` (git-ignored), you can a
 | `REALTIME_APP_TOKEN` | Realtime app page, App Token | Yes |
 | `TURN_KEY_ID` | TURN key page, Turn Token ID | Yes |
 | `TURN_KEY_API_TOKEN` | TURN key page, API Token | Yes |
-| `VOICE_ENABLED` | `apps/api/deploy.config.json`, `voiceEnabled` | No (a deploy var) |
+| `VOICE_ENABLED` | `apps/api/wrangler.backend.jsonc`, `vars` | No (a deploy var) |
 
 ## 4. Turn voice on
 
-Edit `apps/api/deploy.config.json` (the App ID is already filled in for the current app, `de4c6278eb9c926e64d54c89b6364296`):
+Edit `vars` in `apps/api/wrangler.backend.jsonc`:
 
-```json
-"voiceEnabled": true,
-"realtimeAppId": "<the App ID from step 1>"
+```jsonc
+"VOICE_ENABLED": "true",
+"REALTIME_APP_ID": "<the App ID from step 1>"
 ```
 
-Then deploy as usual (`pnpm deploy:live` from the repository root). The deploy passes `VOICE_ENABLED=true` and `REALTIME_APP_ID` as Worker vars. The Durable Object classes (`VoiceRoom`, `VoiceLine`, `VoiceDirectory`) and the `voice_rooms` table are created by the normal deploy and migrations.
+Then merge the change into `main`; the Deploy workflow puts it live. The Durable Object classes (`VoiceRoom`, `VoiceLine`, `VoiceDirectory`) and the `voice_rooms` table are created by the normal deploy and migrations.
 
 ## 5. Check it works
 
@@ -60,7 +58,7 @@ Then deploy as usual (`pnpm deploy:live` from the repository root). The deploy p
 
 ## Turning it off
 
-Set `"voiceEnabled": false` and deploy. Rooms show "Voice is not set up yet" again; nothing else changes. To remove the secrets as well: `npx wrangler secret delete REALTIME_APP_TOKEN` (and the other two).
+Set `"VOICE_ENABLED": "false"` in `apps/api/wrangler.backend.jsonc` and merge into `main`. Rooms show "Voice is not set up yet" again; nothing else changes. To remove the secrets as well: `npx tsx scripts/backend-setup.ts wrangler secret delete REALTIME_APP_TOKEN --config wrangler.backend.jsonc` (and the other two).
 
 ## Usage and cost
 
