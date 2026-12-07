@@ -18,7 +18,7 @@ import { phoneError, requiredError } from "../lib/forms";
 import { applyFieldErrors, checkAll, toApiError, useField } from "../lib/use-field";
 
 const STEPS = [
-  { id: "password", label: "Set your password" },
+  { id: "password", label: "Set password" },
   { id: "profile", label: "Your profile" },
   { id: "two-factor", label: "Two-step sign-in" },
 ];
