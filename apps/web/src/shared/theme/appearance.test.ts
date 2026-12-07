@@ -40,8 +40,8 @@ describe("parseAppearance", () => {
   });
 
   it("keeps each theme to its own colours", () => {
-    // Cyan is an FUI colour only; graphite is Standard only.
-    expect(parseAppearance("standard", "auto", "cyan", "graphite").accent).toEqual(DEFAULT_APPEARANCE.accent);
+    // Radium is an FUI colour only; graphite is Standard only.
+    expect(parseAppearance("standard", "auto", "radium", "graphite").accent).toEqual(DEFAULT_APPEARANCE.accent);
   });
 });
 

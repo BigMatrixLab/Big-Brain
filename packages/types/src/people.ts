@@ -122,7 +122,7 @@ export interface NotificationPrefChange {
 }
 
 /** Accent colours offered in Standard. Amber is the default. Values live in themes/standard/tokens.json. */
-export const STANDARD_ACCENTS = ["amber", "blue", "violet", "pink", "teal", "graphite"] as const;
+export const STANDARD_ACCENTS = ["amber", "blue", "violet", "pink", "teal", "graphite", "orange", "lime", "cyan", "fuchsia", "navy", "cocoa", "slate", "sage"] as const;
 export type StandardAccent = (typeof STANDARD_ACCENTS)[number];
 
 /** Accent colours offered in FUI. Signal green is the default. Values live in themes/fui/tokens.json. */
