@@ -84,7 +84,13 @@
 .bb-kcard__label::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--chip); }
 .bb-kcard__id { grid-column: 2; grid-row: 1; z-index: 1; align-self: center; padding: 0 12px 0 10px; font: 500 12px/16px var(--font-mono); letter-spacing: -0.01em; color: var(--text-muted); white-space: nowrap; }
 .bb-kcard__title { grid-column: 1 / -1; grid-row: 2; padding: 12px 14px 0; font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; }
-.bb-kcard__foot { grid-column: 1 / -1; grid-row: 3; gap: 8px; padding: 12px 12px 0 14px; }
+/* Optional lines (the Fund tracker's funder and amount, a fund link or a note): each on its own row under the title.
+   Rows nobody uses take no space, so project cards are unchanged. */
+.bb-kcard__sub { grid-column: 1 / -1; grid-row: 3; padding: 2px 14px 0; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-kcard__figure { grid-column: 1 / -1; grid-row: 4; padding: 10px 14px 0; font: 500 16px/22px var(--font-body) !important; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-kcard__foot { grid-column: 1 / -1; grid-row: 5; gap: 8px; padding: 12px 12px 0 14px; }
+.bb-kcard__extra { grid-column: 1 / -1; grid-row: 6; padding: 10px 14px 0; }
+.bb-kcard__note { font: 400 12px/16px var(--font-body); color: var(--danger); }
 .bb-kcard__meta { gap: 6px 10px; font: 500 12px/16px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .bb-kcard__meta .bb-ico { width: 13px; height: 13px; }
 /* Due date as a capsule; red only when late. */
@@ -104,16 +110,34 @@
 .bb-kcard [aria-haspopup="menu"] { border-radius: 50%; background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--cl-float); }
 /* The move button sits over the reference: fade the reference while it shows, and leave it room on touch. */
 .bb-kcard[data-movable]:is(:hover, :focus-within) .bb-kcard__id { opacity: 0; }
+/* With a mouse, cards have no "..." button: they move by dragging, or with M (the menu still opens there).
+   Touch screens, which cannot drag, keep it. */
+@media (hover: hover) {
+  .bb-kcard [aria-haspopup="menu"] { display: none; }
+  .bb-kcard[data-movable]:is(:hover, :focus-within) .bb-kcard__id { opacity: 1; }
+}
 @media (hover: none) {
   .bb-kcard[data-movable] .bb-kcard__id { padding-right: 44px; opacity: 1; }
 }
+/* While its Move menu is open (M), the card lets the menu out of its edges and sits above the cards below it.
+   The cover band keeps the card's top corners on its own, since the card no longer clips it then. */
+.bb-kcard:is(:has(> .bb-kcard__labels), :has(> .bb-kcard__id))::before { border-radius: 10px 10px 0 0; }
+.bb-kcard:not([aria-hidden]):has(.bb-menu) { overflow: visible; z-index: 30; }
 /* A dragged card lifts off the board as glass. */
 .bb-kcard.bb-kcard--dragging { background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--cl-float); transform: rotate(-2.5deg); cursor: grabbing; }
 .bb-kcard.bb-kcard--dragging::before { background: transparent; }
 
 /* ---------- KanbanLane: count against the limit, head on glass while cards scroll ---------- */
 .bb-lane { gap: 8px; padding: 0 8px 8px; border-radius: 14px; background: var(--lane); }
-.bb-lane__head { position: sticky; top: 0; z-index: 2; margin: 0 -8px; padding: 12px 8px 10px 16px; border-radius: 14px 14px 0 0; background: color-mix(in srgb, var(--lane) 72%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.bb-lane__head { position: sticky; top: 0; z-index: 2; margin: 0 -8px; padding: 12px 8px 10px 16px; border-radius: 14px 14px 0 0; background: none; }
+/* While its menu is open, the head (and the menu in it) sits above the lane's cards. */
+.bb-lane__head:has(.bb-menu) { z-index: 30; }
+/* Menus opened inside the board (lane actions, Move to) sit right over busy cards: frosted glass that is
+   nearly opaque, so the card text under it never shows through. */
+.bb-lane .bb-menu { background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+/* The head's glass is a layer behind it, not on the head itself: a blur on the head would stop the lane menu
+   inside it from blurring the cards under it (the menu would show them through, unfrosted). */
+.bb-lane__head::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--lane) 72%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); pointer-events: none; }
 .bb-lane__head .bb-label { display: flex; align-items: center; gap: 8px; font: 600 14px/20px var(--font-body); letter-spacing: -0.006em; }
 .bb-lane__count { min-width: 0; height: 22px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--hairline); font: 500 12px/16px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .bb-lane__count.is-over { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); box-shadow: none; color: var(--danger); }
@@ -233,6 +257,12 @@
 .bb-doc { gap: 14px; padding: 10px 6px 10px 12px; border-radius: 9px; box-shadow: inset 0 -0.5px 0 var(--separator); }
 .bb-doc:last-child { box-shadow: none; }
 .bb-doc:hover { background: var(--hover); box-shadow: none; }
+/* In a list card, rows read like the Approvals card's: plain rows with straight dividers set in from the edges,
+   not little rounded cards whose underline curves at the corners. The hover fill is the only rounded shape. */
+.bb-list:has(> .bb-list__head) > .bb-list__scroll { padding: 0 0 4px; }
+.bb-list .bb-doc { padding: 12px 8px; border-radius: 8px; box-shadow: none; }
+.bb-list .bb-doc + .bb-doc::before { content: ""; position: absolute; top: 0; left: 8px; right: 8px; border-top: 0.5px solid var(--separator); pointer-events: none; }
+.bb-list .bb-doc:hover::before, .bb-list .bb-doc:hover + .bb-doc::before { border-top-color: transparent; }
 .bb-doc > .bb-icon-tile { width: 40px; height: 40px; border-radius: 8px; background: var(--hover); color: var(--text); }
 .bb-doc > .bb-icon-tile .bb-ico { width: 18px; height: 18px; }
 .bb-doc .type-ui { font: 500 14px/20px var(--font-body); letter-spacing: -0.006em; }
@@ -315,17 +345,24 @@
 .bb-receipt { gap: 12px; padding: 8px 6px 8px 8px; border: 0; border-radius: 10px; background: var(--surface); box-shadow: var(--hairline), 0 1px 2px rgba(17, 17, 19, 0.05); font: 500 13px/18px var(--font-body); }
 .bb-expense .bb-receipt .bb-icon-tile { width: 40px; height: 40px; border-radius: 8px; background: var(--hover); color: var(--text); }
 .bb-expense .bb-receipt .bb-icon-tile .bb-ico { width: 18px; height: 18px; }
-.bb-expense .bb-steps.bb-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 2px 0 0; padding: 0; border-radius: 0; background: none; }
-.bb-expense .bb-steps .bb-step__line { display: none; }
-.bb-expense .bb-steps .bb-step.bb-step { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: auto; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); font: 500 13px/18px var(--font-body); }
-.bb-expense .bb-steps .bb-step.bb-step::before { content: ""; height: 4px; border-radius: var(--radius-pill); background: var(--cl-track); }
-.bb-expense .bb-steps .bb-step.is-done::before { background: var(--ink); }
-.bb-expense .bb-steps .bb-step.is-current::before { background: linear-gradient(90deg, var(--ink) 50%, var(--cl-track) 50%); }
-.bb-expense .bb-steps .bb-step.text-danger::before { background: var(--danger); }
-.bb-expense .bb-steps .bb-step:not(.is-done, .is-current, .text-danger) { color: var(--text-muted); }
-.bb-expense .bb-steps .bb-step .bb-step__num { display: none; }
-.bb-expense .bb-steps .bb-step .bb-step__label { position: static; width: auto; height: auto; clip: auto; clip-path: none; overflow: visible; white-space: normal; display: flex; flex-direction: column; }
-.bb-expense .bb-steps .bb-step .bb-step__label small { position: static; display: block; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+/* ---------- Request progress (bb-steps--progress, expense requests): a segmented track ----------
+   One equal column per step: a 6px bar (green once done, half filled for the step it waits on, red when rejected,
+   grey ahead), then a small badge with the step's name and who or when under it. The joining lines go. */
+.bb-steps.bb-steps--progress { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; margin: 0; padding: 0; background: none; }
+.bb-steps--progress > .bb-step__line { display: none !important; }
+.bb-steps--progress > .bb-step.bb-step { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px 8px; min-width: 0; width: auto; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-muted); font: 500 13px/18px var(--font-body); }
+.bb-steps--progress > .bb-step::before { content: ""; grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--viz-track, color-mix(in srgb, var(--text) 9%, transparent)); }
+.bb-steps--progress > .bb-step.is-done::before { background: var(--success); }
+.bb-steps--progress > .bb-step.is-current::before { background: linear-gradient(90deg, var(--text) 0 50%, var(--viz-track, color-mix(in srgb, var(--text) 9%, transparent)) 50% 100%); }
+.bb-steps--progress > .bb-step.text-danger::before { background: var(--danger); }
+.bb-steps--progress > .bb-step .bb-step__num { display: grid; place-content: center; width: 18px; height: 18px; margin-top: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 22%, transparent); color: var(--text-muted); font: 600 10px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.bb-steps--progress > .bb-step .bb-step__num .bb-ico { width: 11px; height: 11px; stroke-width: 3; }
+.bb-steps--progress > .bb-step.is-done .bb-step__num { background: var(--success); box-shadow: none; color: #fff; }
+.bb-steps--progress > .bb-step.is-current .bb-step__num { background: var(--text); box-shadow: none; color: var(--surface); }
+.bb-steps--progress > .bb-step.text-danger .bb-step__num { background: var(--danger); box-shadow: none; color: #fff; }
+.bb-steps--progress > .bb-step .bb-step__label { position: static; display: flex; flex-direction: column; gap: 1px; min-width: 0; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; white-space: normal; font: 600 13px/18px var(--font-body); color: inherit; }
+.bb-steps--progress > .bb-step:is(.is-done, .is-current, .text-danger) { color: var(--text); }
+.bb-steps--progress > .bb-step .bb-step__label small { position: static; display: block; overflow: hidden; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .bb-kcard.bb-kcard--dragging { transform: none; }
@@ -338,3 +375,178 @@
 @media (max-width: 1024px) { .bb-composer textarea { min-height: 44px; } }
 /* Bridge: remove in Phase 6 (Home) */
 @media (min-width: 768px) and (max-width: 1023.98px) { .bb-logsum { flex-direction: column !important; align-items: stretch !important; } .bb-logsum__readout { width: auto !important; align-items: flex-start !important; text-align: left !important; } }
+
+/* ---------- Project card (Projects grid) ---------- */
+/* The overdue tag and "Company · Member" always sit on their own line under the name, so a short name
+   cannot push them past the card's edge, and every card in a row starts its body at the same height. */
+.bb-projcard > .bb-panel__head { flex-wrap: wrap; row-gap: 6px; }
+.bb-projcard > .bb-panel__head > span:last-child { flex: 1 0 100%; flex-wrap: wrap; row-gap: 4px; min-width: 0; }
+/* Figure tiles: the label keeps its whole words; in narrow tiles the icon goes so the label fits. */
+.bb-projcard__figs { container-type: inline-size; }
+.bb-projfig dt { min-width: 0; text-overflow: ellipsis; }
+@container (max-width: 360px) { .bb-projfig dt .bb-ico { display: none; } }
+/* Hover: the card lifts a little with a deeper shadow; its colours stay as they are. */
+:root .bb-projcard.bb-panel { transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
+:root .bb-projcard.bb-panel:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(17, 17, 19, 0.05), 0 24px 44px -22px rgba(17, 17, 19, 0.34); }
+:root[data-mode="dark"] .bb-projcard.bb-panel:hover { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 0 24px 44px -20px rgba(0, 0, 0, 0.7); }
+@media (prefers-reduced-motion: reduce) { :root .bb-projcard.bb-panel:hover { transform: none; } }
+
+/* ---------- Totals under a table (bb-tabletotals): soft tiles, the label above the figure, the grand total in the accent ---------- */
+/* Replaces the uppercase labels, bold display figures and the accent stripe (component-overrides.css). */
+.bb-tabletotals { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.bb-tabletotals > div { gap: 2px; padding: 9px 12px 10px; border-radius: 8px; background: color-mix(in srgb, var(--text) 3.5%, var(--surface)); box-shadow: none; }
+.bb-tabletotals dt { font: 500 12px/16px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.bb-tabletotals dd { font: 500 15px/20px var(--font-body); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-tabletotals dd small { margin-left: 6px; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-tabletotals > .is-total { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: none; }
+.bb-tabletotals > .is-total dt { color: var(--accent-text); }
+.bb-tabletotals > .is-total dd { font-weight: 600; color: var(--text); }
+/* In a table card's foot the tiles fill the strip edge to edge. */
+.bb-tablecard > .bb-list__foot:has(> .bb-tabletotals, > div > .bb-tabletotals) { padding: 8px; }
+
+/* ---------- Load more strip (Audit log, Notifications, Documents): one quiet line, the action as a button ---------- */
+.bb-loadbar { gap: 10px; padding: 4px 4px 4px 8px; border-radius: 0; background: none; box-shadow: none; }
+.bb-loadbar.is-error, .bb-loadbar.is-done { box-shadow: none; }
+.bb-loadbar__mark { width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--text) 5%, var(--surface)); }
+.bb-loadbar__read { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.bb-loadbar__label { font: 400 13px/18px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+.bb-loadbar__value { font: 500 13px/18px var(--font-body); color: var(--text); }
+.bb-loadbar__value > span { font-weight: 400; color: var(--text-muted); }
+.bb-loadbar__chip { height: 32px; padding: 0 12px; border-radius: var(--ctl-radius, 8px); background: var(--surface); box-shadow: inset 0 0 0 1px var(--fc-edge, var(--separator)); color: var(--text); font: 500 13px/18px var(--font-body); }
+.bb-loadbar__chip:hover:not(:disabled), .bb-loadbar__chip:focus-visible { background: var(--hover); color: var(--text); }
+.bb-loadbar__chip:focus-visible { box-shadow: var(--ring-focus); }
+.bb-loadbar__chip.is-static { background: transparent; box-shadow: none; color: var(--text-muted); }
+.bb-loadbar.is-error .bb-loadbar__chip { background: var(--surface); color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 40%, transparent); }
+
+/* ---------- Side sheets: the card look. A grey head band, the body on paper, facts as soft tiles, sections as cards ---------- */
+/* z-index: the curve sits above sticky bars at the top of the body (Notifications' All / Unread, z-10). */
+.bb-sheet > .bb-sheet__head { position: relative; z-index: 20; min-height: 56px; padding: 10px 10px 10px 20px; border-bottom: 0; background: var(--head-bg); }
+.bb-sheet > .bb-sheet__head .bb-section { font: 600 17px/22px var(--font-display); letter-spacing: -0.016em; }
+.bb-sheet > .bb-sheet__head .bb-btn--icon[aria-label="Close"] { width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.bb-sheet > .bb-sheet__head .bb-btn--icon[aria-label="Close"]:hover { background: color-mix(in srgb, var(--text) 11%, transparent); }
+/* The body sits on the card's paper with the same curved divider as the cards. */
+.bb-sheet > .bb-sheet__body { position: relative; background: var(--surface); }
+.bb-sheet > .bb-sheet__head::after {
+  content: ""; position: absolute; z-index: 3; top: 100%; left: 0; right: 0; height: var(--split-r, 12px); box-sizing: border-box;
+  border: var(--split-line, 1.5px) solid var(--split-color, var(--separator)); border-bottom: 0;
+  border-radius: var(--split-r, 12px) var(--split-r, 12px) 0 0; box-shadow: 0 0 0 var(--split-r, 12px) var(--head-bg); clip-path: inset(0); pointer-events: none;
+}
+.bb-sheet > .bb-sheet__foot { border-top: 0; box-shadow: inset 0 0.5px 0 var(--separator); background: var(--surface); }
+/* The action bar (SheetActions): Approve, Decline, Edit, Download... pinned under the body. The rows keep their
+   markup from the body, so their own rule, padding and margins go; buttons sit on the right unless the row
+   spreads out (a count on the left, the buttons on the right). */
+.bb-sheet > .bb-sheet__actions { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
+.bb-sheet > .bb-sheet__actions > * { margin: 0 !important; padding: 0 !important; border-top-width: 0 !important; box-shadow: none !important; }
+.bb-sheet > .bb-sheet__actions > :is(div, span):not(.justify-between) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.bb-sheet > .bb-sheet__actions > .bb-panel__foot { display: flex; align-items: center; gap: 8px; min-height: 0; }
+/* Facts (Type, Dates, Funder, Stage...): a soft tile, like the fund figures. */
+.bb-sheet__body dl.grid { padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--text) 3.5%, var(--surface)); }
+.bb-sheet__body dl.grid dt { font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-sheet__body dl.grid dd { font: 500 14px/20px var(--font-body); }
+/* Sections divided by a rule (balances, history, others off): a hairline card each instead of a line across. */
+.bb-sheet__body section.border-t { padding: 14px 16px !important; border-width: 0 !important; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-sheet__body section.border-t > h3 { font: 600 14px/20px var(--font-body); letter-spacing: -0.006em; }
+/* Section labels with an icon (Files, History): a small heading in text colour, not the muted label. */
+.bb-sheet__body section > h3.bb-label { font: 600 14px/20px var(--font-body); color: var(--text); }
+/* Readouts in a sheet (Remind: People, Missing weeks, Auto reminder): soft tiles with a sentence-case label, like the facts.
+   The base look lives in the unlayered shared overrides, hence !important. */
+.bb-sheet__body .bb-logfacts { gap: 8px !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.bb-sheet__body .bb-logfacts > div { padding: 12px 14px !important; border-radius: 12px; background: color-mix(in srgb, var(--text) 3.5%, var(--surface)) !important; }
+.bb-sheet__body .bb-logfacts dt { font: 500 12px/16px var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-muted) !important; }
+.bb-sheet__body .bb-logfacts dd { font: 600 18px/24px var(--font-display) !important; letter-spacing: -0.014em; }
+.bb-sheet__body .bb-logfacts dd small { font: 500 12px/16px var(--font-body) !important; }
+
+/* Log Book edit history: each version a hairline card on paper (no tint, no accent edge), the newest marked by a
+   dark node and a neutral "Current" chip, lines as a plain list; added and removed lines keep their soft colour. */
+.bb-sheet__body .bb-history__card { gap: 12px !important; padding: 14px 16px !important; border-radius: 12px !important; background: var(--surface) !important; box-shadow: inset 0 0 0 1px var(--separator) !important; }
+.bb-sheet__body .bb-history__node { background: var(--surface) !important; box-shadow: 0 0 0 4px var(--surface), inset 0 0 0 1.5px var(--separator) !important; }
+.bb-sheet__body .bb-history__item.is-latest .bb-history__node { background: var(--text) !important; color: var(--surface) !important; box-shadow: 0 0 0 4px var(--surface) !important; }
+.bb-sheet__body .bb-history__title { font: 600 15px/20px var(--font-display) !important; letter-spacing: -0.01em; }
+.bb-sheet__body .bb-history__title .bb-ico { color: var(--text-muted); }
+.bb-sheet__body .bb-history__head .bb-metachip.is-accent { background: color-mix(in srgb, var(--text) 7%, transparent) !important; box-shadow: none !important; color: var(--text) !important; }
+.bb-sheet__body .bb-history__time { font: 400 13px/18px var(--font-body) !important; }
+.bb-sheet__body .bb-history__time small { font: inherit !important; color: inherit !important; }
+.bb-sheet__body .bb-history__lines { gap: 2px !important; }
+.bb-sheet__body .bb-history__line { padding: 5px 8px 5px 2px !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+.bb-sheet__body .bb-history__line.is-added { padding-left: 8px !important; background: var(--success-soft) !important; }
+.bb-sheet__body .bb-history__line.is-removed { padding-left: 8px !important; background: var(--danger-soft) !important; }
+
+/* Fund tracker sheet: the expected amount leads on a soft tile with the stage and the deadline; the details follow
+   as an icon list in a hairline card, one row each, the label muted on the left and the value on the right. */
+.bb-callhero { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border-radius: 12px; background: color-mix(in srgb, var(--text) 3.5%, var(--surface)); }
+.bb-callhero__kind { font: 500 13px/18px var(--font-body); color: var(--text-muted); }
+.bb-callhero__label { font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-callhero__amount { font: 300 40px/44px var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-callhero__amount small { margin-right: 2px; font-size: 20px; vertical-align: 0.65em; color: var(--text-muted); }
+.bb-callhero__when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--separator); font: 500 14px/20px var(--font-body); color: var(--text); }
+.bb-callhero__when .bb-ico { width: 15px; height: 15px; color: var(--text-muted); }
+.bb-callhero__left { margin-left: auto; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 7%, transparent); font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-callhero__when.is-soon .bb-callhero__left { background: var(--warning-soft); color: var(--warning); }
+.bb-callhero__when.is-late .bb-callhero__left { background: var(--danger-soft); color: var(--danger); }
+.bb-callfacts.bb-kv { grid-template-columns: minmax(112px, auto) minmax(0, 1fr); gap: 0; padding: 2px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); font: 400 14px/20px var(--font-body); }
+.bb-callfacts.bb-kv > :is(dt, dd) { min-width: 0; padding: 11px 0; box-shadow: inset 0 -1px 0 var(--separator); }
+.bb-callfacts.bb-kv > dt { gap: 8px; padding-right: 12px; font: 400 13px/20px var(--font-body); color: var(--text-muted); }
+.bb-callfacts.bb-kv > dd { justify-self: stretch; text-align: right; color: var(--text); overflow-wrap: anywhere; }
+.bb-callfacts.bb-kv > dd .bb-link { justify-content: flex-end; }
+.bb-callfacts.bb-kv > :is(dt, dd):nth-last-child(-n + 2) { box-shadow: none; }
+.bb-callnote { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); font: 400 14px/20px var(--font-body); color: var(--text); }
+.bb-callnote.is-late { background: var(--danger-soft); box-shadow: none; }
+.bb-callnote__label { font: 500 12px/16px var(--font-body); color: var(--text-muted); }
+/* History: a dotted timeline, newest first, instead of a rule down the left. Some lists carry border-l-2 and pl-3. */
+:is(.bb-callhistory, .bb-sheettimeline) { gap: 0 !important; }
+:is(.bb-callhistory, .bb-sheettimeline) > li { position: relative; padding: 0 0 14px 22px !important; border-left: 0 !important; }
+:is(.bb-callhistory, .bb-sheettimeline) > li::before { content: ""; position: absolute; left: 3px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); }
+:is(.bb-callhistory, .bb-sheettimeline) > li:first-child::before { background: var(--text); box-shadow: none; }
+:is(.bb-callhistory, .bb-sheettimeline) > li:not(:last-child)::after { content: ""; position: absolute; left: 6.25px; top: 18px; bottom: 2px; width: 1.5px; border-radius: 1px; background: var(--separator); }
+:is(.bb-callhistory, .bb-sheettimeline) > li:last-child { padding-bottom: 0 !important; }
+
+/* ---------- Every sheet's info, the same look as the Fund tracker sheet ----------
+   bb-sheethero: the lead (amount, days, net pay) on a soft tile with its status.
+   bb-sheetfacts: a dl of div > dt + dd as an icon list in a hairline card, the label left and the value right.
+   bb-sheetnote: one longer value (a reason, notes) as its own hairline card. bb-sheetrows: a list split by hairlines.
+   bb-sheetgroup: a titled group of rows (payslip earnings) as a hairline card. FUI has no rules for these classes;
+   the markup keeps FUI's layout utilities behind fui:, and the utilities that stay are beaten with !important. */
+.bb-sheethero { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border-radius: 12px; background: color-mix(in srgb, var(--text) 3.5%, var(--surface)); }
+.bb-sheethero__label, .bb-sheethero .bb-label { font: 500 12px/16px var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-muted) !important; }
+.bb-sheethero__figure { font: 300 34px/40px var(--font-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-sheethero .bb-amount { font: 300 40px/44px var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--text); }
+.bb-sheethero .bb-amount small { margin-right: 2px; font: inherit; font-size: 20px; vertical-align: 0.65em; color: var(--text-muted); }
+.bb-sheethero__when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--separator); font: 500 14px/20px var(--font-body); color: var(--text); }
+.bb-sheethero__when .bb-ico { width: 15px; height: 15px; color: var(--text-muted); }
+
+.bb-sheetfacts { display: flex !important; flex-direction: column; gap: 0 !important; margin: 0; padding: 2px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-sheetfacts > div { display: flex !important; flex-direction: row !important; align-items: flex-start; justify-content: space-between; gap: 16px !important; min-width: 0; padding: 11px 0; box-shadow: inset 0 -1px 0 var(--separator); }
+.bb-sheetfacts > div:last-child { box-shadow: none; }
+/* Facts the lead tile already shows (the leave's type and dates) stay hidden: the flex above would bring them back. */
+.bb-sheetfacts > div[class~="standard:hidden"] { display: none !important; }
+.bb-sheetfacts > div > dt { display: inline-flex; flex: none; align-items: center; gap: 8px; font: 400 13px/20px var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-muted) !important; }
+.bb-sheetfacts > div > dt .bb-ico { width: 15px; height: 15px; }
+.bb-sheetfacts > div > dd { min-width: 0; text-align: right; font: 400 14px/20px var(--font-body) !important; color: var(--text); overflow-wrap: anywhere; }
+.bb-sheetfacts > div > dd > :is(span, a).inline-flex { justify-content: flex-end; }
+
+.bb-sheetnote { display: flex; flex-direction: column; gap: 4px !important; padding: 12px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-sheetnote > dt { font: 500 12px/16px var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-muted) !important; }
+.bb-sheetnote > dd { font: 400 14px/20px var(--font-body); color: var(--text); white-space: pre-line; }
+
+.bb-sheetrows { gap: 0 !important; }
+.bb-sheetrows > li { padding: 9px 0 !important; border-top-width: 0 !important; box-shadow: inset 0 -1px 0 var(--separator); }
+.bb-sheetrows > li:last-child { box-shadow: none; }
+.bb-sheetrows--card { padding: 2px 16px !important; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); }
+
+.bb-sheetgroup { padding: 2px 16px 4px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-sheetgroup > h3 { margin: 12px 0 2px !important; font: 600 14px/20px var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text) !important; }
+.bb-sheetgroup > dl + dl { box-shadow: inset 0 1px 0 var(--separator); }
+.bb-sheetgroup > .bb-note, .bb-sheetgroup > p { margin: 6px 0 !important; }
+
+/* The expense request in its sheet: the amount on the soft tile, the details as the icon list. */
+:root .bb-sheet__body .bb-expense--bare .bb-expense__lead { flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 12px !important; }
+:root .bb-sheet__body .bb-expense--bare .bb-expense__lead > span:first-child { padding: 16px 18px; border-radius: 12px; background: color-mix(in srgb, var(--text) 3.5%, var(--surface)); }
+:root .bb-sheet__body .bb-expense--bare .bb-expense__lead > div { width: 100%; }
+:root .bb-sheet__body .bb-expense--bare .bb-kv { grid-template-columns: minmax(124px, auto) minmax(0, 1fr); gap: 0; padding: 2px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--separator); font: 400 14px/20px var(--font-body); }
+:root .bb-sheet__body .bb-expense--bare .bb-kv > :is(dt, dd) { min-width: 0; padding: 11px 0; box-shadow: inset 0 -1px 0 var(--separator); }
+:root .bb-sheet__body .bb-expense--bare .bb-kv > dt { gap: 8px; padding-right: 12px; font: 400 13px/20px var(--font-body); color: var(--text-muted); }
+:root .bb-sheet__body .bb-expense--bare .bb-kv > dd { text-align: right; color: var(--text); overflow-wrap: anywhere; }
+:root .bb-sheet__body .bb-expense--bare .bb-kv > :is(dt, dd):nth-last-child(-n + 2) { box-shadow: none; }
+
+/* An action row under the facts, divided by a rule: no rule, the buttons sit under the tile. */
+.bb-sheet__body div.border-t.pt-4:has(.bb-btn):not(:has(section, dl)) { border-top-width: 0 !important; padding-top: 0 !important; }

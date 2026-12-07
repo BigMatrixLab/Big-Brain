@@ -90,7 +90,7 @@ export function ApprovalsPanel({ approvals: initial, now }: { approvals: HomeApp
       icon={ReceiptText}
       iconTone="attention"
       meta={approvals.count > 0 ? `${approvals.count} waiting` : undefined}
-      actions={viewer.level === "superadmin" ? <ViewAllLink href={routes.expenseRequests} label="View all expense requests" /> : undefined}
+      actions={viewer.level === "superadmin" ? <ViewAllLink href={routes.approvals} label="View all approvals" /> : undefined}
       bodyClassName="standard:px-1.5 standard:py-1.5"
     >
       {approvals.count === 0 ? (

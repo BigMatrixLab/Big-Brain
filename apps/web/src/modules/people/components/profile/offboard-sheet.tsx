@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { CircleCheck, UserX } from "lucide-react";
 import { dhakaDayKey, formatDayKey } from "@big-brain/shared";
 import type { OffboardResult, PersonAccount } from "@big-brain/types";
 import { Alert, Button, DateField, LoadingRegion, Note, Select, SkeletonItem, SkeletonText } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
-import { Sheet } from "@/shell/sheet";
+import { Sheet, SheetActions } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
 import { answeredCount, buildOffboardInput, emptyChoices, type OffboardChoices } from "../../lib/offboard-plan";
 import { shortName } from "../../lib/labels";
@@ -44,11 +44,13 @@ function Done({ result, first, onClose }: { result: OffboardResult; first: strin
       </Alert>
       <Summary title="Handed over" lines={result.handedOver} empty="Nothing was handed over." />
       <Summary title="Skipped" lines={result.skipped} empty="Nothing was skipped." />
-      <div>
-        <Button variant="secondary" onClick={onClose}>
-          Close
-        </Button>
-      </div>
+      <SheetActions>
+        <div>
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      </SheetActions>
     </div>
   );
 }
@@ -74,6 +76,7 @@ function Summary({ title, lines, empty }: { title: string; lines: string[]; empt
 
 function Form({ person, onClose, onDone }: { person: PersonAccount; onClose: () => void; onDone: (r: OffboardResult) => void }) {
   const first = shortName(person.name);
+  const formId = useId();
   const held = useResource(() => api.people.offboarding(person.id), [person.id]);
   const everyone = useResource(() => api.people.list(), []);
   const [choices, setChoices] = useState<OffboardChoices>(emptyChoices);
@@ -116,6 +119,7 @@ function Form({ person, onClose, onDone }: { person: PersonAccount; onClose: () 
 
   return (
     <form
+      id={formId}
       noValidate
       className="flex flex-col gap-6 p-4"
       onSubmit={(event) => {
@@ -155,17 +159,20 @@ function Form({ person, onClose, onDone }: { person: PersonAccount; onClose: () 
           {submitting.error.message}
         </Alert>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-4">
-        <span className="bb-muted type-meta">{answered === 0 ? "Nothing handed over" : `${answered} ${answered === 1 ? "item" : "items"} to hand over`}</span>
-        <span className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="danger" type="submit" icon={UserX} busy={submitting.busy} busyLabel="Offboarding..." disabled={Boolean(dayProblem)}>
-            Offboard {first}
-          </Button>
-        </span>
-      </div>
+      {/* In Standard this row moves to the sheet's bottom bar, outside the form: the submit button names it with form=. */}
+      <SheetActions>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-4">
+          <span className="bb-muted type-meta">{answered === 0 ? "Nothing handed over" : `${answered} ${answered === 1 ? "item" : "items"} to hand over`}</span>
+          <span className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button variant="danger" type="submit" form={formId} icon={UserX} busy={submitting.busy} busyLabel="Offboarding..." disabled={Boolean(dayProblem)}>
+              Offboard {first}
+            </Button>
+          </span>
+        </div>
+      </SheetActions>
     </form>
   );
 }

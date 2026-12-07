@@ -75,10 +75,10 @@ test.describe("Dashboard drill-down", () => {
     await expect(main(page).getByRole("group", { name: "Project status" }).getByRole("button", { name: "Active" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("Approvals waiting opens the Approvals tab", async ({ page }) => {
+  test("Approvals waiting opens the Approvals page", async ({ page }) => {
     await page.goto("/dashboard/");
     await main(page).getByRole("link", { name: /requests? waiting, open the list/ }).click();
-    await expect(page).toHaveURL(/\/finance\/requests\/\?tab=approvals$/);
-    await expect(main(page).getByRole("tab", { name: /Approvals/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/\/approvals\/$/);
+    await expect(main(page).getByRole("tab", { name: /To approve/ })).toHaveAttribute("aria-selected", "true");
   });
 });

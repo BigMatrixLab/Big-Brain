@@ -85,3 +85,42 @@ export function segments<T>(points: readonly (T | null)[]): T[][] {
   if (current.length) runs.push(current);
   return runs;
 }
+
+/**
+ * SVG path through the points as a smooth curve (monotone cubic, Fritsch-Carlson):
+ * it passes through every point and never overshoots, so a peak is never drawn higher than its value.
+ */
+export function smoothPath(points: readonly { x: number; y: number }[]): string {
+  const n = points.length;
+  const f = (v: number) => Math.round(v * 100) / 100;
+  const first = points[0];
+  if (!first) return "";
+  if (n === 1) return `M${f(first.x)},${f(first.y)}`;
+  const dx: number[] = [];
+  const slope: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = points[i] as { x: number; y: number };
+    const b = points[i + 1] as { x: number; y: number };
+    dx[i] = b.x - a.x || 1;
+    slope[i] = (b.y - a.y) / (dx[i] as number);
+  }
+  const tangent: number[] = new Array(n).fill(0);
+  tangent[0] = slope[0] ?? 0;
+  tangent[n - 1] = slope[n - 2] ?? 0;
+  for (let i = 1; i < n - 1; i++) {
+    const m0 = slope[i - 1] as number;
+    const m1 = slope[i] as number;
+    const h0 = dx[i - 1] as number;
+    const h1 = dx[i] as number;
+    // Flat at a peak or a valley; otherwise a weighted harmonic mean of the two slopes.
+    tangent[i] = m0 * m1 <= 0 ? 0 : (3 * (h0 + h1)) / ((2 * h1 + h0) / m0 + (h1 + 2 * h0) / m1);
+  }
+  let d = `M${f(first.x)},${f(first.y)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const a = points[i] as { x: number; y: number };
+    const b = points[i + 1] as { x: number; y: number };
+    const h = (dx[i] as number) / 3;
+    d += ` C${f(a.x + h)},${f(a.y + (tangent[i] as number) * h)} ${f(b.x - h)},${f(b.y - (tangent[i + 1] as number) * h)} ${f(b.x)},${f(b.y)}`;
+  }
+  return d;
+}

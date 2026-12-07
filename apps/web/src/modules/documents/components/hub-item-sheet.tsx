@@ -1,7 +1,26 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, Download, ExternalLink, History, Lock, Save } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Building2,
+  CalendarClock,
+  CalendarPlus,
+  Download,
+  ExternalLink,
+  FileText,
+  FolderKanban,
+  FolderTree,
+  Handshake,
+  History,
+  Landmark,
+  Lock,
+  PenLine,
+  Save,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { formatDate, formatDateTime, formatDayKey, dhakaDayKey } from "@big-brain/shared";
 import type { DocumentCategory, DocumentRecord, HubEntity, HubFile, HubItem, HubItemKind, HubItemPatch, LibraryItem } from "@big-brain/types";
 import { categoryPath } from "@big-brain/api-client/modules/documents-hub";
@@ -31,7 +50,7 @@ import { useResource } from "@/shared/data/use-resource";
 import { useDownloadFile } from "@/shared/files/use-download-file";
 import { useOpenFile } from "@/shared/files/use-open-file";
 import { useViewer } from "@/shared/session/viewer";
-import { Sheet } from "@/shell/sheet";
+import { Sheet, SheetActions } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
 import { categoryOptions, entityLabel, ENTITY_CHOICES, expiryState, KIND_LABEL, parseTags } from "../lib/hub";
 import { DocumentBody } from "./document-sheet";
@@ -146,7 +165,7 @@ function HistoryList({ item }: { item: HubItem }) {
       {history.status === "error" ? <Note tone="attention">Could not load the history.</Note> : null}
       {history.status === "ready" && history.data.length === 0 ? <Note>Nothing recorded yet.</Note> : null}
       {history.status === "ready" && history.data.length > 0 ? (
-        <ol className="bb-hubhistory m-0 list-none p-0">
+        <ol className="bb-hubhistory bb-sheettimeline m-0 list-none p-0">
           {history.data.map((h) => (
             <li key={h.id}>
               <span className="type-ui">
@@ -161,10 +180,14 @@ function HistoryList({ item }: { item: HubItem }) {
   );
 }
 
-function Meta({ label, children }: { label: string; children: ReactNode }) {
+/** A fact: a row of the icon list, drawn by each theme. */
+function Meta({ label, icon: Icon, children }: { label: string; icon?: LucideIcon; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="bb-label m-0">{label}</dt>
+      <dt className="bb-label m-0">
+        {Icon ? <Icon className="bb-ico inline-block" aria-hidden /> : null}
+        {label}
+      </dt>
       <dd className="m-0 min-w-0 break-words type-ui">{children}</dd>
     </div>
   );
@@ -199,16 +222,16 @@ function Facts({ item, categories }: { item: HubItem; categories: DocumentCatego
         </div>
       ) : null}
       {item.confidential ? <Note tone="attention">Only Superadmins can see this file. Opening it is written to the audit log.</Note> : null}
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
-        <Meta label="Kind">{KIND_LABEL[item.kind]}</Meta>
-        <Meta label="Category">{categoryPath(categories, item.categoryId)}</Meta>
-        <Meta label="Entity">{entity ? entity.name : "Not set"}</Meta>
-        <Meta label={item.kind === "upload" ? "Folder of" : "Person"}>{item.person?.name ?? "None"}</Meta>
-        {item.kind === "library" ? <Meta label="Counterparty">{item.counterparty ?? "None"}</Meta> : null}
-        <Meta label="Project">{item.project?.name ?? "None"}</Meta>
-        {item.kind === "library" ? <Meta label="Funding call">{item.opportunity?.name ?? "None"}</Meta> : null}
-        {item.kind === "library" ? <Meta label="Signed">{item.signedOn ? formatDayKey(item.signedOn) : "Not set"}</Meta> : null}
-        <Meta label="Expires">
+      <dl className="bb-sheetfacts m-0">
+        <Meta label="Kind" icon={FileText}>{KIND_LABEL[item.kind]}</Meta>
+        <Meta label="Category" icon={FolderTree}>{categoryPath(categories, item.categoryId)}</Meta>
+        <Meta label="Entity" icon={Building2}>{entity ? entity.name : "Not set"}</Meta>
+        <Meta label={item.kind === "upload" ? "Folder of" : "Person"} icon={User}>{item.person?.name ?? "None"}</Meta>
+        {item.kind === "library" ? <Meta label="Counterparty" icon={Handshake}>{item.counterparty ?? "None"}</Meta> : null}
+        <Meta label="Project" icon={FolderKanban}>{item.project?.name ?? "None"}</Meta>
+        {item.kind === "library" ? <Meta label="Funding call" icon={Landmark}>{item.opportunity?.name ?? "None"}</Meta> : null}
+        {item.kind === "library" ? <Meta label="Signed" icon={PenLine}>{item.signedOn ? formatDayKey(item.signedOn) : "Not set"}</Meta> : null}
+        <Meta label="Expires" icon={CalendarClock}>
           {item.expiresOn ? (
             <span className={expiry?.tone === "danger" ? "text-danger" : expiry?.tone === "attention" ? "text-attention" : undefined}>
               {formatDayKey(item.expiresOn)}
@@ -218,7 +241,7 @@ function Facts({ item, categories }: { item: HubItem; categories: DocumentCatego
             "No expiry"
           )}
         </Meta>
-        <Meta label="Added">{formatDate(item.date)}</Meta>
+        <Meta label="Added" icon={CalendarPlus}>{formatDate(item.date)}</Meta>
       </dl>
       {item.tags.length ? (
         <p className="m-0 flex flex-wrap gap-1.5" aria-label="Tags">
@@ -227,7 +250,7 @@ function Facts({ item, categories }: { item: HubItem; categories: DocumentCatego
           ))}
         </p>
       ) : null}
-      {item.notes ? <p className="m-0 whitespace-pre-line type-ui">{item.notes}</p> : null}
+      {item.notes ? <p className="bb-sheetnote m-0 whitespace-pre-line type-ui">{item.notes}</p> : null}
     </>
   );
 }
@@ -317,11 +340,13 @@ function ArchiveButton({ item, onChanged }: { item: HubItem; onChanged: (item: H
     }
   };
   return (
-    <div className="flex flex-wrap gap-2 border-t border-separator pt-4">
-      <Button variant="secondary" icon={item.archived ? ArchiveRestore : Archive} onClick={() => void toggle()} busy={busy} busyLabel="Saving...">
-        {item.archived ? "Restore" : "Archive"}
-      </Button>
-    </div>
+    <SheetActions>
+      <div className="flex flex-wrap gap-2 border-t border-separator pt-4">
+        <Button variant="secondary" icon={item.archived ? ArchiveRestore : Archive} onClick={() => void toggle()} busy={busy} busyLabel="Saving...">
+          {item.archived ? "Restore" : "Archive"}
+        </Button>
+      </div>
+    </SheetActions>
   );
 }
 

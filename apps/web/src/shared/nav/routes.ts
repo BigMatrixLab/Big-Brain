@@ -9,6 +9,7 @@ import {
   History,
   House,
   LayoutDashboard,
+  ListChecks,
   MessageSquare,
   PiggyBank,
   Settings,
@@ -39,6 +40,13 @@ export const routes = {
   logBookPerson: (personId: string) => `/logbook/?person=${encodeURIComponent(personId)}`,
   finance: "/finance/",
   fund: homeRoutes.fund,
+  /** Superadmins: everything waiting for a decision or a payment (expense requests and leave). */
+  approvals: "/approvals/",
+  approvalsTab: (tab: "approve" | "pay" | "leave" | "history") => (tab === "approve" ? "/approvals/" : `/approvals/?tab=${tab}`),
+  /** An expense request, open on the Approvals page. */
+  approvalExpense: (id: string) => `/approvals/?id=${encodeURIComponent(id)}`,
+  /** A leave request, open on the Approvals page's Leave tab. */
+  approvalLeave: (id: string) => `/approvals/?tab=leave&request=${encodeURIComponent(id)}`,
   expenseRequests: "/finance/requests/",
   expenseRequest: (id: string) => `/finance/requests/?id=${encodeURIComponent(id)}`,
   salary: "/finance/salary/",
@@ -89,6 +97,7 @@ export interface NavItem {
 export const mainNav: NavItem[] = [
   { label: "Home", href: routes.home, icon: House, section: "Workspace" },
   { label: "Dashboard", href: routes.dashboard, icon: LayoutDashboard, minLevel: "admin", section: "Workspace" },
+  { label: "Approvals", href: routes.approvals, icon: ListChecks, minLevel: "superadmin", match: ["/approvals/"], section: "Workspace" },
   { label: "Projects", href: routes.projects, icon: FolderKanban, section: "Workspace" },
   { label: "Chat", href: routes.chat(), icon: MessageSquare, section: "Workspace" },
   { label: "Meetings", href: routes.meetings, icon: Calendar, section: "Workspace" },

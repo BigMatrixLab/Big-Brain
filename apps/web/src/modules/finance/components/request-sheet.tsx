@@ -7,7 +7,7 @@ import { Button, ExpenseRequest, type ExpenseBusyAction, useToast } from "@big-b
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
-import { Sheet } from "@/shell/sheet";
+import { Sheet, SheetActions } from "@/shell/sheet";
 import { requestPermissions } from "../lib/finance-view";
 import { MarkPaidModal } from "./mark-paid-modal";
 import { useDownloadFile } from "@/shared/files/use-download-file";
@@ -106,6 +106,7 @@ export function RequestSheet({ id, onClose, onChanged, onWithdrawn }: RequestShe
               onPayNow={can?.canPayNow ? () => setPaying(data) : undefined}
               busy={busy}
               actions={actions}
+              footSlot={(foot) => <SheetActions>{foot}</SheetActions>}
               onViewReceipt={() => void openFile(data.id, data.receipt.name, () => (receiptId ? api.files.url(receiptId) : Promise.reject(new Error("This receipt has no stored file."))))}
               onDownloadReceipt={receiptId ? () => void downloadFile(data.id, data.receipt.name, () => api.files.url(receiptId, { download: true })) : undefined}
             />

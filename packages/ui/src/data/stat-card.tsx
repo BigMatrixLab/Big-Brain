@@ -81,6 +81,8 @@ export interface StatCardProps {
   footer?: ReactNode;
   /** Optional mini progress bar, 0 to 100. */
   progress?: number;
+  /** Standard only: the same bar for a share of a whole (spent of the award, logs of the team), 0 to 100. FUI does not draw it. */
+  meter?: number;
   /** A tiny chart under the figure (MiniBars, MiniSplit, MiniRanks). Sits at the bottom, so cards in a row line up. */
   chart?: ReactNode;
   /** Standard only: recent values drawn as a sparkline wash along the card's bottom edge. Oldest first. */
@@ -106,6 +108,7 @@ export function StatCard({
   comparison,
   footer,
   progress,
+  meter,
   chart,
   spark,
   tabular,
@@ -114,6 +117,8 @@ export function StatCard({
   loading,
   className,
 }: StatCardProps) {
+  const bar = typeof progress === "number" ? progress : meter;
+  const barPct = typeof bar === "number" && Number.isFinite(bar) ? Math.min(100, Math.max(0, bar)) : undefined;
   const codeStyle = cardCodeStyle(label);
   const rootClass = cx(
     "bb-stat bb-cut min-w-0",
@@ -176,16 +181,19 @@ export function StatCard({
           {comparison}
         </span>
       ) : null}
-      {typeof progress === "number" && (
+      {barPct !== undefined && (
         <div
-          className="bb-progress"
+          // A meter-only bar is Standard's; FUI keeps the cards it had.
+          className={cx("bb-progress", typeof progress !== "number" && "fui:hidden")}
+          // Standard lights the ticks in the card's tone (v4/charts.css); FUI does not read --bar-tone.
+          style={{ "--bar-tone": TONE_VAR[tone] } as CSSProperties}
           role="progressbar"
           aria-label={label}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(Math.min(100, Math.max(0, progress)))}
+          aria-valuenow={Math.round(barPct)}
         >
-          <span style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+          <span style={{ width: `${barPct}%`, "--pct": `${barPct}%` } as CSSProperties} />
         </div>
       )}
       {chart ? <div className="bb-stat__chart">{chart}</div> : null}

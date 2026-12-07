@@ -28,7 +28,8 @@ export function Toolbar() {
     // padding lines the toolbar up with the page (<main> uses md:px-8).
     <header className="group/toolbar bb-statusbar sticky top-0 z-30 gap-2 px-2 sm:gap-3 sm:px-4 md:gap-4 standard:md:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
-        <span className="hidden md:inline-flex">
+        {/* Standard: pulled left by the button's own padding, so the icon starts on the page content's left edge. */}
+        <span className="hidden md:inline-flex standard:md:-ml-2">
           <SidebarToggle />
         </span>
         {parent ? (

@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, Columns3, List, Plus, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Columns3, List, Plus, Undo2 } from "lucide-react";
 import type { FundOpportunity } from "@big-brain/types";
-import { deadlineState, dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_HINT, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
-import { Button, Chip, EmptyState, type KanbanCardData, KanbanLane, type KanbanLaneAction, type KanbanLaneRef, Note, SegmentedControl, StatusTag, useLaneReorder, useToast } from "@big-brain/ui";
+import { dhakaDayKey, FUND_STAGE_HINT, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
+import { Button, EmptyState, type KanbanCardData, KanbanLane, type KanbanLaneAction, type KanbanLaneRef, Note, SegmentedControl, useLaneReorder, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -16,7 +15,7 @@ import { NoAccess, PageError, RequireLevel } from "@/shell/states";
 import { ApproveModal, RejectModal } from "../components/decision-modals";
 import { OpportunityFormModal } from "../components/opportunity-form-modal";
 import { OpportunitySheet } from "../components/opportunity-sheet";
-import { boardCard, team, filterCalls, isFiltered, NO_CALL_FILTERS, TrackerFilters, TrackerStats, TrackerTable, type CallFilters } from "../components/tracker-views";
+import { boardCard, filterCalls, isFiltered, NO_CALL_FILTERS, TrackerFilters, TrackerStats, TrackerTable, type CallFilters } from "../components/tracker-views";
 import { byLane, laneTotal, summarize } from "../lib/tracker-view";
 import { useAppearance } from "@/shared/theme/theme-provider";
 import { useQueryParams } from "@/shared/nav/use-query-params";
@@ -33,39 +32,6 @@ export default function FundTrackerPage() {
 function TrackerNoAccess() {
   usePageTitle("Fund tracker");
   return <NoAccess>The Fund tracker is limited to Superadmins.</NoAccess>;
-}
-
-/** The tags at the foot of a card: type, entity, then the deadline or the decision. */
-function CardExtra({ card, today }: { card: FundOpportunity; today: string }) {
-  const deadline = deadlineState(card.closesOn, today);
-  return (
-    <>
-      <Chip label={FUND_OPPORTUNITY_TYPE_LABEL[card.type]} />
-      <Chip label={card.entityId === "lab" ? "Lab" : "Company"} />
-      {card.stage === "approved" && card.fund ? (
-        <Link className="bb-link type-meta inline-flex items-center gap-1 font-semibold" href={routes.fund(card.fund.id)}>
-          <CircleCheck className="bb-ico" aria-hidden />
-          Open fund{card.fund.code ? ` ${card.fund.code}` : ""}
-        </Link>
-      ) : card.stage === "rejected" ? (
-        <StatusTag tone="red" icon={CircleX}>
-          Not funded{card.rejectionReason ? `: ${card.rejectionReason}` : ""}
-        </StatusTag>
-      ) : card.stage === "applied" && card.appliedOn ? (
-        <span className="bb-muted type-meta">Applied {formatDayKey(card.appliedOn)}</span>
-      ) : deadline === "overdue" ? (
-        <StatusTag tone="red" icon={Clock}>
-          Closed {formatDayKey(card.closesOn ?? "")}
-        </StatusTag>
-      ) : deadline === "soon" || deadline === "today" ? (
-        <StatusTag tone="amber" icon={Clock}>
-          {deadline === "today" ? "Closes today" : `Closes ${formatDayKey(card.closesOn ?? "")}`}
-        </StatusTag>
-      ) : card.closesOn ? (
-        <span className="bb-muted type-meta">Closes {formatDayKey(card.closesOn)}</span>
-      ) : null}
-    </>
-  );
 }
 
 type View = "board" | "table";
@@ -191,14 +157,9 @@ function Tracker() {
     }
   };
 
-  const toCard = (c: FundOpportunity): KanbanCardData => (fui ? boardCard(c) : {
-    id: c.id,
-    title: c.title,
-    subtitle: c.funder,
-    figure: formatTaka(c.amountPoisha),
-    assignees: team(c),
-    extra: <CardExtra card={c} today={today} />,
-  });
+  // Laid out like a project board card. Standard drops the reference ("Grant · Lab"): its cover band already shows
+  // the type and entity as labels.
+  const toCard = (c: FundOpportunity): KanbanCardData => (fui ? boardCard(c) : { ...boardCard(c), ref: undefined });
 
   return (
     <>
@@ -216,38 +177,8 @@ function Tracker() {
         <PageError error={board.error} onRetry={board.reload} title="Could not load the Fund tracker" />
       ) : (
         <div className="flex flex-col gap-4">
-          {fui ? (
-            <TrackerStats cards={cards} summary={summary} loading={board.status === "loading"} today={today} />
-          ) : (
-          <section aria-label="Pipeline summary" className="bb-panel bb-cut flex flex-wrap gap-x-8 gap-y-2 px-4 py-3 type-ui">
-            <span>
-              <span className="bb-muted">In the pipeline </span>
-              <span className="bb-mono font-semibold">{formatTakaCompact(summary.pipelinePoisha)}</span>
-              <span className="bb-muted"> · {summary.pipelineCount} calls</span>
-            </span>
-            <span>
-              <span className="bb-muted">Approved this year </span>
-              <span className="bb-mono font-semibold text-success">{formatTakaCompact(summary.approvedPoisha)}</span>
-              <span className="bb-muted"> · {summary.approvedCount} funds opened</span>
-            </span>
-            <span>
-              <span className="bb-muted">Success rate </span>
-              <span className="bb-mono font-semibold">{summary.successPct === null ? "-" : `${summary.successPct}%`}</span>
-              <span className="bb-muted"> · {summary.decided} decided</span>
-            </span>
-            <span>
-              <span className="bb-muted">Next deadline </span>
-              {summary.next ? (
-                <>
-                  <span className="font-semibold text-attention">{formatDayKey(summary.next.closesOn)}</span>
-                  <span className="bb-muted"> · {summary.next.title}</span>
-                </>
-              ) : (
-                <span className="bb-muted">None</span>
-              )}
-            </span>
-          </section>
-          )}
+          {/* KPI cards, as on the Dashboard and Finance. */}
+          <TrackerStats cards={cards} summary={summary} loading={board.status === "loading"} today={today} />
           <TrackerFilters
             cards={cards}
             filters={filters}

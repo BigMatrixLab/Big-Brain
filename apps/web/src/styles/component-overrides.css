@@ -1391,6 +1391,129 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-expense--bare > .bb-panel__body { padding-top: 0; }
 [data-theme="fui"] .bb-expense--bare > .bb-panel__foot { margin-top: 4px; padding-bottom: 0; }
 
+/* ---------- Expense receipt card, FUI ----------
+   The bracketed icon tile with room inside the card's edge, as tall as the two text lines; the name takes the
+   free width, so View and Download sit together at the right end. */
+[data-theme="fui"] .bb-panel__body > .bb-receipt { gap: 12px; min-height: 52px; padding: 8px 6px 8px 10px; }
+[data-theme="fui"] .bb-panel__body > .bb-receipt > .bb-icon-tile { width: 34px; height: 34px; }
+[data-theme="fui"] .bb-panel__body > .bb-receipt > .bb-icon-tile .bb-ico { width: 16px; height: 16px; }
+[data-theme="fui"] .bb-panel__body > .bb-receipt > span.min-w-0 { flex: 1 1 auto; line-height: 18px; }
+[data-theme="fui"] .bb-panel__body > .bb-receipt > span.min-w-0 small { margin-top: 2px; }
+[data-theme="fui"] .bb-panel__body > .bb-receipt > .bb-btn--icon + .bb-btn--icon { margin-left: -8px; }
+
+/* ---------- Side sheet info, FUI ----------
+   The same parts as Standard's sheets, drawn as HUD readouts: the lead (amount, days, net pay) on a dim tile with a
+   cut corner and an accent mark; the details as a framed list, a micro-caps label with its icon on the left and the
+   value on the right; notes as framed readouts; history as a timeline with square nodes. Standard draws these
+   classes in its own v4 files; none of the rules below can reach it. Utilities on the markup are beaten with !important. */
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheethero, .bb-callhero) {
+  position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 14px 18px;
+  background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--accent);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheethero__label, .bb-callhero__label, .bb-callhero__kind),
+[data-theme="fui"] .bb-sheet__body .bb-sheethero .bb-label { font: 600 10px/14px var(--font-display) !important; letter-spacing: 0.12em !important; text-transform: uppercase !important; color: var(--text-label) !important; }
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheethero__figure, .bb-callhero__amount) { font: 380 34px/38px var(--font-display); font-stretch: 95%; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--text); text-transform: uppercase; }
+[data-theme="fui"] .bb-sheet__body .bb-callhero__amount small { margin-right: 4px; font-size: 16px; font-weight: 300; color: var(--text-label); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheethero__when, .bb-callhero__when) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 11px; border-top: 1px solid var(--hud-hair); font: 600 13px/18px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheethero__when, .bb-callhero__when) .bb-ico { width: 14px; height: 14px; color: var(--text-label); }
+[data-theme="fui"] .bb-sheet__body .bb-callhero__left { margin-left: auto; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; background: var(--hud-btn); box-shadow: inset 2px 0 0 var(--hud-mark); font: 600 10px/14px var(--font-display); letter-spacing: 0.1em; color: var(--text-label); }
+[data-theme="fui"] .bb-sheet__body .bb-callhero__when.is-soon .bb-callhero__left { background: var(--hud-wait-soft); box-shadow: inset 2px 0 0 var(--hud-wait); color: var(--hud-wait); }
+[data-theme="fui"] .bb-sheet__body .bb-callhero__when.is-late .bb-callhero__left { background: var(--hud-stop-soft); box-shadow: inset 2px 0 0 var(--hud-stop); color: var(--hud-stop); }
+/* Payslip: net pay keeps the amount readout, a little larger in the tile. */
+[data-theme="fui"] .bb-sheet__body .bb-sheethero .bb-amount { font-size: 34px; line-height: 38px; }
+
+/* The details: a framed list, one row each. */
+[data-theme="fui"] .bb-sheet__body .bb-sheetfacts { display: flex !important; flex-direction: column; gap: 0 !important; margin: 0; padding: 0 14px; box-shadow: inset 0 0 0 1px var(--hud-line); }
+[data-theme="fui"] .bb-sheet__body .bb-sheetfacts > div { display: flex !important; flex-direction: row !important; align-items: flex-start; justify-content: space-between; gap: 16px !important; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--hud-hair); }
+[data-theme="fui"] .bb-sheet__body .bb-sheetfacts > div:last-child { border-bottom: 0; }
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheetfacts > div > dt, .bb-callfacts.bb-kv > dt) { display: inline-flex; flex: none; align-items: center; gap: 8px; font: 600 10px/20px var(--font-display) !important; letter-spacing: 0.12em !important; text-transform: uppercase !important; color: var(--text-label) !important; }
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheetfacts > div > dt, .bb-callfacts.bb-kv > dt) .bb-ico { width: 14px; height: 14px; color: var(--text-label); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheetfacts > div > dd, .bb-callfacts.bb-kv > dd) { min-width: 0; margin: 0; text-align: right; font: 600 14px/20px var(--font-body) !important; color: var(--text); overflow-wrap: anywhere; }
+[data-theme="fui"] .bb-sheet__body .bb-sheetfacts > div > dd > :is(span, a).inline-flex { justify-content: flex-end; }
+/* Fund tracker and the expense request: the same list from a dt/dd grid. */
+[data-theme="fui"] .bb-sheet__body :is(.bb-callfacts.bb-kv, .bb-expense--bare .bb-kv) { grid-template-columns: minmax(120px, auto) minmax(0, 1fr); gap: 0; padding: 0 14px; box-shadow: inset 0 0 0 1px var(--hud-line); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-callfacts.bb-kv, .bb-expense--bare .bb-kv) > :is(dt, dd) { min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--hud-hair); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-callfacts.bb-kv, .bb-expense--bare .bb-kv) > :is(dt, dd):nth-last-child(-n + 2) { border-bottom: 0; }
+[data-theme="fui"] .bb-sheet__body .bb-callfacts.bb-kv > dd .bb-link { justify-content: flex-end; }
+[data-theme="fui"] .bb-sheet__body .bb-expense--bare .bb-kv > dt { display: flex; align-items: center; gap: 8px; padding-right: 12px; font: 600 10px/20px var(--font-display); letter-spacing: 0.12em; }
+[data-theme="fui"] .bb-sheet__body .bb-expense--bare .bb-kv > dd { text-align: right; font: 600 14px/20px var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+
+/* Notes and reasons: a framed readout with its label on top. */
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheetnote, .bb-callnote) { display: flex; flex-direction: column; gap: 4px !important; margin: 0; padding: 10px 14px; box-shadow: inset 0 0 0 1px var(--hud-line), inset 2px 0 0 var(--hud-mark); font: 500 14px/20px var(--font-body); color: var(--text); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-sheetnote > dt, .bb-callnote__label) { font: 600 10px/14px var(--font-display) !important; letter-spacing: 0.12em !important; text-transform: uppercase !important; color: var(--text-label) !important; }
+[data-theme="fui"] .bb-sheet__body .bb-sheetnote > dd { margin: 0; white-space: pre-line; }
+[data-theme="fui"] .bb-sheet__body .bb-callnote.is-late { background: var(--hud-stop-soft); box-shadow: inset 2px 0 0 var(--hud-stop); }
+
+/* Lists (balances, storage by module) split by hairlines; the storage list framed. */
+[data-theme="fui"] .bb-sheet__body .bb-sheetrows { gap: 0 !important; }
+[data-theme="fui"] .bb-sheet__body .bb-sheetrows > li { padding: 9px 0 !important; border-top-width: 0 !important; border-bottom: 1px solid var(--hud-hair); }
+[data-theme="fui"] .bb-sheet__body .bb-sheetrows > li:last-child { border-bottom: 0; }
+[data-theme="fui"] .bb-sheet__body .bb-sheetrows--card { padding: 0 14px !important; box-shadow: inset 0 0 0 1px var(--hud-line); }
+
+/* Leave balances (BalanceReadout): a framed list of readouts. The type in caps with "This request" on the asked
+   type, the days left as a figure on the right, a meter of the allowance (used dim, pending amber) and the counts. */
+[data-theme="fui"] .bb-sheet__body section.border-t > .bb-sheetrows { padding: 0 14px !important; box-shadow: inset 0 0 0 1px var(--hud-line); }
+[data-theme="fui"] .bb-sheet__body .bb-sheetrows > li:has(> .bb-balread) { display: block; padding: 12px 0 !important; }
+[data-theme="fui"] .bb-sheet__body .bb-sheetrows > li.is-asked { position: relative; }
+[data-theme="fui"] .bb-sheet__body .bb-sheetrows > li.is-asked::before { content: ""; position: absolute; left: -14px; top: 12px; bottom: 12px; width: 2px; background: var(--accent); }
+[data-theme="fui"] .bb-balread { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px 12px; width: 100%; }
+[data-theme="fui"] .bb-balread__name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; font: 600 12px/16px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+[data-theme="fui"] .bb-balread__tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 2px 0 0 var(--accent); font: 600 9px/12px var(--font-display); letter-spacing: 0.12em; color: var(--accent); }
+[data-theme="fui"] .bb-balread__left { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+[data-theme="fui"] .bb-balread__left b { font: 400 22px/24px var(--font-display); font-stretch: 95%; font-variant-numeric: tabular-nums; text-transform: uppercase; color: var(--text); }
+[data-theme="fui"] .bb-balread__left small { font: 600 10px/14px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-balread__meter { grid-column: 1 / -1; display: flex; height: 6px; overflow: hidden; background: var(--hud-track); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+[data-theme="fui"] .bb-balread__meter > i { display: block; height: 100%; }
+[data-theme="fui"] .bb-balread__meter > i.is-used { background: var(--hud-fill); }
+[data-theme="fui"] .bb-balread__meter > i.is-pending { background: var(--hud-wait); }
+[data-theme="fui"] .bb-balread__meta { grid-column: 1 / -1; font: 600 10px/14px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-label); }
+
+/* Payslip groups (earnings, deductions): a framed block with a micro-caps title. */
+[data-theme="fui"] .bb-sheet__body .bb-sheetgroup { padding: 0 14px 2px; box-shadow: inset 0 0 0 1px var(--hud-line); }
+[data-theme="fui"] .bb-sheet__body .bb-sheetgroup > h3 { margin: 10px 0 2px !important; font: 600 10px/14px var(--font-display) !important; letter-spacing: 0.12em !important; color: var(--text-label) !important; }
+[data-theme="fui"] .bb-sheet__body .bb-sheetgroup > .bb-note { margin: 6px 0 !important; }
+
+/* Sections divided by a rule (balances, others off, history): a titled block, the title as a micro-caps heading
+   with an accent tick, no rule across. */
+[data-theme="fui"] .bb-sheet__body section.border-t { gap: 6px; padding-top: 4px !important; border-top-width: 0 !important; }
+[data-theme="fui"] .bb-sheet__body section.border-t > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font: 600 11px/16px var(--font-display) !important; letter-spacing: 0.12em !important; text-transform: uppercase; color: var(--hud-text-title, var(--text)) !important; }
+[data-theme="fui"] .bb-sheet__body section.border-t > h3::before { content: ""; width: 6px; height: 6px; background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent); }
+
+/* History: a log of readout entries. Each entry is a dim tile with a mark on its left (the newest in the
+   accent), the time and who as a micro-caps line on top, then what happened. Every history list has the summary first and the who/when line last; some carry border-l-2 and pl-3. */
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) { gap: 8px !important; }
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) > li {
+  position: relative; display: flex; flex-direction: column; gap: 4px; margin-left: 0; padding: 10px 12px 11px 14px !important;
+  border-left: 0 !important; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-mark);
+}
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) > li:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) > li > :first-child { order: 2; font: 600 14px/20px var(--font-body) !important; color: var(--text); }
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) > li > :last-child:not(:first-child) { order: 1; font: 600 10px/14px var(--font-display) !important; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-label) !important; }
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) > li > :last-child:not(:first-child) :is(a, .bb-link, strong) { color: var(--text) !important; }
+/* The tile is the entry: no node or line beside it. */
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) > li::before,
+[data-theme="fui"] .bb-sheet__body :is(.bb-callhistory, .bb-sheettimeline) > li::after { content: none !important; }
+
+/* The expense request: the amount, status and purpose on the lead tile; the details under it as the framed list. */
+[data-theme="fui"] .bb-sheet__body .bb-expense--bare .bb-expense__lead > span:first-child {
+  position: relative; padding: 14px 16px 14px 18px; background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--accent);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+[data-theme="fui"] .bb-sheet__body .bb-expense--bare .bb-expense__lead > div { padding-top: 0 !important; border-top-width: 0 !important; }
+
+/* ---------- Sheet action bar (SheetActions), FUI ----------
+   Approve, Decline, Edit, Download... pinned under the body on the HUD rule. The rows keep their markup from the
+   body, so their own rule, padding and margins go (utilities, hence !important); buttons sit on the right unless
+   the row spreads out (a count on the left, the buttons on the right). Standard styles its bar in its v4 cards.css. */
+[data-theme="fui"] .bb-sheet > .bb-sheet__actions { display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 12px; border-top: 2px solid var(--hud-hair); background: var(--surface); }
+[data-theme="fui"] .bb-sheet > .bb-sheet__actions:empty { display: none; }
+[data-theme="fui"] .bb-sheet > .bb-sheet__actions > * { margin: 0 !important; padding: 0 !important; border-top-width: 0 !important; }
+[data-theme="fui"] .bb-sheet > .bb-sheet__actions > :is(div, span):not(.justify-between) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* The expense request's foot: its buttons sit on the right too; the empty spacer (no View history) goes. */
+[data-theme="fui"] .bb-sheet > .bb-sheet__actions > .bb-panel__foot { align-items: center; justify-content: flex-end !important; gap: 8px; border-top: 0; }
+[data-theme="fui"] .bb-sheet > .bb-sheet__actions > .bb-panel__foot > span:empty { display: none; }
+
 /* ---------- Expense request steps (FUI) ----------
    Equal readout tiles in one row instead of squares on a rule: each tile
    has a status bar on top (green done, amber current, red rejected, dim
@@ -1864,7 +1987,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   position: relative; display: flex; align-items: center; gap: 10px; width: auto; height: 36px; margin: 0 10px 12px 8px; padding: 0 6px 0 12px;
   border: 0; background: var(--hud-tab-dim); box-shadow: inset 0 0 0 1px var(--hud-line); color: var(--hud-text-dim);
   font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  /* Square corners: no cut corner on the search field (other rules give controls one, hence !important). */
+  clip-path: none !important;
 }
 [data-theme="fui"] .bb-sidebar__cmd::after { content: ""; position: absolute; right: 2px; bottom: 2px; width: 8px; height: 2px; background: var(--hud-mark); }
 [data-theme="fui"] .bb-sidebar__cmd:hover { background: var(--hud-tab-mid); color: var(--hud-text); }

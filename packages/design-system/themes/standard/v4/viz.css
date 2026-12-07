@@ -1,0 +1,204 @@
+/* =========================================================
+   Charts, graphs and bars (Direction B: soft pills). Standard only;
+   loaded last of the v4 layers so it wins over components.css and
+   charts.css. FUI never loads this file.
+   - Bars are solid colour on a light track, KPI cards included.
+   - Corners are slightly rounded, in step with the cards (12px), never fully round.
+   - Colour follows meaning: green done, amber late or near the limit,
+     red missing or over, the accent for the current value.
+   - No hatching.
+   ========================================================= */
+
+/* ---------- Tokens ---------- */
+:root {
+  /* Corner of a bar (6 to 12px tall) and of a column. */
+  --viz-r: 3px;
+  --viz-r-col: 4px;
+  --viz-good: #1f9d55;
+  --viz-warn: #f08c00;
+  --viz-bad: #e03131;
+  --viz-track: color-mix(in srgb, var(--text) 7%, transparent);
+  --viz-grid: color-mix(in srgb, var(--text) 7%, transparent);
+  --viz-soft: color-mix(in srgb, var(--accent) 42%, var(--surface));
+
+  /* Parts without a meaning: the accent, then a calm set of hues. */
+  --chart-1: var(--accent);
+  --chart-2: #2f80ed;
+  --chart-3: #27ae60;
+  --chart-4: #8b5cf6;
+  --chart-5: #e2557a;
+  --chart-6: #0ea5b7;
+  --chart-muted: color-mix(in srgb, var(--text) 22%, var(--surface));
+  --chart-accent: var(--accent);
+  --chart-success: var(--viz-good);
+  --chart-attention: var(--viz-warn);
+  --chart-danger: var(--viz-bad);
+}
+:root[data-mode="dark"] {
+  --viz-good: #3ccf7a;
+  --viz-warn: #ffa94d;
+  --viz-bad: #ff6b6b;
+  --viz-track: color-mix(in srgb, var(--text) 10%, transparent);
+  --chart-2: #5b9dff;
+  --chart-3: #3ccf7a;
+  --chart-4: #a78bfa;
+  --chart-5: #f472b6;
+  --chart-6: #22d3ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    --viz-good: #3ccf7a;
+    --viz-warn: #ffa94d;
+    --viz-bad: #ff6b6b;
+    --viz-track: color-mix(in srgb, var(--text) 10%, transparent);
+    --chart-2: #5b9dff;
+    --chart-3: #3ccf7a;
+    --chart-4: #a78bfa;
+    --chart-5: #f472b6;
+    --chart-6: #22d3ee;
+  }
+}
+/* charts.css turned done into ink and problems into a hatch, per chart; colour them by meaning again. */
+.bb-stack, .bb-donut, .bb-mini--split, .bb-mini--bars, .bb-mini--ranks, .bb-sharebar {
+  --chart-accent: var(--accent);
+  --chart-success: var(--viz-good);
+  --chart-attention: var(--viz-warn);
+  --chart-danger: var(--viz-bad);
+}
+
+/* ---------- Progress (ProgressBar, uploads, card checklists) ---------- */
+.bb-progress { height: 8px; border-radius: var(--viz-r); background: var(--viz-track); }
+.bb-progress > span { border-radius: inherit; background: var(--accent); transition: width 320ms var(--ease); }
+.bb-dropwrap .bb-receipt .bb-progress { height: 6px; border-radius: 2px; background: var(--viz-track); }
+
+/* Money field: the share of the limit under the amount. */
+.bb-moneyfield__bar { border-radius: 2px; background: var(--viz-track); }
+.bb-moneyfield__bar > span { border-radius: 2px; background: var(--accent); }
+.bb-moneyfield__bar > span.is-over { background: var(--viz-bad); }
+
+/* KPI cards and fund tiles: the same solid bar instead of ticks (overrides the tick bar in charts.css). */
+.bb-stat .bb-progress, .bb-fund__figure .bb-progress {
+  width: 100%;
+  margin-inline-end: 0;
+  height: 10px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--viz-r);
+  background: var(--viz-track);
+  -webkit-mask: none;
+  mask: none;
+}
+.bb-stat .bb-progress > span, .bb-fund__figure .bb-progress > span {
+  width: var(--pct, 0%) !important;
+  border-radius: var(--viz-r);
+  background: var(--bar-tone, var(--accent));
+}
+/* The card's tone, in the chart colours (the status tokens' attention is indigo; charts use amber). */
+.bb-progress[style*="--success"] > span { background: var(--viz-good); }
+.bb-progress[style*="--attention"] > span { background: var(--viz-warn); }
+.bb-progress[style*="--danger"] > span { background: var(--viz-bad); }
+.bb-progress > span[style*="--attention"] { background: var(--viz-warn); }
+/* The grey fund tiles: a slightly stronger track so it still reads. */
+.bb-fund__figure .bb-progress { margin-top: 4px; background: color-mix(in srgb, var(--text) 9%, transparent); }
+/* Total tile: spent over left, with a small gap between the two parts. */
+.bb-fund__figure .bb-progress > span + span { box-shadow: 2px 0 0 0 color-mix(in srgb, var(--text) 3.5%, var(--surface)); }
+.bb-scanner { height: 8px; border-radius: var(--viz-r); background: var(--viz-track); }
+.bb-scanner::before { border-radius: inherit; background: var(--accent); }
+
+/* ---------- Budget meter (SegmentBar): a pill, amber near the limit, red past it ---------- */
+.bb-segbar { height: 10px; border-radius: var(--viz-r); background: var(--viz-track); }
+.bb-segbar::after { content: none; }
+.bb-meter__fill { border-radius: var(--viz-r); background: var(--accent); }
+.bb-segbar[style*="--attention"] .bb-meter__fill { background: var(--viz-warn); }
+/* Over the limit: the budget in the accent, then a gap, then the part past it in red. */
+.bb-meter__fill:has(+ .bb-meter__over) { border-radius: var(--viz-r); background: var(--accent); clip-path: inset(0 2px 0 0); }
+.bb-meter__over { border-radius: var(--viz-r); background: var(--viz-bad); box-shadow: none; }
+.bb-meter__pace { top: -4px; bottom: -4px; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.bb-meter__pct.is-near { color: var(--viz-warn); }
+
+/* Fund heads: each head shows its own bar under its name (the swatches matched a fund bar that is gone). */
+.bb-fund__head { gap: 8px; }
+.bb-fund__head .bb-segbar { position: relative; width: auto; height: 8px; overflow: visible; clip-path: none; }
+.bb-fund__head .bb-meter__row > span:first-child::before { content: none; }
+
+/* ---------- Share of a total and stacked bars: pills with a small gap between parts ---------- */
+.bb-sharebar { gap: 3px; height: 12px; }
+.bb-sharebar i, .bb-sharebar i:first-child, .bb-sharebar i:last-child, .bb-sharebar i:only-child { min-width: 6px; border-radius: var(--viz-r); box-shadow: none; }
+.bb-sharebar i + i { box-shadow: none; }
+
+.bb-stack__bar { gap: 3px; height: 12px; border-radius: var(--viz-r); background: none; }
+.bb-stack__bar i, .bb-stack__bar i:first-child, .bb-stack__bar i:last-child, .bb-stack__bar i:only-child { min-width: 6px; border-radius: var(--viz-r); }
+.bb-stack__bar i + i { box-shadow: none; }
+.bb-stack__bar--cells { gap: 4px; height: 12px; }
+.bb-stack__bar--cells i, .bb-stack__bar--cells i:first-child, .bb-stack__bar--cells i:last-child { min-width: 0; border-radius: var(--viz-r); background: var(--viz-track); }
+.bb-stack__bar--cells i.is-on { background: var(--part); }
+.bb-stack__counts span::before, .bb-stack__swatch, .bb-donut__swatch, .bb-mini__legend span::before { border-radius: 50%; }
+
+/* ---------- Mini charts in stat cards ---------- */
+/* Split: one continuous pill, parts side by side. */
+.bb-mini__cells { gap: 0; height: 10px; overflow: hidden; border-radius: var(--viz-r); background: var(--viz-track); }
+.bb-mini__cells i, .bb-mini__cells i.is-on { border-radius: 0; }
+.bb-mini__cells i:not(.is-on) { background: transparent; }
+
+/* Ranks: the bar on the same grey track as every other bar. */
+.bb-mini__rank > .bb-mini__track { height: 8px; border-radius: var(--viz-r); background: var(--viz-track); }
+.bb-mini__track i { border-radius: var(--viz-r); background: var(--part); }
+
+/* Columns: a rounded column on a rounded track; plain columns in a pale accent, the current one in the accent. */
+.bb-mini__col { --part: var(--viz-soft); }
+.bb-mini__col.is-on { --part: var(--accent); }
+.bb-mini__col i { max-width: 20px; border-radius: var(--viz-r-col); background: var(--viz-track); overflow: hidden; }
+.bb-mini__col i::after { min-height: 4px; border-radius: var(--viz-r-col); }
+.bb-mini__col.is-zero i::after { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+
+/* Sparkline under a stat card's figure. */
+.bb-stat__wash { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.bb-stat__line { stroke: var(--accent); stroke-width: 2.5; }
+
+/* ---------- LineChart: a smooth accent curve over a soft wash, the latest point with a halo ---------- */
+.bb-plusgrid__plus { display: none; }
+.bb-plusgrid__line { stroke: var(--viz-grid); }
+.bb-chart .axis { stroke: color-mix(in srgb, var(--text) 14%, transparent); }
+.bb-chart .series { stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.bb-chart .series-2 { stroke: color-mix(in srgb, var(--text) 40%, var(--surface)); stroke-width: 2; stroke-dasharray: 5 5; stroke-linecap: round; }
+/* A second line with its own colour (income beside expense) is a series of its own, not a comparison: solid. */
+.bb-chart .series-2[style*="stroke"] { stroke-width: 2.5; stroke-dasharray: none; }
+.bb-linechart__now { fill: var(--accent); stroke: color-mix(in srgb, var(--text) 12%, transparent); stroke-width: 10; paint-order: stroke; }
+.bb-linechart__cross line { stroke: color-mix(in srgb, var(--text) 24%, transparent); stroke-dasharray: 3 4; }
+.bb-linechart__cross .dot { stroke: var(--surface); stroke-width: 2.5; }
+.bb-linechart__cross .dot--main { fill: var(--accent); }
+.bb-legend__line--0 { stroke: var(--accent) !important; }
+.bb-legend__line--1 { stroke: color-mix(in srgb, var(--text) 40%, var(--surface)) !important; stroke-dasharray: 5 4 !important; }
+
+/* ---------- BarChart: rounded columns, plain ones in a pale accent, the hovered one in the accent ---------- */
+.bb-chart .bar-shape--single { fill: var(--viz-soft); }
+.bb-chart .bar-shape--single.is-on { fill: var(--accent); }
+.bb-chart .bar-pill rect { fill: var(--text); }
+.bb-chart .bar-pill text { fill: var(--surface); }
+
+/* ---------- Gauge: the lit ticks in the accent ---------- */
+.bb-gauge__ring line { stroke: var(--viz-track); stroke-width: 3; }
+.bb-gauge__ring line.is-on { stroke: var(--tone, var(--accent)); }
+.bb-gauge__ring line.is-end { stroke: var(--tone, var(--accent)); stroke-width: 4; }
+
+/* ---------- Log Book grid: green when logged, soft amber and red for late and missing ---------- */
+.bb-cell--done { background: var(--viz-good); color: #fff; box-shadow: none; }
+.bb-cell--late { background: color-mix(in srgb, var(--viz-warn) 16%, var(--surface)); box-shadow: none; color: var(--viz-warn); }
+.bb-cell--missing { background: color-mix(in srgb, var(--viz-bad) 13%, var(--surface)); box-shadow: none; color: var(--viz-bad); }
+.bb-cell--open { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
+.bb-matrix .bb-cell--late[role="gridcell"]:hover,
+.bb-matrix .bb-cell--missing[role="gridcell"]:hover,
+.bb-matrix .bb-cell--done[role="gridcell"]:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text); }
+.bb-matrix .bb-cell--open[role="gridcell"]:hover { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text); }
+:root[data-mode="dark"] .bb-cell--done { color: #062612; }
+@media (prefers-color-scheme: dark) { :root:not([data-mode="light"]) .bb-cell--done { color: #062612; } }
+
+/* ---------- TimeRail: the past as a flat tint, no stripes ---------- */
+.bb-timerail__past { background: color-mix(in srgb, var(--text) 4.5%, transparent); }
+
+/* ---------- Sidebar clock: the day as a rounded accent line ---------- */
+.bb-clock__day, .bb-clock__bar { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) left / var(--bb-day, 0%) 100% no-repeat, var(--viz-track); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-progress > span { transition: none; }
+}

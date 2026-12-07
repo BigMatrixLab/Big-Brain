@@ -138,7 +138,8 @@ export function ExpenseRegister({
   return (
     <section aria-labelledby="register-heading" className="bb-register flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="register-heading" className="bb-section m-0 fui:sr-only">
+        {/* Standard names it inside the card (title); screen readers keep this heading. */}
+        <h2 id="register-heading" className="bb-section m-0 standard:sr-only fui:sr-only">
           {title}
         </h2>
       </div>
@@ -175,6 +176,9 @@ export function ExpenseRegister({
       <Table
         // Short: the page title names the fund, and FUI builds the card code from the last word.
         caption={title}
+        title={title}
+        titleLevel={3}
+        titleMeta={`${rows.length} ${rows.length === 1 ? "row" : "rows"}${filtered ? ` · ${EXPENSE_CATEGORY_LABEL[category as ExpenseCategory]}` : ""}`}
         meta={`${rows.length} ${rows.length === 1 ? "row" : "rows"}${filtered ? ` · ${EXPENSE_CATEGORY_LABEL[category as ExpenseCategory]}` : ""}`}
         // As on the Notifications page: the card keeps its usual height with the scroll arrow, and reaching
         // the end of the rows (scrolling or the arrow) loads the next 15 on its own; Load more does the same.
@@ -193,8 +197,8 @@ export function ExpenseRegister({
                 onLoadMore={loadMore}
                 icon={income ? TrendingUp : ReceiptText}
               />
-              {/* FUI: the totals as tiles inside the card, like the Master funding portfolio (Standard keeps the bar below). */}
-              <dl className="bb-tabletotals hidden fui:flex" aria-label="Totals for the rows shown">
+              {/* The totals as tiles inside the card, like the Master funding portfolio (each theme styles them). */}
+              <dl className="bb-tabletotals hidden fui:flex standard:grid" aria-label="Totals for the rows shown">
                 <div className="is-total">
                   <dt>{income ? "Income received" : filtered ? `${EXPENSE_CATEGORY_LABEL[category as ExpenseCategory]} total` : "Total disbursed"}</dt>
                   <dd>{formatTaka(income ? totals.incomePoisha : totals.expensePoisha)}</dd>
@@ -252,10 +256,6 @@ export function ExpenseRegister({
           )
         }
       />
-      <div className="bb-panel bb-cut flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 type-ui fui:hidden" role="group" aria-label="Totals for the rows shown">
-        <span className="bb-muted">{income ? "Income received" : filtered ? `${EXPENSE_CATEGORY_LABEL[category as ExpenseCategory]} total` : "Total expenses disbursed"}</span>
-        <span className={`bb-mono font-semibold ${income ? "text-success" : "text-text"}`}>{formatTaka(income ? totals.incomePoisha : totals.expensePoisha)}</span>
-      </div>
     </section>
   );
 }

@@ -9,7 +9,7 @@ describe("drilldown", () => {
     expect(drilldown.logBook("2026-11-29", "missing")).toBe("/logbook/team/?week=2026-11-29&status=missing");
     expect(drilldown.meetings()).toBe("/meetings/?filter=next7");
     expect(drilldown.team()).toBe("/people/?status=active");
-    expect(drilldown.approvals()).toBe("/finance/requests/?tab=approvals");
+    expect(drilldown.approvals()).toBe("/approvals/");
   });
 });
 

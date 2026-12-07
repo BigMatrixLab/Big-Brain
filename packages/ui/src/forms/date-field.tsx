@@ -21,7 +21,6 @@ import { Field, fieldDescribedBy, fieldTone, inputToneClass, type FieldBaseProps
 import { useBlurValidation, useControllableValue } from "./use-controllable";
 import { DateCalendar, addDays } from "./date-calendar";
 import { TimeWheel, displayTime } from "./time-wheel";
-import { DateWeekStrip } from "./date-week-strip";
 
 export interface DateQuickPick {
   label: string;
@@ -228,18 +227,7 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
       data-empty={value === "" || undefined}
       extra={
         <>
-          {isDate && editable && today ? (
-            <DateWeekStrip
-              value={/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ""}
-              today={today}
-              min={min}
-              max={max}
-              onSelect={set}
-              onOpenMonth={() => setCalendar({ grid: true })}
-              onEscape={() => inputRef.current?.focus()}
-              inactive={calendar !== null}
-            />
-          ) : null}
+          {/* No week strip under the field (it was Standard's): a click opens the month calendar instead. */}
           {picks.length > 0 || (clearable && editable) ? (
             <div className="bb-row gap-1.5" role="group" aria-label="Quick picks">
               {picks.map((pick) => {
@@ -269,7 +257,18 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
         </>
       }
     >
-      <div ref={controlRef} className="bb-control relative">
+      <div
+        ref={controlRef}
+        className="bb-control relative"
+        // Standard opens the month on the press anywhere in the well, the calendar icon included (the icon is not
+        // part of the input, so a click on it never reached the input's own handler). Presses inside the open
+        // calendar bubble here and change nothing.
+        onPointerDown={(event) => {
+          // FUI has no week strip and opens on the click as before.
+          if (document.documentElement.dataset.theme === "fui") return;
+          if (editable && event.button === 0 && (isDate || event.target === inputRef.current)) setCalendar((c) => c ?? { grid: false });
+        }}
+      >
         <Icon className="bb-ico" aria-hidden />
         <input
           aria-haspopup={editable ? "dialog" : undefined}

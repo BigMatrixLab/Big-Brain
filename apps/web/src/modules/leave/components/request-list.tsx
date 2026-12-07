@@ -20,6 +20,11 @@ export interface RequestListProps {
   empty: ReactNode;
   errorTitle: string;
   meta?: string;
+  /** Standard: the card's head, as on the Dashboard's tables (FUI names the card with `caption` and `meta`). */
+  title?: string;
+  titleMeta?: string;
+  /** Standard: a button at the head's right end, for example Record leave. */
+  titleActions?: ReactNode;
 }
 
 function Dates({ r }: { r: LeaveRequest }) {
@@ -38,7 +43,7 @@ function Dates({ r }: { r: LeaveRequest }) {
 }
 
 /** Requests as a table from small screens up and as cards on phones, so status and days never need a sideways scroll. */
-export function RequestList({ requests, onRetry, caption, showPerson, onOpen, actions, empty, errorTitle, meta }: RequestListProps) {
+export function RequestList({ requests, onRetry, caption, showPerson, onOpen, actions, empty, errorTitle, meta, title, titleMeta, titleActions }: RequestListProps) {
   const rows = requests.status === "ready" ? requests.data : [];
   const columns: TableColumn<LeaveRequest>[] = [
     ...(showPerson ? [{ id: "person", header: "Person", sortValue: (r: LeaveRequest) => r.person.name.toLowerCase(), cell: (r: LeaveRequest) => <PersonLine person={r.person} /> }] : []),
@@ -52,6 +57,13 @@ export function RequestList({ requests, onRetry, caption, showPerson, onOpen, ac
 
   return (
     <section aria-label={caption} className="flex flex-col gap-3">
+      {/* Phones show the requests as cards, with no table card to carry the head: the title and its button sit above them. */}
+      {hasRows && title ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:hidden fui:hidden">
+          <h2 className="type-section m-0 text-text">{title}</h2>
+          {titleActions}
+        </div>
+      ) : null}
       {hasRows ? (
         <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:hidden" aria-label={caption}>
           {rows.map((r) => (
@@ -76,6 +88,9 @@ export function RequestList({ requests, onRetry, caption, showPerson, onOpen, ac
         columns={columns}
         rows={rows}
         meta={requests.status === "ready" ? meta : undefined}
+        title={title}
+        titleMeta={requests.status === "ready" ? titleMeta : undefined}
+        titleActions={titleActions}
         getRowId={(r) => r.id}
         onRowClick={(r) => onOpen(r.id)}
         status={requests.status === "loading" ? "loading" : requests.status === "error" ? "error" : "ready"}

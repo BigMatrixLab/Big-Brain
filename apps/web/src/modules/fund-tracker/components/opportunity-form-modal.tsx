@@ -137,7 +137,8 @@ export function OpportunityFormModal({ open, card, onClose, onSaved, onArchive }
       }
     >
       <form
-        className="flex flex-col gap-4"
+        // bb-form--stacked: in Standard every label sits above its field and every well is one height, so the two columns line up.
+        className="bb-form--stacked flex flex-col gap-4"
         noValidate
         data-opportunity-form
         onSubmit={(event) => {

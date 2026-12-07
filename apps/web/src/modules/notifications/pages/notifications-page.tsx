@@ -187,6 +187,7 @@ const EMPTY: Record<NotificationFilter, EmptyLook> = {
 };
 
 function EmptyFilter({ filter, onShowAll }: { filter: NotificationFilter; onShowAll: () => void }) {
+  const { can } = useViewer();
   const look = EMPTY[filter];
   const action =
     filter === "all" ? (
@@ -198,8 +199,8 @@ function EmptyFilter({ filter, onShowAll }: { filter: NotificationFilter; onShow
         Go to Chat
       </Link>
     ) : filter === "approvals" ? (
-      <Link href={routes.expenseRequests} className="bb-btn bb-btn--secondary">
-        Go to expense requests
+      <Link href={can("superadmin") ? routes.approvals : routes.expenseRequests} className="bb-btn bb-btn--secondary">
+        {can("superadmin") ? "Go to Approvals" : "Go to expense requests"}
       </Link>
     ) : filter === "logbook" ? (
       <Link href={routes.logBook} className="bb-btn bb-btn--secondary">

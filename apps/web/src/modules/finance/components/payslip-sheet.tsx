@@ -46,6 +46,8 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
           <PageError error={slip.error} onRetry={slip.reload} title="Could not load this payslip" />
         ) : data ? (
           <>
+            {/* Who, the status and net pay on one tile; each theme draws it its own way. */}
+            <div className="bb-sheethero">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-col">
                 <span className="type-ui font-semibold text-text">{data.person.name}</span>
@@ -68,7 +70,8 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
                 {formatTaka(data.netPoisha, { symbol: false })}
               </span>
             </div>
-            <section aria-labelledby="payslip-earnings" className="flex flex-col">
+            </div>
+            <section aria-labelledby="payslip-earnings" className="bb-sheetgroup flex flex-col">
               <h3 id="payslip-earnings" className="bb-label m-0 mb-1">
                 Earnings
               </h3>
@@ -79,7 +82,7 @@ export function PayslipSheet({ id, onClose }: PayslipSheetProps) {
                 <Row label="Gross" value={formatTaka(data.grossPoisha)} strong />
               </dl>
             </section>
-            <section aria-labelledby="payslip-deductions" className="flex flex-col">
+            <section aria-labelledby="payslip-deductions" className="bb-sheetgroup flex flex-col">
               <h3 id="payslip-deductions" className="bb-label m-0 mb-1">
                 Deductions
               </h3>

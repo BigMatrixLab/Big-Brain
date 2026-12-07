@@ -1,9 +1,26 @@
 "use client";
 
-import { useEffect, useId, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cx, useExitAnimation } from "@big-brain/ui";
+import { useThemeName } from "@/shared/theme/theme-provider";
+
+/** The sheet's action bar, where SheetActions puts its buttons in Standard. Null outside a sheet. */
+const ActionSlot = createContext<HTMLDivElement | null>(null);
+
+/**
+ * A sheet's main actions (Approve, Decline, Edit, Download...). Both themes move them to the bar pinned at the
+ * bottom of the sheet, so they stay in reach however long the sheet is; each theme styles the bar its own way.
+ * Outside a ThemeProvider (tests) they stay where they are written.
+ * The children move as they are (one copy in the page), so give a submit button `form=` when its form stays behind.
+ */
+export function SheetActions({ children }: { children: ReactNode }) {
+  const slot = useContext(ActionSlot);
+  const theme = useThemeName();
+  if (slot && (theme === "standard" || theme === "fui")) return createPortal(children, slot);
+  return <>{children}</>;
+}
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -41,6 +58,7 @@ export interface SheetProps {
 export function Sheet({ open, onClose, title, side = "right", headerActions, children, footer, className }: SheetProps) {
   const isClient = useIsClient();
   const titleId = useId();
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // Slides out the way it came in, however it closes. Opening is CSS (.bb-sheet).
@@ -110,7 +128,8 @@ export function Sheet({ open, onClose, title, side = "right", headerActions, chi
         className={cx("bb-sheet fixed flex flex-col text-text shadow-sheet outline-none fui:border-accent", `bb-sheet--${side}`, className)}
       >
         <span aria-hidden className="bb-sheet__grip" />
-        <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3">
+        {/* bb-sheet__head, __body and __foot: hooks for each theme's sheet styles. */}
+        <div className="bb-sheet__head flex items-center justify-between gap-3 border-b border-separator px-4 py-3">
           <h2 id={titleId} className="bb-section min-w-0 truncate">
             {title}
           </h2>
@@ -127,8 +146,12 @@ export function Sheet({ open, onClose, title, side = "right", headerActions, chi
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-        {footer ? <div className="border-t border-separator px-4 py-3">{footer}</div> : null}
+        <ActionSlot.Provider value={actionSlot}>
+          <div className="bb-sheet__body min-h-0 flex-1 overflow-y-auto">{children}</div>
+        </ActionSlot.Provider>
+        {footer ? <div className="bb-sheet__foot border-t border-separator px-4 py-3">{footer}</div> : null}
+        {/* SheetActions fill this in Standard; empty (and hidden) otherwise. */}
+        <div ref={setActionSlot} className="bb-sheet__foot bb-sheet__actions border-t border-separator px-4 py-3 empty:hidden" />
       </div>
     </div>,
     document.body,

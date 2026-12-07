@@ -82,7 +82,7 @@ function StorageBody() {
           {gb(u.usedBytes)} of the free {gb(u.limitBytes)} in {u.files.toLocaleString("en")} files.{" "}
           {near ? "Past 8 GB: export or remove files soon." : "Superadmins are told when it passes 8 GB."}
         </Note>
-        <ul className="m-0 list-none p-0" aria-label="Storage by module">
+        <ul className="bb-sheetrows bb-sheetrows--card m-0 list-none p-0" aria-label="Storage by module">
           {u.modules.map((m) => (
             <li key={m.module} className="flex items-center gap-3 border-t border-separator py-2 first:border-t-0">
               <span className="min-w-0 flex-1 truncate type-ui">{m.label}</span>

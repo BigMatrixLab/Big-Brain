@@ -271,6 +271,8 @@
 /* An empty field shows its strip only while the input or the strip itself has focus.
    Focus on a quick pick must not open it: the strip would push the pick down mid-click. */
 .bb-field--well[data-empty]:not(:has(.bb-control :focus, .bb-weekstrip :focus)) > .bb-weekstrip { display: none; }
+/* While the month is open (a click on the field or its icon), the week strip steps aside instead of showing under it. */
+.bb-field--well:has(.bb-control > input[aria-expanded="true"]) > .bb-weekstrip { display: none; }
 .bb-weekstrip__days {
   /* Solid: the strip sits in the form's flow, it does not float (only the month does). */
   display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px;
@@ -494,10 +496,16 @@
 .bb-dropwrap .bb-receipt .bb-btn--icon { width: 36px; height: 36px; }
 /* Laid out by the tray's own width, so a narrow column (Settings photo at 1024) stacks like a phone does. */
 .bb-dropwrap { container-type: inline-size; }
+/* Side sheets, and narrow trays anywhere (phones): one centred column, the icon on top, then the prompt, the hint and the button. */
+.bb-sheet .bb-dropwrap .bb-drop { grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 2px; text-align: center; }
+.bb-sheet .bb-dropwrap .bb-drop > .bb-icon-tile { grid-column: 1; grid-row: auto; margin-bottom: 10px; }
+.bb-sheet .bb-dropwrap .bb-drop > :is(strong, strong + span) { grid-column: 1; grid-row: auto; align-self: auto; }
+.bb-sheet .bb-dropwrap .bb-drop > .bb-btn { grid-column: 1; grid-row: auto; justify-self: center; margin-top: 12px; }
 @container (max-width: 520px) {
-  .bb-dropwrap .bb-drop { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
-  .bb-dropwrap .bb-drop > .bb-btn { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 10px; }
-  .bb-dropwrap .bb-drop > .bb-icon-tile { grid-row: 1 / span 2; }
+  .bb-dropwrap .bb-drop { grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 2px; text-align: center; }
+  .bb-dropwrap .bb-drop > .bb-icon-tile { grid-column: 1; grid-row: auto; margin-bottom: 10px; }
+  .bb-dropwrap .bb-drop > strong, .bb-dropwrap .bb-drop > strong + span { grid-column: 1; grid-row: auto; align-self: auto; }
+  .bb-dropwrap .bb-drop > .bb-btn { grid-column: 1; grid-row: auto; justify-self: center; margin-top: 12px; }
 }
 @container (max-width: 260px) {
   .bb-dropwrap .bb-drop { grid-template-columns: minmax(0, 1fr); }
@@ -540,3 +548,47 @@
   .bb-steps--track .bb-step.is-current { flex: 1; width: auto; }
   .bb-steps--track .bb-step.is-current .bb-step__label small { left: 6px; }
 }
+
+/* ==========================================================================
+   Stacked forms (.bb-form--stacked, every modal and every side sheet): every label above its field, every well 44px,
+   so text fields, dates, money and dropdowns line up in a grid. The label never
+   doubles as a placeholder here; the placeholder shows instead.
+   ========================================================================== */
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well > .bb-label,
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well > .bb-field__labelrow { position: static; padding: 0; pointer-events: auto; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well > .bb-label,
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well > .bb-field__labelrow .bb-label,
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well[data-empty]:not(:focus-within) > .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well .bb-input,
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well .bb-select select { height: 44px; padding-top: 0; padding-bottom: 0; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well .bb-select::after { top: 17px; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well .bb-textarea { padding: 10px 16px; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well[data-empty]:not(:focus-within) :is(.bb-input, .bb-textarea) { color: var(--text); }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well[data-empty]:not(:focus-within) :is(.bb-input, .bb-textarea)::placeholder { color: var(--text-muted); }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well[data-empty]:not(:focus-within) .bb-input::-webkit-datetime-edit { color: var(--text-muted); }
+/* Money: the same 44px well; the taka sign and BDT tag sit inside it. */
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield .bb-affix { align-items: center; height: 44px; padding: 0 64px 0 16px; border-radius: 9px; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield .bb-affix__pre { font: 400 15px/22px var(--font-body); }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield .bb-affix .bb-input,
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield .bb-affix .bb-input:hover,
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield .bb-affix .bb-input:focus { height: 42px; font: 400 15px/22px var(--font-body); letter-spacing: -0.006em; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield__cur { top: 50%; transform: translateY(-50%); }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield:has(> .bb-moneyfield__words) .bb-affix { padding-bottom: 0; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield > .bb-moneyfield__words { margin: 0; padding: 0 4px; pointer-events: auto; }
+/* Assignees: a label and a light well of chips, like the fields around it. */
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) [role="group"][aria-labelledby] > .bb-label { font: var(--type-label); color: var(--text-label); }
+/* A note that has nothing to say yet (the leave form's day count before both dates are in) takes no room.
+   It stays in the page, so screen readers still announce it when it fills. */
+.bb-modal [data-testid="leave-preview"]:empty { min-height: 0; margin-top: -16px; }
+
+/* Date and time fields everywhere carry their label above the well, like dropdowns and search, so a filter row
+   (Audit log: Search, Actor, Action, From, To) lines up at one height. */
+.bb-field--well:has(> .bb-control > input:is([type="date"], [type="time"])) > .bb-label,
+.bb-field--well:has(> .bb-control > input:is([type="date"], [type="time"])) > .bb-field__labelrow { position: static; padding: 0; pointer-events: auto; }
+.bb-field--well:has(> .bb-control > input:is([type="date"], [type="time"])) > .bb-label,
+.bb-field--well:has(> .bb-control > input:is([type="date"], [type="time"])) > .bb-field__labelrow .bb-label,
+.bb-field--well[data-empty]:not(:focus-within):has(> .bb-control > input:is([type="date"], [type="time"])) > .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
+.bb-field--well > .bb-control:has(> input:is([type="date"], [type="time"])) > .bb-input { height: 44px; padding-top: 0; padding-bottom: 0; }
+/* Empty: the field shows its placeholder format in muted text instead of hiding it behind the label. */
+.bb-field--well[data-empty]:not(:focus-within) > .bb-control > input:is([type="date"], [type="time"]) { color: var(--text); }
+.bb-field--well[data-empty]:not(:focus-within) > .bb-control > input:is([type="date"], [type="time"])::-webkit-datetime-edit { color: var(--text-muted); }

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { subscribeMockSettings } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
+import { useViewer } from "@/shared/session/viewer";
 
 /** Overlays the shell owns. Toolbar buttons, menus and shortcuts open them through this. */
 export type ShellOverlay = "command" | "notifications" | "shortcuts" | "more" | null;
@@ -11,8 +12,11 @@ interface ShellContextValue {
   overlay: ShellOverlay;
   open: (overlay: Exclude<ShellOverlay, null>) => void;
   close: () => void;
-  /** Unread counts for the nav badges. Null until the first load, or when it failed. */
-  unread: { notifications: number | null; chat: number | null };
+  /**
+   * Counts for the nav badges. Null until the first load, or when it failed. `approvals` is for Superadmins only:
+   * expense requests to approve or to pay, and leave to decide.
+   */
+  unread: { notifications: number | null; chat: number | null; approvals: number | null };
   /** Loads the counts again (after marking notifications read, for example). */
   refreshUnread: () => void;
   /** Sets the notification count at once, before the server confirms. */
@@ -24,9 +28,10 @@ const ShellContext = createContext<ShellContextValue | null>(null);
 const REFRESH_MS = 60_000;
 
 /** Unread counts, reloaded every minute, when the tab comes back, and when the mock viewer changes. */
-function useUnreadCounts() {
+function useUnreadCounts(superadmin: boolean) {
   const [notifications, setNotifications] = useState<number | null>(null);
   const [chat, setChat] = useState<number | null>(null);
+  const [approvals, setApprovals] = useState<number | null>(null);
   const request = useRef(0);
 
   const refresh = useCallback(() => {
@@ -40,7 +45,14 @@ function useUnreadCounts() {
       .unreadCount()
       .then((n) => id === request.current && setChat(n))
       .catch(() => undefined);
-  }, []);
+    if (!superadmin) {
+      setApprovals(null);
+      return;
+    }
+    approvalsWaiting()
+      .then((n) => id === request.current && setApprovals(n))
+      .catch(() => undefined);
+  }, [superadmin]);
 
   useEffect(() => {
     refresh();
@@ -55,12 +67,23 @@ function useUnreadCounts() {
     };
   }, [refresh]);
 
-  return { notifications, chat, refresh, setNotifications };
+  return { notifications, chat, approvals, refresh, setNotifications };
+}
+
+/** What waits for a Superadmin: expense requests to approve, approved ones to pay, and leave to decide. */
+export async function approvalsWaiting(): Promise<number> {
+  const [toApprove, toPay, leave] = await Promise.all([
+    api.finance.allRequests({ status: "pending" }),
+    api.finance.allRequests({ status: "approved" }),
+    api.leave.listRequests({ status: "pending" }),
+  ]);
+  return toApprove.length + toPay.length + leave.filter((r) => r.status === "pending").length;
 }
 
 export function ShellProvider({ children }: { children: ReactNode }) {
   const [overlay, setOverlay] = useState<ShellOverlay>(null);
-  const counts = useUnreadCounts();
+  const { can } = useViewer();
+  const counts = useUnreadCounts(can("superadmin"));
   const open = useCallback((next: Exclude<ShellOverlay, null>) => setOverlay(next), []);
   const close = useCallback(() => setOverlay(null), []);
   const value = useMemo<ShellContextValue>(
@@ -68,11 +91,11 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       overlay,
       open,
       close,
-      unread: { notifications: counts.notifications, chat: counts.chat },
+      unread: { notifications: counts.notifications, chat: counts.chat, approvals: counts.approvals },
       refreshUnread: counts.refresh,
       setUnreadNotifications: counts.setNotifications,
     }),
-    [overlay, open, close, counts.notifications, counts.chat, counts.refresh, counts.setNotifications],
+    [overlay, open, close, counts.notifications, counts.chat, counts.approvals, counts.refresh, counts.setNotifications],
   );
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
 }

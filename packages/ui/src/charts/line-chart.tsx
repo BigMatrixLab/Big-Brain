@@ -9,7 +9,7 @@ import {
   type ChartHeadline,
   type ChartStatus,
 } from "./chart-parts";
-import { linearScale, niceTicks, pointPositions, segments } from "./chart-scale";
+import { linearScale, niceTicks, pointPositions, segments, smoothPath } from "./chart-scale";
 import { ChartReadouts, type ChartReadout } from "./readouts";
 import { partColor, type ChartTone } from "./tones";
 import { PlusGrid } from "./plus-grid";
@@ -197,12 +197,19 @@ export function LineChart({
               .map(({ runs, i }) =>
                 runs.map((run, r) =>
                   run.length > 1 ? (
-                    <polygon
-                      key={`area-${i}-${r}`}
-                      className="area"
-                      fill={`url(#${gradientId}-${i})`}
-                      points={[...run.map((p) => `${p.x},${p.y}`), `${run[run.length - 1]?.x},${y(0)}`, `${run[0]?.x},${y(0)}`].join(" ")}
-                    />
+                    <g key={`area-${i}-${r}`}>
+                      {/* FUI: straight edges. Standard: the same fill under the smooth curve. */}
+                      <polygon
+                        className="area standard:hidden"
+                        fill={`url(#${gradientId}-${i})`}
+                        points={[...run.map((p) => `${p.x},${p.y}`), `${run[run.length - 1]?.x},${y(0)}`, `${run[0]?.x},${y(0)}`].join(" ")}
+                      />
+                      <path
+                        className="area fui:hidden"
+                        fill={`url(#${gradientId}-${i})`}
+                        d={`${smoothPath(run)} L${run[run.length - 1]?.x},${y(0)} L${run[0]?.x},${y(0)} Z`}
+                      />
+                    </g>
                   ) : null,
                 ),
               )}
@@ -229,14 +236,16 @@ export function LineChart({
               .map((s, index) => ({ s, index }))
               .reverse()
               .map(({ s, index }) =>
-                segments(s.values.map((v, i) => (v === null ? null : `${xs[i]},${y(v)}`))).map((run, r) => (
-                  <polyline
-                    key={`${s.id}-${r}`}
-                    className={seriesClass(index)}
-                    style={s.tone ? { stroke: colorOf(index, s.tone), opacity: 1, ["--line-glow" as string]: colorOf(index, s.tone) } : index > 1 ? EXTRA_STYLES[(index - 2) % EXTRA_STYLES.length] : undefined}
-                    points={run.join(" ")}
-                  />
-                )),
+                segments(s.values.map((v, i) => (v === null ? null : { x: xs[i] ?? 0, y: y(v) }))).map((run, r) => {
+                  const style = s.tone ? { stroke: colorOf(index, s.tone), opacity: 1, ["--line-glow" as string]: colorOf(index, s.tone) } : index > 1 ? EXTRA_STYLES[(index - 2) % EXTRA_STYLES.length] : undefined;
+                  return (
+                    <g key={`${s.id}-${r}`}>
+                      {/* FUI: a straight line between points. Standard: a smooth curve through the same points. */}
+                      <polyline className={[seriesClass(index), "standard:hidden"].filter(Boolean).join(" ")} style={style} points={run.map((p) => `${p.x},${p.y}`).join(" ")} />
+                      <path className={[seriesClass(index), "fui:hidden"].filter(Boolean).join(" ")} style={{ fill: "none", ...style }} d={smoothPath(run)} />
+                    </g>
+                  );
+                }),
               )}
             {/* The latest point of the main line, so "now" is easy to find. */}
             {lastValue != null && active === null ? (

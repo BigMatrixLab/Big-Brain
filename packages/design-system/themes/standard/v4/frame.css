@@ -120,11 +120,16 @@
   /* Only the toolbar (breadcrumbs) stays put; the page title scrolls with the page.
      At the top of the page the title lifts into <main>'s top padding (md:pt-8), right under the breadcrumbs. */
   .bb-frame__main > .bb-pagehd:first-child, .bb-frame__main > :first-child > .bb-pagehd:first-child { margin-top: -32px; padding-top: 4px; }
+
+  /* A hairline under the toolbar, at rest and while scrolled, so the breadcrumbs sit on their own band;
+     the page title then starts a little lower so it does not touch the line. */
+  .bb-frame__col > .bb-statusbar, .bb-frame__col > .bb-statusbar.is-scrolled { box-shadow: inset 0 -1px 0 var(--separator); }
+  .bb-frame__main > .bb-pagehd:first-child, .bb-frame__main > :first-child > .bb-pagehd:first-child { margin-top: -12px; }
 }
 /* Documents fits the window and clips its overflow (component-overrides.css), which would cut off a header
    lifted by a negative margin. Lift the whole page instead and give it the 32px back at the bottom. */
 @media (min-width: 1024px) and (min-height: 700px) {
-  .bb-frame__main > .bb-hubpage { margin-top: -32px; height: calc(100% + 32px); }
+  .bb-frame__main > .bb-hubpage { margin-top: -12px; height: calc(100% + 12px); }
   .bb-frame__main > .bb-hubpage > .bb-pagehd:first-child { margin-top: 0; }
 }
 

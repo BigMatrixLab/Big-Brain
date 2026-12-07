@@ -133,7 +133,7 @@ describe("leave: asking, withdrawing and cancelling", () => {
     for (const id of [TANVIR, MONIR]) {
       const n = (await notices(id, "leave_requested")).find((x) => x.payload.link?.includes(r.id));
       expect(n?.payload.title).toBe("Misbah Khan asked for 2 days of casual leave, Sun 6 Dec to Mon 7 Dec");
-      expect(n?.payload.link).toBe(`/leave/?tab=requests&request=${r.id}`);
+      expect(n?.payload.link).toBe(`/approvals/?tab=leave&request=${r.id}`);
     }
     expect(await notices(MISBAH, "leave_requested")).toHaveLength(0);
     const out = await db().select().from(schema.outbox).all();

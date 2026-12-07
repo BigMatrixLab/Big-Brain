@@ -133,6 +133,8 @@ export function Matrix({
 
   const gridStyle = {
     "--cols": weeks.length,
+    // Lets a theme rebuild the columns (Standard stretches the weeks to fill the card).
+    "--matrix-name-col": nameWidth,
     // The theme sets the cell width (--bb-cell-w); 36px when it does not.
     gridTemplateColumns: `${nameWidth} repeat(${weeks.length}, var(--bb-cell-w, 36px))`,
   } as CSSProperties;

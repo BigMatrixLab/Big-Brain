@@ -28,8 +28,8 @@ export const notifications: ModuleSeed = async (ctx: SeedContext) => {
   };
 
   const specs: Spec[] = [
-    { userId: "usr_tanvir", kind: "expense_submitted", title: "Ayesha Rahman sent an expense request for ৳4,200.00", body: "Station 4 battery pack, deposit", link: "/finance/requests/", actorId: "usr_ayesha", ago: 1.5 },
-    { userId: "usr_tanvir", kind: "leave_requested", title: "Imran Hossain asked for leave on 2 days", link: "/leave/?tab=requests&request=lvr_live_imran_casual", actorId: "usr_imran", ago: 3 },
+    { userId: "usr_tanvir", kind: "expense_submitted", title: "Ayesha Rahman sent an expense request for ৳4,200.00", body: "Station 4 battery pack, deposit", link: "/approvals/", actorId: "usr_ayesha", ago: 1.5 },
+    { userId: "usr_tanvir", kind: "leave_requested", title: "Imran Hossain asked for leave on 2 days", link: "/approvals/?tab=leave&request=lvr_live_imran_casual", actorId: "usr_imran", ago: 3 },
     { userId: "usr_tanvir", kind: "mention", title: "Nadia Karim mentioned you in #lab-general", body: "@Tanvir can we confirm the Sylhet transport dates today?", link: "/chat/", actorId: "usr_nadia", ago: 5 },
     { userId: "usr_tanvir", kind: "card_assigned", title: `Rafiul Islam assigned you ${card("Sign off the budget screen").ref} Sign off the budget screen`, link: boardLink("Sign off the budget screen"), actorId: "usr_rafi", ago: 8 },
     { userId: "usr_tanvir", kind: "comment", title: `Farhan Mahmud commented on ${card("Approve release notes for v0.9").ref}`, body: "Draft is ready for your read.", link: boardLink("Approve release notes for v0.9"), actorId: "usr_farhan", ago: 20 },

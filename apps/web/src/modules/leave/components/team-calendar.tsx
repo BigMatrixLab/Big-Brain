@@ -2,7 +2,7 @@
 
 import { CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { dhakaDayKey } from "@big-brain/shared";
-import { Button, IconButton, LoadingRegion, Panel, Skeleton } from "@big-brain/ui";
+import { Button, cx, IconButton, LoadingRegion, Panel, Skeleton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
@@ -24,6 +24,17 @@ export function TeamCalendar({ month, onMonthChange }: { month: string; onMonthC
 
   const inMonth = calendar.status === "ready" ? calendar.data.entries.filter((e) => e.endOn >= `${month}-01` && e.startOn <= `${month}-31`) : [];
   const holidays = calendar.status === "ready" ? holidayMap(calendar.data.holidays) : new Map();
+  // The month buttons: full size above the grid (FUI, phones), small in Standard's card head.
+  const navButtons = (size?: "sm") => (
+    <div className="flex items-center gap-2">
+      <IconButton label="Previous month" icon={ChevronLeft} variant="secondary" size={size} onClick={() => onMonthChange(shiftMonth(month, -1))} />
+      <Button variant="secondary" size={size} disabled={month === thisMonth} onClick={() => onMonthChange(thisMonth)}>
+        This month
+      </Button>
+      <IconButton label="Next month" icon={ChevronRight} variant="secondary" size={size} onClick={() => onMonthChange(shiftMonth(month, 1))} />
+    </div>
+  );
+  const nav = navButtons();
   const anyoneOff = calendar.status === "ready" && Array.from({ length: 31 }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`).some((d) => entriesOnDay(inMonth, d, holidays).length > 0);
 
   return (
@@ -33,17 +44,12 @@ export function TeamCalendar({ month, onMonthChange }: { month: string; onMonthC
       </Panel>
 
       <section aria-label="Month view" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Standard on wider screens: the month and its buttons sit in the calendar card's head instead (phones keep this row). */}
+        <div className={cx("flex flex-wrap items-center justify-between gap-3", calendar.status === "ready" && "standard:md:hidden")}>
           <h2 className="type-section m-0 text-text" aria-live="polite">
             {monthTitle(month)}
           </h2>
-          <div className="flex items-center gap-2">
-            <IconButton label="Previous month" icon={ChevronLeft} variant="secondary" onClick={() => onMonthChange(shiftMonth(month, -1))} />
-            <Button variant="secondary" disabled={month === thisMonth} onClick={() => onMonthChange(thisMonth)}>
-              This month
-            </Button>
-            <IconButton label="Next month" icon={ChevronRight} variant="secondary" onClick={() => onMonthChange(shiftMonth(month, 1))} />
-          </div>
+          {nav}
         </div>
         {calendar.status === "loading" ? (
           <LoadingRegion label="Loading the calendar" className="flex flex-col gap-3">
@@ -56,7 +62,22 @@ export function TeamCalendar({ month, onMonthChange }: { month: string; onMonthC
             <p className="bb-muted type-meta m-0" aria-live="polite">
               {anyoneOff ? `${can("superadmin") ? "Pending requests are marked pending. " : ""}Weekends and company holidays are shaded.` : `Nobody is off in ${monthTitle(month)}. Weekends and company holidays are shaded.`}
             </p>
-            <MonthGrid month={month} entries={inMonth} holidays={holidays} today={today} />
+            <MonthGrid
+              month={month}
+              entries={inMonth}
+              holidays={holidays}
+              today={today}
+              head={
+                <>
+                  <span className="bb-tablecard__name">
+                    <h2 className="bb-tablecard__heading" aria-live="polite">
+                      {monthTitle(month)}
+                    </h2>
+                  </span>
+                  <span className="bb-tablecard__actions">{navButtons("sm")}</span>
+                </>
+              }
+            />
             <DayList month={month} entries={inMonth} holidays={holidays} today={today} />
           </>
         )}

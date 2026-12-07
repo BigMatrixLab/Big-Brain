@@ -151,6 +151,7 @@ function People() {
   ];
 
   const count = people.status === "ready" ? people.data.length : null;
+  const countText = count === null ? "" : filtered ? `${plural(count, "person matches", "people match")} these filters` : plural(count, "person", "people");
   const emptyState =
           filtered ? (
             <EmptyState
@@ -231,9 +232,10 @@ function People() {
         />
       </div>
 
-      <div className="mb-2 flex min-h-6 items-center justify-between gap-3">
+      {/* Standard from 768px: the count and Clear filters sit in the table card's head instead (as on the Audit log). */}
+      <div className="mb-2 flex min-h-6 items-center justify-between gap-3 standard:md:hidden">
         <p className="bb-muted type-meta m-0" aria-live="polite">
-          {count === null ? "" : filtered ? `${plural(count, "person matches", "people match")} these filters` : plural(count, "person", "people")}
+          {countText}
         </p>
         {filtered ? (
           <Button size="sm" variant="ghost" onClick={clearFilters}>
@@ -252,6 +254,15 @@ function People() {
       <Table
         className="max-md:hidden"
         caption="People"
+        title="People"
+        titleMeta={countText || undefined}
+        titleActions={
+          filtered ? (
+            <Button size="sm" variant="ghost" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : undefined
+        }
         columns={columns}
         rows={people.status === "ready" ? people.data : []}
         getRowId={(p) => p.id}

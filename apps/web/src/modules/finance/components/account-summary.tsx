@@ -115,6 +115,7 @@ export function AccountStats({
         value={formatTaka(figures.duePoisha)}
         tabular
         className={stack}
+        meter={figures.totalPoisha > 0 ? 100 - paidPct : undefined}
         chart={waiting.length > 0 ? <MiniRanks rows={waiting} tone="attention" label="Members waiting for payment, by project" /> : null}
         footer={
           figures.duePoisha > 0 ? (
@@ -173,46 +174,27 @@ export function accountColumns(withPerson: boolean): TableColumn<ExpenseAccountR
   return columns;
 }
 
-/** The totals under an account table, for the rows shown. FUI uses the portfolio's tiles; Standard keeps one line. */
+/** The totals under an account table, for the rows shown, as the portfolio's tiles (Standard and FUI each style them). */
 export function AccountTotalsBar({ figures }: { figures: AccountFigures }) {
-  const fui = useFui();
-  if (fui) {
-    const paidPct = figures.totalPoisha > 0 ? Math.round((figures.paidPoisha * 100) / figures.totalPoisha) : 0;
-    return (
-      <dl className="bb-tabletotals" aria-label="Totals for the rows shown">
-        <div>
-          <dt>Total</dt>
-          <dd>{formatTaka(figures.totalPoisha)}</dd>
-        </div>
-        <div>
-          <dt>Paid</dt>
-          <dd>{formatTaka(figures.paidPoisha)}</dd>
-        </div>
-        <div className="is-total">
-          <dt>Due</dt>
-          <dd>{formatTaka(figures.duePoisha)}</dd>
-        </div>
-        <div>
-          <dt>Paid share</dt>
-          <dd>{paidPct}%</dd>
-        </div>
-      </dl>
-    );
-  }
+  const paidPct = figures.totalPoisha > 0 ? Math.round((figures.paidPoisha * 100) / figures.totalPoisha) : 0;
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1 type-ui" role="group" aria-label="Totals for the rows shown">
-      <span>
-        <span className="bb-muted">Total </span>
-        <span className="bb-mono">{formatTaka(figures.totalPoisha)}</span>
-      </span>
-      <span>
-        <span className="bb-muted">Paid </span>
-        <span className="bb-mono">{formatTaka(figures.paidPoisha)}</span>
-      </span>
-      <span>
-        <span className="bb-muted">Due </span>
-        <span className="bb-mono font-semibold">{formatTaka(figures.duePoisha)}</span>
-      </span>
-    </div>
+    <dl className="bb-tabletotals" aria-label="Totals for the rows shown">
+      <div>
+        <dt>Total</dt>
+        <dd>{formatTaka(figures.totalPoisha)}</dd>
+      </div>
+      <div>
+        <dt>Paid</dt>
+        <dd>{formatTaka(figures.paidPoisha)}</dd>
+      </div>
+      <div className="is-total">
+        <dt>Due</dt>
+        <dd>{formatTaka(figures.duePoisha)}</dd>
+      </div>
+      <div>
+        <dt>Paid share</dt>
+        <dd>{paidPct}%</dd>
+      </div>
+    </dl>
   );
 }

@@ -69,7 +69,8 @@ export interface LeaveNotice {
 
 /** Notification, email and push rows for a leave event, filtered by each person's settings (2 queries). */
 export async function noticeItems(db: Db, c: Context<AppEnv>, n: LeaveNotice): Promise<BatchItem<"sqlite">[]> {
-  const link = n.forApprovers ? `/leave/?tab=requests&request=${encodeURIComponent(n.request.id)}` : `/leave/?request=${encodeURIComponent(n.request.id)}`;
+  // Approvers (Superadmins) decide on the Approvals page; the person who asked sees it under My leave.
+  const link = n.forApprovers ? `/approvals/?tab=leave&request=${encodeURIComponent(n.request.id)}` : `/leave/?request=${encodeURIComponent(n.request.id)}`;
   return notifyItems(db, c.env, {
     recipientIds: n.recipientIds,
     kind: n.kind,

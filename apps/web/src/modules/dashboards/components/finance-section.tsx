@@ -60,7 +60,7 @@ export function FinanceSection({ data }: { data: EntityDashboard }) {
       icon={ReceiptText}
       iconTone="attention"
       meta={approvals.length > 0 ? plural(approvals.length, "request") : undefined}
-      actions={<ViewAllLink href={routes.expenseRequests} label="View all expense requests" />}
+      actions={<ViewAllLink href={routes.approvals} label="View all approvals" />}
     >
       {approvals.length === 0 ? (
         <EmptyState icon={CircleCheck} tone="success" title="No requests waiting">
@@ -72,7 +72,7 @@ export function FinanceSection({ data }: { data: EntityDashboard }) {
           <ul className="m-0 flex list-none flex-col p-0" aria-label="Expense requests waiting">
             {approvals.map((request) => (
               <li key={request.id}>
-                <Link href={routes.expenseRequest(request.id)} className={cx(ROW_LINK, "is-due-soon")}>
+                <Link href={routes.approvalExpense(request.id)} className={cx(ROW_LINK, "is-due-soon")}>
                   <Avatar name={request.requester.name} color={request.requester.role.color} src={request.requester.avatarUrl} size="sm" />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex min-w-0 items-baseline justify-between gap-3">

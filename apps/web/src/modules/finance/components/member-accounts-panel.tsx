@@ -53,14 +53,24 @@ export function MemberAccountsPanel() {
             { value: "due", label: "Only with money due" },
           ]}
         />
+        {/* Standard has Clear filters in the table card's head. */}
         {filtered ? (
-          <Button variant="ghost" size="sm" icon={X} onClick={clearFilters}>
+          <Button variant="ghost" size="sm" icon={X} onClick={clearFilters} className="standard:hidden">
             Clear filters
           </Button>
         ) : null}
       </div>
       <Table
         caption="Member expense accounts by project"
+        title="Member accounts"
+        titleMeta={account.status === "ready" ? `${plural(rows.length, "account")} · ${plural(new Set(rows.filter((r) => r.duePoisha > 0).map((r) => r.person.id)).size, "member")} owed` : undefined}
+        titleActions={
+          filtered ? (
+            <Button variant="ghost" size="sm" icon={X} onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : undefined
+        }
         columns={accountColumns(true)}
         rows={rows}
         meta={account.status === "ready" ? `${plural(rows.length, "account")} · ${plural(new Set(rows.filter((r) => r.duePoisha > 0).map((r) => r.person.id)).size, "member")} owed · ${scopeName(entity)}` : undefined}

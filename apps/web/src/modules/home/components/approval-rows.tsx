@@ -70,7 +70,7 @@ export function ExpenseRow({ item, own, ...decide }: DecideProps & { item: Expen
       actions={<DecideButtons {...decide} canApprove={!own} />}
     >
       <span className="flex min-w-0 items-baseline justify-between gap-3">
-        <Link href={routes.expenseRequest(item.id)} className={TITLE_LINK}>
+        <Link href={routes.approvalExpense(item.id)} className={TITLE_LINK}>
           {item.purpose}
         </Link>
         <span className="bb-row__amount bb-mono shrink-0 tabular-nums standard:type-ui">
@@ -99,7 +99,7 @@ export function LeaveRow({ item, ...decide }: DecideProps & { item: LeaveItem })
       lead={<Avatar name={item.requester.name} color={item.requester.role.color} src={item.requester.avatarUrl} size="sm" />}
       actions={<DecideButtons {...decide} />}
     >
-      <Link href={routes.leaveRequest(item.id, "requests")} className={TITLE_LINK}>
+      <Link href={routes.approvalLeave(item.id)} className={TITLE_LINK}>
         {leaveMeta(item)}
       </Link>
       <span className="bb-row__meta bb-muted type-meta flex flex-wrap items-center gap-x-2 gap-y-1">

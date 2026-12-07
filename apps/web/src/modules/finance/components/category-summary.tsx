@@ -53,12 +53,8 @@ export function CategorySummary({ fund, activeCategory, onShow }: { fund: Fund; 
         footer={
           rows.length ? (
             <>
-              <div className="flex items-center justify-between gap-3 type-ui fui:hidden">
-                <span className="bb-muted">Total</span>
-                <span className="bb-mono font-semibold">{formatTaka(spentPoisha)}</span>
-              </div>
-              {/* FUI: the totals as tiles, like the Master funding portfolio. */}
-              <dl className="bb-tabletotals hidden fui:flex" aria-label="Spending totals">
+              {/* The totals as tiles, like the Master funding portfolio (each theme styles them). */}
+              <dl className="bb-tabletotals hidden fui:flex standard:grid" aria-label="Spending totals">
                 <div className="is-total">
                   <dt>Total spent</dt>
                   <dd>{formatTaka(spentPoisha)}</dd>

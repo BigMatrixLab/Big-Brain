@@ -18,7 +18,8 @@ export function RequestsPanel({ all, onRetry, actions, onOpen, onRecord }: { all
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* FUI keeps its heading row. Standard puts the title, the count and Record leave in the table card's head. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 standard:hidden">
           <h2 className="type-section m-0 text-text fui:uppercase">Waiting for a decision</h2>
           <Button variant="secondary" icon={Pencil} onClick={onRecord}>
             Record leave
@@ -32,6 +33,13 @@ export function RequestsPanel({ all, onRetry, actions, onOpen, onRecord }: { all
           showPerson
           onOpen={onOpen}
           meta={pending.status === "ready" ? `${pendingCount} waiting` : undefined}
+          title="Waiting for a decision"
+          titleMeta={`${pendingCount} waiting`}
+          titleActions={
+            <Button size="sm" variant="secondary" icon={Pencil} onClick={onRecord}>
+              Record leave
+            </Button>
+          }
           actions={(r) => <RequestActionButtons request={r} actions={actions} decide />}
           empty={
             <EmptyState icon={CircleCheck} tone="success" title="Nothing is waiting">
@@ -41,7 +49,7 @@ export function RequestsPanel({ all, onRetry, actions, onOpen, onRecord }: { all
         />
       </div>
       <div className="flex flex-col gap-3">
-        <h2 className="type-section m-0 text-text fui:uppercase">Decided</h2>
+        <h2 className="type-section m-0 text-text standard:hidden fui:uppercase">Decided</h2>
         <RequestList
           requests={decided}
           onRetry={onRetry}
@@ -50,6 +58,8 @@ export function RequestsPanel({ all, onRetry, actions, onOpen, onRecord }: { all
           showPerson
           onOpen={onOpen}
           meta={decided.status === "ready" ? `${decidedCount} ${decidedCount === 1 ? "request" : "requests"}` : undefined}
+          title="Decided"
+          titleMeta={`${decidedCount} ${decidedCount === 1 ? "request" : "requests"}`}
           actions={(r) => <RequestActionButtons request={r} actions={actions} />}
           empty={
             <EmptyState icon={CalendarCheck} title="No decided requests yet">

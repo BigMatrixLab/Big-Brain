@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CircleDashed } from "lucide-react";
+import { useAppearance } from "@/shared/theme/theme-provider";
 import type { Holiday, LeaveCalendarEntry } from "@big-brain/types";
 import { formatDayKey } from "@big-brain/shared";
 import { cx } from "@big-brain/ui";
@@ -38,13 +40,18 @@ export interface MonthGridProps {
   entries: readonly LeaveCalendarEntry[];
   holidays: ReadonlyMap<string, Holiday>;
   today: string;
+  /** Standard: the card head (the month and its buttons). FUI shows them above the grid instead. */
+  head?: ReactNode;
 }
 
 /** Sunday to Saturday month grid for desktop and tablet. Weekends and holidays are shaded; holidays carry their name. */
-export function MonthGrid({ month, entries, holidays, today }: MonthGridProps) {
+export function MonthGrid({ month, entries, holidays, today, head }: MonthGridProps) {
   const weeks = monthGrid(month);
+  // Standard: a table card like every other table, with the month and its buttons in the grey head. FUI keeps its box.
+  const fui = useAppearance().theme === "fui";
   return (
-    <div className="hidden overflow-hidden rounded-card border border-separator bg-surface shadow-card md:block">
+    <div className={fui || !head ? "hidden overflow-hidden rounded-card border border-separator bg-surface shadow-card md:block" : "bb-tablecard hidden md:block"}>
+      {!fui && head ? <div className="bb-tablecard__title">{head}</div> : null}
       <table className="w-full table-fixed border-collapse" aria-label={`Who is off, ${monthTitle(month)}`}>
         <thead>
           <tr>

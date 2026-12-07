@@ -11,8 +11,8 @@ import { PersonLink } from "@/shared/people/person-link";
 import type { TrackerSummary } from "../lib/tracker-view";
 
 /*
- * The Fund tracker's views: the KPI row (FUI), the board card as on a project board (FUI),
- * and the table view. Standard keeps its summary strip and board cards (see the page).
+ * The Fund tracker's views, for both themes: the KPI row, the board card as on a project board,
+ * and the table view.
  */
 
 const TYPE_COLOR: Record<FundOpportunityType, string> = {
@@ -26,8 +26,8 @@ const TYPE_COLOR: Record<FundOpportunityType, string> = {
 
 const ENTITY_COLOR = { lab: "var(--chart-5)", solutions: "var(--accent)" } as const;
 
-const STAGE_TONE: Record<FundOpportunityStage, StatusTone> = { found: "neutral", applying: "amber", applied: "signal", approved: "done", rejected: "red" };
-const STAGE_ICON: Record<FundOpportunityStage, LucideIcon> = { found: Search, applying: CircleDashed, applied: Send, approved: CircleCheck, rejected: CircleX };
+export const STAGE_TONE: Record<FundOpportunityStage, StatusTone> = { found: "neutral", applying: "amber", applied: "signal", approved: "done", rejected: "red" };
+export const STAGE_ICON: Record<FundOpportunityStage, LucideIcon> = { found: Search, applying: CircleDashed, applied: Send, approved: CircleCheck, rejected: CircleX };
 
 const entityName = (c: FundOpportunity) => (c.entityId === "lab" ? "Lab" : "Company");
 
@@ -121,7 +121,7 @@ export function boardCard(c: FundOpportunity): KanbanCardData {
   };
 }
 
-/** FUI KPI row: pipeline by stage, approved this year, success rate, and the next deadline. */
+/** KPI row: pipeline by stage, approved this year, success rate, and the next deadline. */
 export function TrackerStats({ cards, summary, loading, today }: { cards: readonly FundOpportunity[]; summary: TrackerSummary; loading: boolean; today: string }) {
   const grid = "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4";
   if (loading) {
@@ -394,6 +394,9 @@ export function TrackerTable({
       status={loading ? "loading" : "ready"}
       loadingRows={6}
       meta={loading ? undefined : `${cards.length} ${cards.length === 1 ? "call" : "calls"} · ${formatTakaCompact(total)} expected`}
+      // Standard's card head, like the other table cards (FUI names the card from the caption and meta).
+      title="Funding calls"
+      titleMeta={loading ? undefined : `${cards.length} ${cards.length === 1 ? "call" : "calls"} · ${formatTakaCompact(total)} expected`}
       empty={
         filtered ? (
           <EmptyState icon={SearchX} title="No calls match these filters" action={onClearFilters ? <Button icon={X} onClick={onClearFilters}>Clear filters</Button> : undefined}>

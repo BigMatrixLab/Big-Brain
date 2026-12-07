@@ -28,6 +28,7 @@ export function useNavCount(item: NavItem): number | null {
   const { unread } = useShell();
   if (item.label === "Chat") return unread.chat;
   if (item.label === "Notifications") return unread.notifications;
+  if (item.label === "Approvals") return unread.approvals;
   return null;
 }
 
@@ -83,7 +84,8 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
           href="/"
           className={cx(
             "bb-sidebar__brand min-w-0 flex-1 rounded-control p-0 text-text no-underline focus-visible:shadow-focus",
-            rail ? "justify-center" : "pl-2.5",
+            // Standard: the logo tile starts on the search field's left edge.
+            rail ? "justify-center" : "pl-2.5 standard:pl-0",
           )}
           aria-label={rail ? "Big-Matrix Ops, Home" : undefined}
         >
@@ -162,7 +164,8 @@ function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; cu
   const count = useNavCount(item);
   const Icon = item.icon;
   const countText = count ? (count > 99 ? "99+" : String(count)) : null;
-  const srCount = count ? `, ${count} unread` : "";
+  const countWord = item.label === "Approvals" ? "waiting" : "unread";
+  const srCount = count ? `, ${count} ${countWord}` : "";
 
   const link = (
     <Link
@@ -187,7 +190,7 @@ function SidebarLink({ item, rail, current }: { item: NavItem; rail: boolean; cu
           {countText ? (
             <span className="bb-nav__count">
               {countText}
-              <span className="bb-sr"> unread</span>
+              <span className="bb-sr"> {countWord}</span>
             </span>
           ) : null}
         </>

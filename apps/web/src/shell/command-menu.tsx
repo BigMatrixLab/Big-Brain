@@ -37,6 +37,7 @@ interface Section {
 const PAGE_KEYWORDS: Record<string, string> = {
   Home: "start overview",
   Dashboard: "entity overview stats",
+  Approvals: "approve decline pay expense requests leave inbox waiting",
   Projects: "boards kanban cards",
   Chat: "messages channels dm",
   Meetings: "calendar schedule",

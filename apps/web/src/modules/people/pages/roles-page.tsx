@@ -67,6 +67,8 @@ function Roles() {
       />
       <Table
         caption="Roles"
+        title="Roles"
+        titleMeta={roles.status === "ready" ? `${roles.data.length} ${roles.data.length === 1 ? "role" : "roles"}` : undefined}
         columns={columns}
         rows={roles.status === "ready" ? roles.data : []}
         getRowId={(r) => r.id}

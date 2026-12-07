@@ -312,6 +312,8 @@ export function FilesTab({ project }: { project: Project }) {
     <div>
       <Table
         caption={`Files in ${project.name}`}
+        title="Files"
+        titleMeta={files.status === "ready" ? `${files.data.length} ${files.data.length === 1 ? "file" : "files"}` : undefined}
         fit="viewport"
         columns={columns}
         rows={files.status === "ready" ? files.data : []}

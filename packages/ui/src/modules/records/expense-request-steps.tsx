@@ -54,7 +54,7 @@ export function stepsFor(r: ExpenseRequestData): Step[] {
 
 export function Steps({ steps }: { steps: Step[] }) {
   return (
-    <ol className="bb-steps m-0 min-w-0 list-none p-0" aria-label="Request progress">
+    <ol className="bb-steps bb-steps--progress m-0 min-w-0 list-none p-0" aria-label="Request progress">
       {steps.map((step, i) => (
         <StepItem key={step.key} step={step} index={i} last={i === steps.length - 1} />
       ))}

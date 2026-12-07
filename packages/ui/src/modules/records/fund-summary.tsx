@@ -82,6 +82,21 @@ function tone(value: string): CSSProperties {
   return { "--tone": value } as CSSProperties;
 }
 
+/** Standard: a segmented bar under a tile's share. Decoration; the "74% of total" line says it in words. FUI does not draw it. */
+function TileBar({ pct, tone: barTone, inner }: { pct: number; tone: string; inner?: { pct: number; tone: string } }) {
+  const clamp = (n: number) => Math.min(100, Math.max(0, n));
+  const fill = clamp(pct);
+  return (
+    <span className="bb-progress fui:hidden" style={{ "--bar-tone": barTone } as CSSProperties} aria-hidden>
+      <span style={{ width: `${fill}%`, "--pct": `${fill}%` } as CSSProperties} />
+      {/* A second part drawn over the first, from the left: the Total tile's spent share. */}
+      {inner ? (
+        <span style={{ width: `${clamp(inner.pct)}%`, "--pct": `${clamp(inner.pct)}%`, "--bar-tone": inner.tone } as CSSProperties} />
+      ) : null}
+    </span>
+  );
+}
+
 /**
  * A fund at a glance: total, spent and left, then each budget head with its bar.
  * Spec: design/components/standard/FundSummary.
@@ -186,6 +201,8 @@ export function FundSummary({
             Total
           </span>
           <b className="tabular-nums [overflow-wrap:anywhere]">{formatTakaExact(totalPoisha)}</b>
+          {/* Standard: the whole, split into what is spent and what is left, in the two tiles' colours. */}
+          <TileBar pct={100} tone={over ? "var(--danger)" : "var(--accent)"} inner={{ pct: over ? 0 : fundPct(spentPoisha, totalPoisha), tone: "var(--attention)" }} />
         </div>
         <div className="bb-fund__figure min-w-0">
           <span className="bb-label flex items-center gap-1.5">
@@ -194,6 +211,7 @@ export function FundSummary({
           </span>
           <b className="tabular-nums [overflow-wrap:anywhere]">{formatTakaExact(spentPoisha)}</b>
           <small className="bb-fund__pct">{fundPct(spentPoisha, totalPoisha)}% of total</small>
+          <TileBar pct={fundPct(spentPoisha, totalPoisha)} tone="var(--attention)" />
         </div>
         <div
           className={cx(
@@ -209,6 +227,7 @@ export function FundSummary({
           <small className={cx("bb-fund__pct", over && "text-danger")}>
             {fundPct(Math.abs(left), totalPoisha)}% {over ? "over" : "of total"}
           </small>
+          <TileBar pct={fundPct(Math.abs(left), totalPoisha)} tone={over ? "var(--danger)" : "var(--accent)"} />
         </div>
       </div>
       {heads.length === 0 ? (

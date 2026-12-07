@@ -24,6 +24,8 @@ export function MyLeavePanel({ me, onRetry, actions, onOpen, onAsk }: { me: Load
         errorTitle="Could not load your requests"
         onOpen={onOpen}
         meta={me.status === "ready" ? `${count} ${count === 1 ? "request" : "requests"} · ${pending} pending` : undefined}
+        title="My requests"
+        titleMeta={`${count} ${count === 1 ? "request" : "requests"} · ${pending} pending`}
         actions={(r) => <RequestActionButtons request={r} actions={actions} />}
         empty={
           <EmptyState

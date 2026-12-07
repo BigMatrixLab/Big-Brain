@@ -504,8 +504,9 @@ body { counter-reset: bb-card; }
 .bb-check input::before { content: ""; width: 9px; height: 9px; transform: scale(0); background: var(--hud-green-ink); clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 22%, 86% 8%, 40% 70%); }
 .bb-check input:checked { background: var(--hud-green); box-shadow: none; }
 .bb-check input:checked::before { transform: scale(1); }
-.bb-check input:indeterminate { background: var(--hud-green); box-shadow: none; }
-.bb-check input:indeterminate::before { transform: scale(1); height: 2px; clip-path: none; }
+/* Checkboxes only: a radio group with nothing chosen is :indeterminate too, which drew every radio as filled. */
+.bb-check input[type="checkbox"]:indeterminate { background: var(--hud-green); box-shadow: none; }
+.bb-check input[type="checkbox"]:indeterminate::before { transform: scale(1); height: 2px; clip-path: none; }
 .bb-check input:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .bb-check input:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-check input[type="radio"]::before { width: 6px; height: 6px; clip-path: none; }

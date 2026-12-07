@@ -153,6 +153,9 @@ function UploadForm({ categories, categoryId, personId, onClose, onUploaded }: H
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
         <SegmentedControl<Where>
           label="Where it goes"
+          // Both themes: the control fills the width and the two options share it equally.
+          className="standard:flex standard:w-full fui:flex fui:w-full"
+          optionClassName="standard:flex-1 standard:justify-center fui:flex-1 fui:justify-center"
           value={where}
           onValueChange={(v) => {
             setWhere(v);

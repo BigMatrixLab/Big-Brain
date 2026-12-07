@@ -73,12 +73,20 @@ export function SettingsHolidays() {
           options={[thisYear - 1, thisYear, thisYear + 1, thisYear + 2].map((y) => ({ value: String(y), label: String(y) }))}
           className="w-40"
         />
-        <Button icon={Plus} variant="secondary" onClick={() => setTarget("new")}>
+        {/* Standard has this button in the table card's head. */}
+        <Button icon={Plus} variant="secondary" className="standard:hidden" onClick={() => setTarget("new")}>
           Add holiday
         </Button>
       </div>
       <Table
         caption={`Company holidays ${year}`}
+        title={`Company holidays ${year}`}
+        titleMeta={holidays.status === "ready" ? `${holidays.data.length} ${holidays.data.length === 1 ? "holiday" : "holidays"}` : undefined}
+        titleActions={
+          <Button size="sm" icon={Plus} variant="secondary" onClick={() => setTarget("new")}>
+            Add holiday
+          </Button>
+        }
         columns={columns}
         rows={holidays.status === "ready" ? holidays.data : []}
         meta={holidays.status === "ready" ? `${holidays.data.length} in ${year}` : undefined}

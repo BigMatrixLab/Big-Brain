@@ -2,16 +2,17 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Archive, CircleCheck, ExternalLink, History, Pencil } from "lucide-react";
+import { Archive, CalendarClock, CircleCheck, ExternalLink, FolderKanban, Globe, History, Landmark, Pencil, Send, User, Users } from "lucide-react";
 import type { FundOpportunity, FundOpportunityDetail } from "@big-brain/types";
-import { formatDateTime, formatDayKey, formatRelative, formatTaka, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL } from "@big-brain/shared";
-import { Button, LoadingRegion, Note, Skeleton, SkeletonText } from "@big-brain/ui";
+import { deadlineState, dhakaDayKey, formatDateTime, formatDayKey, formatRelative, formatTaka, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL } from "@big-brain/shared";
+import { Button, cx, LoadingRegion, Note, Skeleton, SkeletonText, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
-import { Sheet } from "@/shell/sheet";
+import { Sheet, SheetActions } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
 import { OpportunityFiles } from "./opportunity-files";
+import { STAGE_ICON, STAGE_TONE } from "./tracker-views";
 import { PersonLink } from "@/shared/people/person-link";
 
 export interface OpportunitySheetProps {
@@ -35,15 +36,6 @@ export function OpportunitySheet({ id, title, version, onClose, onEdit, onArchiv
   );
 }
 
-function Meta({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
-  return (
-    <div className={wide ? "col-span-2 flex min-w-0 flex-col gap-0.5" : "flex min-w-0 flex-col gap-0.5"}>
-      <dt className="bb-label m-0">{label}</dt>
-      <dd className="m-0 min-w-0 type-ui">{children}</dd>
-    </div>
-  );
-}
-
 function SheetBody({ id, version, onClose, onEdit, onArchive }: { id: string; version: number } & Pick<OpportunitySheetProps, "onClose" | "onEdit" | "onArchive">) {
   const detail = useResource(() => api.fundTracker.detail(id), [id, version]);
 
@@ -62,13 +54,15 @@ function SheetBody({ id, version, onClose, onEdit, onArchive }: { id: string; ve
   return (
     <div className="flex flex-col gap-5 p-4">
       <Facts card={d} />
+      <SheetActions>
       <div className="flex flex-wrap gap-2 border-t border-separator pt-4">
         <Button variant="secondary" icon={Pencil} onClick={() => onEdit(d)}>
           Edit details
         </Button>
         {d.stage === "approved" ? null : (
           <Button
-            variant="ghost"
+            // The same button as Edit details, in both themes.
+            variant="secondary"
             icon={Archive}
             onClick={() => {
               onClose();
@@ -79,72 +73,179 @@ function SheetBody({ id, version, onClose, onEdit, onArchive }: { id: string; ve
           </Button>
         )}
       </div>
+      </SheetActions>
       <OpportunityFiles detail={d} onChange={(next: FundOpportunityDetail) => detail.setData(next)} />
       <HistoryList detail={d} />
     </div>
   );
 }
 
-function Facts({ card }: { card: FundOpportunity }) {
-  const people = [card.owner, ...card.assignees].filter((p, i, all): p is NonNullable<typeof p> => !!p && all.findIndex((x) => x?.id === p.id) === i);
+/** Standard: the deadline as a line under the amount, amber within a week, red once it has passed. */
+function Deadline({ card }: { card: FundOpportunity }) {
+  if (card.stage === "approved" || card.stage === "rejected") return null;
+  if (card.stage === "applied") {
+    return (
+      <span className="bb-callhero__when">
+        <Send className="bb-ico" aria-hidden />
+        {card.appliedOn ? `Applied ${formatDayKey(card.appliedOn)}` : "Applied"}
+      </span>
+    );
+  }
+  if (!card.closesOn) {
+    return (
+      <span className="bb-callhero__when">
+        <CalendarClock className="bb-ico" aria-hidden />
+        No deadline
+      </span>
+    );
+  }
+  const today = dhakaDayKey(new Date());
+  const state = deadlineState(card.closesOn, today);
+  const days = Math.round((Date.parse(card.closesOn) - Date.parse(today)) / 86_400_000);
+  const left =
+    state === "overdue"
+      ? `Overdue ${-days} ${days === -1 ? "day" : "days"}`
+      : days === 0
+        ? "Closes today"
+        : days === 1
+          ? "Closes tomorrow"
+          : `${days} days left`;
   return (
-    <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
-      <Meta label="Funder">{card.funder}</Meta>
-      <Meta label="Stage">{FUND_STAGE_LABEL[card.stage]}</Meta>
-      <Meta label="Expected amount">
-        <span className="bb-mono">{formatTaka(card.amountPoisha)}</span>
-      </Meta>
-      <Meta label="Closing deadline">{card.closesOn ? formatDayKey(card.closesOn) : "No deadline"}</Meta>
-      <Meta label="Type">{FUND_OPPORTUNITY_TYPE_LABEL[card.type]}</Meta>
-      <Meta label="Entity">{card.entityId === "lab" ? "Lab" : "Company"}</Meta>
-      <Meta label="Owner">{card.owner ? <PersonLink person={card.owner} /> : "No owner"}</Meta>
-      <Meta label="Team">{people.length > 1
-          ? people.slice(1).map((p, i) => (
-              <span key={p.id}>
-                {i > 0 ? ", " : null}
-                <PersonLink person={p} />
-              </span>
-            ))
-          : "Only the owner"}</Meta>
-      <Meta label="Project">
-        {card.project ? (
-          <Link className="bb-link" href={routes.project(card.project.id)}>
-            {card.project.name}
-          </Link>
-        ) : (
-          "None"
-        )}
-      </Meta>
-      {card.appliedOn ? <Meta label="Applied">{formatDayKey(card.appliedOn)}</Meta> : null}
-      {card.link ? (
-        <Meta label="Call page" wide>
-          <a className="bb-link inline-flex max-w-full items-center gap-1" href={card.link} target="_blank" rel="noopener noreferrer">
-            <span className="truncate">{card.link}</span>
-            <ExternalLink className="bb-ico shrink-0" aria-hidden />
-          </a>
-        </Meta>
-      ) : null}
-      {card.stage === "approved" && card.fund ? (
-        <Meta label="Fund" wide>
-          <Link className="bb-link inline-flex items-center gap-1 font-semibold" href={routes.fund(card.fund.id)}>
-            <CircleCheck className="bb-ico" aria-hidden />
-            {card.fund.name}
-            {card.fund.code ? ` (${card.fund.code})` : ""}
-          </Link>
-        </Meta>
-      ) : null}
+    <span className={cx("bb-callhero__when", (state === "soon" || state === "today") && "is-soon", state === "overdue" && "is-late")}>
+      <CalendarClock className="bb-ico" aria-hidden />
+      {formatDayKey(card.closesOn)}
+      <span className="bb-callhero__left">{left}</span>
+    </span>
+  );
+}
+
+/** The amount leads with the stage, then the details as an icon list. Each theme draws it its own way. */
+function ModernFacts({ card, team }: { card: FundOpportunity; team: ReactNode }) {
+  const figure = formatTaka(card.amountPoisha).replace(/^৳\s?/, "");
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="bb-callhero">
+        <span className="flex flex-wrap items-center gap-2">
+          <StatusTag tone={STAGE_TONE[card.stage]} icon={STAGE_ICON[card.stage]}>
+            {FUND_STAGE_LABEL[card.stage]}
+          </StatusTag>
+          <span className="bb-callhero__kind">
+            {FUND_OPPORTUNITY_TYPE_LABEL[card.type]} · {card.entityId === "lab" ? "Lab" : "Company"}
+          </span>
+        </span>
+        <span className="flex flex-col gap-0.5">
+          <span className="bb-callhero__label">Expected amount</span>
+          <span className="bb-callhero__amount">
+            <small>৳</small>
+            {figure}
+          </span>
+        </span>
+        <Deadline card={card} />
+      </div>
+      <dl className="bb-kv bb-callfacts m-0 min-w-0">
+        <dt>
+          <Landmark className="bb-ico" aria-hidden />
+          Funder
+        </dt>
+        <dd>{card.funder}</dd>
+        <dt>
+          <User className="bb-ico" aria-hidden />
+          Owner
+        </dt>
+        <dd>{card.owner ? <PersonLink person={card.owner} /> : "No owner"}</dd>
+        <dt>
+          <Users className="bb-ico" aria-hidden />
+          Team
+        </dt>
+        <dd>{team}</dd>
+        <dt>
+          <FolderKanban className="bb-ico" aria-hidden />
+          Project
+        </dt>
+        <dd>
+          {card.project ? (
+            <Link className="bb-link" href={routes.project(card.project.id)}>
+              {card.project.name}
+            </Link>
+          ) : (
+            <span className="bb-muted">None</span>
+          )}
+        </dd>
+        {card.closesOn && (card.stage === "approved" || card.stage === "rejected" || card.stage === "applied") ? (
+          <>
+            <dt>
+              <CalendarClock className="bb-ico" aria-hidden />
+              Deadline
+            </dt>
+            <dd>{formatDayKey(card.closesOn)}</dd>
+          </>
+        ) : null}
+        {card.appliedOn && card.stage !== "applied" ? (
+          <>
+            <dt>
+              <Send className="bb-ico" aria-hidden />
+              Applied
+            </dt>
+            <dd>{formatDayKey(card.appliedOn)}</dd>
+          </>
+        ) : null}
+        {card.link ? (
+          <>
+            <dt>
+              <Globe className="bb-ico" aria-hidden />
+              Call page
+            </dt>
+            <dd className="min-w-0">
+              <a className="bb-link inline-flex max-w-full items-center gap-1" href={card.link} target="_blank" rel="noopener noreferrer">
+                <span className="truncate">{card.link.replace(/^https?:\/\/(www\.)?/, "")}</span>
+                <ExternalLink className="bb-ico shrink-0" aria-hidden />
+              </a>
+            </dd>
+          </>
+        ) : null}
+        {card.stage === "approved" && card.fund ? (
+          <>
+            <dt>
+              <CircleCheck className="bb-ico" aria-hidden />
+              Fund
+            </dt>
+            <dd>
+              <Link className="bb-link font-semibold" href={routes.fund(card.fund.id)}>
+                {card.fund.name}
+                {card.fund.code ? ` (${card.fund.code})` : ""}
+              </Link>
+            </dd>
+          </>
+        ) : null}
+      </dl>
       {card.stage === "rejected" && card.rejectionReason ? (
-        <Meta label="Why it was not funded" wide>
+        <div className="bb-callnote is-late">
+          <span className="bb-callnote__label">Why it was not funded</span>
           {card.rejectionReason}
-        </Meta>
+        </div>
       ) : null}
       {card.notes ? (
-        <Meta label="Notes" wide>
+        <div className="bb-callnote">
+          <span className="bb-callnote__label">Notes</span>
           <span className="whitespace-pre-line">{card.notes}</span>
-        </Meta>
+        </div>
       ) : null}
-    </dl>
+    </div>
   );
+}
+
+function Facts({ card }: { card: FundOpportunity }) {
+  const people = [card.owner, ...card.assignees].filter((p, i, all): p is NonNullable<typeof p> => !!p && all.findIndex((x) => x?.id === p.id) === i);
+  const team =
+    people.length > 1
+      ? people.slice(1).map((p, i) => (
+          <span key={p.id}>
+            {i > 0 ? ", " : null}
+            <PersonLink person={p} />
+          </span>
+        ))
+      : "Only the owner";
+  return <ModernFacts card={card} team={team} />;
 }
 
 function HistoryList({ detail }: { detail: FundOpportunityDetail }) {
@@ -157,7 +258,7 @@ function HistoryList({ detail }: { detail: FundOpportunityDetail }) {
       {detail.history.length === 0 ? (
         <Note size="small">Nothing recorded yet.</Note>
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-2 p-0">
+        <ol className="bb-callhistory m-0 flex list-none flex-col gap-2 p-0">
           {detail.history.map((e) => (
             <li key={e.id} className="flex flex-col gap-0.5 border-l-2 border-separator pl-3">
               <span className="text-[14px]">{e.summary}</span>

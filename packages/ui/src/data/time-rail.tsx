@@ -111,17 +111,26 @@ export function TimeRail({
   const [tip, setTip] = useState<{ id: string; text: string; el: HTMLElement } | null>(null);
   const outerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const scrolled = useRef(false);
+  // What the rail last opened at: nothing yet, a meeting (before the clock is known), or Now.
+  const scrolled = useRef<"none" | "event" | "now">("none");
 
-  // A scrolling rail opens at its focus point (Now, else the first meeting), a third in from the left. Once.
+  // A scrolling rail opens at its focus point (Now, else the first meeting). Once.
+  // The theme says where in the view it lands (--timerail-focus, a fraction from the left; a third by default):
+  // Standard centres it. Near the start or end of the day the scroll stops at the rail's edge, so Now sits off centre there.
   useEffect(() => {
     const scroller = scrollerRef.current;
     const rail = scroller?.firstElementChild as HTMLElement | null | undefined;
-    if (!hourWidth || !scroller || !rail || scrolled.current) return;
+    if (!hourWidth || !scroller || !rail || scrolled.current === "now") return;
     const focus = Number(rail.dataset.focus);
     if (Number.isNaN(focus)) return;
-    scroller.scrollLeft = Math.max(0, (focus / 100) * rail.scrollWidth - scroller.clientWidth / 3);
-    scrolled.current = true;
+    const kind = rail.dataset.focusKind === "now" ? "now" : "event";
+    // Open once; open again only when Now becomes known after the rail first opened at a meeting.
+    if (scrolled.current === "event" && kind === "event") return;
+    const at = parseFloat(getComputedStyle(scroller).getPropertyValue("--timerail-focus"));
+    const place = Number.isFinite(at) && at >= 0 && at <= 1 ? at : 1 / 3;
+    const max = rail.scrollWidth - scroller.clientWidth;
+    scroller.scrollLeft = Math.min(Math.max(0, (focus / 100) * rail.scrollWidth - scroller.clientWidth * place), Math.max(0, max));
+    scrolled.current = kind;
   });
 
   const showTip = (id: string, text: string, target: HTMLElement) => {
@@ -144,6 +153,24 @@ export function TimeRail({
   const visible = events.filter((e) => ms(e.end) > railStart && ms(e.start) < railEnd);
   const placed = layoutTimeRail(visible, railStart, railEnd, now);
   const nowPct = now !== null && now >= railStart && now <= railEnd ? ((now - railStart) / (railEnd - railStart)) * 100 : null;
+  // Standard centres the Now label (about 110px wide) on the line. Near an end of the rail it would be cut off,
+  // so is-near-end / is-near-start move it to the inside: left of the line late in the day, right of it early on.
+  // FUI keeps its own is-flip rule (label right of the line, flipped past 82%).
+  const railPx = hourWidth ? span * hourWidth : null;
+  const nowEdge =
+    nowPct === null
+      ? null
+      : railPx
+        ? ((100 - nowPct) / 100) * railPx < 64
+          ? "end"
+          : (nowPct / 100) * railPx < 64
+            ? "start"
+            : null
+        : nowPct > 82
+          ? "end"
+          : nowPct < 12
+            ? "start"
+            : null;
   const pastPct = now === null ? 0 : now >= railEnd ? 100 : (nowPct ?? 0);
   const focusPct = nowPct ?? placed.find((p) => !p.past)?.left ?? placed[0]?.left ?? (now === null ? undefined : 0);
 
@@ -165,6 +192,7 @@ export function TimeRail({
           role="group"
           aria-label={`${label}, ${formatShortDate(railStart)}`}
           data-focus={focusPct}
+          data-focus-kind={nowPct !== null ? "now" : "event"}
           style={hourWidth ? { width: span * hourWidth, minWidth: span * hourWidth } : undefined}
         >
           <div className="bb-timerail__track">
@@ -226,7 +254,10 @@ export function TimeRail({
               </ul>
             )}
             {nowPct !== null && now !== null && (
-              <div className={cx("bb-timerail__now", nowPct > 82 && "is-flip")} style={{ left: `${nowPct}%` }}>
+              <div
+                className={cx("bb-timerail__now", nowPct > 82 && "is-flip", nowEdge === "end" && "is-near-end", nowEdge === "start" && "is-near-start")}
+                style={{ left: `${nowPct}%` }}
+              >
                 <span className="bb-timerail__nowlabel" aria-hidden>
                   Now {formatTime(now)}
                 </span>

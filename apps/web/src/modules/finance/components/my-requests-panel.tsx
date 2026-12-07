@@ -68,6 +68,8 @@ export function MyRequestsPanel({
       <Table
         className={mine.status === "ready" && mine.data.length > 0 ? "max-sm:hidden" : undefined}
         caption="My expense requests"
+        title="My requests"
+        titleMeta={mine.status === "ready" ? `${plural(mine.data.length, "request")} · ${pending} pending` : undefined}
         columns={columns}
         rows={mine.status === "ready" ? mine.data : []}
         meta={mine.status === "ready" ? `${plural(mine.data.length, "request")} · ${pending} pending` : undefined}

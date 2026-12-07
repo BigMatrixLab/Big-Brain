@@ -69,12 +69,20 @@ export function SettingsTypes() {
     <section aria-label="Leave types" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Note size="body">Days are per person per year. Retiring a type keeps old requests; nothing is deleted.</Note>
-        <Button icon={Plus} variant="secondary" onClick={() => setTarget("new")}>
+        {/* Standard has this button in the table card's head. */}
+        <Button icon={Plus} variant="secondary" className="standard:hidden" onClick={() => setTarget("new")}>
           Add type
         </Button>
       </div>
       <Table
         caption="Leave types"
+        title="Leave types"
+        titleMeta={types.status === "ready" ? `${types.data.length} ${types.data.length === 1 ? "type" : "types"}` : undefined}
+        titleActions={
+          <Button size="sm" icon={Plus} variant="secondary" onClick={() => setTarget("new")}>
+            Add type
+          </Button>
+        }
         columns={columns}
         rows={types.status === "ready" ? types.data : []}
         getRowId={(t) => t.id}

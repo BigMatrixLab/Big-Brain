@@ -248,7 +248,7 @@ function Stats({ data }: { data: FinanceOverview | null }) {
         icon={CircleAlert}
         tone={data.pendingRequests > 0 ? "attention" : "success"}
         value={String(data.pendingRequests)}
-        href={`${routes.expenseRequests}?tab=approvals`}
+        href={routes.approvals}
         footer={
           data.pendingRequests > 0 ? (
             <StatusTag tone="amber" icon={ReceiptText}>

@@ -63,3 +63,13 @@
 /* ---------- Settings sections: plain icons, like the main sidebar ---------- */
 .bb-settingsnav__tile, .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: transparent; box-shadow: none; color: var(--text-muted); }
 .bb-settingsnav__item.is-active .bb-settingsnav__tile { color: var(--text); }
+/* From tablets up the section list is a card of its own, like the panel beside it; the current section is a grey
+   chip on the card's paper (a white raised chip would vanish on white). The ul carries p-0, hence !important. */
+@media (min-width: 768px) {
+  .bb-settingsnav { padding: 6px !important; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 var(--split-line, 1.5px) var(--split-color, var(--separator)), 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 36px -22px rgba(17, 17, 19, 0.24); }
+  :root[data-mode="dark"] .bb-settingsnav { box-shadow: inset 0 0 0 var(--split-line, 1.5px) var(--split-color, var(--separator)), 0 22px 44px -18px rgba(0, 0, 0, 0.75); }
+  .bb-settingsnav .bb-nav:last-child, .bb-settingsnav > li:last-child .bb-nav { margin-bottom: 0; }
+  .bb-settingsnav[data-glide] > .bb-glide--active { background: var(--head-bg); box-shadow: none; }
+  .bb-settingsnav[data-glide] > .bb-glide--hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+  .bb-settingsnav .bb-nav.is-active { background: var(--head-bg); box-shadow: none; }
+}

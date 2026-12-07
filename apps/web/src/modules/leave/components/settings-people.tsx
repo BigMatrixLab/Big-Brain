@@ -135,7 +135,15 @@ export function SettingsPeople() {
         <LeaveError title="Could not load balances" message={settings.error.message} onRetry={settings.reload} />
       ) : settings.data ? (
         <>
-          <Table caption={`Leave balances for ${settings.data.person.name}, ${settings.data.year}`} columns={COLUMNS} rows={settings.data.balances} getRowId={(b) => b.type.id} meta={`Leave year ${settings.data.year}`} />
+          <Table
+            caption={`Leave balances for ${settings.data.person.name}, ${settings.data.year}`}
+            title={`Leave balances for ${settings.data.person.name}`}
+            titleMeta={`Leave year ${settings.data.year}`}
+            columns={COLUMNS}
+            rows={settings.data.balances}
+            getRowId={(b) => b.type.id}
+            meta={`Leave year ${settings.data.year}`}
+          />
           {settings.data.balances.some((b) => b.type.needsEligibility) ? (
             <Panel title="Who may use gated types" headingLevel={2}>
               <div className="flex flex-col gap-3">

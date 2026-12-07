@@ -11,7 +11,7 @@ import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageError, PageSkeleton } from "@/shell/states";
 import { roomPeople } from "../lib/people";
-import { ConnectionPanel, RoomSettings, Soundboard } from "./room-extras";
+import { ConnectionPanel, RoomSettings, RoomSettingsMenu, Soundboard } from "./room-extras";
 import { MeetingLayout, VoiceGrid } from "./room-stage";
 import { SoundElsewhereBanner } from "./voice-controls";
 import { useVoice } from "./voice-provider";
@@ -76,6 +76,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
             Project
           </Link>
         ) : null}
+        {summary?.canManage ? <RoomSettingsMenu summary={summary} onChange={setSummary} className="bb-vc-mhead__more fui:hidden" /> : null}
       </div>
       <div className="bb-vc-msub">
         <span className="bb-vc-count">
@@ -142,7 +143,12 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
       <div className="bb-vc-extras">
         {joined ? <Soundboard /> : null}
         {joined ? <ConnectionPanel /> : null}
-        {summary?.canManage ? <RoomSettings summary={summary} onChange={setSummary} /> : null}
+        {/* FUI keeps its settings card; Standard has the gear in the header instead. */}
+        {summary?.canManage ? (
+          <div className="standard:hidden">
+            <RoomSettings summary={summary} onChange={setSummary} />
+          </div>
+        ) : null}
       </div>
     </section>
   );

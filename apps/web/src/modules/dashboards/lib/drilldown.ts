@@ -5,7 +5,6 @@ const PROJECTS = "/projects/";
 const MEETINGS = "/meetings/";
 const LOG_BOOK_TEAM = "/logbook/team/";
 const PEOPLE = "/people/";
-const EXPENSE_REQUESTS = "/finance/requests/";
 
 /**
  * Where each Dashboard number links to. The list behind a number is the same list the
@@ -25,8 +24,8 @@ export const drilldown = {
   meetings: () => `${MEETINGS}?filter=next7`,
   /** Active people. */
   team: () => `${PEOPLE}?status=active`,
-  /** Expense requests waiting for a Superadmin: the Approvals tab. */
-  approvals: () => `${EXPENSE_REQUESTS}?tab=approvals`,
+  /** Expense requests waiting for a Superadmin: the Approvals page. */
+  approvals: () => "/approvals/",
 };
 
 /** "12 overdue cards, open the list". Names a number's link for screen readers. */

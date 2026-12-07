@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { CircleX, Download, Pencil, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, CircleX, Download, Hash, Pencil, PenLine, ShieldCheck, User, type LucideIcon } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
 import type { DocumentRecord } from "@big-brain/types";
 import { Alert, Button, LoadingRegion, Note, Skeleton, SkeletonText } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
-import { Sheet } from "@/shell/sheet";
+import { Sheet, SheetActions } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
 import { continueDraftRoute, ENTITY_LABEL, renderDataFor } from "../lib/documents";
 import { useDocumentDownload } from "../lib/use-document-download";
@@ -26,10 +26,14 @@ export interface DocumentSheetProps {
   onLoaded?: (doc: DocumentRecord) => void;
 }
 
-function Meta({ label, children }: { label: string; children: React.ReactNode }) {
+/** A fact: a row of the icon list, drawn by each theme. */
+function Meta({ label, icon: Icon, children }: { label: string; icon?: LucideIcon; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="bb-label m-0">{label}</dt>
+      <dt className="bb-label m-0">
+        {Icon ? <Icon className="bb-ico inline-block" aria-hidden /> : null}
+        {label}
+      </dt>
       <dd className="m-0 min-w-0 type-ui">{children}</dd>
     </div>
   );
@@ -85,14 +89,14 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
         </Alert>
       )}
 
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
-        <Meta label="Reference">
+      <dl className="bb-sheetfacts m-0">
+        <Meta label="Reference" icon={Hash}>
           <span className="bb-mono">{record.referenceNumber ?? "Not issued"}</span>
         </Meta>
-        <Meta label="Status">
+        <Meta label="Status" icon={BadgeCheck}>
           <DocumentStatusTag status={record.status} onPanel />
         </Meta>
-        <Meta label="Entity">
+        <Meta label="Entity" icon={Building2}>
           {entity && EntityIcon ? (
             <span className="inline-flex items-center gap-1.5">
               <EntityIcon className="bb-ico text-text-muted" aria-hidden />
@@ -102,9 +106,9 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
             "Not chosen yet"
           )}
         </Meta>
-        <Meta label="Issued to">{record.person?.name ?? "Not chosen yet"}</Meta>
-        <Meta label="Issued">{record.issuedAt ? formatDate(record.issuedAt) : "Not issued"}</Meta>
-        <Meta label="Issued by">{record.issuedBy?.name ?? "Not issued"}</Meta>
+        <Meta label="Issued to" icon={User}>{record.person?.name ?? "Not chosen yet"}</Meta>
+        <Meta label="Issued" icon={CalendarDays}>{record.issuedAt ? formatDate(record.issuedAt) : "Not issued"}</Meta>
+        <Meta label="Issued by" icon={PenLine}>{record.issuedBy?.name ?? "Not issued"}</Meta>
       </dl>
 
       {data ? (
@@ -113,6 +117,7 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
         </section>
       ) : null}
 
+      <SheetActions>
       <div className="flex flex-wrap gap-2 border-t border-separator pt-4">
         {record.status === "draft" ? (
           <Link href={continueDraftRoute(record.id)} className="bb-btn bb-btn--solid" onClick={onClose}>
@@ -130,6 +135,7 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
           </Button>
         )}
       </div>
+      </SheetActions>
       {children}
     </div>
   );

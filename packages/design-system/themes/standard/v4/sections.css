@@ -10,7 +10,8 @@
   /* How thick the divider is, and how far it curves (the card's own corner). */
   --split-line: 1.5px;
   --split-r: 12px;
-  --split-color: color-mix(in srgb, var(--text) 13%, transparent);
+  /* Solid (not see-through), so where the divider and the outline overlap at the sides the line does not darken. */
+  --split-color: color-mix(in srgb, var(--text) 13%, var(--surface));
   /* The header's own fill: a neutral grey band, a clear step from both the card body and the page around the card
      (darker than the page in light mode, lighter than it in dark mode). It does not follow the accent. */
   --head-bg: color-mix(in srgb, var(--text) 6.5%, var(--surface));
@@ -35,6 +36,32 @@
 :root .bb-panel__head > .bb-panel__side > .bb-panel__meta { grid-column: 2; grid-row: 1; justify-self: start; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .bb-panel__head > .bb-panel__side > .bb-panel__actions { grid-column: 3; grid-row: 1; margin-top: 0; }
 :root .bb-panel__head > .bb-panel__side > button { grid-column: 4; grid-row: 1; margin-top: 0; }
+
+/* ---------- The card's outline: the same stroke as the divider, so the curve runs straight into the sides ----------
+   The usual outline is a ring drawn outside the card (box-shadow), 1.5px away from the divider and a different
+   colour, so the curve stopped short of the edge. Split cards draw their outline inside, as an overlay above the
+   header fill, in the divider's colour and thickness; the soft shadow under the card stays. */
+:root :is(.bb-panel:has(> .bb-panel__head), .bb-list:has(> .bb-list__head), .bb-stat:has(> .bb-stat__head), .bb-tablecard:has(> .bb-tablecard__title)) {
+  position: relative;
+  box-shadow: 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 36px -22px rgba(17, 17, 19, 0.24);
+}
+:root :is(.bb-panel:has(> .bb-panel__head), .bb-list:has(> .bb-list__head), .bb-stat:has(> .bb-stat__head), .bb-tablecard:has(> .bb-tablecard__title))::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border: var(--split-line) solid var(--split-color);
+  border-radius: inherit;
+  pointer-events: none;
+}
+:root .bb-panel--alert:has(> .bb-panel__head)::after { border-color: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+:root[data-mode="dark"] :is(.bb-panel:has(> .bb-panel__head), .bb-list:has(> .bb-list__head), .bb-stat:has(> .bb-stat__head), .bb-tablecard:has(> .bb-tablecard__title)) { box-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.75); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) :is(.bb-panel:has(> .bb-panel__head), .bb-list:has(> .bb-list__head), .bb-stat:has(> .bb-stat__head), .bb-tablecard:has(> .bb-tablecard__title)) { box-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.75); }
+}
+/* A linked stat card keeps a lift on hover; keyboard focus keeps its ring. */
+:root a.bb-stat:has(> .bb-stat__head):hover { box-shadow: var(--elevation-2); }
+:root a.bb-stat:has(> .bb-stat__head):focus-visible { box-shadow: var(--ring-focus); }
 
 /* The divider: straight across the top of the body, curving down into both sides. */
 :root :is(.bb-panel > .bb-panel__head, .bb-list > .bb-list__head, .bb-tablecard > .bb-tablecard__title, .bb-stat > .bb-stat__head)::after {
@@ -64,3 +91,16 @@
 .bb-panel > .bb-panel__head + :not(.bb-panel__body):not([id]) { margin-top: 12px; }
 /* The column headers under a table card's title keep only their own bottom hairline. */
 .bb-tablecard__title + .bb-tablewrap .bb-table thead th { box-shadow: inset 0 -0.5px 0 var(--separator); }
+
+/* An expense request opened in a side sheet (bare): the sheet is already the card, so the request sits flat on it.
+   Its head keeps the reference, purpose and status as a plain title row; the actions sit under a hairline. */
+:root .bb-sheet__body .bb-expense--bare { border-radius: 0; background: transparent; background-image: none; box-shadow: none !important; overflow: visible; }
+:root .bb-sheet__body .bb-expense--bare::after,
+:root .bb-sheet__body .bb-expense--bare > .bb-panel__head::after { content: none; }
+:root .bb-sheet__body .bb-expense--bare > .bb-panel__head { min-height: 0; padding: 0 0 14px; background: transparent; }
+/* The body scrolls on its own, so it clips at its edge: 3px of room (taken back by the margin) keeps the receipt's and
+   the details' outlines whole. The receipt and the progress run the full width. */
+:root .bb-sheet__body .bb-expense--bare .bb-panel__body { margin: -3px; padding: 3px; }
+:root .bb-sheet__body .bb-expense--bare .bb-receipt { align-self: stretch !important; max-width: none !important; }
+:root .bb-sheet__body .bb-expense--bare .bb-receipt > span.min-w-0 { flex: 1 1 auto; }
+:root .bb-sheet__body .bb-expense--bare > .bb-panel__foot { margin-top: 16px; padding: 14px 0 0; }

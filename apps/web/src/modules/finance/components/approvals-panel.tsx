@@ -26,7 +26,7 @@ const STATUS_FILTER: { value: "" | ExpenseRequestStatus; label: string }[] = [
 const OTHER = "other";
 
 /** Superadmin list of everyone's requests: pending first, bulk approve, filters by status, project and category. */
-export function ApprovalsPanel({ onOpen, onChanged }: { onOpen: (id: string) => void; onChanged: () => void }) {
+export function ApprovalsPanel({ onOpen, onChanged, title = "Requests to approve" }: { onOpen: (id: string) => void; onChanged: () => void; title?: string }) {
   const { viewer } = useViewer();
   const { entity } = useEntityFilter();
   const { toast } = useToast();
@@ -136,14 +136,25 @@ export function ApprovalsPanel({ onOpen, onChanged }: { onOpen: (id: string) => 
           onChange={(e) => setCategory(e.target.value as "" | RequestCategory)}
           options={[{ value: "", label: "All categories" }, ...REQUEST_CATEGORIES.map((c) => ({ value: c, label: EXPENSE_CATEGORY_LABEL[c] }))]}
         />
+        {/* Standard has Clear filters in the table card's head. */}
         {filtered ? (
-          <Button variant="ghost" size="sm" icon={X} onClick={clearFilters}>
+          <Button variant="ghost" size="sm" icon={X} onClick={clearFilters} className="standard:hidden">
             Clear filters
           </Button>
         ) : null}
       </div>
       <Table
         caption="Expense requests to approve"
+        // Standard's card head, as on the Dashboard's tables: the title, the count and Clear filters.
+        title={title}
+        titleMeta={all.status === "ready" ? `${plural(rows.length, "request")}${filtered ? " shown" : ""} · ${rows.filter((r) => r.status === "pending").length} pending` : undefined}
+        titleActions={
+          filtered ? (
+            <Button variant="ghost" size="sm" icon={X} onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : undefined
+        }
         columns={columns}
         rows={rows}
         meta={

@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { AlarmClock, CircleCheck, ListChecks, MessageSquare } from "lucide-react";
 import type { Project } from "@big-brain/types";
 import { formatShortDate } from "@big-brain/shared";
-import { Avatar, cx, LoadingRegion, MiniSplit, Skeleton, StatusTag, Table, type TableColumn } from "@big-brain/ui";
+import { Avatar, cx, LoadingRegion, MiniSplit, RoleName, Skeleton, StatusTag, Table, type TableColumn } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { joinNames, leadsOf, plural } from "../lib/project";
 import { ArchivedTag, EntityTags, MemberStack } from "./bits";
@@ -14,6 +14,24 @@ import { ArchivedTag, EntityTags, MemberStack } from "./bits";
 function LeadLine({ project }: { project: Project }) {
   const leads = leadsOf(project).map((m) => m.person.name);
   return <>{leads.length > 0 ? `Led by ${joinNames(leads)}` : "No lead yet"}</>;
+}
+
+/** Standard's lead cell, as on the Dashboard: the first lead's avatar and role-coloured name, "+1" for more. */
+function LeadCell({ project }: { project: Project }) {
+  const leads = leadsOf(project);
+  const first = leads[0]?.person;
+  if (!first) return <span className="bb-muted">No lead yet</span>;
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <Avatar name={first.name} color={first.role.color} src={first.avatarUrl} size="sm" />
+      <RoleName name={first.name} color={first.role.color} className="truncate" />
+      {leads.length > 1 ? (
+        <span className="bb-muted shrink-0" title={joinNames(leads.map((m) => m.person.name))}>
+          +{leads.length - 1}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 function Overdue({ count }: { count: number }) {
@@ -50,7 +68,8 @@ export function ProjectCard({ project }: { project: Project }) {
 
   return (
     <article
-      className="bb-panel bb-cut bb-projcard relative flex h-full flex-col focus-within:shadow-focus standard:transition-colors standard:hover:bg-surface-raised"
+      // Standard's hover lifts the card (v4/cards.css) instead of greying it, so the header, body and tiles keep their colours.
+      className="bb-panel bb-cut bb-projcard relative flex h-full flex-col focus-within:shadow-focus"
       // The project's card prefix is its HUD code in FUI ("SCR01").
       style={{ "--bb-code": JSON.stringify(project.key) } as CSSProperties}
     >
@@ -187,7 +206,22 @@ export function ProjectTable({ projects, status }: { projects: Project[]; status
       ),
     },
     { id: "entity", header: "Entity", cell: (p) => <EntityTags ids={p.entityIds} /> },
-    { id: "lead", header: "Lead", cell: (p) => <LeadLine project={p} />, sortValue: (p) => leadsOf(p)[0]?.person.name ?? "" },
+    {
+      id: "lead",
+      header: "Lead",
+      sortValue: (p) => leadsOf(p)[0]?.person.name ?? "",
+      // Standard: avatar and name, as on the Dashboard. FUI keeps its "Led by" line.
+      cell: (p) => (
+        <>
+          <span className="fui:hidden">
+            <LeadCell project={p} />
+          </span>
+          <span className="standard:hidden">
+            <LeadLine project={p} />
+          </span>
+        </>
+      ),
+    },
     { id: "members", header: "Members", cell: (p) => <MemberStack members={p.members} size="sm" /> },
     { id: "open", header: "Open cards", numeric: true, cell: (p) => p.openCardCount, sortValue: (p) => p.openCardCount },
     {
@@ -197,7 +231,18 @@ export function ProjectTable({ projects, status }: { projects: Project[]; status
       sortValue: (p) => p.overdueCardCount,
       // One line: "5 overdue", never the number above the word.
       cellClassName: "whitespace-nowrap",
-      cell: (p) => (p.overdueCardCount > 0 ? <Overdue count={p.overdueCardCount} /> : <span className="text-text-muted">0</span>),
+      // Standard: the count in red, as on the Dashboard (the header says what it is). FUI keeps "12 overdue".
+      cell: (p) =>
+        p.overdueCardCount > 0 ? (
+          <>
+            <span className="font-semibold text-danger fui:hidden">{p.overdueCardCount}</span>
+            <span className="standard:hidden">
+              <Overdue count={p.overdueCardCount} />
+            </span>
+          </>
+        ) : (
+          <span className="text-text-muted">0</span>
+        ),
     },
     {
       id: "updated",
@@ -217,6 +262,9 @@ export function ProjectTable({ projects, status }: { projects: Project[]; status
       status={status}
       onRowClick={(p) => router.push(routes.project(p.id))}
       defaultSort={{ columnId: "updated", direction: "descending" }}
+      // Standard's card head, like every other table card (FUI names the card from the caption).
+      title="Projects"
+      titleMeta={status === "ready" ? plural(projects.length, "project") : undefined}
       className="bb-projtable"
     />
   );

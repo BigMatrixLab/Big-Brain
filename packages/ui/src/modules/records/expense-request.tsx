@@ -100,6 +100,8 @@ export interface ExpenseRequestProps {
   busy?: ExpenseBusyAction;
   /** Replaces the built-in actions, for example Approve opening a fund and budget head picker. */
   actions?: ReactNode;
+  /** Wraps the foot (View history and the actions), for example to move it into a side sheet's bottom bar. */
+  footSlot?: (foot: ReactNode) => ReactNode;
   onViewReceipt?: () => void;
   /** Saves the receipt to the device. Shown next to View receipt when given. */
   onDownloadReceipt?: () => void;
@@ -184,6 +186,7 @@ export function ExpenseRequest({
   onPayNow,
   busy,
   actions,
+  footSlot,
   onViewReceipt,
   onDownloadReceipt,
   onViewHistory,
@@ -368,7 +371,7 @@ export function ExpenseRequest({
       <ShellHead request={r} className={bare ? "fui:hidden" : undefined} />
       <CardScroll className="bb-panel__body flex flex-col gap-4">
         {/* FUI: the amount and purpose on top, then the details at full width, so long values are not cut off in a sheet. */}
-        <div className="flex flex-wrap items-start justify-between gap-4 fui:flex-col fui:flex-nowrap fui:items-stretch fui:gap-3">
+        <div className="bb-expense__lead flex flex-wrap items-start justify-between gap-4 fui:flex-col fui:flex-nowrap fui:items-stretch fui:gap-3">
           <span className="flex min-w-0 flex-col gap-1">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <Amount poisha={r.amountPoisha} />
@@ -441,18 +444,22 @@ export function ExpenseRequest({
           </form>
         )}
       </CardScroll>
-      {(onViewHistory || actionArea) && !(rejecting && nextAction === "decide" && actions === undefined) && (
-        <div className="bb-panel__foot flex-wrap justify-between">
-          {onViewHistory ? (
-            <Button variant="ghost" size="sm" icon={History} onClick={onViewHistory}>
-              View history
-            </Button>
-          ) : (
-            <span />
-          )}
-          {actionArea && <span className="flex flex-wrap gap-2">{actionArea}</span>}
-        </div>
-      )}
+      {(() => {
+        if (!(onViewHistory || actionArea) || (rejecting && nextAction === "decide" && actions === undefined)) return null;
+        const foot = (
+          <div className="bb-panel__foot flex-wrap justify-between">
+            {onViewHistory ? (
+              <Button variant="ghost" size="sm" icon={History} onClick={onViewHistory}>
+                View history
+              </Button>
+            ) : (
+              <span />
+            )}
+            {actionArea && <span className="flex flex-wrap gap-2">{actionArea}</span>}
+          </div>
+        );
+        return footSlot ? footSlot(foot) : foot;
+      })()}
     </section>
   );
 }

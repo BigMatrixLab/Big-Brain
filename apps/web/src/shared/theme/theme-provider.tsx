@@ -76,6 +76,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The current theme, or null outside a ThemeProvider (tests). For markup that differs by theme, not just styles. */
+export function useThemeName(): Theme | null {
+  return useContext(ThemeContext)?.theme ?? null;
+}
+
 export function useAppearance(): ThemeContextValue {
   const value = useContext(ThemeContext);
   if (!value) throw new Error("useAppearance must be used inside ThemeProvider");

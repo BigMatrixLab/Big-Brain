@@ -19,6 +19,8 @@ export function MyAccountPanel() {
       <AccountStats figures={data} rows={data?.rows} label="My account totals" />
       <Table
         caption="My expense account by project"
+        title="By project"
+        titleMeta={data ? plural(data.rows.length, "project") : undefined}
         columns={accountColumns(false)}
         rows={data?.rows ?? []}
         meta={data ? `${plural(data.rows.length, "project")} · Kept apart from salary` : undefined}

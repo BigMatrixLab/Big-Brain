@@ -82,7 +82,8 @@ routes.post("/v1/me/expense-requests", async (c) => {
     kind: "expense_submitted",
     title: `${viewer.name} sent an expense request for ${formatTaka(input.amountPoisha)}`,
     body: `${input.purpose} (${EXPENSE_CATEGORY_LABEL[input.category]}, ${forWhat})`,
-    link: `/finance/requests/?id=${id}`,
+    // Superadmins decide on the Approvals page, with the request open.
+    link: `/approvals/?id=${id}`,
     actorId: viewer.id,
     push: true,
   });

@@ -46,16 +46,27 @@ function FundTotals({ money }: { money: ProjectMoney }) {
   const fui = useAppearance().theme === "fui";
   const show = (poisha: number) => (fui ? formatTakaCompact(poisha) : formatTaka(poisha));
   const spentPct = money.awardPoisha > 0 ? Math.round((money.spentPoisha * 100) / money.awardPoisha) : 0;
+  // Standard's KPI bars: a share of the award. No bar without an award.
+  const ofAward = (poisha: number) => (money.awardPoisha > 0 ? Math.round((poisha * 100) / money.awardPoisha) : undefined);
   return (
     <section aria-label="Fund totals" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       <StatCard label="Total award" icon={Landmark} value={show(money.awardPoisha)} tabular footer={<span className="bb-muted">{money.funds.length === 1 ? "One fund" : `${money.funds.length} funds`}</span>} />
-      <StatCard label="Received" icon={Banknote} tone="success" value={show(money.receivedPoisha)} tabular footer={<span className="bb-muted">{formatTaka(money.balancePoisha)} in hand now</span>} />
+      <StatCard
+        label="Received"
+        icon={Banknote}
+        tone="success"
+        value={show(money.receivedPoisha)}
+        tabular
+        meter={ofAward(money.receivedPoisha)}
+        footer={<span className="bb-muted">{formatTaka(money.balancePoisha)} in hand now</span>}
+      />
       <StatCard
         label="Total spent"
         icon={ReceiptText}
         tone="attention"
         value={show(money.spentPoisha)}
         tabular
+        meter={ofAward(money.spentPoisha)}
         footer={<span className="bb-muted">{spentPct}% of the award</span>}
       />
       <StatCard
@@ -64,6 +75,7 @@ function FundTotals({ money }: { money: ProjectMoney }) {
         tone={money.remainingPoisha < 0 ? "danger" : "accent"}
         value={show(money.remainingPoisha)}
         tabular
+        meter={ofAward(Math.max(0, money.remainingPoisha))}
         footer={
           <span className="bb-muted">
             {formatTaka(money.pendingPoisha)} waiting, {formatTaka(money.approvedUnpaidPoisha)} not yet paid

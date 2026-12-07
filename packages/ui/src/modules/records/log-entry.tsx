@@ -429,7 +429,7 @@ export function LogEntry({
   }
 
   const importButton = onImportFromCards ? (
-    <Button variant="secondary" size="sm" icon={ListChecks} onClick={onImportFromCards}>
+    <Button variant="secondary" icon={ListChecks} onClick={onImportFromCards}>
       Import from my cards
     </Button>
   ) : null;

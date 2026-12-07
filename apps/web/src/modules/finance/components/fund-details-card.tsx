@@ -117,6 +117,7 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
           value={money(fund.spentPoisha)}
           tabular
           footer={<span className="bb-muted">{spentPct}% of the award</span>}
+          meter={fund.totalPoisha > 0 ? spentPct : undefined}
           chart={byCategory.length > 0 ? <MiniRanks rows={byCategory} keepOrder max={scale} colorBy="category" label="Spent by category, in lakh" /> : null}
         />
         <StatCard
@@ -126,6 +127,7 @@ export function FundDetailsCard({ fund, transactions, onEdit }: { fund: Fund; tr
           className={stack}
           value={money(remaining)}
           tabular
+          meter={fund.totalPoisha > 0 ? Math.round((Math.max(0, remaining) * 100) / fund.totalPoisha) : undefined}
           chart={leftRanks.length > 0 ? <MiniRanks rows={leftRanks} keepOrder max={scale} colorBy="category" label="Left in each category's budget, in lakh" /> : null}
           footer={
             <span className={fund.balancePoisha < 0 ? "text-danger" : undefined}>
