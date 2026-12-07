@@ -73,8 +73,8 @@ Ask the owner. Nothing from the plan is left. No screenshots of Phase 3 to 5 scr
 
 ### Deploying (only when the owner asks)
 
-- `pnpm deploy:live` (scripts/deployment/deploy.mjs) applies D1 migrations, builds the web app and deploys the API Worker; add `-- --worker` to also deploy the cron Worker. A push to `main` deploys automatically through `.githooks/pre-push` unless `BB_SKIP_DEPLOY=1` is set.
-- Live is `https://big-brain.mkhanmisbah007.workers.dev`. The last deploy by this agent was `b57e690` (Meet now) on 25 Nov. The owner pushed `3d6a88c` on 26 Nov; if the hook ran, migration 0009 is live. Check with `npx wrangler d1 execute big-brain --remote --command "SELECT name FROM d1_migrations"` from `apps/api`. Not live yet: 0010 leave, 0011 offboarding (and maybe 0009).
+- Since 7 Dec 2026 (decision 0019): every push to `main` deploys the backend to its own Cloudflare account through GitHub Actions (`docs/12-deployment/backend-account.md`), and Cloudflare Pages builds the web app for `https://ops.big-matrix.com` on another account (`docs/12-deployment/frontend-pages-setup.md`). `pnpm deploy:live` deploys the backend by hand.
+- The notes below are about the OLD one-account site, which no longer receives deploys. It was `https://big-brain.mkhanmisbah007.workers.dev`. The last deploy by this agent was `b57e690` (Meet now) on 25 Nov. The owner pushed `3d6a88c` on 26 Nov; if the hook ran, migration 0009 is live. Check with `npx wrangler d1 execute big-brain --remote --command "SELECT name FROM d1_migrations"` from `apps/api`. Not live yet: 0010 leave, 0011 offboarding (and maybe 0009).
 - The live D1 once had migrations from `misbah/work` (0002 finance v2, 0003 payroll, 0004 calendar, 0005 voice rooms). Migration 0008 uses `IF NOT EXISTS` for that reason. Back up before deploying: `npx wrangler d1 export big-brain --remote --output .wrangler/backups/<name>.sql`.
 - Cron triggers do not run on live (the Cloudflare account is at the free limit of 5). New jobs are added to the existing `*/5` list in `apps/worker/src/index.ts`; never add a new trigger.
 
