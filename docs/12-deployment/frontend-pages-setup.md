@@ -15,7 +15,7 @@ The backend is live on its own Cloudflare account. This plan puts the web app on
 
 ## Step 1. Nothing to do in the repo
 
-Everything is already on `main`, including the two proxy functions at the repo root (`functions/api/[[path]].ts` and `functions/ws/[[path]].ts`). Pages picks them up by itself and runs them only on `/api/*` and `/ws/*`, so static pages stay free and don't use the Functions quota. Your part is Steps 2 to 4, all in the Cloudflare dashboard.
+Everything is already on `main`, including the two proxy functions in the web app folder (`apps/web/functions/api/[[path]].ts` and `apps/web/functions/ws/[[path]].ts`). Pages picks them up by itself and runs them only on `/api/*` and `/ws/*`, so static pages stay free and don't use the Functions quota. Your part is Steps 2 to 4, all in the Cloudflare dashboard.
 
 ## Step 2. Create the Pages project
 
@@ -25,9 +25,9 @@ Cloudflare dashboard (big-matrix.com account) > Workers & Pages > Create > Pages
 |---|---|
 | Production branch | `main` |
 | Framework preset | None |
-| Root directory | *(empty: repo root)* |
+| Root directory | `apps/web` |
 | Build command | `pnpm build` |
-| Build output directory | `apps/web/out` |
+| Build output directory | `out` |
 
 Settings > Variables and Secrets, **Production**:
 
@@ -51,7 +51,7 @@ Pages project > Custom domains > Set up a custom domain > `ops.big-matrix.com`. 
 | Open | Expect | If not |
 |---|---|---|
 | `https://ops.big-matrix.com/sign-in/` | The sign-in page | Build or domain problem: check the Pages build log |
-| `https://ops.big-matrix.com/api/v1/me` | JSON `401` "Sign in to continue." | `403` "Open Big-Matrix Ops from its own address" = `PROXY_SECRET` wrong or missing. An HTML 404 = the functions were not deployed (Root directory must be empty) |
+| `https://ops.big-matrix.com/api/v1/me` | JSON `401` "Sign in to continue." | `403` "Open Big-Matrix Ops from its own address" = `PROXY_SECRET` wrong or missing. An HTML 404 = the functions were not deployed (Root directory must be `apps/web`) |
 | `https://big-brain-api.bigmatrixsolutions.workers.dev/api/v1/me` | `403` | It must stay 403. Anything else, tell Misbah |
 
 Then, together with Misbah:
