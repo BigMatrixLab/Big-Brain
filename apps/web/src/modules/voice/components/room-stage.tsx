@@ -3,7 +3,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { Play, Timer, Volume2 } from "lucide-react";
 import { cx } from "@big-brain/ui";
+import { useViewer } from "@/shared/session/viewer";
 import { fitGrid, type GridFit } from "../lib/grid-fit";
+import { canMovePeople, personDragProps } from "../lib/person-drag";
 import { mainSpeaker, type RoomPerson, type RoomStream } from "../lib/people";
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
 import { trackKey } from "../lib/transport";
@@ -107,9 +109,11 @@ export function cardsFor(people: RoomPerson[], streams: RoomStream[], skip: read
 
 /** Everyone as one card each, their share in it; a second device's share as a tile beside them. */
 export function PeopleTiles({ people, streams, skip, onMenu }: { people: RoomPerson[]; streams: RoomStream[]; skip?: readonly string[]; onMenu?: (p: RoomPerson) => (e: MouseEvent | { currentTarget: EventTarget }) => void }) {
-  const { engine } = useVoice();
+  const { engine, snap } = useVoice();
+  const { viewer } = useViewer();
   const trackOf = useCardTrack();
   const streamTrack = useStreamTrack();
+  const movable = canMovePeople(viewer.level) && snap.room?.kind === "lounge" && !!snap.roomId;
   return (
     <>
       {cardsFor(people, streams, skip).flatMap(({ p, share, extra }) => [
@@ -120,6 +124,7 @@ export function PeopleTiles({ people, streams, skip, onMenu }: { people: RoomPer
             track={trackOf(p)}
             share={share ? { track: streamTrack(share), local: share.local, onWatch: () => engine.watch(share.deviceId) } : undefined}
             onOpen={onMenu?.(p)}
+            drag={personDragProps(movable && !p.isMe, { userId: p.person.id, name: p.person.name, fromRoomId: snap.roomId ?? "" })}
           />
         </li>,
         ...extra.map((s) => (

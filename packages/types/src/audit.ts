@@ -73,6 +73,7 @@ export type AuditAction =
   | "chat.category_deleted"
   | "voice.room_created"
   | "voice.room_updated"
+  | "voice.room_access_changed"
   | "voice.room_deleted"
   | "voice.stage_changed"
   | "voice.person_muted"

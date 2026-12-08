@@ -56,7 +56,8 @@ const MessageList = memo(function MessageList({ messages, myId }: { messages: Vo
         const mine = m.userId === myId;
         return (
           <li key={m.id} className={cx("bb-vc-chat__msg", mine ? "is-mine" : "is-theirs", cont && "is-cont", last && "is-last")}>
-            {mine ? null : <span className="bb-vc-chat__side" aria-hidden>{last ? <Avatar name={m.name} src={m.avatarUrl} size="sm" /> : null}</span>}
+            {/* Their avatar beside their name, on the first message of a run. */}
+            {mine ? null : <span className="bb-vc-chat__side" aria-hidden>{cont ? null : <Avatar name={m.name} src={m.avatarUrl} size="sm" />}</span>}
             <div className="bb-vc-chat__body">
               {cont || mine ? null : <p className="bb-vc-chat__name">{m.name}</p>}
               <p className="bb-vc-chat__bubble">

@@ -5,6 +5,7 @@ import { AudioLines, Ellipsis, Gauge, Hand, LogOut, Maximize, Megaphone, Mic, Mi
 import type { VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
 import { Menu, cx, useToast, type MenuEntry } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { SHARE_RESOLUTIONS } from "../lib/media";
 import { roomSettingsItems, useRoomSave } from "./room-extras";
 import { useStageAction } from "./voice-stage";
 import { useVoice } from "./voice-provider";
@@ -63,6 +64,19 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
         ] as MenuEntry[])
       : []),
     { id: "full", label: full ? "Exit full screen" : "Full screen", icon: full ? Minimize : Maximize, onSelect: onFull },
+    // Your share's quality: applies to the share running now, or to your next one.
+    { kind: "separator", id: "sep-quality" },
+    { kind: "group", id: "quality", label: live ? "Share quality" : "Share quality, for your next share" },
+    ...SHARE_RESOLUTIONS.map(
+      (res): MenuEntry => ({
+        kind: "radio",
+        id: `res-${res}`,
+        label: res === "auto" ? "Auto" : `${res}p`,
+        description: res === "auto" ? "Your screen's own size, up to 1080p" : undefined,
+        checked: snap.shareRes === res,
+        onSelect: () => void engine.setShareResolution(res),
+      }),
+    ),
     { kind: "separator", id: "sep-tools" },
     { id: "sounds", label: panel === "sounds" ? "Hide soundboard" : "Soundboard", icon: AudioLines, onSelect: () => onPanel(panel === "sounds" ? null : "sounds") },
     { id: "connection", label: panel === "connection" ? "Hide connection" : "Connection", icon: Gauge, onSelect: () => onPanel(panel === "connection" ? null : "connection") },

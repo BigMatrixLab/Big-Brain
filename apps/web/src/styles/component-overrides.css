@@ -2301,3 +2301,17 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-split__readout { transition: color 200ms ease; }
 .bb-split__readout.is-on { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .bb-split > i { transition: none; } }
+
+/* ---------- Text channels and DMs: my messages on the right in a tinted bubble, everyone else's on the left ----------
+   (ChatMessage marks mine with .is-own). No avatar or name on mine: the side says whose it is. The hover tools
+   stay top right, above the bubble, as on every message. */
+.bb-msg.is-own { flex-direction: row-reverse; }
+.bb-msg.is-own > :not(.bb-msg__main):not(.bb-msg__tools) { display: none; }
+.bb-msg.is-own > .bb-msg__main { align-items: flex-end; max-width: min(80%, 680px); margin-left: auto; }
+.bb-msg.is-own .bb-msg__head { flex-direction: row-reverse; }
+.bb-msg.is-own .bb-msg__head > :is(.bb-name, .bb-role) { display: none; }
+.bb-msg.is-own .bb-msg__body { align-self: flex-end; max-width: 100%; margin-top: 2px; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: var(--accent-soft); color: var(--text); text-align: left; }
+.bb-msg.is-own .bb-msg__file { align-self: flex-end; }
+.bb-msg.is-own .bb-reactions { justify-content: flex-end; }
+.bb-msg.is-own .bb-msg__status.is-failed { align-self: flex-end; }
+[data-theme="fui"] .bb-msg.is-own .bb-msg__body { border-radius: 0; background: var(--hud-tab-dim); box-shadow: inset -2px 0 0 var(--accent); }

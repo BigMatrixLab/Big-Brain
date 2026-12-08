@@ -3,7 +3,7 @@ import type { VoiceDevice, VoiceRoomState } from "@big-brain/types";
 import { voiceShortcut } from "../components/use-voice-shortcuts";
 import { elapsed, initials } from "./format";
 import { deviceKind } from "./device";
-import { canShareAudio, levelFromRms, tuneOpus } from "./media";
+import { canShareAudio, levelFromRms, screenLayers, shareBitrate, shareConstraints, tuneOpus } from "./media";
 import { mainSpeaker, personLine, roomPeople, roomStreams } from "./people";
 import { fitGrid } from "./grid-fit";
 import { diffPlans, otherDevicesOf, planTracks, type PlanInput } from "./plan";
@@ -161,6 +161,19 @@ describe("prefs, shortcuts and display", () => {
     expect(voiceShortcut({ ...e, code: "KeyM" })).toBe("mute");
     expect(voiceShortcut({ ...e, code: "KeyD" })).toBe("deafen");
     expect(voiceShortcut({ ...e, shiftKey: false, code: "KeyM" })).toBeNull();
+  });
+
+  it("sizes a share by the quality picked: bitrate by height, capture capped to fit", () => {
+    expect(shareBitrate(1080, "detail")).toBe(6_000_000);
+    expect(shareBitrate(720, "detail")).toBe(3_500_000);
+    expect(shareBitrate(480, "detail")).toBe(1_800_000);
+    expect(shareBitrate(360, "detail")).toBe(1_000_000);
+    expect(shareBitrate(1080, "motion")).toBeGreaterThan(6_000_000);
+    expect(shareConstraints(720)).toMatchObject({ width: { max: 1280 }, height: { max: 720 } });
+    expect(shareConstraints("auto")).toMatchObject({ width: { max: 1920 }, height: { max: 1080 } });
+    const [full, preview] = screenLayers("detail", 1920, 1080);
+    expect(full).toMatchObject({ rid: "f", maxBitrate: 6_000_000, scaleResolutionDownBy: 1 });
+    expect(preview).toMatchObject({ rid: "p", scaleResolutionDownBy: 3 });
   });
 
   it("fits the meeting grid to the stage: stacked when tall, side by side when wide", () => {

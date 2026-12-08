@@ -141,6 +141,13 @@
       "when": 1796735272435,
       "tag": "0019_chat_channel_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796763539203,
+      "tag": "0020_voice_room_access",
+      "breakpoints": true
     }
   ]
 }

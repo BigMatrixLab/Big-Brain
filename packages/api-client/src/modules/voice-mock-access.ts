@@ -53,7 +53,9 @@ registerVoiceCategoryLookup((id) => {
 });
 
 export function canSeeChannel(c: VoiceChannelSeed, who: Person = viewer()): boolean {
+  if ((c.blocked ?? []).includes(who.id) && who.level !== "superadmin") return false;
   if (hasLevel("admin", who)) return true;
+  if (c.inviteOnly) return (c.allowed ?? []).includes(who.id);
   if (c.projectId) return projectMembers(c.projectId).includes(who.id);
   if (c.entityScope) return who.entityIds.includes(c.entityScope);
   return true;
@@ -99,7 +101,14 @@ export function access(roomId: string, who: Person = viewer()): MockAccess {
   const channel = findChannel(roomId);
   if (channel) {
     if (!canSeeChannel(channel, who)) {
-      throw new ApiError("forbidden", channel.projectId ? "This voice channel is for the project's members." : "This voice channel is for people in another entity.", 403);
+      const why = (channel.blocked ?? []).includes(who.id)
+        ? "You cannot join this meeting room."
+        : channel.inviteOnly
+          ? "This meeting room is only for the people an Admin chose."
+          : channel.projectId
+            ? "This voice channel is for the project's members."
+            : "This voice channel is for people in another entity.";
+      throw new ApiError("forbidden", why, 403);
     }
     const lead = projectSeeds.find((p) => p.id === channel.projectId)?.leadId === who.id;
     const admin = hasLevel("admin", who);

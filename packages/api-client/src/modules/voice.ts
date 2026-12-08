@@ -14,6 +14,8 @@ import type {
   VoiceRoomMode,
   VoiceRoomState,
   VoiceRoomSummary,
+  VoiceRoomAccess,
+  VoiceRoomAccessInput,
   VoiceStatusInfo,
   VoiceTrackKind,
 } from "@big-brain/types";
@@ -79,6 +81,10 @@ export interface VoiceApi {
   room(roomId: string): Promise<VoiceRoomDetail>;
   /** Voice channels only (Admins and Superadmins): switch, mode, name and list position. */
   updateRoom(roomId: string, patch: { enabled?: boolean; mode?: VoiceRoomMode; name?: string; position?: number }): Promise<VoiceRoomSummary>;
+  /** Meeting rooms (Admins and Superadmins): who it is for, its allow list and its block list. */
+  roomAccess(roomId: string): Promise<VoiceRoomAccess>;
+  /** Changes who may use a meeting room, audited; anyone inside who may no longer use it is sent out. */
+  setRoomAccess(roomId: string, input: VoiceRoomAccessInput): Promise<VoiceRoomAccess>;
   join(roomId: string, input: VoiceJoinInput): Promise<VoiceJoinResult>;
   leave(roomId: string, deviceId: string, everywhere?: boolean): Promise<void>;
   publish(roomId: string, s: DeviceSession, offer: SessionDescriptionInit, tracks: { mid: string; name: VoiceTrackKind }[]): Promise<SessionDescriptionInit>;
@@ -192,6 +198,8 @@ export function httpVoiceApi(http: Http): VoiceApi {
     },
     room: (id) => http.get(room(id)),
     updateRoom: (id, patch) => http.patch(room(id), patch),
+    roomAccess: (id) => http.get(`${room(id)}/access`),
+    setRoomAccess: (id, input) => http.put(`${room(id)}/access`, input),
     join: (id, input) => http.post(`${room(id)}/join`, input),
     leave: async (id, deviceId, everywhere = false) => {
       await http.post(`${room(id)}/leave`, { deviceId, everywhere });

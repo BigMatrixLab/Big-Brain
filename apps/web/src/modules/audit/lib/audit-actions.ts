@@ -103,6 +103,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "chat.category_deleted": { label: "Chat category deleted", icon: Trash2, category: "other" },
   "voice.room_created": { label: "Voice lounge created", icon: Headphones, category: "other" },
   "voice.room_updated": { label: "Voice room changed", icon: Headphones, category: "other" },
+  "voice.room_access_changed": { label: "Meeting room access changed", icon: Headphones, category: "other" },
   "voice.room_deleted": { label: "Voice lounge removed", icon: Headphones, category: "other" },
   "voice.stage_changed": { label: "Voice stage changed", icon: Headphones, category: "other" },
   "voice.person_muted": { label: "Muted in a voice room", icon: MicOff, category: "other" },

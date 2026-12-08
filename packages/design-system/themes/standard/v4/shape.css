@@ -32,6 +32,11 @@
 .bb-composer__format .bb-btn--icon { border-radius: var(--ctl-piece); }
 .bb-msg__tools { border-radius: var(--ctl-track); }
 
+/* Search boxes and the meeting chat's message box: the large control corner, like the buttons beside them,
+   not a capsule. */
+.bb-search .bb-input { border-radius: var(--ctl-radius-lg); }
+.bb-vc-chat .bb-vc-chat__input, .bb-vc-chat .bb-btn.bb-vc-chat__send { border-radius: var(--ctl-radius-lg); }
+
 /* ---------- Tabs and switches ---------- */
 .bb-tabs, .bb-segctrl { border-radius: var(--ctl-track); }
 .bb-tab, .bb-tab:focus-visible, .bb-tabs__thumb, .bb-tabs > .bb-glide,

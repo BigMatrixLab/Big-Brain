@@ -39,6 +39,7 @@ export function PersonCard({
   style,
   hidden = false,
   tabIndex,
+  drag,
 }: {
   p: RoomPerson;
   track?: MediaStreamTrack | null;
@@ -48,6 +49,8 @@ export function PersonCard({
   style?: CSSProperties;
   hidden?: boolean;
   tabIndex?: number;
+  /** Admins and Superadmins: drag the card onto another meeting room in the sidebar to move the person. */
+  drag?: Record<string, unknown>;
 }) {
   const name = p.isMe ? `${p.person.name} (you)` : p.person.name;
   const line = personLine(p);
@@ -70,7 +73,7 @@ export function PersonCard({
     : {};
   const tint = { "--pc-hue": personHue(p.person.id), ...style } as CSSProperties;
   return (
-    <div className={cx("bb-vc-pc", `bb-vc-pc--${size}`, p.speaking && "is-speaking", (track || share) && "has-media", share && "has-share")} style={tint} aria-hidden={hidden || undefined} {...open}>
+    <div className={cx("bb-vc-pc", `bb-vc-pc--${size}`, p.speaking && "is-speaking", (track || share) && "has-media", share && "has-share")} style={tint} aria-hidden={hidden || undefined} {...open} {...drag}>
       {share ? (
         <>
           {share.track ? <MediaView track={share.track} label={`${p.person.name}'s screen`} className="bb-vc-pc__screen" /> : <span className="bb-vc-st__wait">{share.local ? "Starting your share" : "Loading the share"}</span>}

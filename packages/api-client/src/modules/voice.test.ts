@@ -82,6 +82,27 @@ describe("voice mock", () => {
     as("usr_misbah");
     expect((await api.voice.channels()).some((c) => c.id === lab.id)).toBe(false);
   });
+
+  it("lets Admins make a room invite only and block people, sending blocked people out", async () => {
+    await expect(api.voice.roomAccess("lng_bangla_nlp")).rejects.toMatchObject({ code: "forbidden" });
+    as("usr_tanvir");
+    expect((await api.voice.roomAccess("lng_lab")).audience).toBe("everyone");
+    const invite = await api.voice.setRoomAccess("lng_lab", { audience: "people", allowedIds: ["usr_nadia"], blockedIds: [] });
+    expect(invite).toMatchObject({ audience: "people" });
+    expect(invite.allowed.map((p) => p.id)).toEqual(["usr_nadia"]);
+    as("usr_misbah");
+    expect((await api.voice.channels()).some((c) => c.id === "lng_lab")).toBe(false);
+    as("usr_nadia");
+    expect((await api.voice.channels()).find((c) => c.id === "lng_lab")?.inviteOnly).toBe(true);
+
+    // Nadia is in Bangla NLP Corpus in the demo: blocking her sends her out.
+    as("usr_tanvir");
+    await api.voice.setRoomAccess("lng_bangla_nlp", { audience: "project", projectId: "prj_bangla_nlp", allowedIds: [], blockedIds: ["usr_nadia"] });
+    expect((await api.voice.room("lng_bangla_nlp")).room.devices.some((d) => d.userId === "usr_nadia")).toBe(false);
+    await expect(api.voice.setRoomAccess("lng_lab", { audience: "everyone", allowedIds: [], blockedIds: ["usr_tanvir"] })).rejects.toMatchObject({ code: "invalid_input" });
+    as("usr_nadia");
+    await expect(api.voice.room("lng_bangla_nlp")).rejects.toMatchObject({ code: "forbidden" });
+  });
 });
 
 describe("voice channel chat (mock)", () => {

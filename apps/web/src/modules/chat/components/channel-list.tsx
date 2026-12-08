@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, FolderPlus, Hash, MessageSquare, SearchX, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, FolderPlus, Hash, MessageSquare, SearchX, ShieldCheck, Trash2 } from "lucide-react";
 import type { ChannelGroups, ChannelSummary, ChatCategory, VoiceChannel } from "@big-brain/types";
 import { Button, EmptyState, SearchField, useGlide, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { RoomPresence, useRoomPresence } from "@/modules/voice/components/room-presence";
 import { NewVoiceChannelDialog } from "@/modules/voice/components/new-voice-channel-dialog";
+import { RoomAccessDialog } from "@/modules/voice/components/room-access-dialog";
 import { useVoiceChannels } from "@/modules/voice/components/voice-channel-section";
 import { usePresenceFeed } from "@/modules/voice/lib/presence";
 import { VoiceDock } from "@/modules/voice/components/voice-dock";
@@ -65,7 +66,8 @@ type Dialog =
   | { type: "new-voice"; categoryId: string }
   | { type: "archive"; channel: ChannelSummary }
   | { type: "delete-text"; channel: ChannelSummary }
-  | { type: "delete-voice"; channel: VoiceChannel };
+  | { type: "delete-voice"; channel: VoiceChannel }
+  | { type: "voice-access"; channel: VoiceChannel };
 
 /**
  * The left column, Discord style: find a conversation, start one, then categories holding text and voice
@@ -192,7 +194,12 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
       }
       if (item.type === "voice") {
         const channel = voice.items.find((c) => c.id === item.id);
-        return channel ? [{ id: "delete", label: "Delete meeting room", icon: Trash2, danger: true, onSelect: () => setDialog({ type: "delete-voice", channel }) }] : [];
+        return channel
+          ? [
+              { id: "access", label: "Who can use it", description: channel.inviteOnly ? "Only chosen people" : "Audience, allowed and blocked people", icon: ShieldCheck, onSelect: () => setDialog({ type: "voice-access", channel }) },
+              { id: "delete", label: "Delete meeting room", icon: Trash2, danger: true, onSelect: () => setDialog({ type: "delete-voice", channel }) },
+            ]
+          : [];
       }
       return [];
     },
@@ -337,6 +344,7 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
           }}
         />
       ) : null}
+      {dialog?.type === "voice-access" ? <RoomAccessDialog channel={dialog.channel} onClose={() => setDialog(null)} onSaved={() => voice.reload()} /> : null}
       {dialog?.type === "delete-voice" ? (
         <DeleteChannelDialog
           voice

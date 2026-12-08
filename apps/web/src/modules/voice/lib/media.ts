@@ -52,11 +52,28 @@ export const CAMERA_LAYERS: RTCRtpEncodingParameters[] = [
  * scaled down), and a ~480px, 3 fps preview for its tile in the grid.
  * Sharp text (detail): 6 Mbps. Smooth motion: 8 Mbps.
  */
-export function screenLayers(mode: VoiceShareMode, width: number): RTCRtpEncodingParameters[] {
+export function screenLayers(mode: VoiceShareMode, width: number, height = (width * 9) / 16): RTCRtpEncodingParameters[] {
   return [
-    { rid: "f", scaleResolutionDownBy: 1, maxBitrate: mode === "detail" ? 6_000_000 : 8_000_000, maxFramerate: 30 },
-    { rid: "p", scaleResolutionDownBy: Math.max(1, width / 480), maxBitrate: 300_000, maxFramerate: 3 },
+    { rid: "f", scaleResolutionDownBy: 1, maxBitrate: shareBitrate(height, mode), maxFramerate: 30 },
+    // The card in the grid: about 640px wide at 5 fps, sharp enough to read headings before you open it.
+    { rid: "p", scaleResolutionDownBy: Math.max(1, width / 640), maxBitrate: 500_000, maxFramerate: 5 },
   ];
+}
+
+/** What the sharer picks under More, Share quality. Auto: the screen's own size, up to 1080p. */
+export type ShareResolution = "auto" | 1080 | 720 | 480 | 360;
+export const SHARE_RESOLUTIONS: ShareResolution[] = ["auto", 1080, 720, 480, 360];
+
+/** The full layer's bitrate for a share this tall: 6 Mbps at 1080p down to 1 Mbps at 360p; motion a third more. */
+export function shareBitrate(height: number, mode: VoiceShareMode): number {
+  const base = height >= 1000 ? 6_000_000 : height >= 700 ? 3_500_000 : height >= 460 ? 1_800_000 : 1_000_000;
+  return mode === "motion" ? Math.round(base * 1.33) : base;
+}
+
+/** Capture size for a chosen quality. The browser keeps the screen's shape and scales it down to fit. */
+export function shareConstraints(res: ShareResolution): MediaTrackConstraints {
+  const h = res === "auto" ? 1080 : res;
+  return { width: { max: Math.round((h * 16) / 9) }, height: { max: h }, frameRate: { ideal: 30, max: 30 } };
 }
 
 /**
@@ -72,16 +89,14 @@ export interface ScreenCapture {
   audio: MediaStreamTrack | null;
 }
 
-const SCREEN_VIDEO: MediaTrackConstraints = { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 30 } };
-
 /**
  * Opens the browser's own picker straight away: it asks what to share (screen, window or tab) and, in Chrome and
  * Edge, whether to share the sound. The share starts as sharp text; "Smooth motion" switches it later.
  */
-export async function getScreen(mode: VoiceShareMode = "detail"): Promise<ScreenCapture> {
+export async function getScreen(mode: VoiceShareMode = "detail", res: ShareResolution = "auto"): Promise<ScreenCapture> {
   const withAudio = canShareAudio();
   const options = {
-    video: SCREEN_VIDEO,
+    video: shareConstraints(res),
     audio: withAudio,
     selfBrowserSurface: "exclude",
     systemAudio: withAudio ? "include" : "exclude",

@@ -274,10 +274,15 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-ch:hover { background: var(--hover, color-mix(in srgb, var(--text) 6%, transparent)); }
 .bb-vc-ch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .bb-vc-ch > .bb-ico { width: 16px; height: 16px; color: var(--text-muted); }
+.bb-vc-ch > .bb-ico.bb-vc-ch__lock { flex: none; width: 13px; height: 13px; margin-left: -4px; }
 .bb-vc-ch__name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bb-vc-ch.is-open { background: var(--ink, var(--accent)); color: var(--on-ink, var(--on-accent)); }
 .bb-vc-ch.is-open > .bb-ico, .bb-vc-ch.is-open .bb-vc-word { color: var(--on-ink, var(--on-accent)); }
 .bb-vc-ch.is-live > .bb-ico { color: var(--success); }
+/* A person dragged over a meeting room: it lights up where they would land. */
+.bb-chatcat .bb-vc-ch.is-drop, .bb-vc-ch.is-drop { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
+.bb-vc-in li[draggable="true"], .bb-vc-pc[draggable="true"] { cursor: grab; }
+.bb-vc-in li[draggable="true"]:active { cursor: grabbing; }
 .bb-vc-chat-foot { padding: 8px 12px 12px; border-top: 1px solid var(--separator); }
 .bb-vc-chat-foot .bb-vc-dock { margin: 0; }
 
@@ -306,16 +311,17 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-chat__list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; margin: 0; padding: 12px 12px 8px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .bb-vc-chat__empty { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 16px; }
 /* A thread: others on the left with their avatar beside their last bubble, mine on the right. */
-.bb-vc-chat__msg { display: flex; align-items: flex-end; gap: 8px; min-width: 0; max-width: 88%; }
+.bb-vc-chat__msg { display: flex; align-items: flex-start; gap: 8px; min-width: 0; max-width: 88%; }
 .bb-vc-chat__msg:not(.is-cont) { margin-top: 10px; }
 .bb-vc-chat__msg:first-child { margin-top: 0; }
 .bb-vc-chat__msg.is-mine { align-self: flex-end; justify-content: flex-end; }
 .bb-vc-chat__msg.is-theirs { align-self: flex-start; }
-.bb-vc-chat__side { display: flex; flex: none; justify-content: center; width: 28px; margin-bottom: 18px; }
+/* The avatar sits level with the name above the first bubble: 28px tall, as the name and its gap. */
+.bb-vc-chat__side { display: flex; flex: none; justify-content: center; width: 28px; }
 .bb-vc-chat__body { display: flex; min-width: 0; flex-direction: column; }
 .bb-vc-chat__msg.is-mine .bb-vc-chat__body { align-items: flex-end; }
 .bb-vc-chat__msg.is-theirs .bb-vc-chat__body { align-items: flex-start; }
-.bb-vc-chat__name { margin: 0 0 2px 10px; font: 600 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-vc-chat__name { display: flex; align-items: center; min-height: 28px; margin: 0 0 2px 2px; font: 600 12px/16px var(--font-body); color: var(--text-muted); }
 .bb-vc-chat__bubble { margin: 0; padding: 7px 12px; border-radius: 16px; font: 400 14px/20px var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .is-theirs .bb-vc-chat__bubble { background: color-mix(in srgb, var(--text) 7%, var(--surface)); color: var(--text); }
 .is-mine .bb-vc-chat__bubble { background: var(--accent); color: var(--on-accent, #fff); }
@@ -409,7 +415,8 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-cb.is-active { background: color-mix(in srgb, var(--text) 9%, transparent); }
 .bb-vc-cb[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .bb-vc-cb[aria-disabled="true"]:hover { background: transparent; }
-.bb-vc-cb--leave { width: 60px; background: var(--vc-live); color: #fff; }
+/* Leave stands alone but matches the groups beside it: their 40px buttons plus 3px of padding above and below. */
+.bb-vc-cb--leave { width: 60px; height: 46px; border-radius: calc(min(var(--vc-radius), 8px) + 3px); background: var(--vc-live); color: #fff; }
 .bb-vc-cb--leave:hover { background: color-mix(in srgb, var(--vc-live) 82%, #000); }
 .bb-vc-cb--sm { width: 34px; height: 34px; }
 .bb-vc-cb--sm .bb-ico { width: 18px; height: 18px; }
@@ -450,6 +457,6 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
   .bb-vc-room .bb-vc-bar { gap: 4px; }
   .bb-vc-room .bb-vc-bar__group { padding: 2px; gap: 0; }
   .bb-vc-room .bb-vc-bar .bb-vc-cb { width: 34px; height: 36px; }
-  .bb-vc-room .bb-vc-bar .bb-vc-cb--leave { width: 44px; }
+  .bb-vc-room .bb-vc-bar .bb-vc-cb--leave { width: 44px; height: 40px; }
   .bb-vc-room .bb-vc-bar .bb-vc-cb .bb-ico { width: 18px; height: 18px; }
 }

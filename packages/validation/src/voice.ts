@@ -93,6 +93,19 @@ export const voiceChannelInput = z.object({
 });
 export type VoiceChannelInput = z.infer<typeof voiceChannelInput>;
 
+/** PUT /v1/voice/rooms/:id/access: who a meeting room is for, its allow list and its block list. */
+export const voiceRoomAccessInput = z
+  .object({
+    audience: z.enum(["everyone", "solutions", "lab", "project", "people"]),
+    projectId: idString.nullish(),
+    allowedIds: z.array(idString).max(500).default([]),
+    blockedIds: z.array(idString).max(500).default([]),
+  })
+  .refine((v) => v.audience !== "project" || !!v.projectId, { message: "Choose the project.", path: ["projectId"] })
+  .refine((v) => v.audience !== "people" || v.allowedIds.length > 0, { message: "Choose at least one person who may join.", path: ["allowedIds"] })
+  .refine((v) => !v.allowedIds.some((id) => v.blockedIds.includes(id)), { message: "Someone cannot be both allowed and blocked.", path: ["blockedIds"] });
+export type VoiceRoomAccessInput = z.infer<typeof voiceRoomAccessInput>;
+
 export const voiceCallInput = z.object({ conversationId: idString, video: z.boolean().default(false) });
 
 export const voiceMeInput = z.object({ doNotDisturb: z.boolean() });

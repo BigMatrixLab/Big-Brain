@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv, Env } from "../../env";
 import { conflict, forbidden, invalid, notFound } from "../../common/errors";
-import { isAdmin } from "../../common/permissions";
+import { isAdmin, isSuperadmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
 import type { RoomMeta } from "../../durable/voice-room";
 import { canRead, postRestrictionFor, type ConversationRow, type MemberRow } from "../chat/access";
@@ -20,7 +20,10 @@ import { canRead, postRestrictionFor, type ConversationRow, type MemberRow } fro
  *    get nothing extra (chat's rule).
  *  - text channel rooms ("channel"): gone. They are still read so nobody is stuck
  *    in one, but nobody joins them, and presence lists leave them out.
- *  - a voice channel's switch, mode, name and position: Admins and Superadmins.
+ *  - an Admin can make a voice channel invite only (just the people on its allow list, plus Admins and
+ *    Superadmins) and block people from it whatever its audience (voice_room_people). Superadmins cannot be
+ *    blocked.
+ *  - a voice channel's switch, mode, name, position and access: Admins and Superadmins.
  *  - moderating: Admins and Superadmins, plus a project's leads in its voice channel.
  */
 
@@ -48,6 +51,8 @@ export interface ChannelViewer {
   projects: Map<string, ProjectRole>;
   /** The viewer's entities ("solutions", "lab"). Left empty for Admins, who see everything. */
   entities: Set<string>;
+  /** The viewer's own rule in each meeting room that has one: on its allow list, or blocked. */
+  rules: Map<string, "allow" | "block">;
 }
 
 export function defaultEnabled(conv: Pick<ConversationRow, "kind">): boolean {
@@ -85,7 +90,7 @@ export async function loadSettings(db: Db, roomIds: string[]): Promise<Map<strin
  * The viewer's projects and entities, for voice channels. At most two queries:
  * project memberships (all, or only these ids; none for an empty list) and entities when asked.
  */
-export async function loadChannelViewer(db: Db, viewer: Viewer, need: { projectIds?: string[]; entities: boolean }): Promise<ChannelViewer> {
+export async function loadChannelViewer(db: Db, viewer: Viewer, need: { projectIds?: string[]; entities: boolean; roomIds?: string[] }): Promise<ChannelViewer> {
   const projects = new Map<string, ProjectRole>();
   if (need.projectIds === undefined || need.projectIds.length > 0) {
     const rows = await db
@@ -106,17 +111,37 @@ export async function loadChannelViewer(db: Db, viewer: Viewer, need: { projectI
     const rows = await db.select({ entityId: schema.userEntities.entityId }).from(schema.userEntities).where(eq(schema.userEntities.userId, viewer.id)).all();
     for (const r of rows) entities.add(r.entityId);
   }
-  return { viewer, projects, entities };
+  // The viewer's own allow and block rules (all rooms, or only these): one query.
+  const rules = new Map<string, "allow" | "block">();
+  if (need.roomIds === undefined || need.roomIds.length > 0) {
+    const rows = await db
+      .select({ roomId: schema.voiceRoomPeople.roomId, rule: schema.voiceRoomPeople.rule })
+      .from(schema.voiceRoomPeople)
+      .where(and(eq(schema.voiceRoomPeople.userId, viewer.id), need.roomIds ? inArray(schema.voiceRoomPeople.roomId, need.roomIds) : undefined))
+      .all();
+    for (const r of rows) rules.set(r.roomId, r.rule);
+  }
+  return { viewer, projects, entities, rules };
 }
 
 /** Whether the viewer may see and use a voice channel (it may still be switched off). */
-export function canSeeChannel(row: Pick<SettingsRow, "projectId" | "entityScope">, cv: ChannelViewer): boolean {
+export function canSeeChannel(row: Pick<SettingsRow, "id" | "projectId" | "entityScope" | "inviteOnly">, cv: ChannelViewer): boolean {
+  const rule = cv.rules.get(row.id);
+  // Blocked: kept out whatever the audience. Nobody can block a Superadmin.
+  if (rule === "block" && !isSuperadmin(cv.viewer)) return false;
   if (isAdmin(cv.viewer)) return true;
+  if (row.inviteOnly) return rule === "allow";
   if (row.projectId) return cv.projects.has(row.projectId);
   if (row.entityScope) return cv.entities.has(row.entityScope);
   return true;
 }
 
+/** Why someone may not use a meeting room, in one sentence. */
+function roomRefusal(row: Pick<SettingsRow, "id" | "projectId" | "inviteOnly">, cv: ChannelViewer): string {
+  if (cv.rules.get(row.id) === "block") return "You cannot join this meeting room.";
+  if (row.inviteOnly) return "This meeting room is only for the people an Admin chose.";
+  return row.projectId ? "This voice channel is for the project's members." : "This voice channel is for people in another entity.";
+}
 /** A DM room's name: the other people's first names. One query. */
 async function dmName(db: Db, conversationId: string, viewerId: string): Promise<string> {
   const rows = await db
@@ -174,8 +199,8 @@ export async function requireRoom(c: Context<AppEnv>, viewer: Viewer, roomId: st
   if (roomId.startsWith(LOUNGE_PREFIX)) {
     const row = (await loadSettings(db, [roomId])).get(roomId);
     if (!row || row.kind !== "lounge") notFound("That voice channel");
-    const cv = await loadChannelViewer(db, viewer, { projectIds: row.projectId ? [row.projectId] : [], entities: !!row.entityScope });
-    if (!canSeeChannel(row, cv)) forbidden(row.projectId ? "This voice channel is for the project's members." : "This voice channel is for people in another entity.");
+    const cv = await loadChannelViewer(db, viewer, { projectIds: row.projectId ? [row.projectId] : [], entities: !!row.entityScope, roomIds: [row.id] });
+    if (!canSeeChannel(row, cv)) forbidden(roomRefusal(row, cv));
     return describeVoiceChannel(row, cv);
   }
   const conv = await db.select().from(schema.conversations).where(eq(schema.conversations.id, roomId)).get();

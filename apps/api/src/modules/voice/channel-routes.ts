@@ -70,6 +70,7 @@ function toChannel(row: SettingsRow, projectName: string | null, summary: VoiceR
     meeting,
     enabled: row.enabled,
     mode: row.mode,
+    inviteOnly: row.inviteOnly,
     summary,
   };
 }
@@ -104,6 +105,7 @@ async function createChannel(c: Context<AppEnv>, viewer: Viewer, input: VoiceCha
     categoryId: null,
     enabled: true,
     mode: "voice",
+    inviteOnly: false,
     createdAt: now,
     updatedAt: now,
     createdBy: viewer.id,
@@ -142,7 +144,7 @@ channelRoutes.post("/v1/voice/channels", async (c) => {
   const viewer = requireLevel(c, "admin", "Only Admins and Superadmins create voice channels.");
   const input = await parseBody(c, voiceChannelInput);
   const { row, projectName } = await createChannel(c, viewer, input);
-  const access = describeVoiceChannel(row, { viewer, projects: new Map(), entities: new Set() });
+  const access = describeVoiceChannel(row, { viewer, projects: new Map(), entities: new Set(), rules: new Map() });
   return c.json<VoiceChannel>(toChannel(row, projectName, toSummary(access, null)), 201);
 });
 
@@ -164,7 +166,7 @@ channelRoutes.post("/v1/voice/lounges", async (c) => {
   const viewer = requireLevel(c, "admin", "Only Admins and Superadmins create voice channels.");
   const { name } = await parseBody(c, voiceLoungeInput);
   const { row } = await createChannel(c, viewer, { name });
-  return c.json<VoiceRoomSummary>(toSummary(describeVoiceChannel(row, { viewer, projects: new Map(), entities: new Set() }), null), 201);
+  return c.json<VoiceRoomSummary>(toSummary(describeVoiceChannel(row, { viewer, projects: new Map(), entities: new Set(), rules: new Map() }), null), 201);
 });
 
 channelRoutes.delete("/v1/voice/lounges/:id", async (c) => {

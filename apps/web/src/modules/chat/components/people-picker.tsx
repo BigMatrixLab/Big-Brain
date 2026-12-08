@@ -13,10 +13,12 @@ export interface PeoplePickerProps {
   legend: string;
   max?: number;
   error?: string | null;
+  /** A shorter list, for dialogs that show two pickers. */
+  compact?: boolean;
 }
 
 /** Search plus a checkbox list of people, for new messages and private channels. */
-export function PeoplePicker({ people, selected, onChange, legend, max, error }: PeoplePickerProps) {
+export function PeoplePicker({ people, selected, onChange, legend, max, error, compact = false }: PeoplePickerProps) {
   const [query, setQuery] = useState("");
   const legendId = useId();
   const q = query.trim().toLowerCase();
@@ -30,7 +32,7 @@ export function PeoplePicker({ people, selected, onChange, legend, max, error }:
         {selected.length > 0 ? <span className="bb-muted font-normal">{` · ${selected.length} picked`}</span> : null}
       </legend>
       <SearchField label="Find people" placeholder="Find people by name or role" value={query} onValueChange={setQuery} className="w-full" />
-      <ul className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto rounded-control border border-separator p-1" aria-labelledby={legendId}>
+      <ul className={`m-0 flex ${compact ? "max-h-44" : "max-h-64"} list-none flex-col gap-0.5 overflow-y-auto rounded-control border border-separator p-1`} aria-labelledby={legendId}>
         {shown.map((p) => {
           const checked = selected.includes(p.id);
           return (

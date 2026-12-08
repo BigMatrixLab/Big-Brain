@@ -269,7 +269,7 @@ export function ChatMessage({
     <article
       ref={touch.ref}
       onPointerUp={touch.onPointerUp}
-      className={cx("bb-msg group", (hovered || menu.open || touch.open) && "is-hovered", grouped && "py-0.5", className)}
+      className={cx("bb-msg group", own && "is-own", (hovered || menu.open || touch.open) && "is-hovered", grouped && "py-0.5", className)}
       aria-busy={sending || undefined}
       aria-label={grouped && author ? `${author.name}, ${formatTime(message.createdAt)}` : undefined}
     >
@@ -470,13 +470,13 @@ export function ChatMessage({
         {settled &&
           replies > 0 &&
           (threadHref ? (
-            <a className="bb-msg__thread self-start" href={threadHref}>
+            <a className={cx("bb-msg__thread", own ? "self-end" : "self-start")} href={threadHref}>
               {threadText}
             </a>
           ) : (
             <button
               type="button"
-              className="bb-msg__thread cursor-pointer self-start border-0 bg-transparent p-0 font-[inherit]"
+              className={cx("bb-msg__thread cursor-pointer border-0 bg-transparent p-0 font-[inherit]", own ? "self-end" : "self-start")}
               onClick={() => onReply?.(message.id)}
               disabled={!onReply}
             >

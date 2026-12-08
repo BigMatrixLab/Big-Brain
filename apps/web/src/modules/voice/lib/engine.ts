@@ -5,7 +5,7 @@ import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
 import { ApiError } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
 import { deviceId as localDeviceId, deviceKind } from "./device";
-import { CAMERA_LAYERS, LevelMeter, getCamera, getMic, getScreen, screenDegradation, screenLayers } from "./media";
+import { CAMERA_LAYERS, LevelMeter, getCamera, getMic, getScreen, screenDegradation, screenLayers, shareConstraints, type ShareResolution } from "./media";
 import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
@@ -37,6 +37,8 @@ export interface VoiceSnapshot {
   camera: MediaStream | null;
   screen: MediaStream | null;
   sharing: { mode: VoiceShareMode; audio: boolean } | null;
+  /** The share quality the sharer picked (More, Share quality); kept for the next share in this call. */
+  shareRes: ShareResolution;
   talking: boolean;
   remote: Record<TrackKey, MediaStreamTrack>;
   watching: string[];
@@ -55,6 +57,7 @@ const IDLE: Omit<VoiceSnapshot, "deviceId"> = {
   camera: null,
   screen: null,
   sharing: null,
+  shareRes: "auto",
   talking: false,
   remote: {},
   watching: [],
@@ -499,7 +502,7 @@ export class VoiceEngine {
    */
   async goLive(mode: VoiceShareMode = "detail"): Promise<void> {
     if (this.snap.screen) await this.stopLive();
-    const capture = await getScreen(mode);
+    const capture = await getScreen(mode, this.snap.shareRes);
     const stream = new MediaStream([capture.video, ...(capture.audio ? [capture.audio] : [])]);
     // The browser's own "Stop sharing" bar ends the tracks; either one ending ends the share.
     for (const t of stream.getTracks()) t.addEventListener("ended", () => void this.stopLive(stream));
@@ -536,7 +539,8 @@ export class VoiceEngine {
     const sound = this.snap.screen?.getAudioTracks()[0];
     if (!video || !this.snap.sharing || !this.transport) return;
     const mode = this.snap.sharing.mode;
-    const layers = screenLayers(mode, video.getSettings().width ?? 1920);
+    const s = video.getSettings();
+    const layers = screenLayers(mode, s.width ?? 1920, s.height);
     await this.transport.publish([{ name: "screen", track: video, encodings: layers }, ...(sound ? [{ name: "screen_audio" as const, track: sound }] : [])]);
     await this.transport.tune("screen", layers, screenDegradation(mode)).catch(() => undefined);
   }
@@ -547,10 +551,24 @@ export class VoiceEngine {
     if (!video || !this.snap.sharing || this.snap.sharing.mode === mode) return;
     video.contentHint = mode === "detail" ? "detail" : "motion";
     this.set({ sharing: { ...this.snap.sharing, mode } });
-    await this.transport?.tune("screen", screenLayers(mode, video.getSettings().width ?? 1920), screenDegradation(mode)).catch(() => undefined);
+    const s = video.getSettings();
+    await this.transport?.tune("screen", screenLayers(mode, s.width ?? 1920, s.height), screenDegradation(mode)).catch(() => undefined);
     this.send({ type: "state", sharing: this.snap.sharing });
   }
 
+  /**
+   * Share quality: Auto (the screen's own size, up to 1080p) or 1080p, 720p, 480p, 360p. Applied to the share that
+   * is running (the browser scales the capture, the layers follow its new size) and kept for the next share in this call.
+   */
+  async setShareResolution(res: ShareResolution): Promise<void> {
+    this.set({ shareRes: res });
+    const video = this.snap.screen?.getVideoTracks()[0];
+    if (!video || !this.snap.sharing) return;
+    await video.applyConstraints(shareConstraints(res)).catch(() => undefined);
+    const s = video.getSettings();
+    const mode = this.snap.sharing.mode;
+    await this.transport?.tune("screen", screenLayers(mode, s.width ?? 1920, s.height), screenDegradation(mode)).catch(() => undefined);
+  }
   /**
    * Ends the share. The room hears "not sharing" first, so the Live badge goes at once even if taking the track
    * off the SFU is slow or fails (the server also ends a share whose screen track closes). `only`: an `ended`

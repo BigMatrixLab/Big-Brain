@@ -7,6 +7,8 @@ import type { VoicePresencePerson, VoiceRoomSummary } from "@big-brain/types";
 import { IconButton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
+import { canMovePeople, personDragProps } from "../lib/person-drag";
 import { roomPeople } from "../lib/people";
 import { usePushedPresence } from "../lib/presence";
 import { initials } from "../lib/format";
@@ -82,6 +84,9 @@ function Word({ p }: { p: VoicePresencePerson }) {
 /** The people in a conversation's room, under its row in the chat list. The room the viewer is in shows live state. */
 export function RoomPresence({ conversationId, summary }: { conversationId: string; summary: VoiceRoomSummary | undefined }) {
   const { snap } = useVoice();
+  const { viewer } = useViewer();
+  // Admins and Superadmins drag someone from here onto another meeting room to move them.
+  const movable = canMovePeople(viewer.level) && conversationId.startsWith("lng_");
   const pushed = usePushedPresence(conversationId);
   const live = snap.roomId === conversationId && snap.room ? roomPeople(snap.room, "") : null;
   // The room you are in shows its live state; others what the presence socket pushed, else the last list.
@@ -92,7 +97,7 @@ export function RoomPresence({ conversationId, summary }: { conversationId: stri
   return (
     <ul className="bb-vc-in" aria-label={`In the voice room, ${people.length}`}>
       {people.map((p) => (
-        <li key={p.id}>
+        <li key={p.id} {...personDragProps(movable && p.id !== viewer.id, { userId: p.id, name: p.name, fromRoomId: conversationId })}>
           <span className={`bb-vc-face bb-vc-face--sm${p.speaking ? " is-speaking" : ""}`} aria-hidden>
             {initials(p.name)}
           </span>

@@ -1,12 +1,13 @@
-import type { VoiceChannel, VoiceChatMessage, VoicePresenceEvent, VoiceRoomState as RoomStateType, VoiceDevice, VoiceLineEvent, VoicePerson, VoiceRoomEvent, VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
+import type { VoiceChannel, VoiceChatMessage, VoicePresenceEvent, VoiceRoomState as RoomStateType, VoiceDevice, VoiceLineEvent, VoicePerson, VoiceRoomAccess, VoiceRoomEvent, VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
 import { ApiError } from "../errors";
-import { personRef } from "../mock/fixtures";
+import { people as mockPeople, personRef, projectSeeds } from "../mock/fixtures";
 import { conflict, invalid, mockList, mockRead, mockWrite, notFound, viewer } from "../mock/transport";
 import { CHANNEL_SEEDS } from "./chat";
 import type { VoiceApi } from "./voice";
 import { voiceChannelCategory } from "@big-brain/shared";
 import { mockVoiceCategory } from "./chat-categories-mock";
-import { CHANNEL_ROOMS_MOVED, access, addChannel, findChannel, projectNameOf, removeChannel, resetMockChannels, visibleChannels } from "./voice-mock-access";
+import { CHANNEL_ROOMS_MOVED, access, addChannel, canSeeChannel, findChannel, projectNameOf, removeChannel, resetMockChannels, visibleChannels } from "./voice-mock-access";
+import type { VoiceChannelSeed } from "./voice-channels-seed";
 
 /*
  * Mock voice: rooms in memory with demo people already inside, so the dock,
@@ -129,12 +130,26 @@ function summary(roomId: string): VoiceRoomSummary {
   };
 }
 
+/** A meeting room's access, as the API answers it. */
+function accessOf(c: VoiceChannelSeed): VoiceRoomAccess {
+  const refs = (ids: string[] | undefined) => (ids ?? []).map((id) => personRef(id)).sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    roomId: c.id,
+    audience: c.inviteOnly ? "people" : c.projectId ? "project" : (c.entityScope ?? "everyone"),
+    projectId: c.projectId,
+    projectName: projectNameOf(c),
+    allowed: refs(c.inviteOnly ? c.allowed : []),
+    blocked: refs(c.blocked),
+    cannotBlockIds: [...new Set([viewer().id, ...mockPeople.filter((p) => p.level === "superadmin").map((p) => p.id)])],
+  };
+}
+
 function channelOf(id: string): VoiceChannel {
   const c = findChannel(id);
   if (!c) notFound("That voice channel");
   const s = summary(id);
   const placed = mockVoiceCategory(c.id, voiceChannelCategory(c), c.position);
-  return { id: c.id, name: c.name, projectId: c.projectId, projectName: projectNameOf(c), entityScope: c.entityScope, position: placed.position, categoryId: placed.categoryId, meeting: null, enabled: s.enabled, mode: s.mode, summary: s };
+  return { id: c.id, name: c.name, projectId: c.projectId, projectName: projectNameOf(c), entityScope: c.entityScope, position: placed.position, categoryId: placed.categoryId, meeting: null, enabled: s.enabled, mode: s.mode, inviteOnly: !!c.inviteOnly, summary: s };
 }
 
 function emit(roomId: string, event: VoiceRoomEvent = { type: "room", room: structuredClone(roomOf(roomId).state) }): void {
@@ -273,6 +288,45 @@ export function mockVoiceApi(): VoiceApi {
         syncPeople(room.state);
         emit(id);
         return summary(id);
+      }),
+    roomAccess: (id) =>
+      mockRead(() => {
+        const a = access(id);
+        const channel = findChannel(id);
+        if (!a.canManage || !channel) throw new ApiError("forbidden", "Only Admins and Superadmins see who may use a meeting room.", 403);
+        return accessOf(channel);
+      }),
+    setRoomAccess: (id, input) =>
+      mockWrite(() => {
+        const a = access(id);
+        const channel = findChannel(id);
+        if (!a.canManage || !channel) throw new ApiError("forbidden", "Only Admins and Superadmins change who may use a meeting room.", 403);
+        const allowed = input.audience === "people" ? [...new Set(input.allowedIds)] : [];
+        const blocked = [...new Set(input.blockedIds)];
+        if (input.audience === "project" && !input.projectId) invalid("Choose the project.");
+        if (input.audience === "people" && allowed.length === 0) invalid("Choose at least one person who may join.");
+        if (allowed.some((u) => blocked.includes(u))) invalid("Someone cannot be both allowed and blocked.");
+        const everyone = [...allowed, ...blocked].map((u) => mockPeople.find((p) => p.id === u));
+        if (everyone.some((p) => !p)) notFound("One of those people");
+        if (blocked.some((u) => mockPeople.find((p) => p.id === u)?.level === "superadmin")) invalid("Superadmins cannot be blocked from a meeting room.");
+        if (blocked.includes(viewer().id)) invalid("You cannot block yourself.");
+        if (input.audience === "everyone") Object.assign(channel, { projectId: null, entityScope: null });
+        else if (input.audience === "solutions" || input.audience === "lab") Object.assign(channel, { projectId: null, entityScope: input.audience });
+        else if (input.audience === "project") {
+          const project = projectSeeds.find((p) => p.id === input.projectId);
+          if (!project) notFound("That project");
+          Object.assign(channel, { projectId: project.id, entityScope: project.entityId });
+        }
+        Object.assign(channel, { inviteOnly: input.audience === "people", allowed, blocked });
+        // Anyone inside who may no longer use the room leaves it now.
+        const room = roomOf(id);
+        room.state.devices = room.state.devices.filter((d) => {
+          const person = mockPeople.find((p) => p.id === d.userId);
+          return !person || d.userId === viewer().id || canSeeChannel(channel, person);
+        });
+        syncPeople(room.state);
+        emit(id);
+        return accessOf(channel);
       }),
     join: (id, input) =>
       mockWrite(() => {

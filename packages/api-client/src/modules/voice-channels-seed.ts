@@ -12,6 +12,11 @@ export interface VoiceChannelSeed {
   projectId: string | null;
   entityScope: VoiceEntityScope | null;
   position: number;
+  /** Only the people on llowed (plus Admins and Superadmins) use it. */
+  inviteOnly?: boolean;
+  allowed?: string[];
+  /** Kept out whatever the audience. */
+  blocked?: string[];
 }
 
 const byName = [...projectSeeds].sort((a, b) => a.name.localeCompare(b.name));

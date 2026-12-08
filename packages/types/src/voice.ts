@@ -1,3 +1,5 @@
+import type { PersonRef } from "./core";
+
 // Voice, video and screen streaming (docs/01-product/voice-and-video-plan.md, decision 0016).
 // Live state only: nothing here is stored after a room empties.
 
@@ -147,7 +149,35 @@ export interface VoiceChannel {
   meeting: VoiceChannelMeeting | null;
   enabled: boolean;
   mode: VoiceRoomMode;
+  /** Only the people an Admin chose (plus Admins and Superadmins) use it. */
+  inviteOnly: boolean;
   summary: VoiceRoomSummary;
+}
+
+/** Who a meeting room is for: everyone, one entity, one project's members, or only people an Admin chose. */
+export type VoiceAudience = "everyone" | "solutions" | "lab" | "project" | "people";
+
+/** GET /v1/voice/rooms/:id/access (Admins and Superadmins): who may use a meeting room. */
+export interface VoiceRoomAccess {
+  roomId: string;
+  audience: VoiceAudience;
+  projectId: string | null;
+  projectName: string | null;
+  /** "people": the people who may join. Admins and Superadmins always may. */
+  allowed: PersonRef[];
+  /** Kept out whatever the audience. Superadmins cannot be blocked. */
+  blocked: PersonRef[];
+  /** People the viewer cannot block: Superadmins, and the viewer. */
+  cannotBlockIds: string[];
+}
+
+/** PUT /v1/voice/rooms/:id/access. */
+export interface VoiceRoomAccessInput {
+  audience: VoiceAudience;
+  /** "project": the project whose members use it. */
+  projectId?: string | null;
+  allowedIds: string[];
+  blockedIds: string[];
 }
 
 /** POST /v1/voice/channels (Admins and Superadmins). */

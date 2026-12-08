@@ -11,6 +11,7 @@ import { requireLevel, requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import { canRead } from "../chat/access";
 import { CHANNEL_ROOMS_MOVED, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
+import { accessRoutes } from "./access-routes";
 import { callRoutes } from "./call-routes";
 import { channelRoutes } from "./channel-routes";
 import { channelMeetings } from "./meetings";
@@ -178,5 +179,6 @@ routes.post("/v1/voice/rooms/:id/stage", async (c) => {
 });
 
 routes.route("/", channelRoutes);
+routes.route("/", accessRoutes);
 routes.route("/", trackRoutes);
 routes.route("/", callRoutes);

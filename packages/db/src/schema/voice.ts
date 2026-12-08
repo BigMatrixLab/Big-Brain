@@ -31,6 +31,11 @@ export const voiceRooms = sqliteTable(
     categoryId: text("category_id"),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
     mode: text("mode", { enum: ["voice", "music"] }).notNull().default("voice"),
+    /**
+     * Voice channels only: just the people on its allow list (voice_room_people, rule "allow") use it, plus Admins
+     * and Superadmins. The project and entity above are kept, but do not open it to anyone while this is on.
+     */
+    inviteOnly: integer("invite_only", { mode: "boolean" }).notNull().default(false),
     ...stamps,
     ...softDelete,
   },
@@ -39,4 +44,21 @@ export const voiceRooms = sqliteTable(
     index("voice_rooms_kind_idx").on(t.kind),
     index("voice_rooms_project_idx").on(t.projectId),
   ],
+);
+
+/**
+ * A voice channel's people rules, set by Admins and Superadmins: "allow" puts someone on an invite-only room's
+ * list; "block" keeps someone out of the room whatever its audience (Superadmins cannot be blocked). One rule per
+ * person per room. Removing a rule deletes its row; the change is in the audit log.
+ */
+export const voiceRoomPeople = sqliteTable(
+  "voice_room_people",
+  {
+    roomId: text("room_id").notNull(),
+    userId: text("user_id").notNull(),
+    rule: text("rule", { enum: ["allow", "block"] }).notNull(),
+    createdAt: integer("created_at").notNull(),
+    createdBy: text("created_by"),
+  },
+  (t) => [uniqueIndex("voice_room_people_room_user_idx").on(t.roomId, t.userId), index("voice_room_people_user_idx").on(t.userId)],
 );
