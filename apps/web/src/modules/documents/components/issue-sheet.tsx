@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronRight, CloudCheck, Download, FileText, Plus, Stamp, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ChevronRight, CloudCheck, Download, FilePlus2, FileText, Plus, Stamp, TriangleAlert } from "lucide-react";
 import { formatTime } from "@big-brain/shared";
 import { DOCUMENT_OPTION_PREFIX, DOCUMENT_TEXT_PREFIX } from "@big-brain/types";
-import type { DocumentFields, DocumentRecord, DocumentType, EntityId, Person } from "@big-brain/types";
+import type { DocumentFields, DocumentRecord, DocumentRequest, DocumentType, EntityId, Person } from "@big-brain/types";
 import { optionOn, type DocumentRenderData } from "@big-brain/document-templates";
 import { categoryPath, DEFAULT_CATEGORIES, defaultIssuedCategory } from "@big-brain/api-client/modules/documents-hub";
 import {
@@ -29,6 +29,7 @@ import { PageError, PageSkeleton } from "@/shell/states";
 import { ENTITY_LABEL, verifyUrl } from "../lib/documents";
 import { fieldErrors, firstIncompleteStep, ISSUE_STEPS, mergePrefill, needsPerson, type IssueDraft } from "../lib/issue-form";
 import { useDocumentDownload } from "../lib/use-document-download";
+import { article } from "./document-requests";
 import { EditableDocument } from "./editable-document";
 import { ScaledDocument } from "./scaled-document";
 
@@ -42,6 +43,8 @@ export interface IssueSheetProps {
   draftId?: string | null;
   /** Chooses the person up front, as when issuing from their profile. */
   personId?: string | null;
+  /** Issues what this person asked for: type, person and purpose filled in, and the request marked issued. */
+  request?: DocumentRequest | null;
   onClose: () => void;
   /** After issuing: open the new document (the Hub shows its sheet). */
   onOpenIssued?: (record: DocumentRecord) => void;
@@ -53,7 +56,7 @@ export interface IssueSheetProps {
  * Issue a document in a wide side sheet (HANDOFF page 22, in 3 steps): type, entity and person on one
  * screen, the details, then the preview and Issue. Admin and Superadmin; the Hub only opens it for them.
  */
-export function IssueSheet({ open, draftId = null, personId = null, onClose, onOpenIssued, onChanged }: IssueSheetProps) {
+export function IssueSheet({ open, draftId = null, personId = null, request = null, onClose, onOpenIssued, onChanged }: IssueSheetProps) {
   const [dirty, setDirty] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const close = () => {
@@ -69,9 +72,10 @@ export function IssueSheet({ open, draftId = null, personId = null, onClose, onO
     <Sheet open={open} onClose={close} title={draftId ? "Continue draft" : "Issue a document"} className="md:max-w-[780px]! sm:max-w-[640px]">
       {open ? (
         <IssueLoader
-          key={draftId ?? "new"}
+          key={draftId ?? request?.id ?? "new"}
           draftId={draftId}
-          personId={personId}
+          personId={request?.person.id ?? personId}
+          request={request}
           onDirty={setDirty}
           confirming={confirming}
           onKeepEditing={() => setConfirming(false)}
@@ -87,6 +91,7 @@ export function IssueSheet({ open, draftId = null, personId = null, onClose, onO
 interface LoaderProps {
   draftId: string | null;
   personId: string | null;
+  request: DocumentRequest | null;
   onDirty: (dirty: boolean) => void;
   confirming: boolean;
   onKeepEditing: () => void;
@@ -137,7 +142,15 @@ function IssueLoader(props: LoaderProps) {
   return <IssueFlow {...props} types={types.data} people={people.data} draft={draft.data} />;
 }
 
-function draftFrom(record: DocumentRecord | null, personId: string | null): IssueDraft {
+function draftFrom(record: DocumentRecord | null, personId: string | null, request: DocumentRequest | null, types: DocumentType[], people: Person[]): IssueDraft {
+  if (!record && request) {
+    // The type and person they asked for, their entity when they belong to one only, and what it is for.
+    const type = types.find((t) => t.id === request.typeId);
+    const entities = people.find((p) => p.id === request.person.id)?.entityIds ?? [];
+    const entityId = entities.length === 1 && entities[0] && type?.entityIds.includes(entities[0]) ? entities[0] : null;
+    const fields: DocumentFields = type?.fields.some((d) => d.id === "purpose") ? { purpose: request.purpose } : {};
+    return { typeId: type?.id ?? null, entityId, personId: request.person.id, fields };
+  }
   if (!record) return { ...EMPTY_DRAFT, personId };
   return { typeId: record.typeId, entityId: record.entityId, personId: record.person?.id ?? null, fields: record.fields };
 }
@@ -154,6 +167,7 @@ function IssueFlow({
   people,
   draft: savedDraft,
   personId: presetPerson,
+  request,
   onDirty,
   confirming,
   onKeepEditing,
@@ -162,7 +176,9 @@ function IssueFlow({
   onChanged,
 }: LoaderProps & { types: DocumentType[]; people: Person[]; draft: DocumentRecord | null }) {
   const { toast } = useToast();
-  const initial = draftFrom(savedDraft, presetPerson);
+  const initial = draftFrom(savedDraft, presetPerson, request, types, people);
+  // The request this answers; cleared by Issue another.
+  const [answering, setAnswering] = useState<DocumentRequest | null>(request);
   const [form, setForm] = useState<IssueDraft>(initial);
   const [step, setStep] = useState(() => (savedDraft ? firstIncompleteStep(initial, types.find((t) => t.id === initial.typeId)) : 0));
   const [draftId, setDraftId] = useState<string | null>(savedDraft?.id ?? null);
@@ -222,6 +238,7 @@ function IssueFlow({
       entityId: form.entityId as EntityId,
       personId: forPerson ? form.personId : null,
       fields: form.fields,
+      requestId: answering?.id,
     }),
   );
 
@@ -311,7 +328,8 @@ function IssueFlow({
   }, [issuing.error]);
 
   const reset = () => {
-    setForm({ ...EMPTY_DRAFT, personId: presetPerson });
+    setAnswering(null);
+    setForm({ ...EMPTY_DRAFT, personId: answering ? null : presetPerson });
     setDraftId(null);
     setSavedAt(null);
     setIssued(null);
@@ -364,6 +382,13 @@ function IssueFlow({
           </h3>
           {step > 0 && summary ? <Note>{summary}</Note> : null}
         </div>
+        {answering ? (
+          <Alert tone="info" icon={FilePlus2} title={`${answering.person.name} asked for ${article(answering.typeName)}`}>
+            For: {answering.purpose}
+            {answering.note ? <span className="block">{answering.note}</span> : null}
+            <span className="block">Once you issue it, it shows in their documents and they are told.</span>
+          </Alert>
+        ) : null}
       </div>
 
       <div className="flex-1 px-4 py-4 sm:px-5">
@@ -435,9 +460,11 @@ function IssueFlow({
             urgent
             actions={
               <>
-                <Button size="sm" variant="solid" onClick={() => void onSaveDraft().then((ok) => ok && onLeave())} busy={saving.busy} busyLabel="Saving...">
-                  Save draft and close
-                </Button>
+                {answering ? null : (
+                  <Button size="sm" variant="solid" onClick={() => void onSaveDraft().then((ok) => ok && onLeave())} busy={saving.busy} busyLabel="Saving...">
+                    Save draft and close
+                  </Button>
+                )}
                 <Button size="sm" variant="secondary" onClick={onLeave}>
                   Discard changes
                 </Button>
@@ -463,9 +490,12 @@ function IssueFlow({
               Draft saved {formatTime(savedAt)}
             </span>
           ) : null}
-          <Button variant="secondary" onClick={() => void onSaveDraft()} busy={saving.busy} busyLabel="Saving..." disabled={issuing.busy}>
-            Save draft
-          </Button>
+          {/* A request is answered in one go: a draft would lose the link to it. */}
+          {answering ? null : (
+            <Button variant="secondary" onClick={() => void onSaveDraft()} busy={saving.busy} busyLabel="Saving..." disabled={issuing.busy}>
+              Save draft
+            </Button>
+          )}
           {isLast ? (
             <Button variant="solid" icon={Stamp} onClick={onIssue} busy={issuing.busy} busyLabel="Issuing..." disabled={prefill.status !== "ready" || !prefill.data}>
               Issue document

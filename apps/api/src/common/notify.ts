@@ -57,6 +57,9 @@ export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | nul
   leave_decided: "leave",
   leave_cancelled: "leave",
   document_issued: "document_issued",
+  // A request for a letter (to Admins and Superadmins), and a declined one (to the person): always sent.
+  document_requested: null,
+  document_request_declined: null,
   document_expiring: "document_expiry",
   storage_warning: null,
   // Asking to delete a confidential file, and the answer, are always sent: they are not something to switch off.

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { HardDrive, Timer, Archive, ArchiveRestore, CircleAlert, Download, Ellipsis, Eye, FilePlus2, FileText, FolderInput, FolderUp, Lock, Pencil, Plus, RotateCcw, SearchX, Tag, Trash2, X } from "lucide-react";
 import { dhakaDayKey, formatDate } from "@big-brain/shared";
 import { categoryPath } from "@big-brain/api-client/modules/documents-hub";
-import type { DocumentRecord, HubItem, HubItemsPage, HubView } from "@big-brain/types";
+import type { DocumentRecord, DocumentRequest, HubItem, HubItemsPage, HubView } from "@big-brain/types";
 import {
   Button,
   DOCUMENT_KIND_LOOK,
@@ -32,6 +32,7 @@ import { PageHeader } from "@/shell/page-header";
 import { RequireLevel } from "@/shell/states";
 import { DocumentStatusTag, STATUS_OPTIONS } from "../components/document-status";
 import { DeletionRequestsBanner } from "../components/deletion-controls";
+import { RequestsBanner } from "../components/document-requests";
 import { ExplorerLayout } from "../components/explorer/explorer-view";
 import { LayoutSwitch } from "../components/explorer/layout-switch";
 import { HubItemSheet } from "../components/hub-item-sheet";
@@ -177,6 +178,10 @@ function DocumentHub() {
   const storage = useResource(() => (superadmin ? api.documents.storage() : Promise.resolve(null)), [superadmin, version]);
   // Confidential files waiting for a second Superadmin (the notice links here with ?deletion=<request>).
   const deletions = useResource(() => (superadmin ? api.documents.deletionRequests() : Promise.resolve([])), [superadmin, version]);
+  // Letters and certificates people asked for, waiting to be issued or declined.
+  const requests = useResource(() => api.documents.requests({ status: "pending" }), [version]);
+  // The request being issued, kept while the list reloads after it is issued.
+  const [answering, setAnswering] = useState<DocumentRequest | null>(null);
   const deletionParam = params.get("deletion");
   useEffect(() => {
     if (!deletionParam || deletions.status !== "ready") return;
@@ -343,6 +348,15 @@ function DocumentHub() {
           </>
         }
       />
+
+      {requests.status === "ready" && requests.data.length > 0 ? (
+        <div className="mb-4 shrink-0">
+          <RequestsBanner requests={requests.data} onIssue={(r) => {
+              setAnswering(r);
+              updateParams({ issue: "new" });
+            }} onDeclined={refresh} />
+        </div>
+      ) : null}
 
       {superadmin && deletions.status === "ready" && deletions.data.length > 0 ? (
         <div className="mb-4 shrink-0">
@@ -527,10 +541,15 @@ function DocumentHub() {
         open={issue !== null}
         draftId={issue && issue !== "new" ? issue : null}
         personId={params.get("for")}
-        onClose={() => updateParams({ issue: null, for: null })}
+        request={issue === "new" ? answering : null}
+        onClose={() => {
+          setAnswering(null);
+          updateParams({ issue: null, for: null });
+        }}
         onChanged={refresh}
         onOpenIssued={(record) => {
           setOpenedTitle(titleOf({ ...record, kind: "issued" }));
+          setAnswering(null);
           updateParams({ issue: null, for: null, open: `issued:${record.id}` });
         }}
       />

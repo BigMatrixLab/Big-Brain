@@ -52,6 +52,9 @@ export type AuditAction =
   | "leave.attachment_viewed"
   // Documents
   | "document.issued"
+  | "document.requested"
+  | "document.request_declined"
+  | "document.request_withdrawn"
   | "document.revised"
   | "document.revoked"
   | "document.viewed"

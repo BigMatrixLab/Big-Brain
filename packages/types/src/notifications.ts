@@ -26,6 +26,8 @@ export type NotificationKind =
   | "leave_decided"
   | "leave_cancelled"
   | "document_issued"
+  | "document_requested"
+  | "document_request_declined"
   | "document_expiring"
   | "storage_warning"
   | "document_deletion_requested"

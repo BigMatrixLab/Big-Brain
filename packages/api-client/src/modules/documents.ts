@@ -32,6 +32,8 @@ import type {
   DocumentPrefill,
   DocumentPrefillInput,
   DocumentRecord,
+  DocumentRequest,
+  DocumentRequestInput,
   DocumentSignatory,
   DocumentType,
   DocumentTypeId,
@@ -66,6 +68,7 @@ import {
   viewer,
 } from "../mock/transport";
 import { mockChangesFor, mockHubMethods, mockProjectFilesFor, mockUploadArchived, resetMockHub } from "./documents-hub-mock";
+import { answerMockRequest, mockRequestMethods, resetMockDocumentRequests } from "./documents-requests-mock";
 
 export interface DocumentsApi {
   /** My issued (and revoked) documents and my uploads. Never drafts. */
@@ -99,6 +102,18 @@ export interface DocumentsApi {
   uploadFileUrl(uploadId: string, options?: FileUrlOptions): Promise<string>;
   /** Public. Null when no document has this reference number. */
   verify(referenceNumber: string): Promise<DocumentVerification | null>;
+
+  // ---------- Asking for a letter or certificate ----------
+  /** My requests, newest first: waiting, issued, declined and withdrawn. */
+  myRequests(): Promise<DocumentRequest[]>;
+  /** Asks the Admins and Superadmins for a letter or certificate (REQUESTABLE_DOCUMENT_TYPES). They are told. */
+  requestDocument(input: DocumentRequestInput): Promise<DocumentRequest>;
+  /** Takes back my own request while it waits. */
+  withdrawRequest(id: string): Promise<DocumentRequest>;
+  /** Admin and Superadmin: every request (waiting ones oldest first with status "pending"). Issue one with `issue({ requestId })`. */
+  requests(query?: { status?: "pending" }): Promise<DocumentRequest[]>;
+  /** Admin and Superadmin, not your own: declines with a reason, which the person is told. */
+  declineRequest(id: string, reason: string): Promise<DocumentRequest>;
 
   // ---------- The organised Hub (Admin and Superadmin) ----------
   /** Every category in order, retired ones included. */
@@ -921,6 +936,7 @@ function freshStore(): Store {
 export function resetMockDocuments(): void {
   store = freshStore();
   resetMockHub();
+  resetMockDocumentRequests();
 }
 
 /** Audit entries written when an Admin or Superadmin opens someone else's document. For tests. */
@@ -1058,6 +1074,10 @@ export function mockDocumentsApi(): DocumentsApi {
       addUpload: (upload) => store.uploads.push(upload),
       party: partyFor,
     }),
+    ...mockRequestMethods({
+      typeName: (id) => typeById(id).name,
+      referenceOf: (documentId) => store.documents.find((d) => d.id === documentId)?.referenceNumber ?? null,
+    }),
     mine: () =>
       mockList(
         () => {
@@ -1151,6 +1171,7 @@ export function mockDocumentsApi(): DocumentsApi {
         const me = viewer();
         const existing = input.draftId ? findDoc(input.draftId) : undefined;
         if (existing && existing.status !== "draft") invalid("This document is already issued. Issued documents are locked.");
+        const answer = input.requestId ? answerMockRequest(input.requestId, { typeId: input.typeId, personId: person?.id ?? null }) : null;
         const record: DocumentRecord = {
           id: existing?.id ?? newId("doc"),
           typeId: input.typeId,
@@ -1173,6 +1194,7 @@ export function mockDocumentsApi(): DocumentsApi {
         };
         if (existing) Object.assign(existing, record);
         else store.documents.push(record);
+        answer?.(record.id);
         return record;
       }),
 
@@ -1301,10 +1323,15 @@ export function httpDocumentsApi(http: Http): DocumentsApi {
     types: () => http.get("/v1/document-types"),
     prefill: (input) => http.post("/v1/documents/prefill", input),
     // The API issues a draft: create one first when there is none (docs/07-api, Document Hub).
-    issue: async ({ draftId, ...input }) => {
+    issue: async ({ draftId, requestId, ...input }) => {
       const id = draftId ?? (await http.post<DocumentRecord>("/v1/documents", input)).id;
-      return http.post(`${path(id)}/issue`, { fields: input.fields });
+      return http.post(`${path(id)}/issue`, { fields: input.fields, ...(requestId ? { requestId } : {}) });
     },
+    myRequests: () => http.get("/v1/me/document-requests"),
+    requestDocument: (input) => http.post("/v1/me/document-requests", input),
+    withdrawRequest: (id) => http.post(`/v1/me/document-requests/${encodeURIComponent(id)}/withdraw`),
+    requests: (query = {}) => http.get(`/v1/document-requests${qs({ ...query })}`),
+    declineRequest: (id, reason) => http.post(`/v1/document-requests/${encodeURIComponent(id)}/decline`, { reason }),
     saveDraft: ({ id, ...input }) => (id ? http.patch(path(id), input) : http.post("/v1/documents", input)),
     discardDraft: (id) => http.delete(path(id)),
     restoreDraft: (id) => http.post(`${path(id)}/restore`),

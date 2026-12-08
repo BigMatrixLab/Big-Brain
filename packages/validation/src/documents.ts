@@ -38,8 +38,20 @@ export const createDraftBody = z.object({
 /** PATCH /v1/documents/:id */
 export const updateDraftBody = createDraftBody;
 
-/** POST /v1/documents/:id/issue */
-export const issueDocumentBody = z.object({ fields: documentFields.optional() });
+/** POST /v1/documents/:id/issue. `requestId`: the request this answers. */
+export const issueDocumentBody = z.object({ fields: documentFields.optional(), requestId: idString.optional() });
+
+/** POST /v1/me/document-requests. The API checks the type is one people may ask for. */
+export const documentRequestBody = z.object({
+  typeId: documentTypeId,
+  purpose: z.string().trim().min(3, "Say what it is for, such as Home loan application, City Bank.").max(200, "Keep the purpose under 200 characters."),
+  note: z.string().trim().max(1000, "Keep the note under 1,000 characters.").nullish(),
+});
+
+/** POST /v1/document-requests/:id/decline */
+export const declineDocumentRequestBody = z.object({
+  reason: z.string().trim().min(5, "Say why, so they know what to do next.").max(500, "Keep the reason under 500 characters."),
+});
 
 /** POST /v1/documents/prefill. `personId` is required for person types only (the API checks against the type). */
 export const prefillBody = z.object({ typeId: documentTypeId, entityId, personId: idString.nullish() });

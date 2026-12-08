@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CircleX, FileText } from "lucide-react";
+import { CircleX, FilePlus2, FileText } from "lucide-react";
 import type { HubItem } from "@big-brain/types";
 import { formatDate } from "@big-brain/shared";
-import type { DocumentRecord, MyDocuments } from "@big-brain/types";
-import { type DocumentItem, DocumentList, LoadingRegion, Note, Panel, Skeleton, SkeletonItem } from "@big-brain/ui";
+import type { DocumentRecord, DocumentRequest, MyDocuments } from "@big-brain/types";
+import { Button, type DocumentItem, DocumentList, LoadingRegion, Note, Panel, Skeleton, SkeletonItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { useDownloadFile } from "@/shared/files/use-download-file";
@@ -18,6 +18,7 @@ import { PageError } from "@/shell/states";
 import { ExplorerLayout } from "../components/explorer/explorer-view";
 import { LayoutSwitch } from "../components/explorer/layout-switch";
 import { DocumentSheet } from "../components/document-sheet";
+import { MyRequestsPanel, RequestDocumentDialog } from "../components/document-requests";
 import { DocumentStatusTag } from "../components/document-status";
 import { ProjectFilesPanel } from "../components/project-files-panel";
 import { UploadsPanel } from "../components/uploads-panel";
@@ -81,6 +82,8 @@ function UploadsSkeleton() {
 export default function MyDocumentsPage() {
   const { can } = useViewer();
   const mine = useResource(() => api.documents.mine(), []);
+  const requests = useResource(() => api.documents.myRequests(), []);
+  const [asking, setAsking] = useState(false);
   const [sort, setSort] = useState("newest");
   const [viewing, setViewing] = useState<DocumentItem | null>(null);
   const pdf = useDocumentDownload();
@@ -112,7 +115,14 @@ export default function MyDocumentsPage() {
     <PageHeader
       title="My documents"
       description="Letters, certificates and payslips issued to you, and files you have added."
-      actions={<LayoutSwitch layout={layout} onChange={setLayout} />}
+      actions={
+        <>
+          <LayoutSwitch layout={layout} onChange={setLayout} />
+          <Button variant="solid" icon={FilePlus2} onClick={() => setAsking(true)}>
+            Request a document
+          </Button>
+        </>
+      }
     />
   );
 
@@ -161,6 +171,14 @@ export default function MyDocumentsPage() {
           </>
           )}
         </div>
+        <div className="flex min-w-0 flex-col gap-6">
+        <MyRequestsPanel
+          requests={requests.status === "ready" ? requests.data : []}
+          loading={requests.status === "loading"}
+          onRequest={() => setAsking(true)}
+          onOpenDocument={(r) => r.documentId && setOpened({ id: r.documentId, title: r.typeName })}
+          onWithdrawn={(done) => requests.setData((current: DocumentRequest[]) => current.map((r) => (r.id === done.id ? done : r)))}
+        />
         {mine.status === "ready" ? (
           <UploadsPanel
             uploads={mine.data.uploads}
@@ -178,7 +196,10 @@ export default function MyDocumentsPage() {
         ) : (
           <UploadsSkeleton />
         )}
+        </div>
       </div>
+
+      <RequestDocumentDialog open={asking} onClose={() => setAsking(false)} onRequested={(r) => requests.setData((current: DocumentRequest[]) => [r, ...current])} />
 
       <DocumentSheet documentId={opened?.id ?? viewing?.id ?? null} title={opened?.title ?? viewing?.title} onClose={() => { setViewing(null); setOpened(null); }} />
     </>

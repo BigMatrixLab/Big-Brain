@@ -220,6 +220,31 @@ export const libraryDeletionRequests = sqliteTable(
   (t) => [index("library_deletion_requests_item_idx").on(t.itemId, t.status)],
 );
 
+/**
+ * Someone asked for a letter or certificate from My documents. An Admin or Superadmin issues it from the Hub (the
+ * document then shows in the person's documents) or declines it with a reason; the person can withdraw it while
+ * it waits. Requests are kept as the person's history.
+ */
+export const documentRequests = sqliteTable(
+  "document_requests",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    documentTypeId: text("document_type_id").notNull(),
+    purpose: text("purpose").notNull(),
+    note: text("note"),
+    status: text("status", { enum: ["pending", "issued", "declined", "withdrawn"] }).notNull().default("pending"),
+    /** The issued document. */
+    documentId: text("document_id"),
+    decidedBy: text("decided_by"),
+    decidedAt: integer("decided_at"),
+    declineReason: text("decline_reason"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("document_requests_user_idx").on(t.userId, t.createdAt), index("document_requests_status_idx").on(t.status, t.createdAt)],
+);
+
 /** Each upload to an organisation file is a new version; earlier ones are kept. */
 export const libraryFiles = sqliteTable(
   "library_files",

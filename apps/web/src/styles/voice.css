@@ -68,7 +68,9 @@
 .bb-vc-db[aria-pressed="true"] { background: var(--ink, var(--text)); color: var(--on-ink, var(--bg)); }
 .bb-vc-db--leave { margin-left: auto; background: var(--danger); color: #fff; }
 .bb-vc-db--leave:hover { background: color-mix(in srgb, var(--danger) 85%, #000); }
-.bb-vc-dock--sidebar { margin: 8px 0 0; }
+/* In the sidebar: the same side margins as the clock card under it (each theme's .bb-sidebar__clock). */
+.bb-vc-dock--sidebar { margin: 8px 2px 0; }
+[data-theme="fui"] .bb-vc-dock--sidebar { margin: 8px 10px 0 8px; }
 .bb-vc-dock--phone { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 41; flex-direction: row; align-items: center; margin: 0; padding: 8px 8px 8px 14px; border-radius: var(--vc-pill); box-shadow: inset 0 0 0 1px var(--separator), var(--elevation-2, 0 12px 30px -16px rgba(0, 0, 0, 0.4)); }
 .bb-vc-dock--phone .bb-vc-dock__head { flex: 1; min-width: 0; }
 .bb-vc-dock--phone .bb-vc-db { width: 44px; height: 44px; }

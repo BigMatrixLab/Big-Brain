@@ -24,6 +24,7 @@ import { newId } from "../../lib/ids";
 import "./files";
 import { explorerRoutes } from "./explorer-routes";
 import { hubRoutes } from "./hub-routes";
+import { requestRoutes } from "./request-routes";
 import { issueDocument, prefill, revokeDocument, saveDraft, setDraftDiscarded } from "./mutations";
 import { findDocument, listHub, loadTypes, myDocuments, toRecords, verifyReference } from "./service";
 
@@ -34,6 +35,8 @@ export const routes = new Hono<AppEnv>();
 routes.route("/", hubRoutes);
 // Personal folders and sharing.
 routes.route("/", explorerRoutes);
+// Asking for a letter or certificate, and declining one.
+routes.route("/", requestRoutes);
 
 const ADMIN_ONLY = "Only Admins and Superadmins can use the Document Hub.";
 
@@ -154,7 +157,7 @@ routes.post("/v1/documents/:id/restore", async (c) => {
 routes.post("/v1/documents/:id/issue", async (c) => {
   const viewer = requireLevel(c, "admin", ADMIN_ONLY);
   const body = await parseBody(c, issueDocumentBody);
-  const row = await issueDocument(c, viewer, c.req.param("id"), body.fields);
+  const row = await issueDocument(c, viewer, c.req.param("id"), body.fields, body.requestId);
   const [record] = await toRecords(c.var.db, apiOrigin(c), [row]);
   return c.json(record);
 });

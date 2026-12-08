@@ -195,6 +195,60 @@ export interface IssueDocumentInput {
   fields: DocumentFields;
   /** Issue this draft instead of creating a new record. */
   draftId?: string;
+  /** Answers this request: it is marked issued with this document, in the same write. */
+  requestId?: string;
+}
+
+// ---------- Document requests ----------
+
+/**
+ * Letters and certificates a person can ask for from My documents. An Admin or Superadmin issues them from the
+ * Document Hub, and the issued document then shows in the person's documents.
+ */
+export const REQUESTABLE_DOCUMENT_TYPES = [
+  "salary-certificate",
+  "employment-certificate",
+  "experience-certificate",
+  "noc",
+  "payslip",
+  "recommendation-letter",
+  "internship-certificate",
+  "release-letter",
+] as const satisfies readonly DocumentTypeId[];
+export type RequestableDocumentTypeId = (typeof REQUESTABLE_DOCUMENT_TYPES)[number];
+
+/** Waiting for an Admin; issued (the document is in their documents); declined with a reason; or taken back. */
+export type DocumentRequestStatus = "pending" | "issued" | "declined" | "withdrawn";
+
+/** Someone asked for a letter or certificate. */
+export interface DocumentRequest {
+  id: string;
+  typeId: DocumentTypeId;
+  typeName: string;
+  /** Who asked, and who it is for. */
+  person: PersonRef;
+  /** What it is for: "Home loan application, City Bank". Copied into the document's purpose when it has one. */
+  purpose: string;
+  /** Anything else: who to address it to, a date it is needed by, the pay month. */
+  note: string | null;
+  status: DocumentRequestStatus;
+  requestedAt: string;
+  /** When it was issued, declined or withdrawn. */
+  decidedAt: string | null;
+  /** Who issued or declined it. Null while waiting and when withdrawn. */
+  decidedBy: PersonRef | null;
+  /** Why it was declined. */
+  declineReason: string | null;
+  /** The issued document, once issued. */
+  documentId: string | null;
+  referenceNumber: string | null;
+}
+
+/** POST /v1/me/document-requests */
+export interface DocumentRequestInput {
+  typeId: RequestableDocumentTypeId;
+  purpose: string;
+  note?: string | null;
 }
 
 export interface SaveDraftInput {

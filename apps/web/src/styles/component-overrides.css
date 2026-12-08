@@ -2064,6 +2064,9 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-xmove__btn:disabled { color: var(--text-muted); cursor: not-allowed; }
 .bb-xmove__btn .bb-ico { flex: none; width: 16px; height: 16px; color: var(--text-muted); }
 
+/* FUI draws a card's frame just outside its padding box (.bb-cut::before); clipping the explorer hid it. Its two
+   panes scroll on their own, so nothing spills out. */
+[data-theme="fui"] .bb-explorer.bb-cut { overflow: visible; }
 [data-theme="fui"] .bb-explorer__bar, [data-theme="fui"] .bb-explorer__note, [data-theme="fui"] .bb-explorer__side { border-color: var(--hud-line); }
 [data-theme="fui"] .bb-explorer__main.is-over, [data-theme="fui"] .bb-xtree__row.is-over, [data-theme="fui"] .bb-xentry.is-over, [data-theme="fui"] .bb-xtrail__btn.is-over { background: var(--hud-tab-dim); box-shadow: inset 0 0 0 1.5px var(--accent); }
 [data-theme="fui"] .bb-xtrail__btn { height: 26px; border-radius: 0; font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hud-text-dim); }

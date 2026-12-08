@@ -15,6 +15,7 @@ import { sha256Hex } from "../../lib/crypto";
 import { newId } from "../../lib/ids";
 import { currentMonthlySalaryPoisha } from "../finance/service";
 import { partyOf, stableJson, titleFor, typeMap } from "./helpers";
+import { requestIssueStatement } from "./requests";
 import { findDocument, loadSignatories, loadTypes, peekReference, signatoryFor, type DocRow } from "./service";
 
 // Writes for the Document Hub: drafts, issue, revoke. Every write that must hold together is one db.batch().
@@ -152,9 +153,10 @@ const isUniqueViolation = (error: unknown): boolean => /UNIQUE|constraint/i.test
 /**
  * Issues a draft in ONE batch: reference counter, the document row (reference, sha256, locked), history,
  * audit log, and the notification to the person. Types not tied to a person notify nobody.
- * Retries when another issue took the same number first.
+ * Retries when another issue took the same number first. With `requestId`, the request it answers is marked issued
+ * in the same batch.
  */
-export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: string, fieldsOverride?: DocumentFields): Promise<DocRow> {
+export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: string, fieldsOverride?: DocumentFields, requestId?: string): Promise<DocRow> {
   const db = c.var.db;
   const draft = await findDocument(db, id);
   if (!draft) notFound("That document");
@@ -183,6 +185,7 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
     const sha256 = await sha256Hex(
       stableJson({ referenceNo: next.reference, typeId: type.id, entityId, personId: person?.id, issuedAt: new Date(now).toISOString(), fields }),
     );
+    const answered = requestId ? await requestIssueStatement(db, viewer, requestId, draft, now) : null;
     const notify = person
       ? await notifyItems(db, c.env, {
           recipientIds: [person.id],
@@ -234,9 +237,10 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
         actorId: viewer.id,
         action: "document.issued",
         target: { type: "document", id, label: `${title} ${next.reference}` },
-        details: person ? `Issued to ${person.name}` : party ? `Issued for ${party}` : "Issued, not tied to a person",
-        metadata: { referenceNo: next.reference, sha256 },
+        details: `${person ? `Issued to ${person.name}` : party ? `Issued for ${party}` : "Issued, not tied to a person"}${answered ? ", as they asked" : ""}`,
+        metadata: { referenceNo: next.reference, sha256, ...(answered ? { requestId: answered.row.id } : {}) },
       }),
+      ...(answered ? [answered.statement] : []),
       ...notify,
     ];
     try {
