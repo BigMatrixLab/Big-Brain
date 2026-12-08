@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link as LinkIcon, MapPin, TriangleAlert } from "lucide-react";
+import { Globe, Link as LinkIcon, MapPin, TriangleAlert } from "lucide-react";
 import type { Meeting, MeetingConflict, MeetingPlanningOptions, MeetingScope, PersonRef } from "@big-brain/types";
-import { dhakaDayKey } from "@big-brain/shared";
+import { dhakaDayKey, displayIsDhaka, formatShortDate, timeZoneLabel } from "@big-brain/shared";
 import { Alert, Button, Checkbox, DateField, DurationField, Note, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
@@ -179,6 +179,8 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
   }, [saving.error]);
 
   const today = dhakaDayKey(Date.now());
+  // The form is in Dhaka time. Somebody reading times in another zone also sees what it is for them; in Dhaka there is nothing to add.
+  const yourTime = times && !displayIsDhaka(times.start) ? { zone: timeZoneLabel(times.start), day: formatShortDate(times.start), range: formatTimeRange(times.start, times.end) } : null;
   const projectOptions = [
     ...(options.canCreateWithoutProject || (editing && !meeting?.project) ? [{ value: "", label: "No project (company-wide)" }] : []),
     ...(editing && meeting?.project && !creatable.some((p) => p.id === meeting.project?.id)
@@ -294,6 +296,11 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
               onBlur={() => checkField("endTime")}
             />
           </div>
+          {yourTime ? (
+            <Note size="ui" icon={Globe}>
+              Your time ({yourTime.zone}): {yourTime.day}, {yourTime.range}
+            </Note>
+          ) : null}
         </fieldset>
 
         {repeatEditable ? (
