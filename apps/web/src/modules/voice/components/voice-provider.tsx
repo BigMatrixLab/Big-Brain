@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { VoiceDeviceKind, VoicePerson, VoiceStatusInfo } from "@big-brain/types";
 import { mockIncomingCall, mockJoinFromPhone } from "@big-brain/api-client/modules/voice-mock";
+import { ApiError } from "@big-brain/api-client";
 import { useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
@@ -215,7 +216,11 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         }
         engine.goLive().catch((e: unknown) => {
           // Cancelling the browser's picker is not an error worth a toast.
-          if (!(e instanceof DOMException && e.name === "NotAllowedError")) toast({ title: "Could not share your screen. Try again, or pick another window.", tone: "danger" });
+          if (e instanceof DOMException && e.name === "NotAllowedError") return;
+          // Say why, so a failure can be told apart (the browser's capture, or the voice service).
+          console.error("Screen share failed", e);
+          const why = e instanceof ApiError ? e.message : e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+          toast({ title: "Could not share your screen. Try again, or pick another window.", description: why, tone: "danger" });
         });
       },
     }),
