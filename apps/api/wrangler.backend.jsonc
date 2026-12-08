@@ -37,8 +37,9 @@
     "APP_URL": "https://ops.big-matrix.com",
     "MAIL_FROM": "Big-Matrix Ops <hr@big-matrix.com>",
     "PBKDF2_ITERATIONS": "20000",
-    // Voice rooms stay off until a Cloudflare Realtime app exists on this account (docs/12-deployment/voice.md).
-    "VOICE_ENABLED": "false"
+    // Voice rooms need REALTIME_APP_TOKEN, TURN_KEY_ID and TURN_KEY_API_TOKEN as Worker secrets too (docs/12-deployment/voice.md).
+    "VOICE_ENABLED": "true",
+    "REALTIME_APP_ID": "f54b617ca1d0eca04a74ab860b3c3d18"
   },
   "observability": { "enabled": true }
 }
