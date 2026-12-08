@@ -22,6 +22,7 @@ import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import "./files";
+import { explorerRoutes } from "./explorer-routes";
 import { hubRoutes } from "./hub-routes";
 import { issueDocument, prefill, revokeDocument, saveDraft, setDraftDiscarded } from "./mutations";
 import { findDocument, listHub, loadTypes, myDocuments, toRecords, verifyReference } from "./service";
@@ -31,6 +32,8 @@ export const routes = new Hono<AppEnv>();
 
 // Categories, the item list, organisation files and people's files.
 routes.route("/", hubRoutes);
+// Personal folders and sharing.
+routes.route("/", explorerRoutes);
 
 const ADMIN_ONLY = "Only Admins and Superadmins can use the Document Hub.";
 

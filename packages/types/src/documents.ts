@@ -531,3 +531,78 @@ export interface StoredFile {
   /** Readable folder path for the export: "Lab/Funding/ICT Division grant award letter.pdf". */
   path: string;
 }
+
+// ---------- Explorer ----------
+// A person's own folders over the documents they can see. Folders only file things: nothing is copied or moved.
+
+/** One of the owner's folders. `itemCount` counts the documents directly inside it. */
+export interface ExplorerFolder {
+  id: string;
+  parentId: string | null;
+  name: string;
+  itemCount: number;
+  folderCount: number;
+}
+
+/** A document in a folder. `item` is null (and `locked` true) when the viewer could not open it themselves. */
+export interface ExplorerFile {
+  kind: HubItemKind;
+  id: string;
+  locked: boolean;
+  item: HubItem | null;
+}
+
+/** One folder level of someone's explorer. `folderId` null is the top level, which also holds the unfiled documents. */
+export interface ExplorerView {
+  owner: PersonRef;
+  /** True when this is somebody else's explorer. */
+  readOnly: boolean;
+  /** Every folder of the owner, for the tree. */
+  folders: ExplorerFolder[];
+  folderId: string | null;
+  files: ExplorerFile[];
+  /** Documents in this folder, which may be more than `files` holds. */
+  total: number;
+}
+
+/** Someone who shared their explorer with you. */
+export interface ExplorerShareOwner {
+  person: PersonRef;
+  sharedAt: string;
+}
+
+/** Someone you share your explorer with. */
+export interface ExplorerShare {
+  person: PersonRef;
+  sharedAt: string;
+}
+
+/** Who you may share with, and who you already do. */
+export interface ExplorerShares {
+  shares: ExplorerShare[];
+  /** Active people at your level or above (not you). */
+  candidates: PersonRef[];
+}
+
+/** Body of PUT /v1/explorer/shares. */
+export interface ExplorerSharesInput {
+  userIds: string[];
+}
+
+/** Body of POST /v1/explorer/folders. */
+export interface CreateExplorerFolderInput {
+  name: string;
+  parentId?: string | null;
+}
+
+/** Body of PATCH /v1/explorer/folders/:id. `parentId: null` moves it to the top level. */
+export interface ExplorerFolderPatch {
+  name?: string;
+  parentId?: string | null;
+}
+
+/** Body of POST /v1/explorer/place. `folderId: null` takes the documents out of their folders. */
+export interface ExplorerPlaceInput {
+  items: HubItemRef[];
+  folderId: string | null;
+}

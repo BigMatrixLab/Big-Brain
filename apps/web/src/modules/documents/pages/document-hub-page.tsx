@@ -32,6 +32,8 @@ import { PageHeader } from "@/shell/page-header";
 import { RequireLevel } from "@/shell/states";
 import { DocumentStatusTag, STATUS_OPTIONS } from "../components/document-status";
 import { DeletionRequestsBanner } from "../components/deletion-controls";
+import { ExplorerLayout } from "../components/explorer/explorer-view";
+import { LayoutSwitch } from "../components/explorer/layout-switch";
 import { HubItemSheet } from "../components/hub-item-sheet";
 import { HubRail } from "../components/hub-rail";
 import { HubUploadSheet } from "../components/hub-upload-sheet";
@@ -39,6 +41,7 @@ import { IssueSheet } from "../components/issue-sheet";
 import { StorageBanner, StorageSheet } from "../components/storage-sheet";
 import { RevokeDialog } from "../components/revoke-dialog";
 import { KIND_FOR_TYPE } from "../lib/documents";
+import { useDocumentsLayout } from "../lib/explorer";
 import { useDocumentDownload } from "../lib/use-document-download";
 import { categoryOptions, entityLabel, expiryState, fileIcon, hubParamsFrom, itemKey, KIND_OPTIONS, parseItemKey, parseTags, SORT_OPTIONS, VIEW_LABEL } from "../lib/hub";
 
@@ -153,6 +156,7 @@ function DocumentHub() {
   const superadmin = can("superadmin");
   const { entity } = useEntityFilter();
   const [params, updateParams] = useQueryParams();
+  const [layout, setLayout] = useDocumentsLayout(params, updateParams);
   const filters = hubParamsFrom(params);
   const view = filters.view ?? "all";
   const today = dhakaDayKey(Date.now());
@@ -324,6 +328,7 @@ function DocumentHub() {
         description="Every letter, file and organisation document for Company and Lab, filed in one place. Opening someone's document is recorded in the audit log."
         actions={
           <>
+            <LayoutSwitch layout={layout} onChange={setLayout} />
             {superadmin ? (
               <Button icon={HardDrive} onClick={() => updateParams({ storage: "1" })}>
                 Storage
@@ -357,6 +362,11 @@ function DocumentHub() {
         </div>
       ) : null}
 
+      {layout === "explorer" ? (
+        <div className="bb-hub bb-hub--explorer lg:min-h-0 lg:flex-1">
+          <ExplorerLayout params={params} update={updateParams} version={version} onOpenFile={openItem} />
+        </div>
+      ) : (
       <div className="bb-hub grid grid-cols-1 items-start gap-5 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch xl:grid-cols-[224px_minmax(0,1fr)]">
         <div className="hidden xl:block xl:min-h-0">
           <HubRail
@@ -494,6 +504,7 @@ function DocumentHub() {
           />
         </div>
       </div>
+      )}
 
       <HubItemSheet
         item={open}
@@ -503,6 +514,7 @@ function DocumentHub() {
         onChanged={(item) => {
           list.replace(item);
           counts.reload();
+          if (layout === "explorer") refresh();
         }}
         onDeleted={refresh}
         onRevoke={(doc) => {
@@ -530,7 +542,10 @@ function DocumentHub() {
         personId={filters.personId}
         onClose={() => updateParams({ upload: null })}
         onUploaded={(item) => {
-          refresh();
+          // In your own explorer a new file lands in the folder you have open.
+          const folderId = layout === "explorer" && !params.get("explorer") ? params.get("folder") : null;
+          if (folderId) void api.documents.placeInExplorer({ items: [{ kind: item.kind, id: item.id }], folderId }).catch(() => undefined).finally(refresh);
+          else refresh();
           updateParams({ upload: null, open: itemKey(item) });
         }}
       />

@@ -1,4 +1,11 @@
 import type {
+  CreateExplorerFolderInput,
+  ExplorerFolder,
+  ExplorerFolderPatch,
+  ExplorerPlaceInput,
+  ExplorerShareOwner,
+  ExplorerShares,
+  ExplorerView,
   CategoryInput,
   CategoryPatch,
   DocumentCategory,
@@ -132,6 +139,22 @@ export interface DocumentsApi {
   declineDeletion(requestId: string, note?: string): Promise<void>;
   /** The Superadmin who asked takes the request back. */
   withdrawDeletion(requestId: string): Promise<void>;
+
+  // ---------- Explorer: your own folders over the documents you can see ----------
+  /** One folder level of an explorer, with the folder tree. Omit owner for your own; another person's must be shared with you. Omit older for the top level. */
+  explorer(query?: { owner?: string; folder?: string | null }): Promise<ExplorerView>;
+  /** People who shared their explorer with you. */
+  explorerSharedWithMe(): Promise<ExplorerShareOwner[]>;
+  /** Who you share your explorer with, and who you could add (people at your level or above). */
+  explorerShares(): Promise<ExplorerShares>;
+  /** Sets everyone you share with (read-only). Only people at your level or above. */
+  setExplorerShares(userIds: string[]): Promise<ExplorerShares>;
+  createExplorerFolder(input: CreateExplorerFolderInput): Promise<ExplorerFolder>;
+  updateExplorerFolder(id: string, patch: ExplorerFolderPatch): Promise<ExplorerFolder>;
+  /** Deletes a folder and the folders in it. No document is deleted: they return to the top level. */
+  deleteExplorerFolder(id: string): Promise<{ folders: number; documents: number }>;
+  /** Files documents into a folder, or back to the top level with olderId: null. */
+  placeInExplorer(input: ExplorerPlaceInput): Promise<{ moved: number }>;
 
   // ---------- Storage meter and export (Superadmin) ----------
   storage(): Promise<StorageUsage>;
@@ -1340,6 +1363,14 @@ export function httpDocumentsApi(http: Http): DocumentsApi {
     withdrawDeletion: async (id) => {
       await http.post(`/v1/library/deletion-requests/${encodeURIComponent(id)}/withdraw`);
     },
+    explorer: (query = {}) => http.get(`/v1/explorer${qs({ owner: query.owner, folder: query.folder ?? undefined })}`),
+    explorerSharedWithMe: () => http.get("/v1/explorer/shared-with-me"),
+    explorerShares: () => http.get("/v1/explorer/shares"),
+    setExplorerShares: (userIds) => http.put("/v1/explorer/shares", { userIds }),
+    createExplorerFolder: (input) => http.post("/v1/explorer/folders", input),
+    updateExplorerFolder: (id, patch) => http.patch(`/v1/explorer/folders/${encodeURIComponent(id)}`, patch),
+    deleteExplorerFolder: (id) => http.delete(`/v1/explorer/folders/${encodeURIComponent(id)}`),
+    placeInExplorer: (input) => http.post("/v1/explorer/place", input),
     storage: () => http.get("/v1/storage"),
     storedFiles: () => http.get("/v1/storage/files"),
     startExport: (count) => http.post("/v1/storage/export", { count }),

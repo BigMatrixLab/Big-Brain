@@ -129,3 +129,58 @@ describe("organised hub (mock)", () => {
     expect(storedFilesCsv([{ a: "x,y", b: 'say "hi"' }], ["a", "b"])).toBe('a,b\r\n"x,y","say ""hi"""');
   });
 });
+
+describe("explorer (mock)", () => {
+  it("files documents in folders, and deleting a folder returns them to the top level", async () => {
+    const top = await api.documents.explorer();
+    const first = top.files.find((f) => f.kind === "library");
+    if (!first) throw new Error("the mock has no organisation file");
+    const parent = await api.documents.createExplorerFolder({ name: "Contracts" });
+    const child = await api.documents.createExplorerFolder({ name: "2026", parentId: parent.id });
+    expect(await code(api.documents.createExplorerFolder({ name: "contracts" }))).toBe("conflict");
+    expect(await code(api.documents.updateExplorerFolder(parent.id, { parentId: child.id }))).toBe("invalid_input");
+
+    expect(await api.documents.placeInExplorer({ items: [{ kind: first.kind, id: first.id }], folderId: child.id })).toEqual({ moved: 1 });
+    expect((await api.documents.explorer()).files.some((f) => f.id === first.id)).toBe(false);
+    const inside = await api.documents.explorer({ folder: child.id });
+    expect(inside.files.map((f) => f.id)).toEqual([first.id]);
+    expect(inside.folders.find((f) => f.id === parent.id)).toMatchObject({ folderCount: 1, itemCount: 0 });
+
+    expect(await api.documents.deleteExplorerFolder(parent.id)).toEqual({ folders: 2, documents: 1 });
+    expect((await api.documents.explorer()).files.some((f) => f.id === first.id)).toBe(true);
+    expect(await code(api.documents.explorer({ folder: child.id }))).toBe("not_found");
+  });
+
+  it("is shared read-only with people at your level or above, and locks what the viewer cannot open", async () => {
+    const mine = await api.documents.explorerShares();
+    expect(mine.candidates.some((p) => p.id === "usr_tanvir")).toBe(true);
+    // An Admin cannot share with a Member.
+    const member = (await api.documents.explorer({})).owner.id;
+    expect(member).toBe("usr_farhan");
+    const low = mine.candidates.find((p) => p.id === "usr_misbah");
+    expect(low).toBeUndefined();
+    expect(await code(api.documents.setExplorerShares(["usr_misbah"]))).toBe("invalid_input");
+
+    const folder = await api.documents.createExplorerFolder({ name: "Plans" });
+    expect(await code(api.documents.setExplorerShares(["usr_tanvir"]).then(() => api.documents.explorer({ owner: "usr_farhan" })))).toBe("none");
+    setMockSettings({ viewerId: "usr_tanvir" });
+    const shared = await api.documents.explorer({ owner: "usr_farhan" });
+    expect(shared).toMatchObject({ readOnly: true, owner: { id: "usr_farhan" } });
+    expect(shared.folders.some((f) => f.id === folder.id)).toBe(true);
+    expect((await api.documents.explorerSharedWithMe()).map((o) => o.person.id)).toEqual(["usr_farhan"]);
+    expect(await code(api.documents.updateExplorerFolder(folder.id, { name: "Mine now" }))).toBe("not_found");
+
+    // Not shared with anybody else.
+    setMockSettings({ viewerId: "usr_monir" });
+    expect(await code(api.documents.explorer({ owner: "usr_farhan" }))).toBe("not_found");
+
+    // A Member's explorer, shared with another Member, shows locked documents without a title.
+    setMockSettings({ viewerId: "usr_misbah" });
+    const own = await api.documents.explorer();
+    expect(own.files.length).toBeGreaterThan(0);
+    await api.documents.setExplorerShares(["usr_karim"]);
+    setMockSettings({ viewerId: "usr_karim" });
+    const locked = await api.documents.explorer({ owner: "usr_misbah" });
+    expect(locked.files.every((f) => f.locked && f.item === null)).toBe(true);
+  });
+});

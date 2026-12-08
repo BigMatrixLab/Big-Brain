@@ -274,3 +274,44 @@ export const documentExpiryReminders = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.itemKind, t.itemId, t.daysBefore, t.expiresOn] })],
 );
+
+/**
+ * A person's own folders in the Documents explorer. A folder only files things for its owner: the documents
+ * themselves are never copied or moved, and nobody else's folders change when this one does.
+ */
+export const explorerFolders = sqliteTable(
+  "explorer_folders",
+  {
+    id: id(),
+    ownerId: text("owner_id").notNull(),
+    /** Null: at the top level. */
+    parentId: text("parent_id"),
+    name: text("name").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("explorer_folders_owner_idx").on(t.ownerId, t.parentId)],
+);
+
+/** Which of the owner's folders holds a document. No row: the document sits at the top level ("unfiled"). `item_kind` is "issued", "upload" or "library". */
+export const explorerPlacements = sqliteTable(
+  "explorer_placements",
+  {
+    ownerId: text("owner_id").notNull(),
+    itemKind: text("item_kind").notNull(),
+    itemId: text("item_id").notNull(),
+    folderId: text("folder_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.itemKind, t.itemId] }), index("explorer_placements_folder_idx").on(t.folderId)],
+);
+
+/** The owner lets `viewerId` look at their explorer (read-only). The viewer's level must be at least the owner's when it is read. */
+export const explorerShares = sqliteTable(
+  "explorer_shares",
+  {
+    ownerId: text("owner_id").notNull(),
+    viewerId: text("viewer_id").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.viewerId] }), index("explorer_shares_viewer_idx").on(t.viewerId)],
+);

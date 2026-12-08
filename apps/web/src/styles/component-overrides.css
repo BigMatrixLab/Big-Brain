@@ -1963,6 +1963,106 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-hubtag.is-active { border-color: var(--accent); background: var(--hud-tab-dim); color: var(--accent-text); }
 [data-theme="fui"] .bb-hubrow__tags { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 
+/* Documents explorer: your folders over the documents you can see (and explorers shared with you, read-only). */
+.bb-explorer { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; overflow: hidden; }
+.bb-explorer__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 52px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--separator); }
+.bb-explorer__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bb-explorer__note { padding: 8px 16px; border-bottom: 1px solid var(--separator); }
+.bb-explorer__body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+.bb-explorer__side { display: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 6px 12px 8px; border-right: 1px solid var(--separator); }
+.bb-explorer__main { position: relative; min-width: 0; min-height: 280px; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
+.bb-explorer__main.is-over { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+@media (min-width: 768px) {
+  .bb-explorer__body { grid-template-columns: 232px minmax(0, 1fr); }
+  .bb-explorer__side { display: block; }
+}
+
+/* The path above the folder: each step is a button and takes dropped documents. */
+.bb-xtrail { gap: 6px; }
+.bb-xtrail__btn { height: 28px; padding: 0 8px; border: 0; border-radius: var(--radius-control, 8px); background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.bb-xtrail__btn:hover { background: var(--surface-raised, rgba(127, 127, 127, 0.1)); color: var(--text); }
+.bb-xtrail__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-xtrail__btn.is-over { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.bb-xtrail [aria-current="page"] { font-weight: 600; color: var(--text); }
+
+/* The folder tree on the left. */
+.bb-xtree { display: flex; flex-direction: column; gap: 10px; }
+.bb-xtree__head { margin: 6px 0 0; padding: 0 8px; }
+.bb-xtree__list { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.bb-xtree__row { display: flex; align-items: center; min-width: 0; border-radius: var(--radius-control, 8px); }
+.bb-xtree__row.is-over { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.bb-xtree__chev { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.bb-xtree__chev.is-blank { cursor: default; }
+.bb-xtree__chev:not(.is-blank):hover { color: var(--text); background: var(--surface-raised, rgba(127, 127, 127, 0.1)); }
+.bb-xtree__chev:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-xtree__chev .bb-ico { width: 14px; height: 14px; transition: transform 0.12s ease; }
+.bb-xtree__chev .bb-ico.is-open { transform: rotate(90deg); }
+.bb-xtree__btn { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; height: 30px; padding: 0 8px 0 4px; border: 0; border-radius: inherit; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.bb-xtree__btn:hover { background: var(--surface-raised, rgba(127, 127, 127, 0.08)); }
+.bb-xtree__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-xtree__btn .bb-ico { flex: none; width: 15px; height: 15px; color: var(--text-muted); }
+.bb-xtree__row.is-active .bb-xtree__btn { background: var(--accent-soft); font-weight: 600; }
+.bb-xtree__row.is-active .bb-xtree__btn .bb-ico { color: var(--accent-text); }
+
+/* The folder's contents: rows, or tiles in the icon view. */
+.bb-xlist { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.bb-xlist.is-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.bb-xentry { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--radius-control, 8px); }
+.bb-xentry.is-over { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.bb-xentry[draggable="true"] { cursor: grab; }
+.bb-xentry__main { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 6px 44px 6px 10px; border: 0; border-radius: inherit; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bb-xentry__main:hover { background: var(--surface-raised, rgba(127, 127, 127, 0.08)); }
+.bb-xentry__main:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-xentry__text { display: flex; flex-direction: column; min-width: 0; }
+.bb-xentry__name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; font-weight: 500; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-xentry__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-xentry__more { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); opacity: 0; }
+.bb-xentry:hover .bb-xentry__more, .bb-xentry:focus-within .bb-xentry__more, .bb-xentry__more:has([aria-expanded="true"]) { opacity: 1; }
+@media (hover: none) { .bb-xentry__more { opacity: 1; } }
+.bb-xentry.is-locked .bb-xentry__main { cursor: not-allowed; color: var(--text-muted); }
+.bb-xentry.is-locked .bb-icon-tile { opacity: 0.7; }
+.bb-xlist.is-icons .bb-xentry { border: 1px solid var(--separator); }
+.bb-xlist.is-icons .bb-xentry__main { flex-direction: column; justify-content: center; gap: 8px; min-height: 112px; padding: 12px 10px; text-align: center; }
+.bb-xlist.is-icons .bb-xentry__text { align-items: center; width: 100%; }
+.bb-xlist.is-icons .bb-xentry__text > * { max-width: 100%; min-width: 0; }
+.bb-xlist.is-icons .bb-xentry__sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow: hidden; word-break: break-word; }
+.bb-xlist.is-icons .bb-xentry__more { top: 6px; right: 6px; transform: none; }
+
+/* "Move to" folder picker. */
+.bb-xmove { display: flex; flex-direction: column; gap: 1px; max-height: 320px; overflow-y: auto; border: 1px solid var(--separator); border-radius: var(--radius-control, 8px); padding: 4px; }
+.bb-xmove__btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-control, 8px); background: transparent; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.bb-xmove__btn:hover:not(:disabled) { background: var(--accent-soft); }
+.bb-xmove__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-xmove__btn:disabled { color: var(--text-muted); cursor: not-allowed; }
+.bb-xmove__btn .bb-ico { flex: none; width: 16px; height: 16px; color: var(--text-muted); }
+
+[data-theme="fui"] .bb-explorer__bar, [data-theme="fui"] .bb-explorer__note, [data-theme="fui"] .bb-explorer__side { border-color: var(--hud-line); }
+[data-theme="fui"] .bb-explorer__main.is-over, [data-theme="fui"] .bb-xtree__row.is-over, [data-theme="fui"] .bb-xentry.is-over, [data-theme="fui"] .bb-xtrail__btn.is-over { background: var(--hud-tab-dim); box-shadow: inset 0 0 0 1.5px var(--accent); }
+[data-theme="fui"] .bb-xtrail__btn { height: 26px; border-radius: 0; font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hud-text-dim); }
+[data-theme="fui"] .bb-xtrail__btn:hover { background: var(--hud-tab-dim); color: var(--hud-text); }
+[data-theme="fui"] .bb-xtrail [aria-current="page"] { font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hud-text); }
+[data-theme="fui"] .bb-xtree__row, [data-theme="fui"] .bb-xentry, [data-theme="fui"] .bb-xentry__main, [data-theme="fui"] .bb-xmove, [data-theme="fui"] .bb-xmove__btn, [data-theme="fui"] .bb-xtree__chev { border-radius: 0; }
+[data-theme="fui"] .bb-xtree__btn { height: 30px; font-family: var(--font-display); font-size: 12px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.03em; text-transform: uppercase; color: var(--hud-text); }
+[data-theme="fui"] .bb-xtree__btn:hover { background: var(--hud-tab-dim); }
+[data-theme="fui"] .bb-xtree__row.is-active .bb-xtree__btn { background: var(--hud-select); color: var(--hud-on-select); box-shadow: inset 2px 0 0 var(--hud-select-mark, var(--accent)); }
+[data-theme="fui"] .bb-xtree__row.is-active .bb-xtree__btn .bb-ico { color: var(--hud-on-select); }
+[data-theme="fui"] .bb-xtree__row.is-active .bb-hubrail__count { background: rgba(0, 0, 0, 0.18); color: var(--hud-on-select); }
+[data-theme="fui"] .bb-xtree .bb-hubrail__count { border-radius: 0; background: var(--hud-btn); font-family: var(--font-display); font-weight: 600; color: var(--hud-text-dim); }
+[data-theme="fui"] .bb-xentry__main:hover { background: var(--hud-tab-dim); }
+[data-theme="fui"] .bb-xentry__name { font-family: var(--font-display); font-size: 13px; font-weight: 600; font-stretch: 93%; letter-spacing: 0.03em; text-transform: uppercase; }
+[data-theme="fui"] .bb-xlist.is-icons .bb-xentry { border-color: var(--hud-line); }
+[data-theme="fui"] .bb-xmove { border-color: var(--hud-line); }
+[data-theme="fui"] .bb-xmove__btn { font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+[data-theme="fui"] .bb-xmove__btn:hover:not(:disabled) { background: var(--hud-tab-dim); }
+
+/* In the Hub (admins) the page fits the window from 1024px: the explorer fills what is left and its two panes scroll on their own. */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .bb-hubpage > .bb-hub--explorer { display: flex; flex-direction: column; }
+  .bb-hubpage > .bb-hub.bb-hub--explorer > .bb-explorer { padding-bottom: 0; margin-bottom: 12px; }
+  .bb-hubpage .bb-hub--explorer > .bb-explorer { flex: 1 1 0; min-height: 0; }
+  .bb-hubpage .bb-hub--explorer .bb-explorer__main { max-height: none; }
+}
+
 /* Document Hub sheet: the file preview and the history list. */
 .bb-hubpreview { overflow: hidden; border: 1px solid var(--separator); border-radius: var(--radius-control, 8px); background: var(--surface-raised, rgba(127, 127, 127, 0.06)); }
 .bb-hubhistory { display: flex; flex-direction: column; }

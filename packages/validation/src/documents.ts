@@ -169,3 +169,38 @@ export const categoryPatch = z.object({
   position: z.number().int().min(0).max(1000).optional(),
   retired: z.boolean().optional(),
 });
+
+// ---------- Explorer ----------
+
+const folderName = z.string().trim().min(1, "Name the folder.").max(80, "Keep the name under 80 characters.");
+
+/** GET /v1/explorer */
+export const explorerQuery = z.object({
+  /** Whose explorer. Omit for your own. */
+  owner: idString.optional(),
+  /** Omit for the top level. */
+  folder: idString.optional(),
+});
+
+/** POST /v1/explorer/folders */
+export const explorerFolderBody = z.object({
+  name: folderName,
+  parentId: idString.nullish(),
+});
+
+/** PATCH /v1/explorer/folders/:id */
+export const explorerFolderPatch = z.object({
+  name: folderName.optional(),
+  parentId: idString.nullish(),
+});
+
+/** POST /v1/explorer/place */
+export const explorerPlaceBody = z.object({
+  items: z.array(z.object({ kind: hubItemKind, id: idString })).min(1, "Choose at least one document.").max(200, "Move at most 200 documents at once."),
+  folderId: idString.nullable(),
+});
+
+/** PUT /v1/explorer/shares */
+export const explorerSharesBody = z.object({
+  userIds: z.array(idString).max(200, "Share with at most 200 people."),
+});

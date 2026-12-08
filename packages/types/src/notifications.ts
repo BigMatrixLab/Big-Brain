@@ -29,6 +29,7 @@ export type NotificationKind =
   | "storage_warning"
   | "document_deletion_requested"
   | "document_deletion_decided"
+  | "explorer_shared"
   | "role_changed"
   | "password_reset_requested"
   | "two_factor_reminder";

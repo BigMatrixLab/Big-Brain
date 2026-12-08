@@ -1,5 +1,14 @@
 import type {
   CategoryInput,
+  CreateExplorerFolderInput,
+  ExplorerFile,
+  ExplorerFolder,
+  ExplorerFolderPatch,
+  ExplorerPlaceInput,
+  ExplorerShare,
+  ExplorerShareOwner,
+  ExplorerShares,
+  ExplorerView,
   CategoryPatch,
   DocumentCategory,
   DocumentRecord,
@@ -21,6 +30,8 @@ import type {
   LibraryDeletionRequest,
   LibraryItem,
   LibraryItemInput,
+  Level,
+  Person,
   PersonFileInput,
   StorageUsage,
   StoredFile,
@@ -115,6 +126,10 @@ interface HubState {
   changes: Array<FileChange & { uploadId: string; ownerId: string; dismissed?: boolean }>;
   /** Standing in for the audit log: what happened to each item. */
   history: Map<string, HubHistoryEntry[]>;
+  /** The explorer: folders and placements are per owner. */
+  folders: Array<{ id: string; ownerId: string; parentId: string | null; name: string }>;
+  placements: Map<string, string>;
+  shares: Array<{ ownerId: string; viewerId: string; at: string }>;
 }
 
 function fresh(): HubState {
@@ -127,6 +142,9 @@ function fresh(): HubState {
     tags,
     changes: [],
     history: new Map(),
+    folders: [],
+    placements: new Map(),
+    shares: [],
     library: LIBRARY_SEEDS.map((l) => ({
       id: l.id,
       title: l.title,
@@ -457,8 +475,188 @@ export function mockUploadArchived(uploadId: string): boolean {
   return state.meta.get(key("upload", uploadId))?.archived ?? false;
 }
 
+// ---------- Explorer (same rules as apps/api/src/modules/documents/explorer.ts) ----------
+
+const EXPLORER_DEPTH = 8;
+const sortName = <T extends { name: string }>(list: T[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+/** What this person files: Admins and Superadmins the Hub's documents, Members only their own letters and files. */
+function explorerScope(hooks: HubHooks, who: { id: string; level: Level }): Map<string, HubItem> {
+  const out = new Map<string, HubItem>();
+  for (const item of allItems(hooks)) {
+    if (item.archived || (item.kind === "issued" && item.status === "draft")) continue;
+    if (item.confidential && who.level !== "superadmin") continue;
+    if (!hasLevel("admin", who as Person) && (item.kind === "library" || item.person?.id !== who.id)) continue;
+    out.set(key(item.kind, item.id), item);
+  }
+  return out;
+}
+
+function ownFolder(ownerId: string, id: string) {
+  return state.folders.find((f) => f.id === id && f.ownerId === ownerId) ?? notFound("That folder");
+}
+
+function below(ownerId: string, id: string): string[] {
+  const out = [id];
+  for (let i = 0; i < out.length; i += 1) for (const f of state.folders) if (f.ownerId === ownerId && f.parentId === out[i]) out.push(f.id);
+  return out;
+}
+
+function depthOf(id: string | null): number {
+  let depth = 0;
+  for (let at = id; at; at = state.folders.find((f) => f.id === at)?.parentId ?? null) depth += 1;
+  return depth;
+}
+
+function assertNameFree(ownerId: string, parentId: string | null, name: string, exceptId?: string) {
+  if (state.folders.some((f) => f.ownerId === ownerId && f.id !== exceptId && f.parentId === parentId && f.name.toLowerCase() === name.toLowerCase())) {
+    conflict(`There is already a folder called "${name}" here.`);
+  }
+}
+
+function folderOut(ownerId: string, f: { id: string; parentId: string | null; name: string }, scope?: Map<string, HubItem>): ExplorerFolder {
+  const itemCount = [...state.placements.entries()].filter(([k, folderId]) => folderId === f.id && k.startsWith(`${ownerId}|`) && (!scope || scope.has(k.slice(ownerId.length + 1)))).length;
+  return { id: f.id, parentId: f.parentId, name: f.name, itemCount, folderCount: state.folders.filter((x) => x.ownerId === ownerId && x.parentId === f.id).length };
+}
+
+function mockExplorerMethods(hooks: HubHooks) {
+  return {
+    explorer: (query: { owner?: string; folder?: string | null } = {}) =>
+      mockRead((): ExplorerView => {
+        const me = viewer();
+        const ownerId = query.owner ?? me.id;
+        const owner = fixturePeople.find((p) => p.id === ownerId);
+        if (!owner) notFound("That explorer");
+        if (ownerId !== me.id) {
+          const shared = state.shares.some((s) => s.ownerId === ownerId && s.viewerId === me.id);
+          if (owner.status !== "active" || !shared || !hasLevel(owner.level, me)) notFound("That explorer");
+        }
+        const own = ownerId === me.id;
+        const ownerScope = explorerScope(hooks, owner);
+        const viewerScope = own ? ownerScope : explorerScope(hooks, me);
+        const folders = state.folders.filter((f) => f.ownerId === ownerId);
+        if (query.folder && !folders.some((f) => f.id === query.folder)) notFound("That folder");
+        const here = query.folder ?? null;
+        const placed = (k: string) => {
+          const folderId = state.placements.get(`${ownerId}|${k}`);
+          return folderId && folders.some((f) => f.id === folderId) ? folderId : null;
+        };
+        const wanted = [...ownerScope.entries()].filter(([k]) => placed(k) === here).map(([, item]) => item).sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
+        const files: ExplorerFile[] = wanted.slice(0, 300).map((item) => {
+          const open = viewerScope.has(key(item.kind, item.id));
+          return { kind: item.kind, id: item.id, locked: !open, item: open ? item : null };
+        });
+        return { owner: personRef(ownerId), readOnly: !own, folders: sortName(folders.map((f) => folderOut(ownerId, f, ownerScope))), folderId: here, files, total: wanted.length };
+      }),
+
+    explorerSharedWithMe: () =>
+      mockRead((): ExplorerShareOwner[] => {
+        const me = viewer();
+        return state.shares
+          .filter((s) => s.viewerId === me.id)
+          .filter((s) => {
+            const owner = fixturePeople.find((p) => p.id === s.ownerId);
+            return !!owner && owner.status === "active" && hasLevel(owner.level, me);
+          })
+          .map((s) => ({ person: personRef(s.ownerId), sharedAt: s.at }))
+          .sort((a, b) => a.person.name.localeCompare(b.person.name));
+      }),
+
+    explorerShares: () => mockRead((): ExplorerShares => sharesOf(viewer())),
+
+    setExplorerShares: (userIds: string[]) =>
+      mockWrite((): ExplorerShares => {
+        const me = viewer();
+        const wanted = [...new Set(userIds)].filter((id) => id !== me.id);
+        for (const id of wanted) {
+          const person = fixturePeople.find((p) => p.id === id && p.status === "active") ?? notFound("That person");
+          if (!hasLevel(me.level, person)) invalid(`${person.name} cannot see your explorer. It can be shared only with people at your level or above.`);
+        }
+        const now = nowIso();
+        state.shares = [
+          ...state.shares.filter((s) => s.ownerId !== me.id),
+          ...wanted.map((id) => ({ ownerId: me.id, viewerId: id, at: state.shares.find((s) => s.ownerId === me.id && s.viewerId === id)?.at ?? now })),
+        ];
+        return sharesOf(me);
+      }),
+
+    createExplorerFolder: (input: CreateExplorerFolderInput) =>
+      mockWrite((): ExplorerFolder => {
+        const me = viewer();
+        const name = input.name.trim();
+        if (!name) invalid("Name the folder.");
+        const parentId = input.parentId ?? null;
+        if (parentId) ownFolder(me.id, parentId);
+        if (state.folders.filter((f) => f.ownerId === me.id).length >= 500) conflict("You can have at most 500 folders.");
+        if (depthOf(parentId) >= EXPLORER_DEPTH) conflict(`Folders can go ${EXPLORER_DEPTH} levels deep.`);
+        assertNameFree(me.id, parentId, name);
+        const folder = { id: newId("fld"), ownerId: me.id, parentId, name };
+        state.folders.push(folder);
+        return folderOut(me.id, folder);
+      }),
+
+    updateExplorerFolder: (id: string, patch: ExplorerFolderPatch) =>
+      mockWrite((): ExplorerFolder => {
+        const me = viewer();
+        const folder = ownFolder(me.id, id);
+        const parentId = patch.parentId === undefined ? folder.parentId : patch.parentId;
+        const name = patch.name?.trim() ?? folder.name;
+        if (!name) invalid("Name the folder.");
+        if (parentId !== folder.parentId) {
+          if (parentId) ownFolder(me.id, parentId);
+          const inside = below(me.id, id);
+          if (parentId && inside.includes(parentId)) invalid("A folder cannot go inside itself.");
+          const deepest = Math.max(...inside.map((b) => depthOf(b) - depthOf(id))) + 1;
+          if (depthOf(parentId) + deepest > EXPLORER_DEPTH) conflict(`Folders can go ${EXPLORER_DEPTH} levels deep.`);
+        }
+        assertNameFree(me.id, parentId, name, id);
+        folder.name = name;
+        folder.parentId = parentId;
+        return folderOut(me.id, folder);
+      }),
+
+    deleteExplorerFolder: (id: string) =>
+      mockWrite((): { folders: number; documents: number } => {
+        const me = viewer();
+        ownFolder(me.id, id);
+        const ids = new Set(below(me.id, id));
+        let documents = 0;
+        for (const [k, folderId] of [...state.placements.entries()]) {
+          if (k.startsWith(`${me.id}|`) && ids.has(folderId)) {
+            state.placements.delete(k);
+            documents += 1;
+          }
+        }
+        state.folders = state.folders.filter((f) => !ids.has(f.id));
+        return { folders: ids.size, documents };
+      }),
+
+    placeInExplorer: (input: ExplorerPlaceInput) =>
+      mockWrite((): { moved: number } => {
+        const me = viewer();
+        if (input.folderId) ownFolder(me.id, input.folderId);
+        if (input.items.length === 0) invalid("Choose at least one document.");
+        const scope = explorerScope(hooks, me);
+        const unique = [...new Set(input.items.map((i) => key(i.kind, i.id)))];
+        if (unique.some((k) => !scope.has(k))) notFound("One of those documents");
+        for (const k of unique) {
+          if (input.folderId) state.placements.set(`${me.id}|${k}`, input.folderId);
+          else state.placements.delete(`${me.id}|${k}`);
+        }
+        return { moved: unique.length };
+      }),
+  };
+}
+
+function sharesOf(me: Person): ExplorerShares {
+  const shares: ExplorerShare[] = state.shares.filter((s) => s.ownerId === me.id).map((s) => ({ person: personRef(s.viewerId), sharedAt: s.at }));
+  const candidates = sortName(fixturePeople.filter((p) => p.id !== me.id && p.status === "active" && hasLevel(me.level, p)).map((p) => personRef(p.id)));
+  return { shares, candidates };
+}
+
 export function mockHubMethods(hooks: HubHooks) {
   return {
+    ...mockExplorerMethods(hooks),
     categories: () =>
       mockList(
         () => {

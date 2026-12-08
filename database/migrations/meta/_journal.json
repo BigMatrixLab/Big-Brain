@@ -120,6 +120,13 @@
       "when": 1796686300669,
       "tag": "0016_account_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796688329310,
+      "tag": "0017_explorer",
+      "breakpoints": true
     }
   ]
 }

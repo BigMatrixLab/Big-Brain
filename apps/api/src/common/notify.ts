@@ -61,6 +61,8 @@ export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | nul
   // Asking to delete a confidential file, and the answer, are always sent: they are not something to switch off.
   document_deletion_requested: null,
   document_deletion_decided: null,
+  // Someone shared their document explorer with you (in the app only).
+  explorer_shared: null,
   role_changed: null,
   password_reset_requested: "password_reset_requested",
   two_factor_reminder: null,
