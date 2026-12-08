@@ -10,8 +10,8 @@ import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageError } from "@/shell/states";
-import { initials } from "../lib/format";
 import { roomPeople, roomStreams, type RoomPerson } from "../lib/people";
+import { Face } from "./face";
 import { CallBar, FullScreenButton, type CallPanel, type CallView } from "./call-bar";
 import { ConnectionPanel, Soundboard } from "./room-extras";
 import { RoomSkeleton } from "./room-skeleton";
@@ -139,6 +139,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
             </Link>
           ) : null}
           {detail.status === "ready" && detail.data.meeting ? <MeetingChip meeting={detail.data.meeting} /> : null}
+          {joined ? <SoundElsewhereBanner /> : null}
           <span className="bb-vc-top__acts">
             {room?.kind === "lounge" ? <VoiceChatButton engine={engine} open={chatHere && chatOpen} disabled={!chatHere} onToggle={() => setChatOpen((o) => !o)} /> : null}
           </span>
@@ -147,7 +148,6 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
         {joined ? (
           <>
             <div className="bb-vc-notices empty:hidden">
-              <SoundElsewhereBanner />
               {room?.kind === "lounge" ? <StageBar room={room} myId={viewer.id} canModerate={canModerate} /> : null}
             </div>
             <div className="bb-vc-room__main">
@@ -180,9 +180,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
                 <ul className="bb-vc-lobby__faces" aria-label="In the meeting">
                   {people.slice(0, 8).map((p) => (
                     <li key={p.person.id} title={p.person.name}>
-                      <span className={cx("bb-vc-face", p.speaking && "is-speaking")} aria-hidden>
-                        {initials(p.person.name)}
-                      </span>
+                      <Face className={cx("bb-vc-face", p.speaking && "is-speaking")} name={p.person.name} src={p.person.avatarUrl} />
                       <span className="bb-sr">{p.person.name}</span>
                     </li>
                   ))}

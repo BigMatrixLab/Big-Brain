@@ -154,7 +154,7 @@ function MembersPanel({ project, onChange }: ProjectSettingsProps) {
               id: p.id,
               label: p.name,
               description: p.role.name,
-              leading: <Avatar name={p.name} color={p.role.color} size="sm" />,
+              leading: <Avatar name={p.name} src={p.avatarUrl} color={p.role.color} size="sm" />,
               onSelect: () =>
                 void act(
                   () => api.projects.addMember(project.id, p.id, "member"),

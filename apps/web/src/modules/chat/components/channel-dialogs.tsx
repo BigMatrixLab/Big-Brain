@@ -24,7 +24,7 @@ export function MembersDialog({ open, onClose, title, members }: MembersDialogPr
       <ul className="m-0 flex max-h-[60dvh] list-none flex-col gap-1 overflow-y-auto p-0">
         {members.map((p) => (
           <li key={p.id} className="flex items-center gap-3 rounded-md px-1 py-1.5">
-            <Avatar name={p.name} color={p.role.color} presence={p.presence} />
+            <Avatar name={p.name} src={p.avatarUrl} color={p.role.color} presence={p.presence} />
             <span className="flex min-w-0 flex-1 flex-col">
               <PersonLink person={p} colored />
               <span className="bb-muted text-[12px]">{PRESENCE_WORD[p.presence]}</span>

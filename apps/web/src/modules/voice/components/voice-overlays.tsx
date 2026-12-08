@@ -3,7 +3,7 @@
 import { Mic, Monitor, Phone, PhoneOff, Smartphone, Video } from "lucide-react";
 import { Button, Modal } from "@big-brain/ui";
 import { deviceWord } from "../lib/device";
-import { initials } from "../lib/format";
+import { Face } from "./face";
 import { useVoice } from "./voice-provider";
 
 /** Everything voice puts over the page: the setup notice, the two-device notice, Go live and an incoming call. */
@@ -64,9 +64,7 @@ function IncomingCallCard() {
   return (
     <div className="bb-vc-call" role="alertdialog" aria-labelledby="bb-vc-call-t" aria-describedby="bb-vc-call-d">
       <div className="bb-vc-call__who">
-        <span className="bb-vc-face bb-vc-face--ring" aria-hidden>
-          {initials(incoming.caller.name)}
-        </span>
+        <Face className="bb-vc-face bb-vc-face--ring" name={incoming.caller.name} src={incoming.caller.avatarUrl} />
         <div>
           <b id="bb-vc-call-t">{incoming.caller.name}</b>
           <small id="bb-vc-call-d">is calling you · {incoming.video ? "video" : "voice"}</small>

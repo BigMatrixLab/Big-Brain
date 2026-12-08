@@ -39,6 +39,8 @@ export interface VideoStats {
   height: number | null;
   fps: number | null;
   kbps: number | null;
+  /** Sending only: what holds the encoder back right now (Chrome's qualityLimitationReason), or null. */
+  limit?: "bandwidth" | "cpu" | null;
 }
 
 export interface MediaTransport {
@@ -56,6 +58,8 @@ export interface MediaTransport {
   stats(): Promise<ConnectionStats>;
   /** Size, frame rate and bitrate of one received video track, for the Connection panel. */
   videoStats(key: TrackKey): Promise<VideoStats | null>;
+  /** The same for one of this device's own video tracks as it goes out (the share), with what limits it. */
+  sentVideoStats(name: VoiceTrackKind): Promise<VideoStats | null>;
   close(): void;
 }
 

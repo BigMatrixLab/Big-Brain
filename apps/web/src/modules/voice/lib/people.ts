@@ -19,6 +19,8 @@ export interface RoomPerson {
   handUp: boolean;
   /** On a stage: they may talk. Always true without a stage. */
   speaker: boolean;
+  /** A card for one of their devices (they joined from more than one, see deviceCards); null for the whole person. */
+  device: VoiceDevice | null;
 }
 
 export function roomPeople(room: VoiceRoomState | null, myUserId: string): RoomPerson[] {
@@ -39,6 +41,7 @@ export function roomPeople(room: VoiceRoomState | null, myUserId: string): RoomP
         liveDevices: devices.filter((d) => d.sharing).map((d) => d.deviceId),
         handUp: (room.hands ?? []).some((h) => h.userId === person.id),
         speaker: !room.stage || (room.speakerIds ?? []).includes(person.id),
+        device: null,
       };
     })
     .filter((p) => p.devices.length > 0);
@@ -74,3 +77,30 @@ export function roomStreams(people: RoomPerson[], myDeviceId: string): RoomStrea
     p.devices.filter((d) => d.sharing).map((d) => ({ deviceId: d.deviceId, person: p, local: d.deviceId === myDeviceId, mode: d.sharing?.mode ?? "detail" })),
   );
 }
+
+
+/**
+ * Cards for the meeting, as Google Meet shows them: one per device. Someone in on a laptop and a phone gets two
+ * cards, each with that device's own microphone, camera and share. A device whose sound is on the other one
+ * shows as muted.
+ */
+export function deviceCards(people: RoomPerson[]): RoomPerson[] {
+  return people.flatMap((p) =>
+    p.devices.length < 2
+      ? [p]
+      : p.devices.map((d) => ({
+          ...p,
+          devices: [d],
+          device: d,
+          speaking: d.speaking,
+          muted: d.muted || d.soundElsewhere,
+          deafened: d.deafened && !d.soundElsewhere,
+          cameraDevice: d.camera ? d.deviceId : null,
+          liveDevice: d.sharing ? d.deviceId : null,
+          liveDevices: d.sharing ? [d.deviceId] : [],
+        })),
+  );
+}
+
+/** A card's key: the device when the person has several cards, else the person. */
+export const cardKey = (p: RoomPerson): string => p.device?.deviceId ?? p.person.id;

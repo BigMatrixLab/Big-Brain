@@ -62,7 +62,7 @@ function toMatrixWeeks(weeks: { weekId: string; start: string }[]): MatrixWeek[]
 }
 
 function toMatrixPerson(row: LogBookGridRow): MatrixPerson {
-  return { id: row.person.id, name: row.person.name, roleColor: row.person.role.color, weeks: row.states };
+  return { id: row.person.id, name: row.person.name, roleColor: row.person.role.color, avatarUrl: row.person.avatarUrl, weeks: row.states };
 }
 
 /** The missing weeks among the weeks shown, oldest first. */

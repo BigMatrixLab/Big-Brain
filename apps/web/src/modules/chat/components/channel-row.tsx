@@ -9,7 +9,7 @@ function ChannelIcon({ channel }: { channel: ChannelSummary }) {
   if (channel.kind === "dm") {
     const [first, ...rest] = channel.people;
     if (first && rest.length === 0) {
-      return <Avatar name={first.name} color={first.role.color} size="sm" presence={first.presence} />;
+      return <Avatar name={first.name} src={first.avatarUrl} color={first.role.color} size="sm" presence={first.presence} />;
     }
     return <Users className="bb-ico" aria-hidden />;
   }

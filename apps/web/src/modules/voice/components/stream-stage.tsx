@@ -38,8 +38,9 @@ function WatchedStream({ s, track }: { s: RoomStream; track: MediaStreamTrack | 
 }
 
 /**
- * Watching shares, inside the meeting area: up to two side by side at full quality, sized to the space; below
- * them a strip with everyone else and the other shares (click one to bring it in). Back to grid closes it.
+ * Watching shares, inside the meeting area: up to two side by side, sized to the space; beside them a column
+ * pinned to the right with everyone else and the other shares (click one to bring it in; a strip along the
+ * bottom on a narrow stage). Back to grid closes it.
  */
 export function StreamStage({ people, streams }: { people: RoomPerson[]; streams: RoomStream[] }) {
   const { engine, snap } = useVoice();

@@ -48,32 +48,39 @@ export const CAMERA_LAYERS: RTCRtpEncodingParameters[] = [
 ];
 
 /**
- * A share sends two layers: full quality for the people watching it (native size up to 1080p, 30 fps, never
- * scaled down), and a ~480px, 3 fps preview for its tile in the grid.
- * Sharp text (detail): 6 Mbps. Smooth motion: 8 Mbps.
+ * A share goes out as ONE full-quality encoding, never simulcast. With a small preview layer beside it, the SFU
+ * and the browser both fell back to that layer whenever bandwidth dipped (Cloudflare's asciibetical fallback,
+ * Chrome feeding the lowest layer first), so people watching got a blurry 5 fps picture. Now everyone, the grid
+ * card included, gets the same picture at the screen's own size, and the encoder spends the whole budget on it.
+ * High priority: when the link is tight, the share keeps its bits and cameras give way.
  */
-export function screenLayers(mode: VoiceShareMode, width: number, height = (width * 9) / 16): RTCRtpEncodingParameters[] {
-  return [
-    { rid: "f", scaleResolutionDownBy: 1, maxBitrate: shareBitrate(height, mode), maxFramerate: 30 },
-    // The card in the grid: about 640px wide at 5 fps, sharp enough to read headings before you open it.
-    { rid: "p", scaleResolutionDownBy: Math.max(1, width / 640), maxBitrate: 500_000, maxFramerate: 5 },
-  ];
+export function screenLayers(mode: VoiceShareMode, height: number): RTCRtpEncodingParameters[] {
+  return [{ scaleResolutionDownBy: 1, maxBitrate: shareBitrate(height, mode), maxFramerate: shareFps(mode), priority: "high", networkPriority: "high" }];
 }
 
-/** What the sharer picks under More, Share quality. Auto: the screen's own size, up to 1080p. */
+/** What the sharer picks under More, Share quality. Auto: the screen's own size, up to 1440p. */
 export type ShareResolution = "auto" | 1080 | 720 | 480 | 360;
 export const SHARE_RESOLUTIONS: ShareResolution[] = ["auto", 1080, 720, 480, 360];
 
-/** The full layer's bitrate for a share this tall: 6 Mbps at 1080p down to 1 Mbps at 360p; motion a third more. */
-export function shareBitrate(height: number, mode: VoiceShareMode): number {
-  const base = height >= 1000 ? 6_000_000 : height >= 700 ? 3_500_000 : height >= 460 ? 1_800_000 : 1_000_000;
-  return mode === "motion" ? Math.round(base * 1.33) : base;
+/** Sharp text: 30 fps. Smooth motion (video, scrolling, demos): 60 fps. */
+export function shareFps(mode: VoiceShareMode): number {
+  return mode === "motion" ? 60 : 30;
 }
 
-/** Capture size for a chosen quality. The browser keeps the screen's shape and scales it down to fit. */
-export function shareConstraints(res: ShareResolution): MediaTrackConstraints {
-  const h = res === "auto" ? 1080 : res;
-  return { width: { max: Math.round((h * 16) / 9) }, height: { max: h }, frameRate: { ideal: 30, max: 30 } };
+/**
+ * The bitrate ceiling for a share this tall, enough for crisp text: 12 Mbps at 1440p, 8 Mbps at 1080p, down to
+ * 1.2 Mbps at 360p. Smooth motion sends twice the frames, so half as much again.
+ */
+export function shareBitrate(height: number, mode: VoiceShareMode): number {
+  const base = height >= 1300 ? 12_000_000 : height >= 1000 ? 8_000_000 : height >= 700 ? 4_500_000 : height >= 460 ? 2_200_000 : 1_200_000;
+  return mode === "motion" ? Math.round(base * 1.5) : base;
+}
+
+/** Capture size and rate for a chosen quality. The browser keeps the screen's shape and scales it down to fit. */
+export function shareConstraints(res: ShareResolution, mode: VoiceShareMode = "detail"): MediaTrackConstraints {
+  const h = res === "auto" ? 1440 : res;
+  const fps = shareFps(mode);
+  return { width: { max: Math.round((h * 16) / 9) }, height: { max: h }, frameRate: { ideal: fps, max: fps } };
 }
 
 /**
@@ -96,7 +103,7 @@ export interface ScreenCapture {
 export async function getScreen(mode: VoiceShareMode = "detail", res: ShareResolution = "auto"): Promise<ScreenCapture> {
   const withAudio = canShareAudio();
   const options = {
-    video: shareConstraints(res),
+    video: shareConstraints(res, mode),
     audio: withAudio,
     selfBrowserSurface: "exclude",
     systemAudio: withAudio ? "include" : "exclude",

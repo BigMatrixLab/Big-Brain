@@ -5,8 +5,8 @@ import { Ellipsis, Hand, HeadphoneOff, MicOff, Monitor, Play } from "lucide-reac
 import { cx } from "@big-brain/ui";
 import type { RoomPerson } from "../lib/people";
 import { personLine } from "../lib/people";
+import { Face } from "./face";
 import { MediaView } from "./media-view";
-import { initials } from "../lib/format";
 
 /** A soft colour per person, the same on every device, so tiles tell people apart at a glance. */
 export function personHue(id: string): number {
@@ -52,7 +52,8 @@ export function PersonCard({
   /** Admins and Superadmins: drag the card onto another meeting room in the sidebar to move the person. */
   drag?: Record<string, unknown>;
 }) {
-  const name = p.isMe ? `${p.person.name} (you)` : p.person.name;
+  // A card for one of several devices says which: "Nadia Karim · Phone".
+  const name = `${p.person.name}${p.isMe ? " (you)" : ""}${p.device ? ` · ${p.device.label}` : ""}`;
   const line = personLine(p);
   const press = share ? share.onWatch : onOpen;
   const open = press
@@ -102,9 +103,7 @@ export function PersonCard({
       ) : track ? (
         <MediaView track={track} label={`${p.person.name}'s camera`} className="bb-vc-pc__media" mirror={p.isMe} />
       ) : (
-        <span className="bb-vc-pc__avatar" aria-hidden>
-          {p.person.avatarUrl ? <img src={p.person.avatarUrl} alt="" /> : initials(p.person.name)}
-        </span>
+        <Face className="bb-vc-pc__avatar" name={p.person.name} src={p.person.avatarUrl} />
       )}
       {p.handUp ? (
         <span className="bb-vc-handchip" title="Hand raised">

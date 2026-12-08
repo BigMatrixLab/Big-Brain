@@ -6,11 +6,12 @@ import { cx } from "@big-brain/ui";
 import { useViewer } from "@/shared/session/viewer";
 import { fitGrid, type GridFit } from "../lib/grid-fit";
 import { canMovePeople, personDragProps } from "../lib/person-drag";
-import { mainSpeaker, type RoomPerson, type RoomStream } from "../lib/people";
+import { cardKey, deviceCards, mainSpeaker, type RoomPerson, type RoomStream } from "../lib/people";
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
 import { trackKey } from "../lib/transport";
+import { Face } from "./face";
 import { MediaView } from "./media-view";
-import { elapsed, initials } from "../lib/format";
+import { elapsed } from "../lib/format";
 import { PersonCard } from "./person-card";
 import { PersonMenu } from "./person-menu";
 import { useVoice } from "./voice-provider";
@@ -33,7 +34,8 @@ function useNow(everyMs: number): number {
 export function useCardTrack() {
   const { snap } = useVoice();
   return (p: RoomPerson): MediaStreamTrack | null => {
-    if (p.isMe) return snap.camera?.getVideoTracks()[0] ?? null;
+    // Your own camera plays from this device's capture; your other device's camera is never pulled here.
+    if (p.isMe) return p.devices.some((d) => d.deviceId === snap.deviceId) ? (snap.camera?.getVideoTracks()[0] ?? null) : null;
     if (p.cameraDevice) return snap.remote[trackKey(p.cameraDevice, "camera")] ?? null;
     return null;
   };
@@ -97,17 +99,17 @@ export function StreamTile({ s, track, onWatch, compact = false }: { s: RoomStre
 }
 
 /**
- * Each person's shares: the first shows in their own card; only a share from a second device of theirs gets a
- * tile of its own. `skip`: shares already on the stage (being watched) stay out.
+ * One card per device, as in Google Meet (see deviceCards), each with that device's share in it. `skip`: shares
+ * already on the stage (being watched) stay out of the cards.
  */
 export function cardsFor(people: RoomPerson[], streams: RoomStream[], skip: readonly string[] = []) {
-  return people.map((p) => {
-    const theirs = streams.filter((s) => s.person.person.id === p.person.id && !skip.includes(s.deviceId));
+  return deviceCards(people).map((p) => {
+    const theirs = streams.filter((s) => p.devices.some((d) => d.deviceId === s.deviceId) && !skip.includes(s.deviceId));
     return { p, share: theirs[0] ?? null, extra: theirs.slice(1) };
   });
 }
 
-/** Everyone as one card each, their share in it; a second device's share as a tile beside them. */
+/** A card for each person, or each device when someone joined from several; a device's share shows in its card. */
 export function PeopleTiles({ people, streams, skip, onMenu }: { people: RoomPerson[]; streams: RoomStream[]; skip?: readonly string[]; onMenu?: (p: RoomPerson) => (e: MouseEvent | { currentTarget: EventTarget }) => void }) {
   const { engine, snap } = useVoice();
   const { viewer } = useViewer();
@@ -117,7 +119,7 @@ export function PeopleTiles({ people, streams, skip, onMenu }: { people: RoomPer
   return (
     <>
       {cardsFor(people, streams, skip).flatMap(({ p, share, extra }) => [
-        <li key={p.person.id}>
+        <li key={cardKey(p)}>
           <PersonCard
             p={p}
             size="sm"
@@ -180,12 +182,10 @@ export function MeetingLayout({ people, canModerate }: { people: RoomPerson[]; c
   const name = snap.room?.kind === "channel" ? `#${snap.room.name}` : (snap.room?.name ?? "the room");
   return (
     <div className="bb-vc-meet" role="region" aria-label={`Call in ${name}${main?.speaking ? `, ${main.person.name} speaking` : ""}`}>
-      {mainTrack ? <MediaView track={mainTrack} label={main ? `${main.person.name}'s camera` : "Camera"} className="bb-vc-meet__media" mirror={main?.isMe} /> : <span className="bb-vc-meet__face">{main ? initials(main.person.name) : ""}</span>}
+      {mainTrack ? <MediaView track={mainTrack} label={main ? `${main.person.name}'s camera` : "Camera"} className="bb-vc-meet__media" mirror={main?.isMe} /> : main ? <Face className="bb-vc-meet__face" name={main.person.name} src={main.person.avatarUrl} /> : <span className="bb-vc-meet__face" />}
       {main ? (
         <div className="bb-vc-ov bb-vc-ov--tl bb-vc-dglass">
-          <span className={`bb-vc-face${main.speaking ? " is-speaking" : ""}`} aria-hidden>
-            {initials(main.person.name)}
-          </span>
+          <Face className={`bb-vc-face${main.speaking ? " is-speaking" : ""}`} name={main.person.name} src={main.person.avatarUrl} />
           <span className="bb-vc-who">
             <small>{main.speaking ? <span className="bb-vc-word bb-vc-word--speak">Speaking</span> : main.muted ? "Muted" : "In the call"}</small>
             <b>{main.person.name}</b>
@@ -197,8 +197,8 @@ export function MeetingLayout({ people, canModerate }: { people: RoomPerson[]; c
         {elapsed(snap.room?.startedAt ?? null, now)}
       </div>
       <ul className="bb-vc-mcol" aria-label="Others in the call">
-        {rest.map((p) => (
-          <li key={p.person.id}>
+        {deviceCards(rest).map((p) => (
+          <li key={cardKey(p)}>
             <PersonCard p={p} size="sm" track={trackOf(p)} onOpen={openMenu(setMenu, p)} />
           </li>
         ))}

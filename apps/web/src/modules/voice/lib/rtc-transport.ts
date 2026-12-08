@@ -187,6 +187,8 @@ export class RtcTransport implements MediaTransport {
       if (want.maxBitrate !== undefined) e.maxBitrate = want.maxBitrate;
       if (want.maxFramerate !== undefined) e.maxFramerate = want.maxFramerate;
       if (want.scaleResolutionDownBy !== undefined) e.scaleResolutionDownBy = want.scaleResolutionDownBy;
+      if (want.priority !== undefined) e.priority = want.priority;
+      if (want.networkPriority !== undefined) e.networkPriority = want.networkPriority;
     }
     if (degradation) (params as RTCRtpSendParameters & { degradationPreference?: RTCDegradationPreference }).degradationPreference = degradation;
     try {
@@ -219,6 +221,33 @@ export class RtcTransport implements MediaTransport {
       };
     });
     return out;
+  }
+
+  private lastSent = new Map<VoiceTrackKind, { at: number; bytes: number }>();
+
+  async sentVideoStats(name: VoiceTrackKind): Promise<VideoStats | null> {
+    const sender = this.sent.get(name)?.sender;
+    if (!sender) return null;
+    const report = await sender.getStats();
+    let width: number | null = null;
+    let height: number | null = null;
+    let fps: number | null = null;
+    let bytes = 0;
+    let limit: VideoStats["limit"] = null;
+    report.forEach((s: Record<string, unknown>) => {
+      if (s.type !== "outbound-rtp" || s.kind !== "video") return;
+      if (typeof s.bytesSent === "number") bytes += s.bytesSent;
+      if (typeof s.frameWidth === "number" && s.frameWidth > (width ?? 0)) {
+        width = s.frameWidth;
+        height = typeof s.frameHeight === "number" ? s.frameHeight : null;
+        fps = typeof s.framesPerSecond === "number" ? Math.round(s.framesPerSecond) : null;
+      }
+      if (s.qualityLimitationReason === "bandwidth" || s.qualityLimitationReason === "cpu") limit = s.qualityLimitationReason;
+    });
+    const now = performance.now();
+    const last = this.lastSent.get(name);
+    this.lastSent.set(name, { at: now, bytes });
+    return { width, height, fps, kbps: last && now > last.at ? Math.round(((bytes - last.bytes) * 8) / (now - last.at)) : null, limit };
   }
 
   async stats(): Promise<ConnectionStats> {

@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { AlarmClock, Check, Minus, X } from "lucide-react";
 import { formatShortDhakaDate } from "@big-brain/shared";
 import { cx } from "../lib/cx";
+import { Avatar } from "../display/avatar";
 import { FloatingTip } from "../overlays/floating-tip";
 
 /** One person's Log Book state for one week. */
@@ -22,6 +23,8 @@ export interface MatrixPerson {
   name: string;
   /** Avatar initials. Defaults to the first letters of the first two words. */
   initials?: string;
+  /** Photo URL: shown instead of the initials when there is one. */
+  avatarUrl?: string;
   /** Role colour from the API, as a CSS colour (for example "var(--role-researcher)"). */
   roleColor?: string;
   /** State per week id. Weeks without a state show as Future. */
@@ -239,9 +242,13 @@ export function Matrix({
               : people.map((person, row) => (
                   <div key={person.id} role="row" className="contents">
                     <span role="rowheader" className="bb-matrix__name min-w-0">
-                      <span className="bb-avatar bb-avatar--sm" style={{ "--role": person.roleColor } as CSSProperties} aria-hidden>
-                        {person.initials ?? initialsOf(person.name)}
-                      </span>
+                      {person.avatarUrl ? (
+                        <Avatar name={person.name} src={person.avatarUrl} color={person.roleColor} size="sm" />
+                      ) : (
+                        <span className="bb-avatar bb-avatar--sm" style={{ "--role": person.roleColor } as CSSProperties} aria-hidden>
+                          {person.initials ?? initialsOf(person.name)}
+                        </span>
+                      )}
                       <span className="bb-name truncate" style={{ "--role": person.roleColor } as CSSProperties}>
                         {renderName ? renderName(person) : person.name}
                       </span>

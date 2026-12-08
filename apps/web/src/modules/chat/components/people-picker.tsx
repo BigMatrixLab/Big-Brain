@@ -44,7 +44,7 @@ export function PeoplePicker({ people, selected, onChange, legend, max, error, c
                 className="flex w-full min-w-0 items-center gap-2.5 px-2 py-1.5"
                 label={
                   <>
-                    <Avatar name={p.name} color={p.role.color} size="sm" presence={p.presence} />
+                    <Avatar name={p.name} src={p.avatarUrl} color={p.role.color} size="sm" presence={p.presence} />
                     <span className="min-w-0 flex-1 truncate type-ui">{p.name}</span>
                     <RoleBadge role={p.role} className="hidden sm:inline-flex" />
                   </>

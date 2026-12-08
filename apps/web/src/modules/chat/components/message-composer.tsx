@@ -183,7 +183,7 @@ export function MessageComposer({
               {s.kind === "person" ? (
                 <>
                   {s.person ? (
-                    <Avatar name={s.person.name} color={s.person.role.color} size="sm" presence={s.person.presence} />
+                    <Avatar name={s.person.name} src={s.person.avatarUrl} color={s.person.role.color} size="sm" presence={s.person.presence} />
                   ) : null}
                   <span className="bb-menu__text">
                     {s.label}

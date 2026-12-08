@@ -540,7 +540,7 @@ export class VoiceEngine {
     if (!video || !this.snap.sharing || !this.transport) return;
     const mode = this.snap.sharing.mode;
     const s = video.getSettings();
-    const layers = screenLayers(mode, s.width ?? 1920, s.height);
+    const layers = screenLayers(mode, s.height ?? 1080);
     await this.transport.publish([{ name: "screen", track: video, encodings: layers }, ...(sound ? [{ name: "screen_audio" as const, track: sound }] : [])]);
     await this.transport.tune("screen", layers, screenDegradation(mode)).catch(() => undefined);
   }
@@ -551,8 +551,10 @@ export class VoiceEngine {
     if (!video || !this.snap.sharing || this.snap.sharing.mode === mode) return;
     video.contentHint = mode === "detail" ? "detail" : "motion";
     this.set({ sharing: { ...this.snap.sharing, mode } });
+    // Smooth motion captures at 60 fps, sharp text at 30.
+    await video.applyConstraints(shareConstraints(this.snap.shareRes, mode)).catch(() => undefined);
     const s = video.getSettings();
-    await this.transport?.tune("screen", screenLayers(mode, s.width ?? 1920, s.height), screenDegradation(mode)).catch(() => undefined);
+    await this.transport?.tune("screen", screenLayers(mode, s.height ?? 1080), screenDegradation(mode)).catch(() => undefined);
     this.send({ type: "state", sharing: this.snap.sharing });
   }
 
@@ -564,10 +566,10 @@ export class VoiceEngine {
     this.set({ shareRes: res });
     const video = this.snap.screen?.getVideoTracks()[0];
     if (!video || !this.snap.sharing) return;
-    await video.applyConstraints(shareConstraints(res)).catch(() => undefined);
-    const s = video.getSettings();
     const mode = this.snap.sharing.mode;
-    await this.transport?.tune("screen", screenLayers(mode, s.width ?? 1920, s.height), screenDegradation(mode)).catch(() => undefined);
+    await video.applyConstraints(shareConstraints(res, mode)).catch(() => undefined);
+    const s = video.getSettings();
+    await this.transport?.tune("screen", screenLayers(mode, s.height ?? 1080), screenDegradation(mode)).catch(() => undefined);
   }
   /**
    * Ends the share. The room hears "not sharing" first, so the Live badge goes at once even if taking the track
@@ -590,7 +592,13 @@ export class VoiceEngine {
     return this.transport.videoStats(`${focus}:screen`);
   }
 
-  /** Opens a stream: it moves to the front (full quality); the others stay as previews. */
+  /** Your own share as it goes out: size, frame rate, bitrate and what holds it back, for the Connection panel. */
+  sendStats(): Promise<import("./transport").VideoStats | null> | null {
+    if (!this.snap.sharing || !this.transport) return null;
+    return this.transport.sentVideoStats("screen");
+  }
+
+  /** Opens a stream: it moves to the front of the stage, with its sound. Every share arrives at full quality. */
   watch(deviceId: string): void {
     this.set({ watching: [deviceId, ...this.snap.watching.filter((id) => id !== deviceId)] });
     this.reconcile();

@@ -15,6 +15,7 @@ export function ConnectionPanel() {
   const { engine, snap } = useVoice();
   const [stats, setStats] = useState<ConnectionStats | null>(null);
   const [share, setShare] = useState<VideoStats | null>(null);
+  const [mine, setMine] = useState<VideoStats | null>(null);
   useEffect(() => {
     if (snap.phase === "idle") return;
     const read = () => {
@@ -22,12 +23,16 @@ export function ConnectionPanel() {
       const focus = engine.focusStats();
       if (focus) void focus.then(setShare).catch(() => undefined);
       else setShare(null);
+      const out = engine.sendStats();
+      if (out) void out.then(setMine).catch(() => undefined);
+      else setMine(null);
     };
     read();
     const t = setInterval(read, 2000);
     return () => clearInterval(t);
   }, [engine, snap.phase]);
   const show = (v: number | null | undefined, unit: string) => (v === null || v === undefined ? "Measuring" : `${v} ${unit}`);
+  const video = (v: VideoStats) => `${v.width && v.height ? `${v.width}×${v.height}` : "Measuring"}${v.fps !== null ? `, ${v.fps} fps` : ""}${v.kbps !== null ? `, ${v.kbps} kbps` : ""}`;
   return (
     <section className="bb-vc-sheet" aria-labelledby="bb-vc-conn">
       <h3 id="bb-vc-conn">
@@ -54,7 +59,16 @@ export function ConnectionPanel() {
         {share ? (
           <div className="col-span-2">
             <dt>Share you are watching</dt>
-            <dd>{share.width && share.height ? `${share.width}×${share.height}` : "Measuring"}{share.fps !== null ? `, ${share.fps} fps` : ""}{share.kbps !== null ? `, ${share.kbps} kbps` : ""}</dd>
+            <dd>{video(share)}</dd>
+          </div>
+        ) : null}
+        {mine ? (
+          <div className="col-span-2">
+            <dt>Your share, going out</dt>
+            <dd>
+              {video(mine)}
+              {mine.limit ? <small className="block font-body text-xs font-normal text-text-muted">{mine.limit === "bandwidth" ? "Held back by your upload speed" : "Held back by this computer's processor"}</small> : null}
+            </dd>
           </div>
         ) : null}
       </dl>

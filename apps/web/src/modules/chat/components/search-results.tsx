@@ -86,7 +86,7 @@ export function SearchResults({ query, channelId, scopeLabel, onOpen }: SearchRe
                 onClick={() => onOpen(hit)}
                 className="flex w-full cursor-pointer gap-3 rounded-card border-0 bg-transparent p-3 text-left font-[inherit] text-text hover:bg-surface-raised focus-visible:shadow-focus focus-visible:outline-none"
               >
-                {message.author && <Avatar name={message.author.name} color={message.author.role.color} size="sm" />}
+                {message.author && <Avatar name={message.author.name} src={message.author.avatarUrl} color={message.author.role.color} size="sm" />}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
                     {message.author && <RoleName name={message.author.name} color={message.author.role.color} />}

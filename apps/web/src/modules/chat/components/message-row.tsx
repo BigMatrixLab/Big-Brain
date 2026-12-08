@@ -74,7 +74,7 @@ export const MessageRow = memo(function MessageRow({
           {grouped || !author ? (
             <span className="w-8 flex-none" aria-hidden />
           ) : (
-            <Avatar name={author.name} color={author.role.color} className="bb-on-panel" />
+            <Avatar name={author.name} src={author.avatarUrl} color={author.role.color} className="bb-on-panel" />
           )}
           <div className="bb-msg__main">
             {!grouped && author && (

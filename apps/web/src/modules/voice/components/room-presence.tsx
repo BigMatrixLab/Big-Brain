@@ -11,7 +11,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { canMovePeople, personDragProps } from "../lib/person-drag";
 import { roomPeople } from "../lib/people";
 import { usePushedPresence } from "../lib/presence";
-import { initials } from "../lib/format";
+import { Face } from "./face";
 import { useVoice } from "./voice-provider";
 
 /*
@@ -98,9 +98,7 @@ export function RoomPresence({ conversationId, summary }: { conversationId: stri
     <ul className="bb-vc-in" aria-label={`In the voice room, ${people.length}`}>
       {people.map((p) => (
         <li key={p.id} {...personDragProps(movable && p.id !== viewer.id, { userId: p.id, name: p.name, fromRoomId: conversationId })}>
-          <span className={`bb-vc-face bb-vc-face--sm${p.speaking ? " is-speaking" : ""}`} aria-hidden>
-            {initials(p.name)}
-          </span>
+          <Face className={`bb-vc-face bb-vc-face--sm${p.speaking ? " is-speaking" : ""}`} name={p.name} src={p.avatarUrl} />
           <span className="bb-vc-in__name">
             {p.name}
             {p.devices > 1 ? ` · ${p.devices} devices` : ""}

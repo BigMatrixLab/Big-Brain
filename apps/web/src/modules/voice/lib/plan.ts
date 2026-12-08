@@ -11,7 +11,7 @@ import { trackKey, type Rid, type TrackKey } from "./transport";
  *    one in focus with its sound. The viewer's own other devices' streams too, without sound.
  */
 
-/** How many streams are watched at full quality at once, side by side. */
+/** How many streams are watched at once, side by side on the stage. */
 export const WATCH_FULL = 2;
 
 export interface PlanInput {
@@ -45,9 +45,8 @@ export function planTracks(room: VoiceRoomState, input: PlanInput): Map<TrackKey
     if (!mine && has(d, "mic") && !input.soundElsewhere && !d.soundElsewhere && !input.mutedForMe.has(d.userId)) add({ deviceId: d.deviceId, name: "mic" });
     if (!mine && d.camera && has(d, "camera")) add({ deviceId: d.deviceId, name: "camera", rid: input.focusCamera === d.deviceId ? "f" : "h" });
     if (d.sharing && has(d, "screen")) {
-      // Every stream in view at full quality (up to two side by side); the rest as previews.
-      const full = input.watching.slice(0, WATCH_FULL).includes(d.deviceId);
-      add({ deviceId: d.deviceId, name: "screen", rid: full ? "f" : "p" });
+      // A share is one full-quality layer (see screenLayers): no layer to pick, the grid card and the stage get the same picture.
+      add({ deviceId: d.deviceId, name: "screen" });
       if (!mine && focus === d.deviceId && has(d, "screen_audio") && !input.soundElsewhere) add({ deviceId: d.deviceId, name: "screen_audio" });
     }
   }

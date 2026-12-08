@@ -46,17 +46,18 @@ describe("planTracks: what this device pulls", () => {
     device("cat", "cat-1", { sharing: { mode: "motion", audio: false }, tracks: [{ name: "screen", kind: "screen" }] }),
   ]);
 
-  it("pulls other people's microphones, cameras at half size and every stream as a 2 fps preview, never my own devices", () => {
+  it("pulls other people's microphones, cameras at half size and every stream in full (one layer, no rid), never my own devices", () => {
     const plan = planTracks(r, base);
     expect([...plan.keys()].sort()).toEqual(["ann-1:camera", "ann-1:mic", "bob-1:mic", "bob-1:screen", "cat-1:screen"]);
     expect(plan.get("ann-1:camera")?.rid).toBe("h");
-    expect(plan.get("bob-1:screen")?.rid).toBe("p");
+    expect(plan.get("bob-1:screen")?.rid).toBeUndefined();
   });
 
   it("pulls the streams being watched in full (two side by side), and only the one in focus with its sound", () => {
+    // Watching never switches a layer: there is only the full one.
     const plan = planTracks(r, { ...base, watching: ["bob-1", "cat-1"] });
-    expect(plan.get("bob-1:screen")?.rid).toBe("f");
-    expect(plan.get("cat-1:screen")?.rid).toBe("f");
+    expect(plan.get("bob-1:screen")?.rid).toBeUndefined();
+    expect(plan.get("cat-1:screen")?.rid).toBeUndefined();
     expect(plan.has("bob-1:screen_audio")).toBe(true);
     expect(plan.has("cat-1:screen_audio")).toBe(false);
   });
@@ -68,7 +69,7 @@ describe("planTracks: what this device pulls", () => {
     ]);
     const plan = planTracks(mine, { ...base, watching: ["me-desk"] });
     expect([...plan.keys()]).toEqual(["me-desk:screen"]);
-    expect(plan.get("me-desk:screen")?.rid).toBe("f");
+    expect(plan.get("me-desk:screen")?.rid).toBeUndefined();
   });
 
   it("pulls no audio while the sound is on my other device (two-device rule) and none from people muted for me", () => {
@@ -86,11 +87,12 @@ describe("planTracks: what this device pulls", () => {
 
   it("diffs plans into pulls, drops and layer switches", () => {
     const before = planTracks(r, base);
-    const after = planTracks(r, { ...base, watching: ["bob-1"], mutedForMe: new Set(["ann"]) });
+    const after = planTracks(r, { ...base, watching: ["bob-1"], mutedForMe: new Set(["ann"]), focusCamera: "ann-1" });
     const d = diffPlans(before, after);
     expect(d.pull.map((t) => `${t.deviceId}:${t.name}`)).toEqual(["bob-1:screen_audio"]);
     expect(d.drop).toEqual(["ann-1:mic"]);
-    expect(d.layer).toEqual([{ key: "bob-1:screen", rid: "f" }]);
+    // Only a camera switches layer; watching a share does not (it has one layer).
+    expect(d.layer).toEqual([{ key: "ann-1:camera", rid: "f" }]);
   });
 
   it("finds my other devices for the pre-join notice", () => {
@@ -163,19 +165,21 @@ describe("prefs, shortcuts and display", () => {
     expect(voiceShortcut({ ...e, shiftKey: false, code: "KeyM" })).toBeNull();
   });
 
-  it("sizes a share by the quality picked: bitrate by height, capture capped to fit", () => {
-    expect(shareBitrate(1080, "detail")).toBe(6_000_000);
-    expect(shareBitrate(720, "detail")).toBe(3_500_000);
-    expect(shareBitrate(480, "detail")).toBe(1_800_000);
-    expect(shareBitrate(360, "detail")).toBe(1_000_000);
-    expect(shareBitrate(1080, "motion")).toBeGreaterThan(6_000_000);
-    expect(shareConstraints(720)).toMatchObject({ width: { max: 1280 }, height: { max: 720 } });
-    expect(shareConstraints("auto")).toMatchObject({ width: { max: 1920 }, height: { max: 1080 } });
-    const [full, preview] = screenLayers("detail", 1920, 1080);
-    expect(full).toMatchObject({ rid: "f", maxBitrate: 6_000_000, scaleResolutionDownBy: 1 });
-    expect(preview).toMatchObject({ rid: "p", scaleResolutionDownBy: 3 });
+  it("sizes a share by the quality picked: one full-quality layer, bitrate by height, capture capped to fit", () => {
+    expect(shareBitrate(1440, "detail")).toBe(12_000_000);
+    expect(shareBitrate(1080, "detail")).toBe(8_000_000);
+    expect(shareBitrate(720, "detail")).toBe(4_500_000);
+    expect(shareBitrate(480, "detail")).toBe(2_200_000);
+    expect(shareBitrate(360, "detail")).toBe(1_200_000);
+    expect(shareBitrate(1080, "motion")).toBe(12_000_000);
+    expect(shareConstraints(720)).toMatchObject({ width: { max: 1280 }, height: { max: 720 }, frameRate: { max: 30 } });
+    expect(shareConstraints("auto")).toMatchObject({ width: { max: 2560 }, height: { max: 1440 } });
+    expect(shareConstraints(1080, "motion")).toMatchObject({ frameRate: { ideal: 60, max: 60 } });
+    const layers = screenLayers("detail", 1080);
+    expect(layers).toHaveLength(1);
+    expect(layers[0]).toMatchObject({ maxBitrate: 8_000_000, maxFramerate: 30, scaleResolutionDownBy: 1, priority: "high" });
+    expect(layers[0]?.rid).toBeUndefined();
   });
-
   it("fits the meeting grid to the stage: stacked when tall, side by side when wide", () => {
     expect(fitGrid(2, 400, 900)).toMatchObject({ cols: 1, rows: 2, width: 400 });
     expect(fitGrid(2, 1200, 500)).toMatchObject({ cols: 2, rows: 1 });

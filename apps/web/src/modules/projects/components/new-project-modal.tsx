@@ -163,7 +163,7 @@ function NewProjectForm({ onClose, onCreated }: Omit<NewProjectModalProps, "open
                     kind: "checkbox" as const,
                     label: p.name,
                     description: p.role.name,
-                    leading: <Avatar name={p.name} color={p.role.color} size="sm" />,
+                    leading: <Avatar name={p.name} src={p.avatarUrl} color={p.role.color} size="sm" />,
                     checked: memberIds.includes(p.id),
                     onSelect: () =>
                       setMemberIds((m) => (m.includes(p.id) ? m.filter((x) => x !== p.id) : [...m, p.id])),

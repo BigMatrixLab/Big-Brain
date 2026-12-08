@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRightLeft, Hand, History, Mic, MicOff, Shield, UserMinus, UserX, VolumeX } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
 import { Button, Select, Slider, Switch, useToast } from "@big-brain/ui";
@@ -64,7 +65,8 @@ export function PersonMenu({
 
   const left = Math.min(Math.max(8, at.x), (typeof window === "undefined" ? 1200 : window.innerWidth) - 316);
   const top = Math.min(Math.max(8, at.y), (typeof window === "undefined" ? 800 : window.innerHeight) - 480);
-  return (
+  // On <body>, so it is placed against the window and stays above the phone's tab bar (a bottom sheet there).
+  return createPortal(
     <div ref={ref} className="bb-vc-menu" role="dialog" aria-label={p.person.name} tabIndex={-1} style={{ left, top }}>
       <PersonCard p={p} size="menu" />
       {!p.isMe ? (
@@ -162,6 +164,7 @@ export function PersonMenu({
           </div>
         </>
       ) : null}
-    </div>
+    </div>,
+    document.body,
   );
 }

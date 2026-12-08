@@ -32,6 +32,9 @@
 .bb-vc-bars i:nth-child(1) { height: 5px; } .bb-vc-bars i:nth-child(2) { height: 8px; } .bb-vc-bars i:nth-child(3) { height: 12px; }
 .bb-vc-face { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-raised, var(--surface)); color: var(--text); font: 600 12px/1 var(--font-body); box-shadow: inset 0 0 0 1px var(--separator); }
 .bb-vc-face--sm { width: 22px; height: 22px; font-size: 9px; }
+/* A face with a photo (Face): the photo fills the circle. */
+.bb-vc-face { overflow: hidden; }
+.bb-vc-face > img, .bb-vc-pc__avatar > img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .bb-vc-face.is-speaking { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--vc-speak); }
 .bb-vc-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); font: 500 12px/16px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .bb-vc-link .bb-ico { width: 14px; height: 14px; }
@@ -73,12 +76,19 @@
 .bb-vc-dock--floating { position: fixed; left: 88px; bottom: 16px; z-index: 41; width: 272px; box-shadow: inset 0 0 0 1px var(--separator), var(--elevation-2, 0 12px 30px -16px rgba(0, 0, 0, 0.4)); }
 
 /* Two devices: the device whose sound moved */
-.bb-vc-banner { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 12px; border-radius: var(--vc-radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--separator); }
-.bb-vc-banner > div { display: flex; gap: 10px; }
-.bb-vc-banner > div > .bb-ico { flex: none; width: 18px; height: 18px; margin-top: 1px; }
-.bb-vc-banner b { display: block; font: 600 14px/18px var(--font-body); }
-.bb-vc-banner small { display: block; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
-.bb-vc-dock .bb-vc-banner { margin: 0; padding: 10px; background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: none; }
+/* The two-device rule: a small chip in the meeting header (and the dock), one line and the Unmute here button. */
+.bb-vc-soundchip { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 8px; min-width: 0; height: 34px; margin-left: auto; padding: 0 4px 0 10px; border-radius: calc(min(var(--vc-radius), 8px) + 2px); background: color-mix(in srgb, var(--attention, #d97706) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--attention, #d97706) 30%, transparent); color: var(--text); font: 500 13px/18px var(--font-body); }
+.bb-vc-soundchip > .bb-ico { flex: none; width: 16px; height: 16px; color: var(--attention, #d97706); }
+.bb-vc-soundchip__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-vc-soundchip__short { display: none; }
+.bb-vc-soundchip__btn { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 0; border-radius: min(var(--vc-radius), 6px); background: var(--ink, var(--text)); color: var(--on-ink, var(--bg)); font: 600 12px/1 var(--font-body); cursor: pointer; }
+.bb-vc-soundchip__btn .bb-ico { width: 14px; height: 14px; }
+.bb-vc-soundchip__btn:hover { background: color-mix(in srgb, var(--ink, var(--text)) 86%, var(--bg)); }
+.bb-vc-soundchip__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-vc-soundchip + .bb-vc-top__acts { margin-left: 0; }
+/* The dock is narrow: the text wraps over the button. */
+.bb-vc-dock .bb-vc-soundchip { display: flex; flex-wrap: wrap; height: auto; margin: 0; padding: 8px 10px; row-gap: 6px; }
+.bb-vc-dock .bb-vc-soundchip__text { flex: 1 1 0; white-space: normal; }
 
 /* ---------- Media controls on dark glass ---------- */
 .bb-vc-dglass { background: var(--vc-dglass); -webkit-backdrop-filter: saturate(160%) blur(24px); backdrop-filter: saturate(160%) blur(24px); box-shadow: var(--vc-dglass-edge); color: var(--vc-on-media); }
@@ -159,7 +169,9 @@
 .bb-vc-room .bb-vc-grid > li { height: auto; min-width: 0; min-height: 0; container-type: size; }
 @container (max-height: 110px) { .bb-vc-pc__tag { height: 20px; padding: 0 6px; font-size: 11px; } }
 
-.bb-vc-watching { display: flex; flex: 1; flex-direction: column; gap: 8px; width: 100%; height: 100%; min-height: 0; }
+/* Watching: the shares fill the stage, everyone else in a column pinned down its right side (a strip along the
+   bottom on a narrow stage, see the vc-room container query at the end). */
+.bb-vc-watching { display: flex; flex: 1; flex-direction: row; gap: 12px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .bb-vc-wgrid { display: grid; gap: 12px; justify-content: center; align-content: center; }
 .bb-vc-ws { position: relative; margin: 0; overflow: hidden; border-radius: min(calc(var(--vc-radius) + 4px), 14px); background: #000; color: var(--vc-on-media); isolation: isolate; }
 .bb-vc-ws__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -172,19 +184,20 @@
 @media (hover: none) { .bb-vc-ws__tools { opacity: 1; } }
 .bb-vc-cb.bb-vc-cb--glass { background: rgba(12, 12, 14, 0.6); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .bb-vc-cb.bb-vc-cb--glass:hover { background: rgba(12, 12, 14, 0.8); }
-.bb-vc-strip { display: flex; flex: none; align-items: stretch; gap: 8px; height: 92px; min-width: 0; }
-.bb-vc-strip__back { display: inline-flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 92px; padding: 0 8px; border: 0; border-radius: min(calc(var(--vc-radius) + 4px), 14px); background: color-mix(in srgb, var(--text) 6%, transparent); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text); font: 600 12px/14px var(--font-body); text-align: center; cursor: pointer; }
+.bb-vc-strip { display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 8px; width: clamp(150px, 22%, 216px); min-height: 0; }
+.bb-vc-strip__back { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; border-radius: min(calc(var(--vc-radius) + 4px), 14px); background: color-mix(in srgb, var(--text) 6%, transparent); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text); font: 600 12px/14px var(--font-body); text-align: center; cursor: pointer; }
 .bb-vc-strip__back:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .bb-vc-strip__back:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-strip__back .bb-ico { width: 18px; height: 18px; }
-.bb-vc-strip__list { display: flex; flex: 1; gap: 8px; min-width: 0; margin: 0; padding: 0; overflow-x: auto; list-style: none; scrollbar-width: thin; }
-.bb-vc-strip__list > li { flex: 0 0 auto; width: 164px; height: 92px; container-type: size; }
+.bb-vc-strip__list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow-x: hidden; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.bb-vc-strip__list > li { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; container-type: size; }
 @media (prefers-reduced-motion: reduce) { .bb-vc-st__watch, .bb-vc-ws__tools, .bb-vc-pc { transition: none; } }
 
 /* ---------- Meeting layout (V4) ---------- */
 .bb-vc-meet { position: relative; min-height: min(70dvh, 720px); overflow: hidden; border-radius: calc(var(--vc-radius) + 8px); background: var(--vc-media); color: var(--vc-on-media); isolation: isolate; }
 .bb-vc-meet__media, .bb-vc-meet__face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .bb-vc-meet__face { display: grid; place-items: center; background: radial-gradient(60% 70% at 50% 40%, #3a3a40, #121214); font: 600 120px/1 var(--font-display, var(--font-body)); letter-spacing: -0.04em; }
+.bb-vc-meet__face > img { width: clamp(96px, 22%, 200px); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; box-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.7); }
 .bb-vc-ov { position: absolute; z-index: 2; display: flex; align-items: center; gap: 6px; transition: opacity 400ms ease, transform 400ms ease; }
 .bb-vc-ov--tl { top: 18px; left: 18px; gap: 12px; height: 52px; padding: 0 20px 0 8px; border-radius: var(--vc-pill); }
 .bb-vc-ov--tl .bb-vc-face { width: 36px; height: 36px; background: #2e2e33; color: #f4f4f2; box-shadow: none; }
@@ -316,12 +329,12 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-chat__msg:first-child { margin-top: 0; }
 .bb-vc-chat__msg.is-mine { align-self: flex-end; justify-content: flex-end; }
 .bb-vc-chat__msg.is-theirs { align-self: flex-start; }
-/* The avatar sits level with the name above the first bubble: 28px tall, as the name and its gap. */
-.bb-vc-chat__side { display: flex; flex: none; justify-content: center; width: 28px; }
+/* Avatar and name share one top edge: the avatar's top is the name's top, the bubble follows under the name. */
+.bb-vc-chat__side { display: flex; flex: none; align-items: flex-start; justify-content: center; width: 28px; padding-top: 0; }
 .bb-vc-chat__body { display: flex; min-width: 0; flex-direction: column; }
 .bb-vc-chat__msg.is-mine .bb-vc-chat__body { align-items: flex-end; }
 .bb-vc-chat__msg.is-theirs .bb-vc-chat__body { align-items: flex-start; }
-.bb-vc-chat__name { display: flex; align-items: center; min-height: 28px; margin: 0 0 2px 2px; font: 600 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-vc-chat__name { display: block; margin: -2px 0 4px 2px; font: 600 12px/16px var(--font-body); color: var(--text-muted); }
 .bb-vc-chat__bubble { margin: 0; padding: 7px 12px; border-radius: 16px; font: 400 14px/20px var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .is-theirs .bb-vc-chat__bubble { background: color-mix(in srgb, var(--text) 7%, var(--surface)); color: var(--text); }
 .is-mine .bb-vc-chat__bubble { background: var(--accent); color: var(--on-accent, #fff); }
@@ -394,7 +407,7 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 
 /* In the meeting: notices on top, the grid in the middle, the bar at the foot */
 .bb-vc-notices { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 0 16px 8px; }
-.bb-vc-room .bb-vc-banner, .bb-vc-room .bb-vc-stagebar { margin: 0; }
+.bb-vc-room .bb-vc-stagebar { margin: 0; }
 .bb-vc-room__main { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; padding: 4px 16px 8px; overflow: hidden; }
 .bb-vc-room .bb-vc-meet { width: 100%; height: 100%; min-height: 0; }
 .bb-vc-room .bb-vc-mcol { bottom: 14px; }
@@ -452,6 +465,13 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
   .bb-vc-room .bb-vc-bar .bb-vc-cb { width: 40px; }
   .bb-vc-room .bb-vc-bar .bb-vc-cb--leave { width: 52px; }
   .bb-vc-room .bb-vc-room__main { padding: 4px 8px 8px; }
+  .bb-vc-room .bb-vc-watching { flex-direction: column; gap: 8px; }
+  .bb-vc-room .bb-vc-strip { flex-direction: row; width: auto; height: 92px; }
+  .bb-vc-room .bb-vc-strip__back { flex-direction: column; gap: 6px; width: 92px; height: auto; padding: 0 8px; }
+  .bb-vc-room .bb-vc-strip__list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+  .bb-vc-room .bb-vc-strip__list > li { width: 164px; height: 92px; }
+  .bb-vc-room .bb-vc-soundchip__long { display: none; }
+  .bb-vc-room .bb-vc-soundchip__short { display: inline; }
 }
 @container vc-room (max-width: 400px) {
   .bb-vc-room .bb-vc-bar { gap: 4px; }
@@ -459,4 +479,11 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
   .bb-vc-room .bb-vc-bar .bb-vc-cb { width: 34px; height: 36px; }
   .bb-vc-room .bb-vc-bar .bb-vc-cb--leave { width: 44px; height: 40px; }
   .bb-vc-room .bb-vc-bar .bb-vc-cb .bb-ico { width: 18px; height: 18px; }
+}
+
+/* Phones: the person menu is a bottom sheet, like every modal (component-overrides.css). */
+@media (max-width: 639px) {
+  .bb-vc-menu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-height: 85dvh; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: 0 0 0 100vmax color-mix(in srgb, #000 38%, transparent); animation: bb-ov-up-in 300ms cubic-bezier(0.22, 0.9, 0.24, 1) both; }
+  .bb-vc-menu::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: color-mix(in srgb, var(--text) 24%, transparent); }
+  [data-theme="fui"] .bb-vc-menu { border-radius: 0; box-shadow: inset 0 1px 0 var(--accent), 0 0 0 100vmax color-mix(in srgb, #000 55%, transparent); }
 }

@@ -172,6 +172,8 @@ export function Modal({
         className={cx("bb-modal bb-cut my-auto outline-none", isAlert && "bb-modal--alert", className)}
         onKeyDown={onKeyDown}
       >
+        {/* Phones only (CSS): the modal is a bottom sheet, with the same grip as the app's sheets. */}
+        <span aria-hidden className="bb-modal__grip" />
         <div className="bb-modal__head">
           <span className="flex min-w-0 items-center gap-3 standard:flex-col standard:items-start standard:gap-4">
             {Icon ? (

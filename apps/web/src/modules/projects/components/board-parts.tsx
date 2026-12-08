@@ -76,7 +76,7 @@ export function BoardFilterBar({
               id: m.person.id,
               kind: "checkbox" as const,
               label: m.person.id === viewerId ? `Me (${m.person.name})` : m.person.name,
-              leading: <Avatar name={m.person.name} color={m.person.role.color} size="sm" />,
+              leading: <Avatar name={m.person.name} src={m.person.avatarUrl} color={m.person.role.color} size="sm" />,
               checked: filters.assignees.includes(m.person.id),
               onSelect: () => onChange({ ...filters, assignees: toggle(filters.assignees, m.person.id) }),
             })),

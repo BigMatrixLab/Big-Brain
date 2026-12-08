@@ -135,7 +135,7 @@ export function AssigneesField({ card, board, onSave, hiddenIds }: { card: CardD
               kind: "checkbox" as const,
               label: m.person.name,
               description: m.person.role.name,
-              leading: <Avatar name={m.person.name} color={m.person.role.color} size="sm" />,
+              leading: <Avatar name={m.person.name} src={m.person.avatarUrl} color={m.person.role.color} size="sm" />,
               checked: ids.includes(m.person.id),
               onSelect: () => toggle(m.person.id),
             }))}

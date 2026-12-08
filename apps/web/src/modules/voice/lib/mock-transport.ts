@@ -81,6 +81,11 @@ export class MockTransport implements MediaTransport {
     return fake ? { width: fake.canvas.width, height: fake.canvas.height, fps: fake.fps, kbps: null } : null;
   }
 
+  /** No encoder here: nothing goes out. */
+  async sentVideoStats(): Promise<VideoStats | null> {
+    return null;
+  }
+
   close(): void {
     void this.drop([...this.fakes.keys()]);
   }

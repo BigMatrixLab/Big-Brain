@@ -85,18 +85,20 @@ export function SoundElsewhereBanner() {
   if (!mine?.soundElsewhere) return null;
   const other: VoiceDevice | undefined = snap.room?.devices.find((d) => d.userId === mine.userId && d.deviceId !== mine.deviceId && !d.soundElsewhere);
   const where = other ? deviceWord(other.kind) : "other device";
+  const here = `This ${deviceWord(mine.kind)} stays in the room, muted.`;
+  // A small chip in the meeting's header (and in the dock): one line, and the one button that matters.
   return (
-    <div className="bb-vc-banner" role="status">
-      <div>
-        <VolumeX className="bb-ico" aria-hidden />
-        <span>
-          <b>Sound is on your {where} now</b>
-          <small>This {deviceWord(mine.kind)} stays in the room, muted.</small>
-        </span>
-      </div>
-      <Button variant="solid" icon={Volume2} onClick={() => engine.takeSound()}>
+    <div className="bb-vc-soundchip" role="status" title={here}>
+      <VolumeX className="bb-ico" aria-hidden />
+      <span className="bb-vc-soundchip__text">
+        <span className="bb-vc-soundchip__long">Sound is on your {where} now</span>
+        <span className="bb-vc-soundchip__short">Sound on your {where}</span>
+        <span className="bb-sr">. {here}</span>
+      </span>
+      <button type="button" className="bb-vc-soundchip__btn" onClick={() => engine.takeSound()}>
+        <Volume2 className="bb-ico" aria-hidden />
         Unmute here
-      </Button>
+      </button>
     </div>
   );
 }

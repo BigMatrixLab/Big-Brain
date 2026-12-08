@@ -65,9 +65,11 @@ test.describe("Voice rooms", () => {
     await main(page).getByRole("button", { name: "Join meeting" }).first().click();
     await notice.getByRole("button", { name: "Join here" }).click();
     await expect(main(page).getByRole("toolbar", { name: "Meeting controls" })).toBeVisible();
-    await expect(main(page).getByRole("button", { name: /Tanvir Hasan \(you\)/ })).toBeVisible();
-    // One person, on two devices: the header counts people, not devices.
-    await expect(main(page).getByRole("list", { name: "In the meeting" }).getByRole("listitem")).toHaveCount(1);
+    await expect(main(page).getByRole("button", { name: /Tanvir Hasan \(you\) · Laptop/ })).toBeVisible();
+    // One person on two devices gets a card for each device, as in Google Meet.
+    const cards = main(page).getByRole("list", { name: "In the meeting" }).getByRole("listitem");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.filter({ hasText: "Phone" })).toHaveCount(1);
   });
 
   test("Sound is on your phone now, then Unmute here", async ({ page }) => {
