@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
-import { Hand, HeadphoneOff, MicOff, Monitor } from "lucide-react";
+import { Ellipsis, Hand, HeadphoneOff, MicOff, Monitor, Play } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import type { RoomPerson } from "../lib/people";
 import { personLine } from "../lib/people";
@@ -15,17 +15,26 @@ export function personHue(id: string): number {
   return h;
 }
 
+/** The person's screen share, shown in their own card. */
+export interface CardShare {
+  track: MediaStreamTrack | null;
+  /** Shared from this device: the local capture plays, nothing to load. */
+  local: boolean;
+  onWatch: () => void;
+}
+
 /*
  * A person in the meeting, Discord style: a flat rounded tile tinted with the person's colour, their photo or
  * initials in a circle in the middle, and a name tag at the bottom left with the mic-off, deafened or hand icon.
- * A camera fills the tile edge to edge. Speaking draws a green outline.
+ * A camera fills the tile edge to edge. While they share their screen, the share fills their own card (with their
+ * camera small in the corner) and a click watches it; their menu is behind the "…" in the corner then.
+ * Speaking draws a green outline.
  */
 export function PersonCard({
   p,
   track,
   size,
-  action,
-  onAction,
+  share,
   onOpen,
   style,
   hidden = false,
@@ -34,8 +43,7 @@ export function PersonCard({
   p: RoomPerson;
   track?: MediaStreamTrack | null;
   size: "sm" | "menu";
-  action?: string;
-  onAction?: () => void;
+  share?: CardShare;
   onOpen?: (event: MouseEvent | KeyboardEvent) => void;
   style?: CSSProperties;
   hidden?: boolean;
@@ -43,24 +51,52 @@ export function PersonCard({
 }) {
   const name = p.isMe ? `${p.person.name} (you)` : p.person.name;
   const line = personLine(p);
-  const open = onOpen
+  const press = share ? share.onWatch : onOpen;
+  const open = press
     ? {
         role: "button" as const,
         tabIndex: tabIndex ?? 0,
-        "aria-label": `${name}, ${line}`,
-        onClick: onOpen,
+        "aria-label": share ? `${name}, sharing ${p.isMe && share.local ? "your" : "their"} screen. Watch` : `${name}, ${line}`,
+        onClick: press,
         onKeyDown: (e: KeyboardEvent) => {
+          if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            onOpen(e);
+            press(e);
           }
         },
+        onContextMenu: share && onOpen ? (e: MouseEvent) => (e.preventDefault(), onOpen(e)) : undefined,
       }
     : {};
   const tint = { "--pc-hue": personHue(p.person.id), ...style } as CSSProperties;
   return (
-    <div className={cx("bb-vc-pc", `bb-vc-pc--${size}`, p.speaking && "is-speaking", track && "has-media")} style={tint} aria-hidden={hidden || undefined} {...open}>
-      {track ? (
+    <div className={cx("bb-vc-pc", `bb-vc-pc--${size}`, p.speaking && "is-speaking", (track || share) && "has-media", share && "has-share")} style={tint} aria-hidden={hidden || undefined} {...open}>
+      {share ? (
+        <>
+          {share.track ? <MediaView track={share.track} label={`${p.person.name}'s screen`} className="bb-vc-pc__screen" /> : <span className="bb-vc-st__wait">{share.local ? "Starting your share" : "Loading the share"}</span>}
+          {track ? <MediaView track={track} label={`${p.person.name}'s camera`} className="bb-vc-pc__pip" mirror={p.isMe} /> : null}
+          <span className="bb-vc-live bb-vc-live--sm bb-vc-st__live">Live</span>
+          <span className="bb-vc-st__watch" aria-hidden>
+            <Play className="bb-ico" />
+            Watch
+          </span>
+          {onOpen ? (
+            <button
+              type="button"
+              className="bb-vc-cb bb-vc-cb--sm bb-vc-cb--glass bb-vc-pc__more"
+              aria-label={`More for ${p.person.name}`}
+              title="More"
+              tabIndex={tabIndex}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(e);
+              }}
+            >
+              <Ellipsis className="bb-ico" aria-hidden />
+            </button>
+          ) : null}
+        </>
+      ) : track ? (
         <MediaView track={track} label={`${p.person.name}'s camera`} className="bb-vc-pc__media" mirror={p.isMe} />
       ) : (
         <span className="bb-vc-pc__avatar" aria-hidden>
@@ -75,22 +111,9 @@ export function PersonCard({
       ) : null}
       <span className="bb-vc-pc__tag">
         {p.deafened ? <HeadphoneOff className="bb-ico bb-vc-pc__off" aria-label="Deafened" /> : p.muted ? <MicOff className="bb-ico bb-vc-pc__off" aria-label="Muted" /> : null}
-        {p.liveDevice && !track ? <Monitor className="bb-ico" aria-label="Sharing screen" /> : null}
+        {p.liveDevice && !share ? <Monitor className="bb-ico" aria-label="Sharing screen" /> : null}
         <b>{name}</b>
       </span>
-      {action && onAction ? (
-        <button
-          type="button"
-          className="bb-vc-pc__act"
-          tabIndex={tabIndex}
-          onClick={(e) => {
-            e.stopPropagation();
-            onAction();
-          }}
-        >
-          {action}
-        </button>
-      ) : null}
     </div>
   );
 }

@@ -340,8 +340,43 @@ export class VoiceEngine {
     this.plan = next;
     const t = this.transport;
     if (drop.length > 0) void t.drop(drop).catch(() => undefined);
-    if (pull.length > 0) void t.pull(pull).catch(() => undefined);
+    if (pull.length > 0) {
+      const done = () => this.retryMissing(t, pull);
+      void t.pull(pull).then(done, done);
+    }
     for (const l of layer) void t.setLayer(l.key, l.rid).catch(() => undefined);
+  }
+
+  private retries = new Map<TrackKey, number>();
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * A pull that came back without its track (the SFU had not got the publication yet, or the exchange failed)
+   * leaves "Loading the share" up for good unless it is asked for again: forget it in the plan and try again
+   * shortly, up to five times per track.
+   */
+  private retryMissing(t: MediaTransport, asked: PlannedTrack[]): void {
+    if (t !== this.transport) return;
+    let again = false;
+    for (const a of asked) {
+      const key = `${a.deviceId}:${a.name}` as TrackKey;
+      if (a.name === "mic" || a.name === "screen_audio") continue;
+      if (this.snap.remote[key] || !this.plan.has(key)) {
+        this.retries.delete(key);
+        continue;
+      }
+      const n = (this.retries.get(key) ?? 0) + 1;
+      if (n > 5) continue;
+      this.retries.set(key, n);
+      this.plan.delete(key);
+      again = true;
+    }
+    if (again && !this.retryTimer) {
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = undefined;
+        this.reconcile();
+      }, 1500);
+    }
   }
 
   private onTrack(key: TrackKey, track: MediaStreamTrack | null): void {
@@ -442,7 +477,13 @@ export class VoiceEngine {
     if (on) {
       const track = await getCamera(getPrefs());
       this.set({ camera: new MediaStream([track]) });
-      await this.transport?.publish([{ name: "camera", track, encodings: CAMERA_LAYERS }]);
+      try {
+        await this.transport?.publish([{ name: "camera", track, encodings: CAMERA_LAYERS }]);
+      } catch (e) {
+        // As for a share: a fresh connection publishes the camera with everything else.
+        console.warn("Camera needed a fresh connection", e);
+        await this.freshSession();
+      }
     } else {
       this.snap.camera?.getTracks().forEach((t) => t.stop());
       this.set({ camera: null });
@@ -467,9 +508,11 @@ export class VoiceEngine {
       try {
         await this.publishScreen();
       } catch (e) {
-        // The browser refused the connection's next offer (its media sections no longer fit together). A fresh
-        // connection to the room carries the microphone, camera and this share again; the call goes quiet for a moment.
-        if (!(e instanceof DOMException && (e.name === "OperationError" || e.name === "InvalidModificationError" || e.name === "InvalidAccessError"))) throw e;
+        // The connection could not take the share (the browser refused its next offer, or it and the SFU fell out
+        // of step). A fresh connection to the room carries the microphone, camera and this share again; the call
+        // goes quiet for a moment. Only a missing room is final.
+        if (!this.snap.roomId) throw e;
+        console.warn("Share needed a fresh connection", e);
         await this.freshSession();
       }
       this.send({ type: "state", sharing: this.snap.sharing });

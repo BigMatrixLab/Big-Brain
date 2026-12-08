@@ -35,10 +35,31 @@ export class RtcTransport implements MediaTransport {
 
   constructor(private readonly events: TransportEvents) {}
 
+  /**
+   * Runs one negotiation at a time. Each starts from a settled connection: an exchange that failed halfway (an SFU
+   * offer applied but never answered) is rolled back first, and again after a task that fails, so one failure
+   * does not block every later share, camera or pull ("cannot create an offer in a state other than stable").
+   */
   private run<T>(task: () => Promise<T>): Promise<T> {
-    const next = this.queue.then(task, task);
+    const guarded = async () => {
+      await this.settle();
+      try {
+        return await task();
+      } catch (e) {
+        await this.settle();
+        throw e;
+      }
+    };
+    const next = this.queue.then(guarded, guarded);
     this.queue = next.catch(() => undefined);
     return next;
+  }
+
+  /** Back to "stable" if an exchange was left open. */
+  private async settle(): Promise<void> {
+    const pc = this.pc;
+    if (!pc || pc.signalingState === "stable" || pc.signalingState === "closed") return;
+    await pc.setLocalDescription({ type: "rollback" }).catch(() => undefined);
   }
 
   async start(join: VoiceJoinResult, mode: VoiceRoomMode): Promise<void> {
@@ -129,7 +150,9 @@ export class RtcTransport implements MediaTransport {
       });
       if (gone.length === 0) return;
       const mids = gone.map((t) => t.mid as string);
-      retire(gone);
+      // Pulled tracks: the SFU offered these sections, so they stay (inactive) for it to reuse; only our own
+      // published sections are stopped (retire).
+      for (const t of gone) t.direction = "inactive";
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       const answer = await api.voice.closeTracks(this.roomId, this.session, mids, [], { type: "offer", sdp: offer.sdp ?? "" });

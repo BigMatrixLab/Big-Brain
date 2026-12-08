@@ -83,7 +83,7 @@ test.describe("Voice rooms", () => {
   test("watches a share inside the meeting area, with everyone in a strip, then goes back to the grid", async ({ page }) => {
     await setMock(page, { viewerId: people.tanvir });
     await joinFromPage(page, "lng_bangla_nlp");
-    await main(page).getByRole("button", { name: "Tahmina Akter's screen, live. Watch" }).click();
+    await main(page).getByRole("button", { name: "Tahmina Akter, sharing their screen. Watch" }).click();
     const watching = main(page).getByRole("region", { name: "Watching shares" });
     const share = watching.getByRole("figure", { name: "Tahmina Akter's screen, live" });
     await expect(share).toBeVisible();

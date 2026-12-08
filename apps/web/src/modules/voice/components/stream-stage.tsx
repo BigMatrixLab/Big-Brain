@@ -5,8 +5,7 @@ import { LayoutGrid, PictureInPicture2, X } from "lucide-react";
 import { WATCH_FULL } from "../lib/plan";
 import type { RoomPerson, RoomStream } from "../lib/people";
 import { MediaView } from "./media-view";
-import { PersonCard } from "./person-card";
-import { StreamTile, gridStyle, useCardTrack, useGridFit, useStreamTrack } from "./room-stage";
+import { PeopleTiles, gridStyle, useGridFit, useStreamTrack } from "./room-stage";
 import { useVoice } from "./voice-provider";
 
 /** One share in view: as large as it fits, never cropped, with whose it is, Live, Pop out and Stop watching. */
@@ -45,14 +44,12 @@ function WatchedStream({ s, track }: { s: RoomStream; track: MediaStreamTrack | 
 export function StreamStage({ people, streams }: { people: RoomPerson[]; streams: RoomStream[] }) {
   const { engine, snap } = useVoice();
   const streamTrack = useStreamTrack();
-  const cardTrack = useCardTrack();
   const box = useRef<HTMLDivElement>(null);
   const inView = snap.watching
     .slice(0, WATCH_FULL)
     .map((id) => streams.find((s) => s.deviceId === id))
     .filter((s): s is RoomStream => !!s);
   const fit = useGridFit(box, inView.length, 12);
-  const others = streams.filter((s) => !inView.includes(s));
   return (
     <div className="bb-vc-watching" role="region" aria-label="Watching shares">
       <div ref={box} className="bb-vc-fit">
@@ -67,17 +64,9 @@ export function StreamStage({ people, streams }: { people: RoomPerson[]; streams
           <LayoutGrid className="bb-ico" aria-hidden />
           Back to grid
         </button>
+        {/* Everyone, one card each; a share not on the stage shows in its person's card, a click brings it in. */}
         <ul className="bb-vc-strip__list" aria-label="Everyone in the meeting">
-          {others.map((s) => (
-            <li key={`share-${s.deviceId}`}>
-              <StreamTile s={s} track={streamTrack(s)} onWatch={() => engine.watch(s.deviceId)} compact />
-            </li>
-          ))}
-          {people.map((p) => (
-            <li key={p.person.id}>
-              <PersonCard p={p} size="sm" track={cardTrack(p)} />
-            </li>
-          ))}
+          <PeopleTiles people={people} streams={streams} skip={inView.map((s) => s.deviceId)} />
         </ul>
       </div>
     </div>

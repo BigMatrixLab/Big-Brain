@@ -95,31 +95,56 @@ export function StreamTile({ s, track, onWatch, compact = false }: { s: RoomStre
 }
 
 /**
- * Grid view: everyone as same-size tiles, and every screen share as a tile of its own beside its person, as in
- * Discord. The layout picks the column count that makes the tiles largest for the stage's shape.
+ * Each person's shares: the first shows in their own card; only a share from a second device of theirs gets a
+ * tile of its own. `skip`: shares already on the stage (being watched) stay out.
  */
-export function VoiceGrid({ people, streams, canModerate }: { people: RoomPerson[]; streams: RoomStream[]; canModerate: boolean }) {
+export function cardsFor(people: RoomPerson[], streams: RoomStream[], skip: readonly string[] = []) {
+  return people.map((p) => {
+    const theirs = streams.filter((s) => s.person.person.id === p.person.id && !skip.includes(s.deviceId));
+    return { p, share: theirs[0] ?? null, extra: theirs.slice(1) };
+  });
+}
+
+/** Everyone as one card each, their share in it; a second device's share as a tile beside them. */
+export function PeopleTiles({ people, streams, skip, onMenu }: { people: RoomPerson[]; streams: RoomStream[]; skip?: readonly string[]; onMenu?: (p: RoomPerson) => (e: MouseEvent | { currentTarget: EventTarget }) => void }) {
   const { engine } = useVoice();
   const trackOf = useCardTrack();
   const streamTrack = useStreamTrack();
+  return (
+    <>
+      {cardsFor(people, streams, skip).flatMap(({ p, share, extra }) => [
+        <li key={p.person.id}>
+          <PersonCard
+            p={p}
+            size="sm"
+            track={trackOf(p)}
+            share={share ? { track: streamTrack(share), local: share.local, onWatch: () => engine.watch(share.deviceId) } : undefined}
+            onOpen={onMenu?.(p)}
+          />
+        </li>,
+        ...extra.map((s) => (
+          <li key={`share-${s.deviceId}`}>
+            <StreamTile s={s} track={streamTrack(s)} onWatch={() => engine.watch(s.deviceId)} />
+          </li>
+        )),
+      ])}
+    </>
+  );
+}
+
+/**
+ * Grid view: everyone as same-size cards, a person's screen share in their own card, as in Discord. The layout
+ * picks the column count that makes the tiles largest for the stage's shape.
+ */
+export function VoiceGrid({ people, streams, canModerate }: { people: RoomPerson[]; streams: RoomStream[]; canModerate: boolean }) {
   const [menu, setMenu] = useState<MenuState | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const fit = useGridFit(box, people.length + streams.length);
+  const tiles = cardsFor(people, streams).reduce((n, c) => n + 1 + c.extra.length, 0);
+  const fit = useGridFit(box, tiles);
   return (
     <div ref={box} className="bb-vc-fit">
       <ul className="bb-vc-grid" aria-label="In the meeting" style={gridStyle(fit)}>
-        {people.flatMap((p) => [
-          <li key={p.person.id}>
-            <PersonCard p={p} size="sm" track={trackOf(p)} onOpen={openMenu(setMenu, p)} />
-          </li>,
-          ...streams
-            .filter((s) => s.person === p)
-            .map((s) => (
-              <li key={`share-${s.deviceId}`}>
-                <StreamTile s={s} track={streamTrack(s)} onWatch={() => engine.watch(s.deviceId)} />
-              </li>
-            )),
-        ])}
+        <PeopleTiles people={people} streams={streams} onMenu={(p) => openMenu(setMenu, p)} />
       </ul>
       {menu ? <PersonMenu p={menu.p} at={menu.at} canModerate={canModerate} onClose={() => setMenu(null)} /> : null}
     </div>

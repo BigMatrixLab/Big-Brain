@@ -133,6 +133,14 @@
 .bb-vc-pc__act { position: absolute; right: 8px; bottom: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border: 0; border-radius: min(var(--vc-radius), 6px); background: #fff; color: #111113; font: 600 12px/1 var(--font-body); cursor: pointer; }
 .bb-vc-pc__act:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .bb-vc-pc--menu { height: 128px; margin-bottom: 6px; }
+/* Sharing: the share fills the person's own card, never cropped; their camera sits small in the corner. */
+.bb-vc-pc.has-share { background: var(--vc-media); color: var(--vc-on-media); }
+.bb-vc-pc__screen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.bb-vc-pc__pip { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28%; max-width: 160px; aspect-ratio: 16 / 9; border-radius: min(var(--vc-radius), 8px); object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 8px 20px -8px rgba(0, 0, 0, 0.6); }
+.bb-vc-pc.has-share > .bb-vc-handchip { left: 56px; }
+.bb-vc-pc .bb-vc-cb.bb-vc-pc__more { position: absolute; top: 8px; right: 8px; z-index: 3; opacity: 0; transition: opacity 140ms ease; }
+.bb-vc-pc.has-share:hover .bb-vc-st__watch, .bb-vc-pc.has-share:focus-visible .bb-vc-st__watch, .bb-vc-pc.has-share:hover .bb-vc-cb.bb-vc-pc__more, .bb-vc-pc .bb-vc-cb.bb-vc-pc__more:focus-visible { opacity: 1; }
+@media (hover: none) { .bb-vc-pc .bb-vc-cb.bb-vc-pc__more { opacity: 1; } .bb-vc-pc__pip { bottom: 44px; } }
 
 /* ---------- A screen share as a tile, and the shares being watched ---------- */
 .bb-vc-st { position: relative; display: grid; place-items: center; height: 100%; overflow: hidden; border-radius: min(calc(var(--vc-radius) + 4px), 14px); background: var(--vc-media); color: var(--vc-on-media); cursor: pointer; outline: none; isolation: isolate; }
