@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type MouseEvent } from "react";
-import { ChevronRight, CircleAlert, FolderInput, FolderOpen, FolderPlus, FolderUp, Grid2x2, Info, List, Lock, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react";
+import { ChevronRight, CircleAlert, Eye, FolderInput, FolderOpen, FolderPlus, FolderUp, Grid2x2, Info, List, Lock, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react";
 import type { ExplorerFolder, ExplorerShareOwner, ExplorerShares, ExplorerView as ExplorerViewData, HubItem } from "@big-brain/types";
 import { Button, EmptyState, LoadingRegion, Note, SegmentedControl, Skeleton, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -288,7 +288,7 @@ function ExplorerContent({ view, owner, loading, sharedOwners, refresh, update, 
                     file.locked || !file.item
                       ? []
                       : [
-                          { id: "open", label: "Open", icon: FolderOpen, onSelect: () => openFile(file.item) },
+                          { id: "open", label: "Open", icon: Eye, onSelect: () => openFile(file.item) },
                           ...(readOnly
                             ? []
                             : ([

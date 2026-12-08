@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Building2, FileImage, FileText, FolderOpen, Layers } from "lucide-react";
+import { Building2, FileImage, FileText, Layers } from "lucide-react";
 import type { DocumentCategory, HubEntity, HubItem, HubItemKind, HubItemsQuery, HubView } from "@big-brain/types";
 import { daysBetween } from "@big-brain/api-client/modules/documents-hub";
 import { ENTITY_LABEL } from "./documents";
@@ -67,7 +67,7 @@ export function entityLabel(entity: HubEntity | null): { name: string; icon: Luc
 export function fileIcon(item: HubItem): LucideIcon {
   if (item.kind === "issued") return FileText;
   if (item.file?.mimeType.startsWith("image/")) return FileImage;
-  return item.kind === "library" ? FolderOpen : FileText;
+  return FileText;
 }
 
 /** "Expires in 12 days", "Expired 3 days ago", with a tone once it is close. */
