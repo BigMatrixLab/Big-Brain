@@ -5,6 +5,19 @@ import { api } from "@/shared/api/client";
 import { tuneOpus } from "./media";
 import { trackKey, type ConnectionStats, type MediaTransport, type OutgoingTrack, type Rid, type TrackKey, type TransportEvents, type VideoStats, type WantedTrack } from "./transport";
 
+/**
+ * Ends transceivers for good: stopped, their media sections are rejected in the next offer and dropped once it is
+ * answered. Only marking them inactive kept the section, with the header extension ids the SFU gave it, and a later
+ * share's new section then asked for the same id with another meaning: Chrome refused the offer ("RTP extension ID
+ * reassignment not supported").
+ */
+function retire(transceivers: RTCRtpTransceiver[]): void {
+  for (const t of transceivers) {
+    if (typeof t.stop === "function") t.stop();
+    else t.direction = "inactive";
+  }
+}
+
 /*
  * One RTCPeerConnection to Cloudflare Realtime SFU, bundled, for everything this
  * device sends and receives. Every negotiation goes through the API (which checks
@@ -75,10 +88,11 @@ export class RtcTransport implements MediaTransport {
         return t?.mid ? [t] : [];
       });
       if (gone.length === 0) return;
-      for (const t of gone) t.direction = "inactive";
+      const mids = gone.map((t) => t.mid as string);
+      retire(gone);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      const answer = await api.voice.closeTracks(this.roomId, this.session, gone.map((t) => t.mid as string), names, { type: "offer", sdp: offer.sdp ?? "" });
+      const answer = await api.voice.closeTracks(this.roomId, this.session, mids, names, { type: "offer", sdp: offer.sdp ?? "" });
       if (answer) await pc.setRemoteDescription(answer);
     });
   }
@@ -114,10 +128,11 @@ export class RtcTransport implements MediaTransport {
         return t?.mid ? [t] : [];
       });
       if (gone.length === 0) return;
-      for (const t of gone) t.direction = "inactive";
+      const mids = gone.map((t) => t.mid as string);
+      retire(gone);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      const answer = await api.voice.closeTracks(this.roomId, this.session, gone.map((t) => t.mid as string), [], { type: "offer", sdp: offer.sdp ?? "" });
+      const answer = await api.voice.closeTracks(this.roomId, this.session, mids, [], { type: "offer", sdp: offer.sdp ?? "" });
       if (answer) await pc.setRemoteDescription(answer);
     });
   }

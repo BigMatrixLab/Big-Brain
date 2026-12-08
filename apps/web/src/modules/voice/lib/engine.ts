@@ -464,12 +464,28 @@ export class VoiceEngine {
     for (const t of stream.getTracks()) t.addEventListener("ended", () => void this.stopLive(stream));
     this.set({ screen: stream, sharing: { mode, audio: !!capture.audio } });
     try {
-      await this.publishScreen();
+      try {
+        await this.publishScreen();
+      } catch (e) {
+        // The browser refused the connection's next offer (its media sections no longer fit together). A fresh
+        // connection to the room carries the microphone, camera and this share again; the call goes quiet for a moment.
+        if (!(e instanceof DOMException && (e.name === "OperationError" || e.name === "InvalidModificationError" || e.name === "InvalidAccessError"))) throw e;
+        await this.freshSession();
+      }
       this.send({ type: "state", sharing: this.snap.sharing });
     } catch (e) {
       await this.stopLive(stream);
       throw e;
     }
+  }
+
+  /** A new media connection to the room right away (same local tracks, the share too), keeping the call. */
+  private async freshSession(): Promise<void> {
+    const roomId = this.snap.roomId;
+    if (!roomId) throw new Error("Not in a room");
+    this.teardown();
+    await this.connect(roomId);
+    if (this.snap.screen) await this.publishScreen();
   }
 
   private async publishScreen(): Promise<void> {
