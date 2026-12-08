@@ -25,6 +25,9 @@ export interface CallBarProps {
   onPanel: (panel: CallPanel | null) => void;
   /** More than one of the viewer's devices is in the meeting. */
   manyDevices: boolean;
+  /** Full screen, also in More: on a narrow stage the corner button gives way to the bar. */
+  full: boolean;
+  onFull: () => void;
 }
 
 /**
@@ -32,8 +35,8 @@ export interface CallBarProps {
  * raise hand and a "More" menu, then the red Leave. Everything else (grid or speaker view, deafen, the soundboard,
  * the stage, settings) sits in "More".
  */
-export function CallBar({ room, myId, canModerate, summary, onSummary, view, onView, panel, onPanel, manyDevices }: CallBarProps) {
-  const { engine, snap, setGoLiveOpen } = useVoice();
+export function CallBar({ room, myId, canModerate, summary, onSummary, view, onView, panel, onPanel, manyDevices, full, onFull }: CallBarProps) {
+  const { engine, snap, toggleShare } = useVoice();
   const router = useRouter();
   const { toast } = useToast();
   const stageAction = useStageAction(room?.roomId ?? "");
@@ -47,6 +50,19 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
   const more: MenuEntry[] = [
     { kind: "checkbox", id: "grid", label: "Grid view", description: "Everyone the same size. Off: the speaker large.", checked: view === "grid", onSelect: () => onView(view === "grid" ? "speaker" : "grid") },
     { kind: "checkbox", id: "deafen", label: "Deafen", description: "Hear nobody, and mute your microphone", checked: snap.deafened, onSelect: () => engine.setDeafened(!snap.deafened) },
+    ...(snap.sharing
+      ? ([
+          {
+            kind: "checkbox",
+            id: "motion",
+            label: "Smooth motion",
+            description: "For video and animation. Off: the sharpest text.",
+            checked: snap.sharing.mode === "motion",
+            onSelect: () => void engine.setShareMode(snap.sharing?.mode === "motion" ? "detail" : "motion"),
+          },
+        ] as MenuEntry[])
+      : []),
+    { id: "full", label: full ? "Exit full screen" : "Full screen", icon: full ? Minimize : Maximize, onSelect: onFull },
     { kind: "separator", id: "sep-tools" },
     { id: "sounds", label: panel === "sounds" ? "Hide soundboard" : "Soundboard", icon: AudioLines, onSelect: () => onPanel(panel === "sounds" ? null : "sounds") },
     { id: "connection", label: panel === "connection" ? "Hide connection" : "Connection", icon: Gauge, onSelect: () => onPanel(panel === "connection" ? null : "connection") },
@@ -98,7 +114,7 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
           aria-pressed={live}
           aria-label={live ? "Stop sharing your screen" : "Share your screen"}
           title={live ? "Stop sharing" : "Share your screen"}
-          onClick={() => (live ? void engine.stopLive() : setGoLiveOpen(true))}
+          onClick={toggleShare}
         >
           {live ? <ScreenShareOff className="bb-ico" aria-hidden /> : <ScreenShare className="bb-ico" aria-hidden />}
         </button>

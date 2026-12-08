@@ -246,6 +246,8 @@ export function setTracks(data: RoomData, deviceId: string, add: VoiceTrack[], r
   if (!d) return false;
   const drop = new Set<string>([...remove, ...add.map((t) => t.name)]);
   d.tracks = [...d.tracks.filter((t) => !drop.has(t.name)), ...add];
+  // A closed screen track ends the share, even if the device's own "not sharing" message was lost.
+  if ((remove as string[]).includes("screen")) d.sharing = null;
   return true;
 }
 

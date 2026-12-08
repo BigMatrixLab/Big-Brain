@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { VoiceDevice, VoiceRoomState } from "@big-brain/types";
-import { fanSlot } from "./fan";
 import { voiceShortcut } from "../components/use-voice-shortcuts";
 import { elapsed, initials } from "./format";
 import { deviceKind } from "./device";
 import { canShareAudio, levelFromRms, tuneOpus } from "./media";
-import { mainSpeaker, personLine, roomPeople } from "./people";
+import { mainSpeaker, personLine, roomPeople, roomStreams } from "./people";
+import { fitGrid } from "./grid-fit";
 import { diffPlans, otherDevicesOf, planTracks, type PlanInput } from "./plan";
 import { DEFAULT_PREFS, parsePrefs, volumeFor } from "./prefs";
 import { projectRoomId, roomIdFromLink, roomLink } from "./room-link";
@@ -53,11 +53,22 @@ describe("planTracks: what this device pulls", () => {
     expect(plan.get("bob-1:screen")?.rid).toBe("p");
   });
 
-  it("pulls only the stream in focus in full, with its sound", () => {
+  it("pulls the streams being watched in full (two side by side), and only the one in focus with its sound", () => {
     const plan = planTracks(r, { ...base, watching: ["bob-1", "cat-1"] });
     expect(plan.get("bob-1:screen")?.rid).toBe("f");
-    expect(plan.get("cat-1:screen")?.rid).toBe("p");
+    expect(plan.get("cat-1:screen")?.rid).toBe("f");
     expect(plan.has("bob-1:screen_audio")).toBe(true);
+    expect(plan.has("cat-1:screen_audio")).toBe(false);
+  });
+
+  it("pulls a stream from my own other device, without its sound", () => {
+    const mine = room([
+      device("me", "me-laptop"),
+      device("me", "me-desk", { sharing: { mode: "detail", audio: true }, tracks: [{ name: "mic", kind: "mic" }, { name: "screen", kind: "screen" }, { name: "screen_audio", kind: "screen_audio" }] }),
+    ]);
+    const plan = planTracks(mine, { ...base, watching: ["me-desk"] });
+    expect([...plan.keys()]).toEqual(["me-desk:screen"]);
+    expect(plan.get("me-desk:screen")?.rid).toBe("f");
   });
 
   it("pulls no audio while the sound is on my other device (two-device rule) and none from people muted for me", () => {
@@ -152,14 +163,27 @@ describe("prefs, shortcuts and display", () => {
     expect(voiceShortcut({ ...e, shiftKey: false, code: "KeyM" })).toBeNull();
   });
 
-  it("lays the fan out on a curved arc that fades away from the front", () => {
-    const front = fanSlot(2, 2);
-    const next = fanSlot(3, 2);
-    const far = fanSlot(7, 2);
-    expect(front.opacity).toBe(1);
-    expect(front.zIndex).toBeGreaterThan(next.zIndex);
-    expect(far.visible).toBe(false);
-    expect(far.opacity).toBe(0);
+  it("fits the meeting grid to the stage: stacked when tall, side by side when wide", () => {
+    expect(fitGrid(2, 400, 900)).toMatchObject({ cols: 1, rows: 2, width: 400 });
+    expect(fitGrid(2, 1200, 500)).toMatchObject({ cols: 2, rows: 1 });
+    expect(fitGrid(4, 1000, 600)).toMatchObject({ cols: 2, rows: 2 });
+    expect(fitGrid(1, 1600, 900).width).toBe(1600);
+    expect(fitGrid(0, 100, 100).cols).toBe(1);
+  });
+
+  it("lists every share in the room, several at once", () => {
+    const r = room([
+      device("ann", "ann-1", { sharing: { mode: "detail", audio: false } }),
+      device("ann", "ann-2", { sharing: { mode: "motion", audio: false } }),
+      device("bob", "bob-1"),
+      device("me", "me-laptop", { sharing: { mode: "detail", audio: false } }),
+    ]);
+    const streams = roomStreams(roomPeople(r, "me"), "me-laptop");
+    expect(streams.map((s) => [s.deviceId, s.local, s.mode])).toEqual([
+      ["ann-1", false, "detail"],
+      ["ann-2", false, "motion"],
+      ["me-laptop", true, "detail"],
+    ]);
   });
 
   it("formats initials and the call timer", () => {

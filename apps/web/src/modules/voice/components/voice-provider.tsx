@@ -47,8 +47,8 @@ interface VoiceContextValue {
   declineCall: () => Promise<void>;
   startCall: (conversationId: string, video: boolean) => Promise<void>;
   setDoNotDisturb: (on: boolean) => Promise<void>;
-  goLiveOpen: boolean;
-  setGoLiveOpen: (open: boolean) => void;
+  /** Share a screen, window or tab: the browser's picker opens straight away. Or stop the share running. */
+  toggleShare: () => void;
 }
 
 const VoiceContext = createContext<VoiceContextValue | null>(null);
@@ -68,7 +68,6 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const [notSetUp, setNotSetUp] = useState(false);
   const [prejoin, setPrejoin] = useState<PrejoinNotice | null>(null);
   const [incoming, setIncoming] = useState<IncomingCall | null>(null);
-  const [goLiveOpen, setGoLiveOpen] = useState(false);
   const statusRef = useRef<VoiceStatusInfo | null>(null);
   useVoiceShortcuts(engine, snap);
 
@@ -209,10 +208,18 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         statusRef.current = s;
         setStatus(s);
       },
-      goLiveOpen,
-      setGoLiveOpen,
+      toggleShare: () => {
+        if (engine.getSnapshot().screen) {
+          void engine.stopLive();
+          return;
+        }
+        engine.goLive().catch((e: unknown) => {
+          // Cancelling the browser's picker is not an error worth a toast.
+          if (!(e instanceof DOMException && e.name === "NotAllowedError")) toast({ title: "Could not share your screen. Try again, or pick another window.", tone: "danger" });
+        });
+      },
     }),
-    [engine, snap, status, notSetUp, joinRoom, prejoin, join, incoming, viewer.id, toast, goLiveOpen],
+    [engine, snap, status, notSetUp, joinRoom, prejoin, join, incoming, viewer.id, toast],
   );
   return <VoiceContext.Provider value={value}>{children}</VoiceContext.Provider>;
 }

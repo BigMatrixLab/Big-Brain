@@ -5,7 +5,7 @@ import { AudioLines, Gauge } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
 import { Button, Switch, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import type { ConnectionStats } from "../lib/transport";
+import type { ConnectionStats, VideoStats } from "../lib/transport";
 import { SOUNDBOARD } from "../lib/sounds";
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
 import { useVoice } from "./voice-provider";
@@ -14,9 +14,15 @@ import { useVoice } from "./voice-provider";
 export function ConnectionPanel() {
   const { engine, snap } = useVoice();
   const [stats, setStats] = useState<ConnectionStats | null>(null);
+  const [share, setShare] = useState<VideoStats | null>(null);
   useEffect(() => {
     if (snap.phase === "idle") return;
-    const read = () => void engine.stats()?.then(setStats).catch(() => undefined);
+    const read = () => {
+      void engine.stats()?.then(setStats).catch(() => undefined);
+      const focus = engine.focusStats();
+      if (focus) void focus.then(setShare).catch(() => undefined);
+      else setShare(null);
+    };
     read();
     const t = setInterval(read, 2000);
     return () => clearInterval(t);
@@ -45,6 +51,12 @@ export function ConnectionPanel() {
           <dt>Receiving</dt>
           <dd>{show(stats?.receiveKbps, "kbps")}</dd>
         </div>
+        {share ? (
+          <div className="col-span-2">
+            <dt>Share you are watching</dt>
+            <dd>{share.width && share.height ? `${share.width}×${share.height}` : "Measuring"}{share.fps !== null ? `, ${share.fps} fps` : ""}{share.kbps !== null ? `, ${share.kbps} kbps` : ""}</dd>
+          </div>
+        ) : null}
       </dl>
     </section>
   );

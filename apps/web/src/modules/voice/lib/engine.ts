@@ -5,7 +5,7 @@ import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
 import { ApiError } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
 import { deviceId as localDeviceId, deviceKind } from "./device";
-import { CAMERA_LAYERS, LevelMeter, getCamera, getMic, getScreen, screenLayers, type ShareSurface } from "./media";
+import { CAMERA_LAYERS, LevelMeter, getCamera, getMic, getScreen, screenDegradation, screenLayers } from "./media";
 import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
@@ -451,32 +451,66 @@ export class VoiceEngine {
     this.send({ type: "state", camera: on });
   }
 
-  async goLive(surface: ShareSurface, mode: VoiceShareMode, audio: boolean): Promise<void> {
+  /**
+   * Shares a screen, window or tab: the browser's own picker opens straight away. Starts as sharp text; a failed
+   * start is undone completely, so nobody sees a share that is not there. Cancelling the picker throws
+   * NotAllowedError, which callers ignore.
+   */
+  async goLive(mode: VoiceShareMode = "detail"): Promise<void> {
     if (this.snap.screen) await this.stopLive();
-    const capture = await getScreen(surface, mode, audio);
+    const capture = await getScreen(mode);
     const stream = new MediaStream([capture.video, ...(capture.audio ? [capture.audio] : [])]);
-    capture.video.addEventListener("ended", () => void this.stopLive());
+    // The browser's own "Stop sharing" bar ends the tracks; either one ending ends the share.
+    for (const t of stream.getTracks()) t.addEventListener("ended", () => void this.stopLive(stream));
     this.set({ screen: stream, sharing: { mode, audio: !!capture.audio } });
-    await this.publishScreen();
-    this.send({ type: "state", sharing: this.snap.sharing });
+    try {
+      await this.publishScreen();
+      this.send({ type: "state", sharing: this.snap.sharing });
+    } catch (e) {
+      await this.stopLive(stream);
+      throw e;
+    }
   }
 
   private async publishScreen(): Promise<void> {
     const video = this.snap.screen?.getVideoTracks()[0];
     const sound = this.snap.screen?.getAudioTracks()[0];
-    if (!video || !this.snap.sharing) return;
-    await this.transport?.publish([
-      { name: "screen", track: video, encodings: screenLayers(this.snap.sharing.mode, video.getSettings().width ?? 1280) },
-      ...(sound ? [{ name: "screen_audio" as const, track: sound }] : []),
-    ]);
+    if (!video || !this.snap.sharing || !this.transport) return;
+    const mode = this.snap.sharing.mode;
+    const layers = screenLayers(mode, video.getSettings().width ?? 1920);
+    await this.transport.publish([{ name: "screen", track: video, encodings: layers }, ...(sound ? [{ name: "screen_audio" as const, track: sound }] : [])]);
+    await this.transport.tune("screen", layers, screenDegradation(mode)).catch(() => undefined);
   }
 
-  async stopLive(): Promise<void> {
-    if (!this.snap.screen) return;
-    this.snap.screen.getTracks().forEach((t) => t.stop());
-    this.set({ screen: null, sharing: null });
-    await this.transport?.unpublish(["screen", "screen_audio"]);
+  /** Sharp text (1080p, keeps its resolution) or smooth motion (keeps its frames), on the share already running. */
+  async setShareMode(mode: VoiceShareMode): Promise<void> {
+    const video = this.snap.screen?.getVideoTracks()[0];
+    if (!video || !this.snap.sharing || this.snap.sharing.mode === mode) return;
+    video.contentHint = mode === "detail" ? "detail" : "motion";
+    this.set({ sharing: { ...this.snap.sharing, mode } });
+    await this.transport?.tune("screen", screenLayers(mode, video.getSettings().width ?? 1920), screenDegradation(mode)).catch(() => undefined);
+    this.send({ type: "state", sharing: this.snap.sharing });
+  }
+
+  /**
+   * Ends the share. The room hears "not sharing" first, so the Live badge goes at once even if taking the track
+   * off the SFU is slow or fails (the server also ends a share whose screen track closes). `only`: an `ended`
+   * event from an older share does nothing to a newer one.
+   */
+  async stopLive(only?: MediaStream): Promise<void> {
+    const screen = this.snap.screen;
+    if (!screen || (only && only !== screen)) return;
+    screen.getTracks().forEach((t) => t.stop());
+    this.set({ screen: null, sharing: null, watching: this.snap.watching.filter((id) => id !== this.snap.deviceId) });
     this.send({ type: "state", sharing: null });
+    await this.transport?.unpublish(["screen", "screen_audio"]).catch(() => undefined);
+  }
+
+  /** Size, frame rate and bitrate of the stream in focus, for the Connection panel. */
+  focusStats(): Promise<import("./transport").VideoStats | null> | null {
+    const focus = this.snap.watching[0];
+    if (!focus || focus === this.snap.deviceId || !this.transport) return null;
+    return this.transport.videoStats(`${focus}:screen`);
   }
 
   /** Opens a stream: it moves to the front (full quality); the others stay as previews. */

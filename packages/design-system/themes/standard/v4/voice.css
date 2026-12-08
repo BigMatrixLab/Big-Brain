@@ -23,18 +23,8 @@
 .bb-vc-face.is-speaking { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--ink); }
 .bb-vc-word--speak::before { background: var(--ink); box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--ink) 22%, transparent); }
 
-/* Person card (V5): frosted bezel, white capsule */
-.bb-vc-pc { padding: 5px; border-radius: 14px; background: rgba(255, 255, 255, 0.3); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 26px 50px -24px rgba(0, 0, 0, 0.6); }
-:root[data-mode="dark"] .bb-vc-pc { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22), 0 26px 50px -24px rgba(0, 0, 0, 0.8); }
-.bb-vc-pc.is-speaking { box-shadow: 0 0 0 2.5px var(--vc-on-media), 0 26px 50px -24px rgba(0, 0, 0, 0.6); }
-.bb-vc-pc__in { border-radius: 12px; }
-.bb-vc-pc__dot { background: var(--vc-on-media); }
-.bb-vc-pc__name b { font-family: var(--font-display); letter-spacing: -0.015em; }
-
 /* Media glass and controls */
-.bb-vc-meet, .bb-vc-watch { border-radius: 16px; }
-.bb-vc-theater { background: var(--ambient); }
-.bb-vc-edge button:hover { background: var(--ink); }
+.bb-vc-meet { border-radius: 16px; }
 
 /* Pick cards, menus and the call card: glass over content */
 .bb-vc-pickcard { border-radius: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }

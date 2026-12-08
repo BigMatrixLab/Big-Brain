@@ -7,9 +7,12 @@ import { trackKey, type Rid, type TrackKey } from "./transport";
  *  - microphones of everyone else, but none while this device's sound is on the
  *    person's other device (two-device rule), and none from people muted for me;
  *  - cameras at half size, the focused one in full;
- *  - every live stream as its 2 fps preview, and only the one in focus in full,
- *    with its sound.
+ *  - every live stream as its 3 fps preview, and the ones being watched (up to two side by side) in full; the
+ *    one in focus with its sound. The viewer's own other devices' streams too, without sound.
  */
+
+/** How many streams are watched at full quality at once, side by side. */
+export const WATCH_FULL = 2;
 
 export interface PlanInput {
   myDeviceId: string;
@@ -35,12 +38,17 @@ export function planTracks(room: VoiceRoomState, input: PlanInput): Map<TrackKey
   const add = (t: PlannedTrack) => out.set(trackKey(t.deviceId, t.name), t);
   const focus = input.watching[0] ?? null;
   for (const d of room.devices) {
-    if (d.deviceId === input.myDeviceId || d.userId === input.myUserId) continue;
-    if (has(d, "mic") && !input.soundElsewhere && !d.soundElsewhere && !input.mutedForMe.has(d.userId)) add({ deviceId: d.deviceId, name: "mic" });
-    if (d.camera && has(d, "camera")) add({ deviceId: d.deviceId, name: "camera", rid: input.focusCamera === d.deviceId ? "f" : "h" });
+    if (d.deviceId === input.myDeviceId) continue;
+    // The viewer's other devices: their screen can be watched here (a share from the laptop, on the phone), but
+    // never their sound or camera.
+    const mine = d.userId === input.myUserId;
+    if (!mine && has(d, "mic") && !input.soundElsewhere && !d.soundElsewhere && !input.mutedForMe.has(d.userId)) add({ deviceId: d.deviceId, name: "mic" });
+    if (!mine && d.camera && has(d, "camera")) add({ deviceId: d.deviceId, name: "camera", rid: input.focusCamera === d.deviceId ? "f" : "h" });
     if (d.sharing && has(d, "screen")) {
-      add({ deviceId: d.deviceId, name: "screen", rid: focus === d.deviceId ? "f" : "p" });
-      if (focus === d.deviceId && has(d, "screen_audio") && !input.soundElsewhere) add({ deviceId: d.deviceId, name: "screen_audio" });
+      // Every stream in view at full quality (up to two side by side); the rest as previews.
+      const full = input.watching.slice(0, WATCH_FULL).includes(d.deviceId);
+      add({ deviceId: d.deviceId, name: "screen", rid: full ? "f" : "p" });
+      if (!mine && focus === d.deviceId && has(d, "screen_audio") && !input.soundElsewhere) add({ deviceId: d.deviceId, name: "screen_audio" });
     }
   }
   return out;

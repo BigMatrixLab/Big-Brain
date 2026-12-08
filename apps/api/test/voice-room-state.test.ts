@@ -163,6 +163,17 @@ describe("VoiceRoom state: tracks", () => {
     setTracks(room, "dev-farhan", [], ["screen"]);
     expect(findDevice(room, "dev-farhan")?.tracks).toEqual([{ name: "mic", kind: "mic" }]);
   });
+
+  it("ends a share when its screen track closes, even if the device never said so", () => {
+    const room = emptyRoom();
+    join(room, input(farhan, "dev-farhan"), T0);
+    patchDevice(room, "dev-farhan", { sharing: { mode: "detail", audio: false } });
+    setTracks(room, "dev-farhan", [{ name: "screen", kind: "screen" }], []);
+    setTracks(room, "dev-farhan", [], ["camera"]);
+    expect(findDevice(room, "dev-farhan")?.sharing).not.toBeNull();
+    setTracks(room, "dev-farhan", [], ["screen", "screen_audio"]);
+    expect(findDevice(room, "dev-farhan")?.sharing).toBeNull();
+  });
 });
 
 describe("VoiceRoom state: timeouts", () => {

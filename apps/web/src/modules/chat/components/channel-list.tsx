@@ -282,7 +282,8 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
         ) : null}
       </div>
       {/* The voice dock sits at the foot of the column while connected (approved voice.html, V6); phones keep the capsule. */}
-      {snap.phase !== "idle" && snap.roomId ? (
+      {/* Hidden while the meeting itself is open: its own bar has the controls. */}
+      {snap.phase !== "idle" && snap.roomId && activeVoiceId !== snap.roomId ? (
         <div className="bb-vc-chat-foot hidden md:block">
           <VoiceDock placement="panel" />
         </div>

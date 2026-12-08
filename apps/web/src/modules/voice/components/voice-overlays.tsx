@@ -3,7 +3,6 @@
 import { Mic, Monitor, Phone, PhoneOff, Smartphone, Video } from "lucide-react";
 import { Button, Modal } from "@big-brain/ui";
 import { deviceWord } from "../lib/device";
-import { GoLiveDialog } from "./go-live-dialog";
 import { initials } from "../lib/format";
 import { useVoice } from "./voice-provider";
 
@@ -13,7 +12,6 @@ export function VoiceOverlays() {
     <>
       <NotSetUpDialog />
       <PrejoinDialog />
-      <GoLiveDialog />
       <IncomingCallCard />
     </>
   );

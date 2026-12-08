@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
-import { Timer, Volume2 } from "lucide-react";
-import { mainSpeaker, type RoomPerson } from "../lib/people";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { Play, Timer, Volume2 } from "lucide-react";
+import { cx } from "@big-brain/ui";
+import { fitGrid, type GridFit } from "../lib/grid-fit";
+import { mainSpeaker, type RoomPerson, type RoomStream } from "../lib/people";
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
 import { trackKey } from "../lib/transport";
 import { MediaView } from "./media-view";
@@ -25,23 +27,44 @@ function useNow(everyMs: number): number {
   return now;
 }
 
-/** A camera or stream preview for a person, from what the engine pulled (the viewer's own camera from the local stream). */
-function useCardTrack() {
+/** A person's camera, from what the engine pulled (the viewer's own from the local stream). Shares have tiles of their own. */
+export function useCardTrack() {
   const { snap } = useVoice();
   return (p: RoomPerson): MediaStreamTrack | null => {
-    if (p.isMe) return snap.camera?.getVideoTracks()[0] ?? snap.screen?.getVideoTracks()[0] ?? null;
-    if (p.liveDevice) return snap.remote[trackKey(p.liveDevice, "screen")] ?? null;
+    if (p.isMe) return snap.camera?.getVideoTracks()[0] ?? null;
     if (p.cameraDevice) return snap.remote[trackKey(p.cameraDevice, "camera")] ?? null;
     return null;
   };
 }
 
-/** Columns for the meeting grid, so the tiles stay as large as they can: 1, 2 (up to 4 people), 3 (up to 9), then 4. */
-export function gridColumns(count: number): number {
-  if (count <= 1) return 1;
-  if (count <= 4) return 2;
-  if (count <= 9) return 3;
-  return 4;
+/** A share's picture: this device's own capture, or the track pulled from the SFU (a preview, or full while watched). */
+export function useStreamTrack() {
+  const { snap } = useVoice();
+  return (s: RoomStream): MediaStreamTrack | null => (s.local ? (snap.screen?.getVideoTracks()[0] ?? null) : (snap.remote[trackKey(s.deviceId, "screen")] ?? null));
+}
+
+/** Keeps a grid's tiles as large as the element allows, as it resizes (the chat opening, the window, full screen). */
+export function useGridFit(ref: RefObject<HTMLElement | null>, count: number, gap = 8): GridFit {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const s = getComputedStyle(el);
+      const width = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+      const height = el.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+      setSize((cur) => (cur.width === width && cur.height === height ? cur : { width, height }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return fitGrid(count, size.width, size.height, gap);
+}
+
+export function gridStyle(fit: GridFit): CSSProperties {
+  return fit.width > 0 ? { gridTemplateColumns: `repeat(${fit.cols}, ${fit.width}px)`, gridAutoRows: `${fit.height}px` } : {};
 }
 
 function openMenu(set: (m: MenuState) => void, p: RoomPerson) {
@@ -51,32 +74,55 @@ function openMenu(set: (m: MenuState) => void, p: RoomPerson) {
   };
 }
 
+/** A screen share as a tile: the picture fills it, with whose it is, a red Live tag and Watch. */
+export function StreamTile({ s, track, onWatch, compact = false }: { s: RoomStream; track: MediaStreamTrack | null; onWatch: () => void; compact?: boolean }) {
+  const whose = s.local ? "Your screen" : `${s.person.person.name}'s screen`;
+  return (
+    <div className={cx("bb-vc-st", compact && "is-compact")} role="button" tabIndex={0} aria-label={`${whose}, live. Watch`} onClick={onWatch} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onWatch())}>
+      {track ? <MediaView track={track} label={whose} className="bb-vc-st__media" /> : <span className="bb-vc-st__wait">{s.local ? "Starting your share" : "Loading the share"}</span>}
+      <span className="bb-vc-live bb-vc-live--sm bb-vc-st__live">Live</span>
+      <span className="bb-vc-pc__tag">
+        <b>{whose}</b>
+      </span>
+      {compact ? null : (
+        <span className="bb-vc-st__watch" aria-hidden>
+          <Play className="bb-ico" />
+          Watch
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
- * Grid view: everyone as same-size person cards (camera, stream preview or initials); live streams have a
- * Watch capsule that opens the theater.
+ * Grid view: everyone as same-size tiles, and every screen share as a tile of its own beside its person, as in
+ * Discord. The layout picks the column count that makes the tiles largest for the stage's shape.
  */
-export function VoiceGrid({ people, canModerate }: { people: RoomPerson[]; canModerate: boolean }) {
+export function VoiceGrid({ people, streams, canModerate }: { people: RoomPerson[]; streams: RoomStream[]; canModerate: boolean }) {
   const { engine } = useVoice();
   const trackOf = useCardTrack();
+  const streamTrack = useStreamTrack();
   const [menu, setMenu] = useState<MenuState | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const fit = useGridFit(box, people.length + streams.length);
   return (
-    <>
-      <ul className="bb-vc-grid" aria-label="In the meeting" style={{ "--vc-cols": gridColumns(people.length), "--vc-rows": Math.max(1, Math.ceil(people.length / gridColumns(people.length))) } as CSSProperties}>
-        {people.map((p) => (
+    <div ref={box} className="bb-vc-fit">
+      <ul className="bb-vc-grid" aria-label="In the meeting" style={gridStyle(fit)}>
+        {people.flatMap((p) => [
           <li key={p.person.id}>
-            <PersonCard
-              p={p}
-              size="sm"
-              track={trackOf(p)}
-              action={p.liveDevice && !p.isMe ? "Watch" : undefined}
-              onAction={() => p.liveDevice && engine.watch(p.liveDevice)}
-              onOpen={openMenu(setMenu, p)}
-            />
-          </li>
-        ))}
+            <PersonCard p={p} size="sm" track={trackOf(p)} onOpen={openMenu(setMenu, p)} />
+          </li>,
+          ...streams
+            .filter((s) => s.person === p)
+            .map((s) => (
+              <li key={`share-${s.deviceId}`}>
+                <StreamTile s={s} track={streamTrack(s)} onWatch={() => engine.watch(s.deviceId)} />
+              </li>
+            )),
+        ])}
       </ul>
       {menu ? <PersonMenu p={menu.p} at={menu.at} canModerate={canModerate} onClose={() => setMenu(null)} /> : null}
-    </>
+    </div>
   );
 }
 

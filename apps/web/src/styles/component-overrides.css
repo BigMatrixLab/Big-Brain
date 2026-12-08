@@ -2111,8 +2111,17 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-vc-split.has-chat > .bb-vc-chat, [data-theme="fui"] .bb-vc-chat__head, [data-theme="fui"] .bb-vc-chat__form { border-color: var(--hud-line); }
 [data-theme="fui"] .bb-vc-chat__title { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
 [data-theme="fui"] .bb-vc-chat__name { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-[data-theme="fui"] .bb-vc-chat__meta time { font-family: var(--font-mono); }
-[data-theme="fui"] .bb-vc-chat__input { border-radius: 0; }
+[data-theme="fui"] .bb-vc-chat__time { font-family: var(--font-mono); }
+/* Square bubbles, the box and the send button square too; mine in the HUD's selected tile. */
+[data-theme="fui"] .bb-vc-chat .bb-vc-chat__input, [data-theme="fui"] .bb-vc-chat .bb-vc-chat__send { border-radius: 0; }
+[data-theme="fui"] .bb-vc-chat .bb-vc-chat__input { border-color: var(--hud-line); background: var(--hud-panel-raised, var(--surface)); }
+[data-theme="fui"] .bb-vc-chat .bb-vc-chat__bubble { border-radius: 0; }
+[data-theme="fui"] .bb-vc-chat .is-theirs .bb-vc-chat__bubble { background: var(--hud-tab-dim); box-shadow: inset 2px 0 0 var(--hud-line); }
+[data-theme="fui"] .bb-vc-chat .is-mine .bb-vc-chat__bubble { background: var(--hud-tab); color: var(--hud-on-tab); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+/* Meeting tiles in FUI: square, the cut top-left corner. */
+[data-theme="fui"] .bb-vc-room :is(.bb-vc-pc, .bb-vc-st, .bb-vc-ws, .bb-vc-strip__back) { border-radius: 0; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px); }
+[data-theme="fui"] .bb-vc-room :is(.bb-vc-pc__tag, .bb-vc-pc__act, .bb-vc-ws__head) { border-radius: 0; }
+[data-theme="fui"] .bb-vc-room .bb-vc-pc__tag b { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 /* Stage, hands and meeting tags in FUI: square, HUD lines. */
 [data-theme="fui"] .bb-vc-stagebar { border-radius: 0; border-color: var(--hud-line); background: var(--hud-tab-dim); }
 [data-theme="fui"] .bb-vc-stagebar__note b, [data-theme="fui"] .bb-vc-hands__name { font-family: var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }

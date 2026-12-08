@@ -3,7 +3,7 @@
 import type { VoiceJoinResult, VoiceRoomMode, VoiceTrackKind } from "@big-brain/types";
 import { api } from "@/shared/api/client";
 import { tuneOpus } from "./media";
-import { trackKey, type ConnectionStats, type MediaTransport, type OutgoingTrack, type Rid, type TrackKey, type TransportEvents, type WantedTrack } from "./transport";
+import { trackKey, type ConnectionStats, type MediaTransport, type OutgoingTrack, type Rid, type TrackKey, type TransportEvents, type VideoStats, type WantedTrack } from "./transport";
 
 /*
  * One RTCPeerConnection to Cloudflare Realtime SFU, bundled, for everything this
@@ -122,10 +122,65 @@ export class RtcTransport implements MediaTransport {
     });
   }
 
+  /**
+   * Switches a pulled video to another layer. It waits its turn in the queue, so a switch asked for while the
+   * first pull is still running (Watch right after someone goes live) is not lost; one retry covers a busy SFU.
+   */
   setLayer(key: TrackKey, rid: Rid): Promise<void> {
-    const mid = this.received.get(key)?.mid;
-    if (!mid) return Promise.resolve();
-    return this.run(() => api.voice.setLayer(this.roomId, this.session, mid, rid));
+    return this.run(async () => {
+      const mid = this.received.get(key)?.mid;
+      if (!mid) return;
+      try {
+        await api.voice.setLayer(this.roomId, this.session, mid, rid);
+      } catch {
+        await new Promise((r) => setTimeout(r, 500));
+        await api.voice.setLayer(this.roomId, this.session, mid, rid);
+      }
+    });
+  }
+
+  async tune(name: VoiceTrackKind, encodings: RTCRtpEncodingParameters[], degradation?: RTCDegradationPreference): Promise<void> {
+    const sender = this.sent.get(name)?.sender;
+    if (!sender) return;
+    const params = sender.getParameters();
+    for (const e of params.encodings ?? []) {
+      const want = encodings.find((x) => x.rid === e.rid) ?? (params.encodings.length === 1 ? encodings[0] : undefined);
+      if (!want) continue;
+      if (want.maxBitrate !== undefined) e.maxBitrate = want.maxBitrate;
+      if (want.maxFramerate !== undefined) e.maxFramerate = want.maxFramerate;
+      if (want.scaleResolutionDownBy !== undefined) e.scaleResolutionDownBy = want.scaleResolutionDownBy;
+    }
+    if (degradation) (params as RTCRtpSendParameters & { degradationPreference?: RTCDegradationPreference }).degradationPreference = degradation;
+    try {
+      await sender.setParameters(params);
+    } catch {
+      // Older browsers refuse degradationPreference; keep the bitrates at least.
+      delete (params as { degradationPreference?: unknown }).degradationPreference;
+      await sender.setParameters(params).catch(() => undefined);
+    }
+  }
+
+  private lastVideo = new Map<TrackKey, { at: number; bytes: number }>();
+
+  async videoStats(key: TrackKey): Promise<VideoStats | null> {
+    const receiver = this.received.get(key)?.receiver;
+    if (!receiver) return null;
+    const report = await receiver.getStats();
+    let out: VideoStats | null = null;
+    report.forEach((s: Record<string, unknown>) => {
+      if (s.type !== "inbound-rtp" || s.kind !== "video") return;
+      const now = performance.now();
+      const bytes = typeof s.bytesReceived === "number" ? s.bytesReceived : 0;
+      const last = this.lastVideo.get(key);
+      this.lastVideo.set(key, { at: now, bytes });
+      out = {
+        width: typeof s.frameWidth === "number" ? s.frameWidth : null,
+        height: typeof s.frameHeight === "number" ? s.frameHeight : null,
+        fps: typeof s.framesPerSecond === "number" ? Math.round(s.framesPerSecond) : null,
+        kbps: last && now > last.at ? Math.round(((bytes - last.bytes) * 8) / (now - last.at)) : null,
+      };
+    });
+    return out;
   }
 
   async stats(): Promise<ConnectionStats> {

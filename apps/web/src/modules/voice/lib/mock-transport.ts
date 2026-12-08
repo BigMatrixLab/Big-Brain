@@ -1,7 +1,7 @@
 "use client";
 
 import type { VoiceTrackKind } from "@big-brain/types";
-import type { ConnectionStats, MediaTransport, Rid, TrackKey, TransportEvents, WantedTrack } from "./transport";
+import type { ConnectionStats, MediaTransport, Rid, TrackKey, TransportEvents, VideoStats, WantedTrack } from "./transport";
 
 /*
  * Media for the mock API: no SFU. Remote cameras and streams are small canvases
@@ -16,6 +16,7 @@ interface Fake {
   canvas: HTMLCanvasElement;
   timer: ReturnType<typeof setInterval>;
   track: MediaStreamTrack;
+  fps: number;
 }
 
 export class MockTransport implements MediaTransport {
@@ -56,10 +57,28 @@ export class MockTransport implements MediaTransport {
     }
   }
 
-  async setLayer(): Promise<void> {}
+  /** A different layer is a different frame rate: draw the track again at the new rate. */
+  async setLayer(key: TrackKey, rid: Rid): Promise<void> {
+    const old = this.fakes.get(key);
+    if (!old) return;
+    const name = key.split(":")[1] as VoiceTrackKind;
+    clearInterval(old.timer);
+    old.track.stop();
+    const fake = this.draw(key, name, rid);
+    if (!fake) return;
+    this.fakes.set(key, fake);
+    this.events.onTrack(key, fake.track);
+  }
+
+  async tune(): Promise<void> {}
 
   async stats(): Promise<ConnectionStats> {
     return { rttMs: 38, lossPct: 0, sendKbps: 48, receiveKbps: 620 };
+  }
+
+  async videoStats(key: TrackKey): Promise<VideoStats | null> {
+    const fake = this.fakes.get(key);
+    return fake ? { width: fake.canvas.width, height: fake.canvas.height, fps: fake.fps, kbps: null } : null;
   }
 
   close(): void {
@@ -70,8 +89,8 @@ export class MockTransport implements MediaTransport {
     if (typeof document === "undefined") return null;
     const canvas = document.createElement("canvas");
     const screen = name === "screen";
-    canvas.width = screen ? 640 : 320;
-    canvas.height = screen ? 360 : 240;
+    canvas.width = screen ? (rid === "p" ? 480 : 1280) : 320;
+    canvas.height = screen ? (rid === "p" ? 270 : 720) : 240;
     const ctx = canvas.getContext("2d");
     if (!ctx || typeof canvas.captureStream !== "function") return null;
     const shade = SHADES[[...key].reduce((a, c) => a + c.charCodeAt(0), 0) % SHADES.length] ?? "#333";
@@ -99,10 +118,10 @@ export class MockTransport implements MediaTransport {
       }
     };
     paint();
-    const fps = rid === "p" ? 2 : 6;
+    const fps = rid === "p" ? 3 : 12;
     const stream = canvas.captureStream(fps);
     const track = stream.getVideoTracks()[0];
     if (!track) return null;
-    return { canvas, track, timer: setInterval(paint, 1000 / fps) };
+    return { canvas, track, fps, timer: setInterval(paint, 1000 / fps) };
   }
 }

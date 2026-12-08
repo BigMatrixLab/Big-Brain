@@ -34,6 +34,13 @@ export interface ConnectionStats {
   receiveKbps: number | null;
 }
 
+export interface VideoStats {
+  width: number | null;
+  height: number | null;
+  fps: number | null;
+  kbps: number | null;
+}
+
 export interface MediaTransport {
   /** Opens the connection with the join's session and TURN servers. */
   start(join: VoiceJoinResult, mode: VoiceRoomMode): Promise<void>;
@@ -44,7 +51,11 @@ export interface MediaTransport {
   pull(tracks: WantedTrack[]): Promise<void>;
   drop(keys: TrackKey[]): Promise<void>;
   setLayer(key: TrackKey, rid: Rid): Promise<void>;
+  /** Retunes a published video track's layers (bitrate, frame rate) and what gives way first, without renegotiating. */
+  tune(name: VoiceTrackKind, encodings: RTCRtpEncodingParameters[], degradation?: RTCDegradationPreference): Promise<void>;
   stats(): Promise<ConnectionStats>;
+  /** Size, frame rate and bitrate of one received video track, for the Connection panel. */
+  videoStats(key: TrackKey): Promise<VideoStats | null>;
   close(): void;
 }
 

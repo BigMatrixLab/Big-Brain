@@ -1,17 +1,24 @@
 "use client";
 
 import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
-import { Hand, Headphones, HeadphoneOff, Mic, MicOff, Monitor, Video, VideoOff } from "lucide-react";
+import { Hand, HeadphoneOff, MicOff, Monitor } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import type { RoomPerson } from "../lib/people";
 import { personLine } from "../lib/people";
 import { MediaView } from "./media-view";
 import { initials } from "../lib/format";
 
+/** A soft colour per person, the same on every device, so tiles tell people apart at a glance. */
+export function personHue(id: string): number {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
 /*
- * The person card (decision V5, owner reference 3): camera or stream still full
- * bleed in a frosted bezel, the bottom melting into a progressive blur with the
- * name, one line, mic and camera state, and one capsule action.
+ * A person in the meeting, Discord style: a flat rounded tile tinted with the person's colour, their photo or
+ * initials in a circle in the middle, and a name tag at the bottom left with the mic-off, deafened or hand icon.
+ * A camera fills the tile edge to edge. Speaking draws a green outline.
  */
 export function PersonCard({
   p,
@@ -26,7 +33,7 @@ export function PersonCard({
 }: {
   p: RoomPerson;
   track?: MediaStreamTrack | null;
-  size: "fan" | "sm" | "tall" | "menu";
+  size: "sm" | "menu";
   action?: string;
   onAction?: () => void;
   onOpen?: (event: MouseEvent | KeyboardEvent) => void;
@@ -50,66 +57,40 @@ export function PersonCard({
         },
       }
     : {};
+  const tint = { "--pc-hue": personHue(p.person.id), ...style } as CSSProperties;
   return (
-    <div className={cx("bb-vc-pc", `bb-vc-pc--${size}`, p.speaking && "is-speaking")} style={style} aria-hidden={hidden || undefined} {...open}>
-      <div className="bb-vc-pc__in">
-        <div className="bb-vc-pc__media">
-          {track ? <MediaView track={track} label={`${p.person.name}'s ${p.liveDevice ? "stream" : "camera"}`} /> : <span className="bb-vc-pc__face" aria-hidden>{initials(p.person.name)}</span>}
-        </div>
-        {p.liveDevice ? <span className="bb-vc-live">Live</span> : null}
-        {p.handUp ? (
-          <span className="bb-vc-handchip" title="Hand raised">
-            <Hand className="bb-ico" aria-hidden />
-            <span className="bb-sr">Hand raised</span>
-          </span>
-        ) : null}
-        <div className="bb-vc-pc__blur" aria-hidden />
-        <div className="bb-vc-pc__body">
-          <div className="bb-vc-pc__name">
-            <b>{name}</b>
-          </div>
-          <div className="bb-vc-pc__line">
-            {p.speaking ? <span className="bb-vc-pc__dot" aria-hidden /> : p.liveDevice ? <Monitor className="bb-ico" aria-hidden /> : null}
-            <span>{line}</span>
-          </div>
-          <div className="bb-vc-pc__foot">
-            <span className="bb-vc-pc__stats">
-              <span>
-                {p.muted ? <MicOff className="bb-ico" aria-hidden /> : <Mic className="bb-ico" aria-hidden />}
-                {p.muted ? "Muted" : "Mic on"}
-              </span>
-              <span>
-                {p.cameraDevice ? <Video className="bb-ico" aria-hidden /> : <VideoOff className="bb-ico" aria-hidden />}
-                {p.cameraDevice ? "Camera" : "No camera"}
-              </span>
-              {p.deafened ? (
-                <span>
-                  <HeadphoneOff className="bb-ico" aria-hidden />
-                  Deafened
-                </span>
-              ) : size === "tall" ? (
-                <span>
-                  <Headphones className="bb-ico" aria-hidden />
-                  Listening
-                </span>
-              ) : null}
-            </span>
-            {action && onAction ? (
-              <button
-                type="button"
-                className="bb-vc-pc__act"
-                tabIndex={tabIndex}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAction();
-                }}
-              >
-                {action}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </div>
+    <div className={cx("bb-vc-pc", `bb-vc-pc--${size}`, p.speaking && "is-speaking", track && "has-media")} style={tint} aria-hidden={hidden || undefined} {...open}>
+      {track ? (
+        <MediaView track={track} label={`${p.person.name}'s camera`} className="bb-vc-pc__media" mirror={p.isMe} />
+      ) : (
+        <span className="bb-vc-pc__avatar" aria-hidden>
+          {p.person.avatarUrl ? <img src={p.person.avatarUrl} alt="" /> : initials(p.person.name)}
+        </span>
+      )}
+      {p.handUp ? (
+        <span className="bb-vc-handchip" title="Hand raised">
+          <Hand className="bb-ico" aria-hidden />
+          <span className="bb-sr">Hand raised</span>
+        </span>
+      ) : null}
+      <span className="bb-vc-pc__tag">
+        {p.deafened ? <HeadphoneOff className="bb-ico bb-vc-pc__off" aria-label="Deafened" /> : p.muted ? <MicOff className="bb-ico bb-vc-pc__off" aria-label="Muted" /> : null}
+        {p.liveDevice && !track ? <Monitor className="bb-ico" aria-label="Sharing screen" /> : null}
+        <b>{name}</b>
+      </span>
+      {action && onAction ? (
+        <button
+          type="button"
+          className="bb-vc-pc__act"
+          tabIndex={tabIndex}
+          onClick={(e) => {
+            e.stopPropagation();
+            onAction();
+          }}
+        >
+          {action}
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -48,18 +48,26 @@ const MessageList = memo(function MessageList({ messages, myId }: { messages: Vo
     >
       {messages.map((m, i) => {
         const prev = messages[i - 1];
-        const cont = !!prev && prev.userId === m.userId && Date.parse(m.at) - Date.parse(prev.at) < GROUP_MS;
+        const next = messages[i + 1];
+        const near = (a: VoiceChatMessage | undefined, b: VoiceChatMessage | undefined) => !!a && !!b && a.userId === b.userId && Math.abs(Date.parse(b.at) - Date.parse(a.at)) < GROUP_MS;
+        // A run of messages from one person within five minutes: one name and avatar on top, the time under the last.
+        const cont = near(prev, m);
+        const last = !near(m, next);
+        const mine = m.userId === myId;
         return (
-          <li key={m.id} className={cx("bb-vc-chat__msg", cont && "is-cont")}>
-            <span className="bb-vc-chat__side" aria-hidden>{cont ? null : <Avatar name={m.name} src={m.avatarUrl} size="sm" />}</span>
+          <li key={m.id} className={cx("bb-vc-chat__msg", mine ? "is-mine" : "is-theirs", cont && "is-cont", last && "is-last")}>
+            {mine ? null : <span className="bb-vc-chat__side" aria-hidden>{last ? <Avatar name={m.name} src={m.avatarUrl} size="sm" /> : null}</span>}
             <div className="bb-vc-chat__body">
-              {cont ? null : (
-                <p className="bb-vc-chat__meta">
-                  <span className="bb-vc-chat__name">{m.userId === myId ? "You" : m.name}</span>
-                  <time dateTime={m.at}>{formatTime(m.at)}</time>
-                </p>
-              )}
-              <p className="bb-vc-chat__text">{m.text}</p>
+              {cont || mine ? null : <p className="bb-vc-chat__name">{m.name}</p>}
+              <p className="bb-vc-chat__bubble">
+                <span className="bb-sr">{mine ? "You: " : `${m.name}: `}</span>
+                {m.text}
+              </p>
+              {last ? (
+                <time className="bb-vc-chat__time" dateTime={m.at}>
+                  {formatTime(m.at)}
+                </time>
+              ) : null}
             </div>
           </li>
         );
@@ -121,7 +129,7 @@ export function VoiceChatPanel({ engine, myId, connected, onClose }: VoiceChatPa
         <textarea
           id="vc-chat-input"
           ref={inputRef}
-          className="bb-input bb-vc-chat__input"
+          className="bb-vc-chat__input"
           rows={1}
           maxLength={MAX_CHARS}
           placeholder={connected ? "Message the call" : "Reconnecting..."}

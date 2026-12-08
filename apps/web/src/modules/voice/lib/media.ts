@@ -10,8 +10,6 @@ import type { VoicePrefs } from "./prefs";
  * is no RNNoise worklet yet.
  */
 
-export type ShareSurface = "screen" | "window" | "tab";
-
 export function micConstraints(prefs: VoicePrefs, mode: VoiceRoomMode): MediaTrackConstraints {
   const music = mode === "music";
   return {
@@ -50,14 +48,23 @@ export const CAMERA_LAYERS: RTCRtpEncodingParameters[] = [
 ];
 
 /**
- * A stream sends two layers: full quality for the watcher in focus, and a ~320px,
- * 2 fps preview for live cards. This keeps all-day streaming inside the free tier.
+ * A share sends two layers: full quality for the people watching it (native size up to 1080p, 30 fps, never
+ * scaled down), and a ~480px, 3 fps preview for its tile in the grid.
+ * Sharp text (detail): 6 Mbps. Smooth motion: 8 Mbps.
  */
 export function screenLayers(mode: VoiceShareMode, width: number): RTCRtpEncodingParameters[] {
   return [
-    { rid: "f", maxBitrate: mode === "detail" ? 2_500_000 : 3_000_000, maxFramerate: mode === "detail" ? 15 : 30 },
-    { rid: "p", scaleResolutionDownBy: Math.max(1, width / 320), maxBitrate: 150_000, maxFramerate: 2 },
+    { rid: "f", scaleResolutionDownBy: 1, maxBitrate: mode === "detail" ? 6_000_000 : 8_000_000, maxFramerate: 30 },
+    { rid: "p", scaleResolutionDownBy: Math.max(1, width / 480), maxBitrate: 300_000, maxFramerate: 3 },
   ];
+}
+
+/**
+ * When bandwidth runs short: sharp text keeps its resolution and drops frames; smooth motion keeps its frames.
+ * Chrome reads the same from the track's contentHint; this also tells the sender.
+ */
+export function screenDegradation(mode: VoiceShareMode): RTCDegradationPreference {
+  return mode === "detail" ? "maintain-resolution" : "maintain-framerate";
 }
 
 export interface ScreenCapture {
@@ -65,16 +72,16 @@ export interface ScreenCapture {
   audio: MediaStreamTrack | null;
 }
 
-/** Opens the browser's own picker. "Text and detail" is 1080p up to 15 fps; "Motion" is 720p at 30 fps. */
-export async function getScreen(surface: ShareSurface, mode: VoiceShareMode, withAudio: boolean): Promise<ScreenCapture> {
-  const detail = mode === "detail";
+const SCREEN_VIDEO: MediaTrackConstraints = { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 30 } };
+
+/**
+ * Opens the browser's own picker straight away: it asks what to share (screen, window or tab) and, in Chrome and
+ * Edge, whether to share the sound. The share starts as sharp text; "Smooth motion" switches it later.
+ */
+export async function getScreen(mode: VoiceShareMode = "detail"): Promise<ScreenCapture> {
+  const withAudio = canShareAudio();
   const options = {
-    video: {
-      displaySurface: surface === "screen" ? "monitor" : surface === "window" ? "window" : "browser",
-      width: { ideal: detail ? 1920 : 1280 },
-      height: { ideal: detail ? 1080 : 720 },
-      frameRate: { ideal: detail ? 15 : 30, max: detail ? 15 : 60 },
-    },
+    video: SCREEN_VIDEO,
     audio: withAudio,
     selfBrowserSurface: "exclude",
     systemAudio: withAudio ? "include" : "exclude",
@@ -83,7 +90,7 @@ export async function getScreen(surface: ShareSurface, mode: VoiceShareMode, wit
   const stream = await navigator.mediaDevices.getDisplayMedia(options);
   const video = stream.getVideoTracks()[0];
   if (!video) throw new Error("Nothing to share");
-  video.contentHint = detail ? "detail" : "motion";
+  video.contentHint = mode === "detail" ? "detail" : "motion";
   return { video, audio: stream.getAudioTracks()[0] ?? null };
 }
 

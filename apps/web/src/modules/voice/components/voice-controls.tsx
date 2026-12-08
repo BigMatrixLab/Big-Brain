@@ -9,7 +9,7 @@ import { useVoice } from "./voice-provider";
 
 /** Room controls shared by the dock ("dock": round buttons on glass) and the media capsule ("media": on dark glass). */
 export function VoiceControls({ look, showLabels = false }: { look: "dock" | "media"; showLabels?: boolean }) {
-  const { engine, snap, setGoLiveOpen } = useVoice();
+  const { engine, snap, toggleShare } = useVoice();
   const { toast } = useToast();
   const btn = look === "dock" ? "bb-vc-db" : "bb-vc-rb";
   const camera = !!snap.camera;
@@ -54,12 +54,12 @@ export function VoiceControls({ look, showLabels = false }: { look: "dock" | "me
         type="button"
         className={cx(btn, showLabels && "bb-vc-pill")}
         aria-pressed={live}
-        aria-label={live ? "Stop streaming" : "Go live"}
-        title={live ? "Stop streaming" : "Go live"}
-        onClick={() => (live ? void engine.stopLive() : setGoLiveOpen(true))}
+        aria-label={live ? "Stop sharing your screen" : "Share your screen"}
+        title={live ? "Stop sharing" : "Share your screen"}
+        onClick={toggleShare}
       >
         <ScreenShare className="bb-ico" aria-hidden />
-        {showLabels ? <span>{live ? "Stop streaming" : "Go live"}</span> : null}
+        {showLabels ? <span>{live ? "Stop sharing" : "Share screen"}</span> : null}
       </button>
       <button
         type="button"

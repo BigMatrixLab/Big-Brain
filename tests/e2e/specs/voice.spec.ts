@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, main, people, setMock, test } from "../fixtures";
+import { expect, main, people, setMock, softNavigate, test } from "../fixtures";
 
 /*
  * Voice rooms in mock mode: the mock API keeps rooms in memory (with demo people
@@ -17,27 +17,29 @@ test.use({
 async function joinFromPage(page: Page, roomId: string) {
   await page.goto(`/voice/?room=${roomId}`);
   await main(page).getByRole("button", { name: "Join meeting" }).first().click();
-  await expect(page.getByRole("region", { name: "Voice connection" }).getByText("Connected")).toBeVisible();
+  // In the meeting its own bar has the controls; the dock steps aside until you open another page.
+  await expect(main(page).getByRole("toolbar", { name: "Meeting controls" })).toBeVisible();
+  await expect(main(page).getByRole("status").filter({ hasText: /^Connected$/ })).toHaveCount(1);
 }
 
 test.describe("Voice rooms", () => {
   test("joins a room, keeps the dock across pages, mutes, deafens and leaves", async ({ page }) => {
     await setMock(page, { viewerId: people.misbah });
     await joinFromPage(page, "lng_scriptor");
-    const dock = page.getByRole("region", { name: "Voice connection" });
-    await expect(dock.getByRole("link", { name: "Scriptor" })).toBeVisible();
     await expect(main(page).getByRole("button", { name: /Misbah Khan \(you\)/ })).toBeVisible();
 
+    // Moving around the app never drops the call: the dock shows on other pages and takes you back.
+    await page.getByRole("navigation").getByRole("link", { name: "Projects", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/projects\/$/);
+    const dock = page.getByRole("region", { name: "Voice connection" }).filter({ visible: true });
+    await expect(dock.getByText("Connected")).toBeVisible();
     await dock.getByRole("button", { name: "Mute microphone" }).click();
     await expect(dock.getByRole("button", { name: "Unmute microphone" })).toHaveAttribute("aria-pressed", "true");
     await dock.getByRole("button", { name: "Deafen" }).click();
     await expect(dock.getByRole("button", { name: "Undeafen" })).toHaveAttribute("aria-pressed", "true");
-
-    // Moving around the app never drops the call.
-    await page.getByRole("navigation").getByRole("link", { name: "Projects", exact: true }).first().click();
-    await expect(page).toHaveURL(/\/projects\/$/);
-    await expect(page.getByRole("region", { name: "Voice connection" }).getByText("Connected")).toBeVisible();
-    await page.getByRole("region", { name: "Voice connection" }).getByRole("button", { name: "Leave room" }).click();
+    await dock.getByRole("link", { name: /Back to the meeting/ }).click();
+    await expect(page).toHaveURL(/\/chat\/\?v=lng_scriptor/);
+    await main(page).getByRole("toolbar", { name: "Meeting controls" }).getByRole("button", { name: "Leave meeting" }).click();
     await expect(page.getByRole("region", { name: "Voice connection" })).toHaveCount(0);
   });
 
@@ -62,7 +64,7 @@ test.describe("Voice rooms", () => {
 
     await main(page).getByRole("button", { name: "Join meeting" }).first().click();
     await notice.getByRole("button", { name: "Join here" }).click();
-    await expect(page.getByRole("region", { name: "Voice connection" }).getByText("Connected")).toBeVisible();
+    await expect(main(page).getByRole("toolbar", { name: "Meeting controls" })).toBeVisible();
     await expect(main(page).getByRole("button", { name: /Tanvir Hasan \(you\)/ })).toBeVisible();
     // One person, on two devices: the header counts people, not devices.
     await expect(main(page).getByRole("list", { name: "In the meeting" }).getByRole("listitem")).toHaveCount(1);
@@ -78,25 +80,23 @@ test.describe("Voice rooms", () => {
     await expect(page.getByText("Sound is on your phone now")).toHaveCount(0);
   });
 
-  test("watches a stream in theater, opens the fan of everyone else and leaves theater", async ({ page }) => {
+  test("watches a share inside the meeting area, with everyone in a strip, then goes back to the grid", async ({ page }) => {
     await setMock(page, { viewerId: people.tanvir });
     await joinFromPage(page, "lng_bangla_nlp");
-    await main(page).getByRole("button", { name: "Watch Tahmina Akter's stream" }).click();
-    const theater = page.getByRole("region", { name: "Tahmina Akter's screen, live" });
-    await expect(theater).toBeVisible();
-    await expect(theater.getByRole("toolbar", { name: "Room controls" })).toBeVisible();
-    const box = await theater.boundingBox();
-    const viewport = page.viewportSize();
-    expect(box && viewport ? (box.width * box.height) / (viewport.width * viewport.height) : 0).toBeGreaterThan(0.9);
+    await main(page).getByRole("button", { name: "Tahmina Akter's screen, live. Watch" }).click();
+    const watching = main(page).getByRole("region", { name: "Watching shares" });
+    const share = watching.getByRole("figure", { name: "Tahmina Akter's screen, live" });
+    await expect(share).toBeVisible();
+    // It stays inside the meeting area: the meeting's own controls are still there, below it.
+    await expect(main(page).getByRole("toolbar", { name: "Meeting controls" })).toBeVisible();
+    const room = await main(page).getByRole("region", { name: /^Meeting room/ }).boundingBox();
+    const box = await share.boundingBox();
+    expect(room && box ? box.x >= room.x && box.x + box.width <= room.x + room.width + 1 : false).toBe(true);
+    await expect(watching.getByRole("list", { name: "Everyone in the meeting" }).getByRole("listitem")).toHaveCount(4);
 
-    const handle = theater.getByRole("button", { name: /Show everyone else, 3/ });
-    await handle.click();
-    await expect(theater.getByRole("button", { name: "Fold everyone else away" })).toHaveAttribute("aria-expanded", "true");
-    await expect(theater.getByRole("group", { name: "Everyone else in the room" }).getByText("2 of 3")).toBeVisible();
-    await theater.getByRole("button", { name: "Fold everyone else away" }).click();
-
-    await theater.getByRole("button", { name: "Leave theater and show the rail and panel" }).click();
-    await expect(theater).toBeHidden();
+    await watching.getByRole("button", { name: "Back to grid" }).click();
+    await expect(watching).toBeHidden();
+    await expect(main(page).getByRole("list", { name: "In the meeting" })).toBeVisible();
   });
 
   test("an incoming DM call rings as a corner card, and Decline call stops it", async ({ page }) => {
@@ -127,6 +127,10 @@ test.describe("Voice rooms", () => {
     await setMock(page, { viewerId: people.misbah });
     await page.goto("/voice/?room=lng_scriptor");
     await main(page).getByRole("button", { name: "Join meeting" }).first().click();
+    // The meeting bar has the controls, so the capsule steps aside; it comes back on other pages.
+    await expect(main(page).getByRole("toolbar", { name: "Meeting controls" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Voice connection" }).filter({ visible: true })).toHaveCount(0);
+    await softNavigate(page, "/projects/");
     const dock = page.getByRole("region", { name: "Voice connection" }).filter({ visible: true });
     await expect(dock.getByText("Connected")).toBeVisible();
     await expect(dock.getByRole("button", { name: "Leave room" })).toBeVisible();
@@ -150,7 +154,7 @@ test.describe("Meet now", () => {
 
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/chat\/\?v=/);
-    await expect(page.getByRole("region", { name: "Voice connection" }).filter({ visible: true }).getByText("Connected")).toBeVisible();
+    await expect(main(page).getByRole("toolbar", { name: "Meeting controls" })).toBeVisible();
   });
 });
 
@@ -164,8 +168,7 @@ test.describe("Meeting rooms in Chat", () => {
     await expect(page).toHaveURL(/\/chat\/\?v=lng_scriptor/);
     await expect(main(page).getByRole("heading", { level: 1, name: "Scriptor" })).toBeVisible();
     await main(page).getByRole("button", { name: "Join meeting" }).first().click();
-    const dock = page.getByRole("region", { name: "Voice connection" }).filter({ visible: true });
-    await expect(dock.getByText("Connected")).toBeVisible();
+    await expect(main(page).getByRole("toolbar", { name: "Meeting controls" })).toBeVisible();
     await expect(page.getByRole("link", { name: /^Meeting room Scriptor, .*you are in it/ })).toBeVisible();
   });
 

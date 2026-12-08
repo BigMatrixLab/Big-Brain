@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { SoundElsewhereBanner, VoiceControls } from "./voice-controls";
@@ -35,7 +36,8 @@ export function VoiceDock({ placement }: { placement: "panel" | "sidebar" | "pho
   }[placement];
   return (
     <div className={where} role="region" aria-label="Voice connection">
-      <div className="bb-vc-dock__head">
+      {/* The whole head goes back to the meeting. */}
+      <Link href={routes.voice(snap.roomId)} className="bb-vc-dock__head bb-vc-dock__back" aria-label={`${state}, ${name}. Back to the meeting`} title="Back to the meeting">
         <div>
           <b className={cx(snap.phase !== "connected" && "is-waiting")}>
             <span className="bb-vc-bars" aria-hidden>
@@ -46,13 +48,12 @@ export function VoiceDock({ placement }: { placement: "panel" | "sidebar" | "pho
             <span role="status">{state}</span>
           </b>
           <small>
-            <Link href={routes.voice(snap.roomId)} className="bb-vc-dock__room">
-              {name}
-            </Link>
+            <span className="bb-vc-dock__room">{name}</span>
             {ping !== null && snap.phase === "connected" ? <span> · {ping} ms</span> : null}
           </small>
         </div>
-      </div>
+        <ChevronRight className="bb-ico bb-vc-dock__go" aria-hidden />
+      </Link>
       {placement !== "phone" ? <SoundElsewhereBanner /> : null}
       <div className="bb-vc-dock__row" role="toolbar" aria-label="Voice controls">
         <VoiceControls look="dock" />
