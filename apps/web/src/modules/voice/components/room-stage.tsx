@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState, type MouseEvent } from "react";
-import { Maximize, Mic, MicOff, Settings, Timer, Video, VideoOff, Volume2, LogOut } from "lucide-react";
-import Link from "next/link";
-import { routes } from "@/shared/nav/routes";
+import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
+import { Timer, Volume2 } from "lucide-react";
 import { mainSpeaker, type RoomPerson } from "../lib/people";
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
 import { trackKey } from "../lib/transport";
@@ -38,6 +36,14 @@ function useCardTrack() {
   };
 }
 
+/** Columns for the meeting grid, so the tiles stay as large as they can: 1, 2 (up to 4 people), 3 (up to 9), then 4. */
+export function gridColumns(count: number): number {
+  if (count <= 1) return 1;
+  if (count <= 4) return 2;
+  if (count <= 9) return 3;
+  return 4;
+}
+
 function openMenu(set: (m: MenuState) => void, p: RoomPerson) {
   return (e: MouseEvent | { currentTarget: EventTarget }) => {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -46,8 +52,8 @@ function openMenu(set: (m: MenuState) => void, p: RoomPerson) {
 }
 
 /**
- * Voice only: everyone as person cards; live streams show their 2 fps preview
- * and a Watch capsule that opens the theater.
+ * Grid view: everyone as same-size person cards (camera, stream preview or initials); live streams have a
+ * Watch capsule that opens the theater.
  */
 export function VoiceGrid({ people, canModerate }: { people: RoomPerson[]; canModerate: boolean }) {
   const { engine } = useVoice();
@@ -55,7 +61,7 @@ export function VoiceGrid({ people, canModerate }: { people: RoomPerson[]; canMo
   const [menu, setMenu] = useState<MenuState | null>(null);
   return (
     <>
-      <ul className="bb-vc-grid" aria-label="In the room">
+      <ul className="bb-vc-grid" aria-label="In the meeting" style={{ "--vc-cols": gridColumns(people.length), "--vc-rows": Math.max(1, Math.ceil(people.length / gridColumns(people.length))) } as CSSProperties}>
         {people.map((p) => (
           <li key={p.person.id}>
             <PersonCard
@@ -77,7 +83,7 @@ export function VoiceGrid({ people, canModerate }: { people: RoomPerson[]; canMo
 /**
  * The meeting layout for camera calls (decision V4, owner reference 2): the
  * speaker in one large frame with a Speaking tag and the call timer, the others
- * down its right edge, a call volume slider and round controls inside the video.
+ * down its right edge and a call volume slider. The controls are the meeting's own bar, under the stage.
  */
 export function MeetingLayout({ people, canModerate }: { people: RoomPerson[]; canModerate: boolean }) {
   const { engine, snap } = useVoice();
@@ -134,24 +140,6 @@ export function MeetingLayout({ people, canModerate }: { people: RoomPerson[]; c
           onChange={(e) => setPrefs({ callVolume: Number(e.target.value) })}
         />
         <Volume2 className="bb-ico" aria-hidden />
-      </div>
-      <div className="bb-vc-mbar" role="toolbar" aria-label="Call controls">
-        <button type="button" className="bb-vc-rb bb-vc-dglass" aria-label="Full screen" title="Full screen (F)" onClick={(e) => void (e.currentTarget.closest(".bb-vc-meet") as HTMLElement | null)?.requestFullscreen().catch(() => undefined)}>
-          <Maximize className="bb-ico" aria-hidden />
-        </button>
-        <button type="button" className="bb-vc-rb bb-vc-dglass" aria-pressed={snap.muted} aria-label={snap.muted ? "Unmute microphone" : "Mute microphone"} title="Mute (Ctrl Shift M)" onClick={() => engine.setMuted(!snap.muted)}>
-          {snap.muted ? <MicOff className="bb-ico" aria-hidden /> : <Mic className="bb-ico" aria-hidden />}
-        </button>
-        <button type="button" className="bb-vc-pill bb-vc-pill--leave" onClick={() => void engine.leave()}>
-          <LogOut className="bb-ico" aria-hidden />
-          Leave call
-        </button>
-        <button type="button" className="bb-vc-rb bb-vc-dglass" aria-pressed={!!snap.camera} aria-label={snap.camera ? "Turn camera off" : "Turn camera on"} title="Camera" onClick={() => void engine.setCamera(!snap.camera).catch(() => undefined)}>
-          {snap.camera ? <Video className="bb-ico" aria-hidden /> : <VideoOff className="bb-ico" aria-hidden />}
-        </button>
-        <Link className="bb-vc-rb bb-vc-dglass" href={routes.settings("voice")} aria-label="Voice and video settings" title="Settings">
-          <Settings className="bb-ico" aria-hidden />
-        </Link>
       </div>
       {menu ? <PersonMenu p={menu.p} at={menu.at} canModerate={canModerate} onClose={() => setMenu(null)} /> : null}
     </div>

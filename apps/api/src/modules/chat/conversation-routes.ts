@@ -39,7 +39,7 @@ async function readableEntries(c: Context<AppEnv>, viewer: Viewer): Promise<Conv
     .select({ conv: schema.conversations, member: m })
     .from(schema.conversations)
     .leftJoin(m, and(eq(m.conversationId, schema.conversations.id), eq(m.userId, viewer.id), isNull(m.leftAt)))
-    .where(or(inArray(schema.conversations.kind, ["company", "project"]), isNotNull(m.userId)))
+    .where(and(isNull(schema.conversations.deletedAt), or(inArray(schema.conversations.kind, ["company", "project"]), isNotNull(m.userId))))
     .all();
   const entries: ConvEntry[] = rows.filter((r) => canRead(r.conv, r.member, viewer));
 
@@ -216,7 +216,7 @@ conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
 });
 
 /**
- * Superadmins archive or restore a company or private channel they can read.
+ * Superadmins archive or restore a company, private or project channel they can read.
  * Archived channels are read-only and stay findable; nothing is deleted. The
  * change is audited and leaves a system line in the conversation. Doing it
  * twice is harmless: the second call returns the channel as it is.
@@ -224,7 +224,6 @@ conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
 async function setChannelArchived(c: Context<AppEnv>, archived: boolean) {
   const viewer = requireLevel(c, "superadmin", "Only Superadmins archive and restore channels.");
   const { conv, member } = await requireAccess(c, viewer, c.req.param("id") ?? "");
-  if (conv.kind === "project") invalid("A project channel is archived with its project. Archive the project in its Settings instead.");
   if (conv.kind === "dm") invalid("Direct messages cannot be archived.");
   if ((conv.archivedAt !== null) === archived) return c.json(await summaryOf(c, viewer, conv));
 
@@ -262,3 +261,32 @@ conversationRoutes.post("/v1/conversations/:id/read", async (c) => {
   return c.body(null, 204);
 });
 
+/**
+ * Superadmins delete a company or private channel they can read. It is gone for everyone: it leaves every list and
+ * search, its link answers not found, and its name is free again. The row and its messages are kept out of sight,
+ * so the audit log can still name it. Project channels go with their project; DMs are never deleted.
+ */
+conversationRoutes.delete("/v1/conversations/:id", async (c) => {
+  const viewer = requireLevel(c, "superadmin", "Only Superadmins delete channels.");
+  const { conv } = await requireAccess(c, viewer, c.req.param("id"));
+  if (conv.kind === "project") invalid("A project channel goes with its project. Archive the channel, or archive or delete the project.");
+  if (conv.kind === "dm") invalid("Direct messages cannot be deleted.");
+  const db = c.var.db;
+  const now = Date.now();
+  await db.batch([
+    db
+      .update(schema.conversations)
+      .set({ deletedAt: now, deletedBy: viewer.id, name: `${conv.name}--deleted-${now.toString(36)}`, categoryId: null })
+      .where(eq(schema.conversations.id, conv.id)),
+    // Nobody is a member any more: no unread badges, no notifications.
+    db.update(m).set({ leftAt: now, unreadCount: 0, mentioned: false }).where(and(eq(m.conversationId, conv.id), isNull(m.leftAt))),
+    db.update(schema.savedMessages).set({ deletedAt: now }).where(and(eq(schema.savedMessages.conversationId, conv.id), isNull(schema.savedMessages.deletedAt))),
+    auditInsert(db, c, {
+      actorId: viewer.id,
+      action: "chat.channel_deleted",
+      target: { type: "conversation", id: conv.id, label: `#${conv.name}` },
+      details: `Deleted #${conv.name}${conv.kind === "private" ? " (private)" : ""}. It is gone for everyone.`,
+    }),
+  ]);
+  return c.body(null, 204);
+});

@@ -227,6 +227,11 @@ export default function ChatPage() {
               onOpenHit={onOpenHit}
               onSummary={onSummary}
               onRead={refreshUnread}
+              onDeleted={() => {
+                channels.reload();
+                refreshUnread();
+                router.push(chatHref(null), { scroll: false });
+              }}
             />
           ) : channels.status === "ready" && order.length === 0 ? (
             <div className="flex flex-1 items-start justify-center p-6 pt-16">

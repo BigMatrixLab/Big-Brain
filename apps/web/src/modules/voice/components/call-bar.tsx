@@ -1,0 +1,129 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { AudioLines, Ellipsis, Gauge, Hand, LogOut, Maximize, Megaphone, Mic, MicOff, Minimize, PhoneOff, ScreenShare, ScreenShareOff, Settings, Video, VideoOff } from "lucide-react";
+import type { VoiceRoomState } from "@big-brain/types";
+import { Menu, cx, useToast, type MenuEntry } from "@big-brain/ui";
+import { routes } from "@/shared/nav/routes";
+import { useStageAction } from "./voice-stage";
+import { useVoice } from "./voice-provider";
+
+export type CallView = "grid" | "speaker";
+export type CallPanel = "sounds" | "connection";
+
+export interface CallBarProps {
+  room: VoiceRoomState | null;
+  myId: string;
+  canModerate: boolean;
+  view: CallView;
+  onView: (view: CallView) => void;
+  panel: CallPanel | null;
+  onPanel: (panel: CallPanel | null) => void;
+  /** More than one of the viewer's devices is in the meeting. */
+  manyDevices: boolean;
+}
+
+/**
+ * The meeting's controls along the bottom of the stage, Discord style: microphone and camera, then screen sharing,
+ * raise hand and a "More" menu, then the red Leave. Everything else (grid or speaker view, deafen, the soundboard,
+ * the stage, settings) sits in "More".
+ */
+export function CallBar({ room, myId, canModerate, view, onView, panel, onPanel, manyDevices }: CallBarProps) {
+  const { engine, snap, setGoLiveOpen } = useVoice();
+  const router = useRouter();
+  const { toast } = useToast();
+  const stageAction = useStageAction(room?.roomId ?? "");
+  const camera = !!snap.camera;
+  const live = !!snap.sharing;
+  const lounge = room?.kind === "lounge";
+  const raised = lounge && (room?.hands ?? []).some((h) => h.userId === myId);
+  const micBlocked = snap.muted && !engine.canTalk();
+
+  const more: MenuEntry[] = [
+    { kind: "checkbox", id: "grid", label: "Grid view", description: "Everyone the same size. Off: the speaker large.", checked: view === "grid", onSelect: () => onView(view === "grid" ? "speaker" : "grid") },
+    { kind: "checkbox", id: "deafen", label: "Deafen", description: "Hear nobody, and mute your microphone", checked: snap.deafened, onSelect: () => engine.setDeafened(!snap.deafened) },
+    { kind: "separator", id: "sep-tools" },
+    { id: "sounds", label: panel === "sounds" ? "Hide soundboard" : "Soundboard", icon: AudioLines, onSelect: () => onPanel(panel === "sounds" ? null : "sounds") },
+    { id: "connection", label: panel === "connection" ? "Hide connection" : "Connection", icon: Gauge, onSelect: () => onPanel(panel === "connection" ? null : "connection") },
+    ...(lounge && canModerate && room
+      ? [
+          {
+            id: "stage",
+            label: room.stage ? "End stage" : "Start stage",
+            description: room.stage ? "Everyone can talk again" : "Only the people you choose can talk",
+            icon: Megaphone,
+            onSelect: () => void stageAction(room.stage ? "end" : "start", undefined, room.stage ? "Stage ended: everyone can talk" : "Stage started: only speakers can talk"),
+          },
+        ]
+      : []),
+    ...(manyDevices ? [{ id: "leave-all", label: "Leave on all devices", icon: LogOut, onSelect: () => void engine.leave(true) }] : []),
+    { kind: "separator", id: "sep-settings" },
+    { id: "settings", label: "Voice and video settings", icon: Settings, onSelect: () => router.push(routes.settings("voice")) },
+  ];
+
+  return (
+    <div className="bb-vc-bar" role="toolbar" aria-label="Meeting controls">
+      <div className="bb-vc-bar__group">
+        <button
+          type="button"
+          className={cx("bb-vc-cb", snap.muted && "is-off")}
+          aria-label={snap.muted ? "Unmute microphone" : "Mute microphone"}
+          aria-disabled={micBlocked || undefined}
+          title={micBlocked ? "Only speakers can talk on the stage" : `${snap.muted ? "Unmute" : "Mute"} (Ctrl Shift M)`}
+          aria-keyshortcuts="Control+Shift+M"
+          onClick={() => engine.setMuted(!snap.muted)}
+        >
+          {snap.muted ? <MicOff className="bb-ico" aria-hidden /> : <Mic className="bb-ico" aria-hidden />}
+        </button>
+        <button
+          type="button"
+          className="bb-vc-cb"
+          aria-label={camera ? "Turn camera off" : "Turn camera on"}
+          title={camera ? "Turn camera off" : "Turn camera on"}
+          onClick={() => void engine.setCamera(!camera).catch(() => toast({ tone: "danger", title: "Could not turn the camera on. Allow it in your browser and try again." }))}
+        >
+          {camera ? <Video className="bb-ico" aria-hidden /> : <VideoOff className="bb-ico" aria-hidden />}
+        </button>
+      </div>
+      <div className="bb-vc-bar__group">
+        <button
+          type="button"
+          className={cx("bb-vc-cb", live && "is-on")}
+          aria-pressed={live}
+          aria-label={live ? "Stop sharing your screen" : "Share your screen"}
+          title={live ? "Stop sharing" : "Share your screen"}
+          onClick={() => (live ? void engine.stopLive() : setGoLiveOpen(true))}
+        >
+          {live ? <ScreenShareOff className="bb-ico" aria-hidden /> : <ScreenShare className="bb-ico" aria-hidden />}
+        </button>
+        {lounge ? (
+          <button type="button" className={cx("bb-vc-cb", raised && "is-on")} aria-pressed={raised} aria-label={raised ? "Lower hand" : "Raise hand"} title={raised ? "Lower hand" : "Raise hand"} onClick={() => engine.setHand(!raised)}>
+            <Hand className="bb-ico" aria-hidden />
+          </button>
+        ) : null}
+        <Menu
+          label="More meeting options"
+          items={more}
+          className="w-[min(300px,calc(100vw-32px))]"
+          trigger={
+            <button type="button" className="bb-vc-cb" aria-label="More options" title="More options">
+              <Ellipsis className="bb-ico" aria-hidden />
+            </button>
+          }
+        />
+      </div>
+      <button type="button" className="bb-vc-cb bb-vc-cb--leave" aria-label="Leave meeting" title="Leave meeting" onClick={() => void engine.leave()}>
+        <PhoneOff className="bb-ico" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+/** Full screen, bottom right of the stage. */
+export function FullScreenButton({ full, onToggle }: { full: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="bb-vc-cb bb-vc-cb--ghost bb-vc-corner" aria-pressed={full} aria-label={full ? "Exit full screen" : "Full screen"} title={full ? "Exit full screen" : "Full screen"} onClick={onToggle}>
+      {full ? <Minimize className="bb-ico" aria-hidden /> : <Maximize className="bb-ico" aria-hidden />}
+    </button>
+  );
+}

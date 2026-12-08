@@ -67,6 +67,7 @@ export type AuditAction =
   | "chat.exported"
   | "chat.channel_archived"
   | "chat.channel_restored"
+  | "chat.channel_deleted"
   | "chat.category_created"
   | "chat.category_renamed"
   | "chat.category_deleted"

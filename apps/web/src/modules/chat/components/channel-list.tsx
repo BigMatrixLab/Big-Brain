@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Archive, FolderPlus, Hash, MessageSquare, SearchX } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Archive, ArchiveRestore, FolderPlus, Hash, MessageSquare, SearchX, Trash2 } from "lucide-react";
 import type { ChannelGroups, ChannelSummary, ChatCategory, VoiceChannel } from "@big-brain/types";
-import { Button, EmptyState, SearchField, useGlide, useToast } from "@big-brain/ui";
+import { Button, EmptyState, SearchField, useGlide, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { RoomPresence, useRoomPresence } from "@/modules/voice/components/room-presence";
 import { NewVoiceChannelDialog } from "@/modules/voice/components/new-voice-channel-dialog";
@@ -13,8 +14,10 @@ import { VoiceDock } from "@/modules/voice/components/voice-dock";
 import { useVoice } from "@/modules/voice/components/voice-provider";
 import { useStoredValue } from "@/shell/storage";
 import { arrangeCategories, moveBefore, nudge, type CategoryBlock, type ChatDragItem } from "../lib/categories";
-import { filterChannels } from "../lib/chat-view";
+import { chatHref, filterChannels } from "../lib/chat-view";
+import { ArchiveChannelDialog } from "./archive-channel-dialog";
 import { CategoryNameDialog, DeleteCategoryDialog } from "./category-dialogs";
+import { DeleteChannelDialog } from "./delete-channel-dialog";
 import { CategorySection, DirectSection, type CategoryActions } from "./category-section";
 import { ChannelRow } from "./channel-row";
 
@@ -55,7 +58,14 @@ function useCollapsed(): [Set<string>, (id: string) => void] {
   return [set, toggle];
 }
 
-type Dialog = { type: "new-category" } | { type: "rename"; category: ChatCategory } | { type: "delete"; category: ChatCategory } | { type: "new-voice"; categoryId: string };
+type Dialog =
+  | { type: "new-category" }
+  | { type: "rename"; category: ChatCategory }
+  | { type: "delete"; category: ChatCategory }
+  | { type: "new-voice"; categoryId: string }
+  | { type: "archive"; channel: ChannelSummary }
+  | { type: "delete-text"; channel: ChannelSummary }
+  | { type: "delete-voice"; channel: VoiceChannel };
 
 /**
  * The left column, Discord style: find a conversation, start one, then categories holding text and voice
@@ -68,6 +78,8 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
   const [showArchived, setShowArchived] = useState(false);
   const [collapsed, toggleCollapsed] = useCollapsed();
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [archiving, setArchiving] = useState(false);
+  const router = useRouter();
   // The open conversation's fill and the hover fill slide between rows, across sections.
   const listRef = useRef<HTMLDivElement>(null);
   useGlide(listRef, ".bb-nav:not(.bb-chatlist__archived)");
@@ -100,7 +112,8 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
   const full = arrangeCategories(groups, voice.items);
   const archivedCount = [...groups.projects, ...groups.company, ...groups.private, ...groups.direct].filter((c) => c.archived).length;
   const total = groups.projects.length + groups.company.length + groups.private.length + groups.direct.length + voice.items.length;
-  const visible = blocks.filter((b) => b.text.length > 0 || b.voice.length > 0 || (manage && !searching && b.category.kind === "custom"));
+  // Admins always see Meetings (with its + to add one) and their own categories, even while empty.
+  const visible = blocks.filter((b) => b.text.length > 0 || b.voice.length > 0 || (manage && !searching && (b.category.kind === "custom" || b.category.kind === "voice")));
   const matches = visible.reduce((n, b) => n + b.text.length + b.voice.length, 0) + shown.direct.length;
 
   // Who is in each DM's call, without joining. Voice channels list their own people.
@@ -162,6 +175,27 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
     newText: (categoryId) => onNewChannel(categoryId),
     newVoice: (categoryId) => setDialog({ type: "new-voice", categoryId }),
     categories: full.map((b) => b.category),
+    rowMenu: (item): MenuEntry[] => {
+      if (item.type === "text") {
+        const channel = [...groups.projects, ...groups.company, ...groups.private].find((c) => c.id === item.id);
+        if (!channel) return [];
+        return [
+          ...(channel.canArchive
+            ? [
+                channel.archived
+                  ? { id: "restore", label: "Restore channel", icon: ArchiveRestore, onSelect: () => void run(() => api.chat.setArchived(channel.id, false), `#${channel.name} restored`) }
+                  : { id: "archive", label: "Archive channel", description: "Read-only; nothing is deleted", icon: Archive, onSelect: () => setDialog({ type: "archive", channel }) },
+              ]
+            : []),
+          ...(channel.canDelete ? [{ id: "delete", label: "Delete channel", icon: Trash2, danger: true, onSelect: () => setDialog({ type: "delete-text", channel }) }] : []),
+        ];
+      }
+      if (item.type === "voice") {
+        const channel = voice.items.find((c) => c.id === item.id);
+        return channel ? [{ id: "delete", label: "Delete meeting room", icon: Trash2, danger: true, onSelect: () => setDialog({ type: "delete-voice", channel }) }] : [];
+      }
+      return [];
+    },
   };
 
   return (
@@ -273,6 +307,49 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
           }
         />
       ) : null}
+      {dialog?.type === "archive" ? (
+        <ArchiveChannelDialog
+          open
+          title={`#${dialog.channel.name}`}
+          memberCount={dialog.channel.memberCount}
+          archiving={archiving}
+          onClose={() => setDialog(null)}
+          onArchive={() => {
+            setArchiving(true);
+            void run(() => api.chat.setArchived(dialog.channel.id, true), `#${dialog.channel.name} archived`).finally(() => {
+              setArchiving(false);
+              setDialog(null);
+            });
+          }}
+        />
+      ) : null}
+      {dialog?.type === "delete-text" ? (
+        <DeleteChannelDialog
+          title={`#${dialog.channel.name}`}
+          confirmName={dialog.channel.name}
+          onClose={() => setDialog(null)}
+          onDelete={async () => {
+            await api.chat.deleteChannel(dialog.channel.id);
+            if (activeId === dialog.channel.id) router.push(chatHref(null), { scroll: false });
+            onChanged?.();
+            toast({ title: `#${dialog.channel.name} deleted` });
+          }}
+        />
+      ) : null}
+      {dialog?.type === "delete-voice" ? (
+        <DeleteChannelDialog
+          voice
+          title={dialog.channel.name}
+          confirmName={dialog.channel.name}
+          onClose={() => setDialog(null)}
+          onDelete={async () => {
+            await api.voice.deleteChannel(dialog.channel.id);
+            if (activeVoiceId === dialog.channel.id) router.push(chatHref(null), { scroll: false });
+            voice.reload();
+            toast({ title: `Meeting room ${dialog.channel.name} deleted` });
+          }}
+        />
+      ) : null}
       {manage ? (
         <NewVoiceChannelDialog
           open={dialog?.type === "new-voice"}
@@ -280,7 +357,7 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
           onCreated={(channel) => {
             const target = dialog?.type === "new-voice" ? blockOf(dialog.categoryId) : undefined;
             setDialog(null);
-            if (target && channel.categoryId !== target.category.id) void run(() => place(target, [], [...target.voice.map((c) => c.id), channel.id]), `Voice channel added to ${target.category.name}`);
+            if (target && channel.categoryId !== target.category.id) void run(() => place(target, [], [...target.voice.map((c) => c.id), channel.id]), `Meeting room added to ${target.category.name}`);
             else voice.reload();
           }}
         />

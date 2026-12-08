@@ -16,7 +16,7 @@ import { registerVoiceCategoryLookup } from "./chat-categories-mock";
  *  - text channel rooms: readable, never joinable (voice is in voice channels now).
  */
 
-export const CHANNEL_ROOMS_MOVED = "Voice is in voice channels now. Pick one in the Voice channels list.";
+export const CHANNEL_ROOMS_MOVED = "Calls happen in meeting rooms now. Pick one under Meetings in Chat.";
 
 export interface MockAccess {
   name: string;

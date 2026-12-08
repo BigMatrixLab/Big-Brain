@@ -12,5 +12,5 @@ export default function VoiceRoomPage() {
   useEffect(() => {
     router.replace(roomId ? routes.voice(roomId) : routes.chat());
   }, [roomId, router]);
-  return <PageSkeleton label="Opening the voice channel" />;
+  return <PageSkeleton label="Opening the meeting room" />;
 }

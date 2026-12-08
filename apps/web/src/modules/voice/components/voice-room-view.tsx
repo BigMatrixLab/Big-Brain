@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, FolderKanban, Hash, Headphones, LogOut, Mic, Play, ScreenShare, Users, Video } from "lucide-react";
+import { ArrowLeft, FolderKanban, Hash, Play, Volume2, X } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
-import { Button, EmptyState, IconButton, cx } from "@big-brain/ui";
+import { Button, cx } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageError, PageSkeleton } from "@/shell/states";
-import { roomPeople } from "../lib/people";
-import { ConnectionPanel, RoomSettings, RoomSettingsMenu, Soundboard } from "./room-extras";
+import { initials } from "../lib/format";
+import { roomPeople, type RoomPerson } from "../lib/people";
+import { CallBar, FullScreenButton, type CallPanel, type CallView } from "./call-bar";
+import { ConnectionPanel, RoomSettingsMenu, Soundboard } from "./room-extras";
 import { MeetingLayout, VoiceGrid } from "./room-stage";
 import { SoundElsewhereBanner } from "./voice-controls";
 import { VoiceChatButton, VoiceChatPanel } from "./voice-chat-panel";
-import { HandButton, MeetingChip, StageBar, StageButton } from "./voice-stage";
+import { MeetingChip, StageBar } from "./voice-stage";
 import { useVoice } from "./voice-provider";
 import { WatchView } from "./watch-view";
 
@@ -25,19 +27,29 @@ export interface VoiceRoomViewProps {
   onBack?: () => void;
 }
 
+/** "Farhan Mahmud", "Farhan Mahmud and Nadia Karim", "Farhan Mahmud, Nadia Karim and 3 others". */
+function whoIsIn(people: RoomPerson[]): string {
+  const names = people.map((p) => p.person.name);
+  if (names.length <= 2) return names.join(" and ");
+  const others = names.length - 2;
+  return `${names[0]}, ${names[1]} and ${others} ${others === 1 ? "other" : "others"}`;
+}
+
 /**
- * A voice channel or call, shown in Chat's main area (approved voice.html, section 3):
- * title, the project chip and who is in the room above; the stage below. Not joined,
- * it shows who is inside and Join; joined, the tile grid, or the meeting layout once a
- * camera is on, and the theater view while watching a stream.
+ * A meeting room or a DM call, in Chat's main area, Discord style. Before joining: the room's name, who is inside
+ * and one Join meeting button. In the meeting: the people as a grid (or the speaker large), and the controls along
+ * the bottom. The room's chat sits beside it on wide screens.
  */
 export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
   const { viewer } = useViewer();
-  const { engine, snap, joinRoom, setGoLiveOpen } = useVoice();
+  const { engine, snap, joinRoom } = useVoice();
   const detail = useResource(() => api.voice.room(roomId), [roomId]);
   const [summary, setSummary] = useState<VoiceRoomSummary | null>(null);
-  // Phones and tablets show the chat over the call when asked; wide screens show it beside the call.
+  // Phones and tablets show the chat over the meeting when asked; wide screens show it beside.
   const [chatOpen, setChatOpen] = useState(false);
+  const [view, setView] = useState<CallView>("grid");
+  const [panel, setPanel] = useState<CallPanel | null>(null);
+  const [full, setFull] = useState(false);
   const joined = snap.roomId === roomId && snap.phase !== "idle";
 
   useEffect(() => {
@@ -51,120 +63,140 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
     return () => clearInterval(t);
   }, [joined, roomId, detail.reload]);
 
+  const exitFull = useCallback(() => {
+    setFull(false);
+    if (typeof document !== "undefined" && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }, []);
+  // Leaving the meeting closes full screen and the open panel.
+  useEffect(() => {
+    if (joined) return;
+    setPanel(null);
+    exitFull();
+  }, [joined, exitFull]);
+  // Escape in the browser's full screen ends it; keep the stage in step.
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  useEffect(() => () => exitFull(), [exitFull]);
+
   const room = joined ? snap.room : detail.status === "ready" ? detail.data.room : null;
   const people = useMemo(() => roomPeople(room, viewer.id), [room, viewer.id]);
 
-  if (detail.status === "loading" && !room) return <PageSkeleton label="Loading the voice channel" />;
+  if (detail.status === "loading" && !room) return <PageSkeleton label="Loading the meeting room" />;
   if (detail.status === "error" && !joined) return <PageError error={detail.error} onRetry={detail.reload} />;
 
-  const title = room ? (room.kind === "channel" ? `#${room.name}` : room.name) : "Voice channel";
+  const title = room ? (room.kind === "channel" ? `#${room.name}` : room.name) : "Meeting room";
   const myDevices = room?.devices.filter((d) => d.userId === viewer.id).length ?? 0;
   const live = people.filter((p) => p.liveDevice && !p.isMe);
-  const anyCamera = people.some((p) => p.cameraDevice) || !!snap.camera;
   const watching = joined && snap.watching.length > 0;
   const joinProblem = detail.status === "ready" ? detail.data.joinProblem : null;
-
-  // A voice channel's chat, for the people in the call. DM calls have their own conversation.
+  const canModerate = summary?.canModerate ?? false;
+  // A meeting room's chat, for the people in the meeting. DM calls have their own conversation.
   const chatHere = joined && room?.kind === "lounge";
+  const toggleFull = () => {
+    if (full) return exitFull();
+    setFull(true);
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  };
 
   return (
-    <div className={cx("bb-vc-split", chatHere && "has-chat", chatHere && chatOpen && "is-chat-open")}>
-    <section className="bb-vc-callview" aria-label={`Voice channel ${title}`}>
-      <div className="bb-vc-mhead">
-        {onBack ? <IconButton label="Back to channels" tooltip="Back" icon={ArrowLeft} onClick={onBack} /> : null}
-        <h1>{title}</h1>
-        {room?.kind === "dm" && room.conversationId ? (
-          <Link className="bb-vc-chip" href={routes.chat(room.conversationId)}>
-            <Hash className="bb-ico" aria-hidden />
-            Messages
-          </Link>
-        ) : room?.projectId ? (
-          <Link className="bb-vc-chip" href={routes.project(room.projectId)}>
-            <FolderKanban className="bb-ico" aria-hidden />
-            Project
-          </Link>
-        ) : null}
-        {detail.status === "ready" && detail.data.meeting ? <MeetingChip meeting={detail.data.meeting} /> : null}
-        {summary?.canManage ? <RoomSettingsMenu summary={summary} onChange={setSummary} className="bb-vc-mhead__more fui:hidden" /> : null}
-      </div>
-      <div className="bb-vc-msub">
-        <span className="bb-vc-count">
-          <Users className="bb-ico" aria-hidden />
-          In the room<b>{people.length}</b>
-        </span>
-        {room?.mode === "music" ? <span className="bb-vc-count">Music mode</span> : null}
-        <span className="bb-vc-msub__acts">
-          {joined ? (
-            <>
-              {chatHere ? <VoiceChatButton engine={engine} onOpen={() => setChatOpen(true)} /> : null}
-              {chatHere ? <HandButton engine={engine} raised={(room?.hands ?? []).some((h) => h.userId === viewer.id)} /> : null}
-              {chatHere && summary?.canModerate ? <StageButton roomId={roomId} stage={!!room?.stage} /> : null}
-              {myDevices > 1 ? (
-                <Button icon={LogOut} onClick={() => void engine.leave(true)}>
-                  Leave on all devices
-                </Button>
+    <div className={cx("bb-vc-split", chatHere && "has-chat", chatHere && chatOpen && "is-chat-open", full && "is-full")}>
+      <section className={cx("bb-vc-callview bb-vc-room", joined ? "is-joined" : "is-lobby")} aria-label={`Meeting room ${title}`}>
+        <header className="bb-vc-top">
+          {onBack ? (
+            <button type="button" className="bb-vc-cb bb-vc-cb--ghost bb-vc-cb--sm" aria-label="Back to channels" title="Back" onClick={onBack}>
+              <ArrowLeft className="bb-ico" aria-hidden />
+            </button>
+          ) : null}
+          <Volume2 className="bb-ico bb-vc-top__ico" aria-hidden />
+          <h1 className="bb-vc-top__name">{title}</h1>
+          {room?.kind === "dm" && room.conversationId ? (
+            <Link className="bb-vc-chip" href={routes.chat(room.conversationId)}>
+              <Hash className="bb-ico" aria-hidden />
+              Messages
+            </Link>
+          ) : room?.projectId ? (
+            <Link className="bb-vc-chip" href={routes.project(room.projectId)}>
+              <FolderKanban className="bb-ico" aria-hidden />
+              Project
+            </Link>
+          ) : null}
+          {detail.status === "ready" && detail.data.meeting ? <MeetingChip meeting={detail.data.meeting} /> : null}
+          <span className="bb-vc-top__acts">
+            {chatHere ? <VoiceChatButton engine={engine} onOpen={() => setChatOpen(true)} /> : null}
+            {summary?.canManage ? <RoomSettingsMenu summary={summary} onChange={setSummary} onMedia /> : null}
+          </span>
+        </header>
+
+        {joined ? (
+          <>
+            <div className="bb-vc-notices empty:hidden">
+              <SoundElsewhereBanner />
+              {room?.kind === "lounge" ? <StageBar room={room} myId={viewer.id} canModerate={canModerate} /> : null}
+              {live.length > 0 ? (
+                <div className="bb-vc-livebar" role="group" aria-label="Live now">
+                  {live.map((p) => (
+                    <Button key={p.person.id} size="sm" icon={Play} onClick={() => p.liveDevice && engine.watch(p.liveDevice)}>
+                      {`Watch ${p.person.name}'s stream`}
+                    </Button>
+                  ))}
+                </div>
               ) : null}
-              <Button variant="solid" icon={ScreenShare} onClick={() => (snap.sharing ? void engine.stopLive() : setGoLiveOpen(true))}>
-                {snap.sharing ? "Stop streaming" : "Go live"}
-              </Button>
-            </>
-          ) : joinProblem ? null : (
-            <>
-              <Button icon={Video} onClick={() => void joinRoom(roomId, { camera: true })}>
-                Join with camera
-              </Button>
-              <Button variant="solid" icon={Mic} busy={snap.phase === "joining"} onClick={() => void joinRoom(roomId)}>
-                Join voice
-              </Button>
-            </>
-          )}
-        </span>
-      </div>
-      {joined ? <SoundElsewhereBanner /> : null}
-      {joined && room?.kind === "lounge" ? <StageBar room={room} myId={viewer.id} canModerate={summary?.canModerate ?? false} /> : null}
-      {joinProblem && !joined ? <p className="bb-vc-note bb-notice">{joinProblem}</p> : null}
-      {joined && live.length > 0 ? (
-        <div className="bb-vc-livebar" role="group" aria-label="Live now">
-          {live.map((p) => (
-            <Button key={p.person.id} size="sm" icon={Play} onClick={() => p.liveDevice && engine.watch(p.liveDevice)}>
-              {`Watch ${p.person.name}'s stream`}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-      {people.length === 0 ? (
-        <EmptyState
-          icon={Headphones}
-          title="Nobody is here yet"
-          panel
-          action={
-            joinProblem ? undefined : (
-              <Button icon={Mic} onClick={() => void joinRoom(roomId)}>
-                Join voice
-              </Button>
-            )
-          }
-        >
-          One place for voice and video: join to talk, turn your camera on or share your screen. Nothing is recorded and nothing about the call is kept.
-        </EmptyState>
-      ) : joined && anyCamera ? (
-        <MeetingLayout people={people} canModerate={summary?.canModerate ?? false} />
-      ) : (
-        <VoiceGrid people={people} canModerate={joined && (summary?.canModerate ?? false)} />
-      )}
-      {watching ? <WatchView people={people} onExit={() => engine.unwatch()} /> : null}
-      <div className="bb-vc-extras">
-        {joined ? <Soundboard /> : null}
-        {joined ? <ConnectionPanel /> : null}
-        {/* FUI keeps its settings card; Standard has the gear in the header instead. */}
-        {summary?.canManage ? (
-          <div className="standard:hidden">
-            <RoomSettings summary={summary} onChange={setSummary} />
+            </div>
+            <div className="bb-vc-room__main">{view === "speaker" ? <MeetingLayout people={people} canModerate={canModerate} /> : <VoiceGrid people={people} canModerate={canModerate} />}</div>
+            <div className="bb-vc-room__foot">
+              <CallBar room={room} myId={viewer.id} canModerate={canModerate} view={view} onView={setView} panel={panel} onPanel={setPanel} manyDevices={myDevices > 1} />
+              <FullScreenButton full={full} onToggle={toggleFull} />
+            </div>
+            {panel ? (
+              <div className="bb-vc-pop" role="dialog" aria-label={panel === "sounds" ? "Soundboard" : "Connection"}>
+                <button type="button" className="bb-vc-cb bb-vc-cb--ghost bb-vc-cb--sm bb-vc-pop__close" aria-label="Close" onClick={() => setPanel(null)}>
+                  <X className="bb-ico" aria-hidden />
+                </button>
+                {panel === "sounds" ? <Soundboard /> : <ConnectionPanel />}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <div className="bb-vc-lobby">
+            <h2 className="bb-vc-lobby__name">{title}</h2>
+            {people.length > 0 ? (
+              <>
+                <ul className="bb-vc-lobby__faces" aria-label="In the meeting">
+                  {people.slice(0, 8).map((p) => (
+                    <li key={p.person.id} title={p.person.name}>
+                      <span className={cx("bb-vc-face", p.speaking && "is-speaking")} aria-hidden>
+                        {initials(p.person.name)}
+                      </span>
+                      <span className="bb-sr">{p.person.name}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="bb-vc-lobby__line">
+                  {whoIsIn(people)} {people.length === 1 ? "is" : "are"} in the meeting
+                </p>
+              </>
+            ) : (
+              <p className="bb-vc-lobby__line">No one is in the meeting yet</p>
+            )}
+            {joinProblem ? (
+              <p className="bb-vc-lobby__problem" role="status">
+                {joinProblem}
+              </p>
+            ) : (
+              <button type="button" className="bb-vc-joinbtn" disabled={snap.phase === "joining"} onClick={() => void joinRoom(roomId)}>
+                {snap.phase === "joining" ? "Joining..." : "Join meeting"}
+              </button>
+            )}
           </div>
-        ) : null}
-      </div>
-    </section>
-    {chatHere ? <VoiceChatPanel engine={engine} myId={viewer.id} connected={snap.phase === "connected"} onClose={() => setChatOpen(false)} /> : null}
+        )}
+        {watching ? <WatchView people={people} onExit={() => engine.unwatch()} /> : null}
+      </section>
+      {chatHere ? <VoiceChatPanel engine={engine} myId={viewer.id} connected={snap.phase === "connected"} onClose={() => setChatOpen(false)} /> : null}
     </div>
   );
 }

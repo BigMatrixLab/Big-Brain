@@ -83,6 +83,8 @@ export interface ChatApi {
    * company or private channel. Project channels follow their project; DMs never archive.
    */
   setArchived(channelId: string, archived: boolean): Promise<ChannelSummary>;
+  /** Superadmins: deletes a company or private channel for everyone. Project channels go with their project; DMs never. */
+  deleteChannel(channelId: string): Promise<void>;
   pin(messageId: string, pinned: boolean): Promise<ChatMessageRecord>;
   pinned(channelId: string): Promise<ChatMessageRecord[]>;
   /** The viewer's Clear clutter toggle for this conversation. */
@@ -697,7 +699,8 @@ function summary(channel: StoredChannel, who: Person): ChannelSummary {
     mentioned: unread.mentioned,
     muted: state.muted.has(key(who.id, channel.id)),
     archived: channel.archived,
-    canArchive: who.level === "superadmin" && (channel.kind === "company" || channel.kind === "private"),
+    canArchive: who.level === "superadmin" && channel.kind !== "dm",
+    canDelete: who.level === "superadmin" && (channel.kind === "company" || channel.kind === "private"),
     canPost: restriction === null,
     postRestriction: restriction,
     lastMessageAt: last?.createdAt ?? null,
@@ -1056,12 +1059,23 @@ export function mockChatApi(): ChatApi {
         return summary(channel, who);
       }),
 
+    deleteChannel: (channelId) =>
+      mockWrite(() => {
+        const who = viewer();
+        if (who.level !== "superadmin") throw new ApiError("forbidden", "Only Superadmins delete channels.", 403);
+        const channel = readableChannel(channelId, who);
+        if (channel.kind === "project") invalid("A project channel goes with its project. Archive the channel, or archive or delete the project.");
+        if (channel.kind === "dm") invalid("Direct messages cannot be deleted.");
+        state.channels = state.channels.filter((c) => c.id !== channelId);
+        state.messages = state.messages.filter((m) => m.channelId !== channelId);
+        recordAudit({ actor: { id: who.id, name: who.name, role: who.role, avatarUrl: who.avatarUrl }, action: "chat.channel_deleted", target: { type: "conversation", id: channelId, label: `#${channel.name}` }, details: `Deleted #${channel.name}. It is gone for everyone.` });
+      }),
+
     setArchived: (channelId, archived) =>
       mockWrite(() => {
         const who = viewer();
         if (who.level !== "superadmin") throw new ApiError("forbidden", "Only Superadmins archive and restore channels.", 403);
         const channel = readableChannel(channelId, who);
-        if (channel.kind === "project") invalid("A project channel is archived with its project. Archive the project in its Settings instead.");
         if (channel.kind === "dm") invalid("Direct messages cannot be archived.");
         if (channel.archived === archived) return summary(channel, who);
         channel.archived = archived;
@@ -1237,6 +1251,9 @@ export function httpChatApi(http: Http): ChatApi {
     startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),
     mute: (channelId, muted) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { muted }),
     setArchived: (channelId, archived) => http.post<ChannelSummary>(`${conv(channelId)}/${archived ? "archive" : "restore"}`),
+    deleteChannel: async (channelId) => {
+      await http.delete(conv(channelId));
+    },
     pin: (messageId, pinned) =>
       pinned ? http.post<ChatMessageRecord>(`${msg(messageId)}/pin`) : http.delete<ChatMessageRecord>(`${msg(messageId)}/pin`),
     pinned: (channelId) => http.get<ChatMessageRecord[]>(`${conv(channelId)}/pins`),

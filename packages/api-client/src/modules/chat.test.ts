@@ -129,6 +129,20 @@ describe("chat access (mock)", () => {
   it("returns 404 for a conversation that does not exist", async () => {
     await expect(api.chat.channel("ch_nope")).rejects.toMatchObject({ code: "not_found" });
   });
+
+  it("lets only Superadmins delete company and private channels, and archive project channels", async () => {
+    as("usr_farhan");
+    expect((await api.chat.channel("ch_general")).canDelete).toBe(false);
+    await expect(api.chat.deleteChannel("ch_general")).rejects.toMatchObject({ code: "forbidden" });
+    as("usr_tanvir");
+    expect((await api.chat.channel("ch_general")).canDelete).toBe(true);
+    expect((await api.chat.channel("ch_scriptor")).canDelete).toBe(false);
+    await expect(api.chat.deleteChannel("ch_scriptor")).rejects.toMatchObject({ status: 400 });
+    await api.chat.deleteChannel("ch_general");
+    expect(ids(await api.chat.channels())).not.toContain("ch_general");
+    await expect(api.chat.channel("ch_general")).rejects.toMatchObject({ code: "not_found" });
+    await expect(api.chat.setArchived("ch_scriptor", true)).resolves.toMatchObject({ archived: true, canArchive: true });
+  });
 });
 
 describe("chat messages (mock)", () => {

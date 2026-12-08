@@ -34,7 +34,7 @@ export function NewVoiceChannelDialog({ open, onClose, onCreated }: NewVoiceChan
     setFailed(undefined);
   }, [open]);
 
-  const checkName = (value: string) => (value.trim() ? (value.trim().length > 60 ? "Keep the name under 60 characters." : undefined) : "Enter a voice channel name.");
+  const checkName = (value: string) => (value.trim() ? (value.trim().length > 60 ? "Keep the name under 60 characters." : undefined) : "Enter a meeting room name.");
 
   const create = async () => {
     const problem = checkName(name);
@@ -56,7 +56,7 @@ export function NewVoiceChannelDialog({ open, onClose, onCreated }: NewVoiceChan
       open={open}
       onClose={onClose}
       icon={Volume2}
-      title="Add a voice channel"
+      title="Add a meeting room"
       className="w-[480px]!"
       footer={
         <>
@@ -64,7 +64,7 @@ export function NewVoiceChannelDialog({ open, onClose, onCreated }: NewVoiceChan
             Cancel
           </Button>
           <Button variant="solid" icon={Volume2} busy={busy} busyLabel="Adding..." onClick={() => void create()}>
-            Add voice channel
+            Add meeting room
           </Button>
         </>
       }
@@ -89,7 +89,7 @@ export function NewVoiceChannelDialog({ open, onClose, onCreated }: NewVoiceChan
           value={projectId}
           onChange={(e) => setProjectId(e.target.value)}
           options={(projects.status === "ready" ? projects.data : []).map((p) => ({ value: p.id, label: p.name }))}
-          hint="A project's voice channel is only for its members, plus Admins and Superadmins."
+          hint="A project's meeting room is only for its members, plus Admins and Superadmins."
         />
         {projectId ? null : (
           <Select
@@ -104,7 +104,7 @@ export function NewVoiceChannelDialog({ open, onClose, onCreated }: NewVoiceChan
           />
         )}
         {failed ? (
-          <Alert tone="danger" title="Could not add the voice channel">
+          <Alert tone="danger" title="Could not add the meeting room">
             {failed}
           </Alert>
         ) : null}

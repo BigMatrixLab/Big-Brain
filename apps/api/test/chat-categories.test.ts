@@ -39,11 +39,11 @@ beforeAll(async () => {
 });
 
 describe("automatic categories", () => {
-  it("are Information, Text channels and Voice channels, Discord style", async () => {
+  it("are Information, Text channels and Meetings, Discord style", async () => {
     const g = await groups(MEMBER);
     expect(g.canManageCategories).toBe(false);
     expect(g.categories.map((c) => c.id)).toEqual(["cat_info", "cat_channels", "cat_voice"]);
-    expect(g.categories.map((c) => c.name)).toEqual(["Information", "Text channels", "Voice channels"]);
+    expect(g.categories.map((c) => c.name)).toEqual(["Information", "Text channels", "Meetings"]);
     expect(find(g, "ch_announcements").categoryId).toBe("cat_info");
     // Project, company and private channels are all text channels.
     expect(find(g, "ch_scriptor").categoryId).toBe("cat_channels");
@@ -54,7 +54,7 @@ describe("automatic categories", () => {
     expect((await call("PUT", "/api/v1/chat/categories/cat_lab/channels", { as: ADMIN, body: { text: [], voice: [] } })).status).toBe(404);
   });
 
-  it("put every voice channel in the dedicated Voice channels group", async () => {
+  it("put every voice channel in the dedicated Meetings group", async () => {
     const channels = await voiceChannels(MEMBER);
     expect(channels.length).toBeGreaterThan(0);
     expect(channels.every((c) => c.categoryId === "cat_voice")).toBe(true);

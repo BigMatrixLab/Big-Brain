@@ -38,7 +38,7 @@ describe("voice mock", () => {
 
   it("no longer joins or lists text channel rooms, and leaves out DMs the viewer cannot read", async () => {
     await expect(api.voice.join("ch_scriptor", joinInput("device-0001"))).rejects.toMatchObject({ code: "invalid_input" });
-    expect((await api.voice.room("ch_scriptor")).joinProblem).toMatch(/voice channels/);
+    expect((await api.voice.room("ch_scriptor")).joinProblem).toMatch(/meeting rooms/);
     const rooms = await api.voice.rooms(["ch_scriptor", "dm_misbah_nadia", "dm_ayesha_nadia"]);
     expect(rooms.map((r) => r.roomId)).toEqual(["dm_misbah_nadia"]);
     await expect(api.voice.join("dm_ayesha_nadia", joinInput("device-0001"))).rejects.toMatchObject({ code: "forbidden" });

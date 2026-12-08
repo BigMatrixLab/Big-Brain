@@ -41,7 +41,7 @@ export const AUTO_CATEGORY_NAME: Record<Exclude<AutoCategoryKind, "project">, st
   channels: "Text channels",
   company: "Company",
   lab: "Lab",
-  voice: "Voice channels",
+  voice: "Meetings",
 };
 
 /** Where an automatic category sits until an Admin reorders: Information, the projects (by name), the rest, then Voice channels. */

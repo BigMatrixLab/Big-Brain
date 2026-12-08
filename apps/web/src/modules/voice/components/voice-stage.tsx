@@ -7,7 +7,6 @@ import type { VoiceChannelMeeting, VoiceRoomState, VoiceStageAction } from "@big
 import { Button, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
-import type { VoiceEngine } from "../lib/engine";
 
 /** Runs a stage action and says what went wrong, if anything. The new state arrives on the room socket. */
 export function useStageAction(roomId: string) {
@@ -20,25 +19,6 @@ export function useStageAction(roomId: string) {
       toast({ tone: "danger", title: e instanceof Error ? e.message : "That did not work. Try again." });
     }
   };
-}
-
-/** Raise or lower your own hand. */
-export function HandButton({ engine, raised }: { engine: VoiceEngine; raised: boolean }) {
-  return (
-    <Button icon={Hand} aria-pressed={raised} onClick={() => engine.setHand(!raised)}>
-      {raised ? "Lower hand" : "Raise hand"}
-    </Button>
-  );
-}
-
-/** Moderators: turn the stage on or off. */
-export function StageButton({ roomId, stage }: { roomId: string; stage: boolean }) {
-  const run = useStageAction(roomId);
-  return (
-    <Button icon={Megaphone} onClick={() => void run(stage ? "end" : "start", undefined, stage ? "Stage ended: everyone can talk" : "Stage started: only speakers can talk")}>
-      {stage ? "End stage" : "Start stage"}
-    </Button>
-  );
 }
 
 /**

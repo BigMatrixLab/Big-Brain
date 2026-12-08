@@ -148,15 +148,18 @@ export function VoiceChatButton({ engine, onOpen }: { engine: VoiceEngine; onOpe
   }, [messages.length, seen]);
   const fresh = messages.length - seen;
   return (
-    <Button
-      className="bb-vc-chatbtn"
-      icon={MessageSquare}
+    <button
+      type="button"
+      className="bb-vc-cb bb-vc-cb--ghost bb-vc-cb--sm bb-vc-chatbtn"
+      aria-label={fresh > 0 ? `Chat, ${fresh} new` : "Chat"}
+      title="Chat"
       onClick={() => {
         setSeen(messages.length);
         onOpen();
       }}
     >
-      {fresh > 0 ? `Chat (${fresh})` : "Chat"}
-    </Button>
+      <MessageSquare className="bb-ico" aria-hidden />
+      {fresh > 0 ? <span className="bb-vc-cb__badge">{fresh}</span> : null}
+    </button>
   );
 }

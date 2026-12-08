@@ -14,7 +14,7 @@ import { leaveWord, membersOff, offDaysLabel, teamWeek } from "../../lib/hub";
 
 /**
  * Overview panel: who in the team is off this week (Sunday to Thursday, Dhaka), from Leave. Members see "On leave";
- * Superadmins see the type. Join voice opens the project's voice channel in Chat and is left out when there is none.
+ * Superadmins see the type. Join meeting opens the project's meeting room in Chat and is left out when there is none.
  */
 export function TeamWeekPanel({ project }: { project: Project }) {
   const week = teamWeek();
@@ -30,7 +30,7 @@ export function TeamWeekPanel({ project }: { project: Project }) {
         project.voiceChannelId ? (
           <Link href={routes.voice(project.voiceChannelId)} className="bb-btn bb-btn--secondary bb-btn--sm">
             <Mic className="bb-ico" aria-hidden />
-            Join voice
+            Join meeting
           </Link>
         ) : undefined
       }

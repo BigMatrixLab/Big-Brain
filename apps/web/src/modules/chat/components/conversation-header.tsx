@@ -15,6 +15,7 @@ import {
   Pin,
   Search,
   Sparkles,
+  Trash2,
   Users,
 } from "lucide-react";
 import type { ChannelDetail } from "@big-brain/types";
@@ -24,7 +25,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { chatHref } from "../lib/chat-view";
 import { VoiceHeaderButtons } from "@/modules/voice/components/room-presence";
 
-export type ConversationDialog = "members" | "pinned" | "archive";
+export type ConversationDialog = "members" | "pinned" | "archive" | "delete";
 
 interface ConversationHeaderProps {
   detail: ChannelDetail;
@@ -74,8 +75,8 @@ export function ConversationHeader({
       checked: detail.clearClutter,
       onSelect: onToggleClutter,
     },
-    // A project channel archives with its project: point people who can do that to the project's Settings.
-    ...(detail.kind === "project" && detail.projectId && canManageProjects && !detail.archived
+    // A project channel archives with its project: point people who can do that (and cannot archive the channel itself) to the project's Settings.
+    ...(detail.kind === "project" && detail.projectId && canManageProjects && !detail.archived && !detail.canArchive
       ? [
           { kind: "separator" as const, id: "sep-archive" },
           {
@@ -95,6 +96,7 @@ export function ConversationHeader({
             : { id: "archive", label: "Archive channel", description: "Read-only; nothing is deleted", icon: Archive, danger: true, onSelect: () => onOpenDialog("archive") },
         ]
       : []),
+    ...(detail.canDelete ? [{ id: "delete", label: "Delete channel", description: "Gone for everyone", icon: Trash2, danger: true, onSelect: () => onOpenDialog("delete") }] : []),
   ];
 
   return (

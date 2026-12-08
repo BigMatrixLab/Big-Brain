@@ -25,7 +25,7 @@ import { canRead, postRestrictionFor, type ConversationRow, type MemberRow } fro
  */
 
 export const LOUNGE_PREFIX = "lng_";
-export const CHANNEL_ROOMS_MOVED = "Voice is in voice channels now. Pick one in the Voice channels list.";
+export const CHANNEL_ROOMS_MOVED = "Calls happen in meeting rooms now. Pick one under Meetings in Chat.";
 
 export interface RoomAccess {
   meta: RoomMeta;

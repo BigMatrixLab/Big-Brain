@@ -29,7 +29,8 @@ export interface ConversationAccess {
 }
 
 export async function findConversation(db: Db, id: string): Promise<ConversationRow | undefined> {
-  return db.select().from(schema.conversations).where(eq(schema.conversations.id, id)).get();
+  // A deleted channel is gone: every route that loads a conversation answers not found.
+  return db.select().from(schema.conversations).where(and(eq(schema.conversations.id, id), isNull(schema.conversations.deletedAt))).get();
 }
 
 export async function findMember(db: Db, conversationId: string, userId: string): Promise<MemberRow | null> {
@@ -54,11 +55,16 @@ export function postRestrictionFor(conv: Pick<ConversationRow, "archivedAt" | "p
 }
 
 /**
- * Superadmins archive and restore company and private channels (for private
- * ones, only those they can read: they get no extra view of them). Project
- * channels follow their project; DMs are never archived.
+ * Superadmins archive and restore company, private and project channels (for private
+ * ones, only those they can read: they get no extra view of them). A project's channel
+ * is also archived and restored with its project. DMs are never archived.
  */
 export function canArchiveConversation(conv: Pick<ConversationRow, "kind">, viewer: Pick<Viewer, "level">): boolean {
+  return isSuperadmin(viewer) && conv.kind !== "dm";
+}
+
+/** Superadmins delete company and private channels they can read. Project channels go with their project; DMs never. */
+export function canDeleteConversation(conv: Pick<ConversationRow, "kind">, viewer: Pick<Viewer, "level">): boolean {
   return isSuperadmin(viewer) && (conv.kind === "company" || conv.kind === "private");
 }
 

@@ -67,6 +67,7 @@ function channel(id: string, name: string, kind: ChannelSummary["kind"] = "compa
     muted: false,
     archived: false,
     canArchive: false,
+    canDelete: false,
     canPost: true,
     postRestriction: null,
     lastMessageAt: null,

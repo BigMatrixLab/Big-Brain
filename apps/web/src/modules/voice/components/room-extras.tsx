@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AudioLines, Gauge, Music, Settings } from "lucide-react";
+import { AudioLines, Gauge, Settings } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
-import { Button, IconButton, Menu, SegmentedControl, Switch, useToast, type MenuEntry } from "@big-brain/ui";
+import { Button, IconButton, Menu, Switch, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import type { ConnectionStats } from "../lib/transport";
 import { SOUNDBOARD } from "../lib/sounds";
@@ -72,7 +72,7 @@ export function Soundboard() {
   );
 }
 
-/** Saves a room setting; the server audits it. Shared by the settings card (FUI) and the gear menu (Standard). */
+/** Saves a room setting; the server audits it. */
 function useRoomSave(summary: VoiceRoomSummary, onChange: (next: VoiceRoomSummary) => void) {
   const { toast } = useToast();
   return async (patch: { enabled?: boolean; mode?: "voice" | "music" }) => {
@@ -85,10 +85,10 @@ function useRoomSave(summary: VoiceRoomSummary, onChange: (next: VoiceRoomSummar
 }
 
 /**
- * Standard: the room settings behind a gear in the room's header, so they need no card of their own.
+ * The room settings behind a gear in the room's header. `onMedia`: the trigger sits on the dark meeting stage.
  * Admins and Superadmins. "Voice room in this channel" keeps the menu open; the audio mode picks one and closes it.
  */
-export function RoomSettingsMenu({ summary, onChange, className }: { summary: VoiceRoomSummary; onChange: (next: VoiceRoomSummary) => void; className?: string }) {
+export function RoomSettingsMenu({ summary, onChange, className, onMedia = false }: { summary: VoiceRoomSummary; onChange: (next: VoiceRoomSummary) => void; className?: string; onMedia?: boolean }) {
   const save = useRoomSave(summary, onChange);
   const items: MenuEntry[] = [
     ...(summary.kind === "channel"
@@ -110,31 +110,21 @@ export function RoomSettingsMenu({ summary, onChange, className }: { summary: Vo
   ];
   return (
     <span className={className}>
-      <Menu align="end" label="Room settings" className="w-[min(300px,calc(100vw-32px))]" items={items} trigger={<IconButton label="Room settings" tooltip="Room settings" icon={Settings} />} />
-    </span>
-  );
-}
-
-/** Admins and Superadmins: switch the room on or off, and voice or music mode. Audited by the server. */
-export function RoomSettings({ summary, onChange }: { summary: VoiceRoomSummary; onChange: (next: VoiceRoomSummary) => void }) {
-  const save = useRoomSave(summary, onChange);
-  return (
-    <section className="bb-vc-sheet" aria-labelledby="bb-vc-rs">
-      <h3 id="bb-vc-rs">
-        <Music className="bb-ico" aria-hidden />
-        Room settings
-      </h3>
-      {summary.kind === "channel" ? <Switch label="Voice room in this channel" checked={summary.enabled} onCheckedChange={(on) => void save({ enabled: on })} /> : null}
-      <SegmentedControl
-        label="Audio mode"
-        value={summary.mode}
-        onValueChange={(mode) => void save({ mode })}
-        options={[
-          { value: "voice", label: "Voice" },
-          { value: "music", label: "Music" },
-        ]}
+      <Menu
+        align="end"
+        label="Room settings"
+        className="w-[min(300px,calc(100vw-32px))]"
+        items={items}
+        trigger={
+          onMedia ? (
+            <button type="button" className="bb-vc-cb bb-vc-cb--ghost bb-vc-cb--sm" aria-label="Room settings" title="Room settings">
+              <Settings className="bb-ico" aria-hidden />
+            </button>
+          ) : (
+            <IconButton label="Room settings" tooltip="Room settings" icon={Settings} />
+          )
+        }
       />
-      <p className="bb-vc-note bb-notice m-0">Music sends 128 kbps stereo with echo cancellation and noise removal off. People who join next get it.</p>
-    </section>
+    </span>
   );
 }

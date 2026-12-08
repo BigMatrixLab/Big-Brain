@@ -42,6 +42,8 @@ export interface ChannelSummary {
    * channels they can read. Project channels follow their project; DMs never archive.
    */
   canArchive: boolean;
+  /** Superadmins delete company and private channels (gone for everyone). Project channels go with their project; DMs never. */
+  canDelete: boolean;
   /** The viewer may post here. */
   canPost: boolean;
   /** Why not, when `canPost` is false: "Only Admins and Superadmins post in #announcements". */

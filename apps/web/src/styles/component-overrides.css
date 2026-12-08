@@ -2072,6 +2072,9 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-chatcat__toggle:focus-visible { outline: none; box-shadow: var(--ring-focus); border-radius: 4px; }
 .bb-chatcat__chev { flex: none; width: 12px !important; height: 12px !important; transition: transform 0.15s ease; }
 .bb-chatcat__chev.is-collapsed { transform: rotate(-90deg); }
+/* The category labels start at the same left edge as the search field and the New message button above them,
+   in both themes (beats Standard's .bb-ctxpanel__slot and FUI's .bb-chatlist group insets). */
+.bb-chatlist .bb-chatcat .bb-sidebar__group { padding-left: 0; padding-right: 0; }
 /* Discord style: the label, then a small chevron; a little space above each category. */
 .bb-chatcat + .bb-chatcat { margin-top: 6px; }
 .bb-chatcat__tools { display: inline-flex; flex: none; align-items: center; gap: 0; margin-top: 10px; opacity: 0; transition: opacity 0.12s ease; }

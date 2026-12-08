@@ -23,6 +23,7 @@ import {
   type PendingMessage,
 } from "../lib/chat-view";
 import { ArchiveChannelDialog } from "./archive-channel-dialog";
+import { DeleteChannelDialog } from "./delete-channel-dialog";
 import { MembersDialog, PinnedDialog } from "./channel-dialogs";
 import { ConversationHeader, type ConversationDialog } from "./conversation-header";
 import { ConversationSearchBar, type SearchScope } from "./conversation-search-bar";
@@ -56,6 +57,8 @@ export interface ConversationProps {
   /** The viewer read this conversation, or changed its settings: refresh the list. */
   onSummary: (update: Partial<ChannelSummary> & { id: string }) => void;
   onRead: () => void;
+  /** A Superadmin deleted this channel: leave it and load the list again. */
+  onDeleted?: (channelId: string) => void;
 }
 
 /** The open conversation: header, the message log with history and live updates, the composer, and the thread. */
@@ -111,6 +114,7 @@ function ConversationReady({
   onOpenHit,
   onSummary,
   onRead,
+  onDeleted,
   detail,
   setDetail,
   page,
@@ -446,6 +450,14 @@ function ConversationReady({
         archiving={settings.archiving}
         onArchive={() => void settings.changeArchived(true)}
       />
+      {dialog === "delete" ? (
+        <DeleteChannelDialog
+          title={title}
+          confirmName={detail.name}
+          onClose={() => setDialog(null)}
+          onDelete={() => api.chat.deleteChannel(channelId).then(() => onDeleted?.(channelId))}
+        />
+      ) : null}
       <PinnedDialog
         open={dialog === "pinned"}
         onClose={() => setDialog(null)}

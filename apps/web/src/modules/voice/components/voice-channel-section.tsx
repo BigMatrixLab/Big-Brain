@@ -45,7 +45,7 @@ export function VoiceChannelRow({ channel, active, inside, liveCount }: { channe
       scroll={false}
       className={cx("bb-vc-ch", active && "is-open", count > 0 && "is-live")}
       aria-current={active ? "page" : undefined}
-      aria-label={`Voice channel ${channel.name}${channel.projectName && channel.projectName !== channel.name ? `, ${channel.projectName}` : ""}, ${off ? "switched off" : count === 0 ? "empty" : `${count} in the room`}${inside ? ", you are in it" : ""}${meeting ? `, meeting ${meeting.title} ${meetingOn ? "now" : `at ${formatTime(meeting.start)}`}` : ""}`}
+      aria-label={`Meeting room ${channel.name}${channel.projectName && channel.projectName !== channel.name ? `, ${channel.projectName}` : ""}, ${off ? "switched off" : count === 0 ? "empty" : `${count} in the room`}${inside ? ", you are in it" : ""}${meeting ? `, meeting ${meeting.title} ${meetingOn ? "now" : `at ${formatTime(meeting.start)}`}` : ""}`}
       data-voice-id={channel.id}
     >
       <Volume2 className="bb-ico" aria-hidden />

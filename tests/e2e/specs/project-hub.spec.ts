@@ -79,11 +79,11 @@ test.describe("Project hub", () => {
     await expect(main(page).getByText("Everyone is in.")).toBeVisible();
   });
 
-  test("Join voice opens the project's voice channel in Chat", async ({ page }) => {
+  test("Join meeting opens the project's meeting room in Chat", async ({ page }) => {
     await page.goto(MONSOON);
-    await main(page).getByRole("link", { name: "Join voice" }).click();
+    await main(page).getByRole("link", { name: "Join meeting" }).click();
     await expect(page).toHaveURL(/\/chat\/\?v=/);
-    await expect(main(page).getByRole("button", { name: "Join voice" }).first()).toBeVisible();
+    await expect(main(page).getByRole("button", { name: "Join meeting" }).first()).toBeVisible();
   });
 
   test("a Superadmin sees where the project started, and a Member does not", async ({ page }) => {

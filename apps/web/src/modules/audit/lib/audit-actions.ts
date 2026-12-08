@@ -97,6 +97,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "chat.exported": { label: "Chat exported", icon: MessageSquare, category: "other" },
   "chat.channel_archived": { label: "Channel archived", icon: Archive, category: "other" },
   "chat.channel_restored": { label: "Channel restored", icon: Archive, category: "other" },
+  "chat.channel_deleted": { label: "Channel deleted", icon: Trash2, category: "other" },
   "chat.category_created": { label: "Chat category created", icon: Plus, category: "other" },
   "chat.category_renamed": { label: "Chat category renamed", icon: Pencil, category: "other" },
   "chat.category_deleted": { label: "Chat category deleted", icon: Trash2, category: "other" },

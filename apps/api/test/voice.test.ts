@@ -145,9 +145,9 @@ describe("Voice: joining a project's voice channel", () => {
     stubRealtime();
     const res = await v("POST", "/api/v1/voice/rooms/ch_scriptor/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: { message: string } }).error.message).toBe("Voice is in voice channels now. Pick one in the Voice channels list.");
+    expect(((await res.json()) as { error: { message: string } }).error.message).toBe("Calls happen in meeting rooms now. Pick one under Meetings in Chat.");
     const detail = await vj<{ joinProblem: string; summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/ch_general", "usr_misbah");
-    expect(detail.joinProblem).toMatch(/voice channels/);
+    expect(detail.joinProblem).toMatch(/meeting rooms/);
     expect(detail.summary.enabled).toBe(false);
   });
 

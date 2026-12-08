@@ -16,7 +16,7 @@ export function ProjectVoiceButton({ projectId, onPick }: { projectId: string; o
   if (!channel) return null;
   return (
     <Button size="sm" variant="ghost" icon={Headphones} onClick={() => onPick(roomLink(channel.id))}>
-      {`Use the voice channel "${channel.name}"`}
+      {`Use the meeting room "${channel.name}"`}
     </Button>
   );
 }

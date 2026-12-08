@@ -22,6 +22,8 @@ export interface CategoryActions {
   remove: (category: ChatCategory) => void;
   newText: (categoryId: string) => void;
   newVoice: (categoryId: string) => void;
+  /** Archive, restore and delete, for the people who may. */
+  rowMenu?: (item: ChatDragItem) => MenuEntry[];
 }
 
 /** Drag props for a row or a head: what it carries (Admins only), and what may be dropped on it. */
@@ -85,7 +87,7 @@ export function CategorySection({ block, first, last, collapsed, onToggle, activ
 
   const addItems: MenuEntry[] = [
     { id: "text", label: "Text channel", icon: Hash, onSelect: () => actions.newText(category.id) },
-    ...(actions.canAddVoice ? [{ id: "voice", label: "Voice channel", icon: Volume2, onSelect: () => actions.newVoice(category.id) }] : []),
+    ...(actions.canAddVoice ? [{ id: "voice", label: "Meeting room", icon: Volume2, onSelect: () => actions.newVoice(category.id) }] : []),
   ];
   const custom = category.kind === "custom";
   const menuItems: MenuEntry[] = [
@@ -143,7 +145,7 @@ export function CategorySection({ block, first, last, collapsed, onToggle, activ
         </ul>
       ) : manage && !collapsed ? (
         <p className="bb-chatcat__empty" {...head.props}>
-          Drag channels here, or use a channel&apos;s menu.
+          {category.kind === "voice" ? "No meeting rooms yet. Use + to add one." : "Drag channels here, or use a channel's menu."}
         </p>
       ) : null}
     </section>
@@ -160,6 +162,10 @@ function Row({ item, label, categoryId, first, last, actions, children }: { item
         { id: "sep", kind: "separator" },
         { id: "up", label: "Move up", icon: ArrowUp, disabled: first, onSelect: () => actions.nudge(item, categoryId, -1) },
         { id: "down", label: "Move down", icon: ArrowDown, disabled: last, onSelect: () => actions.nudge(item, categoryId, 1) },
+        ...((): MenuEntry[] => {
+          const more = actions.rowMenu?.(item) ?? [];
+          return more.length ? [{ id: "sep-manage", kind: "separator" }, ...more] : [];
+        })(),
       ]
     : [];
   return (
@@ -168,11 +174,11 @@ function Row({ item, label, categoryId, first, last, actions, children }: { item
       {manage ? (
         <span className="bb-chatrow__more">
           <Menu
-            label={`Arrange ${label}`}
+            label={`Options for ${label}`}
             align="end"
             items={moveItems}
             searchPlaceholder={actions.categories.length > 8 ? "Find a category" : undefined}
-            trigger={<IconButton label={`Arrange ${label}`} tooltip="Arrange" icon={Ellipsis} size="sm" />}
+            trigger={<IconButton label={`Options for ${label}`} tooltip="Options" icon={Ellipsis} size="sm" />}
           />
         </span>
       ) : null}

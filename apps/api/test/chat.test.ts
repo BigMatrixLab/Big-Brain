@@ -388,8 +388,49 @@ describe("starting conversations", () => {
     ]);
   });
 
-  it("refuses to archive project channels, DMs and private channels the Superadmin is not in", async () => {
-    expect((await call("POST", "/api/v1/conversations/ch_scriptor/archive", { as: "usr_tanvir" })).status).toBe(400);
+  it("lets a Superadmin archive and restore a project channel too, but not an Admin", async () => {
+    expect((await unreadOf("usr_tanvir", "ch_scriptor"))?.canArchive).toBe(true);
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/archive", { as: "usr_farhan" })).status).toBe(403);
+    const archived = await json<ChannelSummary>("POST", "/api/v1/conversations/ch_scriptor/archive", { as: "usr_tanvir" });
+    expect(archived).toMatchObject({ archived: true, canPost: false });
+    expect((await json<ChannelSummary>("POST", "/api/v1/conversations/ch_scriptor/restore", { as: "usr_tanvir" })).archived).toBe(false);
+  });
+
+  it("lets only Superadmins delete company and private channels: gone for everyone, name free again, audited", async () => {
+    const made = await json<ChannelSummary>("POST", "/api/v1/conversations", {
+      as: "usr_tanvir",
+      body: { kind: "channel", name: "to-delete", topic: "", private: false, memberIds: [] },
+    });
+    expect(made).toMatchObject({ kind: "company", canDelete: true });
+    expect((await unreadOf("usr_farhan", made.id))?.canDelete).toBe(false);
+    expect((await unreadOf("usr_tanvir", "ch_scriptor"))?.canDelete).toBe(false);
+
+    expect((await call("DELETE", `/api/v1/conversations/${made.id}`, { as: "usr_misbah" })).status).toBe(403);
+    expect((await call("DELETE", `/api/v1/conversations/${made.id}`, { as: "usr_farhan" })).status).toBe(403);
+    expect((await call("DELETE", `/api/v1/conversations/${made.id}`, { as: "usr_tanvir" })).status).toBe(204);
+
+    expect(await unreadOf("usr_misbah", made.id)).toBeUndefined();
+    expect(await unreadOf("usr_tanvir", made.id)).toBeUndefined();
+    expect((await call("GET", `/api/v1/conversations/${made.id}`, { as: "usr_tanvir" })).status).toBe(404);
+    expect((await call("POST", `/api/v1/conversations/${made.id}/messages`, { as: "usr_misbah", body: { text: "hello?" } })).status).toBe(404);
+    expect((await call("DELETE", `/api/v1/conversations/${made.id}`, { as: "usr_tanvir" })).status).toBe(404);
+    const audits = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, made.id)).all();
+    expect(audits.map((a) => a.action)).toEqual(["chat.channel_deleted"]);
+
+    const again = await json<ChannelSummary>("POST", "/api/v1/conversations", {
+      as: "usr_tanvir",
+      body: { kind: "channel", name: "to-delete", topic: "", private: false, memberIds: [] },
+    });
+    expect(again.id).not.toBe(made.id);
+    expect(again.name).toBe("to-delete");
+  });
+
+  it("refuses to delete project channels and DMs", async () => {
+    expect((await call("DELETE", "/api/v1/conversations/ch_scriptor", { as: "usr_tanvir" })).status).toBe(400);
+    expect((await call("DELETE", "/api/v1/conversations/dm_farhan_tanvir", { as: "usr_tanvir" })).status).toBe(400);
+  });
+
+  it("refuses to archive DMs and private channels the Superadmin is not in", async () => {
     expect((await call("POST", "/api/v1/conversations/dm_farhan_tanvir/archive", { as: "usr_tanvir" })).status).toBe(400);
     expect((await call("POST", "/api/v1/conversations/ch_devops/archive", { as: "usr_tanvir" })).status).toBe(403);
     expect((await call("POST", "/api/v1/conversations/ch_nope/archive", { as: "usr_tanvir" })).status).toBe(404);

@@ -6,7 +6,7 @@ import type { AppEnv } from "../../env";
 import { apiOrigin } from "../../common/people";
 import { isAdmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
-import { canArchiveConversation, postRestrictionFor, type ConversationRow, type MemberRow } from "./access";
+import { canArchiveConversation, canDeleteConversation, postRestrictionFor, type ConversationRow, type MemberRow } from "./access";
 import { textCategoryOf } from "./categories";
 import { isDemo } from "./do-client";
 import { chunk } from "./ids";
@@ -92,6 +92,7 @@ export async function buildSummaries(c: Context<AppEnv>, viewer: Viewer, entries
       muted: member?.muted ?? false,
       archived: conv.archivedAt !== null,
       canArchive: canArchiveConversation(conv, viewer),
+      canDelete: canDeleteConversation(conv, viewer),
       canPost: restriction === null,
       postRestriction: restriction,
       lastMessageAt: iso(conv.lastMessageAt),

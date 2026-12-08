@@ -155,7 +155,7 @@ categoryRoutes.put("/v1/chat/categories/:id/channels", async (c) => {
     : [];
   const convById = new Map(convs.map((r) => [r.id, r]));
   const roomById = new Map(rooms.map((r) => [r.id, r]));
-  if (text.some((id) => !convById.has(id) || convById.get(id)?.kind === "dm")) notFound("One of those channels");
+  if (text.some((id) => !convById.has(id) || convById.get(id)?.kind === "dm" || convById.get(id)?.deletedAt != null)) notFound("One of those channels");
   if (voice.some((id) => !roomById.has(id))) notFound("One of those voice channels");
   const statements: Batch[] = [
     ...text.map((id, i) => {

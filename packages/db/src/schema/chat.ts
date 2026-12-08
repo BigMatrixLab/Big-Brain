@@ -28,6 +28,9 @@ export const conversations = sqliteTable(
     createdAt: integer("created_at").notNull(),
     archivedAt: integer("archived_at"),
     archivedBy: text("archived_by"),
+    /** Deleted by a Superadmin: gone for everyone. The row stays (renamed, so the name is free again) for the audit log. */
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
   },
   (t) => [
     uniqueIndex("conversations_name_idx").on(t.name).where(sql`${t.kind} != 'dm'`),
