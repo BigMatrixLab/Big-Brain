@@ -325,8 +325,7 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-chat__send { flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; }
 .bb-vc-chat__left { margin: -6px 12px 10px; font: 400 11px/14px var(--font-body); color: var(--text-muted); text-align: right; }
 @media (min-width: 1024px) {
-  .bb-vc-split.has-chat > .bb-vc-chat { display: flex; flex: 0 0 320px; border-left: 1px solid var(--separator); }
-  .bb-vc-chat__close, .bb-vc-chatbtn { display: none !important; }
+  .bb-vc-split.has-chat.is-chat-open > .bb-vc-chat { display: flex; flex: 0 0 320px; border-left: 1px solid var(--separator); }
 }
 @media (max-width: 1023px) {
   .bb-vc-split.is-chat-open > .bb-vc-chat { position: absolute; inset: 0; z-index: 6; display: flex; }
@@ -352,37 +351,32 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-ch__meet { flex: none; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text, var(--accent)); font: 600 11px/16px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bb-vc-ch.is-open .bb-vc-ch__meet { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }
 
-/* ---------- Meeting room, Discord style: a dark stage; before joining a lobby with one Join, in the meeting a grid
-   and a bar of controls along the bottom. Both themes: the stage stays dark like any video surface. ---------- */
-.bb-vc-room { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 0; overflow: hidden; background: var(--vc-media); color: var(--vc-on-media); isolation: isolate; }
-.bb-vc-room.is-lobby { background: radial-gradient(120% 85% at 50% 115%, color-mix(in srgb, var(--accent) 62%, #0e0e10) 0%, color-mix(in srgb, var(--accent) 24%, #0c0c12) 50%, #0b0b0e 100%); }
+/* ---------- Meeting room, Discord style: before joining a lobby with one Join, in the meeting a grid and a bar of
+   controls along the bottom. The stage takes the theme's own background and text in every theme and mode; only
+   the video tiles stay dark, like any video surface. ---------- */
+.bb-vc-room { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 0; overflow: hidden; background: transparent; color: var(--text); isolation: isolate; }
+.bb-vc-room.is-lobby { background: radial-gradient(120% 85% at 50% 115%, color-mix(in srgb, var(--accent) 48%, transparent) 0%, color-mix(in srgb, var(--accent) 18%, transparent) 50%, transparent 80%); }
+/* The meeting fills the main area edge to edge: no strip kept free for a scrollbar it never shows. */
+.bb-frame__main:has(.bb-vc-room) { scrollbar-gutter: auto; overflow: hidden; }
 .bb-vc-top { display: flex; flex: none; align-items: center; gap: 8px; min-width: 0; height: 52px; padding: 0 12px 0 16px; }
-.bb-vc-top__ico { flex: none; width: 18px; height: 18px; color: var(--vc-on-media-muted); }
-.bb-vc-top__name { min-width: 0; margin: 0; overflow: hidden; font: 600 15px/20px var(--font-body); letter-spacing: -0.005em; color: var(--vc-on-media); text-overflow: ellipsis; white-space: nowrap; }
+.bb-vc-top__ico { flex: none; width: 18px; height: 18px; color: var(--text-muted); }
+.bb-vc-top__name { min-width: 0; margin: 0; overflow: hidden; font: 600 15px/20px var(--font-body); letter-spacing: -0.005em; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
 .bb-vc-top__acts { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
-.bb-vc-room .bb-vc-chip { height: 26px; background: rgba(255, 255, 255, 0.1); color: var(--vc-on-media); }
-.bb-vc-room .bb-vc-chip:hover { background: rgba(255, 255, 255, 0.16); }
-.bb-vc-room .bb-vc-chip .bb-ico { color: var(--vc-on-media-muted); }
-.bb-vc-room .bb-vc-chip:focus-visible { outline-color: var(--vc-on-media); }
 
 /* Before joining */
 .bb-vc-lobby { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 24px 24px 76px; text-align: center; }
-.bb-vc-lobby__name { max-width: 100%; margin: 0; font: 600 28px/34px var(--font-display, var(--font-body)); letter-spacing: -0.02em; color: var(--vc-on-media); overflow-wrap: anywhere; }
-.bb-vc-lobby__line { margin: 0; font: 400 14px/20px var(--font-body); color: var(--vc-on-media-muted); }
+.bb-vc-lobby__name { max-width: 100%; margin: 0; font: 600 28px/34px var(--font-display, var(--font-body)); letter-spacing: -0.02em; color: var(--text); overflow-wrap: anywhere; }
+.bb-vc-lobby__line { margin: 0; font: 400 14px/20px var(--font-body); color: var(--text-muted); }
 .bb-vc-lobby__faces { display: flex; justify-content: center; margin: 10px 0 4px; padding: 0; list-style: none; }
 .bb-vc-lobby__faces li + li { margin-left: -8px; }
-.bb-vc-lobby__faces .bb-vc-face { width: 40px; height: 40px; background: #2e2e33; color: #f4f4f2; font-size: 14px; box-shadow: 0 0 0 3px #141418; }
-.bb-vc-lobby__faces .bb-vc-face.is-speaking { box-shadow: 0 0 0 3px #141418, 0 0 0 5px var(--vc-speak); }
-.bb-vc-lobby__problem { max-width: 420px; margin: 14px 0 0; padding: 10px 14px; border-radius: min(var(--vc-radius), 8px); background: rgba(255, 255, 255, 0.08); font: 400 13px/18px var(--font-body); color: var(--vc-on-media); }
-.bb-vc-joinbtn { min-width: 128px; height: 40px; margin-top: 16px; padding: 0 20px; border: 0; border-radius: min(var(--vc-radius), 8px); background: #fff; color: #111113; font: 600 14px/1 var(--font-body); cursor: pointer; transition: background 150ms ease, transform 150ms ease; }
-.bb-vc-joinbtn:hover { background: #e6e6ea; }
-.bb-vc-joinbtn:active { transform: translateY(1px); }
-.bb-vc-joinbtn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.bb-vc-joinbtn:disabled { opacity: 0.7; cursor: progress; }
+.bb-vc-lobby__faces .bb-vc-face { width: 40px; height: 40px; font-size: 14px; box-shadow: inset 0 0 0 1px var(--separator), 0 0 0 3px var(--bg, var(--surface)); }
+.bb-vc-lobby__faces .bb-vc-face.is-speaking { box-shadow: 0 0 0 3px var(--bg, var(--surface)), 0 0 0 5px var(--vc-speak); }
+.bb-vc-lobby__problem { max-width: 420px; margin: 14px 0 0; padding: 10px 14px; border-radius: min(var(--vc-radius), 8px); background: color-mix(in srgb, var(--text) 6%, transparent); font: 400 13px/18px var(--font-body); color: var(--text); }
+.bb-vc-joinbtn { min-width: 128px; margin-top: 16px; }
 
 /* In the meeting: notices on top, the grid in the middle, the bar at the foot */
 .bb-vc-notices { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 0 16px 8px; }
-.bb-vc-room .bb-vc-banner, .bb-vc-room .bb-vc-stagebar { margin: 0; background: var(--surface); color: var(--text); }
+.bb-vc-room .bb-vc-banner, .bb-vc-room .bb-vc-stagebar { margin: 0; }
 .bb-vc-room__main { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; padding: 4px 16px 8px; overflow: auto; container-type: size; }
 /* Tiles 16:9, as large as the stage allows: the grid's width follows the height left for its rows. */
 .bb-vc-room .bb-vc-grid { --vc-cols: 1; --vc-rows: 1; width: 100%; max-width: min(100%, calc((100cqh - (var(--vc-rows) - 1) * 8px) / var(--vc-rows) * 16 / 9 * var(--vc-cols) + (var(--vc-cols) - 1) * 8px)); grid-template-columns: repeat(var(--vc-cols), minmax(0, 1fr)); gap: 8px; margin: auto; }
@@ -396,18 +390,20 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 /* The bar centred, full screen at the right edge; the side columns keep them from overlapping on a narrow stage. */
 .bb-vc-room__foot { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 72px; padding: 8px 16px 16px; }
 .bb-vc-bar { display: flex; grid-column: 2; align-items: center; gap: 8px; }
-.bb-vc-bar__group { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: calc(min(var(--vc-radius), 8px) + 3px); background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.bb-vc-bar__group { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: calc(min(var(--vc-radius), 8px) + 3px); background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 0 0 1px var(--separator); }
 .bb-vc-corner { grid-column: 3; justify-self: end; }
 
-/* Meeting buttons: square-ish, quiet until hovered; off is red, on is white, Leave is the red one */
-.bb-vc-cb { position: relative; display: inline-grid; flex: none; place-items: center; width: 44px; height: 40px; padding: 0; border: 0; border-radius: min(var(--vc-radius), 8px); background: transparent; color: var(--vc-on-media); cursor: pointer; transition: background 120ms ease, color 120ms ease; }
-.bb-vc-cb:hover { background: rgba(255, 255, 255, 0.12); }
-.bb-vc-cb:focus-visible { outline: 2px solid var(--vc-on-media); outline-offset: 1px; }
+/* Meeting buttons: quiet until hovered; a muted microphone is red, a pressed button is ink, Leave is the red one */
+.bb-vc-cb { position: relative; display: inline-grid; flex: none; place-items: center; width: 44px; height: 40px; padding: 0; border: 0; border-radius: min(var(--vc-radius), 8px); background: transparent; color: var(--text); cursor: pointer; transition: background 120ms ease, color 120ms ease; }
+.bb-vc-cb:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.bb-vc-cb:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-cb .bb-ico { width: 20px; height: 20px; }
-.bb-vc-cb.is-off { background: color-mix(in srgb, var(--vc-live) 24%, transparent); color: #ff6b6b; }
-.bb-vc-cb.is-off:hover { background: color-mix(in srgb, var(--vc-live) 34%, transparent); }
-.bb-vc-cb.is-on { background: var(--vc-on-media); color: #111113; }
-.bb-vc-cb[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.bb-vc-cb.is-off { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.bb-vc-cb.is-off:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+.bb-vc-cb.is-on { background: var(--ink, var(--text)); color: var(--on-ink, var(--bg)); }
+.bb-vc-cb.is-active { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.bb-vc-cb[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.bb-vc-cb[aria-disabled="true"]:hover { background: transparent; }
 .bb-vc-cb--leave { width: 60px; background: var(--vc-live); color: #fff; }
 .bb-vc-cb--leave:hover { background: color-mix(in srgb, var(--vc-live) 82%, #000); }
 .bb-vc-cb--sm { width: 34px; height: 34px; }
@@ -416,13 +412,12 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 
 /* Soundboard and Connection, opened from More, over the stage's bottom right */
 .bb-vc-pop { position: absolute; z-index: 5; right: 16px; bottom: 84px; width: min(340px, calc(100% - 32px)); }
-.bb-vc-pop .bb-vc-sheet { color: var(--text); box-shadow: inset 0 0 0 1px var(--separator), 0 18px 44px -18px rgba(0, 0, 0, 0.7); }
-.bb-vc-pop .bb-vc-cb.bb-vc-pop__close { position: absolute; top: 10px; right: 10px; z-index: 1; color: var(--text-muted); }
-.bb-vc-pop .bb-vc-cb.bb-vc-pop__close:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
-.bb-vc-pop .bb-vc-cb.bb-vc-pop__close:focus-visible { outline-color: var(--text); }
+.bb-vc-pop .bb-vc-sheet { box-shadow: inset 0 0 0 1px var(--separator), var(--elevation-2, 0 18px 44px -18px rgba(0, 0, 0, 0.4)); }
+.bb-vc-pop .bb-vc-pop__close { position: absolute; top: 10px; right: 10px; z-index: 1; color: var(--text-muted); }
+.bb-vc-pop .bb-vc-pop__close:hover { color: var(--text); }
 
 /* Full screen: the meeting (and its chat) cover the app; menus still open above it */
-.bb-vc-split.is-full { position: fixed; inset: 0; z-index: 55; background: var(--vc-media); }
+.bb-vc-split.is-full { position: fixed; inset: 0; z-index: 55; background: var(--bg, var(--surface)); }
 
 /* Phones: inside the meeting its own bar has the controls, so the floating call capsule steps aside. */
 :root:has(.bb-vc-room.is-joined) .bb-vc-dock--phone { display: none; }
@@ -434,4 +429,4 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
   .bb-vc-cb { width: 40px; }
   .bb-vc-cb--leave { width: 52px; }
 }
-@media (prefers-reduced-motion: reduce) { .bb-vc-cb, .bb-vc-joinbtn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bb-vc-cb { transition: none; } }

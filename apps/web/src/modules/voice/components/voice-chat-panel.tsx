@@ -105,7 +105,7 @@ export function VoiceChatPanel({ engine, myId, connected, onClose }: VoiceChatPa
           <h2 className="bb-vc-chat__title">Chat</h2>
           <p className="bb-vc-chat__note">Only people in the call see this. It is deleted when the call ends.</p>
         </div>
-        <IconButton className="bb-vc-chat__close" label="Back to the call" tooltip="Back to the call" icon={X} onClick={onClose} />
+        <IconButton className="bb-vc-chat__close" label="Close chat" tooltip="Close chat" icon={X} onClick={onClose} />
       </div>
       <MessageList messages={messages} myId={myId} />
       <form
@@ -139,23 +139,31 @@ export function VoiceChatPanel({ engine, myId, connected, onClose }: VoiceChatPa
   );
 }
 
-/** Phones and tablets: opens the chat over the call, with the number of messages. */
-export function VoiceChatButton({ engine, onOpen }: { engine: VoiceEngine; onOpen: () => void }) {
+/**
+ * The meeting's chat button, top right of the stage: shows or hides the chat, with the number of messages that
+ * came in while it was hidden. Before joining it is off: only people in the meeting see the chat.
+ */
+export function VoiceChatButton({ engine, open, disabled = false, onToggle }: { engine: VoiceEngine; open: boolean; disabled?: boolean; onToggle: () => void }) {
   const messages = useVoiceChat(engine);
   const [seen, setSeen] = useState(0);
+  // Messages that arrive while the chat is showing are read already; the chat clears when the meeting ends.
   useEffect(() => {
-    if (messages.length < seen) setSeen(messages.length);
-  }, [messages.length, seen]);
-  const fresh = messages.length - seen;
+    if (open || messages.length < seen) setSeen(messages.length);
+  }, [open, messages.length, seen]);
+  const fresh = disabled || open ? 0 : messages.length - seen;
+  const label = disabled ? "Chat opens when you join the meeting" : open ? "Hide chat" : fresh > 0 ? `Show chat, ${fresh} new` : "Show chat";
   return (
     <button
       type="button"
-      className="bb-vc-cb bb-vc-cb--ghost bb-vc-cb--sm bb-vc-chatbtn"
-      aria-label={fresh > 0 ? `Chat, ${fresh} new` : "Chat"}
-      title="Chat"
+      className={cx("bb-vc-cb bb-vc-cb--ghost bb-vc-cb--sm bb-vc-chatbtn", open && "is-active")}
+      aria-label={label}
+      aria-pressed={disabled ? undefined : open}
+      aria-disabled={disabled || undefined}
+      title={disabled ? "Chat opens when you join the meeting" : open ? "Hide chat" : "Show chat"}
       onClick={() => {
+        if (disabled) return;
         setSeen(messages.length);
-        onOpen();
+        onToggle();
       }}
     >
       <MessageSquare className="bb-ico" aria-hidden />

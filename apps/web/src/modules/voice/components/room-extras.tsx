@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AudioLines, Gauge, Settings } from "lucide-react";
+import { AudioLines, Gauge } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
-import { Button, IconButton, Menu, Switch, useToast, type MenuEntry } from "@big-brain/ui";
+import { Button, Switch, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import type { ConnectionStats } from "../lib/transport";
 import { SOUNDBOARD } from "../lib/sounds";
@@ -73,9 +73,10 @@ export function Soundboard() {
 }
 
 /** Saves a room setting; the server audits it. */
-function useRoomSave(summary: VoiceRoomSummary, onChange: (next: VoiceRoomSummary) => void) {
+export function useRoomSave(summary: VoiceRoomSummary | null, onChange: (next: VoiceRoomSummary) => void) {
   const { toast } = useToast();
   return async (patch: { enabled?: boolean; mode?: "voice" | "music" }) => {
+    if (!summary) return;
     try {
       onChange(await api.voice.updateRoom(summary.roomId, patch));
     } catch (e) {
@@ -85,17 +86,13 @@ function useRoomSave(summary: VoiceRoomSummary, onChange: (next: VoiceRoomSummar
 }
 
 /**
- * The room settings behind a gear in the room's header. `onMedia`: the trigger sits on the dark meeting stage.
- * Admins and Superadmins. "Voice room in this channel" keeps the menu open; the audio mode picks one and closes it.
+ * Admins and Superadmins: the room's audio mode, as entries for the meeting's More menu. Picking one saves it
+ * and closes the menu; it applies to the people who join next.
  */
-export function RoomSettingsMenu({ summary, onChange, className, onMedia = false }: { summary: VoiceRoomSummary; onChange: (next: VoiceRoomSummary) => void; className?: string; onMedia?: boolean }) {
-  const save = useRoomSave(summary, onChange);
-  const items: MenuEntry[] = [
+export function roomSettingsItems(summary: VoiceRoomSummary, save: ReturnType<typeof useRoomSave>): MenuEntry[] {
+  return [
     ...(summary.kind === "channel"
-      ? ([
-          { kind: "checkbox", id: "enabled", label: "Voice room in this channel", checked: summary.enabled, onSelect: () => void save({ enabled: !summary.enabled }) },
-          { kind: "separator", id: "sep-mode" },
-        ] as MenuEntry[])
+      ? ([{ kind: "checkbox", id: "enabled", label: "Voice room in this channel", checked: summary.enabled, onSelect: () => void save({ enabled: !summary.enabled }) }] as MenuEntry[])
       : []),
     { kind: "group", id: "mode", label: "Audio mode" },
     { kind: "radio", id: "voice", label: "Voice", checked: summary.mode === "voice", onSelect: () => void save({ mode: "voice" }) },
@@ -108,23 +105,4 @@ export function RoomSettingsMenu({ summary, onChange, className, onMedia = false
       onSelect: () => void save({ mode: "music" }),
     },
   ];
-  return (
-    <span className={className}>
-      <Menu
-        align="end"
-        label="Room settings"
-        className="w-[min(300px,calc(100vw-32px))]"
-        items={items}
-        trigger={
-          onMedia ? (
-            <button type="button" className="bb-vc-cb bb-vc-cb--ghost bb-vc-cb--sm" aria-label="Room settings" title="Room settings">
-              <Settings className="bb-ico" aria-hidden />
-            </button>
-          ) : (
-            <IconButton label="Room settings" tooltip="Room settings" icon={Settings} />
-          )
-        }
-      />
-    </span>
-  );
 }

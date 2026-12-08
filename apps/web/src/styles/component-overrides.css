@@ -2100,7 +2100,10 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 :root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open > .bb-ico, :root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open .bb-vc-word { color: var(--text); }
 [data-theme="fui"] .bb-chatcat .bb-vc-ch { gap: var(--space-3); height: 36px; min-height: 36px; margin: 0 0 3px; padding: 0 var(--space-3); border-radius: 0; background: var(--hud-tab-dim); color: #8d9897; font-family: var(--font-display); font-size: 14px; font-weight: 600; font-stretch: 90%; letter-spacing: 0.03em; text-transform: uppercase; }
 [data-theme="fui"] .bb-chatcat .bb-vc-ch:hover { background: var(--hud-tab-mid); color: #c8d0cf; }
-[data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open { background: var(--hud-tab); color: var(--hud-on-tab); clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+/* Meeting rows are tiles like the text rows: the cut top-left corner, and the open one's mark at the bottom right. */
+[data-theme="fui"] .bb-chatcat .bb-vc-ch { position: relative; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+[data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open { background: var(--hud-tab); color: var(--hud-on-tab); }
+[data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open::after { content: ""; position: absolute; right: 0; bottom: 0; width: 8px; height: 2px; background: var(--hud-select-mark); }
 [data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open > .bb-ico, [data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open .bb-vc-word { color: var(--hud-on-tab); }
 [data-theme="fui"] .bb-chatcat .bb-vc-ch .bb-vc-word { font-family: var(--font-mono); font-size: 11px; text-transform: none; letter-spacing: 0; }
 /* Voice channel chat in FUI: HUD lines, square corners, display type for names. */

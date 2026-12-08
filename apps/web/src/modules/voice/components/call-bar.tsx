@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { AudioLines, Ellipsis, Gauge, Hand, LogOut, Maximize, Megaphone, Mic, MicOff, Minimize, PhoneOff, ScreenShare, ScreenShareOff, Settings, Video, VideoOff } from "lucide-react";
-import type { VoiceRoomState } from "@big-brain/types";
+import type { VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
 import { Menu, cx, useToast, type MenuEntry } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { roomSettingsItems, useRoomSave } from "./room-extras";
 import { useStageAction } from "./voice-stage";
 import { useVoice } from "./voice-provider";
 
@@ -15,6 +16,9 @@ export interface CallBarProps {
   room: VoiceRoomState | null;
   myId: string;
   canModerate: boolean;
+  /** The room's settings; Admins and Superadmins change the audio mode from More. */
+  summary: VoiceRoomSummary | null;
+  onSummary: (next: VoiceRoomSummary) => void;
   view: CallView;
   onView: (view: CallView) => void;
   panel: CallPanel | null;
@@ -28,11 +32,12 @@ export interface CallBarProps {
  * raise hand and a "More" menu, then the red Leave. Everything else (grid or speaker view, deafen, the soundboard,
  * the stage, settings) sits in "More".
  */
-export function CallBar({ room, myId, canModerate, view, onView, panel, onPanel, manyDevices }: CallBarProps) {
+export function CallBar({ room, myId, canModerate, summary, onSummary, view, onView, panel, onPanel, manyDevices }: CallBarProps) {
   const { engine, snap, setGoLiveOpen } = useVoice();
   const router = useRouter();
   const { toast } = useToast();
   const stageAction = useStageAction(room?.roomId ?? "");
+  const saveRoom = useRoomSave(summary, onSummary);
   const camera = !!snap.camera;
   const live = !!snap.sharing;
   const lounge = room?.kind === "lounge";
@@ -57,6 +62,7 @@ export function CallBar({ room, myId, canModerate, view, onView, panel, onPanel,
         ]
       : []),
     ...(manyDevices ? [{ id: "leave-all", label: "Leave on all devices", icon: LogOut, onSelect: () => void engine.leave(true) }] : []),
+    ...(summary?.canManage ? ([{ kind: "separator", id: "sep-room" }, ...roomSettingsItems(summary, saveRoom)] as MenuEntry[]) : []),
     { kind: "separator", id: "sep-settings" },
     { id: "settings", label: "Voice and video settings", icon: Settings, onSelect: () => router.push(routes.settings("voice")) },
   ];

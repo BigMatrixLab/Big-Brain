@@ -9,11 +9,12 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
-import { PageError, PageSkeleton } from "@/shell/states";
+import { PageError } from "@/shell/states";
 import { initials } from "../lib/format";
 import { roomPeople, type RoomPerson } from "../lib/people";
 import { CallBar, FullScreenButton, type CallPanel, type CallView } from "./call-bar";
-import { ConnectionPanel, RoomSettingsMenu, Soundboard } from "./room-extras";
+import { ConnectionPanel, Soundboard } from "./room-extras";
+import { RoomSkeleton } from "./room-skeleton";
 import { MeetingLayout, VoiceGrid } from "./room-stage";
 import { SoundElsewhereBanner } from "./voice-controls";
 import { VoiceChatButton, VoiceChatPanel } from "./voice-chat-panel";
@@ -45,7 +46,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
   const { engine, snap, joinRoom } = useVoice();
   const detail = useResource(() => api.voice.room(roomId), [roomId]);
   const [summary, setSummary] = useState<VoiceRoomSummary | null>(null);
-  // Phones and tablets show the chat over the meeting when asked; wide screens show it beside.
+  // The meeting's chat: beside the stage from 1024px (shown when you join), over it on smaller screens (hidden).
   const [chatOpen, setChatOpen] = useState(false);
   const [view, setView] = useState<CallView>("grid");
   const [panel, setPanel] = useState<CallPanel | null>(null);
@@ -67,6 +68,10 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
     setFull(false);
     if (typeof document !== "undefined" && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   }, []);
+  // Joining shows the chat beside the stage on wide screens; phones keep the stage and open the chat when asked.
+  useEffect(() => {
+    if (joined) setChatOpen(window.matchMedia("(min-width: 1024px)").matches);
+  }, [joined]);
   // Leaving the meeting closes full screen and the open panel.
   useEffect(() => {
     if (joined) return;
@@ -86,7 +91,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
   const room = joined ? snap.room : detail.status === "ready" ? detail.data.room : null;
   const people = useMemo(() => roomPeople(room, viewer.id), [room, viewer.id]);
 
-  if (detail.status === "loading" && !room) return <PageSkeleton label="Loading the meeting room" />;
+  if (detail.status === "loading" && !room) return <RoomSkeleton />;
   if (detail.status === "error" && !joined) return <PageError error={detail.error} onRetry={detail.reload} />;
 
   const title = room ? (room.kind === "channel" ? `#${room.name}` : room.name) : "Meeting room";
@@ -127,8 +132,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
           ) : null}
           {detail.status === "ready" && detail.data.meeting ? <MeetingChip meeting={detail.data.meeting} /> : null}
           <span className="bb-vc-top__acts">
-            {chatHere ? <VoiceChatButton engine={engine} onOpen={() => setChatOpen(true)} /> : null}
-            {summary?.canManage ? <RoomSettingsMenu summary={summary} onChange={setSummary} onMedia /> : null}
+            {room?.kind === "lounge" ? <VoiceChatButton engine={engine} open={chatHere && chatOpen} disabled={!chatHere} onToggle={() => setChatOpen((o) => !o)} /> : null}
           </span>
         </header>
 
@@ -149,7 +153,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
             </div>
             <div className="bb-vc-room__main">{view === "speaker" ? <MeetingLayout people={people} canModerate={canModerate} /> : <VoiceGrid people={people} canModerate={canModerate} />}</div>
             <div className="bb-vc-room__foot">
-              <CallBar room={room} myId={viewer.id} canModerate={canModerate} view={view} onView={setView} panel={panel} onPanel={setPanel} manyDevices={myDevices > 1} />
+              <CallBar room={room} myId={viewer.id} canModerate={canModerate} summary={summary} onSummary={setSummary} view={view} onView={setView} panel={panel} onPanel={setPanel} manyDevices={myDevices > 1} />
               <FullScreenButton full={full} onToggle={toggleFull} />
             </div>
             {panel ? (
@@ -188,9 +192,9 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
                 {joinProblem}
               </p>
             ) : (
-              <button type="button" className="bb-vc-joinbtn" disabled={snap.phase === "joining"} onClick={() => void joinRoom(roomId)}>
-                {snap.phase === "joining" ? "Joining..." : "Join meeting"}
-              </button>
+              <Button variant="solid" className="bb-vc-joinbtn" busy={snap.phase === "joining"} busyLabel="Joining..." onClick={() => void joinRoom(roomId)}>
+                Join meeting
+              </Button>
             )}
           </div>
         )}
