@@ -114,8 +114,8 @@ export function SignInPrompts() {
         }
       >
         <p className="m-0">
-          With two-factor authentication (2FA), signing in also needs a code from your phone, so a stolen password is not
-          enough. It takes about two minutes.
+          With two-factor authentication (2FA), signing in also needs a code from an authenticator app or your email, so a stolen
+          password is not enough. It takes about two minutes.
         </p>
         <Note className="mt-2">We will remind you each time you sign in until it is on.</Note>
       </Modal>

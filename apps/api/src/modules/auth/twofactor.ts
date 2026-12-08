@@ -132,6 +132,9 @@ routes.post("/auth/two-factor/recovery-codes", async (c) => {
   const db = c.var.db;
   const viewer = requireViewer(c, { allowMissingTwoFactor: true });
   if (!viewer.twoFactorEnabled) conflict("Set up 2FA first. Recovery codes come with it.");
+  const app = await db.select({ secret: schema.twoFactor.secretEncrypted }).from(schema.twoFactor).where(eq(schema.twoFactor.userId, viewer.id)).get();
+  // Email codes only: there is nothing to recover, and no row to keep codes in.
+  if (!app?.secret) conflict("Recovery codes come with the authenticator app. With email codes you need none.");
   const user = await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, viewer.id)).get();
   if (!user) unauthenticated();
   const codes = newRecoveryCodes();

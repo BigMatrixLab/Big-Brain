@@ -99,13 +99,21 @@ function SecondStep({
       setResendIn(sent.resendInSeconds);
     } catch (error) {
       const e = toApiError(error);
-      if (e.code === "unauthenticated" || e.code === "rate_limited") onEnded(e);
+      const wait = e.details.retryAfterSeconds;
+      // "Wait 30 seconds": a code was just sent (a second send right after the first). Keep the boxes open for that code.
+      if (e.code === "rate_limited" && typeof wait === "number") {
+        setEmail((current) => ({ status: "sent", sentTo: current?.sentTo ?? pending.email }));
+        setResendIn(wait);
+      } else if (e.code === "unauthenticated" || e.code === "rate_limited") onEnded(e);
       else setEmail((current) => ({ status: "failed", sentTo: current?.sentTo, error: e }));
     }
   };
 
-  // Only email: send the first code straight away.
+  // Only email: send the first code straight away, once (React runs mount effects twice in development).
+  const autoSent = useRef(false);
   useEffect(() => {
+    if (autoSent.current) return;
+    autoSent.current = true;
     if (!hasApp && hasEmail) void sendEmailCode();
     // Runs once for this sign-in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,7 +201,8 @@ function SecondStep({
   const methods: SegmentedOption<SecondStepMethod>[] = [
     ...(hasApp ? [{ value: "app" as const, label: "App", icon: Smartphone }] : []),
     ...(hasEmail ? [{ value: "email" as const, label: "Email", icon: Mail }] : []),
-    { value: "recovery" as const, label: "Recovery", icon: KeyRound },
+    // Recovery codes come with the app; email-only accounts have none.
+    ...(hasApp ? [{ value: "recovery" as const, label: "Recovery", icon: KeyRound }] : []),
   ];
 
   const rememberBox = (

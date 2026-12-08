@@ -84,7 +84,8 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
 
   const { status, snap } = useVoice();
   const configured = status?.configured ?? false;
-  const voice = useVoiceChannels(configured);
+  // Voice channels always show under their label; joining says so when voice is not set up yet.
+  const voice = useVoiceChannels(true);
   const manage = groups.canManageCategories ?? false;
 
   const searching = query.trim() !== "";
@@ -124,7 +125,7 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
 
   const actions: CategoryActions = {
     manage,
-    canAddVoice: configured,
+    canAddVoice: true,
     /** A channel dropped on a category (at the end) or on a row of it (just before that row). */
     drop: (item: ChatDragItem, categoryId: string, before: ChatDragItem | null) => {
       const target = blockOf(categoryId);
@@ -272,7 +273,7 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
           }
         />
       ) : null}
-      {configured && manage ? (
+      {manage ? (
         <NewVoiceChannelDialog
           open={dialog?.type === "new-voice"}
           onClose={() => setDialog(null)}

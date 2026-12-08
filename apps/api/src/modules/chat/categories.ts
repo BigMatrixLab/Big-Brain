@@ -1,5 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
-import { AUTO_CATEGORY_NAME, AUTO_CATEGORY_POSITION, autoCategoryKind, projectCategoryId, projectOfCategory, textChannelCategory, voiceChannelCategory } from "@big-brain/shared";
+import { AUTO_CATEGORY_NAME, AUTO_CATEGORY_POSITION, LIVE_AUTO_CATEGORIES, autoCategoryKind, isRetiredCategory, textChannelCategory, voiceChannelCategory } from "@big-brain/shared";
 import type { ChannelSummary, ChatCategory, ChatCategoryKind, ChatCategoryPlacement } from "@big-brain/types";
 import { chatCategoryInput, chatCategoryOrderInput, chatCategoryPlacementInput } from "@big-brain/validation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -7,90 +7,58 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { auditInsert } from "../../common/audit";
 import { invalid, notFound } from "../../common/errors";
-import { isAdmin } from "../../common/permissions";
 import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 
 /*
- * Chat's sidebar categories (Discord style). Text and voice channels share them. Every channel has an automatic
- * category from what it is (packages/shared chat-categories); Admins make their own categories, order them, and
- * move channels between them. Members see the result. Deleting a category sends its channels back to their own.
+ * Chat's sidebar categories (Discord style): Information, Text channels and Voice channels for everyone, plus the
+ * categories Admins add (packages/shared chat-categories). Admins order them and move channels between them; Members
+ * see the result. Deleting a category sends its channels back to their own.
  */
 
 type Batch = BatchItem<"sqlite">;
 type CategoryRow = typeof schema.chatCategories.$inferSelect;
 const ONLY_ADMINS = "Only Admins and Superadmins arrange chat categories.";
-const FIXED = ["information", "channels", "company", "lab", "voice"] as const;
+const FIXED = LIVE_AUTO_CATEGORIES;
 const FIXED_ID = { information: "cat_info", channels: "cat_channels", company: "cat_company", lab: "cat_lab", voice: "cat_voice" } as const;
 
 /** A text channel's category: the one an Admin chose, or its automatic one. */
 export function textCategoryOf(conv: typeof schema.conversations.$inferSelect): string | null {
   if (conv.kind === "dm") return null;
-  return conv.categoryId ?? textChannelCategory({ kind: conv.kind, projectId: conv.projectId, entityId: conv.entityId as "solutions" | "lab" | null, postLevel: conv.postLevel });
+  return (isRetiredCategory(conv.categoryId) ? null : conv.categoryId) ?? textChannelCategory({ kind: conv.kind, projectId: conv.projectId, entityId: conv.entityId as "solutions" | "lab" | null, postLevel: conv.postLevel });
 }
 
 /** A voice channel's category: the one an Admin chose, or its automatic one. */
 export function voiceCategoryOf(row: { categoryId: string | null; projectId: string | null; entityScope: "solutions" | "lab" | null }): string {
-  return row.categoryId ?? voiceChannelCategory(row);
+  return (isRetiredCategory(row.categoryId) ? null : row.categoryId) ?? voiceChannelCategory(row);
 }
 
 async function liveRows(db: Db): Promise<CategoryRow[]> {
   return db.select().from(schema.chatCategories).where(isNull(schema.chatCategories.deletedAt)).all();
 }
 
-/**
- * The categories the viewer's sidebar can use, in order: the fixed automatic ones, one per project the viewer works
- * in (every project for Admins), and the custom ones. The sidebar hides the ones that hold nothing for the viewer.
- */
-export async function categoriesFor(db: Db, viewer: Viewer, summaries: readonly ChannelSummary[]): Promise<ChatCategory[]> {
+/** The categories every sidebar uses, in order: Information, Text channels, Voice channels and the custom ones. The sidebar hides empty ones. */
+export async function categoriesFor(db: Db, _viewer: Viewer, _summaries: readonly ChannelSummary[]): Promise<ChatCategory[]> {
   const rows = await liveRows(db);
   const stored = new Map(rows.map((r) => [r.id, r]));
-  const wanted = new Set<string>();
-  for (const s of summaries) {
-    if (s.projectId) wanted.add(s.projectId);
-    const p = s.categoryId ? projectOfCategory(s.categoryId) : null;
-    if (p) wanted.add(p);
-  }
-  const projects = isAdmin(viewer)
-    ? await db.select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).all()
-    : await (async () => {
-        const mine = await db
-          .select({ id: schema.projectMembers.projectId })
-          .from(schema.projectMembers)
-          .where(and(eq(schema.projectMembers.userId, viewer.id), isNull(schema.projectMembers.removedAt)))
-          .all();
-        for (const m of mine) wanted.add(m.id);
-        return wanted.size ? db.select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).where(inArray(schema.projects.id, [...wanted])).all() : [];
-      })();
-
   const out: ChatCategory[] = [
     ...FIXED.map((kind) => ({ id: FIXED_ID[kind], kind, name: AUTO_CATEGORY_NAME[kind], projectId: null, position: stored.get(FIXED_ID[kind])?.position ?? AUTO_CATEGORY_POSITION[kind] })),
-    ...projects.map((p) => {
-      const id = projectCategoryId(p.id);
-      return { id, kind: "project" as const, name: p.name, projectId: p.id, position: stored.get(id)?.position ?? AUTO_CATEGORY_POSITION.project };
-    }),
     ...rows.filter((r) => r.kind === "custom").map((r) => ({ id: r.id, kind: "custom" as const, name: r.name ?? "Category", projectId: null, position: r.position })),
   ];
   return out.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 }
 
-/** A category id an Admin may use: an automatic one (a project that exists), or a live custom one. */
+/** A category id an Admin may use: Information, Text channels, Voice channels, or a live custom one. */
 async function requireCategory(db: Db, id: string): Promise<{ id: string; kind: ChatCategoryKind; projectId: string | null; row: CategoryRow | undefined }> {
   const kind = autoCategoryKind(id);
   const row = await db.select().from(schema.chatCategories).where(eq(schema.chatCategories.id, id)).get();
-  if (kind === "project") {
-    const projectId = projectOfCategory(id) as string;
-    const project = await db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, projectId)).get();
-    if (!project) notFound("That category");
-    return { id, kind, projectId, row };
-  }
+  if (isRetiredCategory(id)) notFound("That category");
   if (kind) return { id, kind, projectId: null, row };
   if (!row || row.deletedAt !== null || row.kind !== "custom") notFound("That category");
   return { id, kind: "custom", projectId: null, row };
 }
-
 function toCategory(row: CategoryRow): ChatCategory {
   return { id: row.id, kind: "custom", name: row.name ?? "Category", projectId: null, position: row.position };
 }

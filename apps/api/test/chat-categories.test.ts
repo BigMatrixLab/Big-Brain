@@ -39,20 +39,19 @@ beforeAll(async () => {
 });
 
 describe("automatic categories", () => {
-  it("file every channel by what it is, and list only the projects the viewer works in", async () => {
+  it("are Information, Text channels and Voice channels, Discord style", async () => {
     const g = await groups(MEMBER);
     expect(g.canManageCategories).toBe(false);
-    const ids = g.categories.map((c) => c.id);
-    expect(ids.slice(0, 1)).toEqual(["cat_info"]);
-    expect(ids).toEqual(expect.arrayContaining(["cat_prj_prj_scriptor", "cat_prj_prj_ledger", "cat_channels", "cat_company", "cat_lab", "cat_voice"]));
-    expect(ids.at(-1)).toBe("cat_voice");
-    expect(ids).not.toContain("cat_prj_prj_monsoon");
-    expect(g.categories.find((c) => c.id === "cat_prj_prj_scriptor")).toMatchObject({ kind: "project", name: "Scriptor", projectId: "prj_scriptor" });
+    expect(g.categories.map((c) => c.id)).toEqual(["cat_info", "cat_channels", "cat_voice"]);
+    expect(g.categories.map((c) => c.name)).toEqual(["Information", "Text channels", "Voice channels"]);
     expect(find(g, "ch_announcements").categoryId).toBe("cat_info");
-    expect(find(g, "ch_scriptor").categoryId).toBe("cat_prj_prj_scriptor");
+    // Project, company and private channels are all text channels.
+    expect(find(g, "ch_scriptor").categoryId).toBe("cat_channels");
+    expect(find(g, "ch_general").categoryId).toBe("cat_channels");
     expect(g.direct.every((d) => d.categoryId === null)).toBe(true);
-    // Admins see every project's category.
-    expect((await groups(ADMIN)).categories.map((c) => c.id)).toContain("cat_prj_prj_monsoon");
+    // The per-project, Company and Lab categories from before are gone.
+    expect((await call("PUT", "/api/v1/chat/categories/cat_prj_prj_scriptor/channels", { as: ADMIN, body: { text: [], voice: [] } })).status).toBe(404);
+    expect((await call("PUT", "/api/v1/chat/categories/cat_lab/channels", { as: ADMIN, body: { text: [], voice: [] } })).status).toBe(404);
   });
 
   it("put every voice channel in the dedicated Voice channels group", async () => {
@@ -65,8 +64,8 @@ describe("automatic categories", () => {
 describe("arranging (Admins and Superadmins)", () => {
   it("is refused to Members", async () => {
     expect((await call("POST", "/api/v1/chat/categories", { as: MEMBER, body: { name: "Mine" } })).status).toBe(403);
-    expect((await call("PUT", "/api/v1/chat/categories/order", { as: MEMBER, body: { ids: ["cat_lab"] } })).status).toBe(403);
-    expect((await call("PUT", "/api/v1/chat/categories/cat_lab/channels", { as: MEMBER, body: { text: [], voice: [] } })).status).toBe(403);
+    expect((await call("PUT", "/api/v1/chat/categories/order", { as: MEMBER, body: { ids: ["cat_channels"] } })).status).toBe(403);
+    expect((await call("PUT", "/api/v1/chat/categories/cat_channels/channels", { as: MEMBER, body: { text: [], voice: [] } })).status).toBe(403);
   });
 
   it("creates, renames and orders categories; automatic ones keep their names", async () => {
@@ -75,7 +74,7 @@ describe("arranging (Admins and Superadmins)", () => {
     expect((await call("POST", "/api/v1/chat/categories", { as: ADMIN, body: { name: "events" } })).status).toBe(400);
     expect((await call("POST", "/api/v1/chat/categories", { as: ADMIN, body: { name: "  " } })).status).toBe(400);
     expect((await json<ChatCategory>("PATCH", `/api/v1/chat/categories/${made.id}`, { as: ADMIN, body: { name: "Events 2026" } })).name).toBe("Events 2026");
-    expect((await call("PATCH", "/api/v1/chat/categories/cat_lab", { as: ADMIN, body: { name: "Science" } })).status).toBe(400);
+    expect((await call("PATCH", "/api/v1/chat/categories/cat_channels", { as: ADMIN, body: { name: "Science" } })).status).toBe(400);
     // New custom categories go last; then the Admin moves it to the top.
     const before = (await groups(ADMIN)).categories.map((c) => c.id);
     // Below the other categories, above Voice channels.
@@ -96,8 +95,8 @@ describe("arranging (Admins and Superadmins)", () => {
     expect(find(g, "ch_scriptor")).toMatchObject({ categoryId: events.id, position: 10 });
     expect((await voiceChannels(MEMBER)).find((c) => c.id === voiceId)?.categoryId).toBe(events.id);
 
-    // Back to its own category: the choice is forgotten, so it follows its project again.
-    await call("PUT", "/api/v1/chat/categories/cat_prj_prj_scriptor/channels", { as: ADMIN, body: { text: ["ch_scriptor"], voice: [] } });
+    // Back to its own category: the choice is forgotten.
+    await call("PUT", "/api/v1/chat/categories/cat_channels/channels", { as: ADMIN, body: { text: ["ch_scriptor"], voice: [] } });
     expect((await db().select().from(schema.conversations).where(eq(schema.conversations.id, "ch_scriptor")).get())?.categoryId).toBeNull();
     // DMs and unknown channels cannot be placed.
     const dm = (await groups(MEMBER)).direct[0]?.id as string;

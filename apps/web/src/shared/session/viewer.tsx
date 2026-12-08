@@ -34,6 +34,11 @@ export function useViewer(): ViewerContextValue {
   return value;
 }
 
+/** The signed-in person inside the app shell, or null outside it. */
+export function useOptionalViewer(): ViewerContextValue | null {
+  return useContext(ViewerContext);
+}
+
 export function hasLevel(person: Pick<Person, "level">, level: Level): boolean {
   return RANK[person.level] >= RANK[level];
 }

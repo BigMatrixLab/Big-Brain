@@ -1,5 +1,5 @@
-// Chat's sidebar categories (Discord style). Text channels sit in their own categories; every voice channel sits in
-// one dedicated Voice channels category (each does voice, camera and screen sharing). An Admin can move any channel.
+// Chat's sidebar categories, Discord style: Information (read-only channels), Text channels, Voice channels, then the
+// categories Admins add. Direct messages come last. An Admin can move any channel into another category.
 // Used by the API, the mock and the web app, so all three file channels the same way.
 
 /** The automatic categories that are not a project. */
@@ -38,7 +38,7 @@ export function autoCategoryKind(id: string): AutoCategoryKind | null {
 
 export const AUTO_CATEGORY_NAME: Record<Exclude<AutoCategoryKind, "project">, string> = {
   information: "Information",
-  channels: "Channels",
+  channels: "Text channels",
   company: "Company",
   lab: "Lab",
   voice: "Voice channels",
@@ -57,19 +57,19 @@ export const AUTO_CATEGORY_POSITION: Record<AutoCategoryKind, number> = {
 
 type Entity = "solutions" | "lab" | null;
 
-function byEntity(entity: Entity): string {
-  return entity === "lab" ? CHAT_CATEGORY.lab : entity === "solutions" ? CHAT_CATEGORY.company : CHAT_CATEGORY.channels;
+/** The automatic categories the sidebar shows. */
+export const LIVE_AUTO_CATEGORIES = ["information", "channels", "voice"] as const;
+
+/** A stored choice of a category that no longer exists: the per-project, Company and Lab ones from before. */
+export function isRetiredCategory(id: string | null | undefined): boolean {
+  return !!id && (projectOfCategory(id) !== null || id === CHAT_CATEGORY.company || id === CHAT_CATEGORY.lab);
 }
 
-/**
- * A text channel's automatic category: a project's channel goes under the project; a read-only company channel
- * (#announcements) under Information; other channels under Company, Lab, or Channels (everyone). DMs have none.
- */
+/** A text channel's automatic category: a read-only company channel (#announcements) under Information, every other one under Text channels. DMs have none. */
 export function textChannelCategory(c: { kind: "project" | "company" | "private" | "dm"; projectId: string | null; entityId: Entity; postLevel?: string }): string | null {
   if (c.kind === "dm") return null;
-  if (c.kind === "project" && c.projectId) return projectCategoryId(c.projectId);
   if (c.kind === "company" && c.postLevel !== undefined && c.postLevel !== "member") return CHAT_CATEGORY.information;
-  return byEntity(c.entityId);
+  return CHAT_CATEGORY.channels;
 }
 
 /** A voice channel's automatic category: the dedicated Voice channels group, whoever may use it. */

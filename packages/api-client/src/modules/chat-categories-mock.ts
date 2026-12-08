@@ -1,7 +1,6 @@
 import type { ChannelSummary, ChatCategory, ChatCategoryKind, ChatCategoryPlacement, Person } from "@big-brain/types";
-import { AUTO_CATEGORY_NAME, AUTO_CATEGORY_POSITION, CHAT_CATEGORY, autoCategoryKind, projectCategoryId, projectOfCategory } from "@big-brain/shared";
-import { projectSeeds } from "../mock/fixtures";
-import { hasLevel, invalid, newId, notFound, requireLevel } from "../mock/transport";
+import { AUTO_CATEGORY_NAME, AUTO_CATEGORY_POSITION, CHAT_CATEGORY, LIVE_AUTO_CATEGORIES, autoCategoryKind, isRetiredCategory } from "@big-brain/shared";
+import { invalid, newId, notFound, requireLevel } from "../mock/transport";
 
 /*
  * Chat sidebar categories in mock mode, shared by the chat and voice mocks. Same rules as
@@ -24,7 +23,7 @@ interface Placement {
 }
 
 const ONLY_ADMINS = "Only Admins and Superadmins arrange chat categories.";
-const FIXED = ["information", "channels", "company", "lab", "voice"] as const;
+const FIXED = LIVE_AUTO_CATEGORIES;
 
 let rows: CategoryRow[] = [];
 const text = new Map<string, Placement>();
@@ -48,38 +47,25 @@ export function mockVoiceCategory(channelId: string, own: string, position: numb
   return { categoryId: p?.categoryId ?? own, position: p?.position ?? position };
 }
 
-/** The viewer's categories, in order. */
-export function mockCategoriesFor(who: Person, summaries: readonly ChannelSummary[]): ChatCategory[] {
+/** The categories every sidebar uses, in order. */
+export function mockCategoriesFor(_who: Person, _summaries: readonly ChannelSummary[]): ChatCategory[] {
   const live = rows.filter((r) => !r.deleted);
   const stored = new Map(live.map((r) => [r.id, r]));
-  const wanted = new Set<string>(projectSeeds.filter((p) => (p.memberIds as readonly string[]).includes(who.id)).map((p) => p.id));
-  for (const s of summaries) {
-    if (s.projectId) wanted.add(s.projectId);
-    const p = s.categoryId ? projectOfCategory(s.categoryId) : null;
-    if (p) wanted.add(p);
-  }
-  const projects = projectSeeds.filter((p) => hasLevel("admin", who) || wanted.has(p.id));
   const fixedId = (kind: (typeof FIXED)[number]) => CHAT_CATEGORY[kind];
   const out: ChatCategory[] = [
     ...FIXED.map((kind) => ({ id: fixedId(kind), kind, name: AUTO_CATEGORY_NAME[kind], projectId: null, position: stored.get(fixedId(kind))?.position ?? AUTO_CATEGORY_POSITION[kind] })),
-    ...projects.map((p) => ({ id: projectCategoryId(p.id), kind: "project" as const, name: p.name, projectId: p.id, position: stored.get(projectCategoryId(p.id))?.position ?? AUTO_CATEGORY_POSITION.project })),
     ...live.filter((r) => r.kind === "custom").map((r) => ({ id: r.id, kind: "custom" as const, name: r.name ?? "Category", projectId: null, position: r.position })),
   ];
   return out.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 }
 
 function requireCategory(id: string): { kind: ChatCategoryKind; projectId: string | null; row?: CategoryRow } {
+  if (isRetiredCategory(id)) notFound("That category");
   const kind = autoCategoryKind(id);
-  if (kind === "project") {
-    const projectId = projectOfCategory(id) as string;
-    if (!projectSeeds.some((p) => p.id === projectId)) notFound("That category");
-    return { kind, projectId };
-  }
   if (kind) return { kind, projectId: null };
   const row = rows.find((r) => r.id === id && !r.deleted && r.kind === "custom") ?? notFound("That category");
   return { kind: "custom", projectId: null, row };
 }
-
 export interface CategoryHooks {
   /** The text channel's automatic category, or undefined when there is no such channel (or it is a DM). */
   ownText(id: string): string | null | undefined;

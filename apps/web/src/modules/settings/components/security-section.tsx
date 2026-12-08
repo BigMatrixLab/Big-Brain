@@ -223,7 +223,7 @@ function TwoFactorPanel({ security }: { security: SecurityOverview }) {
                 ? `You sign in with a password and ${methods.join(" or ").toLowerCase()}.`
                 : security.twoFactorRequired
                   ? "Your level requires a second step at sign-in. It protects salary and document data."
-                  : "Optional for you, and recommended. A code from your phone keeps your account safe if your password leaks."}
+                  : "Optional for you, and recommended. A code from an app or your email keeps your account safe if your password leaks."}
             </Note>
           </div>
           <Link href={routes.setup2fa} className={security.twoFactorEnabled ? "bb-btn bb-btn--secondary" : "bb-btn"}>
@@ -247,7 +247,15 @@ function RecoveryCodesPanel({ security, onChanged }: { security: SecurityOvervie
   if (!security.twoFactorEnabled) {
     return (
       <Panel title="Recovery codes" icon={KeyRound} headingLevel={3}>
-        <Note size="body">Recovery codes come with 2FA. Set up 2FA first, then keep the codes somewhere safe.</Note>
+        <Note size="body">Recovery codes come with the authenticator app. Email codes need none.</Note>
+      </Panel>
+    );
+  }
+  // Email codes only: nothing to lose, so no recovery codes.
+  if (!security.methods.includes("app")) {
+    return (
+      <Panel title="Recovery codes" icon={KeyRound} headingLevel={3}>
+        <Note size="body">You sign in with email codes, so you need no recovery codes. They come with the authenticator app, in case you lose your phone.</Note>
       </Panel>
     );
   }

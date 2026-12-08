@@ -100,8 +100,8 @@ export function CategorySection({ block, first, last, collapsed, onToggle, activ
       <div className={cx("bb-chatcat__head", head.over && "is-over")} {...dragProps(manage, self)} {...head.props}>
         <h3 id={headingId} className="bb-sidebar__group bb-label m-0 min-w-0 flex-1">
           <button type="button" className="bb-chatcat__toggle" aria-expanded={!collapsed} onClick={onToggle}>
-            <ChevronDown className={cx("bb-ico bb-chatcat__chev", collapsed && "is-collapsed")} aria-hidden />
             <span className="min-w-0 truncate">{category.name}</span>
+            <ChevronDown className={cx("bb-ico bb-chatcat__chev", collapsed && "is-collapsed")} aria-hidden />
           </button>
         </h3>
         {manage ? (
@@ -188,8 +188,8 @@ export function DirectSection({ channels, collapsed, onToggle, activeId, row }: 
       <div className="bb-chatcat__head">
         <h3 id="chat-section-direct" className="bb-sidebar__group bb-label m-0 min-w-0 flex-1">
           <button type="button" className="bb-chatcat__toggle" aria-expanded={!collapsed} onClick={onToggle}>
-            <ChevronDown className={cx("bb-ico bb-chatcat__chev", collapsed && "is-collapsed")} aria-hidden />
             <span className="min-w-0 truncate">Direct messages</span>
+            <ChevronDown className={cx("bb-ico bb-chatcat__chev", collapsed && "is-collapsed")} aria-hidden />
           </button>
         </h3>
       </div>

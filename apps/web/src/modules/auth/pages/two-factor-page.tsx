@@ -7,6 +7,7 @@ import { Alert, Button, EmptyState, LoadingRegion, Panel, Skeleton } from "@big-
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { useOptionalViewer } from "@/shared/session/viewer";
 import { LinkButton, TextLink } from "../components/auth-card";
 import { TwoFactorSetup } from "../components/two-factor-setup";
 
@@ -19,6 +20,8 @@ const LEVEL_NAME = { member: "Member", admin: "Admin", superadmin: "Superadmin" 
 export function TwoFactorPage() {
   // Reads the person directly, so the page works inside or outside the app shell.
   const me = useResource(() => api.people.me(), []);
+  // The app shell's copy of the person: refreshed once 2FA is on, so the "set up 2FA" gate lets Admins through at once.
+  const shell = useOptionalViewer();
   // Which ways are on, to offer the other one. Not fatal if it fails: the page still sets up.
   const security = useResource(() => api.people.security().catch(() => null), []);
   const [mode, setMode] = useState<"status" | "setup" | "done">("status");
@@ -105,19 +108,19 @@ export function TwoFactorPage() {
               title="Two-step sign-in is on"
               action={
                 <span className="flex flex-wrap justify-center gap-2">
-                  <Button variant="secondary" icon={Smartphone} onClick={() => setUp(["app"])}>
-                    {onMethods.includes("app") ? "Set up on a new phone" : "Add an authenticator app"}
-                  </Button>
-                  {onMethods.includes("email") ? null : (
-                    <Button variant="secondary" icon={Mail} onClick={() => setUp(["email"])}>
-                      Use email codes too
+                  {onMethods.includes("app") ? (
+                    <Button variant="secondary" icon={Smartphone} onClick={() => setUp(["app"])}>
+                      Set up on a new phone
                     </Button>
-                  )}
+                  ) : null}
+                  <Button variant="ghost" icon={Mail} onClick={() => setUp(["app", "email"])}>
+                    Change how you sign in
+                  </Button>
                 </span>
               }
             >
               {onMethods.length > 0 ? `You sign in with ${onMethods.map((m) => (m === "app" ? "your authenticator app" : "a code sent to your email")).join(" or ")}. ` : ""}
-              {onMethods.includes("app") ? "Got a new phone? Set it up again. Your old QR code and recovery codes stop working when you finish." : "Add an app if you want codes that also work without internet."}
+              {onMethods.includes("app") ? "Got a new phone? Set it up again. Your old QR code and recovery codes stop working when you finish." : "Nothing else is needed."}
             </EmptyState>
           ) : (
             <Panel title="Set up two-step sign-in" headingLevel={2}>
@@ -129,6 +132,7 @@ export function TwoFactorPage() {
                   me.setData((person) => ({ ...person, twoFactorEnabled: true }));
                   setDoneMethod(method ?? null);
                   security.reload();
+                  shell?.reload();
                   setMode("done");
                 }}
               />

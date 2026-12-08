@@ -2072,6 +2072,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-chatcat__toggle:focus-visible { outline: none; box-shadow: var(--ring-focus); border-radius: 4px; }
 .bb-chatcat__chev { flex: none; width: 12px !important; height: 12px !important; transition: transform 0.15s ease; }
 .bb-chatcat__chev.is-collapsed { transform: rotate(-90deg); }
+/* Discord style: the label, then a small chevron; a little space above each category. */
+.bb-chatcat + .bb-chatcat { margin-top: 6px; }
 .bb-chatcat__tools { display: inline-flex; flex: none; align-items: center; gap: 0; margin-top: 10px; opacity: 0; transition: opacity 0.12s ease; }
 .bb-chatcat__head:hover .bb-chatcat__tools, .bb-chatcat__head:focus-within .bb-chatcat__tools, .bb-chatcat__tools:has([aria-expanded="true"]) { opacity: 1; }
 .bb-chatcat__empty { margin: 2px 0 6px; padding: 8px 10px; border: 1px dashed var(--separator); border-radius: var(--radius-control, 8px); color: var(--text-muted); font-size: 12px; line-height: 16px; }
@@ -2090,7 +2092,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-chatcat__empty { border-color: var(--hud-line); font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 [data-theme="fui"] .bb-chatcat__tools { margin-top: 6px; }
 /* Voice channels sit among the text channels now: the same row size and current-row look as a text channel. */
-:root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch { min-height: 36px; border-radius: 8px; }
+:root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch { min-height: 36px; border-radius: 8px; font-weight: 400; }
 :root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open { background: var(--frame-raised, var(--accent-soft)); box-shadow: var(--frame-raised-shadow, none); color: var(--text); font-weight: 600; }
 :root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open > .bb-ico, :root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open .bb-vc-word { color: var(--text); }
 [data-theme="fui"] .bb-chatcat .bb-vc-ch { gap: var(--space-3); height: 36px; min-height: 36px; margin: 0 0 3px; padding: 0 var(--space-3); border-radius: 0; background: var(--hud-tab-dim); color: #8d9897; font-family: var(--font-display); font-size: 14px; font-weight: 600; font-stretch: 90%; letter-spacing: 0.03em; text-transform: uppercase; }

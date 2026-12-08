@@ -289,10 +289,10 @@ describe("sidebar categories (mock)", () => {
     const g = await api.chat.channels();
     expect(g.canManageCategories).toBe(false);
     expect(g.categories[0]?.id).toBe("cat_info");
-    expect(g.categories.some((c) => c.id === "cat_prj_prj_monsoon")).toBe(false);
+    expect(g.categories.map((c) => c.id)).toEqual(["cat_info", "cat_channels", "cat_voice"]);
     const all = [...g.projects, ...g.company, ...g.private, ...g.direct];
     expect(all.find((c) => c.id === "ch_announcements")?.categoryId).toBe("cat_info");
-    expect(all.find((c) => c.id === "ch_scriptor")?.categoryId).toBe("cat_prj_prj_scriptor");
+    expect(all.find((c) => c.id === "ch_scriptor")?.categoryId).toBe("cat_channels");
     expect((await api.voice.channels()).every((c) => c.categoryId === "cat_voice")).toBe(true);
     expect(g.categories.at(-1)?.id).toBe("cat_voice");
   });
@@ -308,7 +308,7 @@ describe("sidebar categories (mock)", () => {
     const g = await api.chat.channels();
     expect([...g.company].find((c) => c.id === "ch_general")?.categoryId).toBe(made.id);
     expect((await api.voice.channels()).find((c) => c.id === "lng_scriptor")?.categoryId).toBe(made.id);
-    await expect(api.chat.renameCategory("cat_lab", "Science")).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(api.chat.renameCategory("cat_channels", "Science")).rejects.toMatchObject({ code: "invalid_input" });
     await api.chat.deleteCategory(made.id);
     expect((await api.voice.channels()).find((c) => c.id === "lng_scriptor")?.categoryId).toBe("cat_voice");
   });
