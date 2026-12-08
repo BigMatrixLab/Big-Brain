@@ -76,6 +76,36 @@ export interface VoiceRoomState {
   people: VoicePerson[];
   devices: VoiceDevice[];
   ring: VoiceRing | null;
+  /** Stage: only speakerIds may unmute; everyone else listens and can raise a hand. Voice channels only. */
+  stage: boolean;
+  speakerIds: string[];
+  /** Raised hands, oldest first. Works with or without a stage. */
+  hands: VoiceHand[];
+}
+
+export interface VoiceHand {
+  userId: string;
+  at: string;
+}
+
+/** A moderator's stage action: start or end the stage, let someone speak, send them back to the audience, or lower a hand. */
+export type VoiceStageAction = "start" | "end" | "invite" | "audience" | "lower";
+
+/** A meeting that uses a voice channel as its room, shown on the channel's row (on now, or later today). */
+export interface VoiceChannelMeeting {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+}
+
+/** Events on the presence socket (/ws/voice/presence): who is in the rooms the viewer can see, as it changes. */
+export interface VoicePresenceEvent {
+  type: "presence";
+  /** Each listed room's people now; an empty list means the room emptied. */
+  rooms: Record<string, VoicePresencePerson[]>;
+  /** The first event: every watched room is listed, so rooms not in it are empty. */
+  full?: boolean;
 }
 
 /** One person in a room, for the chat list and lounge list (no joining needed). */
@@ -111,6 +141,10 @@ export interface VoiceChannel {
   /** Voice channels without a project: the entity whose people use it; null means everyone. */
   entityScope: VoiceEntityScope | null;
   position: number;
+  /** The Chat sidebar category it sits in (the ids of ChannelGroups.categories). */
+  categoryId: string;
+  /** The meeting booked in this voice channel that is on now or starts within 12 hours, if the viewer can see it. */
+  meeting: VoiceChannelMeeting | null;
   enabled: boolean;
   mode: VoiceRoomMode;
   summary: VoiceRoomSummary;
@@ -164,20 +198,38 @@ export interface VoicePullResult {
 
 export type VoiceModerationAction = "mute" | "disconnect" | "move";
 
+/**
+ * A message in a voice channel's chat. Only people in the call read and post it, and it is deleted when the call ends
+ * (the last person leaves). Nothing is kept anywhere else.
+ */
+export interface VoiceChatMessage {
+  id: string;
+  userId: string;
+  name: string;
+  avatarUrl?: string;
+  text: string;
+  at: string;
+}
+
 /** Events on the room socket, server to browser. */
 export type VoiceRoomEvent =
   | { type: "room"; room: VoiceRoomState }
   | { type: "speaking"; deviceId: string; speaking: boolean }
   | { type: "sound"; deviceId: string; userId: string; soundId: string }
   | { type: "moderated"; action: VoiceModerationAction; byName: string; toRoomId?: string }
-  | { type: "closed"; reason: "left" | "disabled" };
+  | { type: "closed"; reason: "left" | "disabled" }
+  /** Voice channels: a new chat message, and the whole chat so far when this socket opens. */
+  | { type: "chat"; message: VoiceChatMessage }
+  | { type: "chat_history"; messages: VoiceChatMessage[] };
 
 /** Messages on the room socket, browser to server. */
 export type VoiceClientMessage =
   | { type: "state"; muted?: boolean; deafened?: boolean; camera?: boolean; sharing?: { mode: VoiceShareMode; audio: boolean } | null; status?: VoiceStatus }
   | { type: "speaking"; speaking: boolean }
   | { type: "take_sound" }
-  | { type: "sound"; soundId: string };
+  | { type: "sound"; soundId: string }
+  | { type: "chat"; text: string }
+  | { type: "hand"; raised: boolean };
 
 /** Events on the person's own line socket (/ws/voice/line): ringing on every device. */
 export type VoiceLineEvent =

@@ -27,7 +27,7 @@ interface PrefMeta {
 const ROWS: PrefMeta[] = [
   { event: "messages", label: "Messages and mentions", description: "Direct messages, @mentions, @everyone and thread replies" },
   { event: "meeting_changes", label: "Meeting invites and changes", description: "Invites, changes and cancellations" },
-  { event: "meeting_soon", label: "Meeting starting soon", description: "15 minutes before a meeting you are invited to" },
+  { event: "meeting_soon", label: "Meeting starting soon", description: "15 minutes before a meeting you are invited to, and when it starts" },
   { event: "cards", label: "Cards", description: "Assigned to you, due soon or overdue" },
   { event: "logbook_missing", label: "Log Book missing", description: "Friday 10 AM reminder when a week is not logged", notes: { inApp: "Shown at sign-in" } },
   { event: "expense_submitted", label: "Expense requests to review", description: "When someone submits a request" },

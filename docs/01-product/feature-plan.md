@@ -212,7 +212,7 @@ Live voice rooms with the feel of Discord voice channels: drop in, talk, share a
 
 **Rooms**
 
-- Every project channel and every DM has a room, on by default. Company and private channels have one that Admins and Superadmins switch on or off. Admins also create standalone lounges (for example "Lab lounge") open to everyone.
+- Voice happens in voice channels (Admins and Superadmins create them, for one project or for Company, Lab or everyone) and in DM calls. Text channels have no room. Chat's sidebar groups text and voice channels together in categories, Discord style (see voice-and-video-plan.md, "Update 2026-12-08").
 - Anyone who can read and post in a conversation can join its room. Superadmins get nothing extra: they cannot join a private channel's room or a DM call they are not in.
 - The chat list shows who is in each room (faces, Muted, Live, camera) without joining. Joining or leaving posts nothing; an ended DM call leaves one quiet line, "Call, 12 minutes".
 - While connected, a dock stays on every page (foot of the side panel; a capsule above the tab bar on phones): room name, connection, mute, deafen, camera, Go live, leave.

@@ -1,6 +1,6 @@
 "use client";
 
-import type { VoiceJoinResult, VoiceRoomEvent, VoiceRoomState, VoiceShareMode, VoiceTrackKind } from "@big-brain/types";
+import type { VoiceChatMessage, VoiceJoinResult, VoiceRoomEvent, VoiceRoomState, VoiceShareMode, VoiceTrackKind } from "@big-brain/types";
 import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
 import { ApiError } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
@@ -104,6 +104,33 @@ export class VoiceEngine {
   private set(patch: Partial<VoiceSnapshot>): void {
     this.snap = { ...this.snap, ...patch };
     for (const l of this.listeners) l();
+    // Out of the call: its chat is gone for this browser too.
+    if (patch.phase === "idle" && this.chat.length > 0) this.setChat([]);
+  }
+
+  // ---------- Voice channel chat (a store of its own, so messages do not re-render the stage, nor speaking the chat) ----------
+
+  private chat: VoiceChatMessage[] = [];
+  private readonly chatListeners = new Set<() => void>();
+
+  subscribeChat = (listener: () => void): (() => void) => {
+    this.chatListeners.add(listener);
+    return () => this.chatListeners.delete(listener);
+  };
+
+  getChat = (): VoiceChatMessage[] => this.chat;
+
+  private setChat(next: VoiceChatMessage[]): void {
+    this.chat = next;
+    for (const l of this.chatListeners) l();
+  }
+
+  /** Posts in the voice channel's chat. False while the room socket is not connected. */
+  sendChat(text: string): boolean {
+    const clean = text.trim();
+    if (!clean || !this.socket || this.snap.phase !== "connected") return false;
+    this.send({ type: "chat", text: clean.slice(0, 500) });
+    return true;
   }
 
   private send(message: Parameters<VoiceRoomConnection["send"]>[0]): void {
@@ -252,6 +279,12 @@ export class VoiceEngine {
         this.set({ room: { ...room, devices: room.devices.map((d) => (d.deviceId === event.deviceId ? { ...d, speaking: event.speaking } : d)) } });
         return;
       }
+      case "chat":
+        if (!this.chat.some((m) => m.id === event.message.id)) this.setChat([...this.chat, event.message].slice(-200));
+        return;
+      case "chat_history":
+        this.setChat(event.messages);
+        return;
       case "sound":
         if (!getPrefs().soundboardOff && !this.snapSoundOff()) playSound(event.soundId);
         return;
@@ -365,8 +398,23 @@ export class VoiceEngine {
 
   // ---------- Controls ----------
 
+  /** On a stage, only speakers may talk. */
+  canTalk(): boolean {
+    const room = this.snap.room;
+    return !room?.stage || room.speakerIds.includes(this.userId);
+  }
+
+  /** Raise or lower your hand in a voice channel. */
+  setHand(raised: boolean): void {
+    this.send({ type: "hand", raised });
+  }
+
   setMuted(muted: boolean): void {
     if (!this.snap.roomId) return;
+    if (!muted && !this.canTalk()) {
+      this.set({ notice: "The stage is on: only speakers can talk. Raise your hand to ask to speak." });
+      return;
+    }
     const deafened = muted ? this.snap.deafened : false;
     this.set({ muted, deafened });
     this.applyPrefs();
@@ -375,7 +423,7 @@ export class VoiceEngine {
 
   setDeafened(deafened: boolean): void {
     if (!this.snap.roomId) return;
-    this.set({ deafened, muted: deafened ? true : this.snap.muted });
+    this.set({ deafened, muted: deafened ? true : this.snap.muted || !this.canTalk() });
     this.applyPrefs();
     this.send({ type: "state", deafened, muted: this.snap.muted });
   }

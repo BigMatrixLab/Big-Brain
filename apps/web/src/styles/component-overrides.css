@@ -2063,6 +2063,53 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-hubpage .bb-hub--explorer .bb-explorer__main { max-height: none; }
 }
 
+/* Chat sidebar categories (Discord style): a head that collapses, Admin tools on hover, drop targets while dragging. */
+.bb-chatcat__head { display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: var(--radius-control, 8px); }
+.bb-chatcat__head[draggable="true"] { cursor: grab; }
+.bb-chatcat__head.is-over { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.bb-chatcat__toggle { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.bb-chatcat__toggle:hover { color: var(--text); }
+.bb-chatcat__toggle:focus-visible { outline: none; box-shadow: var(--ring-focus); border-radius: 4px; }
+.bb-chatcat__chev { flex: none; width: 12px !important; height: 12px !important; transition: transform 0.15s ease; }
+.bb-chatcat__chev.is-collapsed { transform: rotate(-90deg); }
+.bb-chatcat__tools { display: inline-flex; flex: none; align-items: center; gap: 0; margin-top: 10px; opacity: 0; transition: opacity 0.12s ease; }
+.bb-chatcat__head:hover .bb-chatcat__tools, .bb-chatcat__head:focus-within .bb-chatcat__tools, .bb-chatcat__tools:has([aria-expanded="true"]) { opacity: 1; }
+.bb-chatcat__empty { margin: 2px 0 6px; padding: 8px 10px; border: 1px dashed var(--separator); border-radius: var(--radius-control, 8px); color: var(--text-muted); font-size: 12px; line-height: 16px; }
+.bb-chatrow { position: relative; border-radius: var(--radius-control, 8px); }
+.bb-chatrow[draggable="true"] { -webkit-user-drag: element; }
+.bb-chatrow.is-over { box-shadow: inset 0 2px 0 var(--accent); }
+.bb-chatrow__more { position: absolute; top: 4px; right: 4px; opacity: 0; transition: opacity 0.12s ease; }
+.bb-chatrow:hover > .bb-chatrow__more, .bb-chatrow:focus-within > .bb-chatrow__more, .bb-chatrow__more:has([aria-expanded="true"]) { opacity: 1; }
+/* While the Arrange button shows, the row makes room for it: the name, the archived and muted marks, counts and "Empty" move left instead of sitting under it. */
+.bb-chatrow:is(:hover, :focus-within):has(> .bb-chatrow__more) > :is(.bb-nav, .bb-vc-ch), .bb-chatrow:has(> .bb-chatrow__more [aria-expanded="true"]) > :is(.bb-nav, .bb-vc-ch) { padding-right: 38px; }
+.bb-chatrow__more { display: flex; align-items: center; top: 0; bottom: 0; }
+.bb-chatrow > .bb-vc-in + .bb-chatrow__more, .bb-chatrow:has(> .bb-vc-in) > .bb-chatrow__more { bottom: auto; height: 36px; }
+@media (hover: none) { .bb-chatcat__tools, .bb-chatrow__more { opacity: 1; } .bb-chatrow:has(> .bb-chatrow__more) > :is(.bb-nav, .bb-vc-ch) { padding-right: 38px; } }
+[data-theme="fui"] .bb-chatcat__head, [data-theme="fui"] .bb-chatrow, [data-theme="fui"] .bb-chatcat__empty { border-radius: 0; }
+[data-theme="fui"] .bb-chatcat__head.is-over { background: var(--hud-tab-dim); box-shadow: inset 0 0 0 1.5px var(--accent); }
+[data-theme="fui"] .bb-chatcat__empty { border-color: var(--hud-line); font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+[data-theme="fui"] .bb-chatcat__tools { margin-top: 6px; }
+/* Voice channels sit among the text channels now: the same row size and current-row look as a text channel. */
+:root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch { min-height: 36px; border-radius: 8px; }
+:root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open { background: var(--frame-raised, var(--accent-soft)); box-shadow: var(--frame-raised-shadow, none); color: var(--text); font-weight: 600; }
+:root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open > .bb-ico, :root:not([data-theme="fui"]) .bb-chatcat .bb-vc-ch.is-open .bb-vc-word { color: var(--text); }
+[data-theme="fui"] .bb-chatcat .bb-vc-ch { gap: var(--space-3); height: 36px; min-height: 36px; margin: 0 0 3px; padding: 0 var(--space-3); border-radius: 0; background: var(--hud-tab-dim); color: #8d9897; font-family: var(--font-display); font-size: 14px; font-weight: 600; font-stretch: 90%; letter-spacing: 0.03em; text-transform: uppercase; }
+[data-theme="fui"] .bb-chatcat .bb-vc-ch:hover { background: var(--hud-tab-mid); color: #c8d0cf; }
+[data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open { background: var(--hud-tab); color: var(--hud-on-tab); clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px); }
+[data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open > .bb-ico, [data-theme="fui"] .bb-chatcat .bb-vc-ch.is-open .bb-vc-word { color: var(--hud-on-tab); }
+[data-theme="fui"] .bb-chatcat .bb-vc-ch .bb-vc-word { font-family: var(--font-mono); font-size: 11px; text-transform: none; letter-spacing: 0; }
+/* Voice channel chat in FUI: HUD lines, square corners, display type for names. */
+[data-theme="fui"] .bb-vc-chat { background: var(--hud-panel, var(--surface)); }
+[data-theme="fui"] .bb-vc-split.has-chat > .bb-vc-chat, [data-theme="fui"] .bb-vc-chat__head, [data-theme="fui"] .bb-vc-chat__form { border-color: var(--hud-line); }
+[data-theme="fui"] .bb-vc-chat__title { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+[data-theme="fui"] .bb-vc-chat__name { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+[data-theme="fui"] .bb-vc-chat__meta time { font-family: var(--font-mono); }
+[data-theme="fui"] .bb-vc-chat__input { border-radius: 0; }
+/* Stage, hands and meeting tags in FUI: square, HUD lines. */
+[data-theme="fui"] .bb-vc-stagebar { border-radius: 0; border-color: var(--hud-line); background: var(--hud-tab-dim); }
+[data-theme="fui"] .bb-vc-stagebar__note b, [data-theme="fui"] .bb-vc-hands__name { font-family: var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+[data-theme="fui"] .bb-vc-handchip, [data-theme="fui"] .bb-vc-ch__meet { border-radius: 0; }
+[data-theme="fui"] .bb-vc-ch__meet { font-family: var(--font-mono); font-weight: 500; text-transform: none; letter-spacing: 0; }
 /* Document Hub sheet: the file preview and the history list. */
 .bb-hubpreview { overflow: hidden; border: 1px solid var(--separator); border-radius: var(--radius-control, 8px); background: var(--surface-raised, rgba(127, 127, 127, 0.06)); }
 .bb-hubhistory { display: flex; flex-direction: column; }

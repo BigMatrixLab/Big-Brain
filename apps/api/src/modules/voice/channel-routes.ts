@@ -1,5 +1,5 @@
 import { schema } from "@big-brain/db";
-import type { VoiceChannel, VoiceEntityScope, VoiceRoomSummary } from "@big-brain/types";
+import type { VoiceChannel, VoiceChannelMeeting, VoiceEntityScope, VoiceRoomSummary } from "@big-brain/types";
 import { voiceChannelInput, voiceLoungeInput, type VoiceChannelInput } from "@big-brain/validation";
 import { and, eq, isNull, max } from "drizzle-orm";
 import { Hono, type Context } from "hono";
@@ -9,7 +9,9 @@ import { notFound } from "../../common/errors";
 import { requireLevel, requireViewer, type Viewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import { newId } from "../../lib/ids";
+import { voiceCategoryOf } from "../chat/categories";
 import { LOUNGE_PREFIX, canSeeChannel, describeVoiceChannel, loadChannelViewer, requireRoom, roomStub, type RoomAccess, type SettingsRow } from "./access";
+import { channelMeetings } from "./meetings";
 import { summaries, toSummary } from "./service";
 
 /*
@@ -29,7 +31,7 @@ interface Listed {
 }
 
 /** The voice channels the viewer can see, in list order. Three queries. */
-async function visibleChannels(c: Context<AppEnv>, viewer: Viewer): Promise<Listed[]> {
+export async function visibleChannels(c: Context<AppEnv>, viewer: Viewer): Promise<Listed[]> {
   const db = c.var.db;
   const rows = await db
     .select({ row: schema.voiceRooms, projectName: schema.projects.name })
@@ -56,7 +58,7 @@ function listOrder(a: Listed, b: Listed): number {
   return (a.row.name ?? "").localeCompare(b.row.name ?? "");
 }
 
-function toChannel(row: SettingsRow, projectName: string | null, summary: VoiceRoomSummary): VoiceChannel {
+function toChannel(row: SettingsRow, projectName: string | null, summary: VoiceRoomSummary, meeting: VoiceChannelMeeting | null = null): VoiceChannel {
   return {
     id: row.id,
     name: row.name ?? "Voice channel",
@@ -64,6 +66,8 @@ function toChannel(row: SettingsRow, projectName: string | null, summary: VoiceR
     projectName,
     entityScope: row.entityScope,
     position: row.position,
+    categoryId: voiceCategoryOf(row),
+    meeting,
     enabled: row.enabled,
     mode: row.mode,
     summary,
@@ -97,6 +101,7 @@ async function createChannel(c: Context<AppEnv>, viewer: Viewer, input: VoiceCha
     projectId,
     entityScope,
     position: last?.position === null || last?.position === undefined ? 0 : last.position + 1,
+    categoryId: null,
     enabled: true,
     mode: "voice",
     createdAt: now,
@@ -129,8 +134,8 @@ async function deleteChannel(c: Context<AppEnv>, viewer: Viewer, roomId: string)
 channelRoutes.get("/v1/voice/channels", async (c) => {
   const viewer = requireViewer(c);
   const listed = await visibleChannels(c, viewer);
-  const sums = await summaries(c, listed.map((l) => l.access));
-  return c.json<{ items: VoiceChannel[] }>({ items: listed.map((l, i) => toChannel(l.row, l.projectName, sums[i] as VoiceRoomSummary)) });
+  const [sums, meetings] = await Promise.all([summaries(c, listed.map((l) => l.access)), channelMeetings(c.var.db, viewer, listed.map((l) => l.row.id))]);
+  return c.json<{ items: VoiceChannel[] }>({ items: listed.map((l, i) => toChannel(l.row, l.projectName, sums[i] as VoiceRoomSummary, meetings.get(l.row.id) ?? null)) });
 });
 
 channelRoutes.post("/v1/voice/channels", async (c) => {

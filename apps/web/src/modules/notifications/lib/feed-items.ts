@@ -25,6 +25,7 @@ export const FEED_KIND: Record<NotificationKind, FeedKind> = {
   meeting_invite: "meeting",
   meeting_changed: "meeting",
   meeting_soon: "meeting",
+  meeting_started: "meeting",
   logbook_missing: "log-book",
   expense_submitted: "approval",
   expense_approved: "approval",

@@ -1,6 +1,6 @@
 import { schema } from "@big-brain/db";
 import type { VoiceJoinResult, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
-import { voiceJoinInput, voiceLeaveInput, voiceModerationInput, voiceRoomPatch, voiceRoomsQuery } from "@big-brain/validation";
+import { voiceJoinInput, voiceLeaveInput, voiceModerationInput, voiceRoomPatch, voiceRoomsQuery, voiceStageInput } from "@big-brain/validation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
@@ -13,6 +13,7 @@ import { canRead } from "../chat/access";
 import { CHANNEL_ROOMS_MOVED, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
 import { callRoutes } from "./call-routes";
 import { channelRoutes } from "./channel-routes";
+import { channelMeetings } from "./meetings";
 import { iceServers, newSession, requireVoiceConfig, voiceConfig } from "./realtime";
 import { presence } from "../../durable/voice-directory";
 import { summaries, toSummary, unwrap, voicePerson } from "./service";
@@ -58,8 +59,8 @@ routes.get("/v1/voice/rooms", async (c) => {
 routes.get("/v1/voice/rooms/:id", async (c) => {
   const viewer = requireViewer(c);
   const access = await requireRoom(c, viewer, c.req.param("id"));
-  const state = await roomStub(c.env, access.meta.roomId).snapshot(access.meta);
-  return c.json({ summary: toSummary(access, presence(state)), room: state, joinProblem: access.joinProblem });
+  const [state, meetings] = await Promise.all([roomStub(c.env, access.meta.roomId).snapshot(access.meta), access.meta.kind === "lounge" ? channelMeetings(c.var.db, viewer, [access.meta.roomId]) : Promise.resolve(new Map())]);
+  return c.json({ summary: toSummary(access, presence(state)), room: state, joinProblem: access.joinProblem, meeting: meetings.get(access.meta.roomId) ?? null });
 });
 
 routes.patch("/v1/voice/rooms/:id", async (c) => {
@@ -143,6 +144,37 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
     input.action === "mute" ? `Muted for the room in ${where}` : input.action === "move" ? `Moved from ${where} to ${toName ?? "another room"}` : `Disconnected from ${where}`;
   await auditInsert(db, c, { actorId: viewer.id, action, target: { type: "person", id: target.id, label: target.name }, details, metadata: { roomId: access.meta.roomId, devices: count } });
   return c.json({ devices: count });
+});
+
+/**
+ * The stage in a voice channel: start or end it, let someone speak, send them back to the audience, or lower a
+ * hand. Admins, Superadmins and the project's lead; audited.
+ */
+routes.post("/v1/voice/rooms/:id/stage", async (c) => {
+  const viewer = requireViewer(c);
+  const input = await parseBody(c, voiceStageInput);
+  const access = await requireRoom(c, viewer, c.req.param("id"));
+  if (access.meta.kind !== "lounge") invalid("Only voice channels have a stage.");
+  if (!access.canModerate) forbidden("Only Admins, Superadmins and the project's lead run the stage.");
+  const db = c.var.db;
+  const target = input.userId ? await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(eq(schema.users.id, input.userId)).get() : undefined;
+  if (input.userId && !target) notFound("That person");
+  const room = unwrap(await roomStub(c.env, access.meta.roomId).stage(input.action, viewer.id, input.userId));
+  const where = access.meta.name;
+  const details =
+    input.action === "start"
+      ? `Started a stage in ${where}`
+      : input.action === "end"
+        ? `Ended the stage in ${where}`
+        : input.action === "invite"
+          ? `Invited ${target?.name ?? "someone"} to speak in ${where}`
+          : input.action === "audience"
+            ? `Moved ${target?.name ?? "someone"} to the audience in ${where}`
+            : `Lowered ${target?.name ?? "someone"}'s hand in ${where}`;
+  if (input.action !== "lower") {
+    await auditInsert(db, c, { actorId: viewer.id, action: "voice.stage_changed", target: target ? { type: "person", id: target.id, label: target.name } : { type: "voice_room", id: access.meta.roomId, label: where }, details, metadata: { roomId: access.meta.roomId, action: input.action } });
+  }
+  return c.json({ room });
 });
 
 routes.route("/", channelRoutes);

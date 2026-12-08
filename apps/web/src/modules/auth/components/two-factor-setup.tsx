@@ -24,8 +24,8 @@ const STEPS = [
 export interface TwoFactorSetupProps {
   /** Account email, written into the recovery codes file. */
   email?: string;
-  /** Runs after the person confirms they saved the codes. */
-  onFinished: () => void;
+  /** Runs after the person confirms they saved the codes (app) or the email code worked, with the way they chose. */
+  onFinished: (method?: TwoFactorMethod) => void;
   /** Label of the final button. */
   finishLabel?: string;
   /** Shows the three-step Stepper. Off inside another stepper (the invite). */
@@ -45,8 +45,8 @@ export interface TwoFactorSetupProps {
 export function TwoFactorSetup({ methods = ["app"], ...props }: TwoFactorSetupProps) {
   const [method, setMethod] = useState<TwoFactorMethod | null>(methods.length === 1 ? (methods[0] ?? "app") : null);
   const back = methods.length > 1 ? () => setMethod(null) : undefined;
-  if (method === "app") return <AppSetup {...props} onChangeMethod={back} />;
-  if (method === "email") return <EmailSetup {...props} onChangeMethod={back} />;
+  if (method === "app") return <AppSetup {...props} onFinished={() => props.onFinished("app")} onChangeMethod={back} />;
+  if (method === "email") return <EmailSetup {...props} onFinished={() => props.onFinished("email")} onChangeMethod={back} />;
   return <MethodChoice methods={methods} headingLevel={props.headingLevel ?? 2} secondaryAction={props.secondaryAction} onChoose={setMethod} />;
 }
 
@@ -269,7 +269,7 @@ function EmailSetup({
         </Heading>
         <p className="type-body m-0 text-text-muted">Next time you sign in, we email a 6-digit code to {sentTo ?? "your address"} after your password. It works for 10 minutes.</p>
         <div>
-          <Button variant="solid" onClick={onFinished}>
+          <Button variant="solid" onClick={() => onFinished("email")}>
             {finishLabel}
           </Button>
         </div>

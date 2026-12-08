@@ -18,6 +18,7 @@ import { openDm } from "./dm";
 import { chunk } from "./ids";
 import { loadActiveChatPeople } from "./people";
 import { upsertReadRow } from "./read-state";
+import { categoriesFor } from "./categories";
 import { buildSummaries, conversationMembers, groupChannels, toDetail, type ConvEntry } from "./views";
 
 /** Conversation-level routes (docs/07-api, "Chat"). Messages are in message-routes.ts. */
@@ -60,7 +61,7 @@ async function readableEntries(c: Context<AppEnv>, viewer: Viewer): Promise<Conv
 conversationRoutes.get("/v1/conversations", async (c) => {
   const viewer = requireViewer(c);
   const summaries = await buildSummaries(c, viewer, await readableEntries(c, viewer));
-  return c.json(groupChannels(summaries, viewer));
+  return c.json(groupChannels(summaries, viewer, await categoriesFor(c.var.db, viewer, summaries)));
 });
 
 conversationRoutes.get("/v1/conversations/unread-count", async (c) => {

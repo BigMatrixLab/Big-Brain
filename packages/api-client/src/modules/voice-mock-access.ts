@@ -5,6 +5,8 @@ import { hasLevel, notFound, viewer } from "../mock/transport";
 import { CHANNEL_SEEDS } from "./chat";
 import { PROJECT_EXTRAS } from "./projects-seed";
 import { VOICE_CHANNEL_SEEDS, type VoiceChannelSeed } from "./voice-channels-seed";
+import { voiceChannelCategory } from "@big-brain/shared";
+import { registerVoiceCategoryLookup } from "./chat-categories-mock";
 
 /*
  * The mock's voice access rules, the same as apps/api/src/modules/voice/access.ts:
@@ -44,6 +46,11 @@ function projectMembers(projectId: string): string[] {
   const base = projectSeeds.find((p) => p.id === projectId);
   return base ? [...base.memberIds, ...(PROJECT_EXTRAS[projectId]?.extraMemberIds ?? [])] : [];
 }
+
+registerVoiceCategoryLookup((id) => {
+  const c = findChannel(id);
+  return c ? voiceChannelCategory(c) : undefined;
+});
 
 export function canSeeChannel(c: VoiceChannelSeed, who: Person = viewer()): boolean {
   if (hasLevel("admin", who)) return true;

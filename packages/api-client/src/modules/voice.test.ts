@@ -83,3 +83,84 @@ describe("voice mock", () => {
     expect((await api.voice.channels()).some((c) => c.id === lab.id)).toBe(false);
   });
 });
+
+describe("voice channel chat (mock)", () => {
+  const events = (roomId: string, deviceId: string) => {
+    const got: import("@big-brain/types").VoiceRoomEvent[] = [];
+    const conn = api.voice.connectRoom(roomId, deviceId, "token", { onEvent: (e) => got.push(e), onStatus: () => undefined });
+    return { got, conn };
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+
+  it("sends the chat so far on connect, delivers new messages, and deletes the chat when the room empties", async () => {
+    as("usr_misbah");
+    await api.voice.join("lng_lab", joinInput("device-chat"));
+    const a = events("lng_lab", "device-chat");
+    await tick();
+    expect(a.got.find((e) => e.type === "chat_history")).toEqual({ type: "chat_history", messages: [] });
+    a.conn.send({ type: "chat", text: "  Back in five  " });
+    a.conn.send({ type: "chat", text: "   " });
+    await tick();
+    const sent = a.got.filter((e) => e.type === "chat");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ message: { userId: "usr_misbah", text: "Back in five" } });
+    a.conn.close();
+    await api.voice.leave("lng_lab", "device-chat");
+    await api.voice.join("lng_lab", joinInput("device-chat-2"));
+    const b = events("lng_lab", "device-chat-2");
+    await tick();
+    expect(b.got.find((e) => e.type === "chat_history")).toEqual({ type: "chat_history", messages: [] });
+    b.conn.close();
+  });
+
+  it("has no chat in a DM call", async () => {
+    await api.voice.join("dm_misbah_nadia", joinInput("device-dm"));
+    const c = events("dm_misbah_nadia", "device-dm");
+    await tick();
+    expect(c.got.some((e) => e.type === "chat_history")).toBe(false);
+    c.conn.close();
+  });
+});
+
+describe("stage, hands and presence (mock)", () => {
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+
+  it("keeps the audience muted until invited, with raised hands", async () => {
+    as("usr_misbah");
+    await api.voice.join("lng_scriptor", joinInput("device-aud"));
+    const conn = api.voice.connectRoom("lng_scriptor", "device-aud", "t", { onEvent: () => undefined, onStatus: () => undefined });
+    await expect(api.voice.stage("lng_scriptor", "start")).rejects.toMatchObject({ code: "forbidden" });
+    as("usr_farhan");
+    const started = await api.voice.stage("lng_scriptor", "start");
+    expect(started).toMatchObject({ stage: true, speakerIds: ["usr_farhan"] });
+    expect(started.devices.find((d) => d.deviceId === "device-aud")?.muted).toBe(true);
+    as("usr_misbah");
+    conn.send({ type: "state", muted: false });
+    conn.send({ type: "hand", raised: true });
+    await tick();
+    let room = (await api.voice.room("lng_scriptor")).room;
+    expect(room.devices.find((d) => d.deviceId === "device-aud")?.muted).toBe(true);
+    expect(room.hands.map((h) => h.userId)).toEqual(["usr_misbah"]);
+    as("usr_farhan");
+    room = await api.voice.stage("lng_scriptor", "invite", "usr_misbah");
+    expect(room).toMatchObject({ speakerIds: ["usr_farhan", "usr_misbah"], hands: [] });
+    as("usr_misbah");
+    conn.send({ type: "state", muted: false });
+    await tick();
+    expect((await api.voice.room("lng_scriptor")).room.devices.find((d) => d.deviceId === "device-aud")?.muted).toBe(false);
+    conn.close();
+  });
+
+  it("pushes presence: the full list first, then each change", async () => {
+    as("usr_misbah");
+    const got: import("@big-brain/types").VoicePresenceEvent[] = [];
+    const stop = api.voice.connectPresence((e) => got.push(e));
+    await tick();
+    expect(got[0]?.full).toBe(true);
+    expect(got[0]?.rooms.lng_scriptor?.map((p) => p.id)).toEqual(["usr_farhan", "usr_imran"]);
+    await api.voice.join("lng_scriptor", joinInput("device-pres"));
+    await tick();
+    expect(got.at(-1)?.rooms.lng_scriptor?.map((p) => p.id)).toContain("usr_misbah");
+    stop();
+  });
+});

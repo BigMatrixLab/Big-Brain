@@ -1,0 +1,162 @@
+"use client";
+
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { MessageSquare, SendHorizontal, X } from "lucide-react";
+import { formatTime } from "@big-brain/shared";
+import type { VoiceChatMessage } from "@big-brain/types";
+import { Avatar, Button, EmptyState, IconButton, cx } from "@big-brain/ui";
+import type { VoiceEngine } from "../lib/engine";
+
+const MAX_CHARS = 500;
+/** Messages from the same person this close together share one name line. */
+const GROUP_MS = 5 * 60_000;
+
+/** The voice channel's chat, from the engine's own store (so speaking changes never re-render it). */
+export function useVoiceChat(engine: VoiceEngine): VoiceChatMessage[] {
+  return useSyncExternalStore(engine.subscribeChat, engine.getChat, engine.getChat);
+}
+
+const MessageList = memo(function MessageList({ messages, myId }: { messages: VoiceChatMessage[]; myId: string }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const atBottom = useRef(true);
+  const last = messages.at(-1);
+  // Follow new messages while the reader is at the bottom, and always after their own.
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (el && (atBottom.current || last?.userId === myId)) el.scrollTop = el.scrollHeight;
+  }, [messages.length, last?.userId, myId]);
+
+  if (messages.length === 0) {
+    return (
+      <div className="bb-vc-chat__empty">
+        <EmptyState icon={MessageSquare} title="No messages yet" headingLevel={3}>
+          Share a link or a note with the people in the call.
+        </EmptyState>
+      </div>
+    );
+  }
+  return (
+    <ol
+      ref={listRef}
+      className="bb-vc-chat__list"
+      aria-label="Messages in this call"
+      aria-live="polite"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+      }}
+    >
+      {messages.map((m, i) => {
+        const prev = messages[i - 1];
+        const cont = !!prev && prev.userId === m.userId && Date.parse(m.at) - Date.parse(prev.at) < GROUP_MS;
+        return (
+          <li key={m.id} className={cx("bb-vc-chat__msg", cont && "is-cont")}>
+            <span className="bb-vc-chat__side" aria-hidden>{cont ? null : <Avatar name={m.name} src={m.avatarUrl} size="sm" />}</span>
+            <div className="bb-vc-chat__body">
+              {cont ? null : (
+                <p className="bb-vc-chat__meta">
+                  <span className="bb-vc-chat__name">{m.userId === myId ? "You" : m.name}</span>
+                  <time dateTime={m.at}>{formatTime(m.at)}</time>
+                </p>
+              )}
+              <p className="bb-vc-chat__text">{m.text}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+});
+
+export interface VoiceChatPanelProps {
+  engine: VoiceEngine;
+  myId: string;
+  /** The room socket is up; messages can be sent. */
+  connected: boolean;
+  /** Phones and tablets: back to the call. */
+  onClose: () => void;
+}
+
+/**
+ * The chat inside a voice channel, beside the call (Discord style). Only people in the call see it,
+ * and it is deleted when the call ends: nothing is kept.
+ */
+export function VoiceChatPanel({ engine, myId, connected, onClose }: VoiceChatPanelProps) {
+  const messages = useVoiceChat(engine);
+  const [text, setText] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const send = () => {
+    if (engine.sendChat(text)) {
+      setText("");
+      inputRef.current?.focus();
+    }
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      send();
+    }
+  };
+  const left = MAX_CHARS - text.length;
+  return (
+    <aside className="bb-vc-chat" aria-label="Chat in this call">
+      <div className="bb-vc-chat__head">
+        <div className="min-w-0">
+          <h2 className="bb-vc-chat__title">Chat</h2>
+          <p className="bb-vc-chat__note">Only people in the call see this. It is deleted when the call ends.</p>
+        </div>
+        <IconButton className="bb-vc-chat__close" label="Back to the call" tooltip="Back to the call" icon={X} onClick={onClose} />
+      </div>
+      <MessageList messages={messages} myId={myId} />
+      <form
+        className="bb-vc-chat__form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <label className="bb-sr" htmlFor="vc-chat-input">
+          Message the call
+        </label>
+        <textarea
+          id="vc-chat-input"
+          ref={inputRef}
+          className="bb-input bb-vc-chat__input"
+          rows={1}
+          maxLength={MAX_CHARS}
+          placeholder={connected ? "Message the call" : "Reconnecting..."}
+          disabled={!connected}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
+        />
+        <Button variant="solid" icon={SendHorizontal} disabled={!connected || !text.trim()} aria-label="Send" type="submit" className="bb-vc-chat__send">
+          <span className="bb-sr">Send</span>
+        </Button>
+      </form>
+      {left < 60 ? <p className="bb-vc-chat__left">{left} characters left</p> : null}
+    </aside>
+  );
+}
+
+/** Phones and tablets: opens the chat over the call, with the number of messages. */
+export function VoiceChatButton({ engine, onOpen }: { engine: VoiceEngine; onOpen: () => void }) {
+  const messages = useVoiceChat(engine);
+  const [seen, setSeen] = useState(0);
+  useEffect(() => {
+    if (messages.length < seen) setSeen(messages.length);
+  }, [messages.length, seen]);
+  const fresh = messages.length - seen;
+  return (
+    <Button
+      className="bb-vc-chatbtn"
+      icon={MessageSquare}
+      onClick={() => {
+        setSeen(messages.length);
+        onOpen();
+      }}
+    >
+      {fresh > 0 ? `Chat (${fresh})` : "Chat"}
+    </Button>
+  );
+}

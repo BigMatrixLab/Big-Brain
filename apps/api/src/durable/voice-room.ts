@@ -1,10 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
-import type { VoiceModerationAction, VoiceRoomEvent, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
+import type { VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
 import { voiceClientMessage } from "@big-brain/validation";
 import type { Env } from "../env";
 import { presence } from "./voice-directory";
 import {
+  addChat,
+  normalizeRoom,
+  setHand,
+  stageAction,
   callLine,
+  canChat,
   deviceLabel,
   emptyRoom,
   expireRing,
@@ -58,6 +63,8 @@ interface SocketInfo {
 export type RoomResult<T> = { ok: true; value: T } | { ok: false; status: number; code: "not_found" | "forbidden" | "conflict"; message: string };
 
 const SWEEP_MS = 10_000;
+/** Speaking changes reach the presence sockets at most this often per room. */
+const SPEAKING_PUSH_MS = 700;
 
 function ok<T>(value: T): RoomResult<T> {
   return { ok: true, value };
@@ -72,12 +79,19 @@ export class VoiceRoom extends DurableObject<Env> {
   private readonly lastSound = new Map<string, number>();
   /** The last people list sent to the directory. */
   private lastPresence = "";
+  /** Voice channels: this call's chat. Kept in storage (key "chat") and deleted when the call ends. */
+  private chat: VoiceChatMessage[] = [];
+  /** Chat rate limit per device. In memory only, like the soundboard's. */
+  private readonly lastChat = new Map<string, number>();
+  /** A pending speaking push to the directory (at most one every SPEAKING_PUSH_MS). */
+  private speakingTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
-      this.data = (await ctx.storage.get<RoomData>("room")) ?? emptyRoom();
+      this.data = normalizeRoom(await ctx.storage.get<RoomData>("room"));
       this.meta = (await ctx.storage.get<RoomMeta>("meta")) ?? null;
+      this.chat = (await ctx.storage.get<VoiceChatMessage[]>("chat")) ?? [];
     });
     // Browsers ping every 15 seconds; the runtime answers without waking the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -153,6 +167,15 @@ export class VoiceRoom extends DurableObject<Env> {
     return ok(devices.length);
   }
 
+  /** A moderator's stage action (the Worker checked they may moderate). Voice channels only. */
+  async stage(action: VoiceStageAction, actorId: string, userId?: string): Promise<RoomResult<VoiceRoomState>> {
+    if (this.meta?.kind !== "lounge") return { ok: false, status: 409, code: "conflict", message: "Only voice channels have a stage." };
+    if (isEmpty(this.data)) return { ok: false, status: 409, code: "conflict", message: "Nobody is in the call." };
+    if (userId && !this.data.devices.some((d) => d.userId === userId)) return { ok: false, status: 404, code: "not_found", message: "That person is not in the room any more." };
+    if (stageAction(this.data, action, actorId, userId)) await this.commit();
+    return ok(this.state());
+  }
+
   /** The room was switched off: everyone leaves. */
   async shutDown(): Promise<number> {
     const devices = this.data.devices.map((d) => d.deviceId);
@@ -215,6 +238,9 @@ export class VoiceRoom extends DurableObject<Env> {
         joinedAt: new Date(d.joinedAt).toISOString(),
       })),
       ring: this.data.ring,
+      stage: this.data.stage,
+      speakerIds: this.data.speakers,
+      hands: this.data.hands.map((h) => ({ userId: h.userId, at: new Date(h.at).toISOString() })),
     };
   }
 
@@ -222,6 +248,8 @@ export class VoiceRoom extends DurableObject<Env> {
   private async commit(lastUserId?: string): Promise<void> {
     if (isEmpty(this.data) && this.data.startedAt !== null) {
       const { lengthMs, peak } = reset(this.data, Date.now());
+      // The call ended: its chat goes with it.
+      await this.clearChat();
       if (this.meta?.kind === "dm" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, lengthMs);
     }
     await this.ctx.storage.put("room", this.data);
@@ -229,6 +257,31 @@ export class VoiceRoom extends DurableObject<Env> {
     this.broadcast({ type: "room", room: state });
     await this.publishPresence(state);
     if ((!isEmpty(this.data) || this.data.ring) && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+  }
+
+  private async clearChat(): Promise<void> {
+    this.lastChat.clear();
+    if (this.chat.length === 0) return;
+    this.chat = [];
+    await this.ctx.storage.delete("chat");
+  }
+
+  /** Only voice channels have a chat; a DM call has its own conversation. */
+  private get hasChat(): boolean {
+    return this.meta?.kind === "lounge";
+  }
+
+  /** Tells the presence sockets who is speaking, once the burst settles (trailing, so the last state always goes out). */
+  private queueSpeakingPush(): void {
+    if (this.speakingTimer) return;
+    this.speakingTimer = setTimeout(() => {
+      this.speakingTimer = null;
+      const roomId = this.meta?.roomId;
+      if (!roomId) return;
+      void this.env.VOICE_DIRECTORY.get(this.env.VOICE_DIRECTORY.idFromName("main"))
+        .speaking(roomId, presence(this.state()))
+        .catch(() => undefined);
+    }, SPEAKING_PUSH_MS);
   }
 
   /** Tells the voice directory who is here, when that changed (speaking is left out: it changes too often). */
@@ -350,13 +403,15 @@ export class VoiceRoom extends DurableObject<Env> {
     markConnected(this.data, deviceId);
     await this.ctx.storage.put("room", this.data);
     server.send(JSON.stringify({ type: "room", room: this.state() } satisfies VoiceRoomEvent));
+    if (this.hasChat) server.send(JSON.stringify({ type: "chat_history", messages: this.chat } satisfies VoiceRoomEvent));
     this.broadcast({ type: "room", room: this.state() });
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (typeof message !== "string" || message.length > 500) return;
+    // A chat message of 500 characters can take up to 6 times that once escaped as JSON.
+    if (typeof message !== "string" || message.length > 4000) return;
     const me = ws.deserializeAttachment() as SocketInfo | null;
     if (!me) return;
     let raw: unknown;
@@ -374,13 +429,19 @@ export class VoiceRoom extends DurableObject<Env> {
         if (setSpeaking(this.data, me.deviceId, msg.speaking, now)) {
           await this.ctx.storage.put("room", this.data);
           this.broadcast({ type: "speaking", deviceId: me.deviceId, speaking: msg.speaking });
+          this.queueSpeakingPush();
         }
         return;
       case "state": {
         const { type: _type, ...patch } = msg;
         if (patchDevice(this.data, me.deviceId, patch)) await this.commit();
+        // Refused (an unmute from the audience): tell the device, so it goes back to muted.
+        else if (patch.muted === false) ws.send(JSON.stringify({ type: "room", room: this.state() } satisfies VoiceRoomEvent));
         return;
       }
+      case "hand":
+        if (setHand(this.data, me.userId, msg.raised, now)) await this.commit();
+        return;
       case "take_sound":
         if (takeSound(this.data, me.deviceId)) await this.commit();
         return;
@@ -390,6 +451,23 @@ export class VoiceRoom extends DurableObject<Env> {
         if (!d || d.soundElsewhere || now - (this.lastSound.get(me.deviceId) ?? 0) < 3000) return;
         this.lastSound.set(me.deviceId, now);
         this.broadcast({ type: "sound", deviceId: me.deviceId, userId: me.userId, soundId: msg.soundId });
+        return;
+      }
+      case "chat": {
+        if (!this.hasChat || !canChat(this.data, me.deviceId, me.userId, now, this.lastChat.get(me.deviceId))) return;
+        this.lastChat.set(me.deviceId, now);
+        const person = this.data.people[me.userId];
+        const message: VoiceChatMessage = {
+          id: `${now.toString(36)}-${crypto.randomUUID().slice(0, 8)}`,
+          userId: me.userId,
+          name: person?.name ?? "Someone",
+          ...(person?.avatarUrl ? { avatarUrl: person.avatarUrl } : {}),
+          text: msg.text,
+          at: new Date(now).toISOString(),
+        };
+        this.chat = addChat(this.chat, message);
+        await this.ctx.storage.put("chat", this.chat);
+        this.broadcast({ type: "chat", message });
         return;
       }
     }

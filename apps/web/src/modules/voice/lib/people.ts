@@ -13,6 +13,10 @@ export interface RoomPerson {
   cameraDevice: string | null;
   /** The device that is live, if any. */
   liveDevice: string | null;
+  /** Their hand is up. */
+  handUp: boolean;
+  /** On a stage: they may talk. Always true without a stage. */
+  speaker: boolean;
 }
 
 export function roomPeople(room: VoiceRoomState | null, myUserId: string): RoomPerson[] {
@@ -30,6 +34,8 @@ export function roomPeople(room: VoiceRoomState | null, myUserId: string): RoomP
         deafened: live.length > 0 && live.every((d) => d.deafened),
         cameraDevice: devices.find((d) => d.camera)?.deviceId ?? null,
         liveDevice: devices.find((d) => d.sharing)?.deviceId ?? null,
+        handUp: (room.hands ?? []).some((h) => h.userId === person.id),
+        speaker: !room.stage || (room.speakerIds ?? []).includes(person.id),
       };
     })
     .filter((p) => p.devices.length > 0);
@@ -37,6 +43,7 @@ export function roomPeople(room: VoiceRoomState | null, myUserId: string): RoomP
 
 /** One line under a person's name: "Sharing screen", "Speaking", "Muted", "Deafened" or "In the room". */
 export function personLine(p: RoomPerson): string {
+  if (p.handUp) return "Hand raised";
   if (p.liveDevice) return "Sharing screen";
   if (p.speaking) return "Speaking";
   if (p.deafened) return "Deafened";

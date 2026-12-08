@@ -54,5 +54,19 @@ export const conversationMeInput = z
   .object({ muted: z.boolean().optional(), clearClutter: z.boolean().optional() })
   .refine((v) => v.muted !== undefined || v.clearClutter !== undefined, { message: "Send muted or clearClutter." });
 
+const categoryName = z.string().trim().min(1, "Name the category.").max(40, "Keep the name under 40 characters.");
+
+/** POST /v1/chat/categories and PATCH /v1/chat/categories/:id */
+export const chatCategoryInput = z.object({ name: categoryName });
+
+/** PUT /v1/chat/categories/order: every category id in the new order. */
+export const chatCategoryOrderInput = z.object({ ids: z.array(z.string().min(1).max(120)).min(1).max(300) });
+
+/** PUT /v1/chat/categories/:id/channels: the channels the category holds, in order. */
+export const chatCategoryPlacementInput = z.object({
+  text: z.array(z.string().min(1).max(120)).max(300),
+  voice: z.array(z.string().min(1).max(120)).max(300),
+});
+
 export type SendMessageBody = z.infer<typeof sendMessageInput>;
 export type CreateConversationBody = z.infer<typeof createConversationInput>;

@@ -1,10 +1,24 @@
 # Voice, video and screen sharing: plan
 
-Status: planned, all decisions made, not started (after the Standard redesign). Written 2026-11-21.
+Status: built (voice channels, DM calls, video, Go live). Written 2026-11-21; see "Update 2026-12-08" below for how it works now.
 
 This plan adds live voice rooms, video and screen sharing to Big Brain, with the feel of Discord voice channels: drop in, talk, share, drop out. It is built in Big Brain's own design (both themes), not as a copy of Discord's look or name.
 
 The feature plan currently lists "Voice and video calls" as out of scope and says chat has "No voice or video calls". Approving this plan changes both lines (see "Docs to update").
+
+## Update 2026-12-08: voice channels in Chat categories
+- Text channels no longer have rooms. Voice happens in **voice channels** (made by Admins and Superadmins, one per project to start with) and in DM calls.
+- Chat's sidebar is Discord style: **categories** hold text and voice channels together. Every channel has an automatic category: Information (read-only channels such as #announcements), one per project, Channels (everyone), Company and Lab. Admins and Superadmins add their own categories, rename, reorder and delete them, and move channels between them (drag, or the channel's Arrange menu). Deleting a category deletes no channel: its channels go back to their own categories. Members see the result and cannot change it.
+- Each person can collapse categories; the choice is kept in their browser. A collapsed category still shows the open channel, unread ones and the voice channel you are in.
+- Opening a voice channel shows who is inside and a Join button; nobody joins by clicking a row.
+- Only Admins and Superadmins create channels and categories.
+- Each voice channel has a **chat beside the call** (over it on phones and tablets). Only people in the call read and post. It lives in the room's VoiceRoom Durable Object (storage key `chat`, the newest 200 messages, one message per device every half second, 500 characters each) and is deleted when the call ends, that is when the last device leaves. It is never written to D1, the audit log or anywhere else. DM calls have no separate chat: the DM is the conversation.
+- Code: `packages/shared/src/chat-categories.ts` (the automatic rules), `apps/api/src/modules/chat/categories.ts` (routes), migration `0018_chat_categories.sql`.
+
+## Update 2026-12-08: phase 3
+- **Live presence.** The chat list opens one presence socket (`/ws/voice/presence`) on the VoiceDirectory Durable Object. The Worker passes in the voice channels and DM calls the person may see when the socket opens; every join, leave, mute, camera, live and speaking change for those rooms is pushed at once. Speaking is forwarded by the room at most every 0.7 seconds and never stored. The voice channel list itself (names, meetings) is checked once a minute.
+- **Meetings in voice channels.** A meeting whose link is a Big Brain room (`/voice/?room=lng_...`) is held in that voice channel. The channel row shows its start time (or "Meeting now") from 12 hours before until it ends, for people invited to it (and Admins); the room's head links to it. When it starts, everyone invited gets "<title> is starting now" (push, same preference as "Meeting starting soon") linking straight to the voice channel. Sent once by the 5-minute job.
+- **Stage and raised hands.** In a voice channel anyone in the call can raise a hand. Admins, Superadmins and the project's lead can start a stage: only speakers may unmute (enforced by the room, not just the buttons), everyone else is muted and listens. Moderators let people speak, send them back to the audience, lower hands, and end the stage. Stage changes are in the audit log. The stage and hands end with the call.
 
 ## Owner input (2026-11-21)
 

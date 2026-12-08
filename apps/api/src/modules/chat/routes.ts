@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
+import { categoryRoutes } from "./categories";
 import { conversationRoutes } from "./conversation-routes";
 import "./files";
 import { messageRoutes } from "./message-routes";
@@ -8,4 +9,5 @@ import { messageRoutes } from "./message-routes";
 export const routes = new Hono<AppEnv>();
 
 routes.route("/", conversationRoutes);
+routes.route("/", categoryRoutes);
 routes.route("/", messageRoutes);

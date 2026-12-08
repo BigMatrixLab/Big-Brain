@@ -8,6 +8,7 @@ import { IconButton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
 import { roomPeople } from "../lib/people";
+import { usePushedPresence } from "../lib/presence";
 import { initials } from "../lib/format";
 import { useVoice } from "./voice-provider";
 
@@ -81,10 +82,12 @@ function Word({ p }: { p: VoicePresencePerson }) {
 /** The people in a conversation's room, under its row in the chat list. The room the viewer is in shows live state. */
 export function RoomPresence({ conversationId, summary }: { conversationId: string; summary: VoiceRoomSummary | undefined }) {
   const { snap } = useVoice();
+  const pushed = usePushedPresence(conversationId);
   const live = snap.roomId === conversationId && snap.room ? roomPeople(snap.room, "") : null;
+  // The room you are in shows its live state; others what the presence socket pushed, else the last list.
   const people: VoicePresencePerson[] = live
     ? live.map((p) => ({ ...p.person, speaking: p.speaking, muted: p.muted, camera: !!p.cameraDevice, sharing: !!p.liveDevice, devices: p.devices.length }))
-    : (summary?.people ?? []);
+    : (pushed ?? summary?.people ?? []);
   if (people.length === 0) return null;
   return (
     <ul className="bb-vc-in" aria-label={`In the voice room, ${people.length}`}>

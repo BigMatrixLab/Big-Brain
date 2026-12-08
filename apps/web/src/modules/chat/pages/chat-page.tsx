@@ -16,7 +16,8 @@ import { VoiceRoomView } from "@/modules/voice/components/voice-room-view";
 import { ChannelList } from "../components/channel-list";
 import { Conversation } from "../components/conversation";
 import { NewChannelDialog, NewMessageDialog } from "../components/new-conversation-dialogs";
-import { adjacentChannel, channelOrder, chatHref, patchChannel } from "../lib/chat-view";
+import { sidebarOrder } from "../lib/categories";
+import { adjacentChannel, chatHref, patchChannel } from "../lib/chat-view";
 import { useIsDesktop } from "../lib/use-is-desktop";
 
 const LAST_KEY = "bb.chat.last";
@@ -66,7 +67,7 @@ export default function ChatPage() {
     [viewer],
   );
 
-  const order = useMemo(() => (channels.status === "ready" ? channelOrder(channels.data).map((c) => c.id) : []), [channels.status, channels.data]);
+  const order = useMemo(() => (channels.status === "ready" ? sidebarOrder(channels.data).map((c) => c.id) : []), [channels.status, channels.data]);
 
   // Wide screens always show a conversation: the last one, or the first in the list.
   useEffect(() => {
@@ -150,9 +151,19 @@ export default function ChatPage() {
     [router],
   );
 
+  // "Add a channel" on a category: the new channel goes into that category, last.
+  const [newIn, setNewIn] = useState<string | null>(null);
   const opened = (channel: ChannelSummary) => {
     setDialog(null);
-    channels.reload();
+    const target = dialog === "channel" ? newIn : null;
+    setNewIn(null);
+    if (target && channel.categoryId !== target && channels.status === "ready") {
+      const inside = sidebarOrder(channels.data).filter((c) => c.categoryId === target).map((c) => c.id);
+      void api.chat
+        .placeInCategory(target, { text: [...inside, channel.id], voice: [] })
+        .catch(() => undefined)
+        .finally(channels.reload);
+    } else channels.reload();
     router.push(chatHref(channel.id), { scroll: false });
   };
 
@@ -189,7 +200,11 @@ export default function ChatPage() {
               groups={channels.data}
               activeId={channelId}
               activeVoiceId={voiceId}
-              onNewChannel={() => setDialog("channel")}
+              onNewChannel={(categoryId) => {
+                setNewIn(categoryId ?? null);
+                setDialog("channel");
+              }}
+              onChanged={channels.reload}
               onNewMessage={() => setDialog("message")}
             />
           )}
@@ -234,7 +249,14 @@ export default function ChatPage() {
 
       <NewMessageDialog open={dialog === "message"} onClose={() => setDialog(null)} onOpened={opened} />
       {channels.status === "ready" && channels.data.canCreateChannel && (
-        <NewChannelDialog open={dialog === "channel"} onClose={() => setDialog(null)} onCreated={opened} />
+        <NewChannelDialog
+          open={dialog === "channel"}
+          onClose={() => {
+            setDialog(null);
+            setNewIn(null);
+          }}
+          onCreated={opened}
+        />
       )}
     </>
   );

@@ -70,6 +70,8 @@ function channel(id: string, name: string, kind: ChannelSummary["kind"] = "compa
     canPost: true,
     postRestriction: null,
     lastMessageAt: null,
+    categoryId: null,
+    position: 0,
   };
 }
 

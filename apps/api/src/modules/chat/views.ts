@@ -1,5 +1,5 @@
 import { schema } from "@big-brain/db";
-import type { ChannelDetail, ChannelGroups, ChannelSummary, ChatPerson } from "@big-brain/types";
+import type { ChannelDetail, ChannelGroups, ChannelSummary, ChatCategory, ChatPerson } from "@big-brain/types";
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
@@ -7,6 +7,7 @@ import { apiOrigin } from "../../common/people";
 import { isAdmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
 import { canArchiveConversation, postRestrictionFor, type ConversationRow, type MemberRow } from "./access";
+import { textCategoryOf } from "./categories";
 import { isDemo } from "./do-client";
 import { chunk } from "./ids";
 import { loadChatPeople } from "./people";
@@ -94,6 +95,8 @@ export async function buildSummaries(c: Context<AppEnv>, viewer: Viewer, entries
       canPost: restriction === null,
       postRestriction: restriction,
       lastMessageAt: iso(conv.lastMessageAt),
+      categoryId: textCategoryOf(conv),
+      position: conv.position,
     };
   });
 }
@@ -134,7 +137,7 @@ export function toDetail(summary: ChannelSummary, members: ChatPerson[], pinnedC
 }
 
 /** The sidebar's four groups, sorted as the mock does. */
-export function groupChannels(list: ChannelSummary[], viewer: Pick<Viewer, "level">): ChannelGroups {
+export function groupChannels(list: ChannelSummary[], viewer: Pick<Viewer, "level">, categories: ChatCategory[] = []): ChannelGroups {
   const byRecent = (a: ChannelSummary, b: ChannelSummary) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "");
   // Archived channels go last in their group; the sidebar hides them until "Show archived".
   const activeFirst = (kind: ChannelSummary["kind"]) => {
@@ -147,5 +150,7 @@ export function groupChannels(list: ChannelSummary[], viewer: Pick<Viewer, "leve
     private: activeFirst("private"),
     direct: list.filter((s) => s.kind === "dm").sort(byRecent),
     canCreateChannel: isAdmin(viewer),
+    categories,
+    canManageCategories: isAdmin(viewer),
   };
 }

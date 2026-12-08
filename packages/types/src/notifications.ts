@@ -14,6 +14,7 @@ export type NotificationKind =
   | "meeting_invite"
   | "meeting_changed"
   | "meeting_soon"
+  | "meeting_started"
   | "logbook_missing"
   | "expense_submitted"
   | "expense_approved"

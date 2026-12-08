@@ -299,5 +299,55 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-count { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/18px var(--font-body); color: var(--text-muted); }
 .bb-vc-count .bb-ico { width: 16px; height: 16px; }
 .bb-vc-count b { min-width: 24px; height: 22px; padding: 0 7px; border-radius: var(--vc-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 12px/22px var(--font-body); font-variant-numeric: tabular-nums; text-align: center; }
-.bb-vc-msub__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+/* The actions may shrink and wrap (Raise hand, Start stage and Go live beside the chat column). */
+.bb-vc-msub__acts { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; margin-left: auto; }
 @media (max-width: 767px) { .bb-vc-callview { padding: 12px 12px 96px; } .bb-vc-msub__acts { margin-left: 0; } }
+
+/* ---------- The chat inside a voice channel: beside the call from 1024px, over it on smaller screens ---------- */
+.bb-vc-split { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
+.bb-vc-split > .bb-vc-callview { flex: 1 1 auto; min-width: 0; }
+.bb-vc-chat { display: none; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+.bb-vc-chat__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 14px 12px 10px 16px; border-bottom: 1px solid var(--separator); }
+.bb-vc-chat__title { margin: 0; font: 600 15px/20px var(--font-display); color: var(--text); }
+.bb-vc-chat__note { margin: 2px 0 0; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+.bb-vc-chat__list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; margin: 0; padding: 12px 16px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.bb-vc-chat__empty { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 16px; }
+.bb-vc-chat__msg { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.bb-vc-chat__msg.is-cont { margin-top: -8px; }
+.bb-vc-chat__side { display: flex; flex: none; justify-content: center; width: 32px; }
+.bb-vc-chat__body { min-width: 0; flex: 1; }
+.bb-vc-chat__meta { display: flex; align-items: baseline; gap: 8px; margin: 0 0 1px; }
+.bb-vc-chat__name { font: 600 13px/18px var(--font-body); color: var(--text); }
+.bb-vc-chat__meta time { font: 400 11px/16px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bb-vc-chat__text { margin: 0; font: 400 14px/20px var(--font-body); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bb-vc-chat__form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--separator); }
+.bb-vc-chat__input { flex: 1; min-width: 0; min-height: 40px; max-height: 128px; padding-top: 9px; padding-bottom: 9px; resize: none; field-sizing: content; line-height: 20px; }
+.bb-vc-chat__send { flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; }
+.bb-vc-chat__left { margin: -6px 12px 10px; font: 400 11px/14px var(--font-body); color: var(--text-muted); text-align: right; }
+@media (min-width: 1024px) {
+  .bb-vc-split.has-chat > .bb-vc-chat { display: flex; flex: 0 0 320px; border-left: 1px solid var(--separator); }
+  .bb-vc-chat__close, .bb-vc-chatbtn { display: none !important; }
+}
+@media (max-width: 1023px) {
+  .bb-vc-split.is-chat-open > .bb-vc-chat { position: absolute; inset: 0; z-index: 6; display: flex; }
+  .bb-vc-split.is-chat-open > .bb-vc-callview { visibility: hidden; }
+}
+/* Phones: the call capsule floats over the bottom of the screen, so the message box sits above it. */
+@media (max-width: 767px) {
+  .bb-vc-split.is-chat-open .bb-vc-chat__form { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Stage, raised hands and meetings in voice channels ---------- */
+.bb-vc-stagebar { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 12px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.bb-vc-stagebar__note { display: flex; align-items: flex-start; gap: 8px; margin: 0; font: 400 13px/18px var(--font-body); color: var(--text); }
+.bb-vc-stagebar__note .bb-ico { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--accent-text, var(--accent)); }
+.bb-vc-hands { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bb-vc-hands > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+.bb-vc-hands > li > .bb-ico { width: 15px; height: 15px; color: var(--attention, #d97706); }
+.bb-vc-hands__name { font: 600 13px/18px var(--font-body); color: var(--text); }
+.bb-vc-hands__at { font: 400 12px/16px var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bb-vc-hands__acts { display: inline-flex; gap: 6px; margin-left: auto; }
+.bb-vc-handchip { position: absolute; top: 8px; left: 8px; z-index: 2; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--attention, #d97706); color: #fff; }
+.bb-vc-handchip .bb-ico { width: 14px; height: 14px; }
+.bb-vc-ch__meet { flex: none; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text, var(--accent)); font: 600 11px/16px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bb-vc-ch.is-open .bb-vc-ch__meet { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }

@@ -1,9 +1,11 @@
-import type { VoiceChannel, VoiceDevice, VoiceLineEvent, VoicePerson, VoiceRoomEvent, VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
+import type { VoiceChannel, VoiceChatMessage, VoicePresenceEvent, VoiceRoomState as RoomStateType, VoiceDevice, VoiceLineEvent, VoicePerson, VoiceRoomEvent, VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
 import { ApiError } from "../errors";
 import { personRef } from "../mock/fixtures";
 import { conflict, invalid, mockList, mockRead, mockWrite, notFound, viewer } from "../mock/transport";
 import { CHANNEL_SEEDS } from "./chat";
 import type { VoiceApi } from "./voice";
+import { voiceChannelCategory } from "@big-brain/shared";
+import { mockVoiceCategory } from "./chat-categories-mock";
 import { CHANNEL_ROOMS_MOVED, access, addChannel, findChannel, projectNameOf, removeChannel, resetMockChannels, visibleChannels } from "./voice-mock-access";
 
 /*
@@ -22,14 +24,18 @@ interface MockRoom {
 }
 
 const rooms = new Map<string, MockRoom>();
+/** Voice channels' chats, deleted when the room empties (same rule as the VoiceRoom Durable Object). */
+const chats = new Map<string, VoiceChatMessage[]>();
 const roomListeners = new Map<string, Set<(event: VoiceRoomEvent) => void>>();
 const lineListeners = new Set<(event: VoiceLineEvent) => void>();
+const presenceListeners = new Set<(event: VoicePresenceEvent) => void>();
 let doNotDisturb = false;
 let speakTimer: ReturnType<typeof setInterval> | undefined;
 
 /** Tests: forget every room. */
 export function resetMockVoice(): void {
   rooms.clear();
+  chats.clear();
   roomListeners.clear();
   resetMockChannels();
   doNotDisturb = false;
@@ -89,6 +95,9 @@ function roomOf(roomId: string): MockRoom {
         people: [...new Set(devices.map((d) => d.userId))].map(vp),
         devices,
         ring: null,
+        stage: false,
+        speakerIds: [],
+        hands: [],
       },
     };
     rooms.set(roomId, room);
@@ -124,18 +133,52 @@ function channelOf(id: string): VoiceChannel {
   const c = findChannel(id);
   if (!c) notFound("That voice channel");
   const s = summary(id);
-  return { id: c.id, name: c.name, projectId: c.projectId, projectName: projectNameOf(c), entityScope: c.entityScope, position: c.position, enabled: s.enabled, mode: s.mode, summary: s };
+  const placed = mockVoiceCategory(c.id, voiceChannelCategory(c), c.position);
+  return { id: c.id, name: c.name, projectId: c.projectId, projectName: projectNameOf(c), entityScope: c.entityScope, position: placed.position, categoryId: placed.categoryId, meeting: null, enabled: s.enabled, mode: s.mode, summary: s };
 }
 
 function emit(roomId: string, event: VoiceRoomEvent = { type: "room", room: structuredClone(roomOf(roomId).state) }): void {
   for (const listener of roomListeners.get(roomId) ?? []) setTimeout(() => listener(structuredClone(event)), 0);
+  // The presence socket hears about the room too (who, muted, live, speaking), like the API's voice directory.
+  if (presenceListeners.size > 0 && (event.type === "room" || event.type === "speaking")) {
+    const people = summary(roomId).people;
+    for (const listener of presenceListeners) setTimeout(() => listener({ type: "presence", rooms: { [roomId]: structuredClone(people) } }), 0);
+  }
+}
+
+/** On a stage only speakers may talk. */
+function canTalkIn(state: RoomStateType, userId: string): boolean {
+  return !state.stage || state.speakerIds.includes(userId);
+}
+
+/** A room's chat. The demo rooms start with a line or two from the people already talking. */
+function chatOf(roomId: string): VoiceChatMessage[] {
+  let log = chats.get(roomId);
+  if (!log) {
+    const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    log =
+      roomId === "lng_bangla_nlp"
+        ? [
+            { id: "vcm-demo-1", userId: "usr_tahmina", name: vp("usr_tahmina").name, text: "Sharing the corpus dashboard now. Shout if it is too small.", at: at(6) },
+            { id: "vcm-demo-2", userId: "usr_ayesha", name: vp("usr_ayesha").name, text: "Readable here. The tagging numbers look right.", at: at(4) },
+          ]
+        : [];
+    chats.set(roomId, log);
+  }
+  return log;
 }
 
 function syncPeople(state: VoiceRoomState): void {
   const ids = [...new Set(state.devices.map((d) => d.userId))];
   state.people = ids.map((id) => state.people.find((p) => p.id === id) ?? vp(id));
-  if (state.devices.length === 0) state.startedAt = null;
-  else state.startedAt ??= new Date().toISOString();
+  if (state.devices.length === 0) {
+    state.startedAt = null;
+    chats.delete(state.roomId);
+    state.stage = false;
+    state.speakerIds = [];
+  } else state.startedAt ??= new Date().toISOString();
+  state.hands = state.hands.filter((h) => ids.includes(h.userId));
+  state.speakerIds = state.speakerIds.filter((id) => ids.includes(id));
 }
 
 /** Demo speakers take turns while someone is connected, so the speaking ring moves. */
@@ -247,7 +290,7 @@ export function mockVoiceApi(): VoiceApi {
           d.speaking = false;
           handedOff.push(d.deviceId);
         }
-        room.state.devices.push(device(me, input.deviceId, { kind: input.kind, muted: input.muted, status: input.status, tracks: [], joinedAt: new Date().toISOString() }));
+        room.state.devices.push(device(me, input.deviceId, { kind: input.kind, muted: input.muted || !canTalkIn(room.state, me), status: input.status, tracks: [], joinedAt: new Date().toISOString() }));
         syncPeople(room.state);
         emit(id);
         return { room: room.state, deviceId: input.deviceId, sessionId: `mock-${input.deviceId}`, iceServers: [], socketToken: "mock", handedOff };
@@ -328,6 +371,7 @@ export function mockVoiceApi(): VoiceApi {
       setTimeout(() => {
         handlers.onStatus("open");
         emit(id);
+        if (rooms.get(id)?.state.kind === "lounge") handlers.onEvent({ type: "chat_history", messages: structuredClone(chatOf(id)) });
       }, 0);
       startDemoSpeaking();
       return {
@@ -343,6 +387,8 @@ export function mockVoiceApi(): VoiceApi {
           }
           if (message.type === "state") {
             const { type: _t, ...patch } = message;
+            // On a stage the audience cannot unmute; the room says so by sending the state back.
+            if (patch.muted === false && !canTalkIn(room.state, d.userId)) delete patch.muted;
             Object.assign(d, patch);
             if (patch.deafened) d.muted = true;
             if (d.muted) d.speaking = false;
@@ -350,6 +396,18 @@ export function mockVoiceApi(): VoiceApi {
             for (const other of room.state.devices) if (other.userId === d.userId) other.soundElsewhere = other.deviceId !== deviceId;
           } else if (message.type === "sound") {
             emit(id, { type: "sound", deviceId, userId: d.userId, soundId: message.soundId });
+            return;
+          } else if (message.type === "hand") {
+            const up = room.state.hands.some((h) => h.userId === d.userId);
+            if (message.raised === up) return;
+            room.state.hands = message.raised ? [...room.state.hands, { userId: d.userId, at: new Date().toISOString() }] : room.state.hands.filter((h) => h.userId !== d.userId);
+          } else if (message.type === "chat") {
+            const text = message.text.trim();
+            if (room.state.kind !== "lounge" || !text || text.length > 500) return;
+            const person = room.state.people.find((p) => p.id === d.userId) ?? vp(d.userId);
+            const chat: VoiceChatMessage = { id: `vcm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, userId: d.userId, name: person.name, ...(person.avatarUrl ? { avatarUrl: person.avatarUrl } : {}), text, at: new Date().toISOString() };
+            chats.set(id, [...chatOf(id), chat].slice(-200));
+            emit(id, { type: "chat", message: chat });
             return;
           }
           emit(id);
@@ -363,5 +421,51 @@ export function mockVoiceApi(): VoiceApi {
       lineListeners.add(onEvent);
       return () => lineListeners.delete(onEvent);
     },
+    connectPresence: (onEvent) => {
+      presenceListeners.add(onEvent);
+      const ids = [...visibleChannels().map((c) => c.id), ...CHANNEL_SEEDS.filter((c) => c.kind === "dm" && c.memberIds?.includes(viewer().id)).map((c) => c.id)];
+      setTimeout(() => {
+        const roomsNow: Record<string, ReturnType<typeof summary>["people"]> = {};
+        for (const id of ids) {
+          try {
+            roomsNow[id] = summary(id).people;
+          } catch {
+            // Not a room the viewer can use.
+          }
+        }
+        onEvent({ type: "presence", rooms: roomsNow, full: true });
+      }, 0);
+      return () => presenceListeners.delete(onEvent);
+    },
+    stage: (id, action, userId) =>
+      mockWrite(() => {
+        const a = access(id);
+        if (a.kind !== "lounge") invalid("Only voice channels have a stage.");
+        if (!a.canModerate) throw new ApiError("forbidden", "Only Admins, Superadmins and the project's lead run the stage.", 403);
+        const s = roomOf(id).state;
+        if (s.devices.length === 0) conflict("Nobody is in the call.");
+        const me = viewer().id;
+        const mute = (uid: string) => {
+          for (const d of s.devices) if (d.userId === uid) Object.assign(d, { muted: true, speaking: false });
+        };
+        if (action === "start" && !s.stage) {
+          s.stage = true;
+          s.speakerIds = [me];
+          for (const uid of new Set(s.devices.map((d) => d.userId))) if (uid !== me) mute(uid);
+        } else if (action === "end") {
+          s.stage = false;
+          s.speakerIds = [];
+        } else if (action !== "start") {
+          if (!userId || !s.devices.some((d) => d.userId === userId)) notFound("That person");
+          s.hands = s.hands.filter((h) => h.userId !== userId);
+          if (action === "invite" && s.stage && !s.speakerIds.includes(userId)) s.speakerIds = [...s.speakerIds, userId];
+          if (action === "audience" && s.stage) {
+            s.speakerIds = s.speakerIds.filter((x) => x !== userId);
+            mute(userId);
+          }
+        }
+        emit(id);
+        return structuredClone(s);
+      }),
   };
 }

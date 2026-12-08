@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, FolderKanban, Hash, Headphones, LogOut, Mic, Play, ScreenShare, Users, Video } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
-import { Button, EmptyState, IconButton } from "@big-brain/ui";
+import { Button, EmptyState, IconButton, cx } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -14,6 +14,8 @@ import { roomPeople } from "../lib/people";
 import { ConnectionPanel, RoomSettings, RoomSettingsMenu, Soundboard } from "./room-extras";
 import { MeetingLayout, VoiceGrid } from "./room-stage";
 import { SoundElsewhereBanner } from "./voice-controls";
+import { VoiceChatButton, VoiceChatPanel } from "./voice-chat-panel";
+import { HandButton, MeetingChip, StageBar, StageButton } from "./voice-stage";
 import { useVoice } from "./voice-provider";
 import { WatchView } from "./watch-view";
 
@@ -34,6 +36,8 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
   const { engine, snap, joinRoom, setGoLiveOpen } = useVoice();
   const detail = useResource(() => api.voice.room(roomId), [roomId]);
   const [summary, setSummary] = useState<VoiceRoomSummary | null>(null);
+  // Phones and tablets show the chat over the call when asked; wide screens show it beside the call.
+  const [chatOpen, setChatOpen] = useState(false);
   const joined = snap.roomId === roomId && snap.phase !== "idle";
 
   useEffect(() => {
@@ -60,7 +64,11 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
   const watching = joined && snap.watching.length > 0;
   const joinProblem = detail.status === "ready" ? detail.data.joinProblem : null;
 
+  // A voice channel's chat, for the people in the call. DM calls have their own conversation.
+  const chatHere = joined && room?.kind === "lounge";
+
   return (
+    <div className={cx("bb-vc-split", chatHere && "has-chat", chatHere && chatOpen && "is-chat-open")}>
     <section className="bb-vc-callview" aria-label={`Voice channel ${title}`}>
       <div className="bb-vc-mhead">
         {onBack ? <IconButton label="Back to channels" tooltip="Back" icon={ArrowLeft} onClick={onBack} /> : null}
@@ -76,6 +84,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
             Project
           </Link>
         ) : null}
+        {detail.status === "ready" && detail.data.meeting ? <MeetingChip meeting={detail.data.meeting} /> : null}
         {summary?.canManage ? <RoomSettingsMenu summary={summary} onChange={setSummary} className="bb-vc-mhead__more fui:hidden" /> : null}
       </div>
       <div className="bb-vc-msub">
@@ -87,6 +96,9 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
         <span className="bb-vc-msub__acts">
           {joined ? (
             <>
+              {chatHere ? <VoiceChatButton engine={engine} onOpen={() => setChatOpen(true)} /> : null}
+              {chatHere ? <HandButton engine={engine} raised={(room?.hands ?? []).some((h) => h.userId === viewer.id)} /> : null}
+              {chatHere && summary?.canModerate ? <StageButton roomId={roomId} stage={!!room?.stage} /> : null}
               {myDevices > 1 ? (
                 <Button icon={LogOut} onClick={() => void engine.leave(true)}>
                   Leave on all devices
@@ -109,6 +121,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
         </span>
       </div>
       {joined ? <SoundElsewhereBanner /> : null}
+      {joined && room?.kind === "lounge" ? <StageBar room={room} myId={viewer.id} canModerate={summary?.canModerate ?? false} /> : null}
       {joinProblem && !joined ? <p className="bb-vc-note bb-notice">{joinProblem}</p> : null}
       {joined && live.length > 0 ? (
         <div className="bb-vc-livebar" role="group" aria-label="Live now">
@@ -132,7 +145,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
             )
           }
         >
-          Join and others see you in the channel list. Nothing is recorded and nothing about the call is kept.
+          One place for voice and video: join to talk, turn your camera on or share your screen. Nothing is recorded and nothing about the call is kept.
         </EmptyState>
       ) : joined && anyCamera ? (
         <MeetingLayout people={people} canModerate={summary?.canModerate ?? false} />
@@ -151,5 +164,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
         ) : null}
       </div>
     </section>
+    {chatHere ? <VoiceChatPanel engine={engine} myId={viewer.id} connected={snap.phase === "connected"} onClose={() => setChatOpen(false)} /> : null}
+    </div>
   );
 }

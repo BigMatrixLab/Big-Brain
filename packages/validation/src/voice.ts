@@ -67,6 +67,11 @@ export const voiceModerationInput = z
   })
   .refine((v) => v.action !== "move" || !!v.toRoomId, { message: "Choose the room to move them to.", path: ["toRoomId"] });
 
+/** POST /v1/voice/rooms/:id/stage. invite, audience and lower name the person. */
+export const voiceStageInput = z
+  .object({ action: z.enum(["start", "end", "invite", "audience", "lower"]), userId: idString.optional() })
+  .refine((v) => v.action === "start" || v.action === "end" || !!v.userId, { message: "Choose the person.", path: ["userId"] });
+
 const channelName = z.string().trim().min(1, "Enter a voice channel name.").max(60, "Keep the name under 60 characters.");
 
 export const voiceRoomPatch = z
@@ -92,6 +97,9 @@ export const voiceCallInput = z.object({ conversationId: idString, video: z.bool
 
 export const voiceMeInput = z.object({ doNotDisturb: z.boolean() });
 
+/** The longest message in a voice channel's chat. */
+export const VOICE_CHAT_MAX_CHARS = 500;
+
 /** One socket message from a browser in a room. Anything else is ignored. */
 export const voiceClientMessage = z.discriminatedUnion("type", [
   z.object({
@@ -105,6 +113,8 @@ export const voiceClientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("speaking"), speaking: z.boolean() }),
   z.object({ type: z.literal("take_sound") }),
   z.object({ type: z.literal("sound"), soundId: z.enum(["chime", "pop", "drum", "tada", "boo", "applause"]) }),
+  z.object({ type: z.literal("chat"), text: z.string().trim().min(1).max(VOICE_CHAT_MAX_CHARS) }),
+  z.object({ type: z.literal("hand"), raised: z.boolean() }),
 ]);
 
 /** The soundboard's built-in sounds (short, made in the browser). */

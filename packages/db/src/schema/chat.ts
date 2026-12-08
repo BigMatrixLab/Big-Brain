@@ -20,6 +20,10 @@ export const conversations = sqliteTable(
     /** DMs only: the sorted member ids joined with commas, so the same people always reach the same DM. */
     dmKey: text("dm_key"),
     lastMessageAt: integer("last_message_at"),
+    /** The sidebar category an Admin put it in. Null: its automatic one (packages/shared chat-categories). */
+    categoryId: text("category_id"),
+    /** Order inside its category. */
+    position: integer("position").notNull().default(0),
     createdBy: text("created_by"),
     createdAt: integer("created_at").notNull(),
     archivedAt: integer("archived_at"),
@@ -84,4 +88,22 @@ export const chatExports = sqliteTable("chat_exports", {
   reason: text("reason").notNull(),
   fileId: text("file_id"),
   createdAt: integer("created_at").notNull(),
+});
+
+/**
+ * Chat sidebar categories (Discord style). Custom ones are made by Admins. An automatic category (Information, a
+ * project, Channels, Company, Lab; ids in packages/shared chat-categories) gets a row only once an Admin reorders
+ * the categories, to keep its position. Text and voice channels point here with their category_id.
+ */
+export const chatCategories = sqliteTable("chat_categories", {
+  id: id(),
+  kind: text("kind", { enum: ["custom", "information", "project", "channels", "company", "lab", "voice"] }).notNull(),
+  /** Custom categories: the name. Automatic ones take theirs from what they are. */
+  name: text("name"),
+  projectId: text("project_id"),
+  position: integer("position").notNull().default(0),
+  createdBy: text("created_by"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  deletedAt: integer("deleted_at"),
 });

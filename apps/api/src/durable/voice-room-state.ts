@@ -1,4 +1,4 @@
-import type { VoiceDeviceKind, VoicePerson, VoiceRing, VoiceShareMode, VoiceStatus, VoiceTrack, VoiceTrackKind } from "@big-brain/types";
+import type { VoiceChatMessage, VoiceDeviceKind, VoicePerson, VoiceRing, VoiceShareMode, VoiceStatus, VoiceTrack, VoiceTrackKind } from "@big-brain/types";
 
 /*
  * The VoiceRoom Durable Object's live state, as plain data and pure functions so
@@ -44,10 +44,20 @@ export interface RoomData {
   startedAt: number | null;
   /** Most people in the room at once since it started (for the DM "Call, 12 minutes" line). */
   peak: number;
+  /** Stage: only speakers may unmute. Ends with the call. */
+  stage: boolean;
+  speakers: string[];
+  /** Raised hands, oldest first. */
+  hands: { userId: string; at: number }[];
 }
 
 export function emptyRoom(): RoomData {
-  return { devices: [], people: {}, ring: null, startedAt: null, peak: 0 };
+  return { devices: [], people: {}, ring: null, startedAt: null, peak: 0, stage: false, speakers: [], hands: [] };
+}
+
+/** Rooms stored before the stage existed get its fields. */
+export function normalizeRoom(stored: Partial<RoomData> | undefined): RoomData {
+  return { ...emptyRoom(), ...(stored ?? {}) };
 }
 
 export interface JoinInput {
@@ -92,7 +102,8 @@ export function join(data: RoomData, input: JoinInput, now: number): JoinResult 
     deviceId: input.deviceId,
     userId: input.person.id,
     kind: input.kind,
-    muted: input.muted,
+    // On a stage, the audience joins muted.
+    muted: input.muted || !canTalk(data, input.person.id),
     deafened: false,
     soundElsewhere: false,
     camera: false,
@@ -123,6 +134,9 @@ function removeWhere(data: RoomData, test: (d: DeviceRecord) => boolean): string
   data.devices = data.devices.filter((d) => !test(d));
   const present = new Set(data.devices.map((d) => d.userId));
   for (const id of Object.keys(data.people)) if (!present.has(id)) delete data.people[id];
+  // Someone who left has no hand up and no place on the stage.
+  data.hands = data.hands.filter((h) => present.has(h.userId));
+  data.speakers = data.speakers.filter((id) => present.has(id));
   // If the device that had the sound left, give it back to the person's newest other device.
   for (const userId of present) {
     const mine = data.devices.filter((d) => d.userId === userId);
@@ -153,6 +167,9 @@ export function reset(data: RoomData, now: number): { lengthMs: number; peak: nu
   data.people = {};
   data.startedAt = null;
   data.peak = 0;
+  data.stage = false;
+  data.speakers = [];
+  data.hands = [];
   return out;
 }
 
@@ -169,7 +186,8 @@ export function patchDevice(data: RoomData, deviceId: string, patch: StatePatch)
   const d = findDevice(data, deviceId);
   if (!d) return false;
   const before = JSON.stringify([d.muted, d.deafened, d.camera, d.sharing, d.status]);
-  if (patch.muted !== undefined) d.muted = patch.muted;
+  // On a stage, only speakers may unmute.
+  if (patch.muted !== undefined && (patch.muted || canTalk(data, d.userId))) d.muted = patch.muted;
   if (patch.deafened !== undefined) {
     d.deafened = patch.deafened;
     if (patch.deafened) d.muted = true;
@@ -189,7 +207,7 @@ export function patchDevice(data: RoomData, deviceId: string, patch: StatePatch)
 export function setSpeaking(data: RoomData, deviceId: string, speaking: boolean, now: number): boolean {
   const d = findDevice(data, deviceId);
   if (!d || d.speaking === speaking) return false;
-  if (speaking && (d.muted || d.soundElsewhere)) return false;
+  if (speaking && (d.muted || d.soundElsewhere || !canTalk(data, d.userId))) return false;
   if (now - d.lastSpeakingAt < SPEAKING_MIN_GAP_MS) return false;
   d.speaking = speaking;
   d.lastSpeakingAt = now;
@@ -303,4 +321,84 @@ export function callLine(lengthMs: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return `Call, ${hours} hour${hours === 1 ? "" : "s"}${rest ? ` ${rest} minute${rest === 1 ? "" : "s"}` : ""}`;
+}
+
+// ---------- Voice channel chat ----------
+// Only people in the call read and post; the whole chat is deleted when the call ends.
+
+/** The most messages a call keeps; older ones drop off the top. */
+export const VOICE_CHAT_KEEP = 200;
+/** One message per device at most this often. */
+export const VOICE_CHAT_MIN_GAP_MS = 500;
+
+/** Who may post right now: a connected device of someone in the room, not too soon after its last message. */
+export function canChat(data: RoomData, deviceId: string, userId: string, now: number, lastAt: number | undefined): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d || d.userId !== userId || d.disconnectedAt !== null) return false;
+  return lastAt === undefined || now - lastAt >= VOICE_CHAT_MIN_GAP_MS;
+}
+
+/** Adds a message, keeping the newest VOICE_CHAT_KEEP. Returns the new list. */
+export function addChat(log: VoiceChatMessage[], message: VoiceChatMessage): VoiceChatMessage[] {
+  const next = [...log, message];
+  return next.length > VOICE_CHAT_KEEP ? next.slice(next.length - VOICE_CHAT_KEEP) : next;
+}
+
+// ---------- Stage and raised hands ----------
+
+/** False for the audience while a stage is on. */
+export function canTalk(data: RoomData, userId: string): boolean {
+  return !data.stage || data.speakers.includes(userId);
+}
+
+function muteUser(data: RoomData, userId: string): void {
+  for (const d of data.devices) {
+    if (d.userId !== userId) continue;
+    d.muted = true;
+    d.speaking = false;
+  }
+}
+
+/** Someone in the room raises or lowers their own hand. Returns true if anything changed. */
+export function setHand(data: RoomData, userId: string, raised: boolean, now: number): boolean {
+  if (!data.devices.some((d) => d.userId === userId)) return false;
+  const up = data.hands.some((h) => h.userId === userId);
+  if (raised === up) return false;
+  data.hands = raised ? [...data.hands, { userId, at: now }] : data.hands.filter((h) => h.userId !== userId);
+  return true;
+}
+
+/**
+ * A moderator's stage action. start: the stage begins with the moderator as its only speaker and everyone else
+ * muted. end: anyone may unmute again. invite: the person becomes a speaker (their hand goes down; they unmute
+ * themselves). audience: back to listening, muted. lower: their hand goes down. Returns true if anything changed.
+ */
+export function stageAction(data: RoomData, action: "start" | "end" | "invite" | "audience" | "lower", actorId: string, userId?: string): boolean {
+  if (action === "start") {
+    if (data.stage) return false;
+    data.stage = true;
+    data.speakers = [actorId];
+    for (const id of new Set(data.devices.map((d) => d.userId))) if (id !== actorId) muteUser(data, id);
+    return true;
+  }
+  if (action === "end") {
+    if (!data.stage) return false;
+    data.stage = false;
+    data.speakers = [];
+    return true;
+  }
+  if (!userId || !data.devices.some((d) => d.userId === userId)) return false;
+  const hadHand = data.hands.some((h) => h.userId === userId);
+  data.hands = data.hands.filter((h) => h.userId !== userId);
+  if (action === "lower") return hadHand;
+  if (action === "invite") {
+    if (!data.stage || data.speakers.includes(userId)) return hadHand;
+    data.speakers = [...data.speakers, userId];
+    return true;
+  }
+  // audience
+  if (!data.stage) return hadHand;
+  data.speakers = data.speakers.filter((id) => id !== userId);
+  muteUser(data, userId);
+  return true;
 }

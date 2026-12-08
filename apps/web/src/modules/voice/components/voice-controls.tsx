@@ -22,7 +22,8 @@ export function VoiceControls({ look, showLabels = false }: { look: "dock" | "me
         className={btn}
         aria-pressed={snap.muted}
         aria-label={snap.muted ? "Unmute microphone" : "Mute microphone"}
-        title={`${snap.muted ? "Unmute" : "Mute"} (Ctrl Shift M)`}
+        aria-disabled={snap.muted && !engine.canTalk() ? true : undefined}
+        title={snap.muted && !engine.canTalk() ? "Only speakers can talk on the stage" : `${snap.muted ? "Unmute" : "Mute"} (Ctrl Shift M)`}
         aria-keyshortcuts="Control+Shift+M"
         onClick={() => engine.setMuted(!snap.muted)}
       >

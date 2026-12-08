@@ -27,6 +27,8 @@ export const voiceRooms = sqliteTable(
     entityScope: text("entity_scope", { enum: ["solutions", "lab"] }),
     /** Order in the voice channels list, within its project or the company group. */
     position: integer("position").notNull().default(0),
+    /** Voice channels: the Chat sidebar category an Admin put it in. Null: its automatic one. */
+    categoryId: text("category_id"),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
     mode: text("mode", { enum: ["voice", "music"] }).notNull().default("voice"),
     ...stamps,

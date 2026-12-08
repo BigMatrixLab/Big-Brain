@@ -1,6 +1,8 @@
 import type {
   ChannelDetail,
   ChannelGroups,
+  ChatCategory,
+  ChatCategoryPlacement,
   ChannelKind,
   ChannelSummary,
   ChatAttachment,
@@ -27,6 +29,8 @@ import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixture
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 import { recordAudit } from "./audit";
+import { textChannelCategory } from "@big-brain/shared";
+import { mockCategoriesFor, mockCategoryMethods, mockTextCategory, resetMockChatCategories } from "./chat-categories-mock";
 
 /*
  * Chat: channels, DMs, threads, reactions, pins, search and live events.
@@ -41,8 +45,18 @@ import { recordAudit } from "./audit";
 export interface ChatApi {
   /** Unread messages across the signed-in person's channels and DMs, for the nav badge. Muted ones do not count. */
   unreadCount(): Promise<number>;
-  /** The channel list, grouped. */
+  /** The channel list, grouped, with the sidebar's categories. */
   channels(): Promise<ChannelGroups>;
+  /** Admins and Superadmins: a new sidebar category, placed last. */
+  createCategory(name: string): Promise<ChatCategory>;
+  /** Custom categories only. */
+  renameCategory(categoryId: string, name: string): Promise<ChatCategory>;
+  /** Custom categories only. Its channels go back to their own categories. */
+  deleteCategory(categoryId: string): Promise<void>;
+  /** Every category id, in the new order. */
+  orderCategories(ids: string[]): Promise<void>;
+  /** What a category holds, in order. A channel put back in its own category follows its project or entity again. */
+  placeInCategory(categoryId: string, placement: ChatCategoryPlacement): Promise<void>;
   /** One conversation with its members and the viewer's settings. */
   channel(channelId: string): Promise<ChannelDetail>;
   /** Newest messages first page; pass the page's `nextCursor` as `before` for older ones. Items are oldest first. */
@@ -515,6 +529,7 @@ let state: ChatState = seed();
 /** Puts the mock chat back to its seed. For tests. */
 export function resetMockChat(): void {
   state = seed();
+  resetMockChatCategories();
 }
 
 // --- Access ---
@@ -686,7 +701,12 @@ function summary(channel: StoredChannel, who: Person): ChannelSummary {
     canPost: restriction === null,
     postRestriction: restriction,
     lastMessageAt: last?.createdAt ?? null,
+    ...mockTextCategory(channel.id, ownCategory(channel)),
   };
+}
+
+function ownCategory(channel: StoredChannel): string | null {
+  return textChannelCategory({ kind: channel.kind, projectId: channel.projectId, entityId: channel.entityId, postLevel: channel.postLevel });
 }
 
 function detail(channel: StoredChannel, who: Person): ChannelDetail {
@@ -711,7 +731,7 @@ function stamp(): string {
   return new Date(Math.max(now, floor)).toISOString();
 }
 
-function byGroup(list: ChannelSummary[]): ChannelGroups {
+function byGroup(list: ChannelSummary[], who: Person): ChannelGroups {
   const byName = (a: ChannelSummary, b: ChannelSummary) => a.name.localeCompare(b.name);
   const byRecent = (a: ChannelSummary, b: ChannelSummary) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "");
   // Archived channels go last in their group; the sidebar hides them until "Show archived".
@@ -725,6 +745,8 @@ function byGroup(list: ChannelSummary[]): ChannelGroups {
     private: activeFirst("private"),
     direct: list.filter((c) => c.kind === "dm").sort(byRecent),
     canCreateChannel: hasLevel("admin"),
+    categories: mockCategoriesFor(who, list),
+    canManageCategories: hasLevel("admin"),
   };
 }
 
@@ -775,10 +797,17 @@ export function mockChatApi(): ChatApi {
       mockList(
         () => {
           const who = viewer();
-          return byGroup(state.channels.filter((c) => canRead(c, who)).map((c) => summary(c, who)));
+          return byGroup(state.channels.filter((c) => canRead(c, who)).map((c) => summary(c, who)), who);
         },
-        () => ({ projects: [], company: [], private: [], direct: [], canCreateChannel: hasLevel("admin") }),
+        () => ({ projects: [], company: [], private: [], direct: [], canCreateChannel: hasLevel("admin"), categories: [], canManageCategories: hasLevel("admin") }),
       ),
+
+    ...mockCategoryMethods({
+      ownText: (id) => {
+        const channel = state.channels.find((c) => c.id === id);
+        return channel && channel.kind !== "dm" ? ownCategory(channel) : undefined;
+      },
+    }),
 
     channel: (channelId) => mockRead(() => detail(readableChannel(channelId), viewer())),
 
@@ -1171,6 +1200,17 @@ export function httpChatApi(http: Http): ChatApi {
   return {
     unreadCount: () => http.get<{ count: number }>("/v1/conversations/unread-count").then((r) => r.count),
     channels: () => http.get<ChannelGroups>("/v1/conversations"),
+    createCategory: (name) => http.post<ChatCategory>("/v1/chat/categories", { name }),
+    renameCategory: (id, name) => http.patch<ChatCategory>(`/v1/chat/categories/${encodeURIComponent(id)}`, { name }),
+    deleteCategory: async (id) => {
+      await http.delete(`/v1/chat/categories/${encodeURIComponent(id)}`);
+    },
+    orderCategories: async (ids) => {
+      await http.put("/v1/chat/categories/order", { ids });
+    },
+    placeInCategory: async (id, placement) => {
+      await http.put(`/v1/chat/categories/${encodeURIComponent(id)}/channels`, placement);
+    },
     channel: (channelId) => http.get<ChannelDetail>(conv(channelId)),
     messages: (channelId, options = {}) => http.get<ChatMessagePage>(`${conv(channelId)}/messages${qs({ before: options.before })}`),
     send: async (channelId, input) => {

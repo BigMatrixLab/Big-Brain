@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, RotateCcw, ShieldCheck, Smartphone } from "lucide-react";
+import { ChevronLeft, Mail, RotateCcw, ShieldCheck, Smartphone } from "lucide-react";
+import type { TwoFactorMethod } from "@big-brain/types";
 import { Alert, Button, EmptyState, LoadingRegion, Panel, Skeleton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -18,7 +19,17 @@ const LEVEL_NAME = { member: "Member", admin: "Admin", superadmin: "Superadmin" 
 export function TwoFactorPage() {
   // Reads the person directly, so the page works inside or outside the app shell.
   const me = useResource(() => api.people.me(), []);
+  // Which ways are on, to offer the other one. Not fatal if it fails: the page still sets up.
+  const security = useResource(() => api.people.security().catch(() => null), []);
   const [mode, setMode] = useState<"status" | "setup" | "done">("status");
+  // What the setup offers: both ways the first time; one when adding or redoing a way.
+  const [setupMethods, setSetupMethods] = useState<TwoFactorMethod[]>(["app", "email"]);
+  const [doneMethod, setDoneMethod] = useState<TwoFactorMethod | null>(null);
+  const onMethods = security.status === "ready" ? (security.data?.methods ?? []) : [];
+  const setUp = (methods: TwoFactorMethod[]) => {
+    setSetupMethods(methods);
+    setMode("setup");
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
@@ -29,8 +40,8 @@ export function TwoFactorPage() {
         </TextLink>
         <h1 className="type-page-title m-0 text-text">Two-step sign-in</h1>
         <p className="type-body m-0 text-text-muted">
-          After your password, Big-Matrix Ops asks for a 6-digit code from an app on your phone. Someone who learns your password still cannot
-          get in.
+          After your password, Big-Matrix Ops asks for a 6-digit code, from an authenticator app on your phone or sent to your email. Someone who
+          learns your password still cannot get in.
         </p>
       </header>
 
@@ -64,7 +75,7 @@ export function TwoFactorPage() {
             </Alert>
           ) : (
             <Alert tone="info" title="Optional, and recommended">
-              It takes about 2 minutes. You need an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.
+              It takes about 2 minutes. Use an authenticator app such as Google Authenticator or Microsoft Authenticator, or have a code emailed to you.
             </Alert>
           )}
 
@@ -81,7 +92,9 @@ export function TwoFactorPage() {
                 </LinkButton>
               }
             >
-              Next time you sign in, Big-Matrix Ops asks for a code from your app. Keep your recovery codes safe.
+              {doneMethod === "email"
+                ? "Next time you sign in, Big-Matrix Ops emails you a 6-digit code to type in."
+                : "Next time you sign in, Big-Matrix Ops asks for a code from your app. Keep your recovery codes safe."}
             </EmptyState>
           ) : me.data.twoFactorEnabled && mode === "status" ? (
             <EmptyState
@@ -91,20 +104,31 @@ export function TwoFactorPage() {
               headingLevel={2}
               title="Two-step sign-in is on"
               action={
-                <Button variant="secondary" icon={Smartphone} onClick={() => setMode("setup")}>
-                  Set up on a new phone
-                </Button>
+                <span className="flex flex-wrap justify-center gap-2">
+                  <Button variant="secondary" icon={Smartphone} onClick={() => setUp(["app"])}>
+                    {onMethods.includes("app") ? "Set up on a new phone" : "Add an authenticator app"}
+                  </Button>
+                  {onMethods.includes("email") ? null : (
+                    <Button variant="secondary" icon={Mail} onClick={() => setUp(["email"])}>
+                      Use email codes too
+                    </Button>
+                  )}
+                </span>
               }
             >
-              Got a new phone? Set it up again. Your old QR code and recovery codes stop working when you finish.
+              {onMethods.length > 0 ? `You sign in with ${onMethods.map((m) => (m === "app" ? "your authenticator app" : "a code sent to your email")).join(" or ")}. ` : ""}
+              {onMethods.includes("app") ? "Got a new phone? Set it up again. Your old QR code and recovery codes stop working when you finish." : "Add an app if you want codes that also work without internet."}
             </EmptyState>
           ) : (
             <Panel title="Set up two-step sign-in" headingLevel={2}>
               <TwoFactorSetup
                 email={me.data.email}
                 headingLevel={3}
-                onFinished={() => {
+                methods={setupMethods}
+                onFinished={(method) => {
                   me.setData((person) => ({ ...person, twoFactorEnabled: true }));
+                  setDoneMethod(method ?? null);
+                  security.reload();
                   setMode("done");
                 }}
               />

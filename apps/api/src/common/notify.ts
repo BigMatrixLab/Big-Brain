@@ -45,6 +45,7 @@ export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | nul
   meeting_invite: "meeting_changes",
   meeting_changed: "meeting_changes",
   meeting_soon: "meeting_soon",
+  meeting_started: "meeting_soon",
   logbook_missing: "logbook_missing",
   expense_submitted: "expense_submitted",
   expense_approved: "expense_decided",

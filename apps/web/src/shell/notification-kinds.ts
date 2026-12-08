@@ -45,6 +45,7 @@ export const NOTIFICATION_KINDS: Record<NotificationKind, { icon: LucideIcon; to
   meeting_invite: { icon: Calendar, tone: "accent", word: "Meeting" },
   meeting_changed: { icon: Calendar, tone: "attention", word: "Meeting changed" },
   meeting_soon: { icon: Timer, tone: "attention", word: "Starting soon" },
+  meeting_started: { icon: CalendarCheck, tone: "accent", word: "Starting now" },
   logbook_missing: { icon: AlarmClock, tone: "danger", word: "Log Book" },
   expense_submitted: { icon: ReceiptText, tone: "attention", word: "Needs approval" },
   expense_approved: { icon: CircleCheck, tone: "success", word: "Approved" },

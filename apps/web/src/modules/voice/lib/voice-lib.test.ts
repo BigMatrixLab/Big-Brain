@@ -32,7 +32,7 @@ function device(userId: string, deviceId: string, extra: Partial<VoiceDevice> = 
 
 function room(devices: VoiceDevice[]): VoiceRoomState {
   const ids = [...new Set(devices.map((d) => d.userId))];
-  return { roomId: "ch_x", kind: "channel", name: "x", mode: "voice", conversationId: "ch_x", projectId: null, startedAt: null, people: ids.map((id) => ({ id, name: id })), devices, ring: null };
+  return { roomId: "ch_x", kind: "channel", name: "x", mode: "voice", conversationId: "ch_x", projectId: null, startedAt: null, people: ids.map((id) => ({ id, name: id })), devices, ring: null, stage: false, speakerIds: [], hands: [] };
 }
 
 const base: PlanInput = { myDeviceId: "me-laptop", myUserId: "me", soundElsewhere: false, mutedForMe: new Set(), watching: [], focusCamera: null };

@@ -283,3 +283,33 @@ describe("chat live events (mock)", () => {
     expect(events).toEqual([]);
   });
 });
+
+describe("sidebar categories (mock)", () => {
+  it("files channels in automatic categories, with every voice channel in the Voice channels group", async () => {
+    const g = await api.chat.channels();
+    expect(g.canManageCategories).toBe(false);
+    expect(g.categories[0]?.id).toBe("cat_info");
+    expect(g.categories.some((c) => c.id === "cat_prj_prj_monsoon")).toBe(false);
+    const all = [...g.projects, ...g.company, ...g.private, ...g.direct];
+    expect(all.find((c) => c.id === "ch_announcements")?.categoryId).toBe("cat_info");
+    expect(all.find((c) => c.id === "ch_scriptor")?.categoryId).toBe("cat_prj_prj_scriptor");
+    expect((await api.voice.channels()).every((c) => c.categoryId === "cat_voice")).toBe(true);
+    expect(g.categories.at(-1)?.id).toBe("cat_voice");
+  });
+
+  it("lets only Admins add, order and fill categories, and deleting one sends channels back", async () => {
+    await expect(api.chat.createCategory("Events")).rejects.toMatchObject({ code: "forbidden" });
+    as("usr_farhan");
+    const made = await api.chat.createCategory("Events");
+    expect((await api.chat.channels()).categories.at(-2)?.id).toBe(made.id);
+    await api.chat.orderCategories([made.id, "cat_info"]);
+    expect((await api.chat.channels()).categories[0]?.id).toBe(made.id);
+    await api.chat.placeInCategory(made.id, { text: ["ch_general"], voice: ["lng_scriptor"] });
+    const g = await api.chat.channels();
+    expect([...g.company].find((c) => c.id === "ch_general")?.categoryId).toBe(made.id);
+    expect((await api.voice.channels()).find((c) => c.id === "lng_scriptor")?.categoryId).toBe(made.id);
+    await expect(api.chat.renameCategory("cat_lab", "Science")).rejects.toMatchObject({ code: "invalid_input" });
+    await api.chat.deleteCategory(made.id);
+    expect((await api.voice.channels()).find((c) => c.id === "lng_scriptor")?.categoryId).toBe("cat_voice");
+  });
+});

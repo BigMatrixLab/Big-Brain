@@ -127,6 +127,13 @@
       "when": 1796688329310,
       "tag": "0017_explorer",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1796722411897,
+      "tag": "0018_chat_categories",
+      "breakpoints": true
     }
   ]
 }

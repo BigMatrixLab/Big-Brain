@@ -7,6 +7,7 @@ import type { AppEnv } from "../../env";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import { peopleWithMissingWeeks } from "../logbook/service";
 import { meetingsInRange } from "../meetings/service";
+import { roomIdOfLink } from "../voice/meetings";
 import { openCardsDueOn } from "../projects/dashboard";
 
 /*
@@ -70,8 +71,9 @@ export async function logbookReminder(c: Context<AppEnv>): Promise<Record<string
 export async function meetingReminders(c: Context<AppEnv>): Promise<Record<string, number>> {
   const db = c.var.db;
   const now = Date.now();
+  const starting = await meetingStarts(c, now);
   const upcoming = (await meetingsInRange(db, now, now + 15 * MINUTE, "all")).filter((m) => m.status !== "cancelled" && Date.parse(m.start) > now);
-  if (upcoming.length === 0) return { meetings: 0 };
+  if (upcoming.length === 0) return { meetings: 0, started: starting };
   const done = await db
     .select({ id: schema.meetingRemindersSent.meetingId })
     .from(schema.meetingRemindersSent)
@@ -96,7 +98,48 @@ export async function meetingReminders(c: Context<AppEnv>): Promise<Record<strin
     );
   }
   await commit(c, items);
-  return { meetings: count };
+  return { meetings: count, started: starting };
+}
+
+/**
+ * When a meeting starts (this 5-minute run or the one before): "Standup is starting now", to the organiser and
+ * invitees. A meeting held in a voice channel links straight to the channel. Same preference as "starting soon".
+ * Sent once: the reminder table holds "start:<id>" for it.
+ */
+async function meetingStarts(c: Context<AppEnv>, now: number): Promise<number> {
+  const db = c.var.db;
+  const started = (await meetingsInRange(db, now - 5 * MINUTE, now + MINUTE, "all")).filter((m) => m.status !== "cancelled" && Date.parse(m.start) > now - 5 * MINUTE && Date.parse(m.start) <= now);
+  if (started.length === 0) return 0;
+  const key = (id: string) => `start:${id}`;
+  const done = await db
+    .select({ id: schema.meetingRemindersSent.meetingId })
+    .from(schema.meetingRemindersSent)
+    .where(inArray(schema.meetingRemindersSent.meetingId, started.map((m) => key(m.id))))
+    .all();
+  const skip = new Set(done.map((d) => d.id));
+  const todo = started.filter((m) => !skip.has(key(m.id)));
+  const roomIds = [...new Set(todo.flatMap((m) => roomIdOfLink(m.link) ?? []))];
+  const rooms = roomIds.length ? await db.select({ id: schema.voiceRooms.id, name: schema.voiceRooms.name }).from(schema.voiceRooms).where(inArray(schema.voiceRooms.id, roomIds)).all() : [];
+  const roomName = new Map(rooms.map((r) => [r.id, r.name ?? "the voice channel"]));
+  const items: BatchItem<"sqlite">[] = [];
+  for (const m of todo) {
+    const roomId = roomIdOfLink(m.link);
+    const inRoom = roomId && roomName.has(roomId);
+    items.push(
+      ...(await notifyItems(db, c.env, {
+        recipientIds: [m.organizer.id, ...m.invitees.map((i) => i.person.id)],
+        kind: "meeting_started",
+        title: `${m.title} is starting now`,
+        body: inRoom ? `Join ${roomName.get(roomId as string)}` : (m.place ?? m.link ?? undefined),
+        link: inRoom ? `/chat/?v=${encodeURIComponent(roomId as string)}` : `/meetings/view/?id=${encodeURIComponent(m.id)}`,
+        push: true,
+        skipActor: false,
+      })),
+      db.insert(schema.meetingRemindersSent).values({ meetingId: key(m.id), sentAt: now }).onConflictDoNothing(),
+    );
+  }
+  await commit(c, items);
+  return todo.length;
 }
 
 /** Once a day at 09:00 Dhaka (first 5-minute run): cards due tomorrow and cards that became overdue today. */

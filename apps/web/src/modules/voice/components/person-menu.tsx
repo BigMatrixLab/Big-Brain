@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRightLeft, History, MicOff, Shield, UserX, VolumeX } from "lucide-react";
+import { ArrowRightLeft, Hand, History, Mic, MicOff, Shield, UserMinus, UserX, VolumeX } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
 import { Button, Select, Slider, Switch, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -9,6 +9,7 @@ import type { RoomPerson } from "../lib/people";
 import { setPrefs, useVoicePrefs, volumeFor } from "../lib/prefs";
 import { PersonCard } from "./person-card";
 import { useVoice } from "./voice-provider";
+import { useStageAction } from "./voice-stage";
 
 /*
  * A person's menu, from their card or row: volume (0 to 200%) and Mute for me for
@@ -35,6 +36,8 @@ export function PersonMenu({
   const roomId = snap.roomId ?? "";
   const first = p.person.name.split(" ")[0] ?? p.person.name;
   const mutedForMe = prefs.mutedForMe.includes(p.person.id);
+  const stage = useStageAction(roomId);
+  const onStage = !!snap.room?.stage;
 
   useEffect(() => {
     ref.current?.focus();
@@ -99,6 +102,30 @@ export function PersonMenu({
             <Shield className="bb-ico" aria-hidden />
             Moderator
           </div>
+          {onStage && !p.speaker ? (
+            <button type="button" className="bb-vc-mi" onClick={() => void stage("invite", p.person.id, ` can speak now`).then(onClose)}>
+              <Mic className="bb-ico" aria-hidden />
+              <span className="bb-vc-mi__t">
+                Let speak
+                <small>{first} can unmute on the stage</small>
+              </span>
+            </button>
+          ) : null}
+          {onStage && p.speaker ? (
+            <button type="button" className="bb-vc-mi" onClick={() => void stage("audience", p.person.id, ` is listening now`).then(onClose)}>
+              <UserMinus className="bb-ico" aria-hidden />
+              <span className="bb-vc-mi__t">
+                Move to the audience
+                <small>{first} is muted and listens</small>
+              </span>
+            </button>
+          ) : null}
+          {p.handUp ? (
+            <button type="button" className="bb-vc-mi" onClick={() => void stage("lower", p.person.id).then(onClose)}>
+              <Hand className="bb-ico" aria-hidden />
+              <span className="bb-vc-mi__t">Lower hand</span>
+            </button>
+          ) : null}
           <button type="button" className="bb-vc-mi" onClick={() => void moderate("mute")}>
             <MicOff className="bb-ico" aria-hidden />
             <span className="bb-vc-mi__t">

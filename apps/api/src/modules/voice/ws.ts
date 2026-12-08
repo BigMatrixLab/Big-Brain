@@ -1,9 +1,12 @@
+import { schema } from "@big-brain/db";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { HttpError, forbidden } from "../../common/errors";
 import { requireViewer } from "../../common/session";
 import { originAllowed } from "../chat/ws";
-import { lineStub, requireRoom, roomStub } from "./access";
+import { directoryStub, lineStub, requireRoom, roomStub } from "./access";
+import { visibleChannels } from "./channel-routes";
 import { requireVoiceConfig } from "./realtime";
 import { verifySocketToken } from "./token";
 
@@ -12,6 +15,7 @@ import { verifySocketToken } from "./token";
  *  - GET /ws/voice/rooms/:id?device=&token= : the room's live state, both ways.
  *    Needs the session cookie and the join's short-lived token for this device.
  *  - GET /ws/voice/line : the person's own line, where DM calls ring.
+ *  - GET /ws/voice/presence : who is in the voice channels and DM calls the person can see, pushed as it changes.
  */
 export const voiceWsRoutes = new Hono<AppEnv>();
 
@@ -43,4 +47,28 @@ voiceWsRoutes.get("/ws/voice/line", async (c) => {
   const viewer = requireViewer(c);
   requireVoiceConfig(c.env);
   return lineStub(c.env, viewer.id).fetch(new Request(c.req.url, { method: "GET", headers: c.req.raw.headers }));
+});
+
+/** The most rooms one presence socket watches (voice channels first, then DMs). */
+const WATCH_MAX = 250;
+
+voiceWsRoutes.get("/ws/voice/presence", async (c) => {
+  assertUpgrade(c.req.header("upgrade"));
+  if (!originAllowed(c)) forbidden("This connection must come from Big Brain itself.");
+  const viewer = requireViewer(c);
+  requireVoiceConfig(c.env);
+  const db = c.var.db;
+  // The rooms the person may see now. A channel made later shows after the browser reconnects (it does when its list changes).
+  const channels = (await visibleChannels(c, viewer)).map((l) => l.row.id);
+  const dms = await db
+    .select({ id: schema.conversations.id })
+    .from(schema.conversationMembers)
+    .innerJoin(schema.conversations, eq(schema.conversations.id, schema.conversationMembers.conversationId))
+    .where(and(eq(schema.conversationMembers.userId, viewer.id), isNull(schema.conversationMembers.leftAt), eq(schema.conversations.kind, "dm")))
+    .all();
+  const rooms = [...new Set([...channels, ...dms.map((d) => d.id)])].slice(0, WATCH_MAX);
+  const headers = new Headers(c.req.raw.headers);
+  headers.set("x-user-id", viewer.id);
+  headers.set("x-rooms", JSON.stringify(rooms));
+  return directoryStub(c.env).fetch(new Request(c.req.url, { method: "GET", headers }));
 });

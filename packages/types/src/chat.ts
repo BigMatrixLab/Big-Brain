@@ -47,6 +47,10 @@ export interface ChannelSummary {
   /** Why not, when `canPost` is false: "Only Admins and Superadmins post in #announcements". */
   postRestriction: string | null;
   lastMessageAt: string | null;
+  /** The sidebar category it sits in (an id from categories). Null for a DM. */
+  categoryId: string | null;
+  /** Order inside the category. */
+  position: number;
 }
 
 /** The channel list, grouped the way the sidebar shows it. */
@@ -57,6 +61,29 @@ export interface ChannelGroups {
   direct: ChannelSummary[];
   /** Admins and Superadmins create channels; everyone can start a DM. */
   canCreateChannel: boolean;
+  /** The sidebar's categories in order (text and voice channels share them). The sidebar hides empty ones. */
+  categories: ChatCategory[];
+  /** Admins and Superadmins add, rename, reorder and delete categories and move channels between them. */
+  canManageCategories: boolean;
+}
+
+/** "custom": made by an Admin. The rest are automatic: Information (read-only channels), a project, Channels (everyone), Company, Lab, Voice channels. */
+export type ChatCategoryKind = "custom" | "information" | "project" | "channels" | "company" | "lab" | "voice";
+
+/** A Chat sidebar category, Discord style. */
+export interface ChatCategory {
+  id: string;
+  kind: ChatCategoryKind;
+  name: string;
+  /** Project categories: the project. */
+  projectId: string | null;
+  position: number;
+}
+
+/** PUT /v1/chat/categories/:id/channels: every channel the category should hold, in order. */
+export interface ChatCategoryPlacement {
+  text: string[];
+  voice: string[];
 }
 
 /** The open conversation: the summary plus members and the viewer's own settings. */

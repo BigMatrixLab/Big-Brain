@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
-import { Headphones, HeadphoneOff, Mic, MicOff, Monitor, Video, VideoOff } from "lucide-react";
+import { Hand, Headphones, HeadphoneOff, Mic, MicOff, Monitor, Video, VideoOff } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import type { RoomPerson } from "../lib/people";
 import { personLine } from "../lib/people";
@@ -57,6 +57,12 @@ export function PersonCard({
           {track ? <MediaView track={track} label={`${p.person.name}'s ${p.liveDevice ? "stream" : "camera"}`} /> : <span className="bb-vc-pc__face" aria-hidden>{initials(p.person.name)}</span>}
         </div>
         {p.liveDevice ? <span className="bb-vc-live">Live</span> : null}
+        {p.handUp ? (
+          <span className="bb-vc-handchip" title="Hand raised">
+            <Hand className="bb-ico" aria-hidden />
+            <span className="bb-sr">Hand raised</span>
+          </span>
+        ) : null}
         <div className="bb-vc-pc__blur" aria-hidden />
         <div className="bb-vc-pc__body">
           <div className="bb-vc-pc__name">
