@@ -19,6 +19,7 @@ export const updateProjectNoteBody = z
     body: noteBody.optional(),
     pinned: z.boolean().optional(),
     editableByOthers: z.boolean().optional(),
+    autosave: z.boolean().optional(),
     expectedVersion: z.number().int().min(1),
   })
   .refine((v) => v.title !== undefined || v.body !== undefined || v.pinned !== undefined || v.editableByOthers !== undefined, "Change at least one thing.");

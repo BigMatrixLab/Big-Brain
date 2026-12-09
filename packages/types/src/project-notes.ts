@@ -51,6 +51,11 @@ export interface UpdateProjectNoteInput {
   pinned?: boolean;
   /** Only the author, Admins and Superadmins may change this. */
   editableByOthers?: boolean;
+  /**
+   * Set by the editor's autosave. The server then merges this save into the latest history entry when the same
+   * person made it less than 10 minutes ago, so history shows one entry per editing session, not one per pause.
+   */
+  autosave?: boolean;
   /** The version the editor opened. A different current version gives a 409 `conflict`. */
   expectedVersion: number;
 }
