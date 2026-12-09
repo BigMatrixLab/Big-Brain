@@ -120,8 +120,13 @@ export interface ChatAttachment {
 
 /** GIFs, stickers and sound effects. A sound plays only when someone taps it. */
 export interface ChatMedia {
-  kind: "gif" | "sticker" | "sound";
+  kind: "gif" | "sticker" | "sound" | "clip";
   title: string;
+  /** Clips only: which clip and how long it plays. */
+  clipId?: string;
+  durationMs?: number;
+  /** Clips only: the clip was deleted after it was sent. */
+  removed?: boolean;
 }
 
 export interface ChatMention {
@@ -206,6 +211,8 @@ export interface SendMessageInput {
   alsoInChannel?: boolean;
   /** Client id, so a retried send is not posted twice. */
   clientId?: string;
+  /** Send a clip from the library. The text can be empty. */
+  clipId?: string;
 }
 
 export interface CreateChannelInput {

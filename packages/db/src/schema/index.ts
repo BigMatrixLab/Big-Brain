@@ -1,6 +1,7 @@
 export * from "./accounts";
 export * from "./shared";
 export * from "./projects";
+export * from "./clips";
 export * from "./project-notes";
 export * from "./chat";
 export * from "./meetings";

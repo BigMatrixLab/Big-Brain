@@ -125,7 +125,11 @@ export const voiceClientMessage = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("speaking"), speaking: z.boolean() }),
   z.object({ type: z.literal("take_sound") }),
-  z.object({ type: z.literal("sound"), soundId: z.enum(["chime", "pop", "drum", "tada", "boo", "applause"]) }),
+  z.object({
+    type: z.literal("sound"),
+    /** A built-in sound, or "clip:<clipId>" for a clip from the library. */
+    soundId: z.union([z.enum(["chime", "pop", "drum", "tada", "boo", "applause"]), z.string().regex(/^clip:[A-Za-z0-9_-]{1,100}$/, "Choose a clip from the library.")]),
+  }),
   z.object({ type: z.literal("chat"), text: z.string().trim().min(1).max(VOICE_CHAT_MAX_CHARS) }),
   z.object({ type: z.literal("hand"), raised: z.boolean() }),
 ]);

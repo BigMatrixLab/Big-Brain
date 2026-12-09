@@ -23,10 +23,11 @@ export const sendMessageInput = z
     threadRootId: z.string().min(1).max(200).optional(),
     alsoInChannel: z.boolean().optional(),
     clientId: z.string().min(1).max(100).optional(),
+    clipId: z.string().min(1).max(100).optional(),
   })
-  .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0, {
+  .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0 || Boolean(v.clipId), {
     path: ["text"],
-    message: "Write a message or attach a file.",
+    message: "Write a message, attach a file or choose a clip.",
   });
 
 export const editMessageInput = z.object({ text: messageText });
