@@ -11,6 +11,7 @@ import { Sheet, SheetActions } from "@/shell/sheet";
 import { PageError } from "@/shell/states";
 import { continueDraftRoute, ENTITY_LABEL, renderDataFor } from "../lib/documents";
 import { useDocumentDownload } from "../lib/use-document-download";
+import { useSignatureLookup } from "../lib/use-signature-url";
 import { DocumentStatusTag } from "./document-status";
 import { ScaledDocument } from "./scaled-document";
 
@@ -57,6 +58,7 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
     onLoaded?.(record);
     return record;
   }, [id]);
+  const signature = useSignatureLookup(doc.status === "ready" ? doc.data.signatory?.signatureFileId : null);
 
   if (doc.status === "loading") {
     return (
@@ -125,7 +127,7 @@ export function DocumentBody({ id, onClose, onRevoke, onLoaded, children }: { id
             Continue draft
           </Link>
         ) : (
-          <Button variant="solid" icon={Download} onClick={() => void pdf.download(record)} busy={pdf.downloadingId === record.id} busyLabel="Downloading...">
+          <Button variant="solid" icon={Download} onClick={() => void pdf.download(record)} busy={pdf.downloadingId === record.id || signature.preparing} busyLabel={signature.preparing ? "Preparing signature..." : "Downloading..."}>
             Download PDF
           </Button>
         )}

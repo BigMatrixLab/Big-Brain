@@ -47,7 +47,8 @@ export interface DocumentRenderData {
   referenceNumber: string | null;
   /** UTC timestamp of issue. Previews pass null and show today. */
   issuedAt: string | null;
-  signatory: DocumentSignatory | null;
+  /** `signatureUrl` is a ready-to-use same-origin or data URL resolved by the web app. */
+  signatory: (DocumentSignatory & { signatureUrl?: string | null }) | null;
   status: DocumentRenderStatus;
   /** Full URL of the verify page for this reference, encoded in the QR code. */
   verifyUrl: string | null;

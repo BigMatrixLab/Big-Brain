@@ -5,7 +5,11 @@ export const SETTINGS_SECTIONS = [
   { id: "voice", label: "Voice and video", description: "Microphone, camera and calls" },
   { id: "sessions", label: "Sessions", description: "Devices signed in to your account" },
   { id: "security", label: "Security", description: "Password, 2FA and recovery codes" },
+  { id: "signature", label: "Signature", description: "The image printed on documents you sign" },
 ] as const;
+
+/** Sections only a Superadmin sees. The API enforces it too. */
+export const SUPERADMIN_SECTIONS: readonly SettingsSection[] = ["signature"];
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
 

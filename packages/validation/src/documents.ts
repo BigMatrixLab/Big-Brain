@@ -39,7 +39,12 @@ export const createDraftBody = z.object({
 export const updateDraftBody = createDraftBody;
 
 /** POST /v1/documents/:id/issue. `requestId`: the request this answers. */
-export const issueDocumentBody = z.object({ fields: documentFields.optional(), requestId: idString.optional() });
+export const issueDocumentBody = z.object({
+  fields: documentFields.optional(),
+  requestId: idString.optional(),
+  /** The Superadmin who signs (GET /v1/documents/signers). Left out: the entity's default signatory. */
+  signatoryUserId: idString.optional(),
+});
 
 /** POST /v1/me/document-requests. The API checks the type is one people may ask for. */
 export const documentRequestBody = z.object({

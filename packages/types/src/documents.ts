@@ -97,10 +97,34 @@ export interface DocumentType {
 export type DocumentFieldValue = string | number;
 export type DocumentFields = Record<string, DocumentFieldValue>;
 
-/** Who signs for the entity. Signature images come later; the template shows a signature line. */
+/**
+ * Who signs. A Superadmin chosen when the document is issued: their name, their designation (role name,
+ * "CEO") and their uploaded signature image. Old documents and entities without a chosen signer have
+ * only a name and title (no `userId`), and the template shows a signature line.
+ */
 export interface DocumentSignatory {
+  /** The Superadmin who signs. Absent for the entity's default signatory. */
+  userId?: string;
   name: string;
   title: string;
+  /** Their uploaded signature (a file id, readable by every signed-in person). Absent or null when none. */
+  signatureFileId?: string | null;
+}
+
+/** A Superadmin who can be picked as the signer when issuing: GET /v1/documents/signers. */
+export interface DocumentSignerOption {
+  userId: string;
+  name: string;
+  /** Their designation on the website: their role name ("CEO", "COO"). */
+  title: string;
+  signatureFileId: string | null;
+  avatarUrl?: string;
+}
+
+/** A Superadmin's own signature: GET /v1/me/signature. */
+export interface MySignature {
+  /** Null when none is uploaded. */
+  fileId: string | null;
 }
 
 export interface DocumentRecord {
@@ -197,6 +221,8 @@ export interface IssueDocumentInput {
   draftId?: string;
   /** Answers this request: it is marked issued with this document, in the same write. */
   requestId?: string;
+  /** The Superadmin who signs (from GET /v1/documents/signers). Left out: the entity's default signatory. */
+  signatoryUserId?: string;
 }
 
 // ---------- Document requests ----------

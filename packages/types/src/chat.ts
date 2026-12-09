@@ -113,6 +113,9 @@ export interface ChatAttachment {
   name: string;
   sizeBytes: number;
   mimeType: string;
+  /** Pixel size of an image, measured by the sender's browser. Absent on older messages and non-images. */
+  width?: number;
+  height?: number;
 }
 
 /** GIFs, stickers and sound effects. A sound plays only when someone taps it. */
@@ -187,6 +190,9 @@ export interface ChatAttachmentInput {
   name: string;
   sizeBytes: number;
   mimeType: string;
+  /** Pixel size of an image (positive integers), so the message can reserve space before it loads. */
+  width?: number;
+  height?: number;
   /** The file itself. Uploaded by the client after the message is sent, never sent in JSON. */
   file?: Blob;
 }

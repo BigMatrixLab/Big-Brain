@@ -87,6 +87,14 @@ export const documents = sqliteTable(
     /** Field values; money in integer poisha. Locked once issued. */
     data: text("data", { mode: "json" }).$type<DocumentFields>().notNull(),
     signatoryId: text("signatory_id"),
+    /**
+     * The Superadmin picked as signer at issue time, and a snapshot of their name, role name and signature file
+     * then, so later changes never alter an issued document. All null: the entity's default signatory (signatory_id).
+     */
+    signatoryUserId: text("signatory_user_id"),
+    signatoryName: text("signatory_name"),
+    signatoryTitle: text("signatory_title"),
+    signatorySignatureFileId: text("signatory_signature_file_id"),
     fileId: text("file_id"),
     /** SHA-256 of the stable JSON of the issued data. */
     sha256: text("sha256"),

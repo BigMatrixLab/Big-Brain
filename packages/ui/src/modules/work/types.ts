@@ -15,4 +15,9 @@ export interface WorkAttachment {
   sizeBytes?: number;
   /** MIME type, used to pick the file icon: "text/csv", "application/pdf". */
   mimeType?: string;
+  /** Pixel size of an image, so its preview can reserve space before it loads. */
+  width?: number;
+  height?: number;
+  /** The picked file while its message is still sending, so an image can show before it is uploaded. */
+  file?: Blob;
 }

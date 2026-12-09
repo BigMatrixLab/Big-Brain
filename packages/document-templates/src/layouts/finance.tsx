@@ -231,7 +231,7 @@ function order(services: boolean): DocumentLayout {
           />
           <SigLine
             signers={[
-              { k: "approved", label: "Approved by", field: "approvedBy", name: signatoryName(data.signatory?.name), title: data.signatory?.title ?? "" },
+              { k: "approved", label: "Approved by", field: "approvedBy", name: signatoryName(data.signatory?.name), title: data.signatory?.title ?? "", signature: data.signatory?.signatureUrl },
               { k: "vendor", label: "Accepted by vendor", title: "Name, signature and seal" },
             ]}
           />
@@ -332,7 +332,7 @@ export const quotation: DocumentLayout = {
           ]}
         />
         <SigLine
-          signers={[{ k: "for", label: `For ${letterhead.legalName}`, field: "preparedBy", name: signatoryName(data.signatory?.name), title: data.signatory?.title ?? "" }]}
+          signers={[{ k: "for", label: `For ${letterhead.legalName}`, field: "preparedBy", name: signatoryName(data.signatory?.name), title: data.signatory?.title ?? "", signature: data.signatory?.signatureUrl }]}
         />
       </>
     );
@@ -388,7 +388,7 @@ export const invoice: DocumentLayout = {
             {tx("bank.note")`Payment terms: due by ${<Fld id="dueDate" kind="date" />}, by bank transfer or account payee cheque. Quote ${<span className="bbdoc-mono">{data.referenceNumber ?? "the reference number"}</span>} with the payment.`}
           </p>
         </div>
-        <SigLine signers={[{ k: "for", label: `For ${letterhead.legalName}`, name: signatoryName(data.signatory?.name), title: data.signatory?.title ?? "" }]} />
+        <SigLine signers={[{ k: "for", label: `For ${letterhead.legalName}`, name: signatoryName(data.signatory?.name), title: data.signatory?.title ?? "", signature: data.signatory?.signatureUrl }]} />
       </>
     );
   },

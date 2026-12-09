@@ -1,4 +1,4 @@
-import type { AccountSession, AppearanceInput, CompleteSetupInput, AppearancePrefs, Entity, EntityId, InviteInput, Level, NotificationPrefChange, NotificationPrefRow, PeopleQuery, Person, PersonAccount, ProfileUpdate, PushSubscriptionInput, RoleInput, RoleSummary, SecurityOverview } from "@big-brain/types";
+import type { MySignature, AccountSession, AppearanceInput, CompleteSetupInput, AppearancePrefs, Entity, EntityId, InviteInput, Level, NotificationPrefChange, NotificationPrefRow, PeopleQuery, Person, PersonAccount, ProfileUpdate, PushSubscriptionInput, RoleInput, RoleSummary, SecurityOverview } from "@big-brain/types";
 import type { Http, UploadProgress } from "../http";
 import { qs } from "../http";
 import { entities } from "../mock/fixtures";
@@ -26,6 +26,10 @@ export interface PeopleApi extends PeopleHubApi, OffboardingApi {
   updateProfile(update: ProfileUpdate): Promise<Person>;
   /** Sets or removes (null) the profile photo. PNG, JPG or WebP up to 2 MB. `onProgress` reports the upload, 0 to 100. */
   setAvatar(file: Blob | null, onProgress?: UploadProgress): Promise<Person>;
+  /** Superadmin: my signature image (a file id, or null). Others get 403. */
+  mySignature(): Promise<MySignature>;
+  /** Superadmin: sets (File) or removes (null) my signature. PNG, JPG or WebP under 1 MB. */
+  setMySignature(file: File | null): Promise<MySignature>;
   appearance(): Promise<AppearancePrefs>;
   saveAppearance(prefs: AppearanceInput): Promise<AppearancePrefs>;
   notificationPrefs(): Promise<NotificationPrefRow[]>;
@@ -104,6 +108,13 @@ export function httpPeopleApi(http: Http): PeopleApi {
       const { uploadUrl, fileId } = await http.post<{ uploadUrl: string; fileId: string }>("/v1/me/avatar/upload-url", { type: file.type, size: file.size });
       await http.putBlob(uploadUrl, file, onProgress);
       return http.put("/v1/me/avatar", { fileId });
+    },
+    mySignature: () => http.get("/v1/me/signature"),
+    setMySignature: async (file) => {
+      if (file === null) return http.delete("/v1/me/signature");
+      const { uploadUrl, fileId } = await http.post<{ uploadUrl: string; fileId: string }>("/v1/me/signature/upload-url", { type: file.type, size: file.size });
+      await http.putBlob(uploadUrl, file);
+      return http.put("/v1/me/signature", { fileId });
     },
     appearance: () => http.get("/v1/me/appearance"),
     saveAppearance: (prefs) => http.put("/v1/me/appearance", prefs),

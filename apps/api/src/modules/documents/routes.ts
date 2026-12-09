@@ -26,6 +26,7 @@ import { explorerRoutes } from "./explorer-routes";
 import { hubRoutes } from "./hub-routes";
 import { requestRoutes } from "./request-routes";
 import { issueDocument, prefill, revokeDocument, saveDraft, setDraftDiscarded } from "./mutations";
+import { listSigners } from "./signatures";
 import { findDocument, listHub, loadTypes, myDocuments, toRecords, verifyReference } from "./service";
 
 // Routes for the Document Hub (docs/07-api/README.md). Paths start with /v1; mounted under /api.
@@ -100,6 +101,12 @@ routes.get("/v1/documents", async (c) => {
   return c.json(await listHub(c.var.db, apiOrigin(c), { ...query, type: query.type as DocumentTypeId | undefined }));
 });
 
+// Before /v1/documents/:id, which would read "signers" as an id.
+routes.get("/v1/documents/signers", async (c) => {
+  requireLevel(c, "admin", ADMIN_ONLY);
+  return c.json(await listSigners(c.var.db, apiOrigin(c)));
+});
+
 routes.post("/v1/documents/prefill", async (c) => {
   const viewer = requireLevel(c, "admin", ADMIN_ONLY);
   const input = await parseBody(c, prefillBody);
@@ -157,7 +164,7 @@ routes.post("/v1/documents/:id/restore", async (c) => {
 routes.post("/v1/documents/:id/issue", async (c) => {
   const viewer = requireLevel(c, "admin", ADMIN_ONLY);
   const body = await parseBody(c, issueDocumentBody);
-  const row = await issueDocument(c, viewer, c.req.param("id"), body.fields, body.requestId);
+  const row = await issueDocument(c, viewer, c.req.param("id"), body.fields, body.requestId, body.signatoryUserId);
   const [record] = await toRecords(c.var.db, apiOrigin(c), [row]);
   return c.json(record);
 });

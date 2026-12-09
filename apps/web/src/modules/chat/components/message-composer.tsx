@@ -3,9 +3,13 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { ChatAttachmentInput, ChatPerson } from "@big-brain/types";
 import { Avatar, Composer, cx, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
+import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
 import { searchEmoji } from "../lib/emoji";
+import type { FormatResult } from "../lib/format-text";
+import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
 import { EmojiPicker } from "./emoji-picker";
+import { FormatToolbar } from "./format-toolbar";
 
 /** Drafts kept per conversation while the page is open (Composer README: drafts survive switching). */
 const drafts = new Map<string, string>();
@@ -15,6 +19,9 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 interface LocalFile extends ComposerAttachment {
   sizeBytes: number;
   mimeType: string;
+  /** Pixel size of a picture, read right after it is picked, so the message can reserve its space. */
+  width?: number;
+  height?: number;
   /** The picked file. Its bytes upload right after the message is sent. */
   file: File;
 }
@@ -114,6 +121,9 @@ export function MessageComposer({
     } else pick(shown[active]);
   };
 
+  const applyFormatResult = useCallback((result: FormatResult) => composer.current?.applyEdit(result), []);
+  const formatHandlers = useFormatShortcuts(applyFormatResult);
+
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     if (
@@ -143,12 +153,18 @@ export function MessageComposer({
       file,
     }));
     setFiles((current) => [...current, ...added]);
+    for (const item of added) {
+      if (!isPreviewableImage(item.mimeType, item.name)) continue;
+      void readImageSize(item.file).then((size) => {
+        if (size) setFiles((current) => current.map((f) => (f.id === item.id ? { ...f, ...size } : f)));
+      });
+    }
   };
 
   const send = (text: string, ids: string[]) => {
     const chosen = files
       .filter((f) => ids.includes(f.id))
-      .map(({ name, sizeBytes, mimeType, file }) => ({ name, sizeBytes, mimeType, file }));
+      .map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file }));
     const result = onSend(text, chosen);
     const clear = () => {
       setRestoredFor(null);
@@ -228,12 +244,15 @@ export function MessageComposer({
         onEmoji={() => setPickerOpen(true)}
         disabled={disabled}
         disabledReason={disabledReason ?? undefined}
-        // The row stays put on wide screens: one that appears on focus would shift the log
-        // when focus leaves, and move a button away between press and release. Phones skip it.
-        formatBar={isDesktop ? "always" : "never"}
+        // The always-visible toolbar below replaces the built-in row (one that appears on focus
+        // would shift the log). Phones skip the toolbar; the shortcuts still work there.
+        formatBar="never"
+        onTextKeyDown={formatHandlers.onKeyDown}
+        onTextPaste={formatHandlers.onPaste}
         draftHint={restoredFor === draftKey && !disabled ? "Draft restored" : undefined}
         className="w-full"
       />
+      {isDesktop && !disabled && <FormatToolbar composer={composer} />}
       <EmojiPicker
         open={pickerOpen}
         anchor={wrapRef.current}

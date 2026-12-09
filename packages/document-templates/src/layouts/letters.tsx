@@ -33,6 +33,7 @@ function Acknowledged() {
             label: "Issued by",
             name: data.signatory?.name || "Authorised signatory",
             title: `${data.signatory?.title ? `${data.signatory.title}, ` : ""}${letterhead.legalName}`,
+            signature: data.signatory?.signatureUrl,
           },
           { k: "recipient", label: "Received by", name: data.personName, title: position, dated: true },
         ]}

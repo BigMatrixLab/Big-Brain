@@ -182,7 +182,7 @@ function ConversationReady({
       api.chat
         .send(channelId, {
           text: message.text,
-          attachments: message.attachments.map(({ name, sizeBytes, mimeType, file }) => ({ name, sizeBytes, mimeType, file })),
+          attachments: message.attachments.map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file })),
           clientId: message.clientId,
         })
         .then((record) => {

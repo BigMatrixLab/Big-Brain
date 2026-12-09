@@ -6,6 +6,7 @@ import { recordAudit } from "./audit";
 import { mockOffboarding, mockRunScheduledDeactivations } from "./people-offboarding";
 import { mockPeopleHub, type PeopleMockInternals } from "./people-hub";
 import type { PeopleApi } from "./people";
+import { mockSignatureMethods } from "./people-signature-mock";
 import { EMAIL, LEVEL_WORD, PHONE, type StoredPerson, currentSessionId, state } from "./people-mock-data";
 import { audit, checkEntities, checkLevel, checkRoleInput, endSessions, entityWords, find, findRole, guardLastSuperadmin, live, matches, me, need, objectUrl, prefsFor, recoveryCode, ref, roleSummary, securityFor, sessionWords, superadminOnly, toAccount, toPerson } from "./people-mock-helpers";
 
@@ -124,6 +125,8 @@ export function mockPeopleApi(): PeopleApi {
         return toPerson(who);
       });
     },
+
+    ...mockSignatureMethods(),
 
     appearance: () =>
       mockRead(() => state.appearance.get(me().id) ?? { theme: "standard", mode: "auto", accent: { ...DEFAULT_ACCENTS }, sounds: false }),

@@ -16,6 +16,7 @@ import { newId } from "../../lib/ids";
 import { currentMonthlySalaryPoisha } from "../finance/service";
 import { partyOf, stableJson, titleFor, typeMap } from "./helpers";
 import { requestIssueStatement } from "./requests";
+import { snapshotSigner } from "./signatures";
 import { findDocument, loadSignatories, loadTypes, peekReference, signatoryFor, type DocRow } from "./service";
 
 // Writes for the Document Hub: drafts, issue, revoke. Every write that must hold together is one db.batch().
@@ -156,7 +157,7 @@ const isUniqueViolation = (error: unknown): boolean => /UNIQUE|constraint/i.test
  * Retries when another issue took the same number first. With `requestId`, the request it answers is marked issued
  * in the same batch.
  */
-export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: string, fieldsOverride?: DocumentFields, requestId?: string): Promise<DocRow> {
+export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: string, fieldsOverride?: DocumentFields, requestId?: string, signatoryUserId?: string): Promise<DocRow> {
   const db = c.var.db;
   const draft = await findDocument(db, id);
   if (!draft) notFound("That document");
@@ -174,8 +175,10 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
   const fields = fieldsOverride ?? draft.data;
   const problems = validateDocumentFields(type, fields);
   if (Object.keys(problems).length > 0) invalid("Some fields need fixing before you issue.", { fields: problems });
+  // A chosen Superadmin is copied onto the document as it is now; otherwise the entity's default signatory.
+  const signer = signatoryUserId ? await snapshotSigner(db, signatoryUserId) : null;
   const signatory = signatoryFor(await loadSignatories(db), entityId);
-  if (!signatory) invalid("This entity has no signatory yet. Add one before you issue.");
+  if (!signer && !signatory) invalid("This entity has no signatory yet. Add one before you issue.");
   const title = titleFor(type.id, type.name, fields, type.partyField);
   const party = partyOf(type, fields);
 
@@ -217,7 +220,8 @@ export async function issueDocument(c: Context<AppEnv>, viewer: Viewer, id: stri
           issueOn: dhakaDayKey(now),
           data: fields,
           clientName: party,
-          signatoryId: signatory.id,
+          signatoryId: signatory?.id ?? null,
+          ...(signer ?? {}),
           sha256,
           status: "issued",
           issuedBy: viewer.id,

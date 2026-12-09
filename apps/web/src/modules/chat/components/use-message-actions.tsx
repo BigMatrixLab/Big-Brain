@@ -3,8 +3,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { ChatMessageRecord } from "@big-brain/types";
-import { useToast, type MessageMention } from "@big-brain/ui";
+import { useToast, type MessageMention, type WorkAttachment } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { FilePreviewDrawer } from "@/shared/files/file-preview-drawer";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { chatHref } from "../lib/chat-view";
 import { EmojiPicker } from "./emoji-picker";
 import type { MessageHandlers } from "./message-row";
@@ -29,6 +31,8 @@ export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChang
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [picker, setPicker] = useState<{ messageId: string; anchor: HTMLElement } | null>(null);
+  const [viewing, setViewing] = useState<WorkAttachment | null>(null);
+  const { download } = useDownloadFile();
 
   const fail = useCallback(
     (title: string, error: unknown) =>
@@ -84,6 +88,7 @@ export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChang
           .catch(() => toast({ tone: "danger", title: "Could not copy the link", description: url }));
       },
       onCreateCard,
+      onOpenFile: (_messageId, file) => setViewing(file),
       onEdit: (messageId) => setEditingId(messageId),
       onCancelEdit: () => setEditingId(null),
       onSaveEdit: async (messageId, text) => {
@@ -124,7 +129,21 @@ export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChang
   );
 
   const pickerElement: ReactNode = (
-    <EmojiPicker
+    <>
+      <FilePreviewDrawer
+        open={viewing !== null}
+        onClose={() => setViewing(null)}
+        file={
+          viewing
+            ? { id: viewing.id, name: viewing.name, mimeType: viewing.mimeType ?? "", sizeBytes: viewing.sizeBytes ?? 0 }
+            : null
+        }
+        getUrl={() => api.files.url(viewing?.id ?? "")}
+        onDownload={() =>
+          viewing ? download(viewing.id, viewing.name, () => api.files.url(viewing.id, { download: true })) : undefined
+        }
+      />
+      <EmojiPicker
       open={picker !== null}
       anchor={picker?.anchor ?? null}
       label="Add a reaction"
@@ -134,6 +153,7 @@ export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChang
         setPicker(null);
       }}
     />
+    </>
   );
 
   return { handlers, editingId, setEditingId, pickerElement };

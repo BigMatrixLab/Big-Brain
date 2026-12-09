@@ -1,12 +1,16 @@
 "use client";
 
-import { memo, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Trash2, Volume2 } from "lucide-react";
 import { formatDateTime, formatTime } from "@big-brain/shared";
-import { Avatar, Button, ChatMessage, cx, type MessageMention } from "@big-brain/ui";
+import { Avatar, Button, ChatMessage, cx, type MessageMention, type WorkAttachment } from "@big-brain/ui";
 import type { ViewMessage } from "../lib/chat-view";
 import { api } from "@/shared/api/client";
 import { useDownloadFile } from "@/shared/files/use-download-file";
+import { canPreview, previewKind } from "@/shared/files/preview-kinds";
+import { ChatImage } from "./chat-image";
+import { useFormatShortcuts } from "../lib/use-format-shortcuts";
+import type { FormatResult } from "../lib/format-text";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -25,6 +29,8 @@ export interface MessageHandlers {
   onSaveEdit: (messageId: string, text: string) => Promise<boolean>;
   onCancelEdit: () => void;
   onMentionClick: (mention: MessageMention) => void;
+  /** Opens a PDF or a picture in the side drawer. */
+  onOpenFile: (messageId: string, file: WorkAttachment) => void;
 }
 
 export interface MessageRowProps {
@@ -121,6 +127,9 @@ export const MessageRow = memo(function MessageRow({
         onRetry={pending ? () => handlers.onRetry(pending.clientId) : undefined}
         onMentionClick={handlers.onMentionClick}
         onDownload={live ? (_id, file) => void download(file.id, file.name, () => api.files.url(file.id, { download: true })) : undefined}
+        onOpenFile={live ? handlers.onOpenFile : undefined}
+        canOpenFile={canOpenInDrawer}
+        renderImage={(file, options) => <ChatImage file={file} settled={options.settled} open={options.open} />}
       />
       {sound && (
         <div className="pb-1 pl-16">
@@ -132,6 +141,12 @@ export const MessageRow = memo(function MessageRow({
     </div>
   );
 });
+
+/** PDFs open in the side drawer; every other file type downloads. (Pictures are drawn inline and open on click.) */
+function canOpenInDrawer(file: WorkAttachment): boolean {
+  const kind = previewKind(file.mimeType ?? "", file.name);
+  return kind === "pdf" && canPreview(kind, file.sizeBytes ?? 0);
+}
 
 interface MessageEditorProps {
   initial: string;
@@ -146,6 +161,22 @@ function MessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
   const fieldId = useId();
+  const nextSelection = useRef<{ start: number; end: number } | null>(null);
+  const applyFormat = useCallback((result: FormatResult) => {
+    nextSelection.current = { start: result.selectionStart, end: result.selectionEnd };
+    setValue(result.value);
+    setError(null);
+  }, []);
+  const format = useFormatShortcuts(applyFormat);
+
+  // After a shortcut rewrites the text, put the selection where the shortcut says.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const wanted = nextSelection.current;
+    if (!el || !wanted) return;
+    nextSelection.current = null;
+    el.setSelectionRange(wanted.start, wanted.end);
+  }, [value]);
 
   useEffect(() => {
     const el = ref.current;
@@ -175,6 +206,8 @@ function MessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
+    format.onKeyDown(event);
+    if (event.defaultPrevented) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -203,6 +236,7 @@ function MessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
           if (error) setError(null);
         }}
         onKeyDown={onKeyDown}
+        onPaste={format.onPaste}
       />
       {error && (
         <p className="bb-field__error m-0" role="alert">
@@ -217,7 +251,7 @@ function MessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
           Cancel
         </Button>
         <span id={`${fieldId}-hint`} className="bb-muted text-[12px]">
-          Enter to save, Escape to cancel
+          Enter to save, Escape to cancel. Ctrl+B bold, Ctrl+I italic, Ctrl+K link
         </span>
       </div>
     </div>

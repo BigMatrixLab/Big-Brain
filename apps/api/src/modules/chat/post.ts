@@ -46,7 +46,13 @@ export async function postMessage(
     const uploader = { id: author.id } as Viewer;
     for (const a of input.attachments) {
       const up = await createUpload(c, uploader, { fileName: a.name, contentType: a.mimeType, size: a.sizeBytes, ownerModule: "chat" });
-      attachments.push({ id: up.fileId, name: a.name.slice(0, 200), sizeBytes: a.sizeBytes, mimeType: a.mimeType });
+      attachments.push({
+        id: up.fileId,
+        name: a.name.slice(0, 200),
+        sizeBytes: a.sizeBytes,
+        mimeType: a.mimeType,
+        ...(a.width && a.height ? { width: a.width, height: a.height } : {}),
+      });
       uploads.push({ fileId: up.fileId, uploadUrl: up.uploadUrl });
     }
   }

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { parseMessageText, type MessageBlock, type MessageInline } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
 
 /** A person mentioned in a message. `handle` is the text after "@" as it appears in the message. */
@@ -31,12 +32,15 @@ export type MessageToken =
  * Splits message text into plain text, links and mentions. Only http and https
  * links become links, and nothing is ever parsed as HTML, so message text is safe to render.
  */
-export function tokenizeMessage(text: string, mentions: MessageMention[] = []): MessageToken[] {
+export function tokenizeMessage(text: string, mentions: MessageMention[] = [], options: { links?: boolean } = {}): MessageToken[] {
+  const withLinks = options.links !== false;
   const handles = [...mentions].sort((a, b) => b.handle.length - a.handle.length);
   const mentionSource = handles.length
     ? `@(${handles.map((m) => escapeRegExp(m.handle)).join("|")})(?![\\p{L}\\p{N}_])`
     : null;
-  const pattern = new RegExp(mentionSource ? `(${URL_SOURCE})|${mentionSource}` : `(${URL_SOURCE})`, "giu");
+  // `(?!)` never matches: with links off only mentions are found, and group 1 stays empty.
+  const urlSource = withLinks ? URL_SOURCE : "(?!)";
+  const pattern = new RegExp(mentionSource ? `(${urlSource})|${mentionSource}` : `(${urlSource})`, "giu");
   const tokens: MessageToken[] = [];
   let last = 0;
   const pushText = (value: string) => {
@@ -72,38 +76,109 @@ export interface MessageTextProps {
   onMentionClick?: (mention: MessageMention) => void;
 }
 
-/** Message text with mentions tinted and links made clickable. Line breaks are kept by the caller's `whitespace-pre-wrap`. */
+/** Message text, Discord style: formatting, links and mentions. Nothing is parsed as HTML, so it is safe to render. */
 export function MessageText({ text, mentions, currentUserId, onMentionClick }: MessageTextProps) {
-  const nodes: ReactNode[] = tokenizeMessage(text, mentions).map((token, i) => {
-    if (token.type === "text") return token.text;
-    if (token.type === "link")
+  const ctx: RenderContext = { mentions: mentions ?? [], currentUserId, onMentionClick };
+  return <>{parseMessageText(text).map((block, i) => renderBlock(block, ctx, `b${i}`))}</>;
+}
+
+interface RenderContext {
+  mentions: MessageMention[];
+  currentUserId?: string;
+  onMentionClick?: (mention: MessageMention) => void;
+}
+
+function renderBlock(block: MessageBlock, ctx: RenderContext, key: string): ReactNode {
+  switch (block.type) {
+    case "paragraph":
       return (
-        <a key={i} className="bb-link break-all" href={token.href} target="_blank" rel="noopener noreferrer nofollow">
-          {token.href}
-        </a>
+        <p key={key} className="bb-md__p">
+          {renderInline(block.children, ctx, key)}
+        </p>
       );
-    const me = token.mention.id === currentUserId;
+    case "quote":
+      return (
+        <blockquote key={key} className="bb-md__quote">
+          {block.children.map((child, i) => renderBlock(child, ctx, `${key}.${i}`))}
+        </blockquote>
+      );
+    case "list": {
+      const Tag = block.ordered ? "ol" : "ul";
+      return (
+        <Tag key={key} className="bb-md__list">
+          {block.items.map((item, i) => (
+            <li key={i}>{renderInline(item, ctx, `${key}.${i}`)}</li>
+          ))}
+        </Tag>
+      );
+    }
+    case "codeBlock":
+      return (
+        <pre key={key} className="bb-md__pre" tabIndex={0} aria-label={block.lang ? `${block.lang} code` : "Code"}>
+          <code>{block.text}</code>
+        </pre>
+      );
+  }
+}
+
+function renderInline(nodes: MessageInline[], ctx: RenderContext, key: string): ReactNode[] {
+  return nodes.map((node, i) => {
+    const k = `${key}.${i}`;
+    switch (node.type) {
+      case "text":
+        return <Fragment key={k}>{renderMentions(node.text, ctx, k)}</Fragment>;
+      case "lineBreak":
+        return <br key={k} />;
+      case "bold":
+        return <strong key={k}>{renderInline(node.children, ctx, k)}</strong>;
+      case "italic":
+        return <em key={k}>{renderInline(node.children, ctx, k)}</em>;
+      case "underline":
+        return <u key={k}>{renderInline(node.children, ctx, k)}</u>;
+      case "strike":
+        return <s key={k}>{renderInline(node.children, ctx, k)}</s>;
+      case "code":
+        return (
+          <code key={k} className="bb-md__code">
+            {node.text}
+          </code>
+        );
+      case "link":
+        return (
+          <a key={k} className={cx("bb-link", node.auto && "break-all")} href={node.href} target="_blank" rel="noopener noreferrer nofollow">
+            {renderInline(node.children, ctx, k)}
+          </a>
+        );
+    }
+  });
+}
+
+/** Mentions tint inside plain text. Links were already made by the parser. */
+function renderMentions(text: string, ctx: RenderContext, key: string): ReactNode[] {
+  return tokenizeMessage(text, ctx.mentions, { links: false }).map((token, i) => {
+    if (token.type === "text") return token.text;
+    if (token.type === "link") return token.href;
+    const me = token.mention.id === ctx.currentUserId;
     const content = (
       <>
         {token.text}
         {me && <span className="bb-sr"> (you)</span>}
       </>
     );
-    return onMentionClick ? (
+    return ctx.onMentionClick ? (
       <button
-        key={i}
+        key={`${key}.m${i}`}
         type="button"
         data-me={me || undefined}
-        className={cx("bb-mention cursor-pointer border-0 font-[inherit]")}
-        onClick={() => onMentionClick(token.mention)}
+        className="bb-mention cursor-pointer border-0 font-[inherit]"
+        onClick={() => ctx.onMentionClick?.(token.mention)}
       >
         {content}
       </button>
     ) : (
-      <span key={i} className="bb-mention" data-me={me || undefined}>
+      <span key={`${key}.m${i}`} className="bb-mention" data-me={me || undefined}>
         {content}
       </span>
     );
   });
-  return <>{nodes}</>;
 }

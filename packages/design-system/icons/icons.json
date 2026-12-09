@@ -295,6 +295,18 @@
       {
         "name": "italic",
         "meaning": "Italic text"
+      },
+      {
+        "name": "strikethrough",
+        "meaning": "Strikethrough text"
+      },
+      {
+        "name": "code",
+        "meaning": "Code text"
+      },
+      {
+        "name": "quote",
+        "meaning": "Quote text"
       }
     ],
     "People and account": [

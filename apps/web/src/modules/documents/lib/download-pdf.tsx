@@ -4,13 +4,17 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { DocumentPage, type DocumentRenderData } from "@big-brain/document-templates";
 
+import { withSignatureUrl } from "./use-signature-url";
+
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 /**
  * Renders the document off screen at actual size, turns it into a PDF in the browser and saves it.
  * No print dialog and no new tab: the file lands in the downloads folder (decision 0020).
  */
-export async function downloadDocumentPdf(data: DocumentRenderData, title: string): Promise<void> {
+export async function downloadDocumentPdf(rawData: DocumentRenderData, title: string): Promise<void> {
+  // The signature link is resolved before anything is drawn; the PDF export then waits for the image to load.
+  const data = await withSignatureUrl(rawData);
   const { pageToPdf, pdfFileName, saveFile } = await import("@big-brain/document-templates/pdf");
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
