@@ -11,26 +11,40 @@ import { routes } from "@/shared/nav/routes";
 import { formatTime } from "@big-brain/shared";
 import { useViewer } from "@/shared/session/viewer";
 import { canMovePeople, usePersonDrop } from "../lib/person-drag";
-import { usePushedPresence } from "../lib/presence";
+import { onChannelsChanged, usePushedPresence } from "../lib/presence";
 
-// Who is inside comes from the presence socket; the list itself (names, meetings) is checked once a minute.
+// Who is inside is pushed by the presence socket, and so is any change to the list itself (a room made, renamed,
+// moved, removed or switched off). The minute's check only catches up on what a dropped socket missed (meeting times).
 const POLL_MS = 60_000;
+
+const NO_CHANNELS: VoiceChannel[] = [];
 
 /**
  * The voice channels the viewer can join, each with who is inside, for Chat's categories (Discord style,
- * approved voice.html section 3). Checks the list once a minute while the tab is visible; who is inside is pushed. Empty while voice is off.
+ * approved voice.html section 3). The list stays on screen while it refreshes, and through a failed refresh, so the
+ * Meetings section never blanks: it changes in place when the server says the list changed, when the tab comes
+ * back into view, and once a minute. `loaded`: false only until the first list arrives.
  */
-export function useVoiceChannels(configured: boolean): { items: VoiceChannel[]; reload: () => void } {
-  const channels = useResource(() => (configured ? api.voice.channels() : Promise.resolve([])), [configured]);
+export function useVoiceChannels(configured: boolean): { items: VoiceChannel[]; loaded: boolean; reload: () => void } {
+  const channels = useResource(() => (configured ? api.voice.channels() : Promise.resolve([])), [configured], { keepOnReload: true });
   const { reload } = channels;
   useEffect(() => {
     if (!configured) return;
     const t = setInterval(() => {
       if (document.visibilityState === "visible") reload();
     }, POLL_MS);
-    return () => clearInterval(t);
+    const back = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", back);
+    const off = onChannelsChanged(reload);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", back);
+      off();
+    };
   }, [configured, reload]);
-  return { items: channels.status === "ready" ? channels.data : [], reload };
+  return { items: channels.status === "ready" ? channels.data : NO_CHANNELS, loaded: channels.status !== "loading", reload };
 }
 
 /** One voice channel row. Opening it shows who is inside and Join; nobody joins by accident. */

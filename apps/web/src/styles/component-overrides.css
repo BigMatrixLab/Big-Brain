@@ -2138,7 +2138,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-vc-chat .is-mine .bb-vc-chat__bubble { background: var(--hud-tab); color: var(--hud-on-tab); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
 /* Meeting tiles in FUI: square, the cut top-left corner. */
 [data-theme="fui"] .bb-vc-room :is(.bb-vc-pc, .bb-vc-st, .bb-vc-ws, .bb-vc-strip__back) { border-radius: 0; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px); }
-[data-theme="fui"] .bb-vc-room :is(.bb-vc-pc__tag, .bb-vc-pc__act, .bb-vc-ws__head) { border-radius: 0; }
+[data-theme="fui"] .bb-vc-room :is(.bb-vc-pc__tag, .bb-vc-pc__act, .bb-vc-ws__head, .bb-vc-q) { border-radius: 0; }
 [data-theme="fui"] .bb-vc-room .bb-vc-pc__tag b { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 /* Stage, hands and meeting tags in FUI: square, HUD lines. */
 [data-theme="fui"] .bb-vc-stagebar { border-radius: 0; border-color: var(--hud-line); background: var(--hud-tab-dim); }

@@ -9,7 +9,7 @@ import { invalid, notFound } from "../../common/errors";
 import { apiOrigin, loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
-import { canSeeChannel, loadSettings, requireRoom, roomStub, type ChannelViewer, type SettingsRow } from "./access";
+import { announceVoiceChannels, canSeeChannel, loadSettings, requireRoom, roomStub, type ChannelViewer, type SettingsRow } from "./access";
 
 /*
  * Who may use a meeting room (voice channel), for Admins and Superadmins: its audience (everyone, Company, Lab,
@@ -163,5 +163,7 @@ accessRoutes.put("/v1/voice/rooms/:id/access", async (c) => {
   for (const userId of inside) {
     if (allowedNow.get(userId) === false) await roomStub(c.env, row.id).moderate("disconnect", userId, viewer.name);
   }
+  // Who sees the room changed: their sidebars add or remove it now.
+  announceVoiceChannels(c);
   return c.json<VoiceRoomAccess>(await describe(c, viewer, next));
 });

@@ -71,6 +71,14 @@ export function directoryStub(env: Env) {
   return env.VOICE_DIRECTORY.get(env.VOICE_DIRECTORY.idFromName("main"));
 }
 
+/**
+ * Tells every open chat sidebar that the voice channel list changed, so it reloads in place at once. Call after the
+ * write commits. One subrequest, after the response; a failure only means the sidebars catch up on their next check.
+ */
+export function announceVoiceChannels(c: Context<AppEnv>): void {
+  c.executionCtx.waitUntil(directoryStub(c.env).channelsChanged().catch(() => undefined));
+}
+
 export function lineStub(env: Env, userId: string) {
   return env.VOICE_LINES.get(env.VOICE_LINES.idFromName(userId));
 }

@@ -6,7 +6,7 @@ import { cx } from "@big-brain/ui";
 import type { RoomPerson } from "../lib/people";
 import { personLine } from "../lib/people";
 import { Face } from "./face";
-import { MediaView } from "./media-view";
+import { MediaView, useFrameQuality } from "./media-view";
 
 /** A soft colour per person, the same on every device, so tiles tell people apart at a glance. */
 export function personHue(id: string): number {
@@ -73,13 +73,15 @@ export function PersonCard({
       }
     : {};
   const tint = { "--pc-hue": personHue(p.person.id), ...style } as CSSProperties;
+  // The share's quality (1080p, 720p) where the Live tag was; the sidebar still says Live.
+  const [quality, onShareSize] = useFrameQuality();
   return (
     <div className={cx("bb-vc-pc", `bb-vc-pc--${size}`, p.speaking && "is-speaking", (track || share) && "has-media", share && "has-share")} style={tint} aria-hidden={hidden || undefined} {...open} {...drag}>
       {share ? (
         <>
-          {share.track ? <MediaView track={share.track} label={`${p.person.name}'s screen`} className="bb-vc-pc__screen" /> : <span className="bb-vc-st__wait">{share.local ? "Starting your share" : "Loading the share"}</span>}
+          {share.track ? <MediaView track={share.track} label={`${p.person.name}'s screen`} className="bb-vc-pc__screen" onFrameSize={onShareSize} /> : <span className="bb-vc-st__wait">{share.local ? "Starting your share" : "Loading the share"}</span>}
           {track ? <MediaView track={track} label={`${p.person.name}'s camera`} className="bb-vc-pc__pip" mirror={p.isMe} /> : null}
-          <span className="bb-vc-live bb-vc-live--sm bb-vc-st__live">Live</span>
+          {share.track && quality ? <span className="bb-vc-q bb-vc-st__live">{quality}</span> : null}
           <span className="bb-vc-st__watch" aria-hidden>
             <Play className="bb-ico" />
             Watch

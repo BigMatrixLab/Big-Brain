@@ -29,6 +29,8 @@ export interface PlannedTrack {
   deviceId: string;
   name: VoiceTrackKind;
   rid?: Rid;
+  /** When the device joined. It changes when the device joins again (a reload, a fresh connection): pull afresh. */
+  since?: string;
 }
 
 const has = (d: VoiceDevice, name: VoiceTrackKind) => d.tracks.some((t) => t.name === name);
@@ -42,12 +44,13 @@ export function planTracks(room: VoiceRoomState, input: PlanInput): Map<TrackKey
     // The viewer's other devices: their screen can be watched here (a share from the laptop, on the phone), but
     // never their sound or camera.
     const mine = d.userId === input.myUserId;
-    if (!mine && has(d, "mic") && !input.soundElsewhere && !d.soundElsewhere && !input.mutedForMe.has(d.userId)) add({ deviceId: d.deviceId, name: "mic" });
-    if (!mine && d.camera && has(d, "camera")) add({ deviceId: d.deviceId, name: "camera", rid: input.focusCamera === d.deviceId ? "f" : "h" });
+    const since = d.joinedAt;
+    if (!mine && has(d, "mic") && !input.soundElsewhere && !d.soundElsewhere && !input.mutedForMe.has(d.userId)) add({ deviceId: d.deviceId, name: "mic", since });
+    if (!mine && d.camera && has(d, "camera")) add({ deviceId: d.deviceId, name: "camera", rid: input.focusCamera === d.deviceId ? "f" : "h", since });
     if (d.sharing && has(d, "screen")) {
       // A share is one full-quality layer (see screenLayers): no layer to pick, the grid card and the stage get the same picture.
-      add({ deviceId: d.deviceId, name: "screen" });
-      if (!mine && focus === d.deviceId && has(d, "screen_audio") && !input.soundElsewhere) add({ deviceId: d.deviceId, name: "screen_audio" });
+      add({ deviceId: d.deviceId, name: "screen", since });
+      if (!mine && focus === d.deviceId && has(d, "screen_audio") && !input.soundElsewhere) add({ deviceId: d.deviceId, name: "screen_audio", since });
     }
   }
   return out;
@@ -61,7 +64,11 @@ export function diffPlans(before: Map<TrackKey, PlannedTrack>, after: Map<TrackK
   for (const [key, t] of after) {
     const old = before.get(key);
     if (!old) pull.push(t);
-    else if (t.rid && old.rid !== t.rid) layer.push({ key, rid: t.rid });
+    else if (old.since !== t.since) {
+      // The device joined again: its old track is gone with its old session, so drop it and pull the new one.
+      drop.push(key);
+      pull.push(t);
+    } else if (t.rid && old.rid !== t.rid) layer.push({ key, rid: t.rid });
   }
   for (const key of before.keys()) if (!after.has(key)) drop.push(key);
   return { pull, drop, layer };

@@ -33,20 +33,39 @@ function mockKey(): string {
  *   const projects = useResource(() => api.projects.list(), []);
  *   if (projects.status === "loading") return <Skeleton />;
  */
-export function useResource<T>(load: () => Promise<T>, deps: readonly unknown[]): ResourceResult<T> {
+export interface ResourceOptions {
+  /**
+   * reload() keeps the loaded data on screen while it loads again, and keeps it if that load fails: for lists that
+   * refresh in the background (the chat sidebar), which must never flash empty. A change of `deps` still starts over.
+   */
+  keepOnReload?: boolean;
+}
+
+export function useResource<T>(load: () => Promise<T>, deps: readonly unknown[], options: ResourceOptions = {}): ResourceResult<T> {
   const [state, setState] = useState<Resource<T>>({ status: "loading", data: undefined, error: undefined });
   const [attempt, setAttempt] = useState(0);
   const key = useSyncExternalStore(subscribeMockSettings, mockKey, mockKey);
   const loadRef = useRef(load);
   loadRef.current = load;
+  const keep = options.keepOnReload ?? false;
+  const lastInputs = useRef<readonly unknown[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: "loading", data: undefined, error: undefined });
+    const inputs = [...deps, key];
+    const before = lastInputs.current;
+    lastInputs.current = inputs;
+    // Only reload() ran this (the inputs are the same): the data on screen stays until the new data is in.
+    const quiet = keep && before !== null && before.length === inputs.length && before.every((v, i) => Object.is(v, inputs[i]));
+    if (!quiet) setState({ status: "loading", data: undefined, error: undefined });
+    else setState((current) => (current.status === "ready" ? current : { status: "loading", data: undefined, error: undefined }));
     loadRef
       .current()
       .then((data) => !cancelled && setState({ status: "ready", data, error: undefined }))
-      .catch((error: unknown) => !cancelled && setState({ status: "error", data: undefined, error: toApiError(error) }));
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setState((current) => (quiet && current.status === "ready" ? current : { status: "error", data: undefined, error: toApiError(error) }));
+      });
     return () => {
       cancelled = true;
     };

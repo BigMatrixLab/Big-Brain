@@ -101,8 +101,12 @@ export interface VoiceApi {
   connectRoom(roomId: string, deviceId: string, token: string, handlers: VoiceRoomHandlers): VoiceRoomConnection;
   /** The person's own line, where DM calls ring. Reconnects by itself; call the result to stop. */
   connectLine(onEvent: (event: VoiceLineEvent) => void): () => void;
-  /** Who is in the voice channels and DM calls the viewer can see, pushed as it changes. Reconnects by itself; call the result to stop. */
-  connectPresence(onEvent: (event: VoicePresenceEvent) => void): () => void;
+  /**
+   * Who is in the voice channels and DM calls the viewer can see, pushed as it changes. `onChannels`: the list of
+   * voice channels changed (made, renamed, moved, removed, switched off, access changed); load it again. Reconnects by
+   * itself; call the result to stop.
+   */
+  connectPresence(onEvent: (event: VoicePresenceEvent) => void, onChannels?: () => void): () => void;
   /** The stage in a voice channel (Admins, Superadmins and the project's lead). */
   stage(roomId: string, action: VoiceStageAction, userId?: string): Promise<VoiceRoomState>;
 }
@@ -246,11 +250,13 @@ export function httpVoiceApi(http: Http): VoiceApi {
       return { send: (message) => socket.send(JSON.stringify(message)), close: () => socket.stop() };
     },
     stage: async (id, action, userId) => (await http.post<{ room: VoiceRoomState }>(`/v1/voice/rooms/${encodeURIComponent(id)}/stage`, { action, ...(userId ? { userId } : {}) })).room,
-    connectPresence: (onEvent) => {
+    connectPresence: (onEvent, onChannels) => {
       const socket = keepOpen(
         wsUrl(http.baseUrl, "/ws/voice/presence"),
         (data) => {
-          if (data && typeof data === "object" && (data as { type?: unknown }).type === "presence") onEvent(data as VoicePresenceEvent);
+          const type = data && typeof data === "object" ? (data as { type?: unknown }).type : undefined;
+          if (type === "presence") onEvent(data as VoicePresenceEvent);
+          else if (type === "channels") onChannels?.();
         },
         () => undefined,
         () => true,

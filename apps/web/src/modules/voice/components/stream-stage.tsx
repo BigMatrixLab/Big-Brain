@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { PictureInPicture2, X } from "lucide-react";
 import { WATCH_FULL } from "../lib/plan";
 import type { RoomPerson, RoomStream } from "../lib/people";
-import { MediaView } from "./media-view";
+import { MediaView, useFrameQuality } from "./media-view";
 import { PeopleNotch } from "./person-fan";
 import { gridStyle, useGridFit, useStreamTrack } from "./room-stage";
 import { useVoice } from "./voice-provider";
@@ -14,20 +14,23 @@ function WatchedStream({ s, track }: { s: RoomStream; track: MediaStreamTrack | 
   const { engine } = useVoice();
   const frame = useRef<HTMLDivElement>(null);
   const whose = s.local ? "Your screen" : `${s.person.person.name}'s screen`;
+  const [quality, onSize] = useFrameQuality();
   const popOut = () => {
     const el = frame.current?.querySelector("video");
     if (el && "requestPictureInPicture" in el) void el.requestPictureInPicture().catch(() => undefined);
   };
   return (
     <figure ref={frame} className="bb-vc-ws" aria-label={`${whose}, live`}>
-      {track ? <MediaView track={track} label={whose} className="bb-vc-ws__media" /> : <span className="bb-vc-st__wait">{s.local ? "Starting your share" : "Loading the share"}</span>}
-      {/* Only Live on frosted glass; whose it is and how it is tuned are read out, not shown. */}
-      <figcaption className="bb-vc-ws__head">
-        Live
-        <span className="bb-sr">
-          , {whose}, {s.mode === "detail" ? "sharp text" : "smooth motion"}
-        </span>
-      </figcaption>
+      {track ? <MediaView track={track} label={whose} className="bb-vc-ws__media" onFrameSize={onSize} /> : <span className="bb-vc-st__wait">{s.local ? "Starting your share" : "Loading the share"}</span>}
+      {/* Only the quality it plays at (1080p, 720p) on frosted glass; whose it is and how it is tuned are read out, not shown. */}
+      {track && quality ? (
+        <figcaption className="bb-vc-ws__head">
+          {quality}
+          <span className="bb-sr">
+            , {whose}, {s.mode === "detail" ? "sharp text" : "smooth motion"}
+          </span>
+        </figcaption>
+      ) : null}
       <span className="bb-vc-ws__tools">
         <button type="button" className="bb-vc-cb bb-vc-cb--sm bb-vc-cb--glass" aria-label={`Pop out ${whose}`} title="Pop out" onClick={popOut}>
           <PictureInPicture2 className="bb-ico" aria-hidden />

@@ -10,7 +10,7 @@ import { requireLevel, requireViewer, type Viewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import { newId } from "../../lib/ids";
 import { voiceCategoryOf } from "../chat/categories";
-import { LOUNGE_PREFIX, canSeeChannel, describeVoiceChannel, loadChannelViewer, requireRoom, roomStub, type RoomAccess, type SettingsRow } from "./access";
+import { LOUNGE_PREFIX, announceVoiceChannels, canSeeChannel, describeVoiceChannel, loadChannelViewer, requireRoom, roomStub, type RoomAccess, type SettingsRow } from "./access";
 import { channelMeetings } from "./meetings";
 import { summaries, toSummary } from "./service";
 
@@ -117,6 +117,7 @@ async function createChannel(c: Context<AppEnv>, viewer: Viewer, input: VoiceCha
     db.insert(schema.voiceRooms).values(row),
     auditInsert(db, c, { actorId: viewer.id, action: "voice.room_created", target: { type: "voice_room", id, label: input.name }, details: `Voice channel "${input.name}" created${scope}` }),
   ]);
+  announceVoiceChannels(c);
   return { row, projectName };
 }
 
@@ -131,6 +132,7 @@ async function deleteChannel(c: Context<AppEnv>, viewer: Viewer, roomId: string)
     auditInsert(db, c, { actorId: viewer.id, action: "voice.room_deleted", target: { type: "voice_room", id: access.meta.roomId, label: access.meta.name }, details: "Voice channel removed" }),
   ]);
   await roomStub(c.env, access.meta.roomId).shutDown();
+  announceVoiceChannels(c);
 }
 
 channelRoutes.get("/v1/voice/channels", async (c) => {

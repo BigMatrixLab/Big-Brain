@@ -3,7 +3,7 @@
 import type { VoiceJoinResult, VoiceRoomMode, VoiceTrackKind } from "@big-brain/types";
 import { api } from "@/shared/api/client";
 import { tuneOpus } from "./media";
-import { trackKey, type ConnectionStats, type MediaTransport, type OutgoingTrack, type Rid, type TrackKey, type TransportEvents, type VideoStats, type WantedTrack } from "./transport";
+import { trackKey, type ConnectionStats, type MediaTransport, type OutgoingTrack, type Rid, type ShareHealth, type TrackKey, type TransportEvents, type VideoStats, type WantedTrack } from "./transport";
 
 /**
  * Ends transceivers for good: stopped, their media sections are rejected in the next offer and dropped once it is
@@ -121,9 +121,23 @@ export class RtcTransport implements MediaTransport {
   pull(tracks: WantedTrack[]): Promise<void> {
     return this.run(async () => {
       const pc = this.require();
-      const result = await api.voice.pull(this.roomId, this.session, tracks);
+      // Only what the API takes: the engine's plan carries more (when the device joined).
+      const wanted = tracks.map((t) => ({ deviceId: t.deviceId, name: t.name, ...(t.rid ? { rid: t.rid } : {}) }));
+      const result = await api.voice.pull(this.roomId, this.session, wanted);
       if (result.offer) {
         await pc.setRemoteDescription(result.offer);
+        // The SFU reuses sections of dropped tracks for new ones, and drop() set those inactive. The answer takes
+        // the transceiver's own direction, so an inactive one would answer "inactive" and the new track would never
+        // play (a person who left and came back stayed silent until a reload). Every pulled section receives.
+        const mids = new Set(result.tracks.flatMap((t) => (t.mid ? [t.mid] : [])));
+        for (const x of pc.getTransceivers()) {
+          if (!x.mid || !mids.has(x.mid) || x.direction === "recvonly" || x.currentDirection === "stopped") continue;
+          try {
+            x.direction = "recvonly";
+          } catch {
+            // Stopped meanwhile; the SFU gives a new section next time.
+          }
+        }
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         await api.voice.renegotiate(this.roomId, this.session, { type: "answer", sdp: answer.sdp ?? "" });
@@ -248,6 +262,42 @@ export class RtcTransport implements MediaTransport {
     const last = this.lastSent.get(name);
     this.lastSent.set(name, { at: now, bytes });
     return { width, height, fps, kbps: last && now > last.at ? Math.round(((bytes - last.bytes) * 8) / (now - last.at)) : null, limit };
+  }
+
+  async shareHealth(name: VoiceTrackKind): Promise<ShareHealth | null> {
+    const sender = this.sent.get(name)?.sender;
+    if (!sender) return null;
+    const report = await sender.getStats();
+    const out: ShareHealth = { fps: null, sourceFps: null, height: null, limit: null, availableKbps: null };
+    let pairId = null as string | null;
+    const pairs = new Map<string, number>();
+    report.forEach((s: Record<string, unknown>) => {
+      if (s.type === "outbound-rtp" && s.kind === "video") {
+        if (typeof s.frameHeight === "number" && s.frameHeight > (out.height ?? 0)) {
+          out.height = s.frameHeight;
+          out.fps = typeof s.framesPerSecond === "number" ? s.framesPerSecond : out.fps;
+        } else if (out.fps === null && typeof s.framesPerSecond === "number") out.fps = s.framesPerSecond;
+        if (s.qualityLimitationReason === "bandwidth" || s.qualityLimitationReason === "cpu") out.limit = s.qualityLimitationReason;
+      } else if (s.type === "media-source" && s.kind === "video" && typeof s.framesPerSecond === "number") out.sourceFps = s.framesPerSecond;
+      else if (s.type === "transport" && typeof s.selectedCandidatePairId === "string") pairId = s.selectedCandidatePairId;
+      else if (s.type === "candidate-pair" && typeof s.id === "string" && typeof s.availableOutgoingBitrate === "number" && (s.nominated || s.state === "succeeded")) {
+        pairs.set(s.id, s.availableOutgoingBitrate);
+      }
+    });
+    const bps = (pairId !== null ? pairs.get(pairId) : undefined) ?? (pairs.size > 0 ? Math.max(...pairs.values()) : undefined);
+    if (bps !== undefined) out.availableKbps = Math.round(bps / 1000);
+    return out;
+  }
+
+  async audioPackets(key: TrackKey): Promise<number | null> {
+    const receiver = this.received.get(key)?.receiver;
+    if (!receiver) return null;
+    const report = await receiver.getStats();
+    let packets = null as number | null;
+    report.forEach((s: Record<string, unknown>) => {
+      if (s.type === "inbound-rtp" && s.kind === "audio" && typeof s.packetsReceived === "number") packets = (packets ?? 0) + s.packetsReceived;
+    });
+    return packets;
   }
 
   async stats(): Promise<ConnectionStats> {

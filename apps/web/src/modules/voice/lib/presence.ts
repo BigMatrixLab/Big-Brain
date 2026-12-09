@@ -8,17 +8,33 @@ import { api } from "@/shared/api/client";
  * Who is in each voice channel and DM call, pushed by the server as it changes (/ws/voice/presence), so the chat
  * list shows joins, leaves, mutes and speaking at once instead of on the next poll. One socket for the whole tab,
  * opened while something on screen wants it. The server decides which rooms the socket hears about when it opens,
- * so the socket opens again when the list of rooms on screen changes (a new voice channel, a new DM).
+ * so the socket opens again when the list of rooms on screen changes (a new voice channel, a new DM). The socket
+ * also says when the list of voice channels changed, so the list reloads at once (onChannelsChanged).
+ *
+ * Steady: what is known stays on screen while the socket opens again (the new socket's first message replaces it),
+ * and a list that unmounts and mounts again in the same moment (a page change, a reload of the list) keeps the
+ * socket instead of closing it and starting over empty.
  */
 
 let rooms = new Map<string, VoicePresencePerson[]>();
 const listeners = new Set<() => void>();
+const channelWatchers = new Set<() => void>();
 let stop: (() => void) | null = null;
 let users = 0;
 let watchedKey = "";
+let closing: ReturnType<typeof setTimeout> | undefined;
+/** How long the socket stays open with nothing on screen wanting it, in case something wants it again. */
+const LINGER_MS = 3_000;
 
 function emit(): void {
   for (const l of listeners) l();
+}
+
+/** Many browsers hear a change at once; a short random wait spreads their reloads. */
+function channelsChanged(): void {
+  setTimeout(() => {
+    for (const w of channelWatchers) w();
+  }, Math.random() * 800);
 }
 
 function connect(): void {
@@ -28,12 +44,18 @@ function connect(): void {
     for (const [id, people] of Object.entries(event.rooms)) next.set(id, people);
     rooms = next;
     emit();
-  });
+  }, channelsChanged);
 }
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** Runs `watcher` when the server says the voice channel list changed. Returns the unsubscribe. */
+export function onChannelsChanged(watcher: () => void): () => void {
+  channelWatchers.add(watcher);
+  return () => channelWatchers.delete(watcher);
 }
 
 /**
@@ -45,19 +67,26 @@ export function usePresenceFeed(enabled: boolean, roomIds: readonly string[]): v
   useEffect(() => {
     if (!enabled) return;
     users++;
+    if (closing) {
+      clearTimeout(closing);
+      closing = undefined;
+    }
     if (!stop || key !== watchedKey) {
       watchedKey = key;
       connect();
     }
     return () => {
       users--;
-      if (users === 0) {
+      if (users > 0) return;
+      closing = setTimeout(() => {
+        closing = undefined;
+        if (users > 0) return;
         stop?.();
         stop = null;
         watchedKey = "";
         rooms = new Map();
         emit();
-      }
+      }, LINGER_MS);
     };
   }, [enabled, key]);
 }

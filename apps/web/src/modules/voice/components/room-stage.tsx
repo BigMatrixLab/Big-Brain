@@ -10,7 +10,7 @@ import { cardKey, deviceCards, mainSpeaker, type RoomPerson, type RoomStream } f
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
 import { trackKey } from "../lib/transport";
 import { Face } from "./face";
-import { MediaView } from "./media-view";
+import { MediaView, useFrameQuality } from "./media-view";
 import { elapsed } from "../lib/format";
 import { PersonCard } from "./person-card";
 import { PersonMenu } from "./person-menu";
@@ -78,13 +78,14 @@ function openMenu(set: (m: MenuState) => void, p: RoomPerson) {
   };
 }
 
-/** A screen share as a tile: the picture fills it, with whose it is, a red Live tag and Watch. */
+/** A screen share as a tile: the picture fills it, with whose it is, its quality (1080p, 720p) and Watch. */
 export function StreamTile({ s, track, onWatch, compact = false }: { s: RoomStream; track: MediaStreamTrack | null; onWatch: () => void; compact?: boolean }) {
   const whose = s.local ? "Your screen" : `${s.person.person.name}'s screen`;
+  const [quality, onSize] = useFrameQuality();
   return (
-    <div className={cx("bb-vc-st", compact && "is-compact")} role="button" tabIndex={0} aria-label={`${whose}, live. Watch`} onClick={onWatch} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onWatch())}>
-      {track ? <MediaView track={track} label={whose} className="bb-vc-st__media" /> : <span className="bb-vc-st__wait">{s.local ? "Starting your share" : "Loading the share"}</span>}
-      <span className="bb-vc-live bb-vc-live--sm bb-vc-st__live">Live</span>
+    <div className={cx("bb-vc-st", compact && "is-compact")} role="button" tabIndex={0} aria-label={`${whose}, live${quality ? ` at ${quality}` : ""}. Watch`} onClick={onWatch} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onWatch())}>
+      {track ? <MediaView track={track} label={whose} className="bb-vc-st__media" onFrameSize={onSize} /> : <span className="bb-vc-st__wait">{s.local ? "Starting your share" : "Loading the share"}</span>}
+      {track && quality ? <span className="bb-vc-q bb-vc-st__live">{quality}</span> : null}
       <span className="bb-vc-pc__tag">
         <b>{whose}</b>
       </span>

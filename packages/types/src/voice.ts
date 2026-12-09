@@ -110,6 +110,11 @@ export interface VoicePresenceEvent {
   full?: boolean;
 }
 
+/** Also on the presence socket: the list of voice channels changed (made, renamed, moved, removed, switched off, access). Load it again. */
+export interface VoiceChannelsChangedEvent {
+  type: "channels";
+}
+
 /** One person in a room, for the chat list and lounge list (no joining needed). */
 export interface VoicePresencePerson extends VoicePerson {
   speaking: boolean;

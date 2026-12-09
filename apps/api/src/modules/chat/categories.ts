@@ -11,6 +11,7 @@ import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
+import { announceVoiceChannels } from "../voice/access";
 
 /*
  * Chat's sidebar categories (Discord style): Information, Text channels and Voice channels for everyone, plus the
@@ -111,6 +112,8 @@ categoryRoutes.delete("/v1/chat/categories/:id", async (c) => {
     db.update(schema.chatCategories).set({ deletedAt: now, updatedAt: now }).where(eq(schema.chatCategories.id, found.id)),
     auditInsert(db, c, { actorId: viewer.id, action: "chat.category_deleted", target: { type: "conversation", id: found.id, label: found.row.name ?? "Category" }, details: `Chat category "${found.row.name ?? ""}" deleted; its channels went back to their own categories` }),
   ]);
+  // Meeting rooms in it went back to their own category too.
+  announceVoiceChannels(c);
   return c.body(null, 204);
 });
 
@@ -170,5 +173,6 @@ categoryRoutes.put("/v1/chat/categories/:id/channels", async (c) => {
     }),
   ];
   if (statements.length) await db.batch(statements as [Batch, ...Batch[]]);
+  if (voice.length > 0) announceVoiceChannels(c);
   return c.body(null, 204);
 });

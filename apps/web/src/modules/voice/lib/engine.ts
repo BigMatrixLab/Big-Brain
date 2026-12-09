@@ -5,14 +5,14 @@ import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
 import { ApiError } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
 import { deviceId as localDeviceId, deviceKind } from "./device";
-import { CAMERA_LAYERS, LevelMeter, getCamera, getMic, getScreen, screenDegradation, screenLayers, shareConstraints, type ShareResolution } from "./media";
+import { CAMERA_LAYERS, LevelMeter, ShareGovernor, getCamera, getMic, getScreen, screenDegradation, screenLayers, shareConstraints, shareHeight, type ShareResolution } from "./media";
 import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
 import { getPrefs, subscribePrefs, volumeFor } from "./prefs";
 import { RtcTransport } from "./rtc-transport";
 import { audioContext, playJoin, playLeave, playSound } from "./sounds";
-import type { ConnectionStats, MediaTransport, TrackKey } from "./transport";
+import { trackKey, type ConnectionStats, type MediaTransport, type TrackKey } from "./transport";
 
 /*
  * The voice engine: one per tab, alive across page changes (the dock stays on
@@ -39,6 +39,8 @@ export interface VoiceSnapshot {
   sharing: { mode: VoiceShareMode; audio: boolean } | null;
   /** The share quality the sharer picked (More, Share quality); kept for the next share in this call. */
   shareRes: ShareResolution;
+  /** The share dropped to 720p by itself because the connection could not carry the quality picked (ShareGovernor). */
+  shareLowered: boolean;
   talking: boolean;
   remote: Record<TrackKey, MediaStreamTrack>;
   watching: string[];
@@ -58,6 +60,7 @@ const IDLE: Omit<VoiceSnapshot, "deviceId"> = {
   screen: null,
   sharing: null,
   shareRes: "auto",
+  shareLowered: false,
   talking: false,
   remote: {},
   watching: [],
@@ -66,6 +69,21 @@ const IDLE: Omit<VoiceSnapshot, "deviceId"> = {
 };
 
 const HANGOVER_MS = 400;
+/** A media connection stuck at "disconnected" this long gets a fresh one, instead of waiting for "failed" (about 30 s). */
+const LOST_MEDIA_MS = 8_000;
+/** How often pulled sound is checked for packets. A pulled microphone sends a packet at least every 400 ms, even muted. */
+const AUDIO_CHECK_MS = 2_000;
+/** No packet on a pulled sound track this long: pull it again (8 s, then 16, 32, 64 s while it stays silent). */
+const AUDIO_SILENT_MS = 8_000;
+
+interface AudioWatch {
+  packets: number;
+  /** When the packet count last moved, or the track was last pulled again. */
+  at: number;
+  repulls: number;
+}
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export function joinErrorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message;
@@ -89,6 +107,15 @@ export class VoiceEngine {
   private userId = "";
   private joined: VoiceJoinResult | null = null;
   private rejoins = 0;
+  private reconnectRun: Promise<void> | null = null;
+  private lostTimer: ReturnType<typeof setTimeout> | undefined;
+  private audioTimer: ReturnType<typeof setInterval> | undefined;
+  private checkingAudio = false;
+  private readonly audioSeen = new Map<TrackKey, AudioWatch>();
+  private recoveringMic = false;
+  private governor: ShareGovernor | null = null;
+  private shareTimer: ReturnType<typeof setInterval> | undefined;
+  private governing = false;
   private peopleBefore = new Set<string>();
 
   constructor() {
@@ -151,7 +178,7 @@ export class VoiceEngine {
     audioContext();
     try {
       try {
-        this.mic = await getMic(prefs, "voice");
+        this.useMic(await getMic(prefs, "voice"));
       } catch (e) {
         // Join listen-only when the microphone is missing; say why.
         this.mic = null;
@@ -178,7 +205,7 @@ export class VoiceEngine {
     await this.transport.start(join, join.room.mode);
     if (this.mic && join.room.mode === "music") {
       this.mic.stop();
-      this.mic = await getMic(prefs, "music");
+      this.useMic(await getMic(prefs, "music"));
     }
     const outgoing = [
       ...(this.mic ? [{ name: "mic" as const, track: this.mic }] : []),
@@ -202,6 +229,7 @@ export class VoiceEngine {
     });
     this.reconcile();
     this.applyPrefs();
+    this.audioTimer = setInterval(() => void this.checkAudio(), AUDIO_CHECK_MS);
   }
 
   async leave(everywhere = false): Promise<void> {
@@ -215,26 +243,41 @@ export class VoiceEngine {
     await api.voice.leave(roomId, deviceId, everywhere).catch(() => undefined);
   }
 
-  /** Joins again after the socket was refused or media failed: new session, same local tracks. */
-  private async reconnect(): Promise<void> {
-    const roomId = this.snap.roomId;
-    if (!roomId || this.rejoins >= 5) {
-      if (roomId) {
+  /**
+   * Joins again after the socket was refused or media failed: new session, same local tracks. One run at a time:
+   * the socket closing and the media failing together used to start two, and the second tore down the first's
+   * half-built connection (no sound until a reload).
+   */
+  private reconnect(): Promise<void> {
+    this.reconnectRun ??= this.runReconnect().finally(() => {
+      this.reconnectRun = null;
+    });
+    return this.reconnectRun;
+  }
+
+  private async runReconnect(): Promise<void> {
+    for (;;) {
+      const roomId = this.snap.roomId;
+      if (!roomId) return;
+      if (this.rejoins >= 5) {
         this.teardown();
         this.stopLocal();
         this.set({ ...IDLE, deviceId: this.snap.deviceId, notice: "You were disconnected. Join the room again." });
+        return;
       }
-      return;
-    }
-    this.rejoins++;
-    this.set({ phase: "reconnecting" });
-    this.teardown();
-    await new Promise((r) => setTimeout(r, Math.min(8000, 1000 * 2 ** (this.rejoins - 1))));
-    try {
-      await this.connect(roomId);
-      if (this.snap.screen) await this.publishScreen();
-    } catch {
-      void this.reconnect();
+      this.rejoins++;
+      this.set({ phase: "reconnecting" });
+      this.teardown();
+      await sleep(Math.min(8000, 1000 * 2 ** (this.rejoins - 1)));
+      // Left (or moved) while waiting: nothing to come back to.
+      if (this.snap.roomId !== roomId || this.transport) return;
+      try {
+        await this.connect(roomId);
+        if (this.snap.screen) await this.publishScreen();
+        return;
+      } catch {
+        // Try again, after a longer wait.
+      }
     }
   }
 
@@ -245,15 +288,63 @@ export class VoiceEngine {
     this.transport = null;
     this.playback.clear();
     this.plan = new Map();
+    this.retries.clear();
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
+    if (this.lostTimer) clearTimeout(this.lostTimer);
+    this.lostTimer = undefined;
+    if (this.audioTimer) clearInterval(this.audioTimer);
+    this.audioTimer = undefined;
+    this.audioSeen.clear();
     if (this.meterTimer) clearInterval(this.meterTimer);
+    this.meterTimer = undefined;
     this.meter?.close();
     this.meter = null;
   }
 
   private stopLocal(): void {
+    this.stopGovernor();
     this.mic?.stop();
     this.mic = null;
     for (const s of [this.snap.camera, this.snap.screen]) s?.getTracks().forEach((t) => t.stop());
+  }
+
+  /** The microphone in use. If the browser ends it (unplugged, taken by another app, a driver reset), a new one replaces it. */
+  private useMic(track: MediaStreamTrack): void {
+    this.mic = track;
+    track.addEventListener("ended", () => {
+      if (this.mic === track) void this.recoverMic();
+    });
+  }
+
+  /** Opens the microphone again (the default one if the chosen one went away) and sends it in place of the old one. */
+  private async recoverMic(): Promise<void> {
+    const roomId = this.snap.roomId;
+    if (!roomId || this.recoveringMic) return;
+    this.recoveringMic = true;
+    try {
+      const mode = this.snap.room?.mode ?? "voice";
+      const prefs = getPrefs();
+      let track: MediaStreamTrack;
+      try {
+        track = await getMic(prefs, mode);
+      } catch {
+        track = await getMic({ ...prefs, micId: "" }, mode);
+      }
+      if (this.snap.roomId !== roomId) {
+        track.stop();
+        return;
+      }
+      this.mic?.stop();
+      this.useMic(track);
+      this.applyMic();
+      await this.transport?.replace("mic", track);
+      if (this.transport) this.startMeter();
+    } catch {
+      this.set({ notice: "Your microphone stopped. Check it, or choose another in Settings, then join again." });
+    } finally {
+      this.recoveringMic = false;
+    }
   }
 
   // ---------- Room events ----------
@@ -273,6 +364,7 @@ export class VoiceEngine {
         this.set({ room: event.room, watching, muted: mine?.muted ?? this.snap.muted });
         this.reconcile();
         this.applyMic();
+        this.playback.relabel((key) => event.room.devices.find((d) => d.deviceId === key.split(":")[0])?.userId ?? "");
         this.applyPrefs();
         return;
       }
@@ -316,8 +408,20 @@ export class VoiceEngine {
   }
 
   private onMediaState(state: "ok" | "lost" | "failed"): void {
+    if (state !== "lost" && this.lostTimer) {
+      clearTimeout(this.lostTimer);
+      this.lostTimer = undefined;
+    }
     if (state === "ok" && this.snap.phase === "reconnecting") this.set({ phase: "connected" });
-    if (state === "lost") this.set({ phase: "reconnecting" });
+    if (state === "lost") {
+      this.set({ phase: "reconnecting" });
+      // Usually back in a second or two by itself; if not, a fresh connection rather than half a minute of silence.
+      const t = this.transport;
+      this.lostTimer ??= setTimeout(() => {
+        this.lostTimer = undefined;
+        if (t && t === this.transport && this.snap.roomId) void this.reconnect();
+      }, LOST_MEDIA_MS);
+    }
     if (state === "failed") void this.reconnect();
   }
 
@@ -355,31 +459,81 @@ export class VoiceEngine {
 
   /**
    * A pull that came back without its track (the SFU had not got the publication yet, or the exchange failed)
-   * leaves "Loading the share" up for good unless it is asked for again: forget it in the plan and try again
-   * shortly, up to five times per track.
+   * leaves a person silent, or "Loading the share" up, for good unless it is asked for again: forget it in the plan
+   * and try again, after 1 s, 2 s, 3 s and so on up to every 10 s, for as long as the track is wanted. Microphones
+   * too: they were never retried, so one failed pull meant someone stayed silent until a reload.
    */
   private retryMissing(t: MediaTransport, asked: PlannedTrack[]): void {
     if (t !== this.transport) return;
-    let again = false;
+    let wait = 0;
     for (const a of asked) {
-      const key = `${a.deviceId}:${a.name}` as TrackKey;
-      if (a.name === "mic" || a.name === "screen_audio") continue;
+      const key = trackKey(a.deviceId, a.name);
       if (this.snap.remote[key] || !this.plan.has(key)) {
         this.retries.delete(key);
         continue;
       }
       const n = (this.retries.get(key) ?? 0) + 1;
-      if (n > 5) continue;
       this.retries.set(key, n);
       this.plan.delete(key);
-      again = true;
+      const delay = Math.min(10_000, 1000 * n);
+      wait = wait === 0 ? delay : Math.min(wait, delay);
     }
-    if (again && !this.retryTimer) {
+    if (wait > 0 && !this.retryTimer) {
       this.retryTimer = setTimeout(() => {
         this.retryTimer = undefined;
         this.reconcile();
-      }, 1500);
+      }, wait);
     }
+  }
+
+  /**
+   * The silent-track check: a pulled microphone (or share sound) that has received no packet for 8 seconds is
+   * pulled again, as the media path behind it broke (the SFU or the sender reconnected). A pulled microphone sends
+   * at least one packet every 400 ms even while muted, so silence here is never just someone being quiet.
+   */
+  private async checkAudio(): Promise<void> {
+    const t = this.transport;
+    if (!t || this.checkingAudio || this.snap.phase !== "connected") return;
+    this.checkingAudio = true;
+    try {
+      const now = Date.now();
+      const keys = Object.keys(this.snap.remote).filter((k) => k.endsWith(":mic") || k.endsWith(":screen_audio"));
+      // Forget tracks no longer wanted; one being pulled again keeps its count, so the waits grow.
+      for (const key of [...this.audioSeen.keys()]) if (!keys.includes(key) && !this.plan.has(key)) this.audioSeen.delete(key);
+      for (const key of keys) {
+        const packets = await t.audioPackets(key).catch(() => null);
+        if (t !== this.transport) return;
+        if (packets === null) continue;
+        const seen = this.audioSeen.get(key);
+        if (!seen) {
+          this.audioSeen.set(key, { packets, at: now, repulls: 0 });
+          continue;
+        }
+        if (packets !== seen.packets) {
+          // Packets flowing again (not just the first reading after a new pull): the track is healthy.
+          if (seen.packets >= 0 && packets > seen.packets) seen.repulls = 0;
+          seen.packets = packets;
+          seen.at = now;
+          continue;
+        }
+        if (now - seen.at < AUDIO_SILENT_MS * 2 ** Math.min(seen.repulls, 3)) continue;
+        seen.repulls++;
+        seen.at = now;
+        seen.packets = -1;
+        this.repull(key);
+      }
+    } finally {
+      this.checkingAudio = false;
+    }
+  }
+
+  /** Drops one pulled track and pulls it again, on the same connection. */
+  private repull(key: TrackKey): void {
+    const t = this.transport;
+    if (!t || !this.plan.has(key)) return;
+    this.plan.delete(key);
+    void t.drop([key]).catch(() => undefined);
+    this.reconcile();
   }
 
   private onTrack(key: TrackKey, track: MediaStreamTrack | null): void {
@@ -415,6 +569,10 @@ export class VoiceEngine {
   }
 
   private startMeter(): void {
+    if (this.meterTimer) clearInterval(this.meterTimer);
+    this.meterTimer = undefined;
+    this.meter?.close();
+    this.meter = null;
     const ctx = audioContext();
     if (!this.mic || !ctx) return;
     this.meter = new LevelMeter(this.mic, ctx);
@@ -519,10 +677,60 @@ export class VoiceEngine {
         await this.freshSession();
       }
       this.send({ type: "state", sharing: this.snap.sharing });
+      this.startGovernor();
     } catch (e) {
       await this.stopLive(stream);
       throw e;
     }
+  }
+
+  // ---------- Automatic share quality ----------
+
+  /** Watches the share going out, once a second, and drops it to 720p (or back to the pick) when ShareGovernor says. */
+  private startGovernor(): void {
+    this.stopGovernor();
+    this.governor = new ShareGovernor(this.snap.shareRes, Date.now());
+    this.shareTimer = setInterval(() => void this.governShare(), 1000);
+  }
+
+  private stopGovernor(): void {
+    if (this.shareTimer) clearInterval(this.shareTimer);
+    this.shareTimer = undefined;
+    this.governor = null;
+    if (this.snap.shareLowered) this.set({ shareLowered: false });
+  }
+
+  private async governShare(): Promise<void> {
+    const g = this.governor;
+    const t = this.transport;
+    const video = this.snap.screen?.getVideoTracks()[0];
+    const sharing = this.snap.sharing;
+    if (!g || !t || !video || !sharing || this.governing || this.snap.phase !== "connected") return;
+    this.governing = true;
+    try {
+      const health = await t.shareHealth("screen").catch(() => null);
+      if (!health || g !== this.governor || t !== this.transport) return;
+      if (!g.next(health, sharing.mode, Date.now())) return;
+      await this.applyShareSize(video, sharing.mode, g.effective);
+      this.set({ shareLowered: g.isLowered });
+    } finally {
+      this.governing = false;
+    }
+  }
+
+  /** The share's quality right now: the pick, or 720p while the governor has lowered it. */
+  private shareNow(): ShareResolution {
+    return this.governor?.effective ?? this.snap.shareRes;
+  }
+
+  /**
+   * Resizes the running share's capture and retunes its bitrate to match. The frame rate stays what the mode asks
+   * (30 or 60 fps): only the picture size changes.
+   */
+  private async applyShareSize(video: MediaStreamTrack, mode: VoiceShareMode, res: ShareResolution): Promise<void> {
+    await video.applyConstraints(shareConstraints(res, mode)).catch(() => undefined);
+    const height = Math.min(video.getSettings().height ?? shareHeight(res), shareHeight(res));
+    await this.transport?.tune("screen", screenLayers(mode, height), screenDegradation(mode)).catch(() => undefined);
   }
 
   /** A new media connection to the room right away (same local tracks, the share too), keeping the call. */
@@ -551,25 +759,23 @@ export class VoiceEngine {
     if (!video || !this.snap.sharing || this.snap.sharing.mode === mode) return;
     video.contentHint = mode === "detail" ? "detail" : "motion";
     this.set({ sharing: { ...this.snap.sharing, mode } });
-    // Smooth motion captures at 60 fps, sharp text at 30.
-    await video.applyConstraints(shareConstraints(this.snap.shareRes, mode)).catch(() => undefined);
-    const s = video.getSettings();
-    await this.transport?.tune("screen", screenLayers(mode, s.height ?? 1080), screenDegradation(mode)).catch(() => undefined);
+    // Smooth motion captures at 60 fps, sharp text at 30; the size stays what it is now (the pick, or 720p if lowered).
+    await this.applyShareSize(video, mode, this.shareNow());
     this.send({ type: "state", sharing: this.snap.sharing });
   }
 
   /**
-   * Share quality: Auto (the screen's own size, up to 1080p) or 1080p, 720p, 480p, 360p. Applied to the share that
-   * is running (the browser scales the capture, the layers follow its new size) and kept for the next share in this call.
+   * Share quality: Auto (the screen's own size, up to 1440p) or 1080p, 720p, 480p, 360p. Applied to the share that
+   * is running (the browser scales the capture, the layers follow its new size) and kept for the next share in this
+   * call. A new pick starts the automatic quality afresh: Auto and 1080p may drop to 720p again if the link struggles.
    */
   async setShareResolution(res: ShareResolution): Promise<void> {
     this.set({ shareRes: res });
     const video = this.snap.screen?.getVideoTracks()[0];
     if (!video || !this.snap.sharing) return;
     const mode = this.snap.sharing.mode;
-    await video.applyConstraints(shareConstraints(res, mode)).catch(() => undefined);
-    const s = video.getSettings();
-    await this.transport?.tune("screen", screenLayers(mode, s.height ?? 1080), screenDegradation(mode)).catch(() => undefined);
+    this.startGovernor();
+    await this.applyShareSize(video, mode, res);
   }
   /**
    * Ends the share. The room hears "not sharing" first, so the Live badge goes at once even if taking the track
@@ -579,6 +785,7 @@ export class VoiceEngine {
   async stopLive(only?: MediaStream): Promise<void> {
     const screen = this.snap.screen;
     if (!screen || (only && only !== screen)) return;
+    this.stopGovernor();
     screen.getTracks().forEach((t) => t.stop());
     this.set({ screen: null, sharing: null, watching: this.snap.watching.filter((id) => id !== this.snap.deviceId) });
     this.send({ type: "state", sharing: null });

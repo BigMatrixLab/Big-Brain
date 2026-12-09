@@ -6,12 +6,59 @@
  */
 
 let shared: AudioContext | null = null;
+const watchers = new Set<() => void>();
+let watching = false;
+
+function notify(): void {
+  for (const w of watchers) w();
+}
+
+/** Resumes the shared context (it needs a click or key press first in most browsers), then tells the watchers. */
+function wake(): void {
+  const ctx = shared;
+  if (!ctx) return notify();
+  if (ctx.state === "running") return notify();
+  void ctx.resume().then(notify, notify);
+}
+
+/**
+ * Keeps call sound playing: the browser starts an AudioContext suspended until the page was clicked, and can
+ * suspend it later (another app took the speakers, the phone locked). Every click, key press and return to the tab
+ * resumes it, and the call's audio lines re-check how they play (playback.ts).
+ */
+function keepRunning(ctx: AudioContext): void {
+  ctx.addEventListener("statechange", () => {
+    if (ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().catch(() => undefined);
+    notify();
+  });
+  if (watching) return;
+  watching = true;
+  for (const type of ["pointerdown", "keydown", "touchend"]) window.addEventListener(type, wake, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") wake();
+  });
+}
 
 export function audioContext(): AudioContext | null {
   if (typeof window === "undefined" || typeof AudioContext === "undefined") return null;
-  shared ??= new AudioContext({ latencyHint: "interactive" });
-  if (shared.state === "suspended") void shared.resume().catch(() => undefined);
+  if (shared?.state === "closed") shared = null;
+  if (!shared) {
+    shared = new AudioContext({ latencyHint: "interactive" });
+    keepRunning(shared);
+  }
+  if (shared.state !== "running") void shared.resume().catch(() => undefined);
   return shared;
+}
+
+/** True while the shared context plays sound. */
+export function audioRunning(): boolean {
+  return shared?.state === "running";
+}
+
+/** Called whenever the shared context may have started or stopped playing, and on every click or key press. */
+export function onAudioChange(watcher: () => void): () => void {
+  watchers.add(watcher);
+  return () => watchers.delete(watcher);
 }
 
 interface Note {

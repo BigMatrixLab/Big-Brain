@@ -72,7 +72,14 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
         kind: "radio",
         id: `res-${res}`,
         label: res === "auto" ? "Auto" : `${res}p`,
-        description: res === "auto" ? "Your screen's own size, up to 1440p" : undefined,
+        description:
+          live && snap.shareLowered && snap.shareRes === res
+            ? "At 720p for now: your connection cannot carry more. It goes back up by itself."
+            : res === "auto"
+              ? "Your screen's own size, up to 1440p. Drops to 720p if your connection cannot keep up."
+              : res === 1080
+                ? "Drops to 720p if your connection cannot keep up."
+                : undefined,
         checked: snap.shareRes === res,
         onSelect: () => void engine.setShareResolution(res),
       }),

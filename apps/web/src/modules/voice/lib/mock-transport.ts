@@ -1,7 +1,7 @@
 "use client";
 
 import type { VoiceTrackKind } from "@big-brain/types";
-import type { ConnectionStats, MediaTransport, Rid, TrackKey, TransportEvents, VideoStats, WantedTrack } from "./transport";
+import type { ConnectionStats, MediaTransport, Rid, ShareHealth, TrackKey, TransportEvents, VideoStats, WantedTrack } from "./transport";
 
 /*
  * Media for the mock API: no SFU. Remote cameras and streams are small canvases
@@ -83,6 +83,15 @@ export class MockTransport implements MediaTransport {
 
   /** No encoder here: nothing goes out. */
   async sentVideoStats(): Promise<VideoStats | null> {
+    return null;
+  }
+
+  async shareHealth(): Promise<ShareHealth | null> {
+    return null;
+  }
+
+  /** Remote microphones are silent here: nothing to check. */
+  async audioPackets(): Promise<number | null> {
     return null;
   }
 

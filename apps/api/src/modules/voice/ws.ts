@@ -58,7 +58,8 @@ voiceWsRoutes.get("/ws/voice/presence", async (c) => {
   const viewer = requireViewer(c);
   requireVoiceConfig(c.env);
   const db = c.var.db;
-  // The rooms the person may see now. A channel made later shows after the browser reconnects (it does when its list changes).
+  // The rooms the person may see now. When the channel list changes, every socket hears "channels" (announceVoiceChannels);
+  // the browser reloads its list and, its rooms having changed, opens the socket again with the new ones.
   const channels = (await visibleChannels(c, viewer)).map((l) => l.row.id);
   const dms = await db
     .select({ id: schema.conversations.id })

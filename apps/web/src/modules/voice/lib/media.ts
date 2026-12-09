@@ -91,6 +91,127 @@ export function screenDegradation(mode: VoiceShareMode): RTCDegradationPreferenc
   return mode === "detail" ? "maintain-resolution" : "maintain-framerate";
 }
 
+/** The lowest a share goes by itself: a share picked above 720p drops to 720p when the link cannot carry it, never lower. */
+export const SHARE_FLOOR = 720;
+/** How long a share must struggle before it drops to 720p. */
+export const SHARE_LOWER_AFTER_MS = 5_000;
+/** The encoder settling at the start of a share (the bandwidth estimate ramps up): not judged yet. */
+const SHARE_START_GRACE_MS = 8_000;
+/** After a switch, the new size settles before it is judged. */
+const SHARE_SWITCH_GRACE_MS = 3_000;
+/** Healthy this long at 720p, the share tries the quality picked again; doubles each time that fails, up to 5 minutes. */
+const SHARE_RESTORE_AFTER_MS = 30_000;
+const SHARE_RESTORE_MAX_MS = 300_000;
+/** A restore that holds this long counts as a success: the wait goes back to 30 seconds. */
+const SHARE_RESTORE_HELD_MS = 60_000;
+
+/** The tallest capture a pick allows. */
+export function shareHeight(res: ShareResolution): number {
+  return res === "auto" ? 1440 : res;
+}
+
+export interface ShareSample {
+  fps: number | null;
+  sourceFps: number | null;
+  height: number | null;
+  limit: "bandwidth" | "cpu" | null;
+  availableKbps: number | null;
+}
+
+/**
+ * Struggling: the browser says bandwidth or the processor holds the encoder back, or the encoder sends well under
+ * half the frames the capture gives it (the picture stutters or stops). A still screen gives few frames and sends
+ * the same few, so it never counts.
+ */
+export function shareStruggling(s: ShareSample): boolean {
+  if (s.limit !== null) return true;
+  return s.sourceFps !== null && s.fps !== null && s.sourceFps >= 8 && s.fps < s.sourceFps * 0.5;
+}
+
+/**
+ * Automatic share quality. Sends the quality the sharer picked; a pick above 720p (Auto, 1080p) that struggles for
+ * 5 seconds in a row drops to 720p at the same frame rate, never lower. Healthy for 30 seconds at 720p, it tries the
+ * pick again, and waits twice as long each time that fails. Picks of 720p and below are never changed. Pure: the
+ * engine feeds it a sample a second and applies what it says.
+ */
+export class ShareGovernor {
+  private lowered = false;
+  private badSince: number | null = null;
+  private goodSince: number | null = null;
+  private quietUntil: number;
+  private restoreAfter = SHARE_RESTORE_AFTER_MS;
+  private restoredAt: number | null = null;
+
+  constructor(
+    readonly picked: ShareResolution,
+    now: number,
+  ) {
+    this.quietUntil = now + SHARE_START_GRACE_MS;
+  }
+
+  get isLowered(): boolean {
+    return this.lowered;
+  }
+
+  /** What to capture now. */
+  get effective(): ShareResolution {
+    return this.lowered ? SHARE_FLOOR : this.picked;
+  }
+
+  next(s: ShareSample, mode: VoiceShareMode, now: number): "lower" | "restore" | null {
+    if (shareHeight(this.picked) <= SHARE_FLOOR) return null;
+    if (now < this.quietUntil) {
+      this.badSince = null;
+      this.goodSince = null;
+      return null;
+    }
+    if (shareStruggling(s)) {
+      this.goodSince = null;
+      // Only a capture taller than 720p has anything to give.
+      if (this.lowered || (s.height !== null && s.height <= SHARE_FLOOR + 40)) return null;
+      this.badSince ??= now;
+      if (now - this.badSince < SHARE_LOWER_AFTER_MS) return null;
+      // Struggling again soon after trying the pick: wait longer before the next try.
+      if (this.restoredAt !== null && now - this.restoredAt < SHARE_RESTORE_HELD_MS) this.restoreAfter = Math.min(SHARE_RESTORE_MAX_MS, this.restoreAfter * 2);
+      this.lowered = true;
+      this.badSince = null;
+      this.restoredAt = null;
+      this.quietUntil = now + SHARE_SWITCH_GRACE_MS;
+      return "lower";
+    }
+    this.badSince = null;
+    if (!this.lowered) {
+      if (this.restoredAt !== null && now - this.restoredAt >= SHARE_RESTORE_HELD_MS) {
+        this.restoreAfter = SHARE_RESTORE_AFTER_MS;
+        this.restoredAt = null;
+      }
+      return null;
+    }
+    this.goodSince ??= now;
+    if (now - this.goodSince < this.restoreAfter) return null;
+    // The link should carry a good 720p with room to spare before a bigger picture is tried.
+    if (s.availableKbps !== null && s.availableKbps * 1000 < shareBitrate(SHARE_FLOOR, mode) * 0.5) return null;
+    this.lowered = false;
+    this.goodSince = null;
+    this.restoredAt = now;
+    this.quietUntil = now + SHARE_SWITCH_GRACE_MS;
+    return "restore";
+  }
+}
+
+const QUALITY_STEPS = [2160, 1440, 1080, 720, 480, 360, 240];
+
+/**
+ * The quality word for a picture this size ("1080p", "720p"), as the sharer picks it: the 16:9 box it fits in.
+ * A window a little shorter than its box (1920 x 1043) still reads 1080p; a size between steps takes the step below.
+ */
+export function qualityLabel(width: number, height: number): string | null {
+  if (!(width > 0) || !(height > 0)) return null;
+  const box = Math.max(height, (width * 9) / 16);
+  const step = QUALITY_STEPS.find((s) => box >= s * 0.94);
+  return `${step ?? Math.round(box)}p`;
+}
+
 export interface ScreenCapture {
   video: MediaStreamTrack;
   audio: MediaStreamTrack | null;

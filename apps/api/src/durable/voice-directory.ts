@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import type { VoicePresenceEvent, VoicePresencePerson, VoiceRoomState } from "@big-brain/types";
+import type { VoiceChannelsChangedEvent, VoicePresenceEvent, VoicePresencePerson, VoiceRoomState } from "@big-brain/types";
 import type { Env } from "../env";
 
 /*
@@ -42,6 +42,22 @@ export class VoiceDirectory extends DurableObject<Env> {
   /** Who is speaking now: pushed to the watchers, not stored (it changes too often). */
   async speaking(roomId: string, people: VoicePresencePerson[]): Promise<void> {
     await this.push(roomId, people);
+  }
+
+  /**
+   * The list of voice channels changed: every presence socket hears it and its browser loads the list again (which
+   * also reopens the socket with the rooms it may see now). Says nothing about which room, so nobody learns of a
+   * room they cannot see.
+   */
+  async channelsChanged(): Promise<void> {
+    const text = JSON.stringify({ type: "channels" } satisfies VoiceChannelsChangedEvent);
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.send(text);
+      } catch {
+        // Closing socket; the browser reconnects and loads the list then.
+      }
+    }
   }
 
   async read(roomIds: string[]): Promise<Record<string, VoicePresencePerson[]>> {

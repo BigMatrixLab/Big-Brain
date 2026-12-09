@@ -58,7 +58,8 @@ export default function ChatPage() {
   const { viewer } = useViewer();
   const { refreshUnread } = useShell();
   const isDesktop = useIsDesktop();
-  const channels = useResource(() => api.chat.channels(), []);
+  // Reloads (after a rename, a move, a new channel) keep the list on screen: no skeleton, so the sidebar never blanks.
+  const channels = useResource(() => api.chat.channels(), [], { keepOnReload: true });
   const [dialog, setDialog] = useState<"channel" | "message" | null>(null);
   const pushedThread = useRef(false);
 

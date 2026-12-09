@@ -10,7 +10,7 @@ import { isSuperadmin } from "../../common/permissions";
 import { requireLevel, requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import { canRead } from "../chat/access";
-import { CHANNEL_ROOMS_MOVED, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
+import { CHANNEL_ROOMS_MOVED, announceVoiceChannels, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
 import { accessRoutes } from "./access-routes";
 import { callRoutes } from "./call-routes";
 import { channelRoutes } from "./channel-routes";
@@ -92,6 +92,7 @@ routes.patch("/v1/voice/rooms/:id", async (c) => {
     auditInsert(db, c, { actorId: viewer.id, action: "voice.room_updated", target: { type: "voice_room", id, label }, details: changes.length > 0 ? `Voice room ${changes.join(", ")}` : "Voice room saved with no change" }),
   ]);
   if (next.enabled === false && access.enabled) await roomStub(c.env, id).shutDown();
+  if (changes.length > 0) announceVoiceChannels(c);
   const updated = { ...access, enabled: next.enabled, meta: { ...access.meta, mode: next.mode, name: label } };
   return c.json<VoiceRoomSummary>(toSummary(updated, next.enabled ? presence(await roomStub(c.env, id).snapshot(updated.meta)) : null));
 });

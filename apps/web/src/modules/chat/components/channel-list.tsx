@@ -114,8 +114,9 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
   const full = arrangeCategories(groups, voice.items);
   const archivedCount = [...groups.projects, ...groups.company, ...groups.private, ...groups.direct].filter((c) => c.archived).length;
   const total = groups.projects.length + groups.company.length + groups.private.length + groups.direct.length + voice.items.length;
-  // Admins always see Meetings (with its + to add one) and their own categories, even while empty.
-  const visible = blocks.filter((b) => b.text.length > 0 || b.voice.length > 0 || (manage && !searching && (b.category.kind === "custom" || b.category.kind === "voice")));
+  // Admins always see Meetings (with its + to add one) and their own categories, even while empty. Meetings waits
+  // for its first list, so it never says "No meeting rooms yet" while the rooms are still on their way.
+  const visible = blocks.filter((b) => b.text.length > 0 || b.voice.length > 0 || (manage && !searching && (b.category.kind === "custom" || (b.category.kind === "voice" && voice.loaded))));
   const matches = visible.reduce((n, b) => n + b.text.length + b.voice.length, 0) + shown.direct.length;
 
   // Who is in each DM's call, without joining. Voice channels list their own people.
