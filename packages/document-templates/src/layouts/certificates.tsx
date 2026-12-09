@@ -112,7 +112,7 @@ export const certificateOfParticipation: DocumentLayout = {
         <SigLine
           signers={[
             { k: "lead", label: null, field: "leadName", title: "Workshop lead" },
-            { k: "head", label: null, name: data.signatory?.name || "Authorised signatory", title: data.signatory?.title || "" },
+            { k: "head", label: null, name: data.signatory?.name || "Authorised signatory", title: data.signatory?.title || "", signature: data.signatory?.signatureUrl },
           ]}
         />
       </>

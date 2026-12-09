@@ -24,14 +24,19 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
+import { useViewer } from "@/shared/session/viewer";
 import { Sheet } from "@/shell/sheet";
 import { PageError, PageSkeleton } from "@/shell/states";
 import { ENTITY_LABEL, verifyUrl } from "../lib/documents";
 import { fieldErrors, firstIncompleteStep, ISSUE_STEPS, mergePrefill, needsPerson, type IssueDraft } from "../lib/issue-form";
+import { clearSignerEdits, signatoryFor } from "../lib/signers";
 import { useDocumentDownload } from "../lib/use-document-download";
+import { useSignatureLookup } from "../lib/use-signature-url";
+import { useSigners } from "../lib/use-signers";
 import { article } from "./document-requests";
 import { EditableDocument } from "./editable-document";
 import { ScaledDocument } from "./scaled-document";
+import { SignedBySelect } from "./signed-by-select";
 
 const EMPTY_DRAFT: IssueDraft = { typeId: null, entityId: null, personId: null, fields: {} };
 const STEP_TITLES = ["What and for whom", "Edit the document", "Check the preview"];
@@ -176,6 +181,9 @@ function IssueFlow({
   onChanged,
 }: LoaderProps & { types: DocumentType[]; people: Person[]; draft: DocumentRecord | null }) {
   const { toast } = useToast();
+  const { viewer } = useViewer();
+  const [signerPick, setSignerPick] = useState<string | null>(savedDraft?.signatory?.userId ?? null);
+  const { list: signerList, selected: signer } = useSigners(signerPick, viewer.id);
   const initial = draftFrom(savedDraft, presetPerson, request, types, people);
   // The request this answers; cleared by Issue another.
   const [answering, setAnswering] = useState<DocumentRequest | null>(request);
@@ -239,6 +247,7 @@ function IssueFlow({
       personId: forPerson ? form.personId : null,
       fields: form.fields,
       requestId: answering?.id,
+      signatoryUserId: signer?.userId,
     }),
   );
 
@@ -356,7 +365,7 @@ function IssueFlow({
           fields: form.fields,
           referenceNumber: prefill.data?.nextReferenceNumber ?? null,
           issuedAt: null,
-          signatory: prefill.data?.signatory ?? null,
+          signatory: signer ? signatoryFor(signer) : (prefill.data?.signatory ?? null),
           status: "preview",
           verifyUrl: verifyUrl(prefill.data?.nextReferenceNumber ?? null),
         }
@@ -423,6 +432,16 @@ function IssueFlow({
             overflowing={overflowing}
             onField={setField}
             onOverflow={setOverflowing}
+            signedBy={
+              <SignedBySelect
+                signers={signerList}
+                selected={signer}
+                onChange={(userId) => {
+                  setSignerPick(userId);
+                  change((f) => ({ ...f, fields: clearSignerEdits(f.fields) }));
+                }}
+              />
+            }
           />
         )}
         {step === 2 && renderData && (
@@ -614,7 +633,9 @@ function EditStep({
   overflowing,
   onField,
   onOverflow,
+  signedBy,
 }: {
+  signedBy?: React.ReactNode;
   type: DocumentType;
   data: DocumentRenderData;
   loading: boolean;
@@ -628,6 +649,7 @@ function EditStep({
   const problems = errors ? type.fields.filter((def) => errors[def.id]) : [];
   return (
     <div className="flex flex-col gap-4">
+      {signedBy}
       <Note>Click any text on the page to change it. Highlighted spots are fields; dates open a calendar.</Note>
       {hasVat ? (
         <Checkbox
@@ -698,6 +720,7 @@ function IssuedView({
   onOpen?: () => void;
 }) {
   const pdf = useDocumentDownload();
+  const signature = useSignatureLookup(record.signatory?.signatureFileId);
   const data: DocumentRenderData | null = record.entityId
     ? {
         typeId: record.typeId,
@@ -727,7 +750,7 @@ function IssuedView({
           {categoryPath(DEFAULT_CATEGORIES, defaultIssuedCategory(record.typeId))}.
         </p>
         <div className="bb-empty__actions flex-wrap">
-          <Button variant="solid" icon={Download} onClick={() => void pdf.download(record)} busy={pdf.downloadingId === record.id} busyLabel="Preparing PDF...">
+          <Button variant="solid" icon={Download} onClick={() => void pdf.download(record)} busy={pdf.downloadingId === record.id || signature.preparing} busyLabel={signature.preparing ? "Preparing signature..." : "Preparing PDF..."}>
             Download PDF
           </Button>
           {onOpen ? (

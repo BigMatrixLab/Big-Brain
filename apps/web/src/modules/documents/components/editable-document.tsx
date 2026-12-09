@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { A4_PX, DocumentPage, type DocumentEditor, type DocumentRenderData } from "@big-brain/document-templates";
 import type { DocumentFieldValue, DocumentType } from "@big-brain/types";
 import { cx } from "@big-brain/ui";
+import { useSignedRenderData } from "../lib/use-signature-url";
 
 export interface EditableDocumentProps {
   data: DocumentRenderData;
@@ -22,7 +23,8 @@ const MIN_ZOOM = 0.62;
  * The document itself as the edit form: click any word to change it, and fields where they appear.
  * Scaled with CSS zoom (not a transform), so carets, pickers and focus rings stay where they look.
  */
-export function EditableDocument({ data, type, errors, onField, onOverflow, className, id }: EditableDocumentProps) {
+export function EditableDocument({ data: rawData, type, errors, onField, onOverflow, className, id }: EditableDocumentProps) {
+  const { data } = useSignedRenderData(rawData);
   const outer = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<number | null>(null);
 

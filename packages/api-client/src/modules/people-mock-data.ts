@@ -1,3 +1,4 @@
+import { resetSignatureMock } from "./people-signature-store";
 import type { AccountSession, AppearancePrefs, EntityId, Level, NotificationPrefRow, Person, PersonAccount, Role, SecurityOverview } from "@big-brain/types";
 import { hoursFromNow, people as fixturePeople, roles as fixtureRoles } from "../mock/fixtures";
 import { resetOffboardingMock } from "./people-offboarding";
@@ -146,4 +147,5 @@ export let state: PeopleState = seed();
 export function resetPeopleMock(): void {
   state = seed();
   resetOffboardingMock();
+  resetSignatureMock();
 }

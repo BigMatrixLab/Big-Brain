@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { A4_PX, DocumentPage, type DocumentRenderData } from "@big-brain/document-templates";
 import { cx } from "@big-brain/ui";
+import { useSignedRenderData } from "../lib/use-signature-url";
 
 export interface ScaledDocumentProps {
   data: DocumentRenderData;
@@ -17,7 +18,7 @@ export interface ScaledDocumentProps {
  * The real A4 render, scaled down to the width it is given. In print the
  * scaling is dropped, so the browser prints the page at actual size.
  */
-export function ScaledDocument({ data, headingLevel = 2, maxScale = 1, className }: ScaledDocumentProps) {
+export function ScaledDocument({ data: rawData, headingLevel = 2, maxScale = 1, className }: ScaledDocumentProps) {
   const outer = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number | null>(null);
 
@@ -32,6 +33,7 @@ export function ScaledDocument({ data, headingLevel = 2, maxScale = 1, className
     return () => observer.disconnect();
   }, [maxScale]);
 
+  const { data } = useSignedRenderData(rawData);
   const s = scale ?? 0;
   return (
     <div ref={outer} className={cx("w-full print:w-auto", className)}>

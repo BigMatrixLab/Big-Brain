@@ -22,6 +22,15 @@ export const avatarUploadBody = z.object({
 
 export const avatarSetBody = z.object({ fileId: z.string().min(1).max(100) });
 
+/** POST /v1/me/signature/upload-url (Superadmins). */
+export const signatureUploadBody = z.object({
+  type: z.enum(["image/png", "image/jpeg", "image/webp"], { error: "Choose a PNG, JPG or WebP signature under 1 MB." }),
+  size: z.number({ error: "Choose a PNG, JPG or WebP signature under 1 MB." }).int().positive("Choose a signature image with content."),
+});
+
+/** PUT /v1/me/signature */
+export const signatureSetBody = z.object({ fileId: z.string().min(1).max(100) });
+
 export const appearanceBody = z.object({
   theme: z.enum(["standard", "fui"], { error: "Choose Standard or FUI." }),
   mode: z.enum(["auto", "light", "dark"], { error: "Choose Auto, Light or Dark." }),

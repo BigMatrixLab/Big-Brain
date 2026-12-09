@@ -199,6 +199,23 @@ describe("sending", () => {
     expect(sent.uploads?.[0]?.fileId).toBe(fileId);
     expect((await call("GET", `/api/v1/files/${fileId}/url`, { as: "usr_farhan" })).status).toBe(200);
     expect((await call("GET", `/api/v1/files/${fileId}/url`, { as: "usr_nadia" })).status).toBe(404);
+    expect(sent.attachments[0]).not.toHaveProperty("width");
+  });
+
+  it("stores image width and height, and validates them", async () => {
+    const post = (a: Record<string, unknown>) =>
+      call("POST", "/api/v1/conversations/ch_scriptor/messages", {
+        as: "usr_misbah",
+        body: { text: "", attachments: [{ name: "a.png", sizeBytes: 10, mimeType: "image/png", ...a }] },
+      });
+    const sent = await json<ChatMessageRecord>("POST", "/api/v1/conversations/ch_scriptor/messages", {
+      as: "usr_misbah",
+      body: { text: "", attachments: [{ name: "a.png", sizeBytes: 10, mimeType: "image/png", width: 640, height: 480 }] },
+    });
+    expect(sent.attachments[0]).toMatchObject({ width: 640, height: 480 });
+    for (const bad of [{ width: 0 }, { height: -5 }, { width: 100000 }, { height: 12.5 }]) {
+      expect((await post(bad)).status).toBe(400);
+    }
   });
 });
 

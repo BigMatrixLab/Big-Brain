@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -47,6 +47,7 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { FilePreview } from "@/shared/files/file-preview";
 import { useDownloadFile } from "@/shared/files/use-download-file";
 import { useOpenFile } from "@/shared/files/use-open-file";
 import { useViewer } from "@/shared/session/viewer";
@@ -127,7 +128,7 @@ function Body({ itemRef, categories, onClose, onChanged, onRevoke, onDeleted }: 
           }}
         />
       ) : null}
-      {item.file ? <FilePreview key={item.file.id} item={item} file={item.file} /> : null}
+      {item.file ? <HubFilePreview key={item.file.id} item={item} file={item.file} /> : null}
       <Files item={item} onChanged={update} />
       {filing}
       <ArchiveButton item={item} onChanged={update}>
@@ -147,40 +148,10 @@ function Body({ itemRef, categories, onClose, onChanged, onRevoke, onDeleted }: 
   );
 }
 
-const PREVIEW_LIMIT = 25 * 1024 * 1024;
-
-/**
- * PDFs and images open inside the sheet. The bytes are fetched once through the signed link and shown
- * from a local object URL, so the preview never depends on the file server's own page. Other types are download only.
- */
-function FilePreview({ item, file }: { item: HubItem; file: HubFile }) {
-  const isImage = /^image\/(png|jpe?g|webp|gif|avif)$/.test(file.mimeType);
-  const isPdf = file.mimeType === "application/pdf";
-  const previewable = (isImage || isPdf) && file.size <= PREVIEW_LIMIT;
-  const blob = useResource(async () => {
-    if (!previewable) return null;
-    const url = item.kind === "upload" ? await api.documents.uploadFileUrl(item.id) : await api.documents.libraryFileUrl(file.id);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("The file is not in storage yet.");
-    const data = await response.blob();
-    return URL.createObjectURL(new Blob([data], { type: file.mimeType }));
-  }, [file.id, previewable]);
-  useEffect(() => () => {
-    if (blob.status === "ready" && blob.data) URL.revokeObjectURL(blob.data);
-  }, [blob.status, blob.data]);
-
-  if (!previewable) return <Note>No preview for this kind of file. Use Open or Download below.</Note>;
-  if (blob.status === "loading") return <Skeleton shape="block" height={isPdf ? 420 : 240} />;
-  if (blob.status === "error" || !blob.data) return <Note tone="attention">Preview not available: {blob.status === "error" ? blob.error.message : "no file"} Use Open or Download below.</Note>;
-  return (
-    <section aria-label={`Preview of ${file.fileName}`} className="bb-hubpreview">
-      {isImage ? (
-        <img src={blob.data} alt={`Preview of ${file.fileName}`} className="block max-h-[480px] w-full object-contain" />
-      ) : (
-        <iframe src={blob.data} title={`Preview of ${file.fileName}`} className="block h-[520px] w-full border-0" />
-      )}
-    </section>
-  );
+/** The Hub's file preview: the shared FilePreview, with the signed link for this item's file. */
+function HubFilePreview({ item, file }: { item: HubItem; file: HubFile }) {
+  const getUrl = () => (item.kind === "upload" ? api.documents.uploadFileUrl(item.id) : api.documents.libraryFileUrl(file.id));
+  return <FilePreview name={file.fileName} mimeType={file.mimeType} sizeBytes={file.size} getUrl={getUrl} />;
 }
 
 /** What happened to the item, newest first: filing changes, views, and for letters drafting, issue and revoke. */

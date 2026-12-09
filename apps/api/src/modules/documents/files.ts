@@ -5,6 +5,12 @@ import { isAdmin } from "../../common/permissions";
 
 // Who may read the files this module owns. Registered when the module loads.
 
+/**
+ * A Superadmin's signature image. Every signed-in person may read it: it prints on documents that other people
+ * (the person a letter is issued to, Admins) open, so a narrower check would break those documents.
+ */
+registerFileAccess("signature", async () => true);
+
 /** A person's own uploads: the person, Admins and Superadmins. */
 registerFileAccess("person_file", async (c, viewer, file) => {
   if (isAdmin(viewer)) return true;

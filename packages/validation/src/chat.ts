@@ -4,6 +4,7 @@ import { z } from "zod";
 
 export const MESSAGE_MAX_CHARS = 4000;
 export const MAX_ATTACHMENTS = 10;
+const IMAGE_MAX_PX = 20000;
 
 const messageText = z.string().max(MESSAGE_MAX_CHARS, "Messages can be up to 4,000 characters. Split it into two.");
 
@@ -11,6 +12,8 @@ export const chatAttachmentInput = z.object({
   name: z.string().min(1, "Name the file.").max(200, "Use a shorter file name."),
   sizeBytes: z.number().int().positive("The file is empty."),
   mimeType: z.string().max(120),
+  width: z.number().int("Width must be a whole number.").min(1).max(IMAGE_MAX_PX).optional(),
+  height: z.number().int("Height must be a whole number.").min(1).max(IMAGE_MAX_PX).optional(),
 });
 
 export const sendMessageInput = z

@@ -117,7 +117,10 @@ function collectLinks(page: HTMLElement, pxToPt: number): PdfLink[] {
 async function imagesReady(page: HTMLElement): Promise<void> {
   await Promise.all(
     Array.from(page.querySelectorAll("img")).map((img) =>
-      img.complete ? img.decode().catch(() => undefined) : new Promise<void>((resolve) => img.addEventListener("load", () => resolve(), { once: true })),
+      img.complete ? img.decode().catch(() => undefined) : new Promise<void>((resolve) => {
+            img.addEventListener("load", () => resolve(), { once: true });
+            img.addEventListener("error", () => resolve(), { once: true });
+          }),
     ),
   );
 }

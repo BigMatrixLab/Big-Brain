@@ -314,6 +314,15 @@ export function Parties({ left, right }: { left: { k: string; label: string; lin
   );
 }
 
+/** The empty space above a signer's name. Holds the signatory's signature image when there is one. */
+function SignSpace({ url }: { url?: string | null }) {
+  return (
+    <div className="bbdoc-sign-space" aria-hidden>
+      {url ? <img className="bbdoc-signature" src={url} alt="" /> : null}
+    </div>
+  );
+}
+
 /** "Sincerely," and the signatory, for letters and certificates. */
 export function LetterSign({ closing = "Sincerely,", short }: { closing?: string; short?: boolean }) {
   const { data, letterhead } = useDoc();
@@ -324,7 +333,7 @@ export function LetterSign({ closing = "Sincerely,", short }: { closing?: string
       <p>
         <Txt k="sign.closing" d={closing} />
       </p>
-      {short ? null : <div className="bbdoc-sign-space" aria-hidden />}
+      {short ? null : <SignSpace url={data.signatory?.signatureUrl} />}
       {short ? null : (
         <>
           <p className="bbdoc-sign-name">
@@ -349,6 +358,8 @@ export interface Signer {
   name?: string;
   title: string;
   dated?: boolean;
+  /** Resolved signature image (same-origin or data URL), drawn above the name. */
+  signature?: string | null;
 }
 
 function SignerName({ s }: { s: Signer }) {
@@ -371,7 +382,7 @@ export function SigLine({ signers }: { signers: Signer[] }) {
               <Txt k={`signer.${s.k}.label`} d={s.label} />
             </p>
           ) : null}
-          <div className="bbdoc-sign-space" aria-hidden />
+          <SignSpace url={s.signature} />
           <p className="bbdoc-sign-name">
             <SignerName s={s} />
             {" "}

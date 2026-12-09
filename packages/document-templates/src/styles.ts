@@ -106,6 +106,8 @@ export const DOCUMENT_CSS = `
 .bbdoc-sign { margin-top: 9mm; color: ${PAPER.ink}; }
 .bbdoc-body .bbdoc-sign p { margin: 0; text-align: left; }
 .bbdoc-sign-space { width: 60mm; height: 13mm; border-bottom: .3mm solid ${PAPER.ink}; margin-bottom: 1.8mm; }
+.bbdoc-sign-space { position: relative; }
+.bbdoc-signature { position: absolute; left: 0; bottom: .5mm; max-height: 56px; max-width: 100%; object-fit: contain; object-position: left bottom; mix-blend-mode: multiply; }
 .bbdoc-sign-name { font-weight: 600; }
 .bbdoc-body .bbdoc-sign-meta { font-size: 9.25pt; color: ${PAPER.muted}; }
 .bbdoc-sign--short { margin-top: 5mm; }

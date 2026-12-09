@@ -103,6 +103,35 @@ describe("document page", () => {
   });
 });
 
+describe("signature image", () => {
+  const sig = "data:image/png;base64,AAAA";
+  const withSig = { signatory: { name: "Tanvir Hasan", title: "Chief Operating Officer", signatureUrl: sig } };
+
+  it("draws the image above the name when signatureUrl is set", () => {
+    const out = html(withSig);
+    expect(out).toContain(`<img class="bbdoc-signature" src="${sig}" alt=""/>`);
+    expect(out.indexOf("<img class=\"bbdoc-signature\"")).toBeLessThan(out.indexOf("<p class=\"bbdoc-sign-name\""));
+    expect(out).toContain("Tanvir Hasan");
+    expect(out).toContain("Chief Operating Officer");
+  });
+
+  it("draws nothing without it, and the markup is otherwise identical", () => {
+    const plain = html({});
+    expect(plain).not.toContain("<img class=\"bbdoc-signature\"");
+    expect(html({ signatory: { ...base.signatory!, signatureUrl: null } })).toBe(plain);
+    expect(html(withSig).replace(/<img class="bbdoc-signature"[^>]*>/g, "")).toBe(plain);
+  });
+
+  it("shows in the editor and in signer lines for every signing layout", () => {
+    expect(html(withSig, editor)).toContain("<img class=\"bbdoc-signature\"");
+    for (const typeId of Object.keys(DOCUMENT_LAYOUTS) as Array<keyof typeof DOCUMENT_LAYOUTS>) {
+      const plain = html({ typeId, typeName: typeId, fields: {} });
+      const signed = html({ typeId, typeName: typeId, fields: {}, ...withSig });
+      expect(signed.replace(/<img class="bbdoc-signature"[^>]*>/g, "")).toBe(plain);
+    }
+  });
+});
+
 describe("helpers", () => {
   it("formats document dates in Dhaka time", () => {
     expect(formatDocDate("2026-11-18")).toBe("Wed 18 Nov 2026");

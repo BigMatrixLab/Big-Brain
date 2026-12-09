@@ -4,7 +4,7 @@ One message in a channel or DM: author, role, time, text, files, reactions, thre
 
 ## Look
 
-Rows with rounded hover. On hover or focus a floating toolbar offers React, Reply, Pin and More. Mentions are tinted amber. Your own messages show Sent, Seen, or a red Not sent with Retry.
+Rows with rounded hover. On hover or focus a floating toolbar offers React, Reply, Pin and More. Mentions are tinted amber. Every message is left-aligned, including your own (same avatar, name and layout as everyone else's). The sender name is in the role colour, mixed toward the text colour so it stays readable in light, dark and FUI, with the role badge as text beside it. Your own messages differ only in what they offer and show: Edit and Delete in the More menu, and Sent, Seen, or a red Not sent with Retry.
 
 ## UX rules
 

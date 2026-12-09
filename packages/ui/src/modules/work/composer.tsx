@@ -47,6 +47,10 @@ export interface ComposerHandle {
   completeMention: (handle: string) => void;
   /** Replaces the ":query" being typed with the emoji. */
   completeEmoji: (emoji: string) => void;
+  /** The current text and selection, or null before the text area exists. */
+  getSelection: () => { value: string; start: number; end: number } | null;
+  /** Sets the text and selects start..end, focusing the box. Use for programmatic edits such as formatting. */
+  applyEdit: (edit: { value: string; selectionStart: number; selectionEnd: number }) => void;
 }
 
 export interface ComposerProps {
@@ -81,6 +85,13 @@ export interface ComposerProps {
   onGif?: () => void;
   /** Shows the Sound effect button. */
   onSound?: () => void;
+  /**
+   * Runs first on every key press in the text area (after the suggestion menu and IME checks).
+   * Call `event.preventDefault()` to claim the key; the composer then skips its own handling, Enter included.
+   */
+  onTextKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+  /** Runs first on paste. Call `event.preventDefault()` to claim it. */
+  onTextPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
   /** Formatting row: on focus (default), always, or never. */
   formatBar?: "focus" | "always" | "never";
   /** The person may not post here. Say why in `disabledReason`. */
@@ -121,6 +132,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     onEmoji,
     onGif,
     onSound,
+    onTextKeyDown,
+    onTextPaste,
     formatBar = "focus",
     disabled = false,
     disabledReason,
@@ -239,6 +252,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     insertText,
     completeMention: (handle: string) => replaceBeforeCaret(MENTION_AT_CARET, `@${handle} `),
     completeEmoji: (emoji: string) => replaceBeforeCaret(EMOJI_AT_CARET, emoji),
+    getSelection: () => {
+      const el = areaRef.current;
+      return el ? { value: el.value, start: el.selectionStart, end: el.selectionEnd } : null;
+    },
+    applyEdit: (edit) => {
+      setValue(edit.value, [edit.selectionStart, edit.selectionEnd]);
+      checkTriggers(edit.value, edit.selectionEnd);
+    },
   }));
 
   const send = async () => {
@@ -298,6 +319,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       onSuggestionKey?.(event.key as ComposerSuggestionKey);
       return;
     }
+    onTextKeyDown?.(event);
+    if (event.defaultPrevented) return;
     const mod = event.ctrlKey || event.metaKey;
     if (mod && formatBar !== "never" && (event.key === "b" || event.key === "i")) {
       event.preventDefault();
@@ -325,6 +348,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   };
 
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    onTextPaste?.(event);
+    if (event.defaultPrevented) return;
     if (event.clipboardData.files.length > 0 && takeFiles(event.clipboardData.files)) event.preventDefault();
   };
 

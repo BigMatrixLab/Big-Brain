@@ -14,6 +14,7 @@ import { PageError } from "@/shell/states";
 import { ScaledDocument } from "../components/scaled-document";
 import { renderDataFor } from "../lib/documents";
 import { useDocumentDownload } from "../lib/use-document-download";
+import { useSignatureLookup } from "../lib/use-signature-url";
 
 /**
  * The document on its own page, outside the app shell. Download PDF saves the file directly
@@ -27,6 +28,7 @@ export default function PrintPage() {
     [id],
   );
   const pdf = useDocumentDownload();
+  const signature = useSignatureLookup(doc.status === "ready" ? doc.data.signatory?.signatureFileId : null);
 
   useEffect(() => {
     if (doc.status === "ready") document.title = `${doc.data.title}${doc.data.referenceNumber ? ` ${doc.data.referenceNumber}` : ""} · Big-Matrix Ops`;
@@ -48,7 +50,7 @@ export default function PrintPage() {
               <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
                 Print
               </Button>
-              <Button variant="solid" icon={Download} onClick={() => void pdf.download(doc.data)} busy={pdf.downloadingId === doc.data.id} busyLabel="Preparing PDF...">
+              <Button variant="solid" icon={Download} onClick={() => void pdf.download(doc.data)} busy={pdf.downloadingId === doc.data.id || signature.preparing} busyLabel={signature.preparing ? "Preparing signature..." : "Preparing PDF..."}>
                 Download PDF
               </Button>
             </>

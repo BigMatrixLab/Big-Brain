@@ -53,6 +53,11 @@ export function signatoryFor(all: SignatoryMap, entityId: string): { id: string;
   return undefined;
 }
 
+/** The signer copied onto an issued document at issue time. */
+function snapshotOf(r: DocRow): DocumentSignatory {
+  return { userId: r.signatoryUserId as string, name: r.signatoryName ?? "", title: r.signatoryTitle ?? "", signatureFileId: r.signatorySignatureFileId };
+}
+
 /** Maps rows to the contract: 3 queries however many rows (types, signatories, people). */
 export async function toRecords(db: Db, origin: string, rows: DocRow[], audited: ReadonlySet<string> = new Set()): Promise<DocumentRecord[]> {
   if (rows.length === 0) return [];
@@ -81,7 +86,7 @@ export async function toRecords(db: Db, origin: string, rows: DocRow[], audited:
       updatedAt: iso(r.updatedAt) as string,
       issuedAt: iso(r.issuedAt),
       issuedBy: r.issuedBy ? refOrPlaceholder(refs, r.issuedBy) : null,
-      signatory: r.status === "draft" || !sig ? null : { name: sig.name, title: sig.title },
+      signatory: r.status === "draft" ? null : r.signatoryUserId ? snapshotOf(r) : sig ? { name: sig.name, title: sig.title } : null,
       revokedAt: iso(r.revokedAt),
       revokedBy: r.revokedBy ? refOrPlaceholder(refs, r.revokedBy) : null,
       revokedReason: r.revokeReason,

@@ -35,6 +35,7 @@ import type {
   DocumentRequest,
   DocumentRequestInput,
   DocumentSignatory,
+  DocumentSignerOption,
   DocumentType,
   DocumentTypeId,
   DocumentVerification,
@@ -68,6 +69,7 @@ import {
   viewer,
 } from "../mock/transport";
 import { mockChangesFor, mockHubMethods, mockProjectFilesFor, mockUploadArchived, resetMockHub } from "./documents-hub-mock";
+import { mockSignatory, mockSigners } from "./documents-signers";
 import { answerMockRequest, mockRequestMethods, resetMockDocumentRequests } from "./documents-requests-mock";
 
 export interface DocumentsApi {
@@ -89,6 +91,8 @@ export interface DocumentsApi {
   prefill(input: DocumentPrefillInput): Promise<DocumentPrefill>;
   /** Issues a document: assigns the next reference number for the entity and year, and locks it. Admin and Superadmin. */
   issue(input: IssueDocumentInput): Promise<DocumentRecord>;
+  /** Superadmins who can sign, with their uploaded signature. Admin and Superadmin. */
+  signers(): Promise<DocumentSignerOption[]>;
   /** Creates or updates a draft. Admin and Superadmin. */
   saveDraft(input: SaveDraftInput): Promise<DocumentRecord>;
   /** Moves a draft out of the Hub. Nothing is hard-deleted; `restoreDraft` brings it back. */
@@ -1151,6 +1155,18 @@ export function mockDocumentsApi(): DocumentsApi {
         };
       }),
 
+    signers: () =>
+      mockList(
+        () => {
+          requireAdmin();
+          return mockSigners();
+        },
+        () => {
+          requireAdmin();
+          return [];
+        },
+      ),
+
     issue: (input) =>
       mockWrite(() => {
         requireAdmin();
@@ -1167,6 +1183,7 @@ export function mockDocumentsApi(): DocumentsApi {
         const problems = validateDocumentFields(type, input.fields);
         if (Object.keys(problems).length > 0) invalid("Some fields need fixing before you issue.", { fields: problems });
 
+        const signatory = input.signatoryUserId ? mockSignatory(input.signatoryUserId) : null;
         const now = nowIso();
         const me = viewer();
         const existing = input.draftId ? findDoc(input.draftId) : undefined;
@@ -1187,7 +1204,7 @@ export function mockDocumentsApi(): DocumentsApi {
           updatedAt: now,
           issuedAt: now,
           issuedBy: personRef(me.id),
-          signatory: SIGNATORIES[input.entityId],
+          signatory: signatory ?? SIGNATORIES[input.entityId],
           revokedAt: null,
           revokedBy: null,
           revokedReason: null,
@@ -1325,8 +1342,9 @@ export function httpDocumentsApi(http: Http): DocumentsApi {
     // The API issues a draft: create one first when there is none (docs/07-api, Document Hub).
     issue: async ({ draftId, requestId, ...input }) => {
       const id = draftId ?? (await http.post<DocumentRecord>("/v1/documents", input)).id;
-      return http.post(`${path(id)}/issue`, { fields: input.fields, ...(requestId ? { requestId } : {}) });
+      return http.post(`${path(id)}/issue`, { fields: input.fields, ...(requestId ? { requestId } : {}), ...(input.signatoryUserId ? { signatoryUserId: input.signatoryUserId } : {}) });
     },
+    signers: () => http.get("/v1/documents/signers"),
     myRequests: () => http.get("/v1/me/document-requests"),
     requestDocument: (input) => http.post("/v1/me/document-requests", input),
     withdrawRequest: (id) => http.post(`/v1/me/document-requests/${encodeURIComponent(id)}/withdraw`),

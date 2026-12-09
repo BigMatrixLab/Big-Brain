@@ -36,6 +36,7 @@ export async function canReadFile(c: Context<AppEnv>, viewer: Viewer, file: File
 /** Size limits per module, in bytes. */
 export const FILE_LIMITS: Record<string, number> = {
   avatar: 2 * 1024 * 1024,
+  signature: 1024 * 1024,
   card: 25 * 1024 * 1024,
   chat: 25 * 1024 * 1024,
   expense: 10 * 1024 * 1024,
