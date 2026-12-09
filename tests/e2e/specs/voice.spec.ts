@@ -82,7 +82,7 @@ test.describe("Voice rooms", () => {
     await expect(page.getByText("Sound is on your phone now")).toHaveCount(0);
   });
 
-  test("watches a share inside the meeting area, with everyone in a strip, then goes back to the grid", async ({ page }) => {
+  test("watches a share inside the meeting area, with everyone behind the notch, then goes back to the grid", async ({ page }) => {
     await setMock(page, { viewerId: people.tanvir });
     await joinFromPage(page, "lng_bangla_nlp");
     await main(page).getByRole("button", { name: "Tahmina Akter, sharing their screen. Watch" }).click();
@@ -94,6 +94,8 @@ test.describe("Voice rooms", () => {
     const room = await main(page).getByRole("region", { name: /^Meeting room/ }).boundingBox();
     const box = await share.boundingBox();
     expect(room && box ? box.x >= room.x && box.x + box.width <= room.x + room.width + 1 : false).toBe(true);
+    // Everyone else is behind the notch on the right edge; it opens as a fan of cards.
+    await watching.getByRole("button", { name: "Everyone in the meeting, 4" }).click();
     await expect(watching.getByRole("list", { name: "Everyone in the meeting" }).getByRole("listitem")).toHaveCount(4);
 
     await watching.getByRole("button", { name: "Back to grid" }).click();

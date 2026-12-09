@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef } from "react";
-import { LayoutGrid, PictureInPicture2, X } from "lucide-react";
+import { PictureInPicture2, X } from "lucide-react";
 import { WATCH_FULL } from "../lib/plan";
 import type { RoomPerson, RoomStream } from "../lib/people";
 import { MediaView } from "./media-view";
-import { PeopleTiles, gridStyle, useGridFit, useStreamTrack } from "./room-stage";
+import { PeopleNotch } from "./person-fan";
+import { gridStyle, useGridFit, useStreamTrack } from "./room-stage";
 import { useVoice } from "./voice-provider";
 
 /** One share in view: as large as it fits, never cropped, with whose it is, Live, Pop out and Stop watching. */
@@ -20,10 +21,12 @@ function WatchedStream({ s, track }: { s: RoomStream; track: MediaStreamTrack | 
   return (
     <figure ref={frame} className="bb-vc-ws" aria-label={`${whose}, live`}>
       {track ? <MediaView track={track} label={whose} className="bb-vc-ws__media" /> : <span className="bb-vc-st__wait">{s.local ? "Starting your share" : "Loading the share"}</span>}
+      {/* Only Live on frosted glass; whose it is and how it is tuned are read out, not shown. */}
       <figcaption className="bb-vc-ws__head">
-        <span className="bb-vc-live bb-vc-live--sm">Live</span>
-        <b>{whose}</b>
-        <small>{s.mode === "detail" ? "Sharp text" : "Smooth motion"}</small>
+        Live
+        <span className="bb-sr">
+          , {whose}, {s.mode === "detail" ? "sharp text" : "smooth motion"}
+        </span>
       </figcaption>
       <span className="bb-vc-ws__tools">
         <button type="button" className="bb-vc-cb bb-vc-cb--sm bb-vc-cb--glass" aria-label={`Pop out ${whose}`} title="Pop out" onClick={popOut}>
@@ -38,12 +41,11 @@ function WatchedStream({ s, track }: { s: RoomStream; track: MediaStreamTrack | 
 }
 
 /**
- * Watching shares, inside the meeting area: up to two side by side, sized to the space; beside them a column
- * pinned to the right with everyone else and the other shares (click one to bring it in; a strip along the
- * bottom on a narrow stage). Back to grid closes it.
+ * Watching shares, inside the meeting area: up to two side by side, as large as the stage allows. Everyone else is
+ * behind the notch on the right edge (PeopleNotch); Back to grid is in it.
  */
 export function StreamStage({ people, streams }: { people: RoomPerson[]; streams: RoomStream[] }) {
-  const { engine, snap } = useVoice();
+  const { snap } = useVoice();
   const streamTrack = useStreamTrack();
   const box = useRef<HTMLDivElement>(null);
   const inView = snap.watching
@@ -60,16 +62,7 @@ export function StreamStage({ people, streams }: { people: RoomPerson[]; streams
           ))}
         </div>
       </div>
-      <div className="bb-vc-strip">
-        <button type="button" className="bb-vc-strip__back" onClick={() => engine.unwatch()}>
-          <LayoutGrid className="bb-ico" aria-hidden />
-          Back to grid
-        </button>
-        {/* Everyone, one card each; a share not on the stage shows in its person's card, a click brings it in. */}
-        <ul className="bb-vc-strip__list" aria-label="Everyone in the meeting">
-          <PeopleTiles people={people} streams={streams} skip={inView.map((s) => s.deviceId)} />
-        </ul>
-      </div>
+      <PeopleNotch people={people} streams={streams} skip={inView.map((s) => s.deviceId)} />
     </div>
   );
 }

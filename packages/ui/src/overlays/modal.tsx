@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -16,6 +17,22 @@ import { cx } from "../lib/cx";
 import { getFocusable, useIsClient, useScrollLock } from "./dom";
 import { useExitAnimation } from "./exit";
 import { tileStyle, type TileTone } from "./tone";
+
+const PHONE = "(max-width: 639px)";
+const subscribePhone = (onChange: () => void) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
+/** Below 640px, as the theme CSS breakpoint for sheets. False on the server and before hydration. */
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}
 
 export interface ModalProps {
   open: boolean;
@@ -71,6 +88,7 @@ export function Modal({
     onCloseRef.current = onClose;
   });
   const isAlert = role === "alertdialog";
+  const phone = usePhone();
 
   useScrollLock(open);
   // Fades and slides out on close (a bottom sheet on phones); opening is CSS.
@@ -154,6 +172,60 @@ export function Modal({
   const Icon = icon ?? (isAlert ? TriangleAlert : undefined);
   const tone = iconTone ?? (isAlert ? "danger" : "accent");
 
+  // Phones: the same bottom sheet as Notifications (the app's Sheet): grip, a plain header with the title and the
+  // close cross, the body scrolling under it and the buttons at the foot. Same focus, Escape and backdrop rules.
+  if (phone) {
+    return createPortal(
+      <div
+        ref={rootRef}
+        data-bb-overlay=""
+        className="bb-modal-backdrop bb-sheet-backdrop fixed inset-0 z-50 block rounded-none p-0"
+        onMouseDown={onBackdropDown}
+        onClick={onBackdropClick}
+      >
+        <div
+          ref={sheetRef}
+          role={role}
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={children ? bodyId : undefined}
+          tabIndex={-1}
+          className={cx(
+            "bb-sheet bb-sheet--bottom bb-modal-sheet fixed flex flex-col text-text shadow-sheet outline-none fui:border-accent",
+            isAlert && "bb-modal-sheet--alert",
+            className,
+          )}
+          onKeyDown={onKeyDown}
+        >
+          <span aria-hidden className="bb-sheet__grip" />
+          <div className="bb-sheet__head flex items-center justify-between gap-3 border-b border-separator px-4 py-3">
+            <h2 id={titleId} className="bb-section min-w-0">
+              {title}
+            </h2>
+            {isAlert ? null : (
+              <button
+                type="button"
+                className="bb-btn bb-btn--icon bb-btn--ghost bb-btn--sm shrink-0"
+                aria-label={closeLabel}
+                title={closeLabel}
+                onClick={() => onCloseRef.current()}
+              >
+                <X className="bb-ico" aria-hidden />
+              </button>
+            )}
+          </div>
+          {children ? (
+            <div id={bodyId} className="bb-sheet__body bb-modal-sheet__body min-h-0 flex-1 overflow-y-auto">
+              {children}
+            </div>
+          ) : null}
+          {footer ? <div className="bb-sheet__foot bb-modal-sheet__foot border-t border-separator px-4 py-3">{footer}</div> : null}
+        </div>
+      </div>,
+      document.body,
+    );
+  }
+
   return createPortal(
     <div
       ref={rootRef}
@@ -172,8 +244,6 @@ export function Modal({
         className={cx("bb-modal bb-cut my-auto outline-none", isAlert && "bb-modal--alert", className)}
         onKeyDown={onKeyDown}
       >
-        {/* Phones only (CSS): the modal is a bottom sheet, with the same grip as the app's sheets. */}
-        <span aria-hidden className="bb-modal__grip" />
         <div className="bb-modal__head">
           <span className="flex min-w-0 items-center gap-3 standard:flex-col standard:items-start standard:gap-4">
             {Icon ? (

@@ -347,32 +347,19 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 }
 
 /* ---------- Phones: every modal is the same bottom sheet as Notifications ----------
-   Full width from the bottom edge, the sheet's rounded top (Standard) or its
-   accent top line (FUI), the grip, a plain header with the title and the
-   close cross, and the same glass. The person menu in a meeting does the same. */
-.bb-modal__grip { display: none; }
-@media (max-width: 639px) {
-  .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal { max-height: 88dvh; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
-  .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__grip { display: block; flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: color-mix(in srgb, var(--text) 24%, transparent); }
-  :root:not([data-theme="fui"]) .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal { box-shadow: 0 -1px 0 var(--separator), var(--elevation-3, 0 -12px 40px -16px rgba(0, 0, 0, 0.35)); }
-  :root:not([data-theme="fui"]) .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__head { padding-top: 14px; }
-
-  /* FUI: no cut frame, hatched title or red close band on a phone; the sheet's flat panel with its green top line. */
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal.bb-cut {
-    --bb-t: 1px; --bb-c: 0px; --bb-shape: none; --bb-frame: linear-gradient(var(--accent), var(--accent)) left top / 100% 1px no-repeat;
-    border-radius: 0;
-  }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal.bb-modal--alert.bb-cut { --bb-frame: linear-gradient(var(--danger), var(--danger)) left top / 100% 1px no-repeat; }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__head {
-    --bb-hb: 52px; margin: 0; padding: 0 8px 0 0; background: none; border-bottom: 1px solid var(--separator);
-  }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__head::before { display: none; }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__head :is(h1, h2, h3, h4) { padding: 0 16px; background: none; color: var(--hud-text-title) !important; }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal.bb-modal--alert > .bb-modal__head :is(h1, h2, h3, h4) { color: var(--danger) !important; }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__head .bb-btn--ghost { color: var(--text); clip-path: none; }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__head .bb-btn--ghost .bb-ico { stroke-width: 2; }
-  [data-theme="fui"] .bb-modal-backdrop:not(.bb-sheet-backdrop) > .bb-modal > .bb-modal__head .bb-btn--ghost:hover { background: var(--hud-btn); color: var(--text); }
-}
+   Below 640px Modal (packages/ui) renders the app's sheet markup (bb-sheet bb-sheet--bottom, grip, head,
+   body, foot), so it looks and moves exactly like the Notifications sheet in each theme. These rules
+   only fit a modal's content into it: padding for the body, the buttons at the foot, and widths a
+   modal sets for wide screens. */
+.bb-sheet.bb-modal-sheet { width: auto !important; max-width: none !important; max-height: 88dvh; }
+.bb-modal-sheet > .bb-sheet__head .bb-section { overflow-wrap: anywhere; }
+.bb-modal-sheet > .bb-modal-sheet__body { padding: 16px; overscroll-behavior: contain; }
+.bb-modal-sheet > .bb-modal-sheet__foot { display: flex; flex: none; flex-direction: column-reverse; align-items: stretch; gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.bb-modal-sheet > .bb-modal-sheet__foot > .bb-btn, .bb-modal-sheet > .bb-modal-sheet__foot > * > .bb-btn { width: 100%; min-height: 44px; justify-content: center; }
+.bb-modal-sheet > .bb-modal-sheet__foot > :not(.bb-btn) { display: flex; flex-direction: column-reverse; gap: 8px; }
+/* An alert (delete, revoke): its title in the danger colour, as the desktop dialog. */
+.bb-modal-sheet--alert > .bb-sheet__head .bb-section { color: var(--danger); }
+[data-theme="fui"] .bb-modal-sheet--alert { border-top-color: var(--danger) !important; }
 
 /* ---------- Sliding highlight (useGlide in packages/ui) ----------
    Tabs, segmented controls and menus: the selected fill and the hover fill

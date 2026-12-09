@@ -171,29 +171,59 @@
 .bb-vc-room .bb-vc-grid > li { height: auto; min-width: 0; min-height: 0; container-type: size; }
 @container (max-height: 110px) { .bb-vc-pc__tag { height: 20px; padding: 0 6px; font-size: 11px; } }
 
-/* Watching: the shares fill the stage, everyone else in a column pinned down its right side (a strip along the
-   bottom on a narrow stage, see the vc-room container query at the end). */
-.bb-vc-watching { display: flex; flex: 1; flex-direction: row; gap: 12px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+/* Watching: the shares fill the stage; everyone else is behind the notch on its right edge (.bb-vc-nook). */
+.bb-vc-watching { position: relative; display: flex; flex: 1; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .bb-vc-wgrid { display: grid; gap: 12px; justify-content: center; align-content: center; }
 .bb-vc-ws { position: relative; margin: 0; overflow: hidden; border-radius: min(calc(var(--vc-radius) + 4px), 14px); background: #000; color: var(--vc-on-media); isolation: isolate; }
 .bb-vc-ws__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .bb-vc-ws > .bb-vc-st__wait { position: absolute; inset: 0; display: grid; place-items: center; }
-.bb-vc-ws__head { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 96px); height: 28px; padding: 0 10px 0 4px; border-radius: min(var(--vc-radius), 8px); background: rgba(12, 12, 14, 0.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font: 500 12px/16px var(--font-body); }
-.bb-vc-ws__head b { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.bb-vc-ws__head small { flex: none; color: var(--vc-on-media-muted); font-size: 11px; }
+.bb-vc-ws__head { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px 0 10px; border-radius: 999px; background: rgba(18, 18, 22, 0.38); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 18px -10px rgba(0, 0, 0, 0.6); color: #fff; font: 700 11px/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; }
+.bb-vc-ws__head::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vc-live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vc-live) 28%, transparent); }
 .bb-vc-ws__tools { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; gap: 4px; opacity: 0; transition: opacity 140ms ease; }
 .bb-vc-ws:hover .bb-vc-ws__tools, .bb-vc-ws:focus-within .bb-vc-ws__tools { opacity: 1; }
 @media (hover: none) { .bb-vc-ws__tools { opacity: 1; } }
 .bb-vc-cb.bb-vc-cb--glass { background: rgba(12, 12, 14, 0.6); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .bb-vc-cb.bb-vc-cb--glass:hover { background: rgba(12, 12, 14, 0.8); }
-.bb-vc-strip { display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 8px; width: clamp(150px, 22%, 216px); min-height: 0; }
-.bb-vc-strip__back { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; border-radius: min(calc(var(--vc-radius) + 4px), 14px); background: color-mix(in srgb, var(--text) 6%, transparent); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text); font: 600 12px/14px var(--font-body); text-align: center; cursor: pointer; }
-.bb-vc-strip__back:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
-.bb-vc-strip__back:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-.bb-vc-strip__back .bb-ico { width: 18px; height: 18px; }
-.bb-vc-strip__list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow-x: hidden; overflow-y: auto; list-style: none; scrollbar-width: thin; }
-.bb-vc-strip__list > li { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; container-type: size; }
 @media (prefers-reduced-motion: reduce) { .bb-vc-st__watch, .bb-vc-ws__tools, .bb-vc-pc { transition: none; } }
+
+/* ---------- The notch: everyone else while a share is watched ----------
+   A MacBook-style notch on the stage's right edge with the head count (a red dot when another share is live).
+   It joins the edge with two inverted curves. Opening it fans the cards out of the edge on a tilted, curved arc,
+   as holograms: see-through tinted glass, a cyan edge glow, scan lines and a sheen. */
+.bb-vc-nook { position: absolute; inset: 0; z-index: 6; pointer-events: none; --notch: #060607; }
+.bb-vc-nook > * { pointer-events: auto; }
+.bb-vc-notch { position: absolute; top: 50%; right: calc(-1 * var(--vc-main-pad, 16px)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 38px; height: 92px; margin-top: -46px; padding: 0 0 0 2px; border: 0; border-radius: 16px 0 0 16px; background: var(--notch); color: #f2f4f4; cursor: pointer; transition: width 200ms cubic-bezier(0.22, 0.9, 0.24, 1), height 200ms cubic-bezier(0.22, 0.9, 0.24, 1), margin 200ms cubic-bezier(0.22, 0.9, 0.24, 1); }
+.bb-vc-notch::before, .bb-vc-notch::after { content: ""; position: absolute; right: 0; width: 14px; height: 14px; pointer-events: none; }
+.bb-vc-notch::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--notch) 14px); }
+.bb-vc-notch::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--notch) 14px); }
+.bb-vc-notch:hover, .bb-vc-nook.is-open .bb-vc-notch { width: 44px; height: 112px; margin-top: -56px; }
+.bb-vc-notch:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.bb-vc-notch .bb-ico { width: 16px; height: 16px; color: rgba(242, 244, 244, 0.72); }
+.bb-vc-notch b { font: 600 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.bb-vc-notch__dot { position: absolute; top: 10px; left: 50%; width: 7px; height: 7px; margin-left: -2.5px; border-radius: 50%; background: var(--vc-live); box-shadow: 0 0 6px var(--vc-live); }
+.bb-vc-fanscrim { position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--vc-main-pad, 16px)); width: 52%; background: linear-gradient(to left, rgba(6, 8, 12, 0.66), transparent); animation: bb-vc-fade 320ms ease both; }
+@keyframes bb-vc-fade { from { opacity: 0; } }
+.bb-vc-fan { position: absolute; top: 50%; right: 64px; width: 236px; height: 0; margin: 0; padding: 0; list-style: none; perspective: 1100px; perspective-origin: -140px 0; user-select: none; pointer-events: none; outline: none; }
+.bb-vc-fan.is-open { pointer-events: auto; }
+.bb-vc-fan > li { position: absolute; left: 0; top: -66px; width: 236px; height: 132px; container-type: size; transition: transform 560ms cubic-bezier(0.22, 0.9, 0.24, 1), opacity 360ms ease; will-change: transform, opacity; touch-action: none; }
+.bb-vc-fan > li[aria-hidden="true"] { pointer-events: none; }
+.bb-vc-fan.is-drag > li { transition: transform 110ms linear, opacity 110ms linear; }
+.bb-vc-fan .bb-vc-pc { height: 100%; background: linear-gradient(140deg, color-mix(in srgb, var(--pc-tint) 34%, rgba(8, 18, 28, 0.5)), rgba(8, 14, 22, 0.32)); -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%); box-shadow: inset 0 0 0 1px rgba(150, 230, 255, 0.42), 0 0 22px -6px rgba(80, 200, 255, 0.55), 0 18px 40px -18px rgba(0, 0, 0, 0.7); color: #eaf8ff; }
+.bb-vc-fan .bb-vc-pc.has-media { background: rgba(6, 12, 18, 0.7); }
+.bb-vc-fan .bb-vc-pc::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(170, 235, 255, 0.07) 0 1px, transparent 1px 3px), linear-gradient(115deg, transparent 28%, rgba(150, 230, 255, 0.2) 44%, rgba(255, 140, 230, 0.12) 54%, transparent 70%); mix-blend-mode: screen; }
+.bb-vc-fan .bb-vc-pc.is-speaking { box-shadow: inset 0 0 0 2px var(--success), 0 0 24px -4px color-mix(in srgb, var(--success) 70%, transparent); }
+.bb-vc-fan .bb-vc-pc__media, .bb-vc-fan .bb-vc-pc__screen { opacity: 0.88; }
+.bb-vc-fan__count { position: absolute; top: -16px; right: 276px; display: flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: rgba(12, 14, 18, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #eaf8ff; font: 500 12px/16px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; animation: bb-vc-fade 300ms ease both; }
+.bb-vc-fan__back { position: absolute; top: 4px; right: 40px; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(12, 14, 18, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(150, 230, 255, 0.3); color: #eaf8ff; font: 600 12px/1 var(--font-body); cursor: pointer; animation: bb-vc-fade 300ms ease both; }
+.bb-vc-fan__back:hover { background: rgba(12, 14, 18, 0.8); }
+.bb-vc-fan__back:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-vc-fan__back .bb-ico { width: 15px; height: 15px; }
+[data-theme="fui"] .bb-vc-notch, [data-theme="fui"] .bb-vc-fan__back, [data-theme="fui"] .bb-vc-fan__count { font-family: var(--font-display); }
+@media (prefers-reduced-motion: reduce) {
+  .bb-vc-notch, .bb-vc-fan > li { transition: none; }
+  .bb-vc-fan > li { transition: opacity 240ms ease; }
+}
+
 
 /* ---------- Meeting layout (V4) ---------- */
 .bb-vc-meet { position: relative; min-height: min(70dvh, 720px); overflow: hidden; border-radius: calc(var(--vc-radius) + 8px); background: var(--vc-media); color: var(--vc-on-media); isolation: isolate; }
@@ -408,9 +438,12 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-joinbtn { min-width: 128px; margin-top: 16px; }
 
 /* In the meeting: notices on top, the grid in the middle, the bar at the foot */
-.bb-vc-notices { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 0 16px 8px; }
+/* Notices (the stage and its raised hands) float over the top of the stage; they never push it down. */
+.bb-vc-notices { position: absolute; top: 56px; left: 50%; z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(560px, calc(100% - 32px)); padding: 0; transform: translateX(-50%); pointer-events: none; }
+.bb-vc-notices > * { pointer-events: auto; }
+.bb-vc-notices .bb-vc-stagebar { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); box-shadow: var(--elevation-3, 0 18px 44px -18px rgba(0, 0, 0, 0.45)); }
 .bb-vc-room .bb-vc-stagebar { margin: 0; }
-.bb-vc-room__main { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; padding: 4px 16px 8px; overflow: hidden; }
+.bb-vc-room__main { --vc-main-pad: 16px; position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; padding: 4px 16px 8px; overflow: hidden; }
 .bb-vc-room .bb-vc-meet { width: 100%; height: 100%; min-height: 0; }
 .bb-vc-room .bb-vc-mcol { bottom: 14px; }
 /* The bar centred, full screen at the right edge; the side columns keep them from overlapping on a narrow stage. */
@@ -466,12 +499,9 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
   .bb-vc-room .bb-vc-bar { gap: 6px; }
   .bb-vc-room .bb-vc-bar .bb-vc-cb { width: 40px; }
   .bb-vc-room .bb-vc-bar .bb-vc-cb--leave { width: 52px; }
-  .bb-vc-room .bb-vc-room__main { padding: 4px 8px 8px; }
-  .bb-vc-room .bb-vc-watching { flex-direction: column; gap: 8px; }
-  .bb-vc-room .bb-vc-strip { flex-direction: row; width: auto; height: 92px; }
-  .bb-vc-room .bb-vc-strip__back { flex-direction: column; gap: 6px; width: 92px; height: auto; padding: 0 8px; }
-  .bb-vc-room .bb-vc-strip__list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
-  .bb-vc-room .bb-vc-strip__list > li { width: 164px; height: 92px; }
+  .bb-vc-room .bb-vc-room__main { --vc-main-pad: 8px; padding: 4px 8px 8px; }
+  .bb-vc-room .bb-vc-fan { right: 52px; transform: scale(0.78); transform-origin: right center; }
+  .bb-vc-room .bb-vc-fan__count { display: none; }
   .bb-vc-room .bb-vc-soundchip__long { display: none; }
   .bb-vc-room .bb-vc-soundchip__short { display: inline; }
 }

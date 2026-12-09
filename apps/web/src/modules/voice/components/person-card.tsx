@@ -43,7 +43,7 @@ export function PersonCard({
 }: {
   p: RoomPerson;
   track?: MediaStreamTrack | null;
-  size: "sm" | "menu";
+  size: "sm" | "menu" | "fan";
   share?: CardShare;
   onOpen?: (event: MouseEvent | KeyboardEvent) => void;
   style?: CSSProperties;
