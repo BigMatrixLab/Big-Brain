@@ -301,6 +301,10 @@
         "meaning": "Strikethrough text"
       },
       {
+        "name": "underline",
+        "meaning": "Underline text"
+      },
+      {
         "name": "list-ordered",
         "meaning": "Numbered list"
       },

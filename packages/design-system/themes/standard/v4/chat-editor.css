@@ -1,0 +1,57 @@
+/* Compact chat editor (.bb-chated) and its formatting bar (.bb-chatfmt). Tokens only, so Standard light, dark and FUI all work.
+   The content reuses the message classes (.bb-md__p, __quote, __list, __pre, __code), so what you type looks like the sent
+   message (cards.css scopes those rules to .bb-msg__body; the same look is repeated here for the editing surface).
+   The frame has no border: the composer around it owns the box. Alone, the editor shows its own single focus ring.
+   sync-themes.mjs adds this file to both themes, after rich-editor.css. */
+.bb-chated { position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; border-radius: var(--radius-md); color: var(--text); transition: box-shadow 0.15s ease; }
+.bb-chated:focus-within { box-shadow: var(--ring-focus); }
+.bb-composer .bb-chated:focus-within, .bb-chated--bare:focus-within { box-shadow: none; }
+.bb-chated[data-disabled] { cursor: not-allowed; opacity: 0.6; }
+.bb-chated__surface { min-width: 0; }
+
+/* Surface: one line, grows to --bb-chated-rows lines (22px each), then scrolls inside. No min-height. */
+.bb-chated .bb-chated__content { box-sizing: border-box; max-height: calc(var(--bb-chated-rows, 8) * 22px + 18px); margin: 0; padding: 9px 6px; overflow: hidden auto; outline: none; box-shadow: none; color: var(--text); font: 400 15px/22px var(--font-body); letter-spacing: -0.006em; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; }
+.bb-chated .bb-chated__content:focus, .bb-chated .bb-chated__content:focus-visible { outline: none; box-shadow: none; }
+.bb-chated[data-disabled] .bb-chated__content { cursor: not-allowed; }
+.bb-chated__content ::selection { background: var(--accent-soft); color: inherit; }
+.bb-chated__content a { cursor: text; }
+
+/* Placeholder: one line, cut with an ellipsis, never wraps or pushes the text. */
+.bb-chated__content p.is-editor-empty:first-child { position: relative; }
+.bb-chated__content p.is-editor-empty:first-child::before { content: attr(data-placeholder); position: absolute; inset: 0 0 auto 0; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+
+/* Message look */
+.bb-chated__content .bb-md__p { margin: 0; }
+.bb-chated__content .bb-md__p + :is(.bb-md__p, .bb-md__quote, .bb-md__list, .bb-md__pre), .bb-chated__content :is(.bb-md__quote, .bb-md__list, .bb-md__pre) + .bb-md__p { margin-top: 4px; }
+.bb-chated__content .bb-md__code { padding: 1px 5px; border-radius: 5px; background: var(--hover, var(--surface-raised)); font: 500 0.9em/1.3 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bb-chated__content .bb-md__pre { max-width: 100%; margin: 4px 0 0; padding: 8px 10px; overflow-x: auto; border-radius: 8px; background: var(--hover, var(--surface-raised)); box-shadow: var(--hairline, 0 0 0 1px var(--separator)); font: 400 13px/18px var(--font-mono); white-space: pre; }
+.bb-chated__content .bb-md__pre:first-child { margin-top: 0; }
+.bb-chated__content .bb-md__pre code { padding: 0; background: none; font: inherit; }
+.bb-chated__content .bb-md__quote { margin: 4px 0 0; padding: 0 0 0 10px; border-left: 3px solid var(--line, var(--text-muted)); color: var(--text-muted); }
+.bb-chated__content .bb-md__list { margin: 4px 0 0; padding-left: 22px; list-style: disc; }
+.bb-chated__content ol.bb-md__list { list-style: decimal; }
+.bb-chated__content .bb-md__list li { padding-left: 2px; }
+.bb-chated__content :is(.bb-md__quote, .bb-md__list):first-child { margin-top: 0; }
+.bb-chated__content li > .bb-md__p { margin: 0; }
+.bb-chated__content .ProseMirror-gapcursor { position: relative; }
+.bb-chated__content .ProseMirror-gapcursor::after { content: ""; position: absolute; top: -2px; display: block; width: 20px; border-top: 1px solid var(--text); animation: bb-chated-blink 1.1s steps(2, start) infinite; }
+@keyframes bb-chated-blink { to { visibility: hidden; } }
+
+/* Link address field, above the text */
+.bb-chated__link { border-bottom: 1px solid var(--separator); }
+.bb-chated__link .bb-rich__linkbar { padding: 6px; border-top: 0; }
+
+/* Formatting bar */
+.bb-chatfmt { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.bb-chatfmt::-webkit-scrollbar { display: none; }
+.bb-chatfmt__group { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.bb-chatfmt__sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--separator); }
+
+@media (pointer: coarse) {
+  .bb-chatfmt .bb-btn { min-height: 44px; }
+  .bb-chatfmt .bb-btn--icon { min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bb-chated { transition: none; }
+  .bb-chated__content .ProseMirror-gapcursor::after { animation: none; }
+}

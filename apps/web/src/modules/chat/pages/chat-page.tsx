@@ -18,6 +18,7 @@ import { Conversation } from "../components/conversation";
 import { NewChannelDialog, NewMessageDialog } from "../components/new-conversation-dialogs";
 import { sidebarOrder } from "../lib/categories";
 import { adjacentChannel, chatHref, patchChannel } from "../lib/chat-view";
+import { prefetchChatEditorWhenIdle } from "../lib/editor-module";
 import { useIsDesktop } from "../lib/use-is-desktop";
 
 const LAST_KEY = "bb.chat.last";
@@ -58,6 +59,8 @@ export default function ChatPage() {
   const { viewer } = useViewer();
   const { refreshUnread } = useShell();
   const isDesktop = useIsDesktop();
+  // Fetch the message editor while the browser is idle, so it is ready before the first click.
+  useEffect(() => prefetchChatEditorWhenIdle(), []);
   // Reloads (after a rename, a move, a new channel) keep the list on screen: no skeleton, so the sidebar never blanks.
   const channels = useResource(() => api.chat.channels(), [], { keepOnReload: true });
   const [dialog, setDialog] = useState<"channel" | "message" | null>(null);

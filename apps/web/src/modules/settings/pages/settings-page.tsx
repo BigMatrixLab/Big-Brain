@@ -10,6 +10,7 @@ import { VoiceSettings } from "@/modules/voice/components/voice-settings";
 import { useViewer } from "@/shared/session/viewer";
 import { PageHeader } from "@/shell/page-header";
 import { AppearanceSection } from "../components/appearance-section";
+import { MessageBoxPanel } from "../components/message-box-panel";
 import { NotificationsSection } from "../components/notifications-section";
 import { ProfileSection } from "../components/profile-section";
 import { SecuritySection } from "../components/security-section";
@@ -29,7 +30,12 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
 
 const CONTENT: Record<SettingsSection, () => ReactNode> = {
   profile: () => <ProfileSection />,
-  appearance: () => <AppearanceSection />,
+  appearance: () => (
+    <div className="flex flex-col gap-5">
+      <AppearanceSection />
+      <MessageBoxPanel />
+    </div>
+  ),
   notifications: () => <NotificationsSection />,
   voice: () => <VoiceSettings />,
   sessions: () => <SessionsSection />,

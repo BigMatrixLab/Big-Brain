@@ -4,12 +4,15 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import type { ChatAttachmentInput, ChatPerson } from "@big-brain/types";
 import { Avatar, Composer, cx, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
+import { restoreDraft, storeDraft } from "../lib/composer-logic";
+import { useComposerPreference } from "../lib/composer-preference";
 import { searchEmoji } from "../lib/emoji";
 import type { FormatResult } from "../lib/format-text";
 import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
 import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
+import { RichComposer, type RichComposerHandle } from "./rich-composer";
 
 /** Drafts kept per conversation while the page is open (Composer README: drafts survive switching). */
 const drafts = new Map<string, string>();
@@ -66,7 +69,12 @@ export function MessageComposer({
 }: MessageComposerProps) {
   const listId = useId();
   const isDesktop = useIsDesktop();
-  const composer = useRef<ComposerHandle>(null);
+  const preference = useComposerPreference();
+  const plain = preference === "plain";
+  const plainComposer = useRef<ComposerHandle>(null);
+  const richComposer = useRef<RichComposerHandle>(null);
+  // Both boxes offer focus, insertText, completeMention and completeEmoji; the pickers use whichever is showing.
+  const composer = plain ? plainComposer : richComposer;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [emojiQuery, setEmojiQuery] = useState<string | null>(null);
@@ -76,7 +84,7 @@ export function MessageComposer({
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
 
   useEffect(() => {
-    setRestoredFor(drafts.has(draftKey) ? draftKey : null);
+    setRestoredFor(restoreDraft(drafts, draftKey).restored ? draftKey : null);
   }, [draftKey]);
 
   useEffect(() => {
@@ -110,7 +118,7 @@ export function MessageComposer({
     else composer.current?.completeEmoji(s.char);
     setMentionQuery(null);
     setEmojiQuery(null);
-  }, []);
+  }, [composer]);
 
   const onSuggestionKey = (key: ComposerSuggestionKey) => {
     if (key === "ArrowDown") setActive((a) => (a + 1) % shown.length);
@@ -121,7 +129,7 @@ export function MessageComposer({
     } else pick(shown[active]);
   };
 
-  const applyFormatResult = useCallback((result: FormatResult) => composer.current?.applyEdit(result), []);
+  const applyFormatResult = useCallback((result: FormatResult) => plainComposer.current?.applyEdit(result), []);
   const formatHandlers = useFormatShortcuts(applyFormatResult);
 
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -141,6 +149,17 @@ export function MessageComposer({
       onEditLast();
     }
   };
+
+  const removeFile = (id: string) => setFiles((current) => current.filter((f) => f.id !== id));
+  const onMention = (q: string | null) => {
+    setMentionQuery(q);
+    setActive(0);
+  };
+  const onEmojiQuery = (q: string | null) => {
+    setEmojiQuery(q);
+    setActive(0);
+  };
+  const hint = restoredFor === draftKey && !disabled ? "Draft restored" : undefined;
 
   const attach = (list: File[]) => {
     const added: LocalFile[] = list.map((file, i) => ({
@@ -218,41 +237,58 @@ export function MessageComposer({
           ))}
         </div>
       )}
-      <Composer
-        key={draftKey}
-        ref={composer}
-        label={label}
-        defaultValue={drafts.get(draftKey) ?? ""}
-        onValueChange={(v) => {
-          if (v) drafts.set(draftKey, v);
-          else drafts.delete(draftKey);
-        }}
-        onSend={send}
-        attachments={files}
-        onAttachFiles={attach}
-        onRemoveAttachment={(id) => setFiles((current) => current.filter((f) => f.id !== id))}
-        onMentionQuery={(q) => {
-          setMentionQuery(q);
-          setActive(0);
-        }}
-        onEmojiQuery={(q) => {
-          setEmojiQuery(q);
-          setActive(0);
-        }}
-        suggestionsOpen={open}
-        onSuggestionKey={onSuggestionKey}
-        onEmoji={() => setPickerOpen(true)}
-        disabled={disabled}
-        disabledReason={disabledReason ?? undefined}
-        // The always-visible toolbar below replaces the built-in row (one that appears on focus
-        // would shift the log). Phones skip the toolbar; the shortcuts still work there.
-        formatBar="never"
-        onTextKeyDown={formatHandlers.onKeyDown}
-        onTextPaste={formatHandlers.onPaste}
-        draftHint={restoredFor === draftKey && !disabled ? "Draft restored" : undefined}
-        className="w-full"
-      />
-      {isDesktop && !disabled && <FormatToolbar composer={composer} />}
+      {plain ? (
+        <>
+          <Composer
+            key={draftKey}
+            ref={plainComposer}
+            label={label}
+            defaultValue={drafts.get(draftKey) ?? ""}
+            onValueChange={(v) => storeDraft(drafts, draftKey, v)}
+            onSend={send}
+            attachments={files}
+            onAttachFiles={attach}
+            onRemoveAttachment={removeFile}
+            onMentionQuery={onMention}
+            onEmojiQuery={onEmojiQuery}
+            suggestionsOpen={open}
+            onSuggestionKey={onSuggestionKey}
+            onEmoji={() => setPickerOpen(true)}
+            disabled={disabled}
+            disabledReason={disabledReason ?? undefined}
+            // The always-visible toolbar below replaces the built-in row (one that appears on focus
+            // would shift the log). Phones skip the toolbar; the shortcuts still work there.
+            formatBar="never"
+            onTextKeyDown={formatHandlers.onKeyDown}
+            onTextPaste={formatHandlers.onPaste}
+            draftHint={hint}
+            className="w-full"
+          />
+          {isDesktop && !disabled && <FormatToolbar composer={plainComposer} />}
+        </>
+      ) : (
+        <RichComposer
+          key={draftKey}
+          ref={richComposer}
+          label={label}
+          initialText={restoreDraft(drafts, draftKey).initialText}
+          onTextChange={(text) => storeDraft(drafts, draftKey, text)}
+          onSend={send}
+          attachments={files}
+          onAttachFiles={attach}
+          onRemoveAttachment={removeFile}
+          onMentionQuery={onMention}
+          onEmojiQuery={onEmojiQuery}
+          suggestionsOpen={open}
+          onSuggestionKey={onSuggestionKey}
+          onEmoji={() => setPickerOpen(true)}
+          onEditLast={onEditLast}
+          disabled={disabled}
+          disabledReason={disabledReason ?? undefined}
+          draftHint={hint}
+          className="w-full"
+        />
+      )}
       <EmojiPicker
         open={pickerOpen}
         anchor={wrapRef.current}

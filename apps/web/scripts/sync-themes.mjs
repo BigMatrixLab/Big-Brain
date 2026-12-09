@@ -37,7 +37,9 @@ for (const theme of ["standard", "fui"]) {
   const markdownDoc = readFileSync(join(source, "standard", "v4", "markdown-doc.css"), "utf8");
   // The rich text editor (rich-editor.css) is shared too, and sits right after the reader it mirrors.
   const richEditor = readFileSync(join(source, "standard", "v4", "rich-editor.css"), "utf8");
-  let body = `${components}\n${overrides}\n${voice}\n${v4 ? `${v4}\n` : ""}${standardVoice}\n${markdownDoc}\n${richEditor}`;
+  // The compact chat editor (chat-editor.css) follows it and reuses the message look.
+  const chatEditor = readFileSync(join(source, "standard", "v4", "chat-editor.css"), "utf8");
+  let body = `${components}\n${overrides}\n${voice}\n${v4 ? `${v4}\n` : ""}${standardVoice}\n${markdownDoc}\n${richEditor}\n${chatEditor}`;
   let light = "";
   if (theme === "fui") {
     // FUI light mode: neutral literals become var(--fl-N, literal), and a light block
