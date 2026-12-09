@@ -1,0 +1,5 @@
+# Cloudflare Pages response headers.
+# The theme stylesheets keep fixed names, so a 4 hour cache left phones on the old layout after a deploy.
+# Revalidate on every load: the ETag makes an unchanged file a cheap 304.
+/themes/*
+  Cache-Control: public, max-age=0, must-revalidate
