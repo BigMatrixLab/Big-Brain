@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, ScrollText, Upload } from "lucide-react";
 import type { Project, ProjectNote } from "@big-brain/types";
-import { Alert, Button, cx, EmptyState, Modal, useToast } from "@big-brain/ui";
+import { Alert, Button, cx, EmptyState, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { NoteEditor } from "./note-editor";
@@ -13,7 +13,7 @@ import { NoteList } from "./note-list";
 import { NoteReader } from "./note-reader";
 import { draftFromClipboard, draftFromFile, type NoteDraft } from "./paste-draft";
 
-type Editing = { kind: "edit"; note: ProjectNote } | { kind: "new"; draft?: NoteDraft } | null;
+type Editing = { kind: "edit"; note: ProjectNote } | { kind: "new"; nonce: number; draft?: NoteDraft } | null;
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
@@ -30,8 +30,8 @@ export function NotesTab({ project }: { project: Project }) {
   const canCreate = project.permissions.canEdit && project.status !== "archived";
 
   const [editing, setEditing] = useState<Editing>(null);
-  const [dirty, setDirty] = useState(false);
-  const [pendingNav, setPendingNav] = useState<(() => void) | null>(null);
+  const flushRef = useRef<(() => Promise<boolean>) | null>(null);
+  const newCount = useRef(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [history, setHistory] = useState<ProjectNote | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -47,23 +47,25 @@ export function NotesTab({ project }: { project: Project }) {
     [params, pathname, router],
   );
 
-  /** Runs `go` now, or after the person agrees to drop unsaved edits. */
-  const guarded = useCallback(
-    (go: () => void) => {
-      if (editing && dirty) setPendingNav(() => go);
-      else go();
-    },
-    [editing, dirty],
-  );
+  /** Saves what is typed, then runs `go`. If the save fails the editor stays open and shows why. */
+  const guarded = useCallback(async (go: () => void) => {
+    const saved = (await flushRef.current?.()) ?? true;
+    if (saved) go();
+  }, []);
+
+  const startNew = useCallback((draft?: NoteDraft) => {
+    newCount.current += 1;
+    setEditing({ kind: "new", nonce: newCount.current, draft });
+  }, []);
 
   const openDraft = useCallback(
     (draft: NoteDraft) => {
-      guarded(() => {
-        setEditing({ kind: "new", draft });
+      void guarded(() => {
+        startNew(draft);
         select(null);
       });
     },
-    [guarded, select],
+    [guarded, select, startNew],
   );
 
   const importFile = useCallback(
@@ -103,9 +105,22 @@ export function NotesTab({ project }: { project: Project }) {
     setDragging(true);
   };
 
-  function afterSave(note: ProjectNote) {
+  /** The first autosave of a new note: show its id in the URL and the list, keep the editor as it is. */
+  function afterCreated(note: ProjectNote) {
+    notes.reload();
+    select(note.id);
+  }
+
+  /** Done: the reader shows the latest saved note. */
+  function afterDone(noteId: string | null) {
     setEditing(null);
-    setDirty(false);
+    setRefreshKey((n) => n + 1);
+    notes.reload();
+    select(noteId);
+  }
+
+  function afterRestore(note: ProjectNote) {
+    setEditing(null);
     setRefreshKey((n) => n + 1);
     notes.reload();
     select(note.id);
@@ -149,25 +164,25 @@ export function NotesTab({ project }: { project: Project }) {
           notes={notes}
           selectedId={selectedId}
           canCreate={canCreate}
-          onSelect={(id) => guarded(() => { setEditing(null); select(id); })}
-          onNew={() => guarded(() => { setEditing({ kind: "new" }); select(null); })}
+          onSelect={(id) => void guarded(() => { setEditing(null); select(id); })}
+          onNew={() => void guarded(() => { startNew(); select(null); })}
           onImport={(f) => void importFile(f)}
         />
 
         <section aria-label="Note" className={cx("min-w-0", !showDetail && "hidden lg:block", (editing || (selectedId && !unknownNote)) && "rounded-card border border-separator bg-surface p-5 shadow-card sm:p-8")}>
           {editing ? (
             <>
-              <Button variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={() => guarded(() => setEditing(null))}>
+              <Button variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={() => void guarded(() => { setEditing(null); notes.reload(); })}>
                 Back to notes
               </Button>
               <NoteEditor
-                key={editing.kind === "edit" ? editing.note.id : "new"}
+                key={editing.kind === "edit" ? editing.note.id : `new-${editing.nonce}`}
                 projectId={project.id}
                 note={editing.kind === "edit" ? editing.note : null}
                 draft={editing.kind === "new" ? editing.draft : undefined}
-                onSaved={afterSave}
-                onCancel={() => setEditing(null)}
-                onDirtyChange={setDirty}
+                onCreated={afterCreated}
+                onDone={afterDone}
+                flushRef={flushRef}
               />
             </>
           ) : selectedId && !unknownNote ? (
@@ -197,36 +212,10 @@ export function NotesTab({ project }: { project: Project }) {
           onClose={() => setHistory(null)}
           onRestored={(n) => {
             setHistory(null);
-            afterSave(n);
+            afterRestore(n);
           }}
         />
       ) : null}
-
-      <Modal
-        open={pendingNav !== null}
-        role="alertdialog"
-        title="Discard your changes?"
-        onClose={() => setPendingNav(null)}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setPendingNav(null)}>Keep editing</Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                const go = pendingNav;
-                setPendingNav(null);
-                setEditing(null);
-                setDirty(false);
-                go?.();
-              }}
-            >
-              Discard changes
-            </Button>
-          </>
-        }
-      >
-        What you wrote in this note has not been saved.
-      </Modal>
     </div>
   );
 }

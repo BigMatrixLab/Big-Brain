@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { Copy, Save, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import type { ProjectNote } from "@big-brain/types";
-import { Alert, Button, SegmentedControl, TextArea, TextField, useToast } from "@big-brain/ui";
+import { Button, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import { useAction } from "@/shared/data/use-resource";
-import { pasteToMarkdown } from "@/shared/markdown/html-to-markdown";
-import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
-import { insertAt, NOTE_BODY_MAX, NOTE_TITLE_MAX, type NoteDraft } from "./paste-draft";
+import { LazyRichEditor } from "@/shared/rich-editor/rich-editor.lazy";
+import { AutosaveStatus, ConflictAlert, RestoreAlert } from "./autosave-status";
+import { readDraft, shouldOfferRestore, type KeptDraft } from "./draft-keep";
 import { ShareMenu } from "./note-meta";
+import { NOTE_TITLE_MAX, type NoteDraft } from "./paste-draft";
+import { useAutosave } from "./use-autosave";
 
 export interface EditorProps {
   projectId: string;
@@ -15,71 +15,70 @@ export interface EditorProps {
   note: ProjectNote | null;
   /** Starting text for a new note (paste or file). */
   draft?: NoteDraft;
-  onSaved: (note: ProjectNote) => void;
-  onCancel: () => void;
-  onDirtyChange: (dirty: boolean) => void;
+  /** First save of a new note: the id exists now. The editor stays mounted. */
+  onCreated: (note: ProjectNote) => void;
+  /** "Done" or Esc, after everything is saved. `noteId` is null when nothing was ever typed. */
+  onDone: (noteId: string | null) => void;
+  /** The tab calls this before leaving (another note, back); false means something is still unsaved. */
+  flushRef: MutableRefObject<(() => Promise<boolean>) | null>;
 }
 
-const isHtmlPaste = (e: ClipboardEvent) => e.clipboardData.types.includes("text/html");
-
-export function NoteEditor({ projectId, note, draft, onSaved, onCancel, onDirtyChange }: EditorProps) {
+export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef }: EditorProps) {
   const { toast } = useToast();
-  const [base, setBase] = useState(note);
-  const startTitle = base?.title ?? draft?.title ?? "";
-  const startBody = base?.body ?? draft?.body ?? "";
+  const startTitle = note?.title ?? draft?.title ?? "";
+  const startBody = note?.body ?? draft?.body ?? "";
   const [title, setTitle] = useState(startTitle);
-  const [body, setBody] = useState(startBody);
-  const [others, setOthers] = useState(base?.editableByOthers ?? false);
-  const [pane, setPane] = useState<"write" | "preview">("write");
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [titleError, setTitleError] = useState<string | undefined>();
-  const [conflict, setConflict] = useState(false);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [others, setOthers] = useState(note?.editableByOthers ?? false);
+  const [seed, setSeed] = useState({ md: startBody, key: 0 });
+  const bodyRef = useRef(startBody);
+  const editorApi = useRef<{ focus: () => void } | null>(null);
 
-  // A pasted or dropped draft counts as unsaved from the start: nothing is stored until Save.
-  const dirty = (!base && Boolean(draft)) || title !== startTitle || body !== startBody || others !== (base?.editableByOthers ?? false);
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  const autosave = useAutosave({
+    projectId,
+    note,
+    initial: { title: startTitle, body: startBody, editableByOthers: others },
+    onCreated,
+  });
+  const { status, change, flush } = autosave;
+
+  // A pasted or dropped draft is not on the server yet: it saves with the first autosave.
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    if (!note && draft) change({ title: draft.title, body: draft.body });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
+  }, []);
 
-  const [save, { busy, error, reset }] = useAction(async () => {
-    const input = { title: title.trim(), body, editableByOthers: others };
-    return base ? api.projects.notes.update(projectId, base.id, { ...input, expectedVersion: base.version }) : api.projects.notes.create(projectId, input);
+  useEffect(() => {
+    flushRef.current = flush;
+    return () => {
+      flushRef.current = null;
+    };
+  }, [flush, flushRef]);
+
+  const [kept, setKept] = useState<KeptDraft | null>(() => {
+    if (!note && draft) return null;
+    const stored = readDraft(projectId, note?.id ?? null);
+    return shouldOfferRestore(stored, note ? { title: note.title, body: note.body } : null) ? stored : null;
   });
 
-  const validateTitle = (v: string) => (v.trim() ? undefined : "Enter a title for this note.");
-  const tooLong = body.length > NOTE_BODY_MAX;
-
-  async function submit() {
-    const problem = validateTitle(title);
-    setTitleError(problem);
-    if (problem || tooLong) return;
-    setConflict(false);
-    const saved = await save();
-    if (saved) {
-      onDirtyChange(false);
-      toast({ title: "Note saved" });
-      onSaved(saved);
-    }
+  function restoreKept() {
+    if (!kept) return;
+    setTitle(kept.title);
+    bodyRef.current = kept.body;
+    setSeed((s) => ({ md: kept.body, key: s.key + 1 }));
+    change({ title: kept.title, body: kept.body });
+    setKept(null);
   }
-  useEffect(() => {
-    if (error?.code === "conflict") setConflict(true);
-  }, [error]);
 
   async function reloadNote() {
-    if (!base) return;
+    const id = autosave.noteId();
+    if (!id) return;
     try {
-      const fresh = await api.projects.notes.get(projectId, base.id);
-      setBase(fresh);
+      const fresh = await api.projects.notes.get(projectId, id);
       setTitle(fresh.title);
-      setBody(fresh.body);
       setOthers(fresh.editableByOthers);
-      setConflict(false);
-      reset();
+      bodyRef.current = fresh.body;
+      setSeed((s) => ({ md: fresh.body, key: s.key + 1 }));
+      autosave.reset(fresh);
     } catch {
       toast({ title: "Could not reload the note", tone: "danger" });
     }
@@ -87,120 +86,94 @@ export function NoteEditor({ projectId, note, draft, onSaved, onCancel, onDirtyC
 
   async function copyMine() {
     try {
-      await navigator.clipboard.writeText(body);
+      await navigator.clipboard.writeText(bodyRef.current);
       toast({ title: "Your text is copied" });
     } catch {
       toast({ title: "Could not copy. Select the text and copy it.", tone: "danger" });
     }
   }
 
+  async function done() {
+    if (await flush()) onDone(autosave.noteId());
+  }
+
   function onKeyDown(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
-      void submit();
+      void flush();
+    } else if (e.key === "Escape" && !e.defaultPrevented && !(e.target instanceof HTMLElement && e.target.closest('[role="menu"], [role="dialog"], [role="listbox"]'))) {
+      e.preventDefault();
+      void done();
     }
   }
 
-  function onBodyPaste(e: ClipboardEvent<HTMLTextAreaElement>) {
-    if (!isHtmlPaste(e)) return; // plain text pastes normally
-    const md = pasteToMarkdown({ text: e.clipboardData.getData("text/plain"), html: e.clipboardData.getData("text/html") });
-    if (!md) return;
-    e.preventDefault();
-    const el = e.currentTarget;
-    const next = insertAt(body, el.selectionStart, el.selectionEnd, md);
-    setBody(next.value);
-    requestAnimationFrame(() => bodyRef.current?.setSelectionRange(next.caret, next.caret));
-  }
-
   return (
-    <form
-      className="flex min-w-0 flex-col gap-4"
-      onKeyDown={onKeyDown}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      noValidate
-    >
-      {conflict ? (
-        <Alert tone="danger" urgent icon={TriangleAlert} title="This note changed since you opened it." actions={
-          <span className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={reloadNote}>Reload note</Button>
-            <Button size="sm" variant="secondary" icon={Copy} onClick={copyMine}>Copy my text</Button>
-          </span>
-        }>
-          Reload to see the latest text (this drops your edits), or copy your text first.
-        </Alert>
-      ) : error ? (
-        <Alert tone="danger" urgent title="Could not save the note">{error.message}</Alert>
+    <div className="flex min-w-0 flex-col gap-4" onKeyDown={onKeyDown} onBlur={() => void flush()}>
+      {status.kind === "conflict" ? <ConflictAlert onReload={reloadNote} onCopy={copyMine} /> : null}
+      {status.kind === "error" ? (
+        <p role="alert" className="type-ui m-0 text-danger">
+          {status.message}
+        </p>
       ) : null}
+      {kept ? <RestoreAlert onRestore={restoreKept} onDiscard={() => { autosave.discardKept(); setKept(null); }} /> : null}
 
-      <TextField
-        label="Title"
-        value={title}
-        onValueChange={(v) => {
-          setTitle(v);
-          if (titleError) setTitleError(validateTitle(v));
-        }}
-        validate={validateTitle}
-        error={titleError}
-        maxLength={NOTE_TITLE_MAX}
-        showCount
-        autoFocus={!draft}
-        required
-      />
-
-      <div className="lg:hidden">
-        <SegmentedControl label="Editor view" options={[{ value: "write", label: "Write" }, { value: "preview", label: "Preview" }]} value={pane} onValueChange={setPane} block />
+      <div className="flex flex-col gap-1">
+        <label htmlFor="note-title" className="type-meta text-text-muted">
+          Title
+        </label>
+        <input
+          id="note-title"
+          type="text"
+          value={title}
+          maxLength={NOTE_TITLE_MAX}
+          placeholder="Untitled note"
+          autoFocus={!note && !draft}
+          autoComplete="off"
+          onChange={(e) => {
+            setTitle(e.target.value);
+            change({ title: e.target.value });
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              editorApi.current?.focus();
+            }
+          }}
+          className="type-page-title m-0 min-h-11 w-full min-w-0 rounded-card border border-transparent bg-transparent px-0 text-text outline-none placeholder:text-text-muted hover:border-separator focus-visible:shadow-focus"
+        />
       </div>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-        <div className={pane === "write" ? "block min-w-0" : "hidden min-w-0 lg:block"}>
-          <TextArea
-            ref={bodyRef}
-            label="Markdown"
-            value={body}
-            onValueChange={setBody}
-            onPaste={onBodyPaste}
-            limit={NOTE_BODY_MAX}
-            maxRows={28}
-            inputClassName="font-mono min-h-[40vh]"
-            spellCheck={false}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {!note || note.canManage ? (
+          <ShareMenu
+            editableByOthers={others}
+            onChange={(v) => {
+              setOthers(v);
+              change({ editableByOthers: v });
+            }}
           />
-        </div>
-        <div className={pane === "preview" ? "block min-w-0" : "hidden min-w-0 lg:block"}>
-          <p className="type-label mb-1.5 text-text-muted">Preview</p>
-          <div className="min-h-[8rem] rounded-card border border-separator bg-surface-raised p-5">
-            {body.trim() ? <LazyMarkdownView source={body} /> : <p className="type-meta m-0 text-text-muted">Nothing to preview yet.</p>}
-          </div>
-        </div>
-      </div>
-
-      {confirmDiscard ? (
-        <Alert tone="attention" title="Discard your changes?" actions={
-          <span className="flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
-            <Button size="sm" variant="danger" onClick={() => { onDirtyChange(false); onCancel(); }}>Discard changes</Button>
-          </span>
-        }>
-          What you wrote here has not been saved.
-        </Alert>
-      ) : null}
-
-      <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-2 border-t border-separator bg-surface px-5 py-3 sm:-mx-8 sm:px-8">
-        <Button type="submit" variant="solid" icon={Save} busy={busy} busyLabel="Saving..." disabled={tooLong}>
-          Save note
-        </Button>
-        <Button variant="secondary" onClick={() => (dirty ? setConfirmDiscard(true) : onCancel())}>
-          Cancel
-        </Button>
-        <span className="type-meta hidden text-text-muted sm:inline">Ctrl or Cmd + Enter saves.</span>
-        {!base || base.canManage ? (
-          <span className="ml-auto">
-            <ShareMenu editableByOthers={others} onChange={setOthers} />
-          </span>
         ) : null}
+        <AutosaveStatus status={status} onRetry={autosave.retry} />
+        <Button variant="secondary" className="ml-auto" onClick={() => void done()}>
+          Done
+        </Button>
       </div>
-    </form>
+
+      <LazyRichEditor
+        label="Note text"
+        placeholder="Write your note. Paste Markdown or text from the web and it keeps its formatting."
+        mode="note"
+        initialMarkdown={seed.md}
+        resetKey={seed.key}
+        autoFocus={Boolean(draft) && !note}
+        onChange={(md) => {
+          bodyRef.current = md;
+          change({ body: md });
+        }}
+        onReady={(a) => {
+          editorApi.current = a;
+        }}
+      />
+    </div>
   );
 }

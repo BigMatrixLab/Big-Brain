@@ -12,6 +12,14 @@ import type { ProjectAccess } from "./service";
 
 export type NoteRow = typeof schema.projectNotes.$inferSelect;
 
+/** Autosaves by the same person within this long of their last history row update that row instead of adding one. */
+export const NOTE_MERGE_WINDOW_MS = 10 * 60 * 1000;
+
+/** True when an autosave should fold into the newest history row: same editor, and that row is under 10 minutes old. */
+export function shouldMergeHistory(newest: { editedBy: string; editedAt: number } | undefined, editorId: string, now: number): boolean {
+  return !!newest && newest.editedBy === editorId && now - newest.editedAt < NOTE_MERGE_WINDOW_MS;
+}
+
 export const PREVIEW_LENGTH = 160;
 /** How much of the body the list query reads: enough to fill a preview after the marks are stripped. */
 export const PREVIEW_SOURCE = 800;

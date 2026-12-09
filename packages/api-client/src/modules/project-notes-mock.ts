@@ -13,7 +13,9 @@ import { permissionsFor, projectRow, requireEdit, requireSee } from "./projects-
  * Superadmins edit and delete, an archived project blocks writes, a stale expectedVersion is a conflict.
  */
 
-const STALE = "This note changed since you opened it. Reload to see it.";
+/** Same value as NOTE_MERGE_WINDOW_MS in the API (apps/api cannot be imported from here). */
+const NOTE_MERGE_WINDOW_MS = 10 * 60 * 1000;
+const STALE ="This note changed since you opened it. Reload to see it.";
 
 interface VersionRow {
   version: number;
@@ -148,13 +150,19 @@ function check<T>(result: { success: true; data: T } | { success: false; error: 
 }
 
 /** Writes a new version of the note and its history row. */
-function save(n: NoteRow, change: { title: string; body: string }, kind: "edited" | "restored"): void {
+function save(n: NoteRow, change: { title: string; body: string }, kind: "edited" | "restored", autosave = false): void {
   const at = nowIso();
   n.title = change.title;
   n.body = change.body;
   n.version += 1;
   n.updatedById = viewer().id;
   n.updatedAt = at;
+  // An autosave folds into the same person's newest history row when it is under 10 minutes old (its kind stays).
+  const newest = n.history.reduce<VersionRow | undefined>((a, v) => (!a || v.version > a.version ? v : a), undefined);
+  if (autosave && newest && newest.editedById === viewer().id && Date.parse(at) - Date.parse(newest.editedAt) < NOTE_MERGE_WINDOW_MS) {
+    Object.assign(newest, { version: n.version, title: n.title, body: n.body, editedAt: at });
+    return;
+  }
   n.history.push({ version: n.version, title: n.title, body: n.body, editedById: viewer().id, editedAt: at, kind });
 }
 
@@ -197,7 +205,7 @@ export function mockProjectNotes(): ProjectNotesApi {
         if (data.editableByOthers !== undefined) n.editableByOthers = data.editableByOthers;
         const title = data.title ?? n.title;
         const body = data.body ?? n.body;
-        if (title !== n.title || body !== n.body) save(n, { title, body }, "edited");
+        if (title !== n.title || body !== n.body) save(n, { title, body }, "edited", data.autosave === true);
         return noteOf(n);
       }),
     remove: (projectId, noteId) =>

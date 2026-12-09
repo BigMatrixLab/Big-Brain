@@ -1,7 +1,8 @@
 import { schema } from "@big-brain/db";
 import type { ProjectNote, ProjectNoteSummary, ProjectNoteVersion } from "@big-brain/types";
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { clock } from "../src/modules/finance/rules";
 import { seed as projectsSeed } from "../src/modules/projects/seed";
 import { call, db, json, seedModule, seedPeople } from "./helpers";
 
@@ -164,6 +165,103 @@ describe("project notes: list, delete, history", () => {
   it("refuses restore-version on a view only note for another member", async () => {
     const n = await create("usr_misbah");
     expect((await call("POST", `${P}/${n.id}/restore-version`, { as: "usr_karim", body: { version: 1, expectedVersion: 1 } })).status).toBe(403);
+  });
+});
+
+describe("project notes: autosave history merge", () => {
+  const real = clock.now;
+  let t = Date.now();
+  const at = (ms: number) => void (t += ms);
+  const hist = (id: string) => json<ProjectNoteVersion[]>("GET", `${P}/${id}/history`, { as: "usr_misbah" });
+  const save = (as: string, id: string, body: Record<string, unknown>) => json<ProjectNote>("PATCH", `${P}/${id}`, { as, body });
+  beforeEach(() => {
+    t = Date.now();
+    clock.now = () => t;
+  });
+  afterEach(() => {
+    clock.now = real;
+  });
+
+  it("folds two autosaves by the same person into one row with the latest text and version", async () => {
+    const n = await create("usr_misbah");
+    at(1000);
+    await save("usr_misbah", n.id, { body: "one", expectedVersion: 1, autosave: true });
+    at(2000);
+    const last = await save("usr_misbah", n.id, { body: "two", expectedVersion: 2, autosave: true });
+    expect(last.version).toBe(3);
+    const h = await hist(n.id);
+    expect(h.map((r) => [r.version, r.kind, r.body])).toEqual([[3, "created", "two"]]);
+    expect(Date.parse(h[0]!.editedAt)).toBe(t);
+  });
+
+  it("writes an activity entry only for the save that starts a history row", async () => {
+    const n = await create("usr_misbah", { title: "Activity probe" });
+    const count = async () =>
+      (await db().select().from(schema.cardHistory).where(eq(schema.cardHistory.summary, 'edited the note "Activity probe"')).all()).length;
+    at(1000);
+    await save("usr_misbah", n.id, { body: "one", expectedVersion: 1, autosave: true });
+    expect(await count()).toBe(0);
+    at(11 * 60_000);
+    await save("usr_misbah", n.id, { body: "two", expectedVersion: 2, autosave: true });
+    expect(await count()).toBe(1);
+    at(1000);
+    await save("usr_misbah", n.id, { body: "three", expectedVersion: 3, autosave: true });
+    expect(await count()).toBe(1);
+  });
+
+  it("lets exactly one of two concurrent saves from the same base version win, merged or not", async () => {
+    for (const merge of [true, false]) {
+      const n = await create("usr_misbah");
+      if (merge) at(1000);
+      const [a, b] = await Promise.all([
+        patch("usr_misbah", n.id, { body: "A", expectedVersion: 1, autosave: merge }),
+        patch("usr_misbah", n.id, { body: "B", expectedVersion: 1, autosave: merge }),
+      ]);
+      expect([a.status, b.status].sort()).toEqual([200, 409]);
+      const now = await get("usr_misbah", n.id);
+      expect(now.version).toBe(2);
+      expect((await hist(n.id)).length).toBe(merge ? 1 : 2);
+    }
+  });
+
+  it("keeps the kind of an edited row it merges into", async () => {
+    const n = await create("usr_misbah");
+    at(11 * 60_000);
+    await save("usr_misbah", n.id, { body: "one", expectedVersion: 1 });
+    at(1000);
+    await save("usr_misbah", n.id, { body: "two", expectedVersion: 2, autosave: true });
+    expect((await hist(n.id)).map((r) => [r.version, r.kind, r.body])).toEqual([[3, "edited", "two"], [1, "created", n.body]]);
+  });
+
+  it("starts a new row for a different person, after 10 minutes, and without autosave", async () => {
+    const n = await create("usr_misbah", { editableByOthers: true });
+    at(1000);
+    await save("usr_karim", n.id, { body: "karim", expectedVersion: 1, autosave: true });
+    expect((await hist(n.id)).map((r) => [r.version, r.editedBy.id])).toEqual([[2, "usr_karim"], [1, "usr_misbah"]]);
+    at(1000);
+    await save("usr_misbah", n.id, { body: "misbah", expectedVersion: 2, autosave: true });
+    at(10 * 60_000);
+    await save("usr_misbah", n.id, { body: "later", expectedVersion: 3, autosave: true });
+    at(1000);
+    await save("usr_misbah", n.id, { body: "plain", expectedVersion: 4 });
+    expect((await hist(n.id)).map((r) => [r.version, r.body])).toEqual([[5, "plain"], [4, "later"], [3, "misbah"], [2, "karim"], [1, n.body]]);
+  });
+
+  it("never merges a restore-version and a stale expectedVersion still 409s and changes nothing", async () => {
+    const n = await create("usr_misbah");
+    at(1000);
+    await save("usr_misbah", n.id, { body: "one", expectedVersion: 1, autosave: true });
+    const stale = await patch("usr_misbah", n.id, { body: "stale", expectedVersion: 1, autosave: true });
+    expect(stale.status).toBe(409);
+    expect(await get("usr_misbah", n.id)).toMatchObject({ body: "one", version: 2 });
+    expect((await hist(n.id)).map((r) => [r.version, r.body])).toEqual([[2, "one"]]);
+    at(11 * 60_000);
+    await save("usr_misbah", n.id, { body: "two", expectedVersion: 2 });
+    at(1000);
+    // Restoring always writes its own row, even right after the same person's save.
+    const back = await json<ProjectNote>("POST", `${P}/${n.id}/restore-version`, { as: "usr_misbah", body: { version: 2, expectedVersion: 3 } });
+    expect(back).toMatchObject({ version: 4, body: "one" });
+    expect((await hist(n.id)).map((r) => [r.version, r.kind])).toEqual([[4, "restored"], [3, "edited"], [2, "created"]]);
   });
 });
 

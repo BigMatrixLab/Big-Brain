@@ -12,7 +12,8 @@ import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { ctx } from "./context";
 import { activityItems } from "./history";
-import { PREVIEW_SOURCE, canEditNote, canManageNote, noteSummary, noteView, type NoteRow } from "./notes";
+import { clock } from "../finance/rules";
+import { PREVIEW_SOURCE, canEditNote, canManageNote, noteSummary, noteView, shouldMergeHistory, type NoteRow } from "./notes";
 import { assertEditable, projectAccess, type ProjectAccess } from "./service";
 import { runBatch } from "./util";
 
@@ -45,13 +46,20 @@ function historyRow(db: Db, row: NoteRow, editedBy: string, now: number, kind: "
   return db.insert(schema.projectNoteHistory).values({ id: newId("nhi", now), noteId: row.id, version: row.version, title: row.title, body: row.body, editedBy, editedAt: now, kind });
 }
 
-/** A content write that lost a race (two saves of the same version) hits the unique history index: report it as stale. */
+/**
+ * A write that lost a race is a 409. A second save of the same version fails on the unique history index (the batch
+ * rolls back); a merged autosave or pin/share change has no such index, so the first statement (the note UPDATE,
+ * guarded by `version = expected`) must report that it changed a row.
+ */
 async function saveOrStale(db: Db, items: BatchItem<"sqlite">[]): Promise<void> {
+  let results: unknown;
   try {
-    await runBatch(db, items);
+    results = await db.batch(items as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
   } catch {
     conflict(STALE);
   }
+  const first = (results as { meta?: { changes?: number } }[])[0];
+  if (first?.meta?.changes === 0) conflict(STALE);
 }
 
 async function respond(c: Parameters<typeof ctx>[0], access: ProjectAccess, row: NoteRow, status: 200 | 201 = 200) {
@@ -122,7 +130,7 @@ routes.patch("/v1/projects/:id/notes/:noteId", async (c) => {
   }
   if (input.expectedVersion !== note.version) conflict(STALE);
 
-  const now = Date.now();
+  const now = clock.now();
   const isAuthor = note.createdBy === viewer.id;
   const content = (input.title !== undefined && input.title !== note.title) || (input.body !== undefined && input.body !== note.body);
   const pinChange = input.pinned !== undefined && input.pinned !== note.pinned;
@@ -143,7 +151,22 @@ routes.patch("/v1/projects/:id/notes/:noteId", async (c) => {
       .set({ title: next.title, body: next.body, pinned: next.pinned, editableByOthers: next.editableByOthers, version: next.version, updatedBy: next.updatedBy, updatedAt: next.updatedAt })
       .where(and(eq(schema.projectNotes.id, note.id), eq(schema.projectNotes.version, note.version))),
   ];
-  if (content) items.push(historyRow(db, next, viewer.id, now, "edited"), ...activity(db, access, viewer.id, now, `edited the note "${next.title}"`));
+  if (content) {
+    // An autosave folds into the same person's newest history row when it is under 10 minutes old (kind stays).
+    const newest = input.autosave
+      ? await db.select().from(schema.projectNoteHistory).where(eq(schema.projectNoteHistory.noteId, note.id)).orderBy(desc(schema.projectNoteHistory.version)).limit(1).get()
+      : undefined;
+    if (newest && shouldMergeHistory(newest, viewer.id, now)) {
+      items.push(
+        db
+          .update(schema.projectNoteHistory)
+          .set({ title: next.title, body: next.body, editedAt: now, version: next.version })
+          .where(and(eq(schema.projectNoteHistory.id, newest.id), eq(schema.projectNoteHistory.version, newest.version))),
+      );
+    } else {
+      items.push(historyRow(db, next, viewer.id, now, "edited"), ...activity(db, access, viewer.id, now, `edited the note "${next.title}"`));
+    }
+  }
   if (pinChange) items.push(...activity(db, access, viewer.id, now, `${next.pinned ? "pinned" : "unpinned"} the note "${next.title}"`));
   if (shareChange) {
     items.push(...activity(db, access, viewer.id, now, `${next.editableByOthers ? "allowed others to edit" : "made view only"} the note "${next.title}"`));

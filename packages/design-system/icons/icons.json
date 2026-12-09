@@ -301,6 +301,14 @@
         "meaning": "Strikethrough text"
       },
       {
+        "name": "list-ordered",
+        "meaning": "Numbered list"
+      },
+      {
+        "name": "table-2",
+        "meaning": "Table"
+      },
+      {
         "name": "code",
         "meaning": "Code text"
       },

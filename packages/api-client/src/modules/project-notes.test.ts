@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../client";
 import { resetMockSettings, setMockSettings } from "../mock/scenario";
 import { httpProjectNotes } from "./project-notes";
@@ -139,6 +139,74 @@ describe("project notes mock: versions and conflict", () => {
     await expect(notes.create(P, { title: "  ", body: "x" })).rejects.toMatchObject({ code: "invalid_input", details: { field: "title" } });
     await expect(notes.create(P, { title: "t", body: "x".repeat(100_001) })).rejects.toMatchObject({ code: "invalid_input" });
     await expect(notes.update(P, LOGIN, { expectedVersion: 1 })).rejects.toMatchObject({ code: "invalid_input" });
+  });
+});
+
+describe("project notes mock: autosave history merge", () => {
+  let t = 0;
+  const at = (ms: number) => vi.setSystemTime((t += ms));
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    t = Date.now();
+  });
+  afterEach(() => vi.useRealTimers());
+  const fresh = () => notes.create(P, { title: "Fresh", body: "start", editableByOthers: true }).then((n) => n.id);
+  const rowsOf = async (id: string) => (await notes.history(P, id)).map((v) => [v.version, v.kind, v.body]);
+
+  it("folds two autosaves by the same person into one row with the latest text and version", async () => {
+    const id = await fresh();
+    at(1000);
+    await notes.update(P, id, { body: "one", expectedVersion: 1, autosave: true });
+    at(2000);
+    const last = await notes.update(P, id, { body: "two", expectedVersion: 2, autosave: true });
+    expect(last.version).toBe(3);
+    const h = await notes.history(P, id);
+    expect(h.map((v) => [v.version, v.kind, v.body])).toEqual([[3, "created", "two"]]);
+    expect(h[0]!.editedAt).toBe(new Date(t).toISOString());
+  });
+
+  it("keeps the kind of an edited row it merges into", async () => {
+    const id = await fresh();
+    at(11 * 60_000);
+    await notes.update(P, id, { body: "one", expectedVersion: 1 });
+    at(1000);
+    await notes.update(P, id, { body: "two", expectedVersion: 2, autosave: true });
+    expect((await rowsOf(id)).map((r) => r.slice(0, 2))).toEqual([[3, "edited"], [1, "created"]]);
+  });
+
+  it("starts a new row for a different person, after 10 minutes, and without autosave", async () => {
+    const id = await fresh();
+    as("usr_imran");
+    at(1000);
+    await notes.update(P, id, { body: "imran", expectedVersion: 1, autosave: true });
+    as("usr_misbah");
+    at(1000);
+    await notes.update(P, id, { body: "misbah", expectedVersion: 2, autosave: true });
+    at(10 * 60_000);
+    await notes.update(P, id, { body: "later", expectedVersion: 3, autosave: true });
+    at(1000);
+    await notes.update(P, id, { body: "plain", expectedVersion: 4 });
+    expect((await rowsOf(id)).map((r) => [r[0], r[2]])).toEqual([[5, "plain"], [4, "later"], [3, "misbah"], [2, "imran"], [1, "start"]]);
+  });
+
+  it("never merges a restore, and a stale expectedVersion still 409s and changes nothing", async () => {
+    const id = await fresh();
+    at(1000);
+    await notes.update(P, id, { body: "one", expectedVersion: 1, autosave: true });
+    await expect(notes.update(P, id, { body: "stale", expectedVersion: 1, autosave: true })).rejects.toMatchObject({ code: "conflict" });
+    expect((await notes.get(P, id)).body).toBe("one");
+    expect(await rowsOf(id)).toEqual([[2, "created", "one"]]);
+    at(11 * 60_000);
+    await notes.update(P, id, { body: "two", expectedVersion: 2 });
+    at(1000);
+    await notes.restoreVersion(P, id, { version: 2, expectedVersion: 3 });
+    expect((await rowsOf(id)).map((r) => r.slice(0, 2))).toEqual([[4, "restored"], [3, "edited"], [2, "created"]]);
+  });
+
+  it("writes no history for pin-only changes", async () => {
+    const id = await fresh();
+    await notes.update(P, id, { pinned: true, expectedVersion: 1, autosave: true });
+    expect(await notes.history(P, id)).toHaveLength(1);
   });
 });
 
