@@ -10,7 +10,7 @@ Card-style table: rounded, hairline rows, grey sentence-case headers, mono numbe
 
 - Right-align numbers and money; left-align text. Use tabular figures.
 - Make every sortable header a button with an arrow; show the active sort.
-- Row actions appear on hover and focus, and stay visible on touch screens.
+- Standard: row actions are always visible, in a right-aligned column headed "Actions". FUI: they are always visible, dimmed until the row is hovered or focused (full strength on touch screens), and the header is for screen readers only.
 - Selecting rows reveals a bulk bar with the count and actions; it never hides the table header.
 - Long tables paginate; empty tables show an EmptyState inside the card.
 

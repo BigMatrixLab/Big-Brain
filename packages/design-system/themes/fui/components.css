@@ -672,6 +672,8 @@ body { counter-reset: bb-card; }
 .bb-th-sort[aria-sort] { color: var(--hud-text); }
 .bb-rowactions { display: inline-flex; gap: 3px; opacity: 0.35; }
 .bb-table tr:hover .bb-rowactions, .bb-table tr:focus-within .bb-rowactions { opacity: 1; }
+/* FUI: row actions always show, dimmed until the row is hovered or focused; the "Actions" header is read out only. */
+.bb-th-actions { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bb-bulkbar { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: 0 6px 0 12px; height: 34px; margin-bottom: 6px; background: var(--hud-select); color: var(--hud-on-select); font-family: var(--font-display); font-size: 13px; font-weight: 600; }
 .bb-bulkbar .bb-btn--ghost, .bb-bulkbar .bb-btn--ghost:hover { color: var(--hud-on-select); }
 .bb-bulkbar .bb-btn--ghost:hover { background: rgba(47, 55, 55, 0.14); }

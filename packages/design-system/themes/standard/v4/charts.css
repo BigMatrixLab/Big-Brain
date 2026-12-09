@@ -292,8 +292,8 @@ a.bb-stat:focus-visible { outline: none; box-shadow: var(--elevation-1), var(--r
 .bb-th-sort .bb-ico { width: 14px; height: 14px; opacity: 0.45; }
 .bb-table th:is([aria-sort="ascending"], [aria-sort="descending"]) .bb-th-sort { color: var(--text); }
 .bb-table th:is([aria-sort="ascending"], [aria-sort="descending"]) .bb-th-sort .bb-ico { opacity: 1; }
-.bb-rowactions { opacity: 0; transition: opacity var(--dur) var(--ease); }
-.bb-table tr:hover .bb-rowactions, .bb-table tr:focus-within .bb-rowactions { opacity: 1; }
+/* Row actions are always on in Standard, under an "Actions" header: nothing in a table hides until hover. */
+.bb-rowactions { opacity: 1; }
 
 /* Phones: two-line rows in one panel. The first column leads, the first number sits right, the rest is line two. */
 @media (max-width: 640px) {

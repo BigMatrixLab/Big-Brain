@@ -415,6 +415,7 @@ export function FilesTab({ project }: { project: Project }) {
         getRowId={(f) => f.id}
         status={files.status}
         defaultSort={{ columnId: "date", direction: "descending" }}
+        rowActionsAlways
         rowActions={(f) => (
           <span className="flex items-center gap-1">
             <IconButton

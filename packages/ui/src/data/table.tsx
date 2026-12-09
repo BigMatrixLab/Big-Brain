@@ -84,6 +84,8 @@ export interface TableProps<Row> {
 
   /** Row actions, shown on hover and focus (always on touch screens). Usually icon buttons and a More menu trigger. */
   rowActions?: (row: Row) => ReactNode;
+  /** Shows the row actions all the time, not only on hover and focus. For tables whose actions are the point (Files). */
+  rowActionsAlways?: boolean;
   /** Makes rows open something. Rows become focusable; Enter or Space opens them. */
   onRowClick?: (row: Row) => void;
 
@@ -198,6 +200,7 @@ export function Table<Row>({
   getRowLabel,
   bulkActions,
   rowActions,
+  rowActionsAlways = false,
   onRowClick,
   status = "ready",
   loadingRows = 5,
@@ -363,8 +366,9 @@ export function Table<Row>({
                 );
               })}
               {rowActions && (
-                <th scope="col">
-                  <span className="bb-sr">Actions</span>
+                // Standard shows the "Actions" header; FUI keeps it for screen readers only (.bb-th-actions).
+                <th scope="col" style={{ textAlign: "right" }}>
+                  <span className="bb-th-actions">Actions</span>
                 </th>
               )}
             </tr>
@@ -424,7 +428,7 @@ export function Table<Row>({
                     ))}
                     {rowActions && (
                       <td style={{ textAlign: "right" }}>
-                        <span className="bb-rowactions pointer-coarse:opacity-100" data-row-click="ignore">
+                        <span className={rowActionsAlways ? "bb-rowactions opacity-100" : "bb-rowactions pointer-coarse:opacity-100"} data-row-click="ignore">
                           {rowActions(row)}
                         </span>
                       </td>
