@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Headphones, MicOff, Phone, Video } from "lucide-react";
 import type { VoicePresencePerson, VoiceRoomSummary } from "@big-brain/types";
 import { IconButton } from "@big-brain/ui";
@@ -116,6 +117,7 @@ export function RoomPresence({ conversationId, summary }: { conversationId: stri
  */
 export function VoiceHeaderButtons({ conversationId, kind, archived }: { conversationId: string; kind: "project" | "company" | "private" | "dm"; archived: boolean }) {
   const { snap, startCall } = useVoice();
+  const router = useRouter();
   if (archived || kind !== "dm") return null;
   const inThisRoom = snap.roomId === conversationId && snap.phase !== "idle";
   if (inThisRoom) {
@@ -125,10 +127,11 @@ export function VoiceHeaderButtons({ conversationId, kind, archived }: { convers
       </Link>
     );
   }
-  return (
-    <>
-      <IconButton label="Start voice call" icon={Phone} onClick={() => void startCall(conversationId, false)} />
-      <IconButton label="Start video call" icon={Video} className="hidden sm:inline-flex" onClick={() => void startCall(conversationId, true)} />
-    </>
-  );
+  // One button for voice and video: the call starts with the camera off, and the camera button inside turns it on.
+  // It opens the call at once, as the profile's Call button and Instant meeting do.
+  const start = () => {
+    router.push(routes.voice(conversationId), { scroll: false });
+    void startCall(conversationId, false);
+  };
+  return <IconButton label="Start a call" tooltip="Start a call. You can turn your camera on in the call." icon={Phone} onClick={start} />;
 }

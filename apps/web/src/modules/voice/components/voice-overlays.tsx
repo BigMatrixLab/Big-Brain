@@ -1,7 +1,9 @@
 "use client";
 
 import { Mic, Monitor, Phone, PhoneOff, Smartphone, Video } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button, Modal } from "@big-brain/ui";
+import { routes } from "@/shared/nav/routes";
 import { deviceWord } from "../lib/device";
 import { Face } from "./face";
 import { useVoice } from "./voice-provider";
@@ -60,7 +62,13 @@ function PrejoinDialog() {
 /** An incoming DM call: a small glass card in the corner that never blocks the page (decision V7). */
 function IncomingCallCard() {
   const { incoming, acceptCall, declineCall } = useVoice();
+  const router = useRouter();
   if (!incoming) return null;
+  // Accepting opens the call straight away, wherever the person was.
+  const accept = (camera: boolean) => {
+    router.push(routes.voice(incoming.roomId), { scroll: false });
+    void acceptCall(camera);
+  };
   return (
     <div className="bb-vc-call" role="alertdialog" aria-labelledby="bb-vc-call-t" aria-describedby="bb-vc-call-d">
       <div className="bb-vc-call__who">
@@ -74,12 +82,12 @@ function IncomingCallCard() {
         <Button variant="danger" icon={PhoneOff} onClick={() => void declineCall()}>
           Decline call
         </Button>
-        <Button variant="solid" icon={Phone} onClick={() => void acceptCall(false)} data-autofocus>
+        <Button variant="solid" icon={Phone} onClick={() => accept(false)} data-autofocus>
           Accept call
         </Button>
       </div>
       <div className="bb-vc-call__more">
-        <button type="button" className="bb-vc-link" onClick={() => void acceptCall(true)}>
+        <button type="button" className="bb-vc-link" onClick={() => accept(true)}>
           <Video className="bb-ico" aria-hidden />
           Accept with camera
         </button>
