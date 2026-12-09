@@ -133,5 +133,5 @@ export function VoiceHeaderButtons({ conversationId, kind, archived }: { convers
     router.push(routes.voice(conversationId), { scroll: false });
     void startCall(conversationId, false);
   };
-  return <IconButton label="Start a call" tooltip="Start a call. You can turn your camera on in the call." icon={Phone} onClick={start} />;
+  return <IconButton label="Start a call" tooltip="Start a call." icon={Phone} onClick={start} />;
 }
