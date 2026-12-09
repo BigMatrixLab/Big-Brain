@@ -154,7 +154,7 @@ export function NotesTab({ project }: { project: Project }) {
           onImport={(f) => void importFile(f)}
         />
 
-        <section aria-label="Note" className={cx("min-w-0", !showDetail && "hidden lg:block")}>
+        <section aria-label="Note" className={cx("min-w-0", !showDetail && "hidden lg:block", (editing || (selectedId && !unknownNote)) && "rounded-card border border-separator bg-surface p-5 shadow-card sm:p-8")}>
           {editing ? (
             <>
               <Button variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={() => guarded(() => setEditing(null))}>

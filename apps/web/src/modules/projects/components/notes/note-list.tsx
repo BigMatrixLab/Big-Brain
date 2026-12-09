@@ -2,9 +2,10 @@ import { useMemo, useRef, useState } from "react";
 import { CircleAlert, Upload, Lock, ScrollText, Pin, Plus, RotateCcw, SearchX } from "lucide-react";
 import { formatRelative } from "@big-brain/shared";
 import type { ProjectNoteSummary } from "@big-brain/types";
-import { Button, cx, EmptyState, LoadingRegion, SearchField, Skeleton } from "@big-brain/ui";
+import { Button, cx, EmptyState, IconButton, LoadingRegion, SearchField, Skeleton } from "@big-brain/ui";
 import type { ResourceResult } from "@/shared/data/use-resource";
 import { filterNotes, groupNotes } from "./note-filter";
+import { previewWithoutTitle } from "./note-text";
 
 export interface ListProps {
   notes: ResourceResult<ProjectNoteSummary[]>;
@@ -17,6 +18,7 @@ export interface ListProps {
 }
 
 function Row({ note, selected, onSelect }: { note: ProjectNoteSummary; selected: boolean; onSelect: () => void }) {
+  const preview = previewWithoutTitle(note.preview, note.title);
   return (
     <li>
       <button
@@ -24,17 +26,19 @@ function Row({ note, selected, onSelect }: { note: ProjectNoteSummary; selected:
         aria-current={selected ? "true" : undefined}
         onClick={onSelect}
         className={cx(
-          "flex min-h-11 w-full flex-col gap-0.5 rounded-control border border-transparent px-3 py-2 text-left hover:bg-accent-soft",
-          "aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft",
+          "flex min-h-11 w-full flex-col gap-1 rounded-control px-3 py-2.5 text-left hover:bg-hover",
+          "aria-[current=true]:bg-accent-soft aria-[current=true]:hover:bg-accent-soft",
         )}
       >
-        <span className="type-ui flex items-center gap-1.5 font-medium">
+        <span className="type-ui flex items-center gap-1.5 font-semibold">
           <span className="truncate">{note.title}</span>
           {!note.editableByOthers && !note.canEdit ? <Lock className="bb-ico shrink-0 text-text-muted" aria-label="View only" /> : null}
         </span>
-        {note.preview ? <span className="type-meta line-clamp-2 text-text-muted">{note.preview}</span> : null}
-        <span className="type-meta text-text-muted">
-          {note.author.name}, edited {formatRelative(note.updatedAt)}
+        {preview ? <span className="type-meta line-clamp-2 text-text-muted">{preview}</span> : null}
+        <span className="type-meta flex items-center gap-1.5 text-text-muted">
+          <span className="truncate">{note.author.name}</span>
+          <span aria-hidden>·</span>
+          <time dateTime={note.updatedAt} className="shrink-0">{formatRelative(note.updatedAt)}</time>
         </span>
       </button>
     </li>
@@ -48,9 +52,7 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
 
   const importButton = canCreate ? (
     <>
-      <Button variant="secondary" icon={Upload} onClick={() => fileInput.current?.click()}>
-        Import .md file
-      </Button>
+      <IconButton variant="secondary" icon={Upload} label="Import .md file" onClick={() => fileInput.current?.click()} />
       <input
         ref={fileInput}
         type="file"
@@ -91,7 +93,7 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
         title="No notes yet"
         headingLevel={2}
         action={canCreate ? <Button icon={Plus} onClick={onNew}>New note</Button> : undefined}
-        secondaryAction={importButton}
+        secondaryAction={canCreate ? <Button variant="secondary" icon={Upload} onClick={() => fileInput.current?.click()}>Import .md file</Button> : undefined}
       >
         {canCreate ? "Paste Markdown or write a note for this project. You can also drop a .md file here." : "Notes written for this project appear here."}
       </EmptyState>
@@ -134,9 +136,9 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
       {hasNotes || canCreate ? (
         <div className="flex flex-col gap-2">
           {canCreate ? (
-            <div className="flex flex-wrap gap-2">
-              <Button icon={Plus} onClick={onNew}>New note</Button>
-              {hasNotes ? importButton : null}
+            <div className="flex gap-2">
+              <Button variant="secondary" icon={Plus} onClick={onNew} className="flex-1">New note</Button>
+              {importButton}
             </div>
           ) : null}
           {hasNotes ? <SearchField label="Search notes" placeholder="Search notes" value={query} onValueChange={setQuery} /> : null}

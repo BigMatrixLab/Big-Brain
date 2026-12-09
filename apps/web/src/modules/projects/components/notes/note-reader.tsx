@@ -1,15 +1,16 @@
 import { useMemo, useRef } from "react";
-import { CircleAlert, Copy, History, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, CircleAlert, Copy, Ellipsis, History, List, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
 import { formatDateTime, formatRelative } from "@big-brain/shared";
 import type { ProjectNote } from "@big-brain/types";
-import { Avatar, Button, EmptyState, LoadingRegion, Select, Skeleton, useToast } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, useToast } from "@big-brain/ui";
 import { ApiError } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { toggleTask } from "@/shared/markdown/markdown-toggle";
 import { outline } from "@/shared/markdown/markdown-outline";
 import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
-import { SHARE_OPTIONS, ShareBadge } from "./note-meta";
+import { ShareBadge, ShareMenu } from "./note-meta";
+import { withoutLeadingTitle } from "./note-text";
 
 export interface ReaderProps {
   projectId: string;
@@ -29,25 +30,32 @@ function TableOfContents({ source }: { source: string }) {
   if (items.length < 3) return null;
   const min = Math.min(...items.map((i) => i.level));
   return (
-    <nav aria-label="On this page" className="sticky top-4 hidden max-h-[70vh] w-52 shrink-0 self-start overflow-y-auto xl:block">
-      <p className="type-label mb-2 text-text-muted">On this page</p>
-      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {items.map((h, i) => (
-          <li key={`${h.id}-${i}`} style={{ paddingLeft: `${(h.level - min) * 0.75}rem` }}>
-            <a
-              href={`#${h.id}`}
-              className="type-meta block rounded-control px-1.5 py-1 text-text-muted hover:text-accent-text"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById(h.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-            >
-              {h.text}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <details className="group mt-4 rounded-control border border-separator bg-surface-raised">
+      <summary className="type-ui flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-text-muted hover:text-text pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+        <List className="bb-ico" aria-hidden />
+        On this page
+        <span className="type-meta">({items.length})</span>
+        <ChevronDown className="bb-ico ml-auto transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <nav aria-label="On this page" className="max-h-64 overflow-y-auto border-t border-separator px-2 py-2">
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {items.map((h, i) => (
+            <li key={`${h.id}-${i}`} style={{ paddingLeft: `${(h.level - min) * 0.75}rem` }}>
+              <a
+                href={`#${h.id}`}
+                className="type-ui block rounded-control px-2 py-1 hover:bg-hover hover:text-accent-text"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById(h.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </details>
   );
 }
 
@@ -135,60 +143,65 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
     }
   }
 
+  const shown = withoutLeadingTitle(note.body, note.title);
+
   return (
-    <div className="flex min-w-0 gap-6">
-      <article className="min-w-0 flex-1">
-        <Button variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={onBack}>
-          Back to notes
-        </Button>
-        <h2 className="type-page-title m-0 break-words">{note.title}</h2>
-        <div className="type-meta mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <Avatar name={note.author.name} src={note.author.avatarUrl} size="sm" />
-            {note.author.name}
-          </span>
-          <time dateTime={note.updatedAt} title={formatDateTime(note.updatedAt)}>
-            Edited {formatRelative(note.updatedAt)}
-          </time>
-          <ShareBadge note={note} />
-        </div>
+    <article className="min-w-0">
+      <Button variant="ghost" size="sm" className="-ml-2 mb-2 lg:hidden" onClick={onBack}>
+        Back to notes
+      </Button>
 
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <h2 className="type-page-title m-0 min-w-0 flex-1 basis-64 break-words">{note.title}</h2>
         <ReaderActions note={note} onEdit={() => onEdit(note)} onCopy={copy} onHistory={() => onHistory(note)} onPin={() => patch({ pinned: !note.pinned })} onDelete={remove} />
+      </header>
 
-        {note.canManage ? (
-          <div className="mt-3 max-w-sm">
-            <Select
-              label="Who can edit"
-              value={note.editableByOthers ? "all" : "me"}
-              options={SHARE_OPTIONS}
-              onChange={(e) => void patch({ editableByOthers: e.target.value === "all" })}
-            />
-          </div>
+      <div className="type-meta mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <Avatar name={note.author.name} src={note.author.avatarUrl} size="sm" />
+          {note.author.name}
+        </span>
+        <time dateTime={note.updatedAt} title={formatDateTime(note.updatedAt)}>
+          Edited {formatRelative(note.updatedAt)}
+        </time>
+        {note.pinned ? (
+          <span className="inline-flex items-center gap-1">
+            <Pin className="bb-ico" aria-hidden />
+            Pinned
+          </span>
         ) : null}
-        {!note.canEdit ? <p className="type-meta mt-3 text-text-muted">Only {note.author.name} can edit this note.</p> : null}
+        {note.canManage ? <ShareMenu editableByOthers={note.editableByOthers} onChange={(others) => void patch({ editableByOthers: others })} /> : <ShareBadge note={note} />}
+      </div>
+      {!note.canEdit ? <p className="type-meta mt-2 text-text-muted">Only {note.author.name} can edit this note.</p> : null}
 
-        <div className="mt-5">
-          <LazyMarkdownView source={note.body} onToggleTask={note.canEdit ? tick : undefined} />
-        </div>
-      </article>
-      <TableOfContents source={note.body} />
-    </div>
+      <TableOfContents source={shown} />
+
+      <div className="mt-6 border-t border-separator pt-6">
+        <LazyMarkdownView source={shown} onToggleTask={note.canEdit ? (i, c) => void tick(i, c) : undefined} />
+      </div>
+    </article>
   );
 }
 
 function ReaderActions({ note, onEdit, onCopy, onHistory, onPin, onDelete }: { note: ProjectNote; onEdit: () => void; onCopy: () => void; onHistory: () => void; onPin: () => void; onDelete: () => void }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Note actions">
-      {note.canEdit ? <Button icon={Pencil} onClick={onEdit}>Edit note</Button> : null}
-      <Button variant="secondary" icon={Copy} onClick={onCopy}>Copy Markdown</Button>
+    <div className="flex shrink-0 items-center gap-1" role="toolbar" aria-label="Note actions">
       {note.canEdit ? (
-        <Button variant="secondary" icon={Pin} onClick={onPin}>
-          {note.pinned ? "Unpin note" : "Pin note"}
+        <Button icon={Pencil} onClick={onEdit} className="mr-1">
+          Edit
         </Button>
       ) : null}
-      <Button variant="secondary" icon={History} onClick={onHistory}>Version history</Button>
-      {note.canManage ? <Button variant="secondary" icon={Trash2} onClick={onDelete}>Delete note</Button> : null}
+      {note.canEdit ? <IconButton label={note.pinned ? "Unpin note" : "Pin note"} icon={Pin} onClick={onPin} /> : null}
+      <IconButton label="Version history" icon={History} onClick={onHistory} />
+      <Menu
+        label="More note actions"
+        align="end"
+        trigger={<IconButton label="More note actions" icon={Ellipsis} />}
+        items={[
+          { id: "copy", label: "Copy Markdown", icon: Copy, onSelect: onCopy },
+          ...(note.canManage ? [{ id: "sep", kind: "separator" as const }, { id: "delete", label: "Delete note", icon: Trash2, danger: true, onSelect: onDelete }] : []),
+        ]}
+      />
     </div>
   );
 }
-

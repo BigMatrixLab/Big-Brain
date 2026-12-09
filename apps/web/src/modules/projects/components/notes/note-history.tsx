@@ -10,10 +10,10 @@ import { versionTime } from "./note-meta";
 
 const KIND_LABEL: Record<ProjectNoteVersion["kind"], string> = { created: "Created", edited: "Edited", restored: "Restored" };
 
-const DIFF_STYLE: Record<DiffLine["kind"], { bar: string; word: string | null }> = {
-  same: { bar: "border-transparent", word: null },
-  added: { bar: "border-success bg-success-soft", word: "Added" },
-  removed: { bar: "border-danger bg-danger-soft", word: "Removed" },
+const DIFF_STYLE: Record<DiffLine["kind"], { row: string; sign: string; word: string | null }> = {
+  same: { row: "", sign: " ", word: null },
+  added: { row: "bg-success-soft", sign: "+", word: "Added" },
+  removed: { row: "bg-danger-soft", sign: "-", word: "Removed" },
 };
 
 function DiffView({ lines }: { lines: DiffLine[] }) {
@@ -23,10 +23,11 @@ function DiffView({ lines }: { lines: DiffLine[] }) {
       <p className="type-meta mb-2 text-text-muted">
         {added === 0 && removed === 0 ? "No text changes from the version before." : `${added} ${added === 1 ? "line" : "lines"} added, ${removed} removed, compared with the version before.`}
       </p>
-      <ol className="m-0 list-none rounded-control border border-separator p-0 font-mono text-[0.8125rem]">
+      <ol className="m-0 list-none overflow-hidden rounded-control border border-separator p-0 font-mono text-[0.8125rem]">
         {lines.map((l, i) => (
-          <li key={i} className={cx("flex gap-2 border-l-4 px-2 py-0.5", DIFF_STYLE[l.kind].bar)}>
-            <span className="w-14 shrink-0 text-text-muted">{DIFF_STYLE[l.kind].word ?? ""}</span>
+          <li key={i} className={cx("flex gap-2 px-2 py-0.5", DIFF_STYLE[l.kind].row)}>
+            <span aria-hidden className="w-3 shrink-0 text-text-muted">{DIFF_STYLE[l.kind].sign}</span>
+            <span className="sr-only">{DIFF_STYLE[l.kind].word ?? ""}</span>
             <span className="min-w-0 whitespace-pre-wrap break-words">{l.text || " "}</span>
           </li>
         ))}

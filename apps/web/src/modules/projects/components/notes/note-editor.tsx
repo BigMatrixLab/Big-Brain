@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Copy, Save, TriangleAlert } from "lucide-react";
 import type { ProjectNote } from "@big-brain/types";
-import { Alert, Button, SegmentedControl, Select, TextArea, TextField, useToast } from "@big-brain/ui";
+import { Alert, Button, SegmentedControl, TextArea, TextField, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { pasteToMarkdown } from "@/shared/markdown/html-to-markdown";
 import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
 import { insertAt, NOTE_BODY_MAX, NOTE_TITLE_MAX, type NoteDraft } from "./paste-draft";
-import { SHARE_OPTIONS } from "./note-meta";
+import { ShareMenu } from "./note-meta";
 
 export interface EditorProps {
   projectId: string;
@@ -150,10 +150,6 @@ export function NoteEditor({ projectId, note, draft, onSaved, onCancel, onDirtyC
         required
       />
 
-      {!base || base.canManage ? (
-        <Select label="Who can edit" value={others ? "all" : "me"} onChange={(e) => setOthers(e.target.value === "all")} options={SHARE_OPTIONS} />
-      ) : null}
-
       <div className="lg:hidden">
         <SegmentedControl label="Editor view" options={[{ value: "write", label: "Write" }, { value: "preview", label: "Preview" }]} value={pane} onValueChange={setPane} block />
       </div>
@@ -174,7 +170,7 @@ export function NoteEditor({ projectId, note, draft, onSaved, onCancel, onDirtyC
         </div>
         <div className={pane === "preview" ? "block min-w-0" : "hidden min-w-0 lg:block"}>
           <p className="type-label mb-1.5 text-text-muted">Preview</p>
-          <div className="min-h-[8rem] rounded-card border border-separator p-4">
+          <div className="min-h-[8rem] rounded-card border border-separator bg-surface-raised p-5">
             {body.trim() ? <LazyMarkdownView source={body} /> : <p className="type-meta m-0 text-text-muted">Nothing to preview yet.</p>}
           </div>
         </div>
@@ -191,14 +187,19 @@ export function NoteEditor({ projectId, note, draft, onSaved, onCancel, onDirtyC
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-2 border-t border-separator bg-surface px-5 py-3 sm:-mx-8 sm:px-8">
         <Button type="submit" variant="solid" icon={Save} busy={busy} busyLabel="Saving..." disabled={tooLong}>
           Save note
         </Button>
         <Button variant="secondary" onClick={() => (dirty ? setConfirmDiscard(true) : onCancel())}>
           Cancel
         </Button>
-        <span className="type-meta text-text-muted">Ctrl or Cmd + Enter saves.</span>
+        <span className="type-meta hidden text-text-muted sm:inline">Ctrl or Cmd + Enter saves.</span>
+        {!base || base.canManage ? (
+          <span className="ml-auto">
+            <ShareMenu editableByOthers={others} onChange={setOthers} />
+          </span>
+        ) : null}
       </div>
     </form>
   );
