@@ -153,6 +153,7 @@ export function cardDetail(c: CardRow): CardDetail {
       .map((i) => ({ id: i.id, text: i.text, done: i.done, doneBy: i.doneById ? personRef(i.doneById) : null, doneAt: i.doneAt })),
     attachments: c.attachments.map((a) => ({
       id: a.id,
+      projectFileId: a.projectFileId,
       name: a.name,
       sizeBytes: a.sizeBytes,
       mimeType: a.mimeType,

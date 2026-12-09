@@ -82,13 +82,14 @@ export type AuditAction =
   | "voice.person_muted"
   | "voice.person_moved"
   | "voice.person_disconnected"
+  | "project.file_deleted"
   | "trash.restored"
   | "audit.exported";
 
 /** The area an action belongs to, for the action filter. */
 export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "leave" | "documents" | "other";
 
-export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "voice_room" | "trash" | "audit";
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "voice_room" | "project_file" | "trash" | "audit";
 
 export interface AuditTarget {
   type: AuditTargetType;

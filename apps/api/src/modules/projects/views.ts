@@ -266,7 +266,7 @@ export async function cardDetail(db: Db, origin: string, viewer: Viewer, card: C
     ...summary,
     description: card.description,
     checklistItems: items.map((i) => ({ id: i.id, text: i.text, done: i.doneAt !== null, doneBy: i.doneBy ? ref(i.doneBy) : null, doneAt: iso(i.doneAt) })),
-    attachments: attachments.map((a) => ({ id: a.id, name: a.name, sizeBytes: a.sizeBytes, mimeType: a.mimeType, uploadedBy: ref(a.uploadedBy), uploadedAt: new Date(a.uploadedAt).toISOString(), ...(a.fileId ? { fileId: a.fileId } : {}) })),
+    attachments: attachments.map((a) => ({ id: a.id, projectFileId: a.projectFileId ?? a.id, name: a.name, sizeBytes: a.sizeBytes, mimeType: a.mimeType, uploadedBy: ref(a.uploadedBy), uploadedAt: new Date(a.uploadedAt).toISOString(), ...(a.fileId ? { fileId: a.fileId } : {}) })),
     comments: comments.map((m) => ({
       id: m.id,
       author: ref(m.authorId),

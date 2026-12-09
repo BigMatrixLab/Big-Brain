@@ -50,16 +50,27 @@ export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   moveChecklistItem(cardId: string, itemId: string, index: number): Promise<CardDetail>;
   removeChecklistItem(cardId: string, itemId: string): Promise<CardDetail>;
 
-  /** Records an uploaded file on the card (metadata only; the file goes to R2 through a signed URL). */
+  /**
+   * Uploads a new file on the card (the bytes go to R2 through a signed URL). It becomes a project file too, in
+   * the Files tab, where other cards can pick it.
+   */
   addAttachment(cardId: string, input: AttachmentInput): Promise<CardDetail>;
+  /** Puts files from the project's Files tab on the card (up to 20 at a time). Files already on it stay. */
+  attachFiles(cardId: string, projectFileIds: string[]): Promise<CardDetail>;
+  /** Takes a file off the card. It stays in the Files tab and on other cards. */
+  removeAttachment(cardId: string, attachmentId: string): Promise<CardDetail>;
   addComment(cardId: string, text: string): Promise<CardDetail>;
   /** Only the author may edit a comment. */
   editComment(cardId: string, commentId: string, text: string): Promise<CardDetail>;
 
   /** Everything that happened in the project, newest first. */
   activity(projectId: string): Promise<ActivityEvent[]>;
-  /** Files attached to the project's open cards, newest first. */
+  /** Every file of the project (uploaded in Files or on a card), newest first, with the open cards each sits on. */
   files(projectId: string): Promise<ProjectFile[]>;
+  /** Uploads a file to the project's Files tab, on no card yet. Needs `input.file`. */
+  addFile(projectId: string, input: AttachmentInput): Promise<ProjectFile>;
+  /** Deletes a project file (the uploader, Admins and Superadmins). It comes off every card it sat on. */
+  deleteFile(projectId: string, projectFileId: string): Promise<void>;
 }
 
 // ---------- HTTP ----------
@@ -106,10 +117,20 @@ export function httpProjectsApi(http: Http): ProjectsApi {
       const fileId = file ? await uploadFile(http, file, { name: input.name, ownerModule: "card" }) : undefined;
       return http.post(`/v1/cards/${enc(cardId)}/attachments`, fileId ? { ...meta, fileId } : meta);
     },
+    attachFiles: (cardId, projectFileIds) => http.post(`/v1/cards/${enc(cardId)}/attachments/from-files`, { projectFileIds }),
+    removeAttachment: (cardId, attachmentId) => http.delete(`/v1/cards/${enc(cardId)}/attachments/${enc(attachmentId)}`),
     addComment: (cardId, text) => http.post(`/v1/cards/${enc(cardId)}/comments`, { text }),
     editComment: (cardId, commentId, text) => http.patch(`/v1/cards/${enc(cardId)}/comments/${enc(commentId)}`, { text }),
 
     activity: (projectId) => items(http.get(`/v1/projects/${enc(projectId)}/activity`)),
     files: (projectId) => items(http.get(`/v1/projects/${enc(projectId)}/files`)),
+    addFile: async (projectId, input) => {
+      if (!input.file) throw new Error("Choose a file to upload.");
+      const fileId = await uploadFile(http, input.file, { name: input.name, ownerModule: "card" });
+      return http.post(`/v1/projects/${enc(projectId)}/files`, { fileId });
+    },
+    deleteFile: async (projectId, projectFileId) => {
+      await http.delete(`/v1/projects/${enc(projectId)}/files/${enc(projectFileId)}`);
+    },
   };
 }

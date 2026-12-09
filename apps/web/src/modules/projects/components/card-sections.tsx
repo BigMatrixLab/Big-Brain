@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowDown, ArrowUp, Download, Ellipsis, ListChecks, MessageCircle, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Ellipsis, FolderOpen, ListChecks, MessageCircle, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { CardDetail, ChecklistItem } from "@big-brain/types";
 import { formatDateTime, formatRelative, formatShortDate } from "@big-brain/shared";
 import {
@@ -18,13 +18,14 @@ import {
   TextField,
   formatFileSize,
   useToast,
-  type FileDropItem,
 } from "@big-brain/ui";
 import { PersonLink } from "@/shared/people/person-link";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
 import { useDownloadFile } from "@/shared/files/use-download-file";
 import { FileIcon } from "./bits";
+import { CardFilesPicker } from "./card-files-picker";
+import { useUploadQueue } from "./upload-queue";
 
 type SetCard = (card: CardDetail) => void;
 
@@ -217,55 +218,57 @@ export function CardChecklist({ card, setCard }: { card: CardDetail; setCard: Se
 
 const MAX_BYTES = 25 * 1024 * 1024;
 
-type Upload = FileDropItem;
-
+/**
+ * The card's files. A file dropped here is uploaded to the project's Files too; "Add from Files" puts files already
+ * in the project on the card. One file can sit on many cards; removing it here leaves it in Files and on the others.
+ */
 export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: SetCard }) {
   const editable = card.permissions.canEdit && !card.archivedAt;
-  const [uploads, setUploads] = useState<Upload[]>([]);
   const cardRef = useRef(card.id);
   cardRef.current = card.id;
   const { download, downloading } = useDownloadFile();
+  const { toast } = useToast();
+  const [picking, setPicking] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  // The bytes go to a signed URL first, then the card records the file (and the project's Files with it).
+  const queue = useUploadQueue(async (file) => {
+    setCard(await api.projects.addAttachment(cardRef.current, { name: file.name, sizeBytes: file.size, mimeType: file.type, file }));
+  });
 
-  const patch = (id: string, change: Partial<Upload> | null) =>
-    setUploads((list) => (change === null ? list.filter((u) => u.id !== id) : list.map((u) => (u.id === id ? { ...u, ...change } : u))));
-
-  // The bytes go to a signed URL first, then the card records the file. Real progress is not
-  // available through fetch, so the row shows an indeterminate bar while it uploads.
-  const upload = (item: Upload) => {
-    if (!item.file) return;
+  const remove = (attachmentId: string, name: string) => {
+    setRemoving(attachmentId);
     api.projects
-      .addAttachment(cardRef.current, { name: item.name, sizeBytes: item.size, mimeType: item.type ?? "", file: item.file })
+      .removeAttachment(cardRef.current, attachmentId)
       .then((next) => {
-        patch(item.id, null);
         setCard(next);
+        toast({ title: `Removed ${name} from this card`, description: "It stays in the project's Files." });
       })
-      .catch((err: unknown) =>
-        patch(item.id, { status: "error", error: message(err, "Upload failed. Check your connection and retry."), retryable: true }),
-      );
+      .catch((err: unknown) => toast({ tone: "danger", title: "Could not remove the file", description: message(err, "Check your connection and try again.") }))
+      .finally(() => setRemoving(null));
   };
-
-  const onFiles = (files: File[]) => {
-    for (const file of files) {
-      const item: Upload = {
-        id: `up_${Math.random().toString(36).slice(2, 9)}`,
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        status: "uploading",
-        file,
-      };
-      setUploads((list) => [...list, item]);
-      upload(item);
-    }
-  };
-
-  const cancel = (id: string) => patch(id, null);
 
   return (
     <section aria-labelledby="card-files" className="flex flex-col gap-3">
-      <SectionHeading id="card-files" icon={Paperclip}>
-        Attachments
-      </SectionHeading>
+      <div className="flex items-center justify-between gap-2">
+        <SectionHeading id="card-files" icon={Paperclip}>
+          Attachments
+        </SectionHeading>
+        {editable ? (
+          <Button size="sm" variant="secondary" icon={FolderOpen} onClick={() => setPicking(true)}>
+            Add from Files
+          </Button>
+        ) : null}
+      </div>
+      {picking ? (
+        <CardFilesPicker
+          card={card}
+          onClose={() => setPicking(false)}
+          onAttached={(next) => {
+            setPicking(false);
+            setCard(next);
+          }}
+        />
+      ) : null}
       {card.attachments.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {card.attachments.map((a) => (
@@ -298,29 +301,23 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
                 disabled={!a.fileId || downloading === a.id}
                 onClick={() => void download(a.id, a.name, () => api.files.url(a.fileId as string, { download: true }))}
               />
+              {editable ? (
+                <IconButton
+                  label={`Remove ${a.name} from this card`}
+                  tooltip="Remove from card"
+                  icon={X}
+                  size="sm"
+                  disabled={removing === a.id}
+                  onClick={() => remove(a.id, a.name)}
+                />
+              ) : null}
             </li>
           ))}
         </ul>
       ) : !editable ? (
         <Note size="small">No files.</Note>
       ) : null}
-      {editable ? (
-        <FileDrop
-          title="Drop files here to attach them"
-          multiple
-          maxSize={MAX_BYTES}
-          files={uploads}
-          onFiles={onFiles}
-          onCancel={cancel}
-          onRemove={(id) => patch(id, null)}
-          onRetry={(id) => {
-            const item = uploads.find((u) => u.id === id);
-            if (!item) return;
-            patch(id, { status: "uploading", progress: 0, error: undefined });
-            upload(item);
-          }}
-        />
-      ) : null}
+      {editable ? <FileDrop title="Drop files here to attach them" multiple maxSize={MAX_BYTES} {...queue} /> : null}
     </section>
   );
 }

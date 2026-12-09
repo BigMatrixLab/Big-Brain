@@ -78,6 +78,14 @@ export const attachmentBody = z.object({
   fileId: idString.optional(),
 });
 
+/** A file uploaded straight to the project's Files tab: its /v1/files row (owner module "card"). */
+export const projectFileBody = z.object({ fileId: idString });
+
+/** Project files to put on a card, picked from the Files tab. */
+export const attachFilesBody = z.object({
+  projectFileIds: z.array(idString).min(1, "Choose at least one file.").max(20, "Attach up to 20 files at a time."),
+});
+
 export const checklistItemBody = z.object({ text: text("checklist item", 200) });
 export const checklistItemUpdateBody = z.object({
   text: text("checklist item", 200).optional(),

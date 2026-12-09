@@ -112,6 +112,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "voice.person_muted": { label: "Muted in a voice room", icon: MicOff, category: "other" },
   "voice.person_moved": { label: "Moved to another voice room", icon: Headphones, category: "other" },
   "voice.person_disconnected": { label: "Disconnected from a voice room", icon: LogOut, category: "other" },
+  "project.file_deleted": { label: "Project file deleted", icon: Trash2, category: "other" },
   "trash.restored": { label: "Restored from Trash", icon: Archive, category: "other" },
   "audit.exported": { label: "Audit log exported", icon: Download, category: "other" },
 };

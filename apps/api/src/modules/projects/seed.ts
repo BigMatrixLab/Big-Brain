@@ -32,6 +32,7 @@ export const seed: ModuleSeed = async (ctx) => {
     assignees: [] as Row<typeof schema.cardAssignees>[],
     cardLabels: [] as Row<typeof schema.cardLabels>[],
     checklist: [] as Row<typeof schema.checklistItems>[],
+    projectFiles: [] as Row<typeof schema.projectFiles>[],
     attachments: [] as Row<typeof schema.cardAttachments>[],
     comments: [] as Row<typeof schema.cardComments>[],
     watchers: [] as Row<typeof schema.cardWatchers>[],
@@ -153,7 +154,12 @@ export const seed: ModuleSeed = async (ctx) => {
       for (const userId of assigneeIds) out.assignees.push({ cardId, userId });
       for (const key of c.labels ?? []) out.cardLabels.push({ cardId, labelId: `lbl_${slug}_${key}` });
       for (const userId of c.watch ?? []) out.watchers.push({ cardId, userId });
-      for (const a of attachments) out.attachments.push({ ...a, cardId, fileId: null });
+      for (const a of attachments) {
+        // Each seeded attachment is a project file of its own (named after it, so the other seed ids stay put).
+        const projectFileId = `pfl_${a.id.slice(4)}`;
+        out.projectFiles.push({ id: projectFileId, projectId: base.id, fileId: null, name: a.name, sizeBytes: a.sizeBytes, mimeType: a.mimeType, uploadedBy: a.uploadedBy, uploadedAt: a.uploadedAt, deletedAt: null, deletedBy: null });
+        out.attachments.push({ ...a, cardId, projectFileId, fileId: null });
+      }
       for (const m of comments) out.comments.push({ ...m, cardId });
       for (const item of checks) out.checklist.push({ id: item.id, cardId, text: item.text, doneAt: item.doneAt, doneBy: item.doneBy, position: item.position, createdAt: created });
     }
@@ -171,6 +177,7 @@ export const seed: ModuleSeed = async (ctx) => {
     seedRows(schema.cardLabels, out.cardLabels),
     seedRows(schema.cardWatchers, out.watchers),
     seedRows(schema.checklistItems, out.checklist),
+    seedRows(schema.projectFiles, out.projectFiles),
     seedRows(schema.cardAttachments, out.attachments),
     seedRows(schema.cardComments, out.comments),
     seedRows(schema.cardHistory, out.history),

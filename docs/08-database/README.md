@@ -62,7 +62,8 @@ Projects and funds store an entity scope (`solutions`, `lab`; projects also `bot
 | `labels` | `id`, `board_id`, `name`, `color_hex` | |
 | `card_labels` | `card_id`, `label_id` | |
 | `checklist_items` | `id`, `card_id`, `text`, `done_at`, `done_by`, `position`, `created_at`, `deleted_at`, `deleted_by` | One flat checklist per card, so items hang off the card (there is no `checklists` table). |
-| `card_attachments` | `id`, `card_id`, `file_id`, `name`, `size_bytes`, `mime_type`, `uploaded_by`, `uploaded_at`, `deleted_at` | `file_id` points at the R2 `files` row when the bytes were uploaded through `/api/v1/files`. |
+| `project_files` | `id`, `project_id`, `file_id`, `name`, `size_bytes`, `mime_type`, `uploaded_by`, `uploaded_at`, `deleted_at`, `deleted_by` | A project's files (its Files tab): uploaded there or on a card. `file_id` points at the R2 `files` row (owner module `card`). One file can sit on many cards. Deleting is soft and takes it off every card. Migration 0022 made one row for each older card attachment. |
+| `card_attachments` | `id`, `card_id`, `project_file_id`, `file_id`, `name`, `size_bytes`, `mime_type`, `uploaded_by`, `uploaded_at`, `deleted_at` | A project file on a card: who put it there and when (`uploaded_by`, `uploaded_at`). Unique on (`card_id`, `project_file_id`): removing it from the card sets `deleted_at`, and putting it back revives the same row. Name, size and type repeat the project file's. |
 | `card_comments` | `id`, `card_id`, `author_id`, `body`, `created_at`, `edited_at`, `deleted_at` | |
 | `card_watchers` | `card_id`, `user_id` | |
 | `card_history` | `id`, `project_id`, `card_id` (null for project-level events), `actor_id`, `kind`, `summary`, `at` | Append-only. `summary` is the sentence after the actor's name ("moved this card from To do to In progress"). Feeds the activity feed and "Import from my cards" in the Log Book. |

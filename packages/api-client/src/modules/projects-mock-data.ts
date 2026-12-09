@@ -85,8 +85,23 @@ export interface ChecklistRow {
   deletedAt: string | null;
 }
 
+/** A project file (the Files tab). Card attachments point at one; the same file can sit on many cards. */
+export interface ProjectFileRow {
+  id: string;
+  projectId: string;
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+  uploadedById: string;
+  uploadedAt: string;
+  fileId?: string;
+  deletedAt: string | null;
+}
+
+/** A project file on one card: who put it there and when. Removing it takes the row off the card. */
 export interface AttachmentRow {
   id: string;
+  projectFileId: string;
   name: string;
   sizeBytes: number;
   mimeType: string;
@@ -143,6 +158,7 @@ export interface State {
   boards: BoardRow[];
   lanes: LaneRow[];
   cards: CardRow[];
+  files: ProjectFileRow[];
   events: EventRow[];
   seq: number;
 }
@@ -170,7 +186,7 @@ export function dayFromNow(days: number): string {
 }
 
 export function seed(): State {
-  const s: State = { projects: [], boards: [], lanes: [], cards: [], events: [], seq: 0 };
+  const s: State = { projects: [], boards: [], lanes: [], cards: [], files: [], events: [], seq: 0 };
   let n = 0;
   const id = (prefix: string) => `${prefix}_s${(n += 1).toString(36)}`;
   const event = (e: Omit<EventRow, "id">) => s.events.push({ id: id("evt"), ...e });
@@ -253,6 +269,7 @@ export function seed(): State {
         })),
         attachments: (c.files ?? []).map(([name, kb, mimeType, who, ago]) => ({
           id: id("att"),
+          projectFileId: "",
           name,
           sizeBytes: kb * 1024,
           mimeType,
@@ -267,6 +284,11 @@ export function seed(): State {
         archivedAt: null,
       };
       s.cards.push(card);
+      // Each seeded attachment is a project file of its own, named after it (so the other seed ids stay put).
+      for (const a of card.attachments) {
+        a.projectFileId = `pfl_${a.id.slice(4)}`;
+        s.files.push({ id: a.projectFileId, projectId: project.id, name: a.name, sizeBytes: a.sizeBytes, mimeType: a.mimeType, uploadedById: a.uploadedById, uploadedAt: a.uploadedAt, deletedAt: null });
+      }
       const ev = (kind: ActivityKind, actorId: string, summary: string, at: string) =>
         event({ projectId: project.id, cardId: card.id, kind, actorId, summary, at });
       ev("card_created", by, `added this card to ${lanes[0]!.name}`, created);

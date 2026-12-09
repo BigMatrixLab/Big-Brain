@@ -1,15 +1,16 @@
-import { schema } from "@big-brain/db";
-import { attachmentBody, checklistItemBody, checklistItemUpdateBody, commentBody } from "@big-brain/validation";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { schema, type Db } from "@big-brain/db";
+import { attachFilesBody, attachmentBody, checklistItemBody, checklistItemUpdateBody, commentBody } from "@big-brain/validation";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
-import { forbidden, invalid, notFound } from "../../common/errors";
+import { forbidden, notFound } from "../../common/errors";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { cardLink, cardOr404, editableCard } from "./card-routes";
 import { ctx } from "./context";
+import { fileForUpload, ownUpload, type ProjectFileRow } from "./file-routes";
 import { activityItems } from "./history";
 import { projectAccess } from "./service";
 import { mentionsIn, place, POSITION_STEP, runBatch } from "./util";
@@ -114,22 +115,96 @@ routes.delete("/v1/checklist-items/:id", async (c) => {
 
 // ---------- Attachments ----------
 
+/**
+ * Puts a project file on a card: a new placing, or the one removed before brought back (the card and file pair is
+ * unique). The name, size and type repeat the project file's.
+ */
+function placeOnCard(db: Db, cardId: string, file: Pick<ProjectFileRow, "id" | "name" | "sizeBytes" | "mimeType" | "fileId">, by: string, now: number) {
+  const values = { name: file.name, sizeBytes: file.sizeBytes, mimeType: file.mimeType, fileId: file.fileId, uploadedBy: by, uploadedAt: now, deletedAt: null };
+  return db
+    .insert(schema.cardAttachments)
+    .values({ id: newId("att", now), cardId, projectFileId: file.id, ...values })
+    .onConflictDoUpdate({ target: [schema.cardAttachments.cardId, schema.cardAttachments.projectFileId], set: values });
+}
+
+/** A new file on a card: it becomes a project file too (in the Files tab), placed on this card. */
 routes.post("/v1/cards/:idOrRef/attachments", async (c) => {
   const { x, card } = await editableCard(c, c.req.param("idOrRef"));
   const body = await parseBody(c, attachmentBody);
   let { name, sizeBytes, mimeType } = body;
+  let existing: ProjectFileRow | undefined;
   if (body.fileId) {
     // Bytes went through /v1/files: trust the stored record, not the client's numbers.
-    const file = await x.db.select().from(schema.files).where(eq(schema.files.id, body.fileId)).get();
-    if (!file || file.ownerModule !== "card" || file.uploadedBy !== x.viewer.id) invalid("Upload the file again, then attach it.", { fileId: "That upload was not found." });
+    const file = await ownUpload(x.db, x.viewer, body.fileId);
     ({ filename: name, sizeBytes, contentType: mimeType } = file);
+    existing = await fileForUpload(x.db, card.projectId, file.id);
   }
   const now = Date.now();
+  const projectFile = existing ?? {
+    id: newId("pfl", now),
+    projectId: card.projectId,
+    fileId: body.fileId ?? null,
+    name,
+    sizeBytes: Math.round(sizeBytes),
+    mimeType,
+    uploadedBy: x.viewer.id,
+    uploadedAt: now,
+    deletedAt: null,
+    deletedBy: null,
+  };
   await runBatch(x.db, [
-    x.db.insert(schema.cardAttachments).values({ id: newId("att", now), cardId: card.id, fileId: body.fileId ?? null, name, sizeBytes: Math.round(sizeBytes), mimeType, uploadedBy: x.viewer.id, uploadedAt: now }),
-    ...activityItems(x.db, { projectId: card.projectId, cardId: card.id, actorId: x.viewer.id, now, events: [{ kind: "attachment_added", summary: `attached ${name}` }] }),
+    ...(existing ? [] : [x.db.insert(schema.projectFiles).values(projectFile)]),
+    placeOnCard(x.db, card.id, projectFile, x.viewer.id, now),
+    ...activityItems(x.db, { projectId: card.projectId, cardId: card.id, actorId: x.viewer.id, now, events: [{ kind: "attachment_added", summary: `attached ${projectFile.name}` }] }),
   ]);
   return c.json(await detail(c, card.id), 201);
+});
+
+/** Puts files already in the project's Files tab on the card. Files already on it stay as they are. */
+routes.post("/v1/cards/:idOrRef/attachments/from-files", async (c) => {
+  const { x, card } = await editableCard(c, c.req.param("idOrRef"));
+  const ids = [...new Set((await parseBody(c, attachFilesBody)).projectFileIds)];
+  const files = await x.db
+    .select()
+    .from(schema.projectFiles)
+    .where(and(inArray(schema.projectFiles.id, ids), eq(schema.projectFiles.projectId, card.projectId), isNull(schema.projectFiles.deletedAt)))
+    .all();
+  if (files.length !== ids.length) notFound("One of those files");
+  const onCard = await x.db
+    .select({ projectFileId: schema.cardAttachments.projectFileId })
+    .from(schema.cardAttachments)
+    .where(and(eq(schema.cardAttachments.cardId, card.id), inArray(schema.cardAttachments.projectFileId, ids), isNull(schema.cardAttachments.deletedAt)))
+    .all();
+  const already = new Set(onCard.map((r) => r.projectFileId));
+  // In the order they were picked.
+  const todo = ids.map((id) => files.find((f) => f.id === id) as ProjectFileRow).filter((f) => !already.has(f.id));
+  if (todo.length > 0) {
+    const now = Date.now();
+    const names = todo.map((f) => f.name);
+    const summary = names.length === 1 ? `attached ${names[0]} from Files` : `attached ${names.length} files from Files: ${names.join(", ")}`;
+    await runBatch(x.db, [
+      ...todo.map((f) => placeOnCard(x.db, card.id, f, x.viewer.id, now)),
+      ...activityItems(x.db, { projectId: card.projectId, cardId: card.id, actorId: x.viewer.id, now, events: [{ kind: "attachment_added", summary: summary.slice(0, 500) }] }),
+    ]);
+  }
+  return c.json(await detail(c, card.id), 201);
+});
+
+/** Takes a file off the card. It stays in the project's Files tab, and on any other card. */
+routes.delete("/v1/cards/:idOrRef/attachments/:attachmentId", async (c) => {
+  const { x, card } = await editableCard(c, c.req.param("idOrRef"));
+  const placing =
+    (await x.db
+      .select()
+      .from(schema.cardAttachments)
+      .where(and(eq(schema.cardAttachments.id, c.req.param("attachmentId")), eq(schema.cardAttachments.cardId, card.id), isNull(schema.cardAttachments.deletedAt)))
+      .get()) ?? notFound("That file on this card");
+  const now = Date.now();
+  await runBatch(x.db, [
+    x.db.update(schema.cardAttachments).set({ deletedAt: now }).where(eq(schema.cardAttachments.id, placing.id)),
+    ...activityItems(x.db, { projectId: card.projectId, cardId: card.id, actorId: x.viewer.id, now, events: [{ kind: "attachment_removed", summary: `removed ${placing.name}` }] }),
+  ]);
+  return c.json(await detail(c, card.id));
 });
 
 // ---------- Comments ----------

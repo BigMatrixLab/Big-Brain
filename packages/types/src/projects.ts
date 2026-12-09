@@ -139,11 +139,16 @@ export interface ChecklistItem {
   doneAt: string | null;
 }
 
+/** A project file on one card. The same project file can sit on many cards; each placing is its own attachment. */
 export interface CardAttachment {
+  /** This placing on this card (remove it with `removeAttachment`). */
   id: string;
+  /** The project file, as listed in the project's Files tab. */
+  projectFileId: string;
   name: string;
   sizeBytes: number;
   mimeType: string;
+  /** Who put the file on this card, and when. */
   uploadedBy: PersonRef;
   uploadedAt: string;
   /** The stored file, when its bytes were uploaded. Ask `files.url` for a download link. */
@@ -185,6 +190,9 @@ export type ActivityKind =
   | "card_labels"
   | "checklist"
   | "attachment_added"
+  | "attachment_removed"
+  | "file_added"
+  | "file_deleted"
   | "comment_added"
   | "card_archived"
   | "card_restored";
@@ -254,7 +262,29 @@ export interface AttachmentInput {
   file?: Blob;
 }
 
-/** An attachment with the card it sits on, for the project's Files tab. */
-export interface ProjectFile extends CardAttachment {
-  card: { id: string; ref: string; title: string; boardId: string };
+/** A card a project file sits on. */
+export interface ProjectFileCard {
+  id: string;
+  ref: string;
+  title: string;
+  boardId: string;
+}
+
+/**
+ * A file of the project, for its Files tab: uploaded there or on a card. It can sit on any number of cards (or
+ * none), and a card can pick it from here.
+ */
+export interface ProjectFile {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+  uploadedBy: PersonRef;
+  uploadedAt: string;
+  /** The stored file, when its bytes were uploaded. Ask `files.url` for a download link. */
+  fileId?: string;
+  /** The open cards it sits on, by reference. Archived cards are left out. */
+  cards: ProjectFileCard[];
+  /** The uploader, Admins and Superadmins may delete it, while the project is not archived. */
+  canDelete: boolean;
 }

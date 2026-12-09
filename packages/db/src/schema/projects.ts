@@ -154,11 +154,39 @@ export const checklistItems = sqliteTable(
   (t) => [index("checklist_items_card_idx").on(t.cardId, t.position)],
 );
 
+/**
+ * A project's files, for its Files tab: uploaded there or on a card. One file can sit on many cards
+ * (card_attachments). Deleting one is soft and takes it off every card.
+ */
+export const projectFiles = sqliteTable(
+  "project_files",
+  {
+    id: id(),
+    projectId: text("project_id").notNull(),
+    /** The R2 file row, when the bytes were uploaded through /v1/files. */
+    fileId: text("file_id"),
+    name: text("name").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    mimeType: text("mime_type").notNull(),
+    uploadedBy: text("uploaded_by").notNull(),
+    uploadedAt: integer("uploaded_at").notNull(),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
+  },
+  (t) => [index("project_files_project_idx").on(t.projectId, t.uploadedAt), index("project_files_file_idx").on(t.fileId)],
+);
+
+/**
+ * A project file on a card: who put it there and when. Removing it from the card is soft (deleted_at); putting it
+ * back revives the same row. The name, size and type repeat the project file's for the card view.
+ */
 export const cardAttachments = sqliteTable(
   "card_attachments",
   {
     id: id(),
     cardId: text("card_id").notNull(),
+    /** The project file this is. Set on every row (migration 0022 filled in the older ones). */
+    projectFileId: text("project_file_id"),
     /** The R2 file row, when the bytes were uploaded through /v1/files. */
     fileId: text("file_id"),
     name: text("name").notNull(),
@@ -168,7 +196,12 @@ export const cardAttachments = sqliteTable(
     uploadedAt: integer("uploaded_at").notNull(),
     deletedAt: integer("deleted_at"),
   },
-  (t) => [index("card_attachments_card_idx").on(t.cardId), index("card_attachments_file_idx").on(t.fileId)],
+  (t) => [
+    index("card_attachments_card_idx").on(t.cardId),
+    index("card_attachments_file_idx").on(t.fileId),
+    uniqueIndex("card_attachments_card_project_file_idx").on(t.cardId, t.projectFileId),
+    index("card_attachments_project_file_idx").on(t.projectFileId),
+  ],
 );
 
 export const cardComments = sqliteTable(

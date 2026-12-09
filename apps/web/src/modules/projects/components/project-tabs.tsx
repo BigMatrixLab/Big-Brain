@@ -1,26 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { AlarmClock, Calendar, ChevronRight, CircleAlert, CircleCheck, Clock, Columns3, Download, FileText, MessageSquare, RotateCcw, ShieldCheck, Users } from "lucide-react";
-import type { CSSProperties } from "react";
+import { AlarmClock, Calendar, ChevronRight, CircleAlert, CircleCheck, Clock, Columns3, Download, FileText, MessageSquare, RotateCcw, ShieldCheck, Trash2, Users } from "lucide-react";
+import { useState, type CSSProperties } from "react";
 import type { CardSummary, Project, ProjectFile } from "@big-brain/types";
 import { formatDateTime, formatRelative, formatShortDate, formatShortDayKey, formatTime } from "@big-brain/shared";
 import {
+  Alert,
   Button,
   cx,
   EmptyState,
+  FileDrop,
   IconButton,
   LoadingRegion,
+  Modal,
   Note,
   Panel,
   Skeleton,
   StatusTag,
   Table,
   formatFileSize,
+  useToast,
   type TableColumn,
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
-import { useResource } from "@/shared/data/use-resource";
+import { useAction, useResource } from "@/shared/data/use-resource";
+import { useUploadQueue } from "./upload-queue";
 import { routes } from "@/shared/nav/routes";
 import { daysUntil } from "../lib/board";
 import { useDownloadFile } from "@/shared/files/use-download-file";
@@ -250,9 +255,89 @@ export function ChatTab({ project }: { project: Project }) {
 
 // ---------- Files ----------
 
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+
+/** The cards a file sits on, as links to each card on the board; "Not on a card" when none. */
+function FileCards({ project, file }: { project: Project; file: ProjectFile }) {
+  if (file.cards.length === 0) return <span className="type-meta text-text-muted">Not on a card</span>;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+      {file.cards.map((card) => (
+        <li key={card.id} className="min-w-0 truncate">
+          <Link href={routes.board(project.id, card.ref)} className="bb-link">
+            <span className="bb-mono">{card.ref}</span> {card.title}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Confirms deleting a project file. It comes off every card it sits on; the cards say so in their history. */
+function DeleteFileDialog({ project, file, onClose, onDeleted }: { project: Project; file: ProjectFile; onClose: () => void; onDeleted: () => void }) {
+  const [run, { busy, error }] = useAction(async () => {
+    await api.projects.deleteFile(project.id, file.id);
+    return true as const;
+  });
+  const on = file.cards.length;
+  return (
+    <Modal
+      open
+      onClose={busy ? () => undefined : onClose}
+      role="alertdialog"
+      icon={Trash2}
+      title={`Delete "${file.name}"?`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Keep file
+          </Button>
+          <Button variant="danger" icon={Trash2} busy={busy} busyLabel="Deleting..." onClick={() => void run().then((ok) => ok && onDeleted())}>
+            Delete file
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <p className="m-0">
+          {on === 0
+            ? "It leaves this project's Files. It is on no card."
+            : `It leaves this project's Files and comes off ${on === 1 ? "the card" : `these ${on} cards`} it is attached to:`}
+        </p>
+        {on > 0 ? (
+          <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+            {file.cards.map((card) => (
+              <li key={card.id}>
+                <span className="bb-mono">{card.ref}</span> {card.title}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {error ? (
+          <Alert tone="danger" title="Could not delete the file">
+            {error.message}
+          </Alert>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Every file of the project: uploaded here or on a card, each with the cards it sits on. One file can be on many
+ * cards; a card picks it with "Add from Files". People who can edit the project upload here; the uploader, Admins
+ * and Superadmins delete.
+ */
 export function FilesTab({ project }: { project: Project }) {
-  const files = useResource(() => api.projects.files(project.id), [project.id]);
+  const files = useResource(() => api.projects.files(project.id), [project.id], { keepOnReload: true });
   const { download: save, downloading } = useDownloadFile();
+  const { toast } = useToast();
+  const [deleting, setDeleting] = useState<ProjectFile | null>(null);
+  const canUpload = project.permissions.canEdit && project.status !== "archived";
+  const queue = useUploadQueue(async (file) => {
+    const added = await api.projects.addFile(project.id, { name: file.name, sizeBytes: file.size, mimeType: file.type, file });
+    files.setData((list) => [added, ...list.filter((f) => f.id !== added.id)]);
+  });
 
   const download = (file: ProjectFile) => {
     const fileId = file.fileId;
@@ -283,16 +368,12 @@ export function FilesTab({ project }: { project: Project }) {
       ),
     },
     {
-      id: "card",
-      header: "Card",
-      // Keeps the title readable on narrow screens; the table scrolls sideways inside the card instead.
-      cellClassName: "min-w-[14rem]",
-      sortValue: (f) => f.card.ref,
-      cell: (f) => (
-        <Link href={routes.board(project.id, f.card.ref)} className="bb-link">
-          <span className="bb-mono">{f.card.ref}</span> {f.card.title}
-        </Link>
-      ),
+      id: "cards",
+      header: "On cards",
+      // Keeps the titles readable on narrow screens; the table scrolls sideways inside the card instead.
+      cellClassName: "min-w-[14rem] max-w-[22rem]",
+      sortValue: (f) => f.cards.length,
+      cell: (f) => <FileCards project={project} file={f} />,
     },
     { id: "by", header: "Uploaded by", sortValue: (f) => f.uploadedBy.name, cell: (f) => <PersonName person={f.uploadedBy} /> },
     {
@@ -309,7 +390,21 @@ export function FilesTab({ project }: { project: Project }) {
 
   return (
     // No scroller round the card: the table scrolls inside it (sideways on narrow screens, down past the window's bottom).
-    <div>
+    <div className="flex flex-col gap-4">
+      {canUpload ? <FileDrop title="Drop files here to add them to the project" multiple maxSize={MAX_FILE_BYTES} {...queue} /> : null}
+      {deleting ? (
+        <DeleteFileDialog
+          project={project}
+          file={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            const gone = deleting;
+            setDeleting(null);
+            files.setData((list) => list.filter((f) => f.id !== gone.id));
+            toast({ title: `Deleted ${gone.name}` });
+          }}
+        />
+      ) : null}
       <Table
         caption={`Files in ${project.name}`}
         title="Files"
@@ -321,18 +416,21 @@ export function FilesTab({ project }: { project: Project }) {
         status={files.status}
         defaultSort={{ columnId: "date", direction: "descending" }}
         rowActions={(f) => (
-          <IconButton
-            label={f.fileId ? `Download ${f.name}` : `${f.name} has no stored file`}
-            tooltip={f.fileId ? "Download" : "No stored file"}
-            icon={Download}
-            size="sm"
-            disabled={!f.fileId || downloading === f.id}
-            onClick={() => download(f)}
-          />
+          <span className="flex items-center gap-1">
+            <IconButton
+              label={f.fileId ? `Download ${f.name}` : `${f.name} has no stored file`}
+              tooltip={f.fileId ? "Download" : "No stored file"}
+              icon={Download}
+              size="sm"
+              disabled={!f.fileId || downloading === f.id}
+              onClick={() => download(f)}
+            />
+            {f.canDelete ? <IconButton label={`Delete ${f.name}`} tooltip="Delete" icon={Trash2} size="sm" onClick={() => setDeleting(f)} /> : null}
+          </span>
         )}
         empty={
           <EmptyState icon={FileText} title="No files yet" headingLevel={2} action={<OpenBoardLink project={project} />}>
-            Files attached to cards appear here, newest first.
+            {canUpload ? "Drop files above, or attach them to cards. Every file of the project shows here, newest first." : "Files uploaded here or attached to cards appear here, newest first."}
           </EmptyState>
         }
         error={

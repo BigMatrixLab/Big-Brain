@@ -3,8 +3,8 @@ import { formatDate } from "@big-brain/shared";
 import { ApiError } from "../errors";
 import { rememberBlob } from "../mock/blobs";
 import { people, personRef } from "../mock/fixtures";
-import { conflict, invalid, notFound, nowIso, viewer } from "../mock/transport";
-import { type CardRow, type ChecklistRow, type ProjectRow, db, findPerson, nextId, placeAt } from "./projects-mock-data";
+import { conflict, hasLevel, invalid, notFound, nowIso, viewer } from "../mock/transport";
+import { type CardRow, type ChecklistRow, type ProjectFileRow, type ProjectRow, db, findPerson, nextId, placeAt } from "./projects-mock-data";
 import { boardLanes, boardRow, cardDetail, cardRow, cardSummary, eventView, laneCards, laneRow, newest, permissionsFor, projectRow, projectView, requireEdit, requireSee } from "./projects-mock-views";
 import { checkDate, cleanName, createCard, record } from "./projects-mock-writes";
 
@@ -211,23 +211,119 @@ export function removeChecklistItem(cardId: string, itemId: string): CardDetail 
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-export function addAttachment(cardId: string, input: AttachmentInput): CardDetail {
-  const { card, project } = editableCard(cardId);
+/** A new project file from an upload, as the server records it. */
+function newProjectFile(projectId: string, input: AttachmentInput): ProjectFileRow {
   const name = cleanName(input.name, "file name", 200);
   if (!Number.isFinite(input.sizeBytes) || input.sizeBytes <= 0) invalid("That file is empty. Choose another file.");
   if (input.sizeBytes > MAX_FILE_BYTES) invalid("Files can be up to 25 MB. Compress it or share a link instead.");
-  card.attachments.push({
-    id: nextId("att"),
+  const row: ProjectFileRow = {
+    id: nextId("pfl"),
+    projectId,
     name,
     sizeBytes: Math.round(input.sizeBytes),
     mimeType: input.mimeType || "application/octet-stream",
     uploadedById: viewer().id,
     uploadedAt: nowIso(),
     ...(input.file ? { fileId: rememberBlob(input.file) } : {}),
+    deletedAt: null,
+  };
+  db().files.push(row);
+  return row;
+}
+
+function place(card: CardRow, file: ProjectFileRow): void {
+  card.attachments.push({
+    id: nextId("att"),
+    projectFileId: file.id,
+    name: file.name,
+    sizeBytes: file.sizeBytes,
+    mimeType: file.mimeType,
+    uploadedById: viewer().id,
+    uploadedAt: nowIso(),
+    ...(file.fileId ? { fileId: file.fileId } : {}),
   });
-  record(project, "attachment_added", `attached ${name}`, card);
+}
+
+export function addAttachment(cardId: string, input: AttachmentInput): CardDetail {
+  const { card, project } = editableCard(cardId);
+  const file = newProjectFile(project.id, input);
+  place(card, file);
+  record(project, "attachment_added", `attached ${file.name}`, card);
   return cardDetail(card);
 }
+
+/** Files from the project's Files tab, put on the card. Files already on it stay as they are. */
+export function attachFiles(cardId: string, projectFileIds: string[]): CardDetail {
+  const { card, project } = editableCard(cardId);
+  const ids = [...new Set(projectFileIds)];
+  if (ids.length === 0) invalid("Choose at least one file.");
+  if (ids.length > 20) invalid("Attach up to 20 files at a time.");
+  const files = ids.map((id) => db().files.find((f) => f.id === id && f.projectId === project.id && !f.deletedAt) ?? notFound("One of those files"));
+  const todo = files.filter((f) => !card.attachments.some((a) => a.projectFileId === f.id));
+  for (const f of todo) place(card, f);
+  if (todo.length > 0) {
+    const names = todo.map((f) => f.name);
+    record(project, "attachment_added", names.length === 1 ? `attached ${names[0]} from Files` : `attached ${names.length} files from Files: ${names.join(", ")}`, card);
+  }
+  return cardDetail(card);
+}
+
+/** Takes a file off the card; it stays in Files and on other cards. */
+export function removeAttachment(cardId: string, attachmentId: string): CardDetail {
+  const { card, project } = editableCard(cardId);
+  const at = card.attachments.findIndex((a) => a.id === attachmentId);
+  if (at < 0) notFound("That file on this card");
+  const [gone] = card.attachments.splice(at, 1);
+  record(project, "attachment_removed", `removed ${gone?.name ?? "a file"}`, card);
+  return cardDetail(card);
+}
+
+/** Uploads a file to the project's Files tab, on no card. */
+export function addProjectFile(projectId: string, input: AttachmentInput): ProjectFile {
+  const p = projectRow(projectId);
+  requireEdit(p);
+  const file = newProjectFile(p.id, input);
+  record(p, "file_added", `uploaded ${file.name} to Files`);
+  return projectFileView(p, file);
+}
+
+/** Deletes a project file and takes it off every card. The uploader, Admins and Superadmins. */
+export function deleteProjectFile(projectId: string, projectFileId: string): void {
+  const p = projectRow(projectId);
+  requireEdit(p);
+  const file = db().files.find((f) => f.id === projectFileId && f.projectId === p.id && !f.deletedAt) ?? notFound("That file");
+  if (!canDeleteFile(file)) throw new ApiError("forbidden", "Only the person who uploaded this file, Admins and Superadmins can delete it.", 403);
+  file.deletedAt = nowIso();
+  record(p, "file_deleted", `deleted ${file.name} from Files`);
+  for (const card of db().cards.filter((c) => c.projectId === p.id)) {
+    const before = card.attachments.length;
+    card.attachments = card.attachments.filter((a) => a.projectFileId !== file.id);
+    if (card.attachments.length !== before) record(p, "attachment_removed", `removed ${file.name} (deleted from Files)`, card);
+  }
+}
+
+function canDeleteFile(file: ProjectFileRow): boolean {
+  return file.uploadedById === viewer().id || hasLevel("admin");
+}
+
+function projectFileView(p: ProjectRow, f: ProjectFileRow): ProjectFile {
+  return {
+    id: f.id,
+    name: f.name,
+    sizeBytes: f.sizeBytes,
+    mimeType: f.mimeType,
+    uploadedBy: personRef(f.uploadedById),
+    uploadedAt: f.uploadedAt,
+    ...(f.fileId ? { fileId: f.fileId } : {}),
+    cards: db()
+      .cards.filter((c) => c.projectId === p.id && !c.archivedAt && c.attachments.some((a) => a.projectFileId === f.id))
+      .sort((a, b) => cardNumber(a.ref) - cardNumber(b.ref))
+      .map((c) => ({ id: c.id, ref: c.ref, title: c.title, boardId: c.boardId })),
+    canDelete: p.status !== "archived" && canDeleteFile(f),
+  };
+}
+
+const cardNumber = (ref: string) => Number(ref.split("-").pop()) || 0;
 
 export function addComment(cardId: string, text: string): CardDetail {
   const { card, project } = editableCard(cardId);
@@ -281,18 +377,7 @@ export function projectFiles(projectId: string): ProjectFile[] {
   const p = projectRow(projectId);
   requireSee(p);
   return db()
-    .cards.filter((c) => c.projectId === p.id && !c.archivedAt)
-    .flatMap((c) =>
-      c.attachments.map<ProjectFile>((a) => ({
-        id: a.id,
-        name: a.name,
-        sizeBytes: a.sizeBytes,
-        mimeType: a.mimeType,
-        uploadedBy: personRef(a.uploadedById),
-        uploadedAt: a.uploadedAt,
-        ...(a.fileId ? { fileId: a.fileId } : {}),
-        card: { id: c.id, ref: c.ref, title: c.title, boardId: c.boardId },
-      })),
-    )
+    .files.filter((f) => f.projectId === p.id && !f.deletedAt)
+    .map((f) => projectFileView(p, f))
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
 }

@@ -5,7 +5,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono, type Context } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { isAdmin } from "../../common/permissions";
-import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
+import { loadPersonRefs } from "../../common/people";
 import { requireLevel } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -306,26 +306,4 @@ routes.get("/v1/projects/:id/activity", async (c) => {
   return c.json({ items, nextCursor: null });
 });
 
-routes.get("/v1/projects/:id/files", async (c) => {
-  const { db, viewer, origin } = ctx(c);
-  const access = await projectAccess(db, viewer, c.req.param("id"));
-  const rows = await db
-    .select({ a: schema.cardAttachments, card: schema.cards })
-    .from(schema.cardAttachments)
-    .innerJoin(schema.cards, eq(schema.cards.id, schema.cardAttachments.cardId))
-    .where(and(eq(schema.cards.projectId, access.projectId), isNull(schema.cards.archivedAt), isNull(schema.cardAttachments.deletedAt)))
-    .orderBy(desc(schema.cardAttachments.uploadedAt), sql`${schema.cardAttachments}.rowid desc`)
-    .all();
-  const refs = await loadPersonRefs(db, origin, rows.map((r) => r.a.uploadedBy));
-  const items = rows.map((r) => ({
-    id: r.a.id,
-    name: r.a.name,
-    sizeBytes: r.a.sizeBytes,
-    mimeType: r.a.mimeType,
-    uploadedBy: refOrPlaceholder(refs, r.a.uploadedBy),
-    uploadedAt: new Date(r.a.uploadedAt).toISOString(),
-    ...(r.a.fileId ? { fileId: r.a.fileId } : {}),
-    card: { id: r.card.id, ref: r.card.reference, title: r.card.title, boardId: r.card.boardId },
-  }));
-  return c.json({ items, nextCursor: null });
-});
+// The Files tab's routes are in file-routes.ts.

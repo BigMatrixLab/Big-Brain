@@ -4,7 +4,26 @@ import { mockProjectHub } from "./projects-hub";
 import type { ProjectsApi } from "./projects";
 import { boardRow, cardDetail, cardRow, projectRow, projectView, requireSee } from "./projects-mock-views";
 import { addLane, addMember, boardView, createCard, createProject, moveLane, removeMember, setMemberRole, setStatus, updateLane, updateProject } from "./projects-mock-writes";
-import { addAttachment, addChecklistItem, addComment, editComment, listProjects, moveCard, moveChecklistItem, projectActivity, projectFiles, removeChecklistItem, setCardArchived, updateCard, updateChecklistItem, watchCard } from "./projects-mock-cards";
+import {
+  addAttachment,
+  addChecklistItem,
+  addComment,
+  addProjectFile,
+  attachFiles,
+  deleteProjectFile,
+  editComment,
+  listProjects,
+  moveCard,
+  moveChecklistItem,
+  projectActivity,
+  projectFiles,
+  removeAttachment,
+  removeChecklistItem,
+  setCardArchived,
+  updateCard,
+  updateChecklistItem,
+  watchCard,
+} from "./projects-mock-cards";
 
 export function mockProjectsApi(): ProjectsApi {
   return {
@@ -64,10 +83,14 @@ export function mockProjectsApi(): ProjectsApi {
     removeChecklistItem: (cardId, itemId) => mockWrite(() => removeChecklistItem(cardId, itemId)),
 
     addAttachment: (cardId, input) => mockWrite(() => addAttachment(cardId, input)),
+    attachFiles: (cardId, projectFileIds) => mockWrite(() => attachFiles(cardId, projectFileIds)),
+    removeAttachment: (cardId, attachmentId) => mockWrite(() => removeAttachment(cardId, attachmentId)),
     addComment: (cardId, text) => mockWrite(() => addComment(cardId, text)),
     editComment: (cardId, commentId, text) => mockWrite(() => editComment(cardId, commentId, text)),
 
     activity: (projectId) => mockList(() => projectActivity(projectId), () => []),
     files: (projectId) => mockList(() => projectFiles(projectId), () => []),
+    addFile: (projectId, input) => mockWrite(() => addProjectFile(projectId, input)),
+    deleteFile: (projectId, projectFileId) => mockWrite(() => deleteProjectFile(projectId, projectFileId)),
   };
 }

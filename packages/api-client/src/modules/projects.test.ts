@@ -215,7 +215,7 @@ describe("boards and cards", () => {
   it("records attachments and lists them in the project's files", async () => {
     await api.projects.addAttachment("SCR-33", { name: "share-dialog.png", sizeBytes: 120_000, mimeType: "image/png" });
     const files = await api.projects.files("prj_scriptor");
-    expect(files[0]).toMatchObject({ name: "share-dialog.png", card: { ref: "SCR-33" } });
+    expect(files[0]).toMatchObject({ name: "share-dialog.png", cards: [{ ref: "SCR-33" }] });
     await expect(api.projects.addAttachment("SCR-33", { name: "big.zip", sizeBytes: 30 * 1024 * 1024, mimeType: "application/zip" })).rejects.toMatchObject({
       code: "invalid_input",
     });
