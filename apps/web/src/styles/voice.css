@@ -60,7 +60,13 @@
 .bb-vc-dock__back:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-dock__go { flex: none; width: 16px; height: 16px; color: var(--text-muted); }
 .bb-vc-dock--phone .bb-vc-dock__back { margin: 0; }
-.bb-vc-dock__row { display: flex; align-items: center; gap: 6px; }
+.bb-vc-dock__row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+/* Five controls spread edge to edge, small enough to stay inside the card at any sidebar width. */
+.bb-vc-dock.bb-vc-dock .bb-vc-db { width: 32px; height: 32px; }
+.bb-vc-dock.bb-vc-dock .bb-vc-db .bb-ico { width: 16px; height: 16px; }
+.bb-vc-dock.bb-vc-dock .bb-vc-db--leave { margin-left: 0; }
+.bb-vc-dock.bb-vc-dock--phone .bb-vc-db { width: 44px; height: 44px; }
+.bb-vc-dock.bb-vc-dock--phone .bb-vc-db .bb-ico { width: 20px; height: 20px; }
 .bb-vc-db { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); cursor: pointer; }
 .bb-vc-db:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
 .bb-vc-db:focus-visible { outline: none; box-shadow: var(--ring-focus); }
@@ -89,8 +95,9 @@
 .bb-vc-soundchip__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-soundchip + .bb-vc-top__acts { margin-left: 0; }
 /* The dock is narrow: the text wraps over the button. */
-.bb-vc-dock .bb-vc-soundchip { display: flex; flex-wrap: wrap; height: auto; margin: 0; padding: 8px 10px; row-gap: 6px; }
-.bb-vc-dock .bb-vc-soundchip__text { flex: 1 1 0; white-space: normal; }
+.bb-vc-dock .bb-vc-soundchip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; height: auto; margin: 0; padding: 10px; }
+.bb-vc-dock .bb-vc-soundchip__text { overflow: visible; white-space: normal; text-overflow: clip; line-height: 18px; }
+.bb-vc-dock .bb-vc-soundchip__btn { grid-column: 1 / -1; justify-content: center; width: 100%; height: 32px; }
 
 /* ---------- Media controls on dark glass ---------- */
 .bb-vc-dglass { background: var(--vc-dglass); -webkit-backdrop-filter: saturate(160%) blur(24px); backdrop-filter: saturate(160%) blur(24px); box-shadow: var(--vc-dglass-edge); color: var(--vc-on-media); }
