@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { AtSign, FileText, Paperclip, SmilePlus, Volume2, X } from "lucide-react";
-import { IconButton, Tooltip, cx, type ComposerAttachment } from "@big-brain/ui";
+import { AtSign, FileText, Paperclip, SmilePlus, Video, Volume2, X } from "lucide-react";
+import { IconButton, cx, type ComposerAttachment } from "@big-brain/ui";
 
 /** Files chosen for this message, as removable chips above the text. */
 export function AttachmentChips({
@@ -38,12 +38,12 @@ export interface ComposerButtonsProps {
   onAttachFiles?: (files: File[]) => void;
   onMention?: () => void;
   onEmoji?: () => void;
-  onGif?: () => void;
+  onClips?: () => void;
   onSound?: () => void;
 }
 
-/** Attach, Mention, Emoji, GIF and Sound effect, in the order the old Composer shows them. */
-export function ComposerButtons({ disabled, accept, onAttachFiles, onMention, onEmoji, onGif, onSound }: ComposerButtonsProps) {
+/** Attach, Mention, Emoji, Clips and Sound effect. */
+export function ComposerButtons({ disabled, accept, onAttachFiles, onMention, onEmoji, onClips, onSound }: ComposerButtonsProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -68,13 +68,7 @@ export function ComposerButtons({ disabled, accept, onAttachFiles, onMention, on
       )}
       {onMention && <IconButton label="Mention someone" icon={AtSign} size="sm" disabled={disabled} onClick={onMention} />}
       {onEmoji && <IconButton label="Emoji" icon={SmilePlus} size="sm" disabled={disabled} onClick={onEmoji} />}
-      {onGif && (
-        <Tooltip content="GIF" describe={false}>
-          <button type="button" className="bb-btn bb-btn--ghost bb-btn--sm" aria-label="GIF" disabled={disabled} onClick={onGif}>
-            GIF
-          </button>
-        </Tooltip>
-      )}
+      {onClips && <IconButton label="Send a clip" icon={Video} size="sm" disabled={disabled} onClick={onClips} />}
       {onSound && <IconButton label="Sound effect" icon={Volume2} size="sm" disabled={disabled} onClick={onSound} />}
     </>
   );

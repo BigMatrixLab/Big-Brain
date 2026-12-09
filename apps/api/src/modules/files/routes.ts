@@ -7,6 +7,7 @@ import { notFound } from "../../common/errors";
 import { canReadFile, contentDisposition, createUpload, downloadUrl, getFile, verifyBlobSignature } from "../../common/files";
 import { requireViewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
+import { assertClipRoom } from "../clips/quota";
 
 // Shared file routes (docs/07-api, "Conventions: Files").
 
@@ -14,7 +15,7 @@ const uploadSchema = z.object({
   fileName: z.string().min(1).max(200),
   contentType: z.string().max(120).default("application/octet-stream"),
   size: z.number().int().positive(),
-  ownerModule: z.enum(["card", "chat", "expense", "fund", "fund_call", "document", "person_file", "leave"]),
+  ownerModule: z.enum(["card", "chat", "expense", "fund", "fund_call", "document", "person_file", "leave", "clip", "clip_poster"]),
 });
 
 export const routes = new Hono<AppEnv>();
@@ -22,6 +23,7 @@ export const routes = new Hono<AppEnv>();
 routes.post("/v1/files/upload-url", async (c) => {
   const viewer = requireViewer(c);
   const input = await parseBody(c, uploadSchema);
+  if (input.ownerModule === "clip") await assertClipRoom(c, viewer, input.size);
   return c.json(await createUpload(c, viewer, input));
 });
 

@@ -78,8 +78,8 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
     return undefined;
   }, [thread.status, thread.data, highlight]);
 
-  const send = async (text: string, attachments: ChatAttachmentInput[]) => {
-    const reply = await api.chat.send(channelId, { text, attachments, threadRootId: rootId, alsoInChannel });
+  const send = async (text: string, attachments: ChatAttachmentInput[], clipId?: string) => {
+    const reply = await api.chat.send(channelId, { text, attachments, threadRootId: rootId, alsoInChannel, clipId });
     stick.current = true;
     const current = dataRef.current;
     if (current) {
@@ -198,6 +198,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
             disabled={!thread.data.channel.canPost}
             disabledReason={thread.data.channel.postRestriction}
             onSend={send}
+            onSendClip={(clip) => send("", [], clip.id)}
             onEditLast={() => {
               const mine = [...thread.data.replies].reverse().find((r) => r.author?.id === viewerId && !r.deletedAt);
               if (mine) actions.setEditingId(mine.id);

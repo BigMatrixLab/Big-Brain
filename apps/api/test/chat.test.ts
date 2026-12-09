@@ -3,6 +3,7 @@ import { schema } from "@big-brain/db";
 import type { ChannelDetail, ChannelGroups, ChannelSummary, ChatEvent, ChatMessagePage, ChatMessageRecord, ChatSearchHit, ChatThread } from "@big-brain/types";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
+import { newId } from "../src/lib/ids";
 import { seed as chatSeed } from "../src/modules/chat/seed";
 import { projectConversationArchiveItem, projectConversationId, projectConversationItems, projectConversationMemberItems, sendDirectMessages } from "../src/modules/chat/service";
 import { SESSION_COOKIE } from "../src/common/session";
@@ -533,5 +534,45 @@ describe("live events", () => {
     expect(foreign.status).toBe(403);
     const notSocket = await SELF.fetch("https://brain.test/ws/conversations/ch_ledger", { headers: { cookie: `${SESSION_COOKIE}=x` } });
     expect(notSocket.status).toBe(426);
+  });
+});
+
+describe("clip messages", () => {
+  const makeClip = async (as: string, title: string) => {
+    const fileId = newId("fil");
+    await env.FILES.put(`clip/${fileId}`, "x");
+    await db().insert(schema.files).values({ id: fileId, r2Key: `clip/${fileId}`, filename: "clip", contentType: "video/mp4", sizeBytes: 1000, ownerModule: "clip", uploadedBy: as, createdAt: Date.now(), confirmedAt: Date.now() });
+    return json<{ id: string }>("POST", "/api/v1/clips", { as, status: 201, body: { title, videoFileId: fileId, durationMs: 4200 } });
+  };
+
+  it("sends a clip with no text, storing title and length from the clips row", async () => {
+    const clip = await makeClip("usr_misbah", "Chat clip title");
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "", clipId: clip.id, clientId: "clip-1" });
+    expect(sent.text).toBe("");
+    expect(sent.media).toEqual({ kind: "clip", title: "Chat clip title", clipId: clip.id, durationMs: 4200 });
+    const page = await json<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_farhan" });
+    expect(page.items.find((m) => m.id === sent.id)?.media).toMatchObject({ kind: "clip", clipId: clip.id });
+  });
+
+  it("refuses a removed or unknown clip with 400 and a plain message", async () => {
+    const clip = await makeClip("usr_misbah", "Chat clip gone");
+    await call("DELETE", `/api/v1/clips/${clip.id}`, { as: "usr_misbah" });
+    for (const clipId of [clip.id, "clp_unknown"]) {
+      const res = await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah", body: { text: "", clipId } });
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: { message: string } }).error.message).toBe("That clip was removed.");
+    }
+  });
+
+  it("flags an old clip message as removed once the clip is deleted", async () => {
+    const clip = await makeClip("usr_misbah", "Chat clip later removed");
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "", clipId: clip.id });
+    await call("DELETE", `/api/v1/clips/${clip.id}`, { as: "usr_misbah" });
+    const page = await json<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah" });
+    expect(page.items.find((m) => m.id === sent.id)?.media).toMatchObject({ kind: "clip", removed: true });
+  });
+
+  it("still needs some content: no text, files or clip is refused", async () => {
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah", body: { text: "" } })).status).toBe(400);
   });
 });

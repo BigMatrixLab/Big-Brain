@@ -191,6 +191,16 @@ Owned by `apps/api/src/modules/voice` (decision 0016). Only settings: live state
 - `0009_voice_channels` also creates one voice channel per project that never had one: named after the project, `entity_scope` from the project (null for `both`), `position` by project name order, on, voice mode. It checks with `NOT EXISTS`, so running it again adds nothing.
 - Moderation (mute for the room, move, disconnect) and voice channel changes (created, removed, switched on or off, mode, name, position) write `audit_log` rows: `voice.person_muted`, `voice.person_moved`, `voice.person_disconnected`, `voice.room_created`, `voice.room_updated`, `voice.room_deleted` (target type `person` or `voice_room`).
 
+### Clips
+
+Owned by `apps/api/src/modules/clips` (migration `0025_clips`, plan in `docs/01-product/clips-plan.md`).
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `clips` | `id` (`clp_...`), `title`, `owner_id` (null for a system clip), `system`, `visibility` (`public`, `private`), `video_file_id`, `poster_file_id`, `size_bytes`, `duration_ms`, `width`, `height`, `created_at`, `updated_at`, `deleted_at`, `deleted_by` | Indexes `clips_owner_idx` (`owner_id`, `deleted_at`) and `clips_list_idx` (`deleted_at`, `visibility`, `created_at`). Soft delete: the row stays, but the video and poster R2 objects are removed at once and the matching `files` rows are kept (no deleted marker on `files`; the object is simply gone). `size_bytes` is copied from the stored `files` row at create time. Quotas sum `size_bytes` of rows with `deleted_at` null and `system` false. A non-owner delete writes `audit_log` `clip.deleted` (target type `clip`). |
+
+A chat message that carries a clip is stored in the conversation's Durable Object with `kind` `clip` and `media` `{ "kind": "clip", "title", "clipId", "durationMs" }`. `files.owner_module` also takes `clip` and `clip_poster`.
+
 ### Shared
 
 | Table | Key columns | Notes |

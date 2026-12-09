@@ -10,7 +10,7 @@ import { useIsDesktop } from "../lib/use-is-desktop";
 import { ChatInput, type ChatInputHandle } from "./chat-input";
 import { AttachmentChips, ComposerButtons } from "./rich-composer-parts";
 
-/** What the mention, emoji, GIF and sound pickers use. Same four calls as the old ComposerHandle. */
+/** What the mention, emoji, clips and sound pickers use. Same four calls as the old ComposerHandle. */
 export interface RichComposerHandle {
   focus(): void;
   insertText(text: string): void;
@@ -37,7 +37,7 @@ export interface RichComposerProps {
   suggestionsOpen?: boolean;
   onSuggestionKey?: (key: ChatSuggestionKey) => void;
   onEmoji?: () => void;
-  onGif?: () => void;
+  onClips?: () => void;
   onSound?: () => void;
   /** Up arrow in an empty box. */
   onEditLast?: () => void;
@@ -69,7 +69,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     suggestionsOpen,
     onSuggestionKey,
     onEmoji,
-    onGif,
+    onClips,
     onSound,
     onEditLast,
     disabled = false,
@@ -198,7 +198,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           onAttachFiles={onAttachFiles}
           onMention={onMentionQuery ? startMention : undefined}
           onEmoji={onEmoji}
-          onGif={onGif}
+          onClips={onClips}
           onSound={onSound}
         />
         <span className="bb-spacer" />

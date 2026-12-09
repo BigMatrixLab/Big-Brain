@@ -8,6 +8,7 @@ import { api } from "@/shared/api/client";
 import type { ConnectionStats, VideoStats } from "../lib/transport";
 import { SOUNDBOARD } from "../lib/sounds";
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
+import { SoundboardClips } from "./soundboard-clips";
 import { useVoice } from "./voice-provider";
 
 /** Round trip, packet loss and bitrate, read every 2 seconds while open, for troubleshooting. */
@@ -93,6 +94,7 @@ export function Soundboard() {
           </Button>
         ))}
       </div>
+      <SoundboardClips />
       <Switch label="Clear Clutter: no soundboard sounds from others" checked={prefs.soundboardOff} onCheckedChange={(on) => setPrefs({ soundboardOff: on })} />
     </section>
   );

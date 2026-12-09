@@ -25,6 +25,7 @@ import type {
 import { ApiError } from "../errors";
 import { qs, type Http } from "../http";
 import { rememberBlob } from "../mock/blobs";
+import { clipMediaFor, refreshClipMedia } from "./clips-mock";
 import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixtures";
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
@@ -641,7 +642,7 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
     }),
     mentionsEveryone: parsed.everyone,
     attachments: deleted ? [] : m.attachments,
-    media: deleted ? null : m.media,
+    media: deleted ? null : m.media?.kind === "clip" ? refreshClipMedia(m.media) : m.media,
     reactions: deleted
       ? []
       : m.reactions
@@ -844,7 +845,9 @@ export function mockChatApi(): ChatApi {
         const restriction = postRestriction(channel, who);
         if (restriction) throw new ApiError("forbidden", restriction, 403);
         const text = input.text.trim();
-        if (!text && !(input.attachments?.length)) invalid("Write a message or attach a file.");
+        if (!text && !(input.attachments?.length) && !input.clipId) invalid("Write a message or attach a file.");
+        const clipMedia = input.clipId ? clipMediaFor(input.clipId) : null;
+        if (input.clipId && !clipMedia) invalid("That clip was removed.");
         if (text.length > 4000) invalid("Messages can be up to 4,000 characters. Split it into two.");
         if (input.clientId) {
           const existing = state.messages.find((m) => m.clientId === input.clientId && m.authorId === who.id);
@@ -868,7 +871,7 @@ export function mockChatApi(): ChatApi {
             if (file) rememberBlob(file, id);
             return { ...a, id };
           }),
-          media: null,
+          media: clipMedia,
           reactions: [],
           pinned: false,
           createdAt: stamp(),

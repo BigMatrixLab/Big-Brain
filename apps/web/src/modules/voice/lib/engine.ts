@@ -9,6 +9,7 @@ import { CAMERA_LAYERS, LevelMeter, ShareGovernor, getCamera, getMic, getScreen,
 import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
+import { clipSoundId, parseClipSoundId, shouldSkipClip } from "./clip-sound";
 import { getPrefs, subscribePrefs, volumeFor } from "./prefs";
 import { RtcTransport } from "./rtc-transport";
 import { audioContext, playJoin, playLeave, playSound } from "./sounds";
@@ -68,6 +69,13 @@ const IDLE: Omit<VoiceSnapshot, "deviceId"> = {
   joinedAt: null,
 };
 
+/** A clip to play here, from the "sound" event. `mine`: this device pressed it. */
+export interface ClipPlay {
+  clipId: string;
+  byName: string;
+  mine: boolean;
+}
+
 const HANGOVER_MS = 400;
 /** A media connection stuck at "disconnected" this long gets a fresh one, instead of waiting for "failed" (about 30 s). */
 const LOST_MEDIA_MS = 8_000;
@@ -117,6 +125,7 @@ export class VoiceEngine {
   private shareTimer: ReturnType<typeof setInterval> | undefined;
   private governing = false;
   private peopleBefore = new Set<string>();
+  private readonly clipListeners = new Set<(play: ClipPlay) => void>();
 
   constructor() {
     subscribePrefs(() => this.applyPrefs());
@@ -380,9 +389,16 @@ export class VoiceEngine {
       case "chat_history":
         this.setChat(event.messages);
         return;
-      case "sound":
-        if (!getPrefs().soundboardOff && !this.snapSoundOff()) playSound(event.soundId);
+      case "sound": {
+        const clipId = parseClipSoundId(event.soundId);
+        const skip = shouldSkipClip({ soundboardOff: getPrefs().soundboardOff, soundOff: this.snapSoundOff() });
+        if (skip) return;
+        if (clipId) {
+          const byName = this.snap.room?.people.find((p) => p.id === event.userId)?.name ?? "";
+          for (const l of this.clipListeners) l({ clipId, byName, mine: event.deviceId === this.snap.deviceId });
+        } else playSound(event.soundId);
         return;
+      }
       case "moderated":
         if (event.action === "mute") {
           this.set({ muted: true, notice: `${event.byName} muted you for the room. You can unmute yourself.` });
@@ -632,6 +648,17 @@ export class VoiceEngine {
   playSoundboard(id: string): void {
     this.send({ type: "sound", soundId: id as "chime" });
   }
+
+  /** A clip from the library, through the same event and the same 3 second limit (server side) as a built-in sound. */
+  playClip(clipId: string): void {
+    this.send({ type: "sound", soundId: clipSoundId(clipId) });
+  }
+
+  /** Clips to play for this viewer: already past Clear Clutter and deafen. The floating player listens here. */
+  onClip = (listener: (play: ClipPlay) => void): (() => void) => {
+    this.clipListeners.add(listener);
+    return () => this.clipListeners.delete(listener);
+  };
 
   async setCamera(on: boolean): Promise<void> {
     if (on === !!this.snap.camera) return;

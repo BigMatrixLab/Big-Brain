@@ -15,6 +15,11 @@ export function rememberBlob(blob: Blob, key?: string): string {
   return id;
 }
 
+/** The remembered bytes of a file, or undefined for a seeded sample file. */
+export function getBlob(key: string): Blob | undefined {
+  return blobs.get(key);
+}
+
 /** What a download of a seeded sample file saves in mock mode: it has no real bytes. */
 const PLACEHOLDER_TEXT = "This is a sample file from Big Brain's demo data. It has no real content. On the real server the stored file downloads here.\n";
 

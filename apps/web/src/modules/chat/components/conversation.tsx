@@ -37,6 +37,7 @@ import { useConversationEvents } from "./use-conversation-events";
 import { useConversationScroll } from "./use-conversation-scroll";
 import { useConversationSettings } from "./use-conversation-settings";
 import { useCardFromMessage } from "./use-card-from-message";
+import { useLiveClips } from "./use-live-clips";
 import { useMessageActions } from "./use-message-actions";
 import { useScheduleMeeting } from "./use-schedule-meeting";
 
@@ -158,8 +159,9 @@ function ConversationReady({
       .catch(() => undefined);
   }, [channelId, onSummary, onRead]);
 
-  const live = useRef({ markRead, upsert, viewerId: viewer.id });
-  live.current = { markRead, upsert, viewerId: viewer.id };
+  const onLiveClip = useLiveClips(viewer.id);
+  const live = useRef({ markRead, upsert, viewerId: viewer.id, onLiveClip });
+  live.current = { markRead, upsert, viewerId: viewer.id, onLiveClip };
 
   useEffect(() => {
     live.current.markRead();
@@ -184,6 +186,7 @@ function ConversationReady({
           text: message.text,
           attachments: message.attachments.map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file })),
           clientId: message.clientId,
+          clipId: message.clip?.id,
         })
         .then((record) => {
           setPending((list) => list.filter((m) => m.clientId !== message.clientId));
@@ -206,6 +209,14 @@ function ConversationReady({
       createdAt: new Date().toISOString(),
       status: "sending",
     };
+    stick.current = true;
+    setPending((list) => [...list, message]);
+    deliver(message);
+  };
+
+  const sendClip = (clip: { id: string; title: string; durationMs: number }) => {
+    const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
+    const message: PendingMessage = { clientId, text: "", attachments: [], clip, createdAt: new Date().toISOString(), status: "sending" };
     stick.current = true;
     setPending((list) => [...list, message]);
     deliver(message);
@@ -418,6 +429,7 @@ function ConversationReady({
                 disabled={!detail.canPost}
                 disabledReason={detail.postRestriction}
                 onSend={send}
+                onSendClip={sendClip}
                 onEditLast={editLast}
                 autoFocus={!threadId}
               />

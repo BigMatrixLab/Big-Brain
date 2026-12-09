@@ -1,5 +1,6 @@
 import { schema } from "@big-brain/db";
-import type { ChatAttachment, ChatAttachmentInput, ChatMessageRecord } from "@big-brain/types";
+import type { ChatAttachment, ChatAttachmentInput, ChatClipMedia, ChatMessageRecord } from "@big-brain/types";
+import { invalid } from "../../common/errors";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
@@ -18,6 +19,8 @@ export interface PostInput {
   threadRootId?: string;
   alsoInChannel?: boolean;
   clientId?: string;
+  /** A clip from the library. Its title and length are read from the clips row, never from the client. */
+  clipId?: string;
 }
 
 export interface PostResult {
@@ -57,10 +60,18 @@ export async function postMessage(
     }
   }
 
+  let media: ChatClipMedia | undefined;
+  if (input.clipId) {
+    const clip = await db.select({ id: schema.clips.id, title: schema.clips.title, durationMs: schema.clips.durationMs }).from(schema.clips).where(and(eq(schema.clips.id, input.clipId), isNull(schema.clips.deletedAt))).get();
+    if (!clip) invalid("That clip was removed.", { clipId: "That clip was removed." });
+    media = { kind: "clip", title: clip.title, clipId: clip.id, durationMs: clip.durationMs };
+  }
+
   const result = await callConversation<DoWriteResult>(c, conv.id, author.id, {
     op: "send",
     text: input.text,
     attachments,
+    ...(media ? { media } : {}),
     ...(input.threadRootId ? { threadRootId: input.threadRootId } : {}),
     ...(input.alsoInChannel ? { alsoInChannel: true } : {}),
     ...(input.clientId ? { clientId: input.clientId } : {}),
@@ -74,7 +85,7 @@ export async function postMessage(
       .from(schema.conversationMembers)
       .where(and(eq(schema.conversationMembers.conversationId, conv.id), isNull(schema.conversationMembers.leftAt)))
       .all());
-  const notifications = await messageNotifications(db, c.env, { conv, author, meta: result.meta, members, hasFiles: attachments.length > 0 });
+  const notifications = await messageNotifications(db, c.env, { conv, author, meta: result.meta, members, hasFiles: attachments.length > 0, hasClip: media !== undefined });
   const fileRows = attachments.map((a) => db.insert(schema.chatAttachments).values({ fileId: a.id, conversationId: conv.id, uploadedBy: author.id, createdAt: result.meta.createdAt }));
   const statements = [...newMessageStatements(db, conv, author.id, result.meta, result.record.id), ...fileRows, ...notifications] as Statements;
   await db.batch(statements);

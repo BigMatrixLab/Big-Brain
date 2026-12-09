@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Modal } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { deviceWord } from "../lib/device";
+import { ClipPlayer } from "./clip-player";
 import { Face } from "./face";
 import { useVoice } from "./voice-provider";
 
@@ -15,6 +16,7 @@ export function VoiceOverlays() {
       <NotSetUpDialog />
       <PrejoinDialog />
       <IncomingCallCard />
+      <ClipPlayer />
     </>
   );
 }

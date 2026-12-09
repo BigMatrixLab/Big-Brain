@@ -47,6 +47,8 @@ export interface PendingMessage {
   attachments: { id: string; name: string; sizeBytes: number; mimeType: string; width?: number; height?: number; file?: Blob }[];
   createdAt: string;
   status: "sending" | "failed";
+  /** A clip from the library, sent with empty text. */
+  clip?: { id: string; title: string; durationMs: number };
 }
 
 export const DELETED_TEXT = "Message deleted";
@@ -63,6 +65,8 @@ export interface ViewMessage {
 
 function mediaText(record: ChatMessageRecord): string {
   if (!record.media) return record.text;
+  // A clip draws its own player with the title, so the row text stays the message text (often empty).
+  if (record.media.kind === "clip") return record.text;
   const label = record.media.kind === "gif" ? "GIF" : record.media.kind === "sticker" ? "Sticker" : "Sound effect";
   return `${label}: ${record.media.title}`;
 }
@@ -102,7 +106,7 @@ export function pendingToView(
     data: {
       id: pending.clientId,
       author,
-      text: pending.text,
+      text: pending.clip ? `Clip: ${pending.clip.title}` : pending.text,
       createdAt: pending.createdAt,
       attachments: pending.attachments,
       status: pending.status,

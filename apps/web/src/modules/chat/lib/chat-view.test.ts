@@ -11,6 +11,7 @@ import {
   mergeRecords,
   patchChannel,
   splitHighlight,
+  pendingToView,
   toViewMessage,
   type ViewMessage,
 } from "./chat-view";
@@ -134,6 +135,14 @@ describe("toViewMessage", () => {
 
   it("describes GIFs and sounds in words", () => {
     expect(view(record("m1", "2026-11-18T04:00:00Z", { text: "", media: { kind: "gif", title: "Thumbs up" } })).data.text).toBe("GIF: Thumbs up");
+  });
+
+  it("keeps a clip message text as sent and shows the pending clip title", () => {
+    const clip = record("m1", "2026-11-18T04:00:00Z", { text: "", media: { kind: "clip", title: "I will be back", clipId: "clp_1", durationMs: 4000 } });
+    expect(view(clip).data.text).toBe("");
+    expect(view(clip).clutter).toBe(false);
+    const pending = pendingToView({ clientId: "c1", text: "", attachments: [], createdAt: "2026-11-18T04:00:00Z", status: "sending", clip: { id: "clp_1", title: "I will be back", durationMs: 4000 } }, misbah);
+    expect(pending.data.text).toBe("Clip: I will be back");
   });
 
   it("lets @everyone render as a mention", () => {

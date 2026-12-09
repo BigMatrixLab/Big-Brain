@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronRight, Headphones, Monitor, PenLine, Shield, SunMoon, User, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Headphones, Monitor, PenLine, Shield, SunMoon, User, Video, type LucideIcon } from "lucide-react";
 import { cx, useGlide } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { VoiceSettings } from "@/modules/voice/components/voice-settings";
@@ -12,6 +12,7 @@ import { PageHeader } from "@/shell/page-header";
 import { AppearanceSection } from "../components/appearance-section";
 import { MessageBoxPanel } from "../components/message-box-panel";
 import { NotificationsSection } from "../components/notifications-section";
+import { ClipsSection } from "../components/clips-section";
 import { ProfileSection } from "../components/profile-section";
 import { SecuritySection } from "../components/security-section";
 import { SessionsSection } from "../components/sessions-section";
@@ -25,6 +26,7 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   voice: Headphones,
   sessions: Monitor,
   security: Shield,
+  clips: Video,
   signature: PenLine,
 };
 
@@ -40,6 +42,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   voice: () => <VoiceSettings />,
   sessions: () => <SessionsSection />,
   security: () => <SecuritySection />,
+  clips: () => <ClipsSection />,
   signature: () => <SignatureSection />,
 };
 

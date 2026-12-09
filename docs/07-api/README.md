@@ -223,7 +223,7 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | PATCH | `/api/v1/conversations/:id/me` | Member of conversation | The viewer's own settings: `{ muted }` or `{ clearClutter }` |
 | POST / DELETE | `/api/v1/conversations/:id/members` | A, or self for company channels | Join, leave, add. *Planned* |
 | GET | `/api/v1/conversations/:id/messages?before=` | Member of conversation | *Paged* backwards: the newest page first; pass the page's `nextCursor` as `before` for older ones. Items are oldest first |
-| POST | `/api/v1/conversations/:id/messages` | Member of conversation, may post | Body `{ text, attachments?, threadRootId?, alsoInChannel?, clientId? }`. Up to 4,000 characters. A repeated `clientId` returns the first message instead of posting twice. When the message has attachments the response also carries `uploads`: `{ fileId, uploadUrl }[]` in the order sent, one signed URL per attachment to `PUT` the bytes to |
+| POST | `/api/v1/conversations/:id/messages` | Member of conversation, may post | Body `{ text, attachments?, threadRootId?, alsoInChannel?, clientId?, clipId? }`. `clipId` sends a clip: the clip must exist and not be deleted (else `invalid_input` "That clip was removed."), `text` may then be empty, and the message carries `media { kind: "clip", title, clipId, durationMs }` taken from the clips row, never from the client. `GET .../messages` sets `media.removed` on clip messages whose clip was deleted later. Up to 4,000 characters. A repeated `clientId` returns the first message instead of posting twice. When the message has attachments the response also carries `uploads`: `{ fileId, uploadUrl }[]` in the order sent, one signed URL per attachment to `PUT` the bytes to |
 | GET | `/api/v1/conversations/:id/search?q=` | Member of conversation | Search within one conversation |
 | GET | `/api/v1/conversations/:id/pins` | Member of conversation | Pinned messages, newest first |
 | POST | `/api/v1/conversations/:id/read` | Member of conversation | Mark read |
@@ -455,6 +455,21 @@ Voice channels and DM calls (decision 0016). Every route needs a signed-in sessi
 
 Each handler stays well inside 50 D1 queries and 50 subrequests: join makes 3 subrequests, track calls 2, presence 1.
 
+### Clips
+
+Short MP4 clips with sound for Chat and Meetings (`docs/01-product/clips-plan.md`). Client module: `clips`. Every route needs a signed-in session. A video and its optional poster are uploaded first through `/api/v1/files/upload-url` (`ownerModule` `clip`: MP4, up to 15 MB; `clip_poster`: JPEG or WebP, up to 300 KB; the ticket for a clip is refused early with `invalid_input` when the person's quota is already used up), then the clip is created from the two file ids. Both file kinds are readable by every signed-in person. Limits: 100 MB per person and 1 GB in total, counted on the stored size of active (not deleted) non-system clips; system clips count toward neither.
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/clips?tab=all&q=` | M | `ClipLibrary { clips, usage }`, newest first, at most 500. `tab=all` (default): system clips, public clips and the viewer's own private ones; Superadmins also see everyone's private clips. `tab=mine`: the viewer's own clips, public and private, never system ones. `q` matches the title (case-insensitive, `%` and `_` are plain characters). Deleted clips are left out. `usage` is `{ mineBytes, mineLimitBytes, totalBytes, totalLimitBytes }`. Three queries (clips, usage, owners) |
+| POST | `/api/v1/clips` | M | Body `CreateClipInput` (`title`, `visibility`, `videoFileId`, `posterFileId?`, `durationMs`, `width?`, `height?`, `system?`). 201 with the `Clip`. The files must be the caller's own confirmed uploads of the right module and type, not already used by a clip (`invalid_input`). The size is the stored file's. Over the person limit: `invalid_input` "You have used X MB of 100 MB. Delete a clip to make room."; over the library limit: "The clip library is full. Ask a Superadmin to clear some space." (`details.quota` is `person` or `total`). `system: true` is for Superadmins (403 otherwise): the clip has no owner and no quota. Not audited |
+| PATCH | `/api/v1/clips/:id` | Owner, S | Body `{ title?, visibility? }`. Returns the `Clip`. 403 for anyone else (Admins included); system clips: Superadmins only; 404 "This clip was removed." when deleted |
+| DELETE | `/api/v1/clips/:id` | Owner, S | 204. Soft delete (`deleted_at`, `deleted_by`) and the video and poster objects are removed from R2 at once, so the quota is free again. The `files` rows stay. A delete by anyone other than the owner (a Superadmin, or any delete of a system clip) writes an `audit_log` row `clip.deleted` (target type `clip`) in the same batch |
+| POST | `/api/v1/clips/remove` | S | Body `{ ids }` (1 to 200). Returns `{ removed, remaining }`. A call handles at most 25 clips (one batch with the soft delete and the audit rows, one R2 call that deletes all their objects), which keeps it inside 50 D1 queries and 50 subrequests. `remaining` holds the ids not yet handled: call again with them until it is empty. Unknown and already deleted ids are skipped and are not in `remaining`. One `clip.deleted` audit row per clip that was not the caller's own |
+| GET | `/api/v1/clips/:id/play` | M | `ClipPlayback { videoUrl, posterUrl, durationMs }` with 5-minute signed links. Any signed-in person may play any clip that is not deleted, by id (Private only hides it from lists). A deleted or unknown id gives 404 `not_found` "This clip was removed." |
+
+Chat: `POST /conversations/:id/messages` accepts `clipId` (see Chat). Voice: a meeting sound id may be `clip:<id>`; the room does not look clips up, the clients play them.
+
 ### Audit log
 
 Client module: `audit`. Append-only.
@@ -468,7 +483,7 @@ Client module: `audit`. Append-only.
 
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/v1/files/upload-url` | M | Body `{ fileName, contentType?, size, ownerModule }`; `ownerModule` is `card`, `chat`, `expense`, `fund`, `document` or `person_file`. Returns the file id and a signed upload URL (10 minutes) |
+| POST | `/api/v1/files/upload-url` | M | Body `{ fileName, contentType?, size, ownerModule }`; `ownerModule` is `card`, `chat`, `expense`, `fund`, `fund_call`, `document`, `person_file`, `leave`, `clip` or `clip_poster` (`clip` takes `video/mp4` up to 15 MB and is refused when the caller's clip quota is used up; `clip_poster` takes `image/jpeg` or `image/webp` up to 300 KB) Returns the file id and a signed upload URL (10 minutes) |
 | PUT | `/api/v1/files/:id/blob?exp=&sig=` | Signed URL | Upload target: streams the body into R2 and marks the file confirmed. The signature is the permission; no session needed |
 | POST | `/api/v1/files/:id/confirm` | M (uploader) | Checks the bytes are in R2 and records the size |
 | GET | `/api/v1/files/:id/url?download=1` | Depends on what the file is attached to | Signed download URL (5 minutes) after the owning module's access check; `not_found` otherwise. `download=1` (optional) makes the link save the file instead of showing it |

@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import type { ChatAttachmentInput, ChatPerson } from "@big-brain/types";
-import { Avatar, Composer, cx, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
+import { Video } from "lucide-react";
+import type { ChatAttachmentInput, ChatPerson, Clip } from "@big-brain/types";
+import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
 import { restoreDraft, storeDraft } from "../lib/composer-logic";
 import { useComposerPreference } from "../lib/composer-preference";
@@ -10,6 +11,7 @@ import { searchEmoji } from "../lib/emoji";
 import type { FormatResult } from "../lib/format-text";
 import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
+import { ClipsPicker } from "@/shared/clips/clips-picker";
 import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
 import { RichComposer, type RichComposerHandle } from "./rich-composer";
@@ -48,6 +50,8 @@ export interface MessageComposerProps {
    * Retry); return a promise to keep the text until it resolves, and on failure.
    */
   onSend: (text: string, attachments: ChatAttachmentInput[]) => void | Promise<void>;
+  /** Sends a clip from the library as its own message (empty text). Shows the Clips button when set. */
+  onSendClip?: (clip: { id: string; title: string; durationMs: number }) => void | Promise<void>;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -63,10 +67,12 @@ export function MessageComposer({
   disabled,
   disabledReason,
   onSend,
+  onSendClip,
   onEditLast,
   autoFocus,
   className,
 }: MessageComposerProps) {
+  const { toast } = useToast();
   const listId = useId();
   const isDesktop = useIsDesktop();
   const preference = useComposerPreference();
@@ -81,6 +87,7 @@ export function MessageComposer({
   const [active, setActive] = useState(0);
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [clipsOpen, setClipsOpen] = useState(false);
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -265,6 +272,11 @@ export function MessageComposer({
             className="w-full"
           />
           {isDesktop && !disabled && <FormatToolbar composer={plainComposer} />}
+          {onSendClip && !disabled && (
+            <div className="flex justify-end pt-1">
+              <IconButton label="Send a clip" icon={Video} size="sm" onClick={() => setClipsOpen(true)} />
+            </div>
+          )}
         </>
       ) : (
         <RichComposer
@@ -283,10 +295,25 @@ export function MessageComposer({
           onSuggestionKey={onSuggestionKey}
           onEmoji={() => setPickerOpen(true)}
           onEditLast={onEditLast}
+          onClips={onSendClip ? () => setClipsOpen(true) : undefined}
           disabled={disabled}
           disabledReason={disabledReason ?? undefined}
           draftHint={hint}
           className="w-full"
+        />
+      )}
+      {onSendClip && (
+        <ClipsPicker
+          open={clipsOpen}
+          onClose={() => setClipsOpen(false)}
+          onPick={async (clip: Clip) => {
+            setClipsOpen(false);
+            try {
+              await onSendClip({ id: clip.id, title: clip.title, durationMs: clip.durationMs });
+            } catch {
+              toast({ title: "Clip not sent. Check your connection and send it again.", tone: "danger" });
+            }
+          }}
         />
       )}
       <EmojiPicker

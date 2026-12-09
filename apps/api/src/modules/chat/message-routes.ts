@@ -5,6 +5,7 @@ import type { AppEnv } from "../../env";
 import { forbidden } from "../../common/errors";
 import { requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
+import { markRemovedClips } from "../clips/service";
 import { requireAccess, requireMessageAccess } from "./access";
 import { callConversation } from "./do-client";
 import type { DoPageResult, DoThreadResult, DoWriteResult } from "./do-types";
@@ -20,6 +21,7 @@ messageRoutes.get("/v1/conversations/:id/messages", async (c) => {
   const { conv } = await requireAccess(c, viewer, c.req.param("id"));
   const { before } = parseQuery(c, messagesQuery);
   const page = await callConversation<DoPageResult>(c, conv.id, viewer.id, { op: "messages", ...(before ? { before } : {}) });
+  await markRemovedClips(c.var.db, page.items);
   return c.json(page satisfies ChatMessagePage);
 });
 

@@ -12,7 +12,7 @@ interface ConversationEventsOptions {
   /** Whether the log is following the newest message. */
   stick: MutableRefObject<boolean>;
   /** The latest callbacks, read when an event arrives. */
-  live: MutableRefObject<{ markRead: () => void; upsert: (record: ChatMessageRecord) => void; viewerId: string }>;
+  live: MutableRefObject<{ markRead: () => void; upsert: (record: ChatMessageRecord) => void; viewerId: string; onLiveClip?: (record: ChatMessageRecord) => void }>;
 }
 
 /** Live events for the open conversation: typing, new and changed messages, and thread reply counts. */
@@ -42,6 +42,8 @@ export function useConversationEvents({ channelId, setPage, setTyping, setNewBel
         }));
         return;
       }
+      // Decide autoplay before the row mounts: only a clip that arrives live may play itself.
+      if (event.type === "message") live.current.onLiveClip?.(record);
       live.current.upsert(record);
       if (event.type === "message" && record.author?.id !== live.current.viewerId) {
         if (stick.current && document.visibilityState === "visible") live.current.markRead();

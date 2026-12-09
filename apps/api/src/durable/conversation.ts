@@ -150,7 +150,7 @@ export class Conversation extends DurableObject<Env> {
 
   private async send(req: Extract<DoRequest, { op: "send" }>): Promise<DoWriteResult> {
     const text = req.text.trim();
-    if (!text && req.attachments.length === 0) invalid("Write a message or attach a file.");
+    if (!text && req.attachments.length === 0 && !req.media) invalid("Write a message or attach a file.");
     if (text.length > MESSAGE_MAX_CHARS) invalid("Messages can be up to 4,000 characters. Split it into two.");
     if (req.clientId) {
       const existing = this.store.byClientId(req.viewerId, req.clientId);
@@ -167,13 +167,13 @@ export class Conversation extends DurableObject<Env> {
       id: newMessageId(req.conversationId, createdAt),
       author_id: req.viewerId,
       client_id: req.clientId ?? null,
-      kind: "text",
+      kind: req.media?.kind ?? "text",
       system_event: null,
       body: text,
       mentions: JSON.stringify(parsed.ids.slice(0, 50)),
       mentions_everyone: parsed.everyone ? 1 : 0,
       is_bot: 0,
-      media: null,
+      media: req.media ? JSON.stringify(req.media) : null,
       attachments: JSON.stringify(req.attachments),
       thread_root_id: root?.id ?? null,
       also_in_channel: root && req.alsoInChannel ? 1 : 0,

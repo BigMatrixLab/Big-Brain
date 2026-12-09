@@ -16,6 +16,7 @@ import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
 import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
 import { httpSearchApi, mockSearchApi, type SearchApi } from "./modules/search";
+import { httpClipsApi, mockClipsApi, type ClipsApi } from "./modules/clips";
 import { httpTimelineApi, mockTimelineApi, type TimelineApi } from "./modules/timeline";
 
 export type ApiClientOptions = { mode: "mock" } | ({ mode: "http" } & HttpOptions);
@@ -43,6 +44,8 @@ export interface ApiClient {
   search: SearchApi;
   /** Activity timelines of a person and of a project, merged from the modules' history. */
   timeline: TimelineApi;
+  /** The Clips library: short MP4 clips with sound for chat and meetings. */
+  clips: ClipsApi;
   /** Download links for stored files (card attachments, chat files, receipts). */
   files: FilesApi;
 }
@@ -67,6 +70,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       voice: mockVoiceApi(),
       search: mockSearchApi(),
       timeline: mockTimelineApi(),
+      clips: mockClipsApi(),
       files: mockFilesApi(),
     };
   }
@@ -89,6 +93,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     voice: httpVoiceApi(http),
     search: httpSearchApi(http),
     timeline: httpTimelineApi(http),
+    clips: httpClipsApi(http),
     files: httpFilesApi(http),
   };
 }

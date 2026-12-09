@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatMessageRecord, ChatSystemEvent } from "@big-brain/types";
+import type { ChatAttachment, ChatClipMedia, ChatMessageRecord, ChatSystemEvent } from "@big-brain/types";
 
 /*
  * What the Worker and a conversation's Durable Object say to each other.
@@ -18,7 +18,7 @@ export interface DoBase {
 
 export type DoOp =
   | { op: "messages"; before?: string }
-  | { op: "send"; text: string; attachments: ChatAttachment[]; threadRootId?: string; alsoInChannel?: boolean; clientId?: string }
+  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string }
   | { op: "system"; event: ChatSystemEvent; text: string }
   | { op: "edit"; messageId: string; text: string }
   | { op: "delete"; messageId: string }

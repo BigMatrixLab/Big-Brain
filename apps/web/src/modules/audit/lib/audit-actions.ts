@@ -104,6 +104,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "chat.category_created": { label: "Chat category created", icon: Plus, category: "other" },
   "chat.category_renamed": { label: "Chat category renamed", icon: Pencil, category: "other" },
   "chat.category_deleted": { label: "Chat category deleted", icon: Trash2, category: "other" },
+  "clip.deleted": { label: "Clip deleted", icon: Trash2, category: "other" },
   "voice.room_created": { label: "Voice lounge created", icon: Headphones, category: "other" },
   "voice.room_updated": { label: "Voice room changed", icon: Headphones, category: "other" },
   "voice.room_access_changed": { label: "Meeting room access changed", icon: Headphones, category: "other" },

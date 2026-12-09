@@ -9,6 +9,7 @@ import { api } from "@/shared/api/client";
 import { useDownloadFile } from "@/shared/files/use-download-file";
 import { canPreview, previewKind } from "@/shared/files/preview-kinds";
 import { ChatImage } from "./chat-image";
+import { MessageClip } from "./message-clip";
 import { MessageEditor } from "./message-editor";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
@@ -102,6 +103,7 @@ export const MessageRow = memo(function MessageRow({
 
   const live = Boolean(record);
   const sound = record?.media?.kind === "sound" ? record.media.title : null;
+  const clip = record?.media?.kind === "clip" && record.media.clipId ? record.media : null;
 
   return (
     <div
@@ -130,6 +132,7 @@ export const MessageRow = memo(function MessageRow({
         canOpenFile={canOpenInDrawer}
         renderImage={(file, options) => <ChatImage file={file} settled={options.settled} open={options.open} />}
       />
+      {clip?.clipId && <MessageClip messageId={data.id} clipId={clip.clipId} title={clip.title} durationMs={clip.durationMs ?? 0} />}
       {sound && (
         <div className="pb-1 pl-16">
           <Button size="sm" variant="secondary" icon={Volume2} onClick={() => playSoundEffect()}>

@@ -1,4 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
+import { CLIP_MAX_FILE_BYTES, CLIP_POSTER_MAX_BYTES } from "@big-brain/types";
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv, Env } from "../env";
@@ -46,6 +47,15 @@ export const FILE_LIMITS: Record<string, number> = {
   leave: 10 * 1024 * 1024,
   person_file: 10 * 1024 * 1024,
   library_file: 25 * 1024 * 1024,
+  // Clips (docs/01-product/clips-plan.md).
+  clip: CLIP_MAX_FILE_BYTES,
+  clip_poster: CLIP_POSTER_MAX_BYTES,
+};
+
+/** Modules that only accept some content types. Checked when the upload ticket is made. */
+export const FILE_TYPES: Record<string, string[]> = {
+  clip: ["video/mp4"],
+  clip_poster: ["image/jpeg", "image/webp"],
 };
 
 const UPLOAD_TTL_MS = 10 * 60 * 1000;
@@ -94,8 +104,11 @@ export interface UploadRequest {
  */
 export async function createUpload(c: Context<AppEnv>, viewer: Viewer, input: UploadRequest): Promise<{ fileId: string; uploadUrl: string; expiresAt: string }> {
   const limit = FILE_LIMITS[input.ownerModule] ?? 10 * 1024 * 1024;
+  const types = FILE_TYPES[input.ownerModule];
+  if (types && !types.includes(input.contentType)) invalid("That file type is not allowed here.", { contentType: `Use ${types.map((t) => t.split("/")[1]?.toUpperCase()).join(" or ")}.` });
   if (input.size <= 0) invalid("The file is empty.", { size: "Choose a file with content." });
-  if (input.size > limit) invalid(`Files here can be up to ${Math.round(limit / 1024 / 1024)} MB.`, { size: `Choose a file up to ${Math.round(limit / 1024 / 1024)} MB.` });
+  const limitText = limit < 1024 * 1024 ? `${Math.round(limit / 1024)} KB` : `${Math.round(limit / 1024 / 1024)} MB`;
+  if (input.size > limit) invalid(`Files here can be up to ${limitText}.`, { size: `Choose a file up to ${limitText}.` });
   const db: Db = c.var.db;
   const now = Date.now();
   const fileId = newId("fil", now);
