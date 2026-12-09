@@ -147,15 +147,6 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     if (takeFiles(Array.from(event.dataTransfer.files))) event.preventDefault();
   };
 
-  const startMention = () => {
-    const box = input.current;
-    if (!box) return;
-    const text = box.getText();
-    // "@" needs a space or the start of the line before it to open the people menu.
-    box.focus();
-    box.insertText(text === "" || /\s$/.test(text) ? "@" : " @");
-  };
-
   return (
     <div
       className={cx("bb-composer bb-cut group w-full", disabled && "cursor-not-allowed bg-surface-raised", className)}
@@ -196,7 +187,6 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           disabled={disabled}
           accept={accept}
           onAttachFiles={onAttachFiles}
-          onMention={onMentionQuery ? startMention : undefined}
           onEmoji={onEmoji}
           onClips={onClips}
           onSound={onSound}

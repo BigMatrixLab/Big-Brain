@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { AtSign, FileText, Paperclip, SmilePlus, Video, Volume2, X } from "lucide-react";
+import { FileText, Paperclip, SmilePlus, Video, Volume2, X } from "lucide-react";
 import { IconButton, cx, type ComposerAttachment } from "@big-brain/ui";
 
 /** Files chosen for this message, as removable chips above the text. */
@@ -36,14 +36,13 @@ export interface ComposerButtonsProps {
   disabled?: boolean;
   accept?: string;
   onAttachFiles?: (files: File[]) => void;
-  onMention?: () => void;
   onEmoji?: () => void;
   onClips?: () => void;
   onSound?: () => void;
 }
 
-/** Attach, Mention, Emoji, Clips and Sound effect. */
-export function ComposerButtons({ disabled, accept, onAttachFiles, onMention, onEmoji, onClips, onSound }: ComposerButtonsProps) {
+/** Attach, Emoji, Clips and Sound effect. Typing "@" opens the people menu. */
+export function ComposerButtons({ disabled, accept, onAttachFiles, onEmoji, onClips, onSound }: ComposerButtonsProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -66,7 +65,6 @@ export function ComposerButtons({ disabled, accept, onAttachFiles, onMention, on
           />
         </>
       )}
-      {onMention && <IconButton label="Mention someone" icon={AtSign} size="sm" disabled={disabled} onClick={onMention} />}
       {onEmoji && <IconButton label="Emoji" icon={SmilePlus} size="sm" disabled={disabled} onClick={onEmoji} />}
       {onClips && <IconButton label="Send a clip" icon={Video} size="sm" disabled={disabled} onClick={onClips} />}
       {onSound && <IconButton label="Sound effect" icon={Volume2} size="sm" disabled={disabled} onClick={onSound} />}

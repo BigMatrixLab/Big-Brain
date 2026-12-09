@@ -711,6 +711,8 @@ body { counter-reset: bb-card; }
 .bb-avatar__presence.is-off { background: var(--hud-mark); }
 .bb-avatars { display: inline-flex; gap: 3px; }
 .bb-name { color: var(--hud-text); font-weight: 600; }
+/* Chat senders keep their role colour (lifted for the dark panel, darkened in FUI light). */
+.bb-msg__head .bb-name { color: var(--role-lit); }
 .bb-role { display: inline-flex; align-items: center; height: 20px; padding: 0 7px 0 8px; background: var(--hud-chip); box-shadow: inset 3px 0 0 var(--role-lit); color: var(--mark-ink); font-family: var(--font-display); font-size: 10px; font-weight: 600; font-stretch: 92%; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .bb-role__admin { margin-left: 4px; display: inline-flex; color: var(--role-lit); }
 .bb-role__admin .bb-ico { width: 11px; height: 11px; }

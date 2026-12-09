@@ -155,7 +155,8 @@ describe("RichComposer", () => {
     const ref = createRef<RichComposerHandle>();
     mount({ onAttachFiles: () => {}, onMentionQuery: () => {}, onEmoji: () => {} }, ref);
     const names = Array.from(host!.querySelectorAll("button")).map((b) => b.getAttribute("aria-label"));
-    expect(names).toEqual(expect.arrayContaining(["Attach file", "Mention someone", "Emoji", "Send"]));
+    expect(names).toEqual(expect.arrayContaining(["Attach file", "Emoji", "Send"]));
+    expect(names).not.toContain("Mention someone");
     await act(async () => ref.current!.insertText("🙂"));
     expect(area().value).toBe("🙂");
   });
