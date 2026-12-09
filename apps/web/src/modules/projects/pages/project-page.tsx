@@ -15,12 +15,13 @@ import { PageError } from "@/shell/states";
 import { ProjectHeader } from "../components/project-hero";
 import { MoneyTab } from "../components/hub/money-tab";
 import { ProjectLogbookTab } from "../components/hub/logbook-tab";
+import { NotesTab } from "../components/notes/notes-tab";
 import { ProjectSettings } from "../components/project-settings";
 import { ActivityTab, ChatTab, FilesTab, MeetingsTab, OverviewTab } from "../components/project-tabs";
 
 const CRUMBS = [{ label: "Projects", href: routes.projects }];
 // Board is its own page (routes.board); the project page holds the other sections.
-const TAB_IDS = ["overview", "chat", "files", "meetings", "logbook", "money", "activity", "settings"] as const;
+const TAB_IDS = ["overview", "chat", "files", "notes", "meetings", "logbook", "money", "activity", "settings"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 function parseTab(raw: string | null): TabId {
@@ -120,6 +121,8 @@ function ProjectView({ project, onChange, tab }: { project: Project; onChange: (
           <ChatTab project={project} />
         ) : current === "files" ? (
           <FilesTab project={project} />
+        ) : current === "notes" ? (
+          <NotesTab project={project} />
         ) : current === "meetings" ? (
           <MeetingsTab project={project} />
         ) : current === "logbook" ? (

@@ -33,7 +33,9 @@ for (const theme of ["standard", "fui"]) {
     theme === "standard"
       ? STANDARD_V4.map((n) => join(source, theme, "v4", `${n}.css`)).filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n")
       : "";
-  let body = `${components}\n${overrides}\n${voice}\n${v4 ? `${v4}\n` : ""}${standardVoice}`;
+  // The note reader (markdown-doc.css) is shared: both themes get it, built from tokens only.
+  const markdownDoc = readFileSync(join(source, "standard", "v4", "markdown-doc.css"), "utf8");
+  let body = `${components}\n${overrides}\n${voice}\n${v4 ? `${v4}\n` : ""}${standardVoice}\n${markdownDoc}`;
   let light = "";
   if (theme === "fui") {
     // FUI light mode: neutral literals become var(--fl-N, literal), and a light block

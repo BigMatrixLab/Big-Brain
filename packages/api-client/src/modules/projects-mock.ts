@@ -1,5 +1,6 @@
 import { mockList, mockRead, mockWrite, notFound } from "../mock/transport";
 import { mockCardChat } from "./projects-chat";
+import { mockProjectNotes } from "./project-notes";
 import { mockProjectHub } from "./projects-hub";
 import type { ProjectsApi } from "./projects";
 import { boardRow, cardDetail, cardRow, projectRow, projectView, requireSee } from "./projects-mock-views";
@@ -39,6 +40,7 @@ export function mockProjectsApi(): ProjectsApi {
       requireSee(p);
       return { id: p.id, key: p.key, memberIds: p.members.map((m) => m.personId) };
     }),
+    notes: mockProjectNotes(),
     list: (query) => mockList(() => listProjects(query), () => []),
     get: (id) =>
       mockRead(() => {
