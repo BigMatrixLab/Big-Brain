@@ -4,10 +4,12 @@ import { qs } from "../http";
 import { uploadFile } from "../files";
 import { httpCardChat, type CardChatApi } from "./projects-chat";
 import { httpProjectHub, type ProjectHubApi } from "./projects-hub";
+import { httpProjectNotes, type ProjectNotesApi } from "./project-notes";
 import { addLane, addMember, createCard, moveLane, record, removeMember, setMemberRole, updateLane } from "./projects-mock-writes";
 import { addAttachment, addChecklistItem, addComment, editComment, moveCard, moveChecklistItem, removeChecklistItem, updateCard, updateChecklistItem, watchCard } from "./projects-mock-cards";
 
-export { projectKey, mentionHandle, placeAt, resetMockProjects } from "./projects-mock-data";
+export { projectKey, mentionHandle, placeAt } from "./projects-mock-data";
+export { resetMockProjects } from "./projects-mock-reset";
 export { mockProjectsSnapshot, mockCardsSnapshot } from "./projects-mock-views";
 export type { MockProjectSnapshot, MockCardSnapshot } from "./projects-mock-views";
 export { mockMakeCardFor, mockCardRef, mockCanMakeCards } from "./projects-mock-cards";
@@ -71,6 +73,9 @@ export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   addFile(projectId: string, input: AttachmentInput): Promise<ProjectFile>;
   /** Deletes a project file (the uploader, Admins and Superadmins). It comes off every card it sat on. */
   deleteFile(projectId: string, projectFileId: string): Promise<void>;
+
+  /** The project's Notes tab. */
+  notes: ProjectNotesApi;
 }
 
 // ---------- HTTP ----------
@@ -82,6 +87,7 @@ export function httpProjectsApi(http: Http): ProjectsApi {
   return {
     ...httpProjectHub(http),
     ...httpCardChat(http),
+    notes: httpProjectNotes(http),
     list: (query = {}) => items(http.get(`/v1/projects${qs({ entity: query.entity, status: query.status, q: query.search })}`)),
     get: (id) => http.get(`/v1/projects/${enc(id)}`),
     create: (input) => http.post("/v1/projects", input),

@@ -2,6 +2,7 @@ export * from "./core";
 export * from "./auth";
 export * from "./people";
 export * from "./projects";
+export * from "./project-notes";
 export * from "./chat";
 export * from "./meetings";
 export * from "./logbook";

@@ -7,6 +7,7 @@ import { routes as cards } from "./card-routes";
 import { routes as files } from "./file-routes";
 import "./files";
 import { routes as hub } from "./hub-routes";
+import { routes as notes } from "./notes-routes";
 import { routes as projects } from "./project-routes";
 import { routes as timeline } from "./timeline-routes";
 
@@ -19,5 +20,6 @@ routes.route("/", cards);
 routes.route("/", cardDetails);
 routes.route("/", cardChat);
 routes.route("/", files);
+routes.route("/", notes);
 routes.route("/", hub);
 routes.route("/", timeline);

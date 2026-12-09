@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { AnchorHTMLAttributes } from "react";
-import { AlarmClock, BookOpen, Calendar, CircleCheck, Columns3, FileText, History, LayoutDashboard, ListChecks, MessageSquare, Settings, Users, Wallet } from "lucide-react";
+import { AlarmClock, BookOpen, Calendar, CircleCheck, Columns3, FileText, History, LayoutDashboard, ListChecks, MessageSquare, ScrollText, Settings, Users, Wallet } from "lucide-react";
 
 import type { Board, CardSummary, Project } from "@big-brain/types";
 import { LinkTabs, MiniBars, MiniRanks, MiniSplit, StatCard, StatusTag, type LinkTabItem } from "@big-brain/ui";
@@ -13,7 +13,7 @@ import { daysUntil } from "../lib/board";
 import { entityLabel, joinNames, leadsOf, plural } from "../lib/project";
 
 /** Sections of a project. Overview, Chat, Files, Meetings, Log Book, Money (Superadmins), Activity and Settings live on the project page; Board is its own page. */
-export type ProjectSection = "overview" | "board" | "chat" | "files" | "meetings" | "logbook" | "money" | "activity" | "settings";
+export type ProjectSection = "overview" | "board" | "chat" | "files" | "notes" | "meetings" | "logbook" | "money" | "activity" | "settings";
 
 /** Tab links keep the scroll position; the page below changes, not the header. */
 function TabLink(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
@@ -57,6 +57,7 @@ export function ProjectHeader({ project, current }: { project: Project; current:
     ...(boardId ? [{ id: "board", label: "Board", icon: Columns3, href: projectSectionHref(project, "board") }] : []),
     { id: "chat", label: "Chat", icon: MessageSquare, href: projectSectionHref(project, "chat") },
     { id: "files", label: "Files", icon: FileText, href: projectSectionHref(project, "files") },
+    { id: "notes", label: "Notes", icon: ScrollText, href: projectSectionHref(project, "notes") },
     { id: "meetings", label: "Meetings", icon: Calendar, href: projectSectionHref(project, "meetings") },
     { id: "logbook", label: "Log Book", icon: BookOpen, href: projectSectionHref(project, "logbook") },
     ...(can("superadmin") ? [{ id: "money", label: "Money", icon: Wallet, href: projectSectionHref(project, "money") }] : []),

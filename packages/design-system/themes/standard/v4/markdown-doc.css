@@ -1,0 +1,49 @@
+/* Note reader (.bb-mdoc): rendered Markdown in project notes. Tokens only, so Standard light, dark and FUI all work.
+   sync-themes.mjs adds this file to both themes. */
+.bb-mdoc { max-width: 78ch; color: var(--text); font: 400 15px/1.65 var(--font-body); overflow-wrap: anywhere; text-align: left; }
+.bb-mdoc > :first-child { margin-top: 0; }
+.bb-mdoc > :last-child { margin-bottom: 0; }
+.bb-mdoc p { margin: 0 0 12px; text-align: left; }
+.bb-mdoc .bb-mdoc__h { margin: 24px 0 8px; color: var(--text); font-weight: 650; line-height: 1.3; letter-spacing: normal; text-transform: none; scroll-margin-top: 16px; }
+.bb-mdoc h1.bb-mdoc__h { margin-top: 0; padding-bottom: 8px; border-bottom: 1px solid var(--separator); font-size: 26px; }
+.bb-mdoc h2.bb-mdoc__h { font-size: 21px; }
+.bb-mdoc h3.bb-mdoc__h { font-size: 17px; }
+.bb-mdoc h4.bb-mdoc__h { color: var(--text-muted); font-size: 15px; }
+.bb-mdoc a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.bb-mdoc a:hover { text-decoration-thickness: 2px; }
+.bb-mdoc a:focus-visible, .bb-mdoc__copy:focus-visible, .bb-mdoc__check:focus-visible, .bb-mdoc__table:focus-visible, .bb-mdoc__pre:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.bb-mdoc ul, .bb-mdoc ol { margin: 0 0 12px; padding-left: 24px; }
+.bb-mdoc ul { list-style: disc; }
+.bb-mdoc ol { list-style: decimal; }
+.bb-mdoc li { margin: 4px 0; padding-left: 2px; }
+.bb-mdoc li > :is(ul, ol) { margin: 4px 0 0; }
+.bb-mdoc li > p { margin: 0 0 4px; }
+.bb-mdoc li:has(> .bb-mdoc__check) { list-style: none; margin-left: -22px; }
+.bb-mdoc__check { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; accent-color: var(--accent); }
+.bb-mdoc__check:not(:disabled) { cursor: pointer; }
+.bb-mdoc blockquote { margin: 0 0 12px; padding: 2px 0 2px 14px; border-left: 3px solid var(--accent-text); color: var(--text-muted); }
+.bb-mdoc blockquote > :last-child { margin-bottom: 0; }
+.bb-mdoc hr { height: 0; margin: 20px 0; border: 0; border-top: 1px solid var(--separator); }
+.bb-mdoc code { padding: 1px 5px; border-radius: var(--radius-sm); background: var(--surface-raised); font: 500 0.9em/1.3 var(--font-mono); overflow-wrap: anywhere; }
+.bb-mdoc__codewrap { position: relative; margin: 0 0 12px; }
+.bb-mdoc__pre { margin: 0; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--separator); border-radius: var(--radius-md); background: var(--surface-raised); font: 400 13px/1.55 var(--font-mono); white-space: pre; }
+.bb-mdoc__pre code { padding: 0; background: none; font: inherit; overflow-wrap: normal; }
+.bb-mdoc__copy { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 8px; border: 1px solid var(--separator); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); font: 500 12px/1 var(--font-body); cursor: pointer; }
+.bb-mdoc__copy:hover, .bb-mdoc__copy[data-copied] { color: var(--text); }
+.bb-mdoc__table { margin: 0 0 12px; overflow-x: auto; border: 1px solid var(--separator); border-radius: var(--radius-md); }
+.bb-mdoc table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.bb-mdoc th, .bb-mdoc td { padding: 8px 12px; border: 1px solid var(--separator); text-align: left; vertical-align: top; }
+.bb-mdoc th { background: var(--surface-raised); color: var(--text); font-weight: 600; white-space: nowrap; }
+.bb-mdoc tbody tr:nth-child(even) td { background: var(--surface-raised); }
+.bb-mdoc__table table :is(th, td):first-child { border-left: 0; }
+.bb-mdoc__table table :is(th, td):last-child { border-right: 0; }
+.bb-mdoc__table table tr:first-child :is(th, td) { border-top: 0; }
+.bb-mdoc__table table tr:last-child :is(th, td) { border-bottom: 0; }
+.bb-mdoc__img { display: block; max-width: 100%; height: auto; margin: 0 0 12px; border-radius: var(--radius-md); }
+.bb-mdoc--loading { display: grid; gap: 10px; }
+.bb-mdoc__skeleton { display: block; height: 14px; border-radius: var(--radius-sm); background: var(--surface-raised); animation: bb-doc-pulse 1.4s ease-in-out infinite; }
+.bb-mdoc__skeleton:first-child { width: 40%; height: 22px; }
+.bb-mdoc__skeleton:last-child { width: 70%; }
+@keyframes bb-doc-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .bb-mdoc__skeleton { animation: none; } }
+@media (pointer: coarse) { .bb-mdoc__copy { min-height: 44px; min-width: 44px; justify-content: center; } .bb-mdoc__check { width: 22px; height: 22px; } }
