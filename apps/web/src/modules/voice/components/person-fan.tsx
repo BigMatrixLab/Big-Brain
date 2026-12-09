@@ -11,8 +11,8 @@ import { useVoice } from "./voice-provider";
 
 /*
  * Everyone else while a share is watched: a MacBook-style notch on the stage's right edge shows how many are in
- * the meeting (a red dot when another share is live). Opening it fans their cards out of the edge as holograms on
- * a tilted, curved arc; scroll, drag or the arrow keys turn it, about five are in full view and the rest fade along
+ * the meeting (a red dot when another share is live). Opening it fans their cards out of the edge on a gently tilted,
+ * curved arc; scroll, drag or the arrow keys turn it, about five are in full view and the rest fade along
  * the curve. A share in a card is watched by clicking it. Escape or a click beside the arc folds it away.
  */
 export function PeopleNotch({ people, streams, skip }: { people: RoomPerson[]; streams: RoomStream[]; skip: readonly string[] }) {
@@ -112,7 +112,7 @@ function PersonFan({
         if (!d.moved && Math.abs(e.clientY - d.y) < 6) return;
         d.moved = true;
         setDragging(true);
-        setCenter(clamp(d.start - (e.clientY - d.y) / 118));
+        setCenter(clamp(d.start - (e.clientY - d.y) / 142));
       }}
       onPointerUp={() => {
         drag.current = null;

@@ -195,8 +195,8 @@
 
 /* ---------- The notch: everyone else while a share is watched ----------
    A MacBook-style notch on the stage's right edge with the head count (a red dot when another share is live).
-   It joins the edge with two inverted curves. Opening it fans the cards out of the edge on a tilted, curved arc,
-   as holograms: see-through tinted glass, a cyan edge glow, scan lines and a sheen. */
+   It joins the edge with two inverted curves. Opening it fans the cards out of the edge on a gently tilted,
+   curved arc: solid rounded cards with a hairline edge and a soft shadow. */
 .bb-vc-nook { position: absolute; inset: 0; z-index: 6; pointer-events: none; --notch: #060607; }
 .bb-vc-nook > * { pointer-events: auto; }
 .bb-vc-notch { position: absolute; top: 50%; right: calc(-1 * var(--vc-main-pad, 16px)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 38px; height: 92px; margin-top: -46px; padding: 0 0 0 2px; border: 0; border-radius: 16px 0 0 16px; background: var(--notch); color: #f2f4f4; cursor: pointer; transition: width 200ms cubic-bezier(0.22, 0.9, 0.24, 1), height 200ms cubic-bezier(0.22, 0.9, 0.24, 1), margin 200ms cubic-bezier(0.22, 0.9, 0.24, 1); }
@@ -215,13 +215,12 @@
 .bb-vc-fan > li { position: absolute; left: 0; top: -66px; width: 236px; height: 132px; container-type: size; transition: transform 560ms cubic-bezier(0.22, 0.9, 0.24, 1), opacity 360ms ease; will-change: transform, opacity; touch-action: none; }
 .bb-vc-fan > li[aria-hidden="true"] { pointer-events: none; }
 .bb-vc-fan.is-drag > li { transition: transform 110ms linear, opacity 110ms linear; }
-.bb-vc-fan .bb-vc-pc { height: 100%; background: linear-gradient(140deg, color-mix(in srgb, var(--pc-tint) 34%, rgba(8, 18, 28, 0.5)), rgba(8, 14, 22, 0.32)); -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%); box-shadow: inset 0 0 0 1px rgba(150, 230, 255, 0.42), 0 0 22px -6px rgba(80, 200, 255, 0.55), 0 18px 40px -18px rgba(0, 0, 0, 0.7); color: #eaf8ff; }
-.bb-vc-fan .bb-vc-pc.has-media { background: rgba(6, 12, 18, 0.7); }
-.bb-vc-fan .bb-vc-pc::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(170, 235, 255, 0.07) 0 1px, transparent 1px 3px), linear-gradient(115deg, transparent 28%, rgba(150, 230, 255, 0.2) 44%, rgba(255, 140, 230, 0.12) 54%, transparent 70%); mix-blend-mode: screen; }
-.bb-vc-fan .bb-vc-pc.is-speaking { box-shadow: inset 0 0 0 2px var(--success), 0 0 24px -4px color-mix(in srgb, var(--success) 70%, transparent); }
-.bb-vc-fan .bb-vc-pc__media, .bb-vc-fan .bb-vc-pc__screen { opacity: 0.88; }
-.bb-vc-fan__count { position: absolute; top: -16px; right: 276px; display: flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: rgba(12, 14, 18, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #eaf8ff; font: 500 12px/16px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; animation: bb-vc-fade 300ms ease both; }
-.bb-vc-fan__back { position: absolute; top: 4px; right: 40px; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(12, 14, 18, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(150, 230, 255, 0.3); color: #eaf8ff; font: 600 12px/1 var(--font-body); cursor: pointer; animation: bb-vc-fade 300ms ease both; }
+.bb-vc-fan .bb-vc-pc { height: 100%; border-radius: 16px; background: color-mix(in srgb, var(--pc-tint) 22%, #141417); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 48px -20px rgba(0, 0, 0, 0.75), 0 2px 8px -2px rgba(0, 0, 0, 0.4); color: #fff; }
+.bb-vc-fan .bb-vc-pc.has-media { background: #0c0c0e; }
+.bb-vc-fan .bb-vc-pc.is-speaking { box-shadow: inset 0 0 0 2px var(--success), 0 24px 48px -20px rgba(0, 0, 0, 0.75); }
+.bb-vc-fan .bb-vc-pc:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 28px 56px -20px rgba(0, 0, 0, 0.8); }
+.bb-vc-fan__count { position: absolute; top: -16px; right: 276px; display: flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: rgba(12, 14, 18, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; font: 500 12px/16px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; animation: bb-vc-fade 300ms ease both; }
+.bb-vc-fan__back { position: absolute; top: 4px; right: 40px; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(12, 14, 18, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); color: #fff; font: 600 12px/1 var(--font-body); cursor: pointer; animation: bb-vc-fade 300ms ease both; }
 .bb-vc-fan__back:hover { background: rgba(12, 14, 18, 0.8); }
 .bb-vc-fan__back:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .bb-vc-fan__back .bb-ico { width: 15px; height: 15px; }

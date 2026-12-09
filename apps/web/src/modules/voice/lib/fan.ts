@@ -5,10 +5,10 @@ export function fanSlot(i: number, center: number): { transform: string; opacity
   const d = i - center;
   const a = Math.abs(d);
   const visible = a <= 3.2;
-  const y = d * 118 - Math.sign(d) * a * a * 6;
+  const y = d * 142 - Math.sign(d) * a * a * 6;
   const x = -a * a * 14;
-  const rotY = -24 - a * 4;
-  const rotZ = d * 4;
+  const rotY = -10 - a * 3;
+  const rotZ = d * 1.5;
   return {
     transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${(-a * 60).toFixed(1)}px) rotateY(${rotY}deg) rotateZ(${rotZ.toFixed(1)}deg)`,
     opacity: visible ? Math.max(0, 1 - Math.max(0, a - 1.6) * 0.55) : 0,
