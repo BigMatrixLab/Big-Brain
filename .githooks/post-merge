@@ -1,0 +1,24 @@
+#!/bin/sh
+# Runs after every `git pull` or `git merge` (enabled by `pnpm install`).
+# When the pull changed pnpm-lock.yaml, installs the new packages so typecheck,
+# tests and the pre-push checks don't fail on packages that were never linked.
+
+# Same Windows launcher workaround as .githooks/pre-push.
+run_pnpm() {
+  shim=$(command -v pnpm 2>/dev/null)
+  exe="$(dirname "$shim")/node_modules/pnpm/pnpm.exe"
+  if [ -n "$shim" ] && [ -f "$exe" ]; then
+    "$exe" "$@"
+  else
+    pnpm "$@"
+  fi
+}
+
+if git diff --name-only ORIG_HEAD HEAD 2>/dev/null | grep -q '^pnpm-lock.yaml$'; then
+  echo "pnpm-lock.yaml changed: installing packages (pnpm install --frozen-lockfile)..."
+  if ! run_pnpm install --frozen-lockfile; then
+    echo ""
+    echo "Install failed. Run pnpm install yourself before working on this branch."
+  fi
+fi
+exit 0

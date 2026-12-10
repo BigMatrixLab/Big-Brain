@@ -48,7 +48,7 @@ GitHub Actions is switched off for this repository, so the checks run on your co
 
 - After `pnpm install`, every `git push` first runs `pnpm check:fast` (typecheck and tests, about 2 minutes). If anything fails, the push stops and the errors show above.
 - Before a bigger change, also run `pnpm check` to include the browser tests.
-- After `git pull`, run `pnpm install` again: new packages from teammates are not linked until you do.
+- After `git pull`, new packages from teammates install on their own: when the pull changes `pnpm-lock.yaml`, a hook runs `pnpm install --frozen-lockfile`. If it fails, run `pnpm install` yourself.
 
 ### Auto-deploy when you push to main
 
