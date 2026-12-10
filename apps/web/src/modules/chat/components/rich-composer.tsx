@@ -16,6 +16,8 @@ export interface RichComposerHandle {
   insertText(text: string): void;
   completeMention(handle: string): void;
   completeEmoji(emoji: string): void;
+  /** Empties the box (a slash command was chosen). */
+  clear(): void;
 }
 
 export interface RichComposerProps {
@@ -103,6 +105,11 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     insertText: (text) => input.current?.insertText(text),
     completeMention: (handle) => input.current?.completeMention(handle),
     completeEmoji: (emoji) => input.current?.completeEmoji(emoji),
+    clear: () => {
+      input.current?.clear();
+      setHasText(false);
+      onTextChange?.("");
+    },
   }));
 
   const send = useCallback(async () => {

@@ -10,6 +10,7 @@ import { useComposerPreference } from "../lib/composer-preference";
 import { searchEmoji } from "../lib/emoji";
 import { useEmojiGroups } from "../lib/emoji-full";
 import type { FormatResult } from "../lib/format-text";
+import { matchCommands, slashQuery, type SlashCommand, type SlashCommandId } from "../lib/slash-commands";
 import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
 import { ClipsPicker } from "@/shared/clips/clips-picker";
@@ -35,7 +36,8 @@ interface LocalFile extends ComposerAttachment {
 
 type Suggestion =
   | { kind: "person"; id: string; handle: string; person: ChatPerson | null; label: string; hint: string }
-  | { kind: "emoji"; id: string; char: string; label: string };
+  | { kind: "emoji"; id: string; char: string; label: string }
+  | { kind: "command"; id: string; command: SlashCommand };
 
 export interface MessageComposerProps {
   /** "Message #scriptor". */
@@ -97,6 +99,8 @@ export function MessageComposer({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [clipsOpen, setClipsOpen] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
+  const [draftText, setDraftText] = useState("");
+  const [slashClosed, setSlashClosed] = useState(false);
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -128,21 +132,49 @@ export function MessageComposer({
       suggestions.push({ kind: "emoji", id: e.name, char: e.char, label: `:${e.name}:` });
     }
   }
+  const available = new Set<SlashCommandId>();
+  if (onSendPoll) available.add("poll");
+  if (onSendClip) available.add("gif");
+  const slash = slashQuery(draftText);
+  if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
+    for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
+  }
   const shown = suggestions.slice(0, 6);
   const open = shown.length > 0;
 
-  const pick = useCallback((s: Suggestion | undefined) => {
+  const runCommand = (id: SlashCommandId) => {
+    clearText();
+    if (id === "poll") setPollOpen(true);
+    else if (id === "gif") setClipsOpen(true);
+  };
+
+  const pick = (s: Suggestion | undefined) => {
     if (!s) return;
     if (s.kind === "person") composer.current?.completeMention(s.handle);
-    else composer.current?.completeEmoji(s.char);
+    else if (s.kind === "emoji") composer.current?.completeEmoji(s.char);
+    else runCommand(s.command.id);
     setMentionQuery(null);
     setEmojiQuery(null);
-  }, [composer]);
+  };
+
+  const clearText = () => {
+    if (plain) plainComposer.current?.applyEdit({ value: "", selectionStart: 0, selectionEnd: 0 });
+    else richComposer.current?.clear();
+    setDraftText("");
+    storeDraft(drafts, draftKey, "");
+  };
+
+  const onText = (text: string) => {
+    setDraftText(text);
+    setSlashClosed(false);
+    storeDraft(drafts, draftKey, text);
+  };
 
   const onSuggestionKey = (key: ComposerSuggestionKey) => {
     if (key === "ArrowDown") setActive((a) => (a + 1) % shown.length);
     else if (key === "ArrowUp") setActive((a) => (a - 1 + shown.length) % shown.length);
     else if (key === "Escape") {
+      setSlashClosed(true);
       setMentionQuery(null);
       setEmojiQuery(null);
     } else pick(shown[active]);
@@ -221,7 +253,7 @@ export function MessageComposer({
           id={listId}
           className="bb-menu absolute bottom-full left-2 z-30 mb-1 max-w-[calc(100%-16px)]"
           role="listbox"
-          aria-label={shown[0]?.kind === "emoji" ? "Emoji" : "People to mention"}
+          aria-label={shown[0]?.kind === "emoji" ? "Emoji" : shown[0]?.kind === "command" ? "Commands" : "People to mention"}
         >
           {shown.map((s, i) => (
             <button
@@ -244,6 +276,11 @@ export function MessageComposer({
                     <small>{s.hint}</small>
                   </span>
                 </>
+              ) : s.kind === "command" ? (
+                <span className="bb-menu__text">
+                  /{s.command.name}
+                  <small>{s.command.help}</small>
+                </span>
               ) : (
                 <>
                   <span className="text-[18px] leading-none" aria-hidden>
@@ -263,7 +300,7 @@ export function MessageComposer({
             ref={plainComposer}
             label={label}
             defaultValue={drafts.get(draftKey) ?? ""}
-            onValueChange={(v) => storeDraft(drafts, draftKey, v)}
+            onValueChange={onText}
             onSend={send}
             attachments={files}
             onAttachFiles={attach}
@@ -296,7 +333,7 @@ export function MessageComposer({
           ref={richComposer}
           label={label}
           initialText={restoreDraft(drafts, draftKey).initialText}
-          onTextChange={(text) => storeDraft(drafts, draftKey, text)}
+          onTextChange={onText}
           onSend={send}
           attachments={files}
           onAttachFiles={attach}
