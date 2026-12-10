@@ -1,3 +1,5 @@
+import { getEmojiGroups } from "./emoji-full";
+
 /** Emoji offered in the picker and by ":name" in the composer. Quick reactions come first. */
 export interface EmojiEntry {
   char: string;
@@ -49,12 +51,18 @@ export const EMOJI: EmojiEntry[] = [
   { char: "⚠️", name: "warning" },
 ];
 
-/** Emoji whose name or keywords start with the query, then those that contain it. */
+/** Emoji whose name or keywords start with the query, then those that contain it. Curated ones come first. */
 export function searchEmoji(query: string, limit = 8): EmojiEntry[] {
   const q = query.trim().toLowerCase();
   if (!q) return EMOJI.slice(0, limit);
   const words = (e: EmojiEntry) => [e.name, ...(e.keywords ?? [])];
-  const starts = EMOJI.filter((e) => words(e).some((w) => w.startsWith(q)));
-  const contains = EMOJI.filter((e) => !starts.includes(e) && words(e).some((w) => w.includes(q)));
+  // The full set may not have loaded yet; the curated list answers meanwhile.
+  const seen = new Set(EMOJI.map((e) => e.char));
+  const pool = [...EMOJI];
+  for (const group of getEmojiGroups() ?? []) {
+    for (const e of group.items) if (!seen.has(e.char)) pool.push(e);
+  }
+  const starts = pool.filter((e) => words(e).some((w) => w.startsWith(q)));
+  const contains = pool.filter((e) => !starts.includes(e) && words(e).some((w) => w.includes(q)));
   return [...starts, ...contains].slice(0, limit);
 }

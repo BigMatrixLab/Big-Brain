@@ -8,6 +8,7 @@ import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-siz
 import { restoreDraft, storeDraft } from "../lib/composer-logic";
 import { useComposerPreference } from "../lib/composer-preference";
 import { searchEmoji } from "../lib/emoji";
+import { useEmojiGroups } from "../lib/emoji-full";
 import type { FormatResult } from "../lib/format-text";
 import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
@@ -98,6 +99,9 @@ export function MessageComposer({
     // Not on phones: focusing would open the keyboard over the conversation.
     if (autoFocus && !disabled && window.matchMedia("(min-width: 768px)").matches) composer.current?.focus();
   }, [autoFocus, disabled, draftKey]);
+
+  // Loads the full emoji set the first time ":" is typed, and re-renders so ":rock" can find 🪨.
+  useEmojiGroups(emojiQuery !== null);
 
   const suggestions: Suggestion[] = [];
   if (mentionQuery !== null) {

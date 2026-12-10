@@ -210,7 +210,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   };
 
   return (
-    <div className={cx("bb-chatinput min-h-12", className)}>
+    <div className={cx("bb-chatinput min-h-12 [.bb-composer>&]:min-h-10", className)}>
       {!live && (
         <textarea
           ref={areaRef}
