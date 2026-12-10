@@ -137,6 +137,21 @@ conversationRoutes.get("/v1/conversations/:id/search", async (c) => {
   return c.json(await searchIn(c, viewer, [{ conv: access.conv, member: access.member }], searchQueryOf(c)));
 });
 
+const FILE_KINDS = { images: "image", documents: "document", links: "link" } as const;
+
+/** The channel Files tab: one kind at a time, newest first, 50 per page. `before` is the previous page's `nextBefore`. */
+conversationRoutes.get("/v1/conversations/:id/files", async (c) => {
+  const viewer = requireViewer(c);
+  const access = await requireAccess(c, viewer, c.req.param("id"));
+  const kind = FILE_KINDS[(c.req.query("type") ?? "") as keyof typeof FILE_KINDS];
+  if (!kind) invalid("Choose images, documents or links.");
+  const before = c.req.query("before") ? Date.parse(c.req.query("before") as string) : NaN;
+  const filter: DoSearchFilter = { has: [kind], ...(Number.isNaN(before) ? {} : { beforeMs: before }) };
+  const items = await callConversation<ChatMessageRecord[]>(c, access.conv.id, viewer.id, { op: "search", q: "", filter });
+  const last = items[items.length - 1];
+  return c.json({ items, nextBefore: items.length >= SEARCH_HITS && last ? last.createdAt : null });
+});
+
 async function activeUserIds(c: Context<AppEnv>, ids: string[]): Promise<Set<string>> {
   const found = new Set<string>();
   for (const part of chunk(ids)) {

@@ -19,6 +19,8 @@ import type {
   ChatSavedMessage,
   ChatPerson,
   ChatPresence,
+  ChatFileKind,
+  ChatFilesPage,
   ChatSearchHit,
   ChatSearchInput,
   ChatSystemEvent,
@@ -115,6 +117,8 @@ export interface ChatApi {
   /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
   markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
+  /** The channel Files tab: messages carrying images, documents or links, newest first, 50 a page. */
+  files(channelId: string, kind: ChatFileKind, before?: string): Promise<ChatFilesPage>;
   /** Admins and Superadmins only. */
   createChannel(input: CreateChannelInput): Promise<ChannelSummary>;
   /** Opens the DM with these people, creating it when it does not exist yet. */
@@ -1229,6 +1233,26 @@ export function mockChatApi(): ChatApi {
         },
       ),
 
+    files: (channelId, kind, before) =>
+      mockRead(() => {
+        const who = viewer();
+        readableChannel(channelId, who);
+        const beforeMs = before ? Date.parse(before) : Number.POSITIVE_INFINITY;
+        const items = state.messages
+          .filter((m) => {
+            if (m.channelId !== channelId || m.deletedAt || m.kind !== "message" || !seesMessage(m, who)) return false;
+            if (Date.parse(m.createdAt) >= beforeMs) return false;
+            return kind === "images" ? m.attachments.some((a) => a.mimeType.startsWith("image/"))
+              : kind === "documents" ? m.attachments.some((a) => !a.mimeType.startsWith("image/"))
+              : /https?:\/\//.test(m.text);
+          })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 50)
+          .map((m) => toRecord(m, who));
+        const last = items[items.length - 1];
+        return { items, nextBefore: items.length >= 50 && last ? last.createdAt : null };
+      }),
+
     createChannel: (input) =>
       mockWrite(() => {
         const who = viewer();
@@ -1539,6 +1563,7 @@ export function httpChatApi(http: Http): ChatApi {
     saved: (before) => http.get<Page<ChatSavedMessage>>(`/v1/chat/saved${qs({ before })}`),
     search: ({ q, channelId }) =>
       http.get<ChatSearchHit[]>(channelId ? `${conv(channelId)}/search${qs({ q })}` : `/v1/conversations/search${qs({ q })}`),
+    files: (channelId, kind, before) => http.get<ChatFilesPage>(`${conv(channelId)}/files${qs({ type: kind, before })}`),
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
     startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),
     mute: (channelId, muted) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { muted }),

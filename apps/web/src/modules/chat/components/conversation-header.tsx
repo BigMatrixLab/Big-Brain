@@ -11,6 +11,7 @@ import {
   BellOff,
   Calendar,
   Ellipsis,
+  FolderOpen,
   Hash,
   Lock,
   MessageSquare,
@@ -27,7 +28,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { chatHref } from "../lib/chat-view";
 import { VoiceHeaderButtons } from "@/modules/voice/components/room-presence";
 
-export type ConversationDialog = "members" | "pinned" | "archive" | "delete";
+export type ConversationDialog = "members" | "pinned" | "files" | "archive" | "delete";
 
 interface ConversationHeaderProps {
   detail: ChannelDetail;
@@ -83,6 +84,7 @@ export function ConversationHeader({
   const moreItems = [
     { id: "members", label: `Members (${detail.memberCount})`, icon: Users, onSelect: () => onOpenDialog("members") },
     { id: "pinned", label: `Pinned messages (${detail.pinnedCount})`, icon: Pin, onSelect: () => onOpenDialog("pinned") },
+    { id: "files", label: "Files", description: "Images, documents and links shared here", icon: FolderOpen, onSelect: () => onOpenDialog("files") },
     ...(onScheduleMeeting ? [{ id: "meeting", label: "Schedule a meeting", description: "With this channel's members", icon: Calendar, onSelect: onScheduleMeeting }] : []),
     ...(onManageGroups ? [{ id: "groups", label: "User groups", description: "Make a group you can @mention", icon: Users, onSelect: onManageGroups }] : []),
     { kind: "separator" as const, id: "sep" },

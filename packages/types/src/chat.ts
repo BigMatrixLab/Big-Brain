@@ -252,6 +252,15 @@ export interface ChatThread {
   channel: Pick<ChannelSummary, "id" | "kind" | "name" | "canPost" | "postRestriction" | "archived">;
 }
 
+/** Which part of the channel Files tab to list. */
+export type ChatFileKind = "images" | "documents" | "links";
+
+/** One page of the Files tab: the messages that carry the kind, newest first. `nextBefore` is null on the last page. */
+export interface ChatFilesPage {
+  items: ChatMessageRecord[];
+  nextBefore: string | null;
+}
+
 export interface ChatSearchHit {
   message: ChatMessageRecord;
   channel: Pick<ChannelSummary, "id" | "kind" | "name">;

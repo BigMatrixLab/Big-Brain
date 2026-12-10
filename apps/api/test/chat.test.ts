@@ -397,6 +397,29 @@ describe("unread", () => {
   });
 });
 
+describe("channel files", () => {
+  it("lists images, documents and links, hides them from non-members, and pages by date", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "", attachments: [{ name: "pic.png", sizeBytes: 10, mimeType: "image/png", width: 4, height: 4 }] });
+    await send("usr_misbah", "ch_scriptor", { text: "", attachments: [{ name: "spec.pdf", sizeBytes: 10, mimeType: "application/pdf" }] });
+    await send("usr_misbah", "ch_scriptor", { text: "read https://example.com/files-gallery please" });
+    const get = (type: string, as = "usr_farhan", extra = "") =>
+      json<{ items: ChatMessageRecord[]; nextBefore: string | null }>("GET", `/api/v1/conversations/ch_scriptor/files?type=${type}${extra}`, { as });
+    const images = await get("images");
+    expect(images.items.map((m) => m.attachments[0]?.name)).toContain("pic.png");
+    expect(images.items.every((m) => m.attachments.some((a) => a.mimeType.startsWith("image/")))).toBe(true);
+    const docs = await get("documents");
+    expect(docs.items.map((m) => m.attachments[0]?.name)).toContain("spec.pdf");
+    expect(docs.items.some((m) => m.attachments.some((a) => a.name === "pic.png") && !m.attachments.some((a) => !a.mimeType.startsWith("image/")))).toBe(false);
+    const links = await get("links");
+    expect(links.items.map((m) => m.text)).toContain("read https://example.com/files-gallery please");
+    expect(links.nextBefore).toBeNull();
+    const old = await get("links", "usr_farhan", "&before=2000-01-01T00:00:00.000Z");
+    expect(old.items).toEqual([]);
+    expect((await call("GET", "/api/v1/conversations/ch_scriptor/files?type=nope", { as: "usr_farhan" })).status).toBe(400);
+    expect((await call("GET", "/api/v1/conversations/ch_lab_hiring/files?type=images", { as: "usr_misbah" })).status).toBe(403);
+  });
+});
+
 describe("search", () => {
   it("finds messages across the conversations the viewer can read, never others'", async () => {
     await send("usr_misbah", "ch_scriptor", { text: "zebrafish deployment" });

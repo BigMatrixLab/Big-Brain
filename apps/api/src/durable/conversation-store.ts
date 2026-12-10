@@ -191,6 +191,7 @@ export class ConversationStore {
     for (const has of filter.has ?? []) {
       if (has === "file") where.push("attachments != '[]'");
       else if (has === "image") where.push("attachments LIKE '%\"mimeType\":\"image/%'");
+      else if (has === "document") where.push("EXISTS (SELECT 1 FROM json_each(messages.attachments) WHERE json_extract(value, '$.mimeType') NOT LIKE 'image/%')");
       else if (has === "link") where.push("(body LIKE '%http://%' OR body LIKE '%https://%')");
       else if (has === "pinned") where.push("EXISTS (SELECT 1 FROM pins WHERE pins.message_id = messages.id AND pins.unpinned_at IS NULL)");
       else where.push(`media LIKE '%"kind":"${has}"%'`);

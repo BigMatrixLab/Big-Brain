@@ -37,7 +37,7 @@ export type DoOp =
 /** Search narrowing done in SQL inside the conversation. All parts are optional and combine with AND. */
 export interface DoSearchFilter {
   authorIds?: string[];
-  has?: ("file" | "image" | "link" | "poll" | "gif" | "clip" | "pinned")[];
+  has?: ("file" | "image" | "document" | "link" | "poll" | "gif" | "clip" | "pinned")[];
   urgent?: boolean;
   afterMs?: number;
   beforeMs?: number;
