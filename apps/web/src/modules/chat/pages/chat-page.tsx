@@ -216,7 +216,7 @@ export default function ChatPage() {
 
         <div className={cx("relative min-h-0 min-w-0 flex-1 md:flex", channelId || voiceId ? "flex" : "hidden")}>
           {voiceId ? (
-            <VoiceRoomView key={voiceId} roomId={voiceId} onBack={isDesktop ? undefined : () => router.push(chatHref(null), { scroll: false })} />
+            <VoiceRoomView key={voiceId} roomId={voiceId} autoJoin={params.get("join") === "1"} onBack={isDesktop ? undefined : () => router.push(chatHref(null), { scroll: false })} />
           ) : channelId ? (
             <Conversation
               key={channelId}

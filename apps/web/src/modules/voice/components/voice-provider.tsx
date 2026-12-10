@@ -29,6 +29,8 @@ export interface PrejoinNotice {
   roomId: string;
   kind: VoiceDeviceKind;
   camera: boolean;
+  /** Join muted whatever the saved preference is. */
+  muted?: boolean;
 }
 
 interface VoiceContextValue {
@@ -39,7 +41,8 @@ interface VoiceContextValue {
   notSetUp: boolean;
   closeNotSetUp: () => void;
   /** Joins, after the two-device notice when the viewer is in the room elsewhere. */
-  joinRoom: (roomId: string, options?: { camera?: boolean }) => Promise<void>;
+  /** `muted` joins with the microphone off whatever the saved preference is (a notification link). */
+  joinRoom: (roomId: string, options?: { camera?: boolean; muted?: boolean }) => Promise<void>;
   prejoin: PrejoinNotice | null;
   confirmPrejoin: () => void;
   cancelPrejoin: () => void;
@@ -126,15 +129,15 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const join = useCallback(
-    async (roomId: string, camera: boolean) => {
-      const ok = await engine.join(roomId, viewer.id, { camera });
+    async (roomId: string, camera: boolean, muted?: boolean) => {
+      const ok = await engine.join(roomId, viewer.id, { camera, ...(muted === undefined ? {} : { muted }) });
       if (!ok) return;
     },
     [engine, viewer.id],
   );
 
   const joinRoom = useCallback(
-    async (roomId: string, options: { camera?: boolean } = {}) => {
+    async (roomId: string, options: { camera?: boolean; muted?: boolean } = {}) => {
       const s = statusRef.current ?? (await api.voice.status().catch(() => null));
       if (!s?.configured) {
         setNotSetUp(true);
@@ -149,14 +152,14 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         const others = otherDevicesOf(detail.room, viewer.id, deviceId());
         const first = others[0];
         if (first && !others.every((d) => d.soundElsewhere)) {
-          setPrejoin({ roomId, kind: first.kind, camera: !!options.camera });
+          setPrejoin({ roomId, kind: first.kind, camera: !!options.camera, muted: options.muted });
           return;
         }
       } catch (e) {
         toast({ title: joinErrorMessage(e), tone: "danger" });
         return;
       }
-      await join(roomId, !!options.camera);
+      await join(roomId, !!options.camera, options.muted);
     },
     [join, toast, viewer.id],
   );
@@ -173,7 +176,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       confirmPrejoin: () => {
         const p = prejoin;
         setPrejoin(null);
-        if (p) void join(p.roomId, p.camera);
+        if (p) void join(p.roomId, p.camera, p.muted);
       },
       cancelPrejoin: () => setPrejoin(null),
       incoming,

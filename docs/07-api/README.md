@@ -495,7 +495,7 @@ Client module: `audit`. Append-only.
 | GET | `/api/v1/files/:id/url?download=1` | Depends on what the file is attached to | Signed download URL (5 minutes) after the owning module's access check; `not_found` otherwise. `download=1` (optional) makes the link save the file instead of showing it |
 | GET | `/api/v1/files/:id/blob?exp=&sig=&download=1` | Signed URL | Download target: streams the file from R2 with `Content-Disposition: inline`, or `attachment` when `download=1`. Both carry `filename` (ASCII fallback) and `filename*=UTF-8''` (the real name) |
 | GET | `/api/v1/people/:id/avatar` | M | The person's profile photo (any signed-in person may read it) |
-| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `card-due`, `fund-deadlines`, `document-expiry` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
+| POST | `/api/internal/jobs/:name` | Cron only | Runs a scheduled job: `logbook-reminder`, `meeting-reminders`, `meeting-alerts`, `card-due`, `fund-deadlines`, `document-expiry` or `housekeeping`. Needs the `x-cron-secret` header (`CRON_SECRET`); `not_found` without it. Called by `apps/worker`, never by the web app |
 | GET | `/api/dev/mail` | Development only | HTML list of the emails waiting in the outbox (invite links, reset links, sign-in codes). `not_found` unless `ENVIRONMENT` is `development` or `test` |
 | GET | `/api/v1/trash` | A | Soft-deleted items. *Planned* |
 | POST | `/api/v1/trash/:type/:id/restore` | A | Restore. *Audited*. *Planned* |

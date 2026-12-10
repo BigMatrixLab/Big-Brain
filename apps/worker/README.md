@@ -7,6 +7,7 @@ The scheduler. It only holds the Cron Triggers: on each one it calls a job in th
 | Cron | Dhaka time | Jobs called |
 | --- | --- | --- |
 | `0 4 * * 5` | Friday 10:00 | `logbook-reminder` |
+| `* * * * *` | every minute | `meeting-alerts` |
 | `*/5 * * * *` | every 5 minutes | `meeting-reminders`, `card-due` |
 | `0 18 * * *` | every day 00:00 | `housekeeping` (expired sessions, old push subscriptions and sent outbox rows) |
 

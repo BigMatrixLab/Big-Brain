@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import type { AppEnv } from "../../env";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import { peopleWithMissingWeeks } from "../logbook/service";
+import { alertKey, alertTitle, dueStage, joinLink } from "../meetings/alerts";
 import { meetingsInRange } from "../meetings/service";
 import { roomIdOfLink } from "../voice/meetings";
 import { openCardsDueOn } from "../projects/dashboard";
@@ -72,7 +73,8 @@ export async function meetingReminders(c: Context<AppEnv>): Promise<Record<strin
   const db = c.var.db;
   const now = Date.now();
   const starting = await meetingStarts(c, now);
-  const upcoming = (await meetingsInRange(db, now, now + 15 * MINUTE, "all")).filter((m) => m.status !== "cancelled" && Date.parse(m.start) > now);
+  // Meetings in a Big Brain room get the 10 and 5 minute join alerts instead (meetingAlerts).
+  const upcoming = (await meetingsInRange(db, now, now + 15 * MINUTE, "all")).filter((m) => m.status !== "cancelled" && Date.parse(m.start) > now && !roomIdOfLink(m.link));
   if (upcoming.length === 0) return { meetings: 0, started: starting };
   const done = await db
     .select({ id: schema.meetingRemindersSent.meetingId })
@@ -131,7 +133,7 @@ async function meetingStarts(c: Context<AppEnv>, now: number): Promise<number> {
         kind: "meeting_started",
         title: `${m.title} is starting now`,
         body: inRoom ? `Join ${roomName.get(roomId as string)}` : (m.place ?? m.link ?? undefined),
-        link: inRoom ? `/chat/?v=${encodeURIComponent(roomId as string)}` : `/meetings/view/?id=${encodeURIComponent(m.id)}`,
+        link: inRoom ? joinLink(roomId as string) : `/meetings/view/?id=${encodeURIComponent(m.id)}`,
         push: true,
         skipActor: false,
       })),
@@ -140,6 +142,47 @@ async function meetingStarts(c: Context<AppEnv>, now: number): Promise<number> {
   }
   await commit(c, items);
   return todo.length;
+}
+
+/**
+ * Every minute: for meetings held in a Big Brain room, the "starts in 10 minutes" and "starts in 5 minutes" alerts.
+ * Opening one joins the room at once, muted, camera off. Each stage is sent once per meeting.
+ */
+export async function meetingAlerts(c: Context<AppEnv>): Promise<Record<string, number>> {
+  const db = c.var.db;
+  const now = Date.now();
+  const due = (await meetingsInRange(db, now, now + 10 * MINUTE, "all"))
+    .filter((m) => m.status !== "cancelled" && roomIdOfLink(m.link))
+    .flatMap((m) => {
+      const stage = dueStage(Date.parse(m.start), now);
+      return stage ? [{ m, stage, key: alertKey(stage, m.id) }] : [];
+    });
+  if (due.length === 0) return { alerts: 0 };
+  const sent = await db
+    .select({ id: schema.meetingRemindersSent.meetingId })
+    .from(schema.meetingRemindersSent)
+    .where(inArray(schema.meetingRemindersSent.meetingId, due.map((d) => d.key)))
+    .all();
+  const skip = new Set(sent.map((s) => s.id));
+  const items: BatchItem<"sqlite">[] = [];
+  let count = 0;
+  for (const { m, stage, key } of due.filter((d) => !skip.has(d.key))) {
+    count += 1;
+    items.push(
+      ...(await notifyItems(db, c.env, {
+        recipientIds: [m.organizer.id, ...m.invitees.map((i) => i.person.id)],
+        kind: "meeting_soon",
+        title: alertTitle(stage, m.title),
+        body: "Tap to join. You will join muted with your camera off.",
+        link: joinLink(roomIdOfLink(m.link) as string),
+        push: true,
+        skipActor: false,
+      })),
+      db.insert(schema.meetingRemindersSent).values({ meetingId: key, sentAt: now }).onConflictDoNothing(),
+    );
+  }
+  await commit(c, items);
+  return { alerts: count };
 }
 
 /** Once a day at 09:00 Dhaka (first 5-minute run): cards due tomorrow and cards that became overdue today. */
