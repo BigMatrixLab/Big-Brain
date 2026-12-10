@@ -1,4 +1,4 @@
-import type { Meeting, MeetingActionItem, MeetingActionItemInput, MeetingActionItemPatch, MeetingBusyQuery, MeetingConflict, MeetingInput, MeetingListQuery, MeetingNotes, MeetingPlanningOptions, MeetingScope, MeetingSummary } from "@big-brain/types";
+import type { Meeting, MeetingActionItem, MeetingActionItemInput, MeetingActionItemPatch, MeetingBusyQuery, MeetingConflict, MeetingInput, MeetingListQuery, MeetingNotes, MeetingPlanningOptions, MeetingPoster, MeetingScope, MeetingSummary } from "@big-brain/types";
 import type { Http } from "../http";
 import { qs } from "../http";
 import { httpMeetingCards, type MeetingCardsApi } from "./meetings-cards";
@@ -30,6 +30,11 @@ export interface MeetingsApi extends MeetingCardsApi {
   cancel(id: string, reason?: string, scope?: MeetingScope): Promise<Meeting>;
   /** Saves the notes. Organiser, project Lead and Admins write them; invitees read them. */
   saveNotes(id: string, text: string): Promise<MeetingNotes>;
+  /** The meeting's own waiting-room poster (one HTML page), or `html: null` when none was uploaded. */
+  poster(id: string): Promise<MeetingPoster>;
+  /** Uploads the poster. Organiser, project Lead and Admins only. A repeating meeting shares one poster. */
+  savePoster(id: string, html: string): Promise<MeetingPoster>;
+  removePoster(id: string): Promise<void>;
   addActionItem(id: string, input: MeetingActionItemInput): Promise<MeetingActionItem>;
   /** Editors change anything; the assignee may only check their own item on or off. */
   updateActionItem(id: string, itemId: string, patch: MeetingActionItemPatch): Promise<MeetingActionItem>;
@@ -61,6 +66,9 @@ export function httpMeetingsApi(http: Http): MeetingsApi {
     update: (id, input, scope = "this") => http.patch(`${path(id)}${qs({ scope })}`, input),
     cancel: (id, reason, scope = "this") => http.post(`${path(id)}/cancel`, { reason, scope }),
     saveNotes: (id, text) => http.put(`${path(id)}/notes`, { text }),
+    poster: (id) => http.get(`${path(id)}/poster`),
+    savePoster: (id, html) => http.put(`${path(id)}/poster`, { html }),
+    removePoster: (id) => http.delete(`${path(id)}/poster`),
     addActionItem: (id, input) => http.post(`${path(id)}/action-items`, input),
     updateActionItem: (id, itemId, patch) => http.patch(`${path(id)}/action-items/${encodeURIComponent(itemId)}`, patch),
     removeActionItem: (id, itemId) => http.delete(`${path(id)}/action-items/${encodeURIComponent(itemId)}`),

@@ -194,6 +194,7 @@ No RSVP (feature plan): invitees are told by email and a message from the organi
 | PATCH | `/api/v1/meetings/:id?scope=` | Organizer, Lead, Overseer, A | Change this meeting, or this and following occurrences; a new `recurrence` (or `null` to stop repeating) applies with `following` (notifies invitees) |
 | POST | `/api/v1/meetings/:id/cancel` | Organizer, Lead, Overseer, A | Body `{ reason?, scope? }`. Cancel this meeting, or this and following (notifies invitees). It stays on record |
 | PUT | `/api/v1/meetings/:id/notes` | Organizer, Lead, Overseer, A | Body `{ text }`. Meeting notes; invitees and project members read them |
+| GET / PUT / DELETE | `/api/v1/meetings/:id/poster` | Meeting visible to the caller; PUT and DELETE need the organizer, a project Lead or an Admin | The meeting's waiting-room poster. GET returns `{ html, updatedAt }` (`html` null when none). PUT body `{ html }` (20 to 400,000 characters). A repeating meeting shares one poster across its occurrences. The browser shows it in a sandboxed frame; the server only stores the text |
 | POST | `/api/v1/meetings/:id/action-items` | Organizer, Lead, Overseer, A | Add an action item (text, assignee from the invitees, due date) |
 | PATCH | `/api/v1/meetings/:id/action-items/:itemId` | Organizer, Lead, Overseer, A; assignee for `done` only | Change or check off an action item |
 | DELETE / POST | `/api/v1/meetings/:id/action-items/:itemId`, `.../restore` | Organizer, Lead, Overseer, A | Remove (soft delete) and restore |

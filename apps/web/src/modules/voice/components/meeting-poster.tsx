@@ -6,8 +6,10 @@ import { formatDate, formatTime } from "@big-brain/shared";
 import type { VoiceChannelMeeting, VoicePerson } from "@big-brain/types";
 import { firstName } from "@/shared/utils/names";
 import { formatCountdown, posterPhase, spokenCountdown } from "../lib/poster";
+import { api } from "@/shared/api/client";
 import { newcomers, posterRoster } from "../lib/poster-people";
 import { Face } from "./face";
+import { PosterFrame } from "./poster-frame";
 
 const WELCOME_MS = 6000;
 
@@ -59,11 +61,72 @@ export function MeetingPoster({ meeting, inRoom, myId }: { meeting: VoiceChannel
     setWelcome({ names, until: Date.now() + WELCOME_MS });
   }, [inRoom, myId]);
 
+  // The organizer's own poster, when there is one. Until it loads, or if it fails, the default poster shows.
+  const [custom, setCustom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!meeting.hasPoster) return;
+    let live = true;
+    api.meetings
+      .poster(meeting.id)
+      .then((p) => live && setCustom(p.html))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [meeting.id, meeting.hasPoster]);
+
   const roster = useMemo(() => posterRoster(meeting.invited ?? [], inRoom), [meeting.invited, inRoom]);
   const here = [...roster.here, ...roster.guests];
   const me = inRoom.find((p) => p.id === myId);
   const state = posterPhase(meeting.start, now);
   if (state.phase !== "countdown") return null;
+
+  const countdown = (
+    <p className="type-hero m-0 rounded-card bg-surface-raised px-6 py-2 font-mono tabular-nums text-accent-text shadow-card" aria-hidden>
+      {formatCountdown(state.msLeft)}
+    </p>
+  );
+  const heading = (
+    <p className="bb-sr" role="status">
+      {meeting.title}. {spokenCountdown(state.msLeft - (state.msLeft % 60_000))}
+    </p>
+  );
+  const welcomeLine = (
+    <p className="type-ui m-0 inline-flex min-h-6 items-center gap-1.5 text-text" role="status" aria-live="polite">
+      <Hand className="bb-ico text-accent-text" aria-hidden />
+      {welcome && welcome.until > now
+        ? `Welcome, ${welcome.names}!`
+        : me
+          ? `Welcome, ${firstName(me.name)}. You are in the room, muted.`
+          : "Join to be counted in. You will be muted."}
+    </p>
+  );
+  const lists = (
+    <div className="flex w-full flex-col gap-4 sm:flex-row sm:gap-6">
+      <Names label="Joined" people={here} empty="Nobody has joined yet." />
+      <Names label="Invited, not here yet" people={roster.waiting} empty="Everyone invited is here." />
+    </div>
+  );
+  const micNote = (
+    <p className="type-meta m-0 inline-flex items-center gap-1.5 text-text-muted">
+      <Mic className="bb-ico" aria-hidden />
+      Your microphone is off until you turn it on. The camera is only asked for if you turn it on.
+    </p>
+  );
+
+  if (custom) {
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 text-center">
+        {heading}
+        <PosterFrame html={custom} label={`Poster for ${meeting.title}`}>
+          {countdown}
+        </PosterFrame>
+        {welcomeLine}
+        <div className="w-full rounded-card border border-separator bg-surface-raised px-6 py-4">{lists}</div>
+        {micNote}
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 rounded-card border border-separator bg-surface-raised px-6 py-8 text-center shadow-card">
@@ -75,31 +138,11 @@ export function MeetingPoster({ meeting, inRoom, myId }: { meeting: VoiceChannel
       <p className="type-ui m-0 text-text-muted">
         {formatDate(meeting.start)} at {formatTime(meeting.start)}, Dhaka time
       </p>
-      <p className="type-hero m-0 font-mono tabular-nums text-accent-text" aria-hidden>
-        {formatCountdown(state.msLeft)}
-      </p>
-      <p className="bb-sr" role="status">
-        {spokenCountdown(state.msLeft - (state.msLeft % 60_000))}
-      </p>
-
-      <p className="type-ui m-0 inline-flex min-h-6 items-center gap-1.5 text-text" role="status" aria-live="polite">
-        <Hand className="bb-ico text-accent-text" aria-hidden />
-        {welcome && welcome.until > now
-          ? `Welcome, ${welcome.names}!`
-          : me
-            ? `Welcome, ${firstName(me.name)}. You are in the room, muted.`
-            : "Join to be counted in. You will be muted."}
-      </p>
-
-      <div className="flex w-full flex-col gap-4 border-t border-separator pt-4 sm:flex-row sm:gap-6">
-        <Names label="Joined" people={here} empty="Nobody has joined yet." />
-        <Names label="Invited, not here yet" people={roster.waiting} empty="Everyone invited is here." />
-      </div>
-
-      <p className="type-meta m-0 inline-flex items-center gap-1.5 text-text-muted">
-        <Mic className="bb-ico" aria-hidden />
-        Your microphone is off until you turn it on. The camera is only asked for if you turn it on.
-      </p>
+      {countdown}
+      {heading}
+      {welcomeLine}
+      <div className="w-full border-t border-separator pt-4">{lists}</div>
+      {micNote}
     </div>
   );
 }

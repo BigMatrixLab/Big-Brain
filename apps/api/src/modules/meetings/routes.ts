@@ -8,6 +8,7 @@ import {
   meetingInputSchema,
   meetingListQuerySchema,
   meetingNotesSchema,
+  meetingPosterSchema,
   meetingPatchSchema,
   meetingScopeQuerySchema,
 } from "@big-brain/validation";
@@ -18,6 +19,7 @@ import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { makeCardFromItem, makeCardsFromAllItems } from "./cards";
 import { addActionItem, removeActionItem, restoreActionItem, saveNotes, setAttendance, updateActionItem } from "./details";
+import { getPoster, removePoster, savePoster } from "./poster";
 import { busyCheck, getMeeting, listMeetings, planningOptions } from "./service";
 import { cancelMeeting, createMeeting, updateMeeting } from "./write";
 
@@ -70,6 +72,19 @@ routes.put("/v1/meetings/:id/notes", async (c) => {
   const viewer = requireViewer(c);
   const { text } = await parseBody(c, meetingNotesSchema);
   return c.json(await saveNotes(c, viewer, c.req.param("id"), text, Date.now()));
+});
+
+routes.get("/v1/meetings/:id/poster", async (c) => c.json(await getPoster(c, requireViewer(c), c.req.param("id"), Date.now())));
+
+routes.put("/v1/meetings/:id/poster", async (c) => {
+  const viewer = requireViewer(c);
+  const { html } = await parseBody(c, meetingPosterSchema);
+  return c.json(await savePoster(c, viewer, c.req.param("id"), html, Date.now()));
+});
+
+routes.delete("/v1/meetings/:id/poster", async (c) => {
+  await removePoster(c, requireViewer(c), c.req.param("id"), Date.now());
+  return c.body(null, 204);
 });
 
 routes.post("/v1/meetings/:id/action-items", async (c) => {
