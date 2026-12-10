@@ -138,6 +138,7 @@ async function meetingStarts(c: Context<AppEnv>, now: number): Promise<number> {
         link: inRoom ? joinLink(roomId as string) : `/meetings/view/?id=${encodeURIComponent(m.id)}`,
         push: true,
         skipActor: false,
+        inAppAlways: Boolean(inRoom),
       })),
       db.insert(schema.meetingRemindersSent).values({ meetingId: key(m.id), sentAt: now }).onConflictDoNothing(),
     );
@@ -179,6 +180,8 @@ export async function meetingAlerts(c: Context<AppEnv>): Promise<Record<string, 
         link: joinLink(roomIdOfLink(m.link) as string),
         push: true,
         skipActor: false,
+        // People who never turned push on still see the alert in the bell.
+        inAppAlways: true,
       })),
       db.insert(schema.meetingRemindersSent).values({ meetingId: key, sentAt: now }).onConflictDoNothing(),
     );

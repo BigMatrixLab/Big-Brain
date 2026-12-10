@@ -279,5 +279,9 @@ describe("meeting join alerts", () => {
     const notices = pushes.map((p) => p.payload as { title?: string; url?: string }).filter((p) => p.title?.startsWith("Full team night starts in"));
     expect(notices.map((n) => n.title).sort()).toEqual(["Full team night starts in 10 minutes", "Full team night starts in 5 minutes"]);
     expect(notices.every((n) => n.url === `/chat/?v=${ROOM}&join=1`)).toBe(true);
+    // The bell shows them too, so people who never turned push on are not left out.
+    const bell = (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, MEMBER)).all()).filter((n) => n.payload.title.startsWith("Full team night starts in"));
+    expect(bell.map((n) => n.payload.title).sort()).toEqual(["Full team night starts in 10 minutes", "Full team night starts in 5 minutes"]);
+    expect(bell.every((n) => n.payload.link === `/chat/?v=${ROOM}&join=1`)).toBe(true);
   });
 });

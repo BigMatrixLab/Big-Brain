@@ -92,6 +92,8 @@ export interface NotifyInput {
   push?: { title?: string; body?: string } | true;
   /** Never notify the actor about their own action (default true). */
   skipActor?: boolean;
+  /** Show it in the bell for everyone, even where the event has no in-app setting. Push still follows each person's setting. */
+  inAppAlways?: boolean;
 }
 
 function enabled(def: CellDefault, stored: boolean | undefined): boolean {
@@ -134,7 +136,7 @@ export async function notifyItems(db: Db, env: Env, input: NotifyInput): Promise
           url: input.link ?? "/",
         };
   for (const userId of ids) {
-    if (enabled(defaults.inApp, stored(userId, "inApp"))) {
+    if (input.inAppAlways || enabled(defaults.inApp, stored(userId, "inApp"))) {
       items.push(
         db.insert(schema.notifications).values({
           id: newId("ntf", now),
