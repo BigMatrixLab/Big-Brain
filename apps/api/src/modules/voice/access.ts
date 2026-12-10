@@ -214,7 +214,7 @@ export async function requireRoom(c: Context<AppEnv>, viewer: Viewer, roomId: st
     return describeVoiceChannel(row, cv);
   }
   const conv = await db.select().from(schema.conversations).where(eq(schema.conversations.id, roomId)).get();
-  if (!conv) notFound("That voice room");
+  if (!conv || conv.deletedAt) notFound("That voice room");
   const member = (await db
     .select()
     .from(schema.conversationMembers)

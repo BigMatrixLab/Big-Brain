@@ -420,6 +420,28 @@ describe("channel files", () => {
   });
 });
 
+describe("export audit and secret reply counts", () => {
+  it("records a member's browser export in the audit log, for members only", async () => {
+    const ok = await call("POST", "/api/v1/conversations/ch_scriptor/export-audit", { as: "usr_misbah", body: { format: "csv", count: 12 } });
+    expect(ok.status).toBe(204);
+    const rows = await db().select().from(schema.auditLog).where(and(eq(schema.auditLog.targetId, "ch_scriptor"), eq(schema.auditLog.action, "chat.exported"))).all();
+    expect(rows.some((r) => r.actorId === "usr_misbah" && r.details.includes("12 messages as csv"))).toBe(true);
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/export-audit", { as: "usr_misbah", body: { format: "xml", count: 1 } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations/ch_lab_hiring/export-audit", { as: "usr_misbah", body: { format: "csv", count: 1 } })).status).toBe(403);
+  });
+
+  it("does not let a secret reply move a public thread's reply count", async () => {
+    const root = await send("usr_misbah", "ch_scriptor", { text: "public root for counts" });
+    await send("usr_misbah", "ch_scriptor", { text: "secret reply", threadRootId: root.id, secretTo: ["usr_farhan"] });
+    const page = await json<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_rafi" });
+    expect(page.items.find((m) => m.id === root.id)?.replyCount).toBe(0);
+  });
+
+  it("refuses a before value that is not a date on the files route", async () => {
+    expect((await call("GET", "/api/v1/conversations/ch_scriptor/files?type=links&before=soon", { as: "usr_misbah" })).status).toBe(400);
+  });
+});
+
 describe("link previews", () => {
   it("serves a cached preview, refuses unsafe or unknown links and needs sign-in", async () => {
     const now = Date.now();

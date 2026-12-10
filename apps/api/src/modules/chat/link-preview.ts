@@ -21,7 +21,10 @@ const FOUND_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MISS_TTL_MS = 24 * 60 * 60 * 1000;
 export const PREVIEWS_PER_MINUTE = 30;
 
-/** An address we may fetch: https, a real host name (no IPs, no internal names), the default port, no sign-in details. */
+/**
+ * An address we may fetch: https, a real host name (no IPs, no internal names), the default port, no sign-in details.
+ * Names that resolve to private addresses are not caught here: Cloudflare Workers do not route `fetch` to private or loopback ranges, which is what keeps those out.
+ */
 export function safePreviewUrl(raw: string): URL | null {
   let url: URL;
   try {
@@ -106,7 +109,13 @@ export async function fetchPreview(start: URL, doFetch: typeof fetch = fetch): P
       return null;
     }
     if (res.status >= 300 && res.status < 400) {
-      const next = res.headers.get("location") ? safePreviewUrl(new URL(res.headers.get("location") as string, url).toString()) : null;
+      let next: URL | null = null;
+      try {
+        const where = res.headers.get("location");
+        next = where ? safePreviewUrl(new URL(where, url).toString()) : null;
+      } catch {
+        next = null; // a malformed Location header
+      }
       if (!next) return null;
       url = next;
       continue;

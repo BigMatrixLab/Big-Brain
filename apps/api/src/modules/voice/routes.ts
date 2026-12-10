@@ -42,7 +42,7 @@ routes.get("/v1/voice/rooms", async (c) => {
   const { conversationIds } = parseQuery(c, voiceRoomsQuery);
   const db = c.var.db;
   if (conversationIds.length === 0) return c.json<{ items: VoiceRoomSummary[] }>({ items: [] });
-  const convs = await db.select().from(schema.conversations).where(inArray(schema.conversations.id, conversationIds)).all();
+  const convs = await db.select().from(schema.conversations).where(and(inArray(schema.conversations.id, conversationIds), isNull(schema.conversations.deletedAt))).all();
   const members = await db
     .select()
     .from(schema.conversationMembers)

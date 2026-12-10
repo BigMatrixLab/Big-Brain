@@ -32,42 +32,49 @@ export function ExportDialog({ open, onClose, channelId, title }: ExportDialogPr
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const cancelled = useRef(false);
+  // One flag per run, so cancelling an old run can never be undone by starting a new one.
+  const cancelled = useRef<{ stop: boolean }>({ stop: false });
   const { toast } = useToast();
   if (!open) return null;
 
-  async function run() {
-    cancelled.current = false;
+  async function runExport() {
+    const run = { stop: false };
+    cancelled.current = run;
     setBusy(true);
     setError(null);
     try {
       const channel: ChatMessageRecord[] = [];
       let cursor: string | undefined;
+      let cut = false;
       for (let page = 0; page < MAX_PAGES; page++) {
         const got = await api.chat.messages(channelId, cursor ? { before: cursor } : undefined);
         channel.push(...got.items);
         setProgress(`${channel.length} messages read`);
-        if (!got.nextCursor || cancelled.current) break;
+        if (!got.nextCursor || run.stop) break;
         cursor = got.nextCursor;
+        if (page === MAX_PAGES - 1) cut = true;
       }
-      const roots = channel.filter((m) => m.replyCount > 0 && !m.threadRootId).slice(0, MAX_THREADS);
+      const allRoots = channel.filter((m) => m.replyCount > 0 && !m.threadRootId);
+      const roots = allRoots.slice(0, MAX_THREADS);
+      if (allRoots.length > MAX_THREADS) cut = true;
       const replies = new Map<string, ChatMessageRecord[]>();
       let next = 0;
       let done = 0;
       await Promise.all(
         Array.from({ length: PARALLEL }, async () => {
-          while (next < roots.length && !cancelled.current) {
+          while (next < roots.length && !run.stop) {
             const root = roots[next++] as ChatMessageRecord;
             replies.set(root.id, (await api.chat.thread(root.id)).replies);
             setProgress(`${channel.length} messages read, threads ${++done} of ${roots.length}`);
           }
         }),
       );
-      if (cancelled.current) return;
+      if (run.stop) return;
       const rows = orderForExport(channel, replies).map(toRow);
       const body = format === "csv" ? toCsv(rows) : format === "json" ? toJson(title, rows) : toText(title, rows);
+      await api.chat.auditExport(channelId, { format, count: rows.length });
       downloadBlob(new Blob([body], { type: EXPORT_MIME[format] }), exportFileName(title, format, displayDayKey(Date.now())));
-      toast({ title: `Saved ${rows.length} messages`, tone: "success" });
+      toast({ title: cut ? `Saved ${rows.length} messages. This is only the newest part: the channel is very long.` : `Saved ${rows.length} messages`, tone: cut ? "info" : "success" });
       onClose();
     } catch (e) {
       setError((e as Error).message || "The export did not finish.");
@@ -81,7 +88,7 @@ export function ExportDialog({ open, onClose, channelId, title }: ExportDialogPr
     <Modal
       open
       onClose={() => {
-        cancelled.current = true;
+        cancelled.current.stop = true;
         onClose();
       }}
       title={`Export ${title}`}
@@ -91,13 +98,13 @@ export function ExportDialog({ open, onClose, channelId, title }: ExportDialogPr
           <Button
             variant="secondary"
             onClick={() => {
-              cancelled.current = true;
+              cancelled.current.stop = true;
               onClose();
             }}
           >
             Cancel
           </Button>
-          <Button variant="solid" icon={Download} busy={busy} busyLabel="Exporting..." onClick={() => void run()}>
+          <Button variant="solid" icon={Download} busy={busy} busyLabel="Exporting..." onClick={() => void runExport()}>
             Export messages
           </Button>
         </>

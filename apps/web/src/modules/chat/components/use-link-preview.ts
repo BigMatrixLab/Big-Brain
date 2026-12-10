@@ -15,11 +15,12 @@ function load(url: string): Promise<ChatLinkPreview | null> {
   if (pending) return pending;
   const request = api.chat
     .linkPreview(url)
-    .catch(() => null)
+    // "No preview" is remembered; a failure (busy, offline) is not, so the next render asks again.
     .then((preview) => {
       known.set(url, preview);
       return preview;
     })
+    .catch(() => null)
     .finally(() => asking.delete(url));
   asking.set(url, request);
   return request;
@@ -36,10 +37,8 @@ export function useLinkPreview(text: string): ChatLinkPreview | null {
   const url = on ? previewable(text) : null;
   const [preview, setPreview] = useState<ChatLinkPreview | null>(url ? (known.get(url) ?? null) : null);
   useEffect(() => {
-    if (!url) {
-      setPreview(null);
-      return;
-    }
+    setPreview(null);
+    if (!url) return;
     if (known.has(url)) {
       setPreview(known.get(url) ?? null);
       return;

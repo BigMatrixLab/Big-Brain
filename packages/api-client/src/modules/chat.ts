@@ -120,6 +120,8 @@ export interface ChatApi {
   /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
   markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
+  /** Tells the server a member saved this conversation from their browser, so it is in the audit log. */
+  auditExport(channelId: string, input: { format: "text" | "csv" | "json"; count: number }): Promise<void>;
   /** The channel Files tab: messages carrying images, documents or links, newest first, 50 a page. */
   files(channelId: string, kind: ChatFileKind, before?: string): Promise<ChatFilesPage>;
   /** Admins and Superadmins only. */
@@ -1241,6 +1243,7 @@ export function mockChatApi(): ChatApi {
         },
       ),
 
+    auditExport: () => mockWrite(() => undefined),
     files: (channelId, kind, before) =>
       mockRead(() => {
         const who = viewer();
@@ -1557,7 +1560,7 @@ export function httpChatApi(http: Http): ChatApi {
     },
     linkPreview: (url) =>
       http.get<ChatLinkPreview>(`/v1/chat/link-preview${qs({ url })}`).catch((e: unknown) => {
-        if (e instanceof ApiError && (e.status === 404 || e.status === 429)) return null;
+        if (e instanceof ApiError && e.status === 404) return null;
         throw e;
       }),
     cardLinks: (refs) => (refs.length ? http.get<ChatCardLink[]>(`/v1/cards/lookup${qs({ refs: refs.join(",") })}`) : Promise.resolve([])),
@@ -1576,6 +1579,9 @@ export function httpChatApi(http: Http): ChatApi {
     saved: (before) => http.get<Page<ChatSavedMessage>>(`/v1/chat/saved${qs({ before })}`),
     search: ({ q, channelId }) =>
       http.get<ChatSearchHit[]>(channelId ? `${conv(channelId)}/search${qs({ q })}` : `/v1/conversations/search${qs({ q })}`),
+    auditExport: async (channelId, input) => {
+      await http.post(`${conv(channelId)}/export-audit`, input);
+    },
     files: (channelId, kind, before) => http.get<ChatFilesPage>(`${conv(channelId)}/files${qs({ type: kind, before })}`),
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
     startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),

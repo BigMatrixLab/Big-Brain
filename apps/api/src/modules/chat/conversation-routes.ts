@@ -145,11 +145,31 @@ conversationRoutes.get("/v1/conversations/:id/files", async (c) => {
   const access = await requireAccess(c, viewer, c.req.param("id"));
   const kind = FILE_KINDS[(c.req.query("type") ?? "") as keyof typeof FILE_KINDS];
   if (!kind) invalid("Choose images, documents or links.");
-  const before = c.req.query("before") ? Date.parse(c.req.query("before") as string) : NaN;
+  const rawBefore = c.req.query("before");
+  const before = rawBefore ? Date.parse(rawBefore) : NaN;
+  if (rawBefore && Number.isNaN(before)) invalid("The before value is not a date.");
   const filter: DoSearchFilter = { has: [kind], ...(Number.isNaN(before) ? {} : { beforeMs: before }) };
   const items = await callConversation<ChatMessageRecord[]>(c, access.conv.id, viewer.id, { op: "search", q: "", filter });
   const last = items[items.length - 1];
   return c.json({ items, nextBefore: items.length >= SEARCH_HITS && last ? last.createdAt : null });
+});
+
+/** A member saved this conversation from their browser (Export this channel). The file is built there, so the app reports it here first. */
+conversationRoutes.post("/v1/conversations/:id/export-audit", async (c) => {
+  const viewer = requireViewer(c);
+  const access = await requireAccess(c, viewer, c.req.param("id"));
+  const body = (await c.req.json().catch(() => ({}))) as { format?: unknown; count?: unknown };
+  const format = ["text", "csv", "json"].includes(String(body.format)) ? String(body.format) : invalid("Choose text, csv or json.");
+  const count = Number.isInteger(body.count) && (body.count as number) >= 0 && (body.count as number) <= 1_000_000 ? (body.count as number) : invalid("Say how many messages were saved.");
+  await c.var.db.batch([
+    auditInsert(c.var.db, c, {
+      actorId: viewer.id,
+      action: "chat.exported",
+      target: { type: "conversation", id: access.conv.id, label: access.conv.name || "Direct message" },
+      details: `Saved ${count} messages as ${format} from their own view.`,
+    }),
+  ]);
+  return c.body(null, 204);
 });
 
 async function activeUserIds(c: Context<AppEnv>, ids: string[]): Promise<Set<string>> {

@@ -89,7 +89,8 @@ export function toCsv(rows: ExportRow[]): string {
       .map((v) => csvCell(String(v)))
       .join(","),
   );
-  return `${[head.join(","), ...body].join("\r\n")}\r\n`;
+  // The byte order mark makes Excel read Bangla and other non-English text correctly.
+  return `\uFEFF${[head.join(","), ...body].join("\r\n")}\r\n`;
 }
 
 export function toJson(title: string, rows: ExportRow[]): string {

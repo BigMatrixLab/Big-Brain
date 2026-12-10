@@ -261,8 +261,8 @@ export class VoiceRoom extends DurableObject<Env> {
       // The call ended: its chat goes with it.
       await this.clearChat();
       if (this.meta?.kind === "dm" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, callLine(lengthMs));
-      // A huddle in a channel: say how long it lasted.
-      if (this.meta?.kind === "channel" && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, huddleEndLine(lengthMs));
+      // A huddle in a channel: say how long it lasted (not when someone was alone in it).
+      if (this.meta?.kind === "channel" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, huddleEndLine(lengthMs));
     }
     await this.ctx.storage.put("room", this.data);
     const state = this.state();

@@ -329,13 +329,16 @@ export class ConversationStore {
       .one().n;
   }
 
-  /** Reply count and newest reply time of each thread root (deleted replies do not count). */
+  /**
+ * Reply count and newest reply time of each thread root. Deleted replies and secret replies do not count: the numbers are
+ * shared by everyone who sees the root, so a hidden reply must not move them.
+ */
   replyStats(rootIds: string[]): Map<string, { count: number; last: number }> {
     const out = new Map<string, { count: number; last: number }>();
     for (const part of chunk(rootIds)) {
       for (const r of this.sql
         .exec<{ root: string; n: number; last: number }>(
-          `SELECT thread_root_id AS root, COUNT(*) AS n, MAX(created_at) AS last FROM messages WHERE deleted_at IS NULL AND thread_root_id IN (${marks(part.length)}) GROUP BY thread_root_id`,
+          `SELECT thread_root_id AS root, COUNT(*) AS n, MAX(created_at) AS last FROM messages WHERE deleted_at IS NULL AND audience IS NULL AND thread_root_id IN (${marks(part.length)}) GROUP BY thread_root_id`,
           ...part,
         )
         .toArray()) out.set(r.root, { count: r.n, last: r.last });

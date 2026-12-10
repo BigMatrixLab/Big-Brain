@@ -30,7 +30,7 @@ describe("channel export", () => {
     expect(csvCell('say "hi", ok')).toBe('"say ""hi"", ok"');
     expect(csvCell("=SUM(A1)")).toBe("'=SUM(A1)");
     expect(toCsv([toRow(msg({ text: "a\nb" }))])).toContain('"a\nb"');
-    expect(toCsv([]).split("\r\n")[0]).toBe("id,sent_at,author,text,attachments,reactions,in_thread_of,edited,deleted,urgent,secret");
+    expect(toCsv([]).split("\r\n")[0]).toBe("\uFEFFid,sent_at,author,text,attachments,reactions,in_thread_of,edited,deleted,urgent,secret");
   });
   it("writes json and a safe file name", () => {
     expect(JSON.parse(toJson("#x", [toRow(msg({}))])).messages[0].author).toBe("Nadia");
