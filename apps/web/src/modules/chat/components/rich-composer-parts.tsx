@@ -40,15 +40,13 @@ export interface ComposerButtonsProps {
   onEmoji?: () => void;
   onClips?: () => void;
   onSound?: () => void;
-  /** Puts text in the message box. Adds Location to the + menu. */
-  onInsertText?: (text: string) => void;
 }
 
 /** Attach, Emoji, Clips and Sound effect. Typing "@" opens the people menu. */
-export function ComposerButtons({ disabled, onAttachFiles, onEmoji, onClips, onSound, onInsertText }: ComposerButtonsProps) {
+export function ComposerButtons({ disabled, onAttachFiles, onEmoji, onClips, onSound }: ComposerButtonsProps) {
   return (
     <>
-      {onAttachFiles && <AttachMenu disabled={disabled} onAttachFiles={onAttachFiles} onInsertText={onInsertText} />}
+      {onAttachFiles && <AttachMenu disabled={disabled} onAttachFiles={onAttachFiles} />}
       {onEmoji && <IconButton label="Emoji" icon={SmilePlus} size="sm" disabled={disabled} onClick={onEmoji} />}
       {onClips && <IconButton label="Send a clip" icon={Video} size="sm" disabled={disabled} onClick={onClips} />}
       {onSound && <IconButton label="Sound effect" icon={Volume2} size="sm" disabled={disabled} onClick={onSound} />}

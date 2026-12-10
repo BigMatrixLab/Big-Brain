@@ -6,10 +6,12 @@ import type { VoiceDevice } from "@big-brain/types";
 import { deviceWord } from "../lib/device";
 import { myDevice } from "../lib/plan";
 import { useVoice } from "./voice-provider";
+import { useCanShareScreen } from "../lib/use-can-share-screen";
 
 /** Room controls shared by the dock ("dock": round buttons on glass) and the media capsule ("media": on dark glass). */
 export function VoiceControls({ look, showLabels = false }: { look: "dock" | "media"; showLabels?: boolean }) {
   const { engine, snap, toggleShare } = useVoice();
+  const canShare = useCanShareScreen();
   const { toast } = useToast();
   const btn = look === "dock" ? "bb-vc-db" : "bb-vc-rb";
   const camera = !!snap.camera;
@@ -50,6 +52,7 @@ export function VoiceControls({ look, showLabels = false }: { look: "dock" | "me
       >
         {camera ? <Video className="bb-ico" aria-hidden /> : <VideoOff className="bb-ico" aria-hidden />}
       </button>
+      {canShare ? (
       <button
         type="button"
         className={cx(btn, showLabels && "bb-vc-pill")}
@@ -61,6 +64,7 @@ export function VoiceControls({ look, showLabels = false }: { look: "dock" | "me
         <ScreenShare className="bb-ico" aria-hidden />
         {showLabels ? <span>{live ? "Stop sharing" : "Share screen"}</span> : null}
       </button>
+      ) : null}
       <button
         type="button"
         className={cx(btn, `${btn}--leave`, showLabels && "bb-vc-pill")}

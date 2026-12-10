@@ -9,6 +9,7 @@ import { SHARE_RESOLUTIONS } from "../lib/media";
 import { roomSettingsItems, useRoomSave } from "./room-extras";
 import { useStageAction } from "./voice-stage";
 import { useVoice } from "./voice-provider";
+import { useCanShareScreen } from "../lib/use-can-share-screen";
 
 export type CallView = "grid" | "speaker";
 export type CallPanel = "sounds" | "connection";
@@ -38,6 +39,7 @@ export interface CallBarProps {
  */
 export function CallBar({ room, myId, canModerate, summary, onSummary, view, onView, panel, onPanel, manyDevices, full, onFull }: CallBarProps) {
   const { engine, snap, toggleShare } = useVoice();
+  const canShare = useCanShareScreen();
   const router = useRouter();
   const { toast } = useToast();
   const stageAction = useStageAction(room?.roomId ?? "");
@@ -129,6 +131,7 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
         </button>
       </div>
       <div className="bb-vc-bar__group">
+        {canShare ? (
         <button
           type="button"
           className={cx("bb-vc-cb", live && "is-on")}
@@ -139,6 +142,7 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
         >
           {live ? <ScreenShareOff className="bb-ico" aria-hidden /> : <ScreenShare className="bb-ico" aria-hidden />}
         </button>
+        ) : null}
         {lounge ? (
           <button type="button" className={cx("bb-vc-cb", raised && "is-on")} aria-pressed={raised} aria-label={raised ? "Lower hand" : "Raise hand"} title={raised ? "Lower hand" : "Raise hand"} onClick={() => engine.setHand(!raised)}>
             <Hand className="bb-ico" aria-hidden />

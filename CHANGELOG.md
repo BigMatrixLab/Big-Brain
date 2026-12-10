@@ -3,8 +3,9 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Voice and video rooms (web): Share screen is hidden in browsers that cannot capture the screen (phones), instead of failing with "getDisplayMedia is not a function".
 - Chat media (web, api, api-client, types, validation): the video button opens "GIFs and memes" with two tabs. **GIFs** is a full GIF library (trending, search, Load more; Giphy through `GET /api/v1/chat/gifs`, key in the Worker secret `GIPHY_API_KEY`, and the tab says "GIFs are not set up yet" until it is added). **Memes** is the clip library that was there before. A GIF is sent as its own message and shows as a picture.
-- Chat + menu (web): the + button now opens Photos and videos, Camera, Document, Audio, Voice note (records in the browser, then attaches) and Location (puts a map link in the message). Audio and voice notes play in the message.
+- Chat + menu (web): the + button now opens Photos and videos, Camera, Document, Audio and Voice note (records in the browser, then attaches). Audio and voice notes play in the message.
 - Chat day pills (web): the floating "Today", "Yesterday" and date pills no longer stack up while scrolling. Each day is its own block, so the next day's pill pushes the earlier one away.
 - Emoji (web): the emoji picker now has the full Unicode set (about 1,900 emoji, from `emojibase-data`) with group tabs, a Recent row, and search by name and keywords. The set loads the first time the picker opens or ":" is typed, so chat opens as fast as before. ":name" in the message box finds all of them too.
 - Chat message box (web): on phones the placeholder and the buttons in the message box now line up on one centre line.
