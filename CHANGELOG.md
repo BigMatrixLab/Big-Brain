@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Log Book: people who joined this week can write this week's log; it no longer says it is before the Log Book started.
 - Chat polls (web, api, api-client, types, validation, shared): the + menu has **Poll**. Write a question, add 2 to 10 options, choose one answer or many, and either leave it open or close it after 15 minutes to 1 week. People vote by tapping an option; results show as bars with counts and percentages and update live for everyone. The person who started it can End poll. Closed polls refuse votes. Votes live with the conversation (Durable Object table `poll_votes`); no migration.
 - Voice and video rooms (web): Share screen is hidden in browsers that cannot capture the screen (phones), instead of failing with "getDisplayMedia is not a function".
 - Chat media (web, api, api-client, types, validation): the video button opens "GIFs and memes" with two tabs. **GIFs** is a full GIF library (trending, search, Load more; Giphy through `GET /api/v1/chat/gifs`, key in the Worker secret `GIPHY_API_KEY`, and the tab says "GIFs are not set up yet" until it is added). **Memes** is the clip library that was there before. A GIF is sent as its own message and shows as a picture.

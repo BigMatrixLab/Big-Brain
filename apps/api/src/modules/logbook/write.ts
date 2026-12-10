@@ -7,7 +7,7 @@ import { conflict, forbidden, invalid } from "../../common/errors";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
-import { type EntryRow, firstWeekFor, loadSubject, resolveWeek, toEntry, weekExcused, writesLogBook } from "./service";
+import { type EntryRow, isBeforeStart, loadSubject, resolveWeek, toEntry, weekExcused, writesLogBook } from "./service";
 
 /** Saves within this time of the last edit by the same person are one version, so typing does not flood the history. */
 export const EDIT_MERGE_MS = 15 * 60_000;
@@ -17,7 +17,7 @@ export async function writableWeek(c: Context<AppEnv>, db: Db, viewer: Viewer, w
   if (viewer.logbookExempt) forbidden("You are exempt from the Log Book, so there is nothing to write.");
   const week = resolveWeek(weekId, nowMs);
   const person = await loadSubject(c, db, viewer.id);
-  if (week.start.getTime() < firstWeekFor(person).start.getTime()) invalid("This week is before your Log Book started.", { weekId });
+  if (isBeforeStart(person, week, nowMs)) invalid("This week is before your Log Book started.", { weekId });
   if (!writesLogBook(person)) forbidden("Your account cannot write a Log Book.");
   return { person, week };
 }

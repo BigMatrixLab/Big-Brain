@@ -51,6 +51,11 @@ export function firstWeekFor(person: Pick<Person, "joinedAt">): LogWeek {
   return firstFull.start.getTime() > start.start.getTime() ? firstFull : start;
 }
 
+/** Before the Log Book started for this person. The current week is always open, even in a joining week. */
+export function isBeforeStart(person: Pick<Person, "joinedAt">, week: LogWeek, nowMs: number): boolean {
+  return week.start.getTime() < firstWeekFor(person).start.getTime() && week.id !== logWeekFor(nowMs).id;
+}
+
 export function toApiWeek(week: LogWeek): LogBookWeek {
   return { weekId: week.id, start: week.start.toISOString(), end: week.end.toISOString() };
 }
