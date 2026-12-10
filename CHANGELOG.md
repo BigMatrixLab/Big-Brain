@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: Export this channel (channel menu) saves the messages you can see, with thread replies, as text, CSV or JSON. It is built in your browser from the pages the app already loads, so it adds no server work; secret messages are included only if you are in their audience, and CSV cells that start with = + - @ are defused for spreadsheets. Superadmins keep the audited export for channels they are not in.
 - Chat: the first link in a message shows its title and description under it. The server reads the page (https only, no internal addresses, 3 second limit, first 64 KB), keeps the answer for 7 days, and your browser never contacts the other site. Turn it off on your device with Link previews in the channel menu, or for everyone by setting `LINK_PREVIEWS=off` on the API Worker.
 - Chat: a Files view in the channel menu lists every image (as a grid), document and link shared in the channel, with who sent it and when, and a button back to the message. It loads 50 at a time and respects secret messages.
 - Meetings: the 10 minute and 5 minute join alerts and the "starting now" alert for a meeting held in a Big Brain room now also show in the notification bell, so people who never turned on push still see them. In the voice channel list, the meeting counts down ("Starts in 8:42") from the first alert, and says "Meeting now" at the start.

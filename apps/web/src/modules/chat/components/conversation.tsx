@@ -27,6 +27,7 @@ import {
 import { ForwardDialog } from "./forward-dialog";
 import { ReminderDialog } from "./reminder-dialog";
 import { ScheduleDialog } from "./schedule-dialog";
+import { ExportDialog } from "./export-dialog";
 import { FilesDialog } from "./files-dialog";
 import { GroupsDialog } from "./groups-dialog";
 import { ArchiveChannelDialog } from "./archive-channel-dialog";
@@ -582,6 +583,7 @@ function ConversationReady({
           onDelete={() => api.chat.deleteChannel(channelId).then(() => onDeleted?.(channelId))}
         />
       ) : null}
+      <ExportDialog open={dialog === "export"} onClose={() => setDialog(null)} channelId={channelId} title={title} />
       <FilesDialog open={dialog === "files"} onClose={() => setDialog(null)} channelId={channelId} title={title} onJump={(id) => void jump(id)} />
       <PinnedDialog
         open={dialog === "pinned"}

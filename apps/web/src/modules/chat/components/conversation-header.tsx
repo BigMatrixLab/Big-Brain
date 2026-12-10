@@ -11,6 +11,7 @@ import {
   Bell,
   BellOff,
   Calendar,
+  Download,
   Ellipsis,
   FolderOpen,
   Hash,
@@ -31,7 +32,7 @@ import { chatHref } from "../lib/chat-view";
 import { linkPreviewsOn, setLinkPreviews, subscribeLinkPreviews } from "../lib/link-preview-setting";
 import { VoiceHeaderButtons } from "@/modules/voice/components/room-presence";
 
-export type ConversationDialog = "members" | "pinned" | "files" | "archive" | "delete";
+export type ConversationDialog = "members" | "pinned" | "files" | "export" | "archive" | "delete";
 
 interface ConversationHeaderProps {
   detail: ChannelDetail;
@@ -89,6 +90,7 @@ export function ConversationHeader({
     { id: "members", label: `Members (${detail.memberCount})`, icon: Users, onSelect: () => onOpenDialog("members") },
     { id: "pinned", label: `Pinned messages (${detail.pinnedCount})`, icon: Pin, onSelect: () => onOpenDialog("pinned") },
     { id: "files", label: "Files", description: "Images, documents and links shared here", icon: FolderOpen, onSelect: () => onOpenDialog("files") },
+    { id: "export", label: "Export this channel", description: "Save what you can see as text, CSV or JSON", icon: Download, onSelect: () => onOpenDialog("export") },
     ...(onScheduleMeeting ? [{ id: "meeting", label: "Schedule a meeting", description: "With this channel's members", icon: Calendar, onSelect: onScheduleMeeting }] : []),
     ...(onManageGroups ? [{ id: "groups", label: "User groups", description: "Make a group you can @mention", icon: Users, onSelect: onManageGroups }] : []),
     { kind: "separator" as const, id: "sep" },
