@@ -675,3 +675,32 @@ describe("mark as unread", () => {
     expect((await call("POST", `/api/v1/messages/${root.id}/unread`, { as: "usr_nadia" })).status).toBe(403);
   });
 });
+
+describe("saved messages", () => {
+  const saved = (as: string) => json<{ items: { messageId: string; excerpt: string; channelName: string; authorName: string }[]; nextCursor: string | null }>("GET", "/api/v1/chat/saved", { as });
+
+  it("keeps a private list with an excerpt, and removes the text when the message is deleted", async () => {
+    const m = await send("usr_misbah", "ch_scriptor", { text: "  Remember   the   invoice  numbers  " });
+    expect((await call("PUT", `/api/v1/messages/${m.id}/saved`, { as: "usr_farhan" })).status).toBe(204);
+    const mine = await saved("usr_farhan");
+    expect(mine.items[0]).toMatchObject({ messageId: m.id, excerpt: "Remember the invoice numbers", authorName: expect.any(String) });
+    expect(await json<string[]>("GET", "/api/v1/chat/saved/ids", { as: "usr_farhan" })).toContain(m.id);
+    // Nobody else sees it, and saving twice keeps one row.
+    expect((await saved("usr_misbah")).items.some((i) => i.messageId === m.id)).toBe(false);
+    await call("PUT", `/api/v1/messages/${m.id}/saved`, { as: "usr_farhan" });
+    expect((await saved("usr_farhan")).items.filter((i) => i.messageId === m.id)).toHaveLength(1);
+
+    await call("DELETE", `/api/v1/messages/${m.id}`, { as: "usr_misbah" });
+    expect((await saved("usr_farhan")).items.find((i) => i.messageId === m.id)?.excerpt).toBe("");
+
+    expect((await call("DELETE", `/api/v1/messages/${m.id}/saved`, { as: "usr_farhan" })).status).toBe(204);
+    expect((await saved("usr_farhan")).items.some((i) => i.messageId === m.id)).toBe(false);
+  });
+
+  it("will not save a message you cannot see, or one in a conversation you are not in", async () => {
+    const secret = await send("usr_misbah", "ch_scriptor", { text: "secret to save", secretTo: ["usr_farhan"] });
+    expect((await call("PUT", `/api/v1/messages/${secret.id}/saved`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("PUT", `/api/v1/messages/${secret.id}/saved`, { as: "usr_nadia" })).status).toBe(403);
+    expect((await call("PUT", `/api/v1/messages/${secret.id}/saved`, { as: "usr_farhan" })).status).toBe(204);
+  });
+});

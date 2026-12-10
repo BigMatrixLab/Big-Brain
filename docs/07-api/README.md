@@ -235,6 +235,9 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | GET | `/api/v1/messages/:id/thread` | Member of conversation | Thread root, replies and the conversation summary |
 | POST / DELETE | `/api/v1/messages/:id/pin` | Member of conversation, may post | Pin and unpin |
 | POST | `/api/v1/messages/:id/unread` | Member who can see the message | "Mark as unread". Sets your read position just before the message and your unread count to the messages from other people at or after it. Returns `{ unreadCount }`. Channel messages only; a thread reply that was not also sent to the channel gives `invalid_input`. A secret message you cannot see reads as `not_found` |
+| PUT / DELETE | `/api/v1/messages/:id/saved` | Member who can see the message | Saves or unsaves a message for the caller only. PUT stores an excerpt (first 200 characters, or "Attachment") and the author name; saving twice keeps one row. Deleted messages and system lines give `invalid_input`. Deleting a message later empties its excerpt in every saved list |
+| GET | `/api/v1/chat/saved/ids` | Any signed-in person | Ids of the caller's saved messages, newest 500, so message menus can say "Remove from saved" |
+| GET | `/api/v1/chat/saved?before=` | Any signed-in person | The caller's Saved list, newest first, 30 a page (`before` is the previous `nextCursor`). Only conversations they can still read: company channels, or channels, projects and DMs while they are a member |
 | GET / POST / DELETE | `/api/v1/me/saved-messages` | M | Saved messages. *Planned* |
 | POST | `/api/v1/conversations/:id/export` | S | Export of any conversation, private ones included. *Audited*. *Planned* |
 | GET (upgrade) | `/ws/conversations/:id` | Member of conversation | Live events: `message`, `message_updated` (edit, delete, reaction, pin) and `typing`. The client reconnects with backoff from 1 to 30 seconds |

@@ -97,6 +97,8 @@ export class Conversation extends DurableObject<Env> {
         return this.render(req, this.store.pinned(req.viewerId), true);
       case "search":
         return this.render(req, this.store.search(req.q, 50, req.viewerId), false);
+      case "get":
+        return this.one(req, this.require(req.messageId, req.viewerId));
       case "unreadFrom": {
         const row = this.require(req.messageId, req.viewerId);
         if (row.thread_root_id && !row.also_in_channel) invalid("Mark a message in the channel as unread, not a reply inside a thread.");

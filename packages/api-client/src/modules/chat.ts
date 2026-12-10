@@ -1,4 +1,5 @@
 import type {
+  Page,
   ChannelDetail,
   ChannelGroups,
   ChatCategory,
@@ -10,6 +11,7 @@ import type {
   ChatMedia,
   ChatMessagePage,
   ChatMessageRecord,
+  ChatSavedMessage,
   ChatPerson,
   ChatPresence,
   ChatSearchHit,
@@ -81,6 +83,12 @@ export interface ChatApi {
   closePoll(messageId: string): Promise<ChatMessageRecord>;
   thread(rootId: string): Promise<ChatThread>;
   markRead(channelId: string): Promise<void>;
+  /** Saves or unsaves a message for the signed-in person (the star in the message menu). */
+  setSaved(messageId: string, saved: boolean): Promise<void>;
+  /** The ids of the messages the person saved, newest first, so menus can show the right label. */
+  savedIds(): Promise<string[]>;
+  /** The Saved list, newest first. */
+  saved(before?: string): Promise<Page<ChatSavedMessage>>;
   /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
   markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
@@ -805,6 +813,8 @@ function simulatedSender(channel: StoredChannel, who: Person): [Person, string] 
 // ---------- Mock ----------
 
 export function mockChatApi(): ChatApi {
+  /** Saved messages per person, newest last. */
+  const savedBy = new Map<string, { messageId: string; channelId: string; authorName: string; excerpt: string; savedAt: string }[]>();
   return {
     unreadCount: () =>
       mockList(
@@ -1004,6 +1014,35 @@ export function mockChatApi(): ChatApi {
         const newest = channelMessages(channelId).at(-1)?.createdAt ?? "";
         const now = new Date().toISOString();
         state.lastRead.set(key(who.id, channelId), newest > now ? newest : now);
+      }),
+
+    setSaved: (messageId, saved) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = state.messages.find((m) => m.id === messageId && seesMessage(m, who));
+        if (!message || message.deletedAt || message.kind === "system") throw new ApiError("not_found", "That message was not found.", 404);
+        readableChannel(message.channelId, who);
+        const mine = (savedBy.get(who.id) ?? []).filter((r) => r.messageId !== messageId);
+        if (saved) {
+          const text = message.text.replace(/\s+/g, " ").trim();
+          const author = message.authorId ? personById(message.authorId) : undefined;
+          mine.push({ messageId, channelId: message.channelId, authorName: author?.name ?? "Someone", excerpt: text ? text.slice(0, 200) : "Attachment", savedAt: new Date().toISOString() });
+        }
+        savedBy.set(who.id, mine);
+      }),
+
+    savedIds: () => mockRead(() => (savedBy.get(viewer().id) ?? []).map((r) => r.messageId).reverse()),
+
+    saved: () =>
+      mockRead(() => {
+        const who = viewer();
+        const items = [...(savedBy.get(who.id) ?? [])].reverse().flatMap((r) => {
+          const channel = state.channels.find((c) => c.id === r.channelId);
+          if (!channel || !canRead(channel, who)) return [];
+          const gone = state.messages.find((m) => m.id === r.messageId)?.deletedAt;
+          return [{ messageId: r.messageId, channelId: r.channelId, channelName: channel.kind === "dm" ? "Direct message" : channel.name, authorName: r.authorName, excerpt: gone ? "" : r.excerpt, savedAt: r.savedAt }];
+        });
+        return { items, nextCursor: null };
       }),
 
     markUnread: (messageId) =>
@@ -1314,6 +1353,12 @@ export function httpChatApi(http: Http): ChatApi {
     thread: (rootId) => http.get<ChatThread>(`${msg(rootId)}/thread`),
     markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
     markUnread: (messageId) => http.post<{ unreadCount: number }>(`${msg(messageId)}/unread`),
+    setSaved: async (messageId, saved) => {
+      if (saved) await http.put(`${msg(messageId)}/saved`);
+      else await http.delete(`${msg(messageId)}/saved`);
+    },
+    savedIds: () => http.get<string[]>("/v1/chat/saved/ids"),
+    saved: (before) => http.get<Page<ChatSavedMessage>>(`/v1/chat/saved${qs({ before })}`),
     search: ({ q, channelId }) =>
       http.get<ChatSearchHit[]>(channelId ? `${conv(channelId)}/search${qs({ q })}` : `/v1/conversations/search${qs({ q })}`),
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),

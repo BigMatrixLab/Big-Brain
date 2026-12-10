@@ -297,3 +297,15 @@ export type ChatEvent =
   | { type: "message"; message: ChatMessageRecord }
   | { type: "message_updated"; message: ChatMessageRecord }
   | { type: "typing"; person: ChatPerson; typing: boolean };
+
+/** A message the viewer saved. The excerpt is empty when the message was deleted after it was saved. */
+export interface ChatSavedMessage {
+  messageId: string;
+  channelId: string;
+  /** Channel name, or "Direct message". */
+  channelName: string;
+  authorName: string;
+  /** First 200 characters of the text, or "Attachment" when there was none. Empty means deleted. */
+  excerpt: string;
+  savedAt: string;
+}

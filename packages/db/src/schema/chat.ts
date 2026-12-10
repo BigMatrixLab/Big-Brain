@@ -79,8 +79,11 @@ export const savedMessages = sqliteTable(
     messageId: text("message_id").notNull(),
     savedAt: integer("saved_at").notNull(),
     deletedAt: integer("deleted_at"),
+    /** The first 200 characters, kept so the Saved list loads from one table. Emptied when the message is deleted. */
+    excerpt: text("excerpt").notNull().default(""),
+    authorName: text("author_name").notNull().default(""),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.messageId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.messageId] }), index("saved_messages_user_idx").on(t.userId, t.savedAt)],
 );
 
 /** A Superadmin's export of a conversation. Written with an audit_log row in the same batch. */

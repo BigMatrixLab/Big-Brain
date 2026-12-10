@@ -157,6 +157,18 @@ function ConversationReady({
   // After "Mark as unread" the open channel stays unread until the person leaves and comes back.
   const { toast } = useToast();
   const holdRead = useRef(false);
+  // The viewer's saved messages, for the star in each message menu.
+  const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    let live = true;
+    api.chat
+      .savedIds()
+      .then((ids) => live && setSavedIds(new Set(ids)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [channelId]);
   const markRead = useCallback(() => {
     if (holdRead.current) return;
     api.chat
@@ -279,6 +291,26 @@ function ConversationReady({
         if (!record || record.secretTo) return;
         setQuote({ name: record.author?.name ?? "Someone", text: record.text });
         window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLElement>("textarea, [contenteditable]")?.focus());
+      },
+      onToggleSaved: (messageId: string, saved: boolean) => {
+        setSavedIds((ids) => {
+          const next = new Set(ids);
+          if (saved) next.add(messageId);
+          else next.delete(messageId);
+          return next;
+        });
+        api.chat
+          .setSaved(messageId, saved)
+          .then(() => toast({ title: saved ? "Saved. Find it under Saved in Chat." : "Removed from saved" }))
+          .catch(() => {
+            setSavedIds((ids) => {
+              const next = new Set(ids);
+              if (saved) next.delete(messageId);
+              else next.add(messageId);
+              return next;
+            });
+            toast({ title: "Could not update saved messages", description: "Try again in a moment.", tone: "danger" });
+          });
       },
       onMarkUnread: (messageId: string) => {
         holdRead.current = true;
@@ -455,6 +487,7 @@ function ConversationReady({
                   viewerId={viewer.id}
                   editingId={actions.editingId}
                   highlight={highlight}
+                  savedIds={savedIds}
                   handlers={handlers}
                 />
               </div>

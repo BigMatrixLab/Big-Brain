@@ -2,6 +2,8 @@ import type { ChannelSummary, ChatMessagePage, ChatMessageRecord, ChatThread } f
 import { editMessageInput, messagesQuery, pollVoteInput, reactionInput, sendMessageInput } from "@big-brain/validation";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
+import { schema } from "@big-brain/db";
+import { eq } from "drizzle-orm";
 import { forbidden } from "../../common/errors";
 import { requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
@@ -79,6 +81,8 @@ async function setDeleted(c: Context<AppEnv>, op: "delete" | "restore") {
   if (meta.created && meta.inChannel) {
     await c.var.db.batch([unreadAdjustment(c.var.db, conv, viewer.id, meta.createdAt, op === "delete" ? -1 : 1, meta.audienceIds)]);
   }
+  // A deleted message must not linger in anyone's Saved list: the row stays, the text goes.
+  if (op === "delete") await c.var.db.update(schema.savedMessages).set({ excerpt: "" }).where(eq(schema.savedMessages.messageId, messageId));
   return c.json(record);
 }
 

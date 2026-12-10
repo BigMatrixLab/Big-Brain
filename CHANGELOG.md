@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: Save message in the message menu, and a Saved entry at the top of the chat list. Your saved messages show newest first with the channel, author and a short excerpt; Open message jumps to it. Only you see the list. A message deleted later shows as "Message deleted".
 - Chat: Mark as unread in the message menu. The channel shows unread again from that message and stays unread until you leave and come back.
 - Meetings: the default waiting-room poster has a new look: soft glowing background, dotted texture, large title and glass countdown tiles. The "Make a poster with AI" instructions now ask for a trendy designed style (editorial type, mesh gradients, glass cards, layered shapes) instead of plain colours.
 - Log Book: "Import from my cards" now follows the card flow. It lists the cards you are on that are in progress ("In progress: ..."), in review ("Done, waiting for review: ...") or done ("Done and approved by <the Lead or Overseer who moved it to Done>: ..."). To do cards are left out. Before this it only found cards you moved to Done yourself, so work approved by a Lead never showed up.

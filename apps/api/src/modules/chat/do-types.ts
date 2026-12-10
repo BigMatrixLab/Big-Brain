@@ -31,7 +31,8 @@ export type DoOp =
   | { op: "pins" }
   | { op: "search"; q: string }
   | { op: "latest" }
-  | { op: "unreadFrom"; messageId: string };
+  | { op: "unreadFrom"; messageId: string }
+  | { op: "get"; messageId: string };
 
 export type DoRequest = DoBase & DoOp;
 

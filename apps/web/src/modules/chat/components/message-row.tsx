@@ -32,6 +32,8 @@ export interface MessageHandlers {
   onForward?: (messageId: string) => void;
   /** Mark the channel unread from this message. Channel messages only, not thread replies. */
   onMarkUnread?: (messageId: string) => void;
+  /** Save or unsave the message for the viewer. */
+  onToggleSaved?: (messageId: string, saved: boolean) => void;
   onPin: (messageId: string, pinned: boolean) => void;
   onCopyLink: (messageId: string) => void;
   /** Project channels only: makes a card from the message. */
@@ -57,6 +59,8 @@ export interface MessageRowProps {
   canPost: boolean;
   /** The viewer may react. Everyone can in #announcements; nobody can in an archived channel. */
   canReact: boolean;
+  /** Whether the viewer saved this message. Undefined where saving is not offered (thread pane). */
+  saved?: boolean;
   handlers: MessageHandlers;
 }
 
@@ -69,6 +73,7 @@ export const MessageRow = memo(function MessageRow({
   highlighted,
   canPost,
   canReact,
+  saved,
   handlers,
 }: MessageRowProps) {
   const { data, record, pending, deleted, own } = message;
@@ -136,6 +141,8 @@ export const MessageRow = memo(function MessageRow({
         onReply={live && handlers.onReply ? handlers.onReply : undefined}
         onQuote={live && !record?.secretTo && !record?.deletedAt ? handlers.onQuote : undefined}
         onForward={live && !record?.secretTo && !record?.deletedAt ? handlers.onForward : undefined}
+        saved={saved}
+        onToggleSaved={live && !record?.deletedAt && !pending ? handlers.onToggleSaved : undefined}
         onMarkUnread={live && !record?.deletedAt && (!record?.threadRootId || record?.alsoInChannel) ? handlers.onMarkUnread : undefined}
         onPin={live && canPost ? handlers.onPin : undefined}
         onCopyLink={live ? handlers.onCopyLink : undefined}
