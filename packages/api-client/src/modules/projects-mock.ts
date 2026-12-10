@@ -25,6 +25,7 @@ import {
   updateChecklistItem,
   watchCard,
 } from "./projects-mock-cards";
+import { mockProjectDocuments } from "./documents-hub-mock";
 import { createProjectFolder, deleteProjectFolder, placeInProjectFolder, projectExplorer, updateProjectFolder } from "./projects-mock-folders";
 
 export function mockProjectsApi(): ProjectsApi {
@@ -95,6 +96,14 @@ export function mockProjectsApi(): ProjectsApi {
     files: (projectId) => mockList(() => projectFiles(projectId), () => []),
     addFile: (projectId, input, folderId) => mockWrite(() => addProjectFile(projectId, input, folderId ?? null)),
     deleteFile: (projectId, projectFileId) => mockWrite(() => deleteProjectFile(projectId, projectFileId)),
+    documents: (projectId) =>
+      mockList(
+        () => {
+          requireSee(projectRow(projectId));
+          return [...mockProjectDocuments(projectId)].sort((a, b) => b.date.localeCompare(a.date));
+        },
+        () => [],
+      ),
     // "Empty lists" shows the folders with nothing in them.
     explorer: (projectId, folderId) =>
       mockList(

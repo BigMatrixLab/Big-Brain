@@ -8,6 +8,7 @@ import type {
   CardSummary,
   CardUpdateInput,
   CreateProjectFolderInput,
+  HubItem,
   Lane,
   Project,
   ProjectCreateInput,
@@ -96,6 +97,8 @@ export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   /** Deletes a project file (the uploader, Admins and Superadmins). It comes off every card it sat on. */
   deleteFile(projectId: string, projectFileId: string): Promise<void>;
 
+  /** The project's documents from the Documents page (organisation files linked to it), newest first. Confidential ones for Superadmins only. */
+  documents(projectId: string): Promise<HubItem[]>;
   /** One folder level of the Files tab (null: the top level): its files and the project's documents, with the folder tree. */
   explorer(projectId: string, folderId?: string | null): Promise<ProjectExplorerView>;
   createFolder(projectId: string, input: CreateProjectFolderInput): Promise<ProjectFolder>;
@@ -173,6 +176,7 @@ export function httpProjectsApi(http: Http): ProjectsApi {
     deleteFile: async (projectId, projectFileId) => {
       await http.delete(`/v1/projects/${enc(projectId)}/files/${enc(projectFileId)}`);
     },
+    documents: (projectId) => items(http.get(`/v1/projects/${enc(projectId)}/documents`)),
     explorer: (projectId, folderId) => http.get(`/v1/projects/${enc(projectId)}/explorer${qs({ folder: folderId ?? undefined })}`),
     createFolder: (projectId, input) => http.post(`/v1/projects/${enc(projectId)}/folders`, input),
     updateFolder: (projectId, folderId, patch) => http.patch(`/v1/projects/${enc(projectId)}/folders/${enc(folderId)}`, patch),

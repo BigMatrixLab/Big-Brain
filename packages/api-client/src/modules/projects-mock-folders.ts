@@ -143,7 +143,8 @@ export function deleteProjectFolder(projectId: string, folderId: string, deleteF
   const ids = new Set(below(p.id, folder.id));
   const inside = [...db().placements.entries()].filter(([k, f]) => k.startsWith(`${p.id}|`) && ids.has(f)).map(([k]) => k.slice(p.id.length + 1));
   const files: ProjectFileRow[] = liveFiles(p.id).filter((f) => inside.includes(`file:${f.id}`));
-  const documents = inside.filter((k) => k.startsWith("document:")).length;
+  const visible = new Set(mockProjectDocuments(p.id).map((d) => `document:${d.id}`));
+  const documents = inside.filter((k) => visible.has(k)).length;
   if (files.length > 0 && !deleteFiles) conflict(`"${folder.name}" holds ${files.length} ${files.length === 1 ? "file" : "files"}. Confirm to delete ${files.length === 1 ? "it" : "them"} with the folder.`);
   const theirs = files.filter((f) => !canDeleteFile(f));
   if (theirs.length > 0) {

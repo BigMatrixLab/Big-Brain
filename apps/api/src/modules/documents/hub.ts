@@ -597,12 +597,13 @@ export async function projectIdsOf(db: Db, userId: string): Promise<string[]> {
 }
 
 /**
- * Organisation files linked to one project, for its Files tab: never confidential or archived. The caller checks
- * that the viewer may see the project; anyone who may can open these (see the library_file access check).
+ * Organisation files linked to one project, for its Files tab, never archived ones. Confidential ones only for
+ * Superadmins, as in the Hub (loadHubItems leaves them out for everyone else). The caller checks that the viewer may
+ * see the project; anyone who may can open these (see the library_file access check).
  */
 export async function projectDocuments(db: Db, origin: string, viewer: Viewer, projectId: string): Promise<HubItem[]> {
-  const items = await loadHubItems(db, origin, { ...viewer, level: "member" }, { kinds: ["library"] });
-  return items.filter((i) => i.kind === "library" && !i.confidential && !i.archived && i.project?.id === projectId);
+  const items = await loadHubItems(db, origin, viewer, { kinds: ["library"] });
+  return items.filter((i) => i.kind === "library" && !i.archived && i.project?.id === projectId && (!i.confidential || isSuperadmin(viewer)));
 }
 
 /** Organisation files linked to the person's projects: never confidential or archived. */

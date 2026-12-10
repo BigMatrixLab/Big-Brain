@@ -99,6 +99,14 @@ routes.get("/v1/projects/:id/explorer", async (c) => {
   return c.json(view);
 });
 
+/** The project's documents from the Documents page, newest first: for the Files tab's table. */
+routes.get("/v1/projects/:id/documents", async (c) => {
+  const { db, viewer, origin } = ctx(c);
+  const access = await projectAccess(db, viewer, c.req.param("id"));
+  const items = (await projectDocuments(db, origin, viewer, access.projectId)).sort((a, b) => b.date.localeCompare(a.date));
+  return c.json({ items, nextCursor: null });
+});
+
 /** What sits directly in one folder now, for a folder sent back after a change. */
 async function countsIn(db: Db, projectId: string, folderId: string) {
   const rows = await db
@@ -159,7 +167,7 @@ routes.patch("/v1/projects/:id/folders/:folderId", async (c) => {
  * documents in them are never deleted: they go back to the top level. Deleting files is audited.
  */
 routes.delete("/v1/projects/:id/folders/:folderId", async (c) => {
-  const { db, viewer } = ctx(c);
+  const { db, viewer, origin } = ctx(c);
   const access = await projectAccess(db, viewer, c.req.param("id"));
   assertEditable(access);
   const { files: confirm } = parseQuery(c, projectFolderDeleteQuery);
@@ -179,7 +187,9 @@ routes.delete("/v1/projects/:id/folders/:folderId", async (c) => {
     )
   ).flat();
   const fileIds = placed.filter((p) => p.itemKind === "file").map((p) => p.itemId);
-  const documents = placed.filter((p) => p.itemKind === "document").length;
+  // Count only the documents this viewer can see (a confidential one is a Superadmin's to know about).
+  const visible = new Set((await projectDocuments(db, origin, viewer, access.projectId)).map((d) => d.id));
+  const documents = placed.filter((p) => p.itemKind === "document" && visible.has(p.itemId)).length;
   const files = (
     await Promise.all(
       chunks(fileIds, IN_CHUNK).map((part) =>

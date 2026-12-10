@@ -314,6 +314,7 @@ function EntryRow({ entry, canEdit, menu, onContext, onOpen }: { entry: ProjectE
         <span className="bb-xentry__text">
           <span className="bb-xentry__name">
             <span className="truncate">{title}</span>
+            {entry.kind === "document" && entry.document.confidential ? <Lock className="bb-ico shrink-0 text-attention" aria-label="Confidential" /> : null}
           </span>
           <span className="bb-muted type-meta bb-xentry__sub">{sub.filter(Boolean).join(" · ")}</span>
         </span>

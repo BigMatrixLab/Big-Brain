@@ -1,9 +1,11 @@
 import type { AuditEntry, HubItem, Page, ProjectExplorerView, ProjectFile, ProjectFolder, ProjectFolderDeleted } from "@big-brain/types";
+import { schema } from "@big-brain/db";
 import { SELF } from "cloudflare:test";
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seed as documentsSeed } from "../src/modules/documents/seed";
 import { seed as projectsSeed } from "../src/modules/projects/seed";
-import { call, json, seedModule, seedPeople } from "./helpers";
+import { call, db, json, seedModule, seedPeople } from "./helpers";
 
 // The Files tab's folders, shared by a project. Ledger Mobile: Rafi (Lead), Misbah and Karim (Members). Farhan is an
 // Admin outside it, Nadia a Member outside it, Tanvir a Superadmin. Its documents from the Documents page are the
@@ -40,6 +42,20 @@ beforeAll(async () => {
 });
 
 describe("the Files tab explorer", () => {
+  it("shows a confidential document of the project to Superadmins only, as the Documents page does", async () => {
+    await db().update(schema.libraryItems).set({ projectId: P }).where(eq(schema.libraryItems.id, "lib_08"));
+    expect(keys(await view(SUPER))).toContain("document:lib_08");
+    expect(keys(await view(ADMIN))).not.toContain("document:lib_08");
+    expect(keys(await view(MISBAH))).not.toContain("document:lib_08");
+    const listed = await json<{ items: HubItem[] }>("GET", `/api/v1/projects/${P}/documents`, { as: SUPER });
+    expect(listed.items.find((d) => d.id === "lib_08")).toMatchObject({ confidential: true });
+    expect((await json<{ items: HubItem[] }>("GET", `/api/v1/projects/${P}/documents`, { as: MISBAH })).items.map((d) => d.id)).toEqual(expect.arrayContaining(["lib_03", "lib_09"]));
+    expect((await json<{ items: HubItem[] }>("GET", `/api/v1/projects/${P}/documents`, { as: MISBAH })).items.some((d) => d.id === "lib_08")).toBe(false);
+    // Only Superadmins may file it.
+    expect((await call("POST", `/api/v1/projects/${P}/explorer/place`, { as: MISBAH, body: { items: [{ kind: "document", id: "lib_08" }], folderId: null } })).status).toBe(404);
+    await db().update(schema.libraryItems).set({ projectId: null }).where(eq(schema.libraryItems.id, "lib_08"));
+  });
+
   it("shows the project's files and its documents from the Documents page to everyone in it", async () => {
     const top = await view(MISBAH);
     expect(top).toMatchObject({ folderId: null });
