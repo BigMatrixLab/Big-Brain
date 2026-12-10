@@ -1,6 +1,6 @@
 import { schema } from "@big-brain/db";
 import { logBookGridQuerySchema, logBookRemindSchema, logBookSaveSchema, logBookWeeksQuerySchema } from "@big-brain/validation";
-import type { LogWeek } from "@big-brain/shared";
+import { suggestionText, type LogWeek } from "@big-brain/shared";
 import type { LogBookRemindResult, LogBookSuggestion } from "@big-brain/types";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -11,7 +11,7 @@ import { kickDispatcher, notifyItems } from "../../common/notify";
 import { requireViewer, type Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
-import { cardsCompletedBy } from "../projects/service";
+import { cardsForLogBook } from "../projects/service";
 import {
   entryVersions,
   isBeforeStart,
@@ -101,12 +101,13 @@ routes.get("/v1/me/logbook/:week/history", (c) => historyResponse(c, undefined, 
 
 async function suggestions(c: Context<AppEnv>, userId: string, week: LogWeek): Promise<LogBookSuggestion[]> {
   const from = week.start.getTime();
-  const cards = await cardsCompletedBy(c.var.db, userId, from, from + 7 * DAY_MS - 1);
-  return cards.slice(0, 10).map((card) => ({
-    cardId: card.reference,
-    projectName: card.projectName,
-    text: `Finished ${card.reference} ${card.title} (${card.projectName})`,
-  }));
+  const cards = await cardsForLogBook(c.var.db, userId, from, from + 7 * DAY_MS - 1);
+  // Approved work first, then what waits for review, then what is under way.
+  const order = { done: 0, review: 1, progress: 2 } as const;
+  return cards
+    .sort((a, b) => order[a.stage] - order[b.stage])
+    .slice(0, 10)
+    .map((card) => ({ cardId: card.reference, projectName: card.projectName, status: card.stage, text: suggestionText(card) }));
 }
 
 // ---------- Another person (Admins and Superadmins, or yourself) ----------

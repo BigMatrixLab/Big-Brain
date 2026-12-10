@@ -248,7 +248,7 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | GET | `/api/v1/me/logbook/missing` | M | Past weeks not logged, oldest first (`{ weekId, start, end }[]`); empty for the CEO. Drives the sign-in modal |
 | GET | `/api/v1/me/logbook/:weekStartOn` | M | One week of my log: lines, status, submitted time, edit count |
 | PUT | `/api/v1/me/logbook/:weekStartOn` | M | Body `{ lines, submit }`. Save draft (`submit: false`) or submit (a submission after Thursday 23:59 Dhaka is Late). After submission a save is kept as an edit in the history |
-| GET | `/api/v1/me/logbook/:weekStartOn/suggestions` | M | Bullets from cards moved to Done that week |
+| GET | `/api/v1/me/logbook/:weekStartOn/suggestions` | M | Lines from the cards the caller is assigned to, up to 10: Done and approved first (`Done and approved by <whoever moved it to Done>: REF title (Project)`, counted in the week it was approved), then in review (`Done, waiting for review: ...`), then in progress (`In progress: ...`). Each has `status` `done`, `review` or `progress`. To do cards are left out. A lane is review when its name contains "review", in progress when it contains "progress", "doing" or "working" |
 | GET | `/api/v1/me/logbook/:weekStartOn/history` | M | Versions of my entry for that week |
 | GET | `/api/v1/logbook/grid?entity=&weeks=` | A | People by weeks (6 or 10): submitted, late, missing, exempt |
 | POST | `/api/v1/logbook/reminders` | S | Body `{ entity? }`. Email everyone in an entity who has missing weeks; returns `{ sent }` |

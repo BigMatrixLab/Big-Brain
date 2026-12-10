@@ -29,6 +29,7 @@ import {
   recentLogWeeks,
   shiftLogWeek,
   type LogWeek,
+  suggestionText,
 } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
@@ -568,10 +569,14 @@ function suggestionsFor(person: Person, week: LogWeek): LogBookSuggestion[] {
   const pool = cards.length > 0 ? cards : OPERATIONS_CARDS.map((card) => ({ card, projectName: "Operations" }));
   const start = hash(`${person.id}${week.id}`) % pool.length;
   const count = Math.min(3, pool.length);
+  // A mix, as the real flow gives: approved, waiting for review, and still in progress.
+  const stages = ["done", "review", "progress"] as const;
   return Array.from({ length: count }, (_, i) => {
     const { card, projectName } = pool[(start + i) % pool.length]!;
     const [cardId = card, ...title] = card.split(" ");
-    return { cardId, projectName, text: `Finished ${cardId} ${title.join(" ")} (${projectName})` };
+    const stage = stages[i % stages.length]!;
+    const text = suggestionText({ reference: cardId, title: title.join(" "), projectName, stage, approvedBy: stage === "done" ? "Rafi Ahmed" : null });
+    return { cardId, projectName, status: stage, text };
   });
 }
 

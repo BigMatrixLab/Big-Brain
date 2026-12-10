@@ -131,6 +131,32 @@ describe("log book: reading", () => {
     expect(Array.isArray(res)).toBe(true);
     for (const s of res) expect(s.text).toContain(s.cardId);
   });
+
+  it("follows the card flow: in progress, in review, then approved by whoever moved it to Done", async () => {
+    const lead = "usr_rafi";
+    const card = await json<{ id: string; ref: string }>("POST", "/api/v1/lists/lane_scriptor_1/cards", {
+      as: "usr_misbah",
+      body: { boardId: "brd_scriptor", title: "Flow card" },
+      status: 201,
+    });
+    await json("PATCH", `/api/v1/cards/${card.id}`, { as: "usr_misbah", body: { assigneeIds: ["usr_misbah"] } });
+    const lines = async () => (await json<{ text: string; cardId: string; status: string }[]>("GET", "/api/v1/me/logbook/current/suggestions", { as: "usr_misbah" })).filter((s) => s.cardId === card.ref);
+    const move = (as: string, listId: string) => json("POST", `/api/v1/cards/${card.id}/move`, { as, body: { listId, position: 0 } });
+
+    expect(await lines()).toEqual([]); // To do is not work yet
+    await move("usr_misbah", "lane_scriptor_2");
+    expect(await lines()).toEqual([expect.objectContaining({ status: "progress", text: `In progress: ${card.ref} Flow card (Scriptor)` })]);
+    await move("usr_misbah", "lane_scriptor_3");
+    expect(await lines()).toEqual([expect.objectContaining({ status: "review", text: `Done, waiting for review: ${card.ref} Flow card (Scriptor)` })]);
+    await move(lead, "lane_scriptor_4");
+    const done = await lines();
+    expect(done).toHaveLength(1);
+    expect(done[0]?.status).toBe("done");
+    expect(done[0]?.text).toMatch(/^Done and approved by Rafi/);
+    // Someone not assigned to the card does not get it.
+    const other = await json<{ cardId: string }[]>("GET", "/api/v1/me/logbook/current/suggestions", { as: "usr_imran" });
+    expect(other.some((s) => s.cardId === card.ref)).toBe(false);
+  });
 });
 
 describe("log book: writing", () => {

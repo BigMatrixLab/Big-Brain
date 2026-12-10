@@ -135,7 +135,7 @@ export function WeekEditor({ entry, onEntryChange, onPreviousWeek, onNextWeek, o
     const have = new Set(latest.current.map((line) => line.text.trim().toLowerCase()));
     const fresh = suggestions.filter((s) => !have.has(s.text.toLowerCase()));
     if (fresh.length === 0) {
-      toast({ title: "No new cards to import", description: "Cards you move to Done this week show up here." });
+      toast({ title: "No new cards to import", description: "Cards you are on that are in progress, in review or done show up here." });
       return;
     }
     const before = latest.current;
