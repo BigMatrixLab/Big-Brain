@@ -5,6 +5,7 @@ import {
   CheckCheck,
   CircleAlert,
   Bookmark,
+  AlarmClock,
   Mail,
   Clock,
   Columns3,
@@ -111,6 +112,8 @@ export interface ChatMessageProps {
   onToggleSaved?: (messageId: string, saved: boolean) => void;
   /** Whether the viewer saved this message. Leave undefined where saving is not offered. */
   saved?: boolean;
+  /** Opens the reminder dialog for this message. Shown in the More menu. */
+  onRemind?: (messageId: string) => void;
   /** Marks the channel unread from this message. Shown in the More menu. */
   onMarkUnread?: (messageId: string) => void;
   /** Sends a copy of this message to another conversation. Shown in the More menu. */
@@ -151,6 +154,7 @@ export function ChatMessage({
   onQuote,
   onForward,
   onMarkUnread,
+  onRemind,
   onToggleSaved,
   saved,
   onCopyLink,
@@ -226,6 +230,7 @@ export function ChatMessage({
     ...(onQuote ? [{ id: "quote", label: "Quote in reply", icon: Quote }] : []),
     ...(onForward ? [{ id: "forward", label: "Forward message", icon: Share2 }] : []),
     ...(onToggleSaved && saved !== undefined ? [{ id: "save", label: saved ? "Remove from saved" : "Save message", icon: Bookmark }] : []),
+    ...(onRemind ? [{ id: "remind", label: "Remind me", icon: AlarmClock }] : []),
     ...(onMarkUnread ? [{ id: "unread", label: "Mark as unread", icon: Mail }] : []),
     ...(onPin ? [{ id: "pin", label: message.pinned ? "Unpin message" : "Pin message", icon: Pin }] : []),
     ...(onCopyLink ? [{ id: "copy", label: "Copy link", icon: Copy }] : []),
@@ -242,6 +247,7 @@ export function ChatMessage({
     else if (id === "quote") onQuote?.(message.id);
     else if (id === "forward") onForward?.(message.id);
     else if (id === "save") onToggleSaved?.(message.id, !saved);
+    else if (id === "remind") onRemind?.(message.id);
     else if (id === "unread") onMarkUnread?.(message.id);
     else if (id === "pin") onPin?.(message.id, !message.pinned);
     else if (id === "copy") onCopyLink?.(message.id);

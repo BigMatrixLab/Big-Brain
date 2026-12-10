@@ -46,6 +46,7 @@ export const NOTIFICATION_KINDS: Record<NotificationKind, { icon: LucideIcon; to
   thread_reply: { icon: Reply, tone: "accent", word: "Reply" },
   channel_message: { icon: MessageSquare, tone: "accent", word: "Message" },
   urgent_message: { icon: CircleAlert, tone: "attention", word: "Urgent" },
+  chat_reminder: { icon: AlarmClock, tone: "attention", word: "Reminder" },
   meeting_invite: { icon: Calendar, tone: "accent", word: "Meeting" },
   meeting_changed: { icon: Calendar, tone: "attention", word: "Meeting changed" },
   meeting_soon: { icon: Timer, tone: "attention", word: "Starting soon" },

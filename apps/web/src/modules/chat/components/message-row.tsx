@@ -33,6 +33,8 @@ export interface MessageHandlers {
   onForward?: (messageId: string) => void;
   /** Mark the channel unread from this message. Channel messages only, not thread replies. */
   onMarkUnread?: (messageId: string) => void;
+  /** Opens the reminder dialog. */
+  onRemind?: (messageId: string) => void;
   /** Save or unsave the message for the viewer. */
   onToggleSaved?: (messageId: string, saved: boolean) => void;
   onPin: (messageId: string, pinned: boolean) => void;
@@ -144,6 +146,7 @@ export const MessageRow = memo(function MessageRow({
         onForward={live && !record?.secretTo && !record?.deletedAt ? handlers.onForward : undefined}
         saved={saved}
         onToggleSaved={live && !record?.deletedAt && !pending ? handlers.onToggleSaved : undefined}
+        onRemind={live && !record?.deletedAt && !pending ? handlers.onRemind : undefined}
         onMarkUnread={live && !record?.deletedAt && (!record?.threadRootId || record?.alsoInChannel) ? handlers.onMarkUnread : undefined}
         onPin={live && canPost ? handlers.onPin : undefined}
         onCopyLink={live ? handlers.onCopyLink : undefined}

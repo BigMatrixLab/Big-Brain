@@ -13,6 +13,7 @@ export type NotificationKind =
   | "thread_reply"
   | "channel_message"
   | "urgent_message"
+  | "chat_reminder"
   | "meeting_invite"
   | "meeting_changed"
   | "meeting_soon"

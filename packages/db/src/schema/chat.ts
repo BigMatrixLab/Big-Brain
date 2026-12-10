@@ -126,3 +126,22 @@ export const urgentUses = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
+
+/** "Remind me": a note, or a message to come back to, at a time. Sent by the 5 minute job, so the time can be a few minutes late. */
+export const chatReminders = sqliteTable(
+  "chat_reminders",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    conversationId: text("conversation_id"),
+    messageId: text("message_id"),
+    note: text("note").notNull().default(""),
+    /** The first 140 characters of the message, kept so the list and the notification need no Durable Object call. */
+    excerpt: text("excerpt").notNull().default(""),
+    remindAt: integer("remind_at").notNull(),
+    sentAt: integer("sent_at"),
+    canceledAt: integer("canceled_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("chat_reminders_due_idx").on(t.sentAt, t.remindAt), index("chat_reminders_user_idx").on(t.userId, t.remindAt)],
+);

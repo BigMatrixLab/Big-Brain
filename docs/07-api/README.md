@@ -239,6 +239,9 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | PUT / DELETE | `/api/v1/messages/:id/saved` | Member who can see the message | Saves or unsaves a message for the caller only. PUT stores an excerpt (first 200 characters, or "Attachment") and the author name; saving twice keeps one row. Deleted messages and system lines give `invalid_input`. Deleting a message later empties its excerpt in every saved list |
 | GET | `/api/v1/chat/saved/ids` | Any signed-in person | Ids of the caller's saved messages, newest 500, so message menus can say "Remove from saved" |
 | GET | `/api/v1/chat/saved?before=` | Any signed-in person | The caller's Saved list, newest first, 30 a page (`before` is the previous `nextCursor`). Only conversations they can still read: company channels, or channels, projects and DMs while they are a member |
+| POST | `/api/v1/chat/reminders` | Any signed-in person | Sets a reminder: `{ messageId?, note?, remindAt }`. At least a minute ahead, at most 366 days, 100 open at a time. With `messageId` the caller must be able to read the message. The job `chat-reminders` (every 5 minutes) sends a `chat_reminder` notification linking to the message |
+| GET | `/api/v1/chat/reminders` | Any signed-in person | The caller's reminders that have not gone off, soonest first |
+| DELETE | `/api/v1/chat/reminders/:id` | Owner of the reminder | Cancels it (sets `canceled_at`) |
 | GET / POST / DELETE | `/api/v1/me/saved-messages` | M | Saved messages. *Planned* |
 | POST | `/api/v1/conversations/:id/export` | S | Export of any conversation, private ones included. *Audited*. *Planned* |
 | GET (upgrade) | `/ws/conversations/:id` | Member of conversation | Live events: `message`, `message_updated` (edit, delete, reaction, pin) and `typing`. The client reconnects with backoff from 1 to 30 seconds |

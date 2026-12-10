@@ -115,3 +115,12 @@ export const chatCategoryPlacementInput = z.object({
 
 export type SendMessageBody = z.infer<typeof sendMessageInput>;
 export type CreateConversationBody = z.infer<typeof createConversationInput>;
+
+/** Remind me about a message (give `messageId`) or about a note. The time is checked against the clock by the server. */
+export const chatReminderInput = z
+  .object({
+    messageId: z.string().min(1).max(200).optional(),
+    note: z.string().trim().max(200, "Keep the note under 200 characters.").optional(),
+    remindAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Choose a valid date and time."),
+  })
+  .refine((v) => Boolean(v.messageId) || Boolean(v.note), { path: ["note"], message: "Write what to be reminded about, or choose a message." });

@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: Remind me in the message menu. Pick 20 minutes, 1 hour, 3 hours, tomorrow 9:00 AM or your own date and time (Dhaka). You get a notification that opens the message, and open reminders can be cancelled under Saved in Chat. Reminders go out within 5 minutes of the time.
 - Chat: /urgent marks your next message Urgent. Everyone who can see it is notified, even if they muted the channel or chose mentions only. Anyone can use it, five times a day, and the message shows an Urgent tag with an icon.
 - Chat: choose how a channel notifies you from its options menu: all messages, mentions only (the default) or nothing. Nothing is the same as mute. All messages sends a notification for every message in that channel.
 - Chat: Save message in the message menu, and a Saved entry at the top of the chat list. Your saved messages show newest first with the channel, author and a short excerpt; Open message jumps to it. Only you see the list. A message deleted later shows as "Message deleted".

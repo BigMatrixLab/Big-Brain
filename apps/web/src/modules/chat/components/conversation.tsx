@@ -25,6 +25,7 @@ import {
   type PendingMessage,
 } from "../lib/chat-view";
 import { ForwardDialog } from "./forward-dialog";
+import { ReminderDialog } from "./reminder-dialog";
 import { ArchiveChannelDialog } from "./archive-channel-dialog";
 import { DeleteChannelDialog } from "./delete-channel-dialog";
 import { MembersDialog, PinnedDialog } from "./channel-dialogs";
@@ -128,6 +129,7 @@ function ConversationReady({
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [quote, setQuote] = useState<{ name: string; text: string } | null>(null);
   const [forwarding, setForwarding] = useState<ChatMessageRecord | null>(null);
+  const [reminding, setReminding] = useState<ChatMessageRecord | null>(null);
   const [typing, setTyping] = useState<ChatPerson[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [searchOpen, setSearchOpen] = useState(false);
@@ -327,6 +329,10 @@ function ConversationReady({
             holdRead.current = false;
             toast({ title: "Could not mark as unread", description: "Try again in a moment.", tone: "danger" });
           });
+      },
+      onRemind: (messageId: string) => {
+        const record = page.items.find((m) => m.id === messageId);
+        if (record && !record.secretTo) setReminding(record);
       },
       onForward: (messageId: string) => {
         const record = page.items.find((m) => m.id === messageId);
@@ -548,6 +554,7 @@ function ConversationReady({
       {cardFromMessage.dialog}
       {meeting.sheet}
       <ForwardDialog record={forwarding} onClose={() => setForwarding(null)} />
+      <ReminderDialog record={reminding} onClose={() => setReminding(null)} />
       <MembersDialog open={dialog === "members"} onClose={() => setDialog(null)} title={title} members={detail.members} />
       <ArchiveChannelDialog
         open={dialog === "archive"}

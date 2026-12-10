@@ -1,6 +1,6 @@
 import { schema } from "@big-brain/db";
 import { dhakaDayKey, formatDate, formatTime, formatTime24, logWeekNumber } from "@big-brain/shared";
-import { inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
@@ -211,4 +211,38 @@ export async function cardDue(c: Context<AppEnv>): Promise<Record<string, number
   }
   await commit(c, items);
   return { cards: cards.length };
+}
+
+/**
+ * Every 5 minutes: sends the "Remind me" reminders that are due, at most 50 a run (the rest go next run). Each
+ * becomes one in-app notification and a push that opens the message, and is marked sent in the same batch.
+ */
+export async function chatReminders(c: Context<AppEnv>): Promise<Record<string, number>> {
+  const db = c.var.db;
+  const now = Date.now();
+  const due = await db
+    .select()
+    .from(schema.chatReminders)
+    .where(and(isNull(schema.chatReminders.sentAt), isNull(schema.chatReminders.canceledAt), lte(schema.chatReminders.remindAt, now)))
+    .orderBy(asc(schema.chatReminders.remindAt))
+    .limit(50)
+    .all();
+  const items: BatchItem<"sqlite">[] = [];
+  for (const rem of due) {
+    const what = rem.note || rem.excerpt || "a message";
+    items.push(
+      ...(await notifyItems(db, c.env, {
+        recipientIds: [rem.userId],
+        kind: "chat_reminder",
+        title: `Reminder: ${what.length > 100 ? `${what.slice(0, 99)}…` : what}`,
+        ...(rem.note && rem.excerpt ? { body: rem.excerpt } : {}),
+        link: rem.conversationId && rem.messageId ? `/chat/?c=${encodeURIComponent(rem.conversationId)}&m=${encodeURIComponent(rem.messageId)}` : "/chat/",
+        push: true,
+        skipActor: false,
+      })),
+      db.update(schema.chatReminders).set({ sentAt: now }).where(eq(schema.chatReminders.id, rem.id)),
+    );
+  }
+  await commit(c, items);
+  return { reminders: due.length };
 }

@@ -764,3 +764,45 @@ describe("urgent messages", () => {
     expect((await send("usr_imran", "ch_scriptor", { text: "a normal message still works" })).urgent).toBe(false);
   });
 });
+
+describe("reminders", () => {
+  type Reminder = { id: string; messageId: string | null; note: string; excerpt: string; remindAt: string };
+  const create = (as: string, body: Record<string, unknown>, status?: number) => json<Reminder>("POST", "/api/v1/chat/reminders", { as, body, ...(status ? { status } : {}) });
+  const soon = () => new Date(Date.now() + 10 * 60_000).toISOString();
+
+  it("keeps a private list, refuses past times and messages you cannot see", async () => {
+    const m = await send("usr_misbah", "ch_scriptor", { text: "remindmarker send the invoice" });
+    const rem = await create("usr_farhan", { messageId: m.id, remindAt: soon() }, 201);
+    expect(rem).toMatchObject({ messageId: m.id, excerpt: "remindmarker send the invoice", note: "" });
+    expect((await json<Reminder[]>("GET", "/api/v1/chat/reminders", { as: "usr_farhan" })).some((x) => x.id === rem.id)).toBe(true);
+    expect((await json<Reminder[]>("GET", "/api/v1/chat/reminders", { as: "usr_misbah" })).some((x) => x.id === rem.id)).toBe(false);
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_farhan", body: { messageId: m.id, remindAt: new Date(Date.now() - 1000).toISOString() } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_farhan", body: { remindAt: soon() } })).status).toBe(400);
+    const secret = await send("usr_misbah", "ch_scriptor", { text: "secret to remind", secretTo: ["usr_farhan"] });
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_rafi", body: { messageId: secret.id, remindAt: soon() } })).status).toBe(404);
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_nadia", body: { messageId: m.id, remindAt: soon() } })).status).toBe(403);
+    // Only the owner can cancel.
+    expect((await call("DELETE", `/api/v1/chat/reminders/${rem.id}`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("DELETE", `/api/v1/chat/reminders/${rem.id}`, { as: "usr_farhan" })).status).toBe(204);
+  });
+
+  it("sends a due reminder once, as a notification that opens the message, and not a cancelled one", async () => {
+    const m = await send("usr_misbah", "ch_scriptor", { text: "remindjob check the export" });
+    const due = await create("usr_farhan", { messageId: m.id, remindAt: soon() }, 201);
+    const note = await create("usr_farhan", { note: "remindjob call the vendor", remindAt: soon() }, 201);
+    const cancelled = await create("usr_farhan", { note: "remindjob cancelled one", remindAt: soon() }, 201);
+    await call("DELETE", `/api/v1/chat/reminders/${cancelled.id}`, { as: "usr_farhan" });
+    await db().update(schema.chatReminders).set({ remindAt: Date.now() - 1000 }).where(eq(schema.chatReminders.userId, "usr_farhan"));
+
+    (env as { CRON_SECRET?: string }).CRON_SECRET = "test-cron-secret";
+    const run = () => call("POST", "/api/internal/jobs/chat-reminders", { headers: { "x-cron-secret": "test-cron-secret" } });
+    expect((await run()).status).toBe(200);
+    const mine = (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_farhan")).all()).filter((n) => n.kind === "chat_reminder");
+    expect(mine.map((n) => n.payload.title).sort()).toEqual(["Reminder: remindjob call the vendor", "Reminder: remindjob check the export"]);
+    expect(mine.find((n) => n.payload.title.includes("export"))?.payload.link).toBe(`/chat/?c=ch_scriptor&m=${encodeURIComponent(m.id)}`);
+    await run();
+    expect((await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_farhan")).all()).filter((n) => n.kind === "chat_reminder")).toHaveLength(2);
+    expect((await json<Reminder[]>("GET", "/api/v1/chat/reminders", { as: "usr_farhan" })).some((x) => x.id === due.id || x.id === note.id)).toBe(false);
+    expect((await call("POST", "/api/internal/jobs/chat-reminders", {})).status).toBe(404);
+  });
+});

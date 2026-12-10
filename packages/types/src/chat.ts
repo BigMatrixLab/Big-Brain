@@ -320,3 +320,14 @@ export interface ChatSavedMessage {
   excerpt: string;
   savedAt: string;
 }
+
+/** A reminder the viewer set, still to come. */
+export interface ChatReminder {
+  id: string;
+  /** Set when it is about a message. */
+  channelId: string | null;
+  messageId: string | null;
+  note: string;
+  excerpt: string;
+  remindAt: string;
+}

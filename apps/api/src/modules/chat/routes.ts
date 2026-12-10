@@ -5,6 +5,7 @@ import { conversationRoutes } from "./conversation-routes";
 import "./files";
 import { gifRoutes } from "./gifs";
 import { messageRoutes } from "./message-routes";
+import { reminderRoutes } from "./reminder-routes";
 import { savedRoutes } from "./saved-routes";
 
 // Routes for the chat module (docs/07-api/README.md). Paths start with /v1 or /auth; mounted under /api.
@@ -15,3 +16,4 @@ routes.route("/", categoryRoutes);
 routes.route("/", messageRoutes);
 routes.route("/", gifRoutes);
 routes.route("/", savedRoutes);
+routes.route("/", reminderRoutes);

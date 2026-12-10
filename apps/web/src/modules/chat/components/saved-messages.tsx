@@ -2,9 +2,9 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bookmark, X } from "lucide-react";
+import { AlarmClock, ArrowLeft, Bookmark, X } from "lucide-react";
 import type { ChatSavedMessage } from "@big-brain/types";
-import { formatRelative } from "@big-brain/shared";
+import { formatDateTime, formatRelative } from "@big-brain/shared";
 import { Button, EmptyState, LoadingRegion, Skeleton, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -49,6 +49,50 @@ export function SavedMessages({ onBack }: { onBack?: () => void }) {
     }
   };
 
+  const reminders = useResource(() => api.chat.reminders(), []);
+  const [cancelled, setCancelled] = useState<ReadonlySet<string>>(new Set());
+  const cancel = async (id: string) => {
+    setCancelled((g) => new Set(g).add(id));
+    try {
+      await api.chat.cancelReminder(id);
+    } catch {
+      setCancelled((g) => {
+        const next = new Set(g);
+        next.delete(id);
+        return next;
+      });
+      toast({ title: "Could not cancel the reminder", description: "Try again in a moment.", tone: "danger" });
+    }
+  };
+  const openReminders = reminders.status === "ready" ? reminders.data.filter((r) => !cancelled.has(r.id)) : [];
+  const reminderList =
+    openReminders.length > 0 ? (
+      <section aria-label="Reminders" className="mb-4">
+        <h3 className="type-ui m-0 mb-2 inline-flex items-center gap-2 text-text">
+          <AlarmClock className="bb-ico" aria-hidden />
+          Reminders
+        </h3>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {openReminders.map((r) => (
+            <li key={r.id} className="flex items-start gap-2 rounded-card border border-separator bg-surface-raised p-3">
+              <div className="min-w-0 flex-1">
+                <p className="type-meta m-0 text-text-muted">{formatDateTime(r.remindAt)}</p>
+                <p className="type-body m-0 mt-1 break-words text-text">{r.note || r.excerpt || "Message"}</p>
+                {r.channelId && r.messageId ? (
+                  <Link href={chatHref(r.channelId, { message: r.messageId })} scroll={false} className="bb-link type-ui mt-2 inline-flex">
+                    Open message
+                  </Link>
+                ) : null}
+              </div>
+              <Button size="sm" variant="ghost" icon={X} aria-label={`Cancel reminder for ${formatDateTime(r.remindAt)}`} onClick={() => void cancel(r.id)}>
+                Cancel
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
   const header = (
     <header className="flex items-center gap-2 border-b border-separator px-4 py-3">
       {onBack ? (
@@ -89,6 +133,7 @@ export function SavedMessages({ onBack }: { onBack?: () => void }) {
     <section className="flex min-w-0 flex-1 flex-col" aria-label="Saved messages">
       {header}
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {reminderList}
         {items.length === 0 ? (
           <EmptyState icon={Bookmark} title="Nothing saved yet" headingLevel={3}>
             Open the More menu on a message and choose Save message. Only you can see this list.

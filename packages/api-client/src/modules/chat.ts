@@ -1,4 +1,5 @@
 import type {
+  ChatReminder,
   ChatNotifyLevel,
   Page,
   ChannelDetail,
@@ -90,6 +91,11 @@ export interface ChatApi {
   savedIds(): Promise<string[]>;
   /** The Saved list, newest first. */
   saved(before?: string): Promise<Page<ChatSavedMessage>>;
+  /** "Remind me" about a message, or about a note. The time must be at least a minute ahead and within a year. */
+  createReminder(input: { messageId?: string; note?: string; remindAt: string }): Promise<ChatReminder>;
+  /** The signed-in person's reminders that have not gone off yet, soonest first. */
+  reminders(): Promise<ChatReminder[]>;
+  cancelReminder(id: string): Promise<void>;
   /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
   markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
@@ -824,6 +830,7 @@ function simulatedSender(channel: StoredChannel, who: Person): [Person, string] 
 
 export function mockChatApi(): ChatApi {
   /** Saved messages per person, newest last. */
+  const reminderStore = new Map<string, ChatReminder[]>();
   const savedBy = new Map<string, { messageId: string; channelId: string; authorName: string; excerpt: string; savedAt: string }[]>();
   return {
     unreadCount: () =>
@@ -1054,6 +1061,40 @@ export function mockChatApi(): ChatApi {
           return [{ messageId: r.messageId, channelId: r.channelId, channelName: channel.kind === "dm" ? "Direct message" : channel.name, authorName: r.authorName, excerpt: gone ? "" : r.excerpt, savedAt: r.savedAt }];
         });
         return { items, nextCursor: null };
+      }),
+
+    createReminder: (input) =>
+      mockWrite(() => {
+        const who = viewer();
+        const at = Date.parse(input.remindAt);
+        if (Number.isNaN(at) || at < Date.now() + 60_000) invalid("Choose a time at least a minute from now.", { remindAt: "Choose a later time." });
+        if (!input.messageId && !input.note?.trim()) invalid("Write what to be reminded about, or choose a message.", { note: "Write a note." });
+        let message: StoredMessage | undefined;
+        if (input.messageId) {
+          message = state.messages.find((m) => m.id === input.messageId && seesMessage(m, who));
+          if (!message || message.deletedAt) throw new ApiError("not_found", "That message was not found.", 404);
+          readableChannel(message.channelId, who);
+        }
+        const reminder: ChatReminder = {
+          id: newId("rem"),
+          channelId: message?.channelId ?? null,
+          messageId: message?.id ?? null,
+          note: input.note?.trim() ?? "",
+          excerpt: message ? message.text.replace(/\s+/g, " ").trim().slice(0, 140) || "Attachment" : "",
+          remindAt: new Date(at).toISOString(),
+        };
+        reminderStore.set(who.id, [...(reminderStore.get(who.id) ?? []), reminder]);
+        return reminder;
+      }),
+
+    reminders: () => mockRead(() => [...(reminderStore.get(viewer().id) ?? [])].sort((a, b) => a.remindAt.localeCompare(b.remindAt))),
+
+    cancelReminder: (id) =>
+      mockWrite(() => {
+        const who = viewer();
+        const mine = reminderStore.get(who.id) ?? [];
+        if (!mine.some((r) => r.id === id)) throw new ApiError("not_found", "That reminder was not found.", 404);
+        reminderStore.set(who.id, mine.filter((r) => r.id !== id));
       }),
 
     markUnread: (messageId) =>
@@ -1374,6 +1415,11 @@ export function httpChatApi(http: Http): ChatApi {
     closePoll: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/poll/close`),
     thread: (rootId) => http.get<ChatThread>(`${msg(rootId)}/thread`),
     markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
+    createReminder: (input) => http.post<ChatReminder>("/v1/chat/reminders", input),
+    reminders: () => http.get<ChatReminder[]>("/v1/chat/reminders"),
+    cancelReminder: async (id) => {
+      await http.delete(`/v1/chat/reminders/${encodeURIComponent(id)}`);
+    },
     markUnread: (messageId) => http.post<{ unreadCount: number }>(`${msg(messageId)}/unread`),
     setSaved: async (messageId, saved) => {
       if (saved) await http.put(`${msg(messageId)}/saved`);

@@ -92,6 +92,7 @@ Metadata in D1:
 | `chat_attachments` | `file_id`, `conversation_id`, `uploaded_by`, `created_at` | Which conversation an uploaded chat file belongs to, so file access follows conversation access. |
 | `urgent_uses` | `user_id`, `day` (Dhaka day), `count` | How many urgent messages a person sent that day; the limit is 5. Primary key `(user_id, day)`. The message itself keeps its `urgent` flag in the conversation's Durable Object. |
 | `saved_messages` | `user_id`, `conversation_id`, `message_id`, `saved_at`, `deleted_at`, `excerpt`, `author_name` | Unsaving sets `deleted_at`. `excerpt` (first 200 characters, empty once the message is deleted) and `author_name` let the Saved list load from one table. Index on `(user_id, saved_at)`. |
+| `chat_reminders` | `id`, `user_id`, `conversation_id`, `message_id`, `note`, `excerpt`, `remind_at`, `sent_at`, `canceled_at`, `created_at` | A person's own reminder, optionally about a message. `sent_at` is set when the notification goes out; cancelling sets `canceled_at`. Indexes on `(sent_at, remind_at)` for the job and `(user_id, remind_at)` for the list. |
 | `chat_exports` | `id`, `conversation_id`, `requested_by`, `reason`, `file_id`, `created_at` | Superadmin export of a conversation. Written with an `audit_log` row in the same batch. |
 
 Inside each conversation's Durable Object (SQLite):
