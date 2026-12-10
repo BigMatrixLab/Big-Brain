@@ -10,7 +10,7 @@ import { isSuperadmin } from "../../common/permissions";
 import { requireLevel, requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import { canRead } from "../chat/access";
-import { CHANNEL_ROOMS_MOVED, announceVoiceChannels, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
+import { announceVoiceChannels, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
 import { accessRoutes } from "./access-routes";
 import { callRoutes } from "./call-routes";
 import { channelRoutes } from "./channel-routes";
@@ -49,10 +49,10 @@ routes.get("/v1/voice/rooms", async (c) => {
     .where(and(eq(schema.conversationMembers.userId, viewer.id), isNull(schema.conversationMembers.leftAt), inArray(schema.conversationMembers.conversationId, conversationIds)))
     .all();
   const memberOf = new Map(members.map((m) => [m.conversationId, m]));
-  const readable = convs.filter((conv) => conv.kind === "dm" && canRead(conv, memberOf.get(conv.id) ?? null, viewer));
+  const readable = convs.filter((conv) => canRead(conv, memberOf.get(conv.id) ?? null, viewer));
   const settings = await loadSettings(db, readable.map((r) => r.id));
-  // DM rooms show in the DM itself; the list names them by the DM, so the name here is not used.
-  const rooms = readable.map((conv) => describeConversationRoom(conv, memberOf.get(conv.id) ?? null, viewer, settings.get(conv.id), "Call"));
+  // DM rooms and huddles show in their own conversation; the list names them by it, so the name here is not used.
+  const rooms = readable.map((conv) => describeConversationRoom(conv, memberOf.get(conv.id) ?? null, viewer, settings.get(conv.id), conv.kind === "dm" ? "Call" : conv.name));
   return c.json<{ items: VoiceRoomSummary[] }>({ items: await summaries(c, rooms) });
 });
 
@@ -67,8 +67,7 @@ routes.get("/v1/voice/rooms/:id", async (c) => {
 routes.patch("/v1/voice/rooms/:id", async (c) => {
   const viewer = requireViewer(c);
   const access = await requireRoom(c, viewer, c.req.param("id"));
-  if (access.meta.kind === "channel") invalid(CHANNEL_ROOMS_MOVED);
-  // Only voice channels have settings; nobody manages a DM's call.
+  // Only voice channels have settings; nobody manages a DM's call or a huddle.
   if (!access.canManage || access.meta.kind !== "lounge") forbidden("Only Admins and Superadmins change voice channel settings.");
   const patch = await parseBody(c, voiceRoomPatch);
   const db = c.var.db;

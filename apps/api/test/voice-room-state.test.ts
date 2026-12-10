@@ -235,3 +235,12 @@ describe("VoiceRoom state: DM ringing", () => {
     expect(callLine(125 * 60_000)).toBe("Call, 2 hours 5 minutes");
   });
 });
+
+describe("huddle lines", () => {
+  it("says who started it and how long it lasted", async () => {
+    const { huddleEndLine, huddleStartLine } = await import("../src/durable/voice-room-state");
+    expect(huddleStartLine("Nadia Rahman")).toBe("Nadia Rahman started a huddle");
+    expect(huddleEndLine(12 * 60_000)).toBe("Huddle ended, 12 minutes");
+    expect(huddleEndLine(125 * 60_000)).toBe("Huddle ended, 2 hours 5 minutes");
+  });
+});

@@ -1,6 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { schema } from "@big-brain/db";
-import type { VoiceChannel, VoiceJoinResult, VoicePullResult, VoiceRoomState, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
+import type { ChatMessagePage, VoiceChannel, VoiceJoinResult, VoicePullResult, VoiceRoomState, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
@@ -141,14 +141,28 @@ describe("Voice: joining a project's voice channel", () => {
     expect(res.status).toBe(403);
   });
 
-  it("no longer joins a text channel's room, and says where voice went", async () => {
+  it("starts a huddle in a text channel: one line when it starts, one when the last person leaves", async () => {
     stubRealtime();
-    const res = await v("POST", "/api/v1/voice/rooms/ch_scriptor/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" });
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: { message: string } }).error.message).toBe("Calls happen in meeting rooms now. Pick one under Meetings in Chat.");
-    const detail = await vj<{ joinProblem: string; summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/ch_general", "usr_misbah");
-    expect(detail.joinProblem).toMatch(/meeting rooms/);
-    expect(detail.summary.enabled).toBe(false);
+    const detail = await vj<{ joinProblem: string | null; summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/ch_scriptor", "usr_misbah");
+    expect(detail.joinProblem).toBeNull();
+    expect(detail.summary.enabled).toBe(true);
+    const first = newDevice();
+    await join("ch_scriptor", "usr_misbah", first);
+    const second = newDevice();
+    await join("ch_scriptor", "usr_farhan", second);
+    const lines = async () =>
+      (await vj<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", "usr_misbah")).items.filter((m) => m.kind === "system").map((m) => m.text);
+    expect((await lines()).filter((t) => t.endsWith("started a huddle"))).toHaveLength(1);
+    expect((await lines()).find((t) => t.endsWith("started a huddle"))).toBe("Misbah Khan started a huddle");
+    await vj("POST", "/api/v1/voice/rooms/ch_scriptor/leave", "usr_misbah", { deviceId: first, everywhere: true });
+    await vj("POST", "/api/v1/voice/rooms/ch_scriptor/leave", "usr_farhan", { deviceId: second, everywhere: true });
+    expect((await lines()).some((t) => t.startsWith("Huddle ended, "))).toBe(true);
+  });
+
+  it("keeps a private channel's huddle to its members", async () => {
+    stubRealtime();
+    expect((await v("POST", "/api/v1/voice/rooms/ch_lab_hiring/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" })).status).toBe(403);
+    expect((await v("POST", "/api/v1/voice/rooms/ch_lab_hiring/join", "usr_tanvir", { deviceId: newDevice(), kind: "laptop" })).status).toBe(403);
   });
 
   it("keeps Superadmins out of private channels and DMs they are not in", async () => {
@@ -263,12 +277,13 @@ describe("Voice: presence", () => {
     expect(forNadia.items.some((i) => i.id === "lng_scriptor")).toBe(false);
   });
 
-  it("shows DM calls in the chat list and leaves out text channels and DMs the viewer cannot read", async () => {
+  it("shows DM calls and huddles in the chat list and leaves out conversations the viewer cannot read", async () => {
     stubRealtime();
     await join("dm_misbah_nadia", "usr_nadia");
     const forMisbah = await vj<{ items: VoiceRoomSummary[] }>("GET", "/api/v1/voice/rooms?conversationIds=ch_scriptor,ch_devops,ch_general,dm_ayesha_nadia,dm_misbah_nadia", "usr_misbah");
-    expect(forMisbah.items.map((i) => i.roomId)).toEqual(["dm_misbah_nadia"]);
-    expect(forMisbah.items[0]?.people.some((p) => p.id === "usr_nadia")).toBe(true);
+    expect(forMisbah.items.map((i) => i.roomId)).toEqual(expect.arrayContaining(["ch_scriptor", "ch_general", "dm_misbah_nadia"]));
+    expect(forMisbah.items.map((i) => i.roomId)).not.toContain("dm_ayesha_nadia");
+    expect(forMisbah.items.find((i) => i.roomId === "dm_misbah_nadia")?.people.some((p) => p.id === "usr_nadia")).toBe(true);
     await vj("POST", "/api/v1/voice/rooms/dm_misbah_nadia/leave", "usr_nadia", { deviceId: "x".repeat(8), everywhere: true });
   });
 });

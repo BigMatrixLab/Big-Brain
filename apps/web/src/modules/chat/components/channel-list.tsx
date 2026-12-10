@@ -125,6 +125,8 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, savedActiv
   // Who is in each DM's call, without joining. Voice channels list their own people.
   const dmIds = shown.direct.filter((c) => !c.archived).map((c) => c.id);
   const dmVoice = useRoomPresence(dmIds, configured);
+  // Huddles: the channels' presence is listed together, once a minute, and shown on their rows.
+  useRoomPresence([...shown.projects, ...shown.company, ...shown.private].filter((c) => !c.archived).map((c) => c.id), configured);
   // One presence socket for every voice channel and DM call in the list.
   usePresenceFeed(configured, [...voice.items.map((c) => c.id), ...groups.direct.map((c) => c.id)]);
 

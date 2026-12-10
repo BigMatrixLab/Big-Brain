@@ -233,13 +233,13 @@ export function mockIncomingCall(callerId = "usr_nadia", video = false): void {
 export function mockVoiceApi(): VoiceApi {
   return {
     status: () => mockRead(() => ({ configured: true, setupUrl: null, doNotDisturb })),
-    // Text channels have no room any more: only DM calls show in the chat list.
+    // DM calls and huddles in the conversations the viewer can read.
     rooms: (ids) =>
       mockList(
         () =>
           ids.flatMap((id) => {
             try {
-              return access(id).kind === "dm" ? [summary(id)] : [];
+              return access(id).kind === "lounge" ? [] : [summary(id)];
             } catch {
               return [];
             }

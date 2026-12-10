@@ -77,6 +77,8 @@ export interface MessageComposerProps {
   onSchedule?: () => void;
   /** Offers /groups: opens the user groups dialog. */
   onGroups?: () => void;
+  /** Starts or joins this conversation's huddle. Undefined where there is none (DMs call from the header). */
+  onHuddle?: () => void;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -97,6 +99,7 @@ export function MessageComposer({
   onSendPoll,
   onSchedule,
   onGroups,
+  onHuddle,
   onEditLast,
   allowSecret,
   quote,
@@ -170,6 +173,7 @@ export function MessageComposer({
   available.add("urgent");
   if (onSchedule) available.add("schedule");
   if (onGroups) available.add("groups");
+  if (onHuddle) available.add("huddle");
   const slash = slashQuery(draftText);
   if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
     for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
@@ -185,6 +189,7 @@ export function MessageComposer({
     else if (id === "urgent") setUrgent(true);
     else if (id === "schedule") onSchedule?.();
     else if (id === "groups") onGroups?.();
+    else if (id === "huddle") onHuddle?.();
   };
 
   const pick = (s: Suggestion | undefined) => {

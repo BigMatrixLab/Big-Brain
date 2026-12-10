@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowDown } from "lucide-react";
 import type {
   ChannelDetail,
@@ -32,6 +33,8 @@ import { FilesDialog } from "./files-dialog";
 import { GroupsDialog } from "./groups-dialog";
 import { ArchiveChannelDialog } from "./archive-channel-dialog";
 import { DeleteChannelDialog } from "./delete-channel-dialog";
+import { routes } from "@/shared/nav/routes";
+import { useVoice } from "@/modules/voice/components/voice-provider";
 import { MembersDialog, PinnedDialog } from "./channel-dialogs";
 import { ConversationHeader, type ConversationDialog } from "./conversation-header";
 import { ConversationSearchBar, type SearchScope } from "./conversation-search-bar";
@@ -130,6 +133,14 @@ function ConversationReady({
   setPage,
 }: ReadyProps) {
   const title = channelTitle(detail);
+  const router = useRouter();
+  const { snap, joinRoom, status: voiceStatus } = useVoice();
+  // /huddle: a channel's voice room. DMs call from the header instead.
+  const huddleAvailable = detail.kind !== "dm" && !detail.archived && !!voiceStatus?.configured;
+  const startHuddle = () => {
+    if (snap.roomId !== detail.id || snap.phase === "idle") void joinRoom(detail.id);
+    router.push(routes.voice(detail.id), { scroll: false });
+  };
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [quote, setQuote] = useState<{ name: string; text: string } | null>(null);
   const [forwarding, setForwarding] = useState<ChatMessageRecord | null>(null);
@@ -539,6 +550,7 @@ function ConversationReady({
                 onSendPoll={sendPoll}
                 onSchedule={() => setScheduling(true)}
                 onGroups={() => setGroupsOpen(true)}
+                onHuddle={huddleAvailable ? startHuddle : undefined}
                 onEditLast={editLast}
                 autoFocus={!threadId}
               />

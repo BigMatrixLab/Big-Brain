@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: huddles. The headphones button in a channel header (or /huddle) starts a voice room for that channel, with no setup. While one is running the header shows "Huddle, 3 people. Join" and the channel's row in the list shows a headphones badge with the count. The channel gets one line when it starts ("Misbah started a huddle") and one when the last person leaves ("Huddle ended, 12 minutes"). Private channels: members only.
 - Chat: Export this channel (channel menu) saves the messages you can see, with thread replies, as text, CSV or JSON. It is built in your browser from the pages the app already loads, so it adds no server work; secret messages are included only if you are in their audience, and CSV cells that start with = + - @ are defused for spreadsheets. Superadmins keep the audited export for channels they are not in.
 - Chat: the first link in a message shows its title and description under it. The server reads the page (https only, no internal addresses, 3 second limit, first 64 KB), keeps the answer for 7 days, and your browser never contacts the other site. Turn it off on your device with Link previews in the channel menu, or for everyone by setting `LINK_PREVIEWS=off` on the API Worker.
 - Chat: a Files view in the channel menu lists every image (as a grid), document and link shared in the channel, with who sent it and when, and a button back to the message. It loads 50 at a time and respects secret messages.

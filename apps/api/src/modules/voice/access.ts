@@ -18,8 +18,9 @@ import { canRead, postRestrictionFor, type ConversationRow, type MemberRow } fro
  *    Superadmins see them all.
  *  - DM and group DM rooms: anyone who can read and post in the DM. Superadmins
  *    get nothing extra (chat's rule).
- *  - text channel rooms ("channel"): gone. They are still read so nobody is stuck
- *    in one, but nobody joins them, and presence lists leave them out.
+ *  - text channel rooms ("channel") are huddles: an ad hoc room with the channel's id, always on, for the people who can
+ *    read and post in the channel (private channels: members only, Superadmins get nothing extra). It exists while someone
+ *    is in it and ends when the last person leaves. No settings, no moderation.
  *  - an Admin can make a voice channel invite only (just the people on its allow list, plus Admins and
  *    Superadmins) and block people from it whatever its audience (voice_room_people). Superadmins cannot be
  *    blocked.
@@ -29,7 +30,6 @@ import { canRead, postRestrictionFor, type ConversationRow, type MemberRow } fro
  */
 
 export const LOUNGE_PREFIX = "lng_";
-export const CHANNEL_ROOMS_MOVED = "Calls happen in meeting rooms now. Pick one under Meetings in Chat.";
 
 export interface RoomAccess {
   meta: RoomMeta;
@@ -56,8 +56,8 @@ export interface ChannelViewer {
   rules: Map<string, "allow" | "block">;
 }
 
-export function defaultEnabled(conv: Pick<ConversationRow, "kind">): boolean {
-  return conv.kind === "dm";
+export function defaultEnabled(_conv: Pick<ConversationRow, "kind">): boolean {
+  return true;
 }
 
 export function roomKindOf(conv: Pick<ConversationRow, "kind">): VoiceRoomKind {
@@ -165,14 +165,14 @@ async function dmName(db: Db, conversationId: string, viewerId: string): Promise
   return names.length > 0 ? names.join(", ") : "Call";
 }
 
-/** A DM room, or a text channel's old room (never on, never joinable). */
+/** A DM room, or a text channel's huddle. */
 export function describeConversationRoom(conv: ConversationRow, member: MemberRow | null, viewer: Viewer, settings: SettingsRow | undefined, name: string): RoomAccess {
   const kind = roomKindOf(conv);
   const canUse = viewer.status === "active" && canRead(conv, member, viewer) && postRestrictionFor(conv, viewer) === null;
-  const enabled = kind === "dm" ? (settings ? settings.enabled : defaultEnabled(conv)) : false;
+  // A huddle is always available; only a DM's call can be switched off.
+  const enabled = kind === "dm" ? (settings ? settings.enabled : defaultEnabled(conv)) : true;
   let joinProblem: string | null = null;
-  if (kind === "channel") joinProblem = CHANNEL_ROOMS_MOVED;
-  else if (!canUse) joinProblem = postRestrictionFor(conv, viewer) ?? "You are not a member of this conversation.";
+  if (!canUse) joinProblem = postRestrictionFor(conv, viewer) ?? "You are not a member of this conversation.";
   else if (!enabled) joinProblem = "Calls are off in this conversation.";
   return {
     meta: { roomId: conv.id, kind, name, mode: settings?.mode ?? "voice", conversationId: conv.id, projectId: conv.projectId },
@@ -226,10 +226,9 @@ export async function requireRoom(c: Context<AppEnv>, viewer: Viewer, roomId: st
   return describeConversationRoom(conv, member, viewer, settings, name);
 }
 
-/** Throws unless the viewer may join now. A text channel's old room answers invalid_input. */
+/** Throws unless the viewer may join now. */
 export function assertCanJoin(access: RoomAccess): void {
   if (!access.joinProblem) return;
-  if (access.meta.kind === "channel") invalid(CHANNEL_ROOMS_MOVED);
   if (access.canUse) conflict(access.joinProblem);
   forbidden(access.joinProblem);
 }

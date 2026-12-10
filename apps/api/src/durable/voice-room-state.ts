@@ -340,6 +340,16 @@ export function callLine(lengthMs: number): string {
   return `Call, ${hours} hour${hours === 1 ? "" : "s"}${rest ? ` ${rest} minute${rest === 1 ? "" : "s"}` : ""}`;
 }
 
+/** The line posted in a channel when its huddle starts. */
+export function huddleStartLine(name: string): string {
+  return `${name} started a huddle`;
+}
+
+/** The line posted in a channel when its huddle ends: "Huddle ended, 12 minutes". */
+export function huddleEndLine(lengthMs: number): string {
+  return callLine(lengthMs).replace(/^Call,/, "Huddle ended,");
+}
+
 // ---------- Voice channel chat ----------
 // Only people in the call read and post; the whole chat is deleted when the call ends.
 
