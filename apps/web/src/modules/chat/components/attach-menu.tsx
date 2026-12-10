@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { BarChart3, Camera, FileText, Image as ImageIcon, Mic, Music, Plus } from "lucide-react";
+import { BarChart3, Camera, Command, FileText, Image as ImageIcon, Mic, Music, Plus } from "lucide-react";
 import { IconButton, Menu, type MenuEntry } from "@big-brain/ui";
 import { VoiceNoteDialog } from "./voice-note-dialog";
 
@@ -19,13 +19,15 @@ export interface AttachMenuProps {
   onAttachFiles: (files: File[]) => void;
   /** Opens the poll form. Adds Poll to the menu. */
   onPoll?: () => void;
+  /** Opens the slash command list. Adds Commands to the menu, for phones where there is no habit of typing "/". */
+  onCommands?: () => void;
 }
 
 /**
  * The + button: Photos and videos, Camera, Document, Audio, Voice note and Poll, like a messaging app.
  * The button keeps the name "Attach file" so keyboard and screen reader users find it as before.
  */
-export function AttachMenu({ disabled, onAttachFiles, onPoll }: AttachMenuProps) {
+export function AttachMenu({ disabled, onAttachFiles, onPoll, onCommands }: AttachMenuProps) {
   const inputs = useRef<Partial<Record<Kind, HTMLInputElement | null>>>({});
   const [recording, setRecording] = useState(false);
 
@@ -36,6 +38,7 @@ export function AttachMenu({ disabled, onAttachFiles, onPoll }: AttachMenuProps)
     { id: "document", label: "Document", icon: FileText, onSelect: pick("document") },
     { id: "audio", label: "Audio", icon: Music, onSelect: pick("audio") },
     { id: "voice", label: "Voice note", icon: Mic, onSelect: () => setRecording(true) },
+    ...(onCommands ? [{ id: "commands", label: "Commands", description: "Poll, meme, remind, schedule and more", icon: Command, onSelect: onCommands } satisfies MenuEntry] : []),
     ...(onPoll ? [{ id: "poll", label: "Poll", icon: BarChart3, onSelect: onPoll } satisfies MenuEntry] : []),
   ];
 

@@ -42,13 +42,14 @@ export interface ComposerButtonsProps {
   onSound?: () => void;
   /** Adds Poll to the + menu. */
   onPoll?: () => void;
+  onCommands?: () => void;
 }
 
 /** Attach, Emoji, Clips and Sound effect. Typing "@" opens the people menu. */
-export function ComposerButtons({ disabled, onAttachFiles, onEmoji, onClips, onSound, onPoll }: ComposerButtonsProps) {
+export function ComposerButtons({ disabled, onAttachFiles, onEmoji, onClips, onSound, onPoll, onCommands }: ComposerButtonsProps) {
   return (
     <>
-      {onAttachFiles && <AttachMenu disabled={disabled} onAttachFiles={onAttachFiles} onPoll={onPoll} />}
+      {onAttachFiles && <AttachMenu disabled={disabled} onAttachFiles={onAttachFiles} onPoll={onPoll} onCommands={onCommands} />}
       {onEmoji && <IconButton label="Emoji" icon={SmilePlus} size="sm" disabled={disabled} onClick={onEmoji} />}
       {onClips && <IconButton label="Send a clip" icon={Video} size="sm" disabled={disabled} onClick={onClips} />}
       {onSound && <IconButton label="Sound effect" icon={Volume2} size="sm" disabled={disabled} onClick={onSound} />}

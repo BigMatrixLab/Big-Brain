@@ -40,6 +40,7 @@ export interface RichComposerProps {
   onSuggestionKey?: (key: ChatSuggestionKey) => void;
   onEmoji?: () => void;
   onClips?: () => void;
+  onCommands?: () => void;
   onSound?: () => void;
   /** Adds Poll to the + menu. */
   onPoll?: () => void;
@@ -74,6 +75,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     onSuggestionKey,
     onEmoji,
     onClips,
+    onCommands,
     onSound,
     onPoll,
     onEditLast,
@@ -199,6 +201,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           onAttachFiles={onAttachFiles}
           onEmoji={onEmoji}
           onClips={onClips}
+          onCommands={onCommands}
           onSound={onSound}
           onPoll={onPoll}
         />

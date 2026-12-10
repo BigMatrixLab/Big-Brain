@@ -82,6 +82,10 @@ export interface MessageComposerProps {
   onGroups?: () => void;
   /** Starts or joins this conversation's huddle. Undefined where there is none (DMs call from the header). */
   onHuddle?: () => void;
+  /** /remind, /meeting and /card. Each is undefined where it does not apply. */
+  onRemind?: () => void;
+  onMeeting?: () => void;
+  onCard?: () => void;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -103,6 +107,9 @@ export function MessageComposer({
   onSchedule,
   onGroups,
   onHuddle,
+  onRemind,
+  onMeeting,
+  onCard,
   onEditLast,
   allowSecret,
   quote,
@@ -180,11 +187,15 @@ export function MessageComposer({
   if (onSchedule) available.add("schedule");
   if (onGroups) available.add("groups");
   if (onHuddle) available.add("huddle");
+  if (onRemind) available.add("remind");
+  if (onMeeting) available.add("meeting");
+  if (onCard) available.add("card");
   const slash = slashQuery(draftText);
   if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
     for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
   }
-  const shown = suggestions.slice(0, 6);
+  // Commands show in full (the list scrolls); people and emoji stay at six.
+  const shown = suggestions.slice(0, suggestions[0]?.kind === "command" ? 12 : 6);
   const open = shown.length > 0;
 
   const runCommand = (id: SlashCommandId) => {
@@ -196,6 +207,9 @@ export function MessageComposer({
     else if (id === "schedule") onSchedule?.();
     else if (id === "groups") onGroups?.();
     else if (id === "huddle") onHuddle?.();
+    else if (id === "remind") onRemind?.();
+    else if (id === "meeting") onMeeting?.();
+    else if (id === "card") onCard?.();
   };
 
   const pick = (s: Suggestion | undefined) => {
@@ -306,7 +320,7 @@ export function MessageComposer({
       {open && (
         <div
           id={listId}
-          className="bb-menu absolute bottom-full left-2 z-30 mb-1 max-w-[calc(100%-16px)]"
+          className="bb-menu absolute bottom-full left-2 z-30 mb-1 max-h-[45dvh] max-w-[calc(100%-16px)] overflow-y-auto"
           role="listbox"
           aria-label={shown[0]?.kind === "emoji" ? "Emoji" : shown[0]?.kind === "command" ? "Commands" : "People to mention"}
         >
@@ -427,6 +441,7 @@ export function MessageComposer({
           onEmoji={() => setPickerOpen(true)}
           onEditLast={onEditLast}
           onClips={onSendClip ? () => setClipsOpen(true) : undefined}
+          onCommands={draftText.trim() === "" ? () => { richComposer.current?.insertText("/"); richComposer.current?.focus(); } : undefined}
           onPoll={onSendPoll ? () => setPollOpen(true) : undefined}
           disabled={disabled}
           disabledReason={disabledReason ?? undefined}

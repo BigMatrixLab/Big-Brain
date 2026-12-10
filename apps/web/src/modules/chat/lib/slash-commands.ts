@@ -1,6 +1,6 @@
 /** Chat slash commands: typing "/" at the start of an empty-looking message opens this list. */
 
-export type SlashCommandId = "poll" | "gif" | "meme" | "secret" | "urgent" | "schedule" | "groups" | "huddle";
+export type SlashCommandId = "poll" | "gif" | "meme" | "secret" | "urgent" | "schedule" | "groups" | "huddle" | "remind" | "meeting" | "card";
 
 export interface SlashCommand {
   id: SlashCommandId;
@@ -16,6 +16,9 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { id: "secret", name: "secret", help: "Choose who can see your next message" },
   { id: "schedule", name: "schedule", help: "Write a message now and send it later" },
   { id: "groups", name: "groups", help: "Make or change a group you can @mention" },
+  { id: "remind", name: "remind", help: "Set a reminder for yourself" },
+  { id: "meeting", name: "meeting", help: "Schedule a meeting with this channel's people" },
+  { id: "card", name: "card", help: "Create a card on this project's board" },
   { id: "huddle", name: "huddle", help: "Start a huddle or join the one in progress" },
   { id: "urgent", name: "urgent", help: "Notify everyone about your next message, even if they muted this" },
 ];

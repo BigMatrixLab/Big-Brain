@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { ArrowLeft } from "lucide-react";
-import type { ProjectNote } from "@big-brain/types";
+import type { PersonRef, ProjectNote } from "@big-brain/types";
 import { Button, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { useViewer } from "@/shared/session/viewer";
 import { LazyRichEditor } from "@/shared/rich-editor/rich-editor.lazy";
 import { AutosaveStatus, ConflictAlert, RestoreAlert } from "./autosave-status";
 import { readDraft, shouldOfferRestore, type KeptDraft } from "./draft-keep";
+import { LockControl } from "./note-lock";
 import { ShareMenu } from "./note-meta";
 import { NOTE_TITLE_MAX, type NoteDraft } from "./paste-draft";
 import { useAutosave } from "./use-autosave";
@@ -24,15 +26,26 @@ export interface EditorProps {
   flushRef: MutableRefObject<(() => Promise<boolean>) | null>;
   /** Phones and tablets: back to the list (the tab saves first). */
   onBack?: () => void;
+  /** Members of the project, for choosing who can see a locked note. */
+  people?: PersonRef[];
 }
 
-export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef, onBack }: EditorProps) {
+export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef, onBack, people = [] }: EditorProps) {
   const { toast } = useToast();
   const startTitle = note?.title ?? draft?.title ?? "";
   const startBody = note?.body ?? draft?.body ?? "";
   const [title, setTitle] = useState(startTitle);
   const [others, setOthers] = useState(note?.editableByOthers ?? false);
   const [seed, setSeed] = useState({ md: startBody, key: 0 });
+  // Locking: a new note is locked as soon as its first save has made it (the choice waits here until then).
+  const { viewer } = useViewer();
+  const [lockedTo, setLockedTo] = useState<string[] | null>(note?.locked ? note.visibleTo : null);
+  const pendingLock = useRef<string[] | null>(null);
+  // A lock does not change the text, so it never moves the version; read the current one so the save is accepted.
+  const setLock = async (id: string, visibleTo: string[] | null) => {
+    const current = await api.projects.notes.get(projectId, id);
+    return api.projects.notes.update(projectId, id, { visibleTo, expectedVersion: current.version });
+  };
   const bodyRef = useRef(startBody);
   const editorApi = useRef<{ focus: () => void } | null>(null);
 
@@ -40,7 +53,17 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
     projectId,
     note,
     initial: { title: startTitle, body: startBody, editableByOthers: others },
-    onCreated,
+    onCreated: (created) => {
+      const lock = pendingLock.current;
+      pendingLock.current = null;
+      if (!lock) return onCreated(created);
+      setLock(created.id, lock)
+        .then(onCreated, () => {
+          setLockedTo(null);
+          toast({ title: "The note was saved but could not be locked. Lock it again.", tone: "danger" });
+          onCreated(created);
+        });
+    },
   });
   const { status, change, flush } = autosave;
 
@@ -125,6 +148,22 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
             onChange={(v) => {
               setOthers(v);
               change({ editableByOthers: v });
+            }}
+          />
+        ) : null}
+        {!note || note.author.id === viewer.id ? (
+          <LockControl
+            note={{ locked: lockedTo !== null, visibleTo: lockedTo ?? [], author: { id: viewer.id } as ProjectNote["author"] }}
+            people={people}
+            onChange={async (visibleTo) => {
+              const id = autosave.noteId();
+              if (!id) {
+                pendingLock.current = visibleTo;
+                setLockedTo(visibleTo);
+                return;
+              }
+              await setLock(id, visibleTo);
+              setLockedTo(visibleTo);
             }}
           />
         ) : null}

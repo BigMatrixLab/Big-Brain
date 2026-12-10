@@ -10,6 +10,7 @@ import { CreateCardDialog } from "./create-card-dialog";
  */
 export function useCardFromMessage(detail: Pick<ChannelDetail, "id" | "kind" | "projectId" | "archived">, records: ChatMessageRecord[]) {
   const [target, setTarget] = useState<ChatMessageRecord | null>(null);
+  const [blank, setBlank] = useState(false);
   const latest = useRef(records);
   latest.current = records;
   const enabled = detail.kind === "project" && Boolean(detail.projectId) && !detail.archived;
@@ -20,9 +21,11 @@ export function useCardFromMessage(detail: Pick<ChannelDetail, "id" | "kind" | "
   }, []);
 
   const dialog: ReactNode =
-    enabled && target && detail.projectId ? (
+    enabled && blank && detail.projectId ? (
+      <CreateCardDialog key="blank" projectId={detail.projectId} channelId={detail.id} onClose={() => setBlank(false)} />
+    ) : enabled && target && detail.projectId ? (
       <CreateCardDialog key={target.id} projectId={detail.projectId} channelId={detail.id} message={target} onClose={() => setTarget(null)} />
     ) : null;
 
-  return { onCreateCard: enabled ? open : undefined, dialog };
+  return { onCreateCard: enabled ? open : undefined, onNewCard: enabled ? () => setBlank(true) : undefined, dialog };
 }

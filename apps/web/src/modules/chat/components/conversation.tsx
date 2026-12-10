@@ -144,6 +144,7 @@ function ConversationReady({
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [quote, setQuote] = useState<{ name: string; text: string } | null>(null);
   const [forwarding, setForwarding] = useState<ChatMessageRecord | null>(null);
+  const [noteReminder, setNoteReminder] = useState(false);
   const [reminding, setReminding] = useState<ChatMessageRecord | null>(null);
   const [scheduling, setScheduling] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
@@ -551,6 +552,9 @@ function ConversationReady({
                 onSchedule={() => setScheduling(true)}
                 onGroups={() => setGroupsOpen(true)}
                 onHuddle={huddleAvailable ? startHuddle : undefined}
+                onRemind={() => setNoteReminder(true)}
+                onMeeting={meeting.onSchedule}
+                onCard={cardFromMessage.onNewCard}
                 onEditLast={editLast}
                 autoFocus={!threadId}
               />
@@ -575,7 +579,7 @@ function ConversationReady({
       {cardFromMessage.dialog}
       {meeting.sheet}
       <ForwardDialog record={forwarding} onClose={() => setForwarding(null)} />
-      <ReminderDialog record={reminding} onClose={() => setReminding(null)} />
+      <ReminderDialog record={reminding} note={noteReminder} onClose={() => { setReminding(null); setNoteReminder(false); }} />
       <GroupsDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} />
       <ScheduleDialog open={scheduling} channelId={channelId} channelName={title} onClose={() => setScheduling(false)} />
       <MembersDialog open={dialog === "members"} onClose={() => setDialog(null)} title={title} members={detail.members} />

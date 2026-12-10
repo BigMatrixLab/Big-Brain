@@ -206,6 +206,7 @@ export function NotesTab({ project }: { project: Project }) {
               onDone={afterDone}
               onBack={() => void guarded(() => { setEditing(null); notes.reload(); })}
               flushRef={flushRef}
+              people={project.members.map((m) => m.person)}
             />
           ) : selectedId && !unknownNote ? (
             <NoteReader

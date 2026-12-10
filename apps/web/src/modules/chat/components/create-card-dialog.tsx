@@ -14,7 +14,8 @@ import { chatHref } from "../lib/chat-view";
 export interface CreateCardDialogProps {
   projectId: string;
   channelId: string;
-  message: Pick<ChatMessageRecord, "id" | "text">;
+  /** The message the card comes from. Without one (the /card command) the card starts empty and has no source. */
+  message?: Pick<ChatMessageRecord, "id" | "text">;
   onClose: () => void;
 }
 
@@ -32,9 +33,9 @@ export function CreateCardDialog({ projectId, channelId, message, onClose }: Cre
   const router = useRouter();
   const { toast } = useToast();
   const board = useBoard(projectId);
-  const [title, setTitle] = useState(() => cardTitleFromMessage(message.text));
+  const [title, setTitle] = useState(() => (message ? cardTitleFromMessage(message.text) : ""));
   const [description, setDescription] = useState(() =>
-    cardDescriptionFromMessage(message.text, `${window.location.origin}${chatHref(channelId, { message: message.id })}`),
+    message ? cardDescriptionFromMessage(message.text, `${window.location.origin}${chatHref(channelId, { message: message.id })}`) : "",
   );
   const [laneId, setLaneId] = useState("");
   const [titleError, setTitleError] = useState<string | undefined>();
@@ -49,7 +50,7 @@ export function CreateCardDialog({ projectId, channelId, message, onClose }: Cre
       laneId: lane.id,
       title: title.trim(),
       description,
-      source: { conversationId: channelId, messageId: message.id },
+      ...(message ? { source: { conversationId: channelId, messageId: message.id } } : {}),
     });
   });
 
@@ -72,7 +73,7 @@ export function CreateCardDialog({ projectId, channelId, message, onClose }: Cre
     <Modal
       open
       onClose={onClose}
-      title="Create card from message"
+      title={message ? "Create card from message" : "Create card"}
       icon={Columns3}
       footer={
         <>
