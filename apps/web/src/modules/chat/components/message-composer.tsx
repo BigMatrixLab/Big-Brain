@@ -47,6 +47,9 @@ type Suggestion =
   | { kind: "emoji"; id: string; char: string; label: string }
   | { kind: "command"; id: string; command: SlashCommand };
 
+/** Shown in the empty box so people find the slash commands. The box's accessible name stays "Message #channel". */
+const COMMAND_HINT = "Type / for commands: poll, meme, gif, schedule";
+
 export interface MessageComposerProps {
   /** "Message #scriptor". */
   label: string;
@@ -168,7 +171,10 @@ export function MessageComposer({
   }
   const available = new Set<SlashCommandId>();
   if (onSendPoll) available.add("poll");
-  if (onSendClip) available.add("gif");
+  if (onSendClip) {
+    available.add("gif");
+    available.add("meme");
+  }
   if (allowSecret) available.add("secret");
   available.add("urgent");
   if (onSchedule) available.add("schedule");
@@ -184,7 +190,7 @@ export function MessageComposer({
   const runCommand = (id: SlashCommandId) => {
     clearText();
     if (id === "poll") setPollOpen(true);
-    else if (id === "gif") setClipsOpen(true);
+    else if (id === "gif" || id === "meme") setClipsOpen(true);
     else if (id === "secret") setSecretOpen(true);
     else if (id === "urgent") setUrgent(true);
     else if (id === "schedule") onSchedule?.();
@@ -373,6 +379,7 @@ export function MessageComposer({
             key={draftKey}
             ref={plainComposer}
             label={label}
+            placeholder={COMMAND_HINT}
             defaultValue={drafts.get(draftKey) ?? ""}
             onValueChange={onText}
             onSend={send}
@@ -406,6 +413,7 @@ export function MessageComposer({
           key={draftKey}
           ref={richComposer}
           label={label}
+          placeholder={COMMAND_HINT}
           initialText={restoreDraft(drafts, draftKey).initialText}
           onTextChange={onText}
           onSend={send}
