@@ -98,6 +98,14 @@ export interface ProjectFileRow {
   deletedAt: string | null;
 }
 
+/** A folder of a project's Files tab. */
+export interface ProjectFolderRow {
+  id: string;
+  projectId: string;
+  parentId: string | null;
+  name: string;
+}
+
 /** A project file on one card: who put it there and when. Removing it takes the row off the card. */
 export interface AttachmentRow {
   id: string;
@@ -159,6 +167,10 @@ export interface State {
   lanes: LaneRow[];
   cards: CardRow[];
   files: ProjectFileRow[];
+  /** The Files tab's folders, shared by each project. */
+  folders: ProjectFolderRow[];
+  /** Which folder a file or document sits in: `projectId|kind:id` to the folder id. No entry: the top level. */
+  placements: Map<string, string>;
   events: EventRow[];
   seq: number;
 }
@@ -186,7 +198,7 @@ export function dayFromNow(days: number): string {
 }
 
 export function seed(): State {
-  const s: State = { projects: [], boards: [], lanes: [], cards: [], files: [], events: [], seq: 0 };
+  const s: State = { projects: [], boards: [], lanes: [], cards: [], files: [], folders: [], placements: new Map(), events: [], seq: 0 };
   let n = 0;
   const id = (prefix: string) => `${prefix}_s${(n += 1).toString(36)}`;
   const event = (e: Omit<EventRow, "id">) => s.events.push({ id: id("evt"), ...e });

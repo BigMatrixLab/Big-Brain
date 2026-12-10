@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Files, Folder, FolderOpen } from "lucide-react";
-import type { ExplorerFolder, ExplorerShareOwner, ExplorerView } from "@big-brain/types";
+import type { ExplorerFolder, ExplorerShareOwner, ExplorerView, HubItemRef } from "@big-brain/types";
 import { Avatar, cx } from "@big-brain/ui";
 import { folderTrail, useDropTarget, type DragPayload } from "../../lib/explorer";
 
@@ -15,7 +15,7 @@ export interface ExplorerTreeProps {
   onDropTo: (folderId: string | null, payload: DragPayload) => void;
 }
 
-interface RowProps {
+interface RowProps<R = HubItemRef> {
   depth: number;
   active: boolean;
   icon: ReactNode;
@@ -23,11 +23,11 @@ interface RowProps {
   count?: number;
   toggle?: { open: boolean; onToggle: () => void; label: string };
   onOpen: () => void;
-  dropTarget?: (payload: DragPayload) => void;
+  dropTarget?: (payload: DragPayload<R>) => void;
 }
 
-function Row({ depth, active, icon, label, count, toggle, onOpen, dropTarget }: RowProps) {
-  const { props, over } = useDropTarget(!!dropTarget, (payload) => dropTarget?.(payload));
+function Row<R = HubItemRef>({ depth, active, icon, label, count, toggle, onOpen, dropTarget }: RowProps<R>) {
+  const { props, over } = useDropTarget<R>(!!dropTarget, (payload) => dropTarget?.(payload));
   return (
     <div className={cx("bb-xtree__row", active && "is-active", over && "is-over")} style={{ paddingLeft: 4 + depth * 14 }} {...props}>
       {toggle ? (
@@ -129,6 +129,80 @@ export function ExplorerTree({ view, sharedOwners, onOpen, onDropTo }: ExplorerT
           </ul>
         </>
       ) : null}
+    </nav>
+  );
+}
+
+export interface FolderTreeProps<R> {
+  folders: readonly ExplorerFolder[];
+  /** The open folder; null is the top level. */
+  folderId: string | null;
+  /** The top level's name, as "Files". */
+  rootLabel: string;
+  /** Folders take dropped files and folders. */
+  canDrop: boolean;
+  onOpen: (folderId: string | null) => void;
+  onDropTo: (folderId: string | null, payload: DragPayload<R>) => void;
+}
+
+/** One folder tree under a top level, for an explorer that is not a person's own (a project's Files tab). */
+export function FolderTree<R>({ folders, folderId, rootLabel, canDrop, onOpen, onDropTo }: FolderTreeProps<R>) {
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const path = folderTrail(folders, folderId).map((f) => f.id);
+    if (path.length) setExpanded((current) => (path.every((id) => current.has(id)) ? current : new Set([...current, ...path])));
+  }, [folders, folderId]);
+  const toggle = (id: string) =>
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const branch = (parentId: string | null, depth: number): ReactNode => {
+    const level = folders.filter((f) => f.parentId === parentId);
+    if (level.length === 0) return null;
+    return (
+      <ul className="bb-xtree__list">
+        {level.map((f) => {
+          const open = expanded.has(f.id);
+          const active = folderId === f.id;
+          return (
+            <li key={f.id}>
+              <Row<R>
+                depth={depth}
+                active={active}
+                icon={active || open ? <FolderOpen className="bb-ico" aria-hidden /> : <Folder className="bb-ico" aria-hidden />}
+                label={f.name}
+                count={f.itemCount}
+                toggle={f.folderCount > 0 ? { open, onToggle: () => toggle(f.id), label: `${open ? "Collapse" : "Expand"} ${f.name}` } : undefined}
+                onOpen={() => onOpen(f.id)}
+                dropTarget={canDrop ? (payload) => onDropTo(f.id, payload) : undefined}
+              />
+              {open ? branch(f.id, depth + 1) : null}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
+
+  return (
+    <nav className="bb-xtree" aria-label="Folders">
+      <ul className="bb-xtree__list">
+        <li>
+          <Row<R>
+            depth={0}
+            active={folderId === null}
+            icon={<Files className="bb-ico" aria-hidden />}
+            label={rootLabel}
+            onOpen={() => onOpen(null)}
+            dropTarget={canDrop ? (payload) => onDropTo(null, payload) : undefined}
+          />
+          {branch(null, 1)}
+        </li>
+      </ul>
     </nav>
   );
 }

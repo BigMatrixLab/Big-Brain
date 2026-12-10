@@ -279,10 +279,12 @@ export function removeAttachment(cardId: string, attachmentId: string): CardDeta
 }
 
 /** Uploads a file to the project's Files tab, on no card. */
-export function addProjectFile(projectId: string, input: AttachmentInput): ProjectFile {
+export function addProjectFile(projectId: string, input: AttachmentInput, folderId: string | null = null): ProjectFile {
   const p = projectRow(projectId);
   requireEdit(p);
+  if (folderId && !db().folders.some((f) => f.id === folderId && f.projectId === p.id)) notFound("That folder");
   const file = newProjectFile(p.id, input);
+  if (folderId) db().placements.set(`${p.id}|file:${file.id}`, folderId);
   record(p, "file_added", `uploaded ${file.name} to Files`);
   return projectFileView(p, file);
 }
@@ -294,6 +296,7 @@ export function deleteProjectFile(projectId: string, projectFileId: string): voi
   const file = db().files.find((f) => f.id === projectFileId && f.projectId === p.id && !f.deletedAt) ?? notFound("That file");
   if (!canDeleteFile(file)) throw new ApiError("forbidden", "Only the person who uploaded this file, Admins and Superadmins can delete it.", 403);
   file.deletedAt = nowIso();
+  db().placements.delete(`${p.id}|file:${file.id}`);
   record(p, "file_deleted", `deleted ${file.name} from Files`);
   for (const card of db().cards.filter((c) => c.projectId === p.id)) {
     const before = card.attachments.length;
@@ -302,11 +305,11 @@ export function deleteProjectFile(projectId: string, projectFileId: string): voi
   }
 }
 
-function canDeleteFile(file: ProjectFileRow): boolean {
+export function canDeleteFile(file: ProjectFileRow): boolean {
   return file.uploadedById === viewer().id || hasLevel("admin");
 }
 
-function projectFileView(p: ProjectRow, f: ProjectFileRow): ProjectFile {
+export function projectFileView(p: ProjectRow, f: ProjectFileRow): ProjectFile {
   return {
     id: f.id,
     name: f.name,

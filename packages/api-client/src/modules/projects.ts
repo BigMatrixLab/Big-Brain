@@ -1,4 +1,26 @@
-import type { ActivityEvent, AttachmentInput, Board, CardCreateInput, CardDetail, CardMoveInput, CardSummary, CardUpdateInput, Lane, Project, ProjectCreateInput, ProjectFile, ProjectListQuery, ProjectRole, ProjectUpdateInput } from "@big-brain/types";
+import type {
+  ActivityEvent,
+  AttachmentInput,
+  Board,
+  CardCreateInput,
+  CardDetail,
+  CardMoveInput,
+  CardSummary,
+  CardUpdateInput,
+  CreateProjectFolderInput,
+  Lane,
+  Project,
+  ProjectCreateInput,
+  ProjectExplorerView,
+  ProjectFile,
+  ProjectFolder,
+  ProjectFolderDeleted,
+  ProjectFolderPatch,
+  ProjectListQuery,
+  ProjectPlaceInput,
+  ProjectRole,
+  ProjectUpdateInput,
+} from "@big-brain/types";
 import type { Http } from "../http";
 import { qs } from "../http";
 import { uploadFile } from "../files";
@@ -69,10 +91,23 @@ export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   activity(projectId: string): Promise<ActivityEvent[]>;
   /** Every file of the project (uploaded in Files or on a card), newest first, with the open cards each sits on. */
   files(projectId: string): Promise<ProjectFile[]>;
-  /** Uploads a file to the project's Files tab, on no card yet. Needs `input.file`. */
-  addFile(projectId: string, input: AttachmentInput): Promise<ProjectFile>;
+  /** Uploads a file to the project's Files tab, on no card yet, into a folder (or the top level). Needs `input.file`. */
+  addFile(projectId: string, input: AttachmentInput, folderId?: string | null): Promise<ProjectFile>;
   /** Deletes a project file (the uploader, Admins and Superadmins). It comes off every card it sat on. */
   deleteFile(projectId: string, projectFileId: string): Promise<void>;
+
+  /** One folder level of the Files tab (null: the top level): its files and the project's documents, with the folder tree. */
+  explorer(projectId: string, folderId?: string | null): Promise<ProjectExplorerView>;
+  createFolder(projectId: string, input: CreateProjectFolderInput): Promise<ProjectFolder>;
+  /** Renames a folder, or moves it with `parentId` (null: the top level). */
+  updateFolder(projectId: string, folderId: string, patch: ProjectFolderPatch): Promise<ProjectFolder>;
+  /**
+   * Deletes a folder and the folders inside it. Its project files are deleted too, only with `deleteFiles` (without
+   * it a folder holding files is refused). Documents from the Documents page are never deleted: they go to the top level.
+   */
+  deleteFolder(projectId: string, folderId: string, options?: { deleteFiles?: boolean }): Promise<ProjectFolderDeleted>;
+  /** Files project files and documents into a folder, or back to the top level with `folderId: null`. */
+  placeInFolder(projectId: string, input: ProjectPlaceInput): Promise<{ moved: number }>;
 
   /** The project's Notes tab. */
   notes: ProjectNotesApi;
@@ -130,13 +165,18 @@ export function httpProjectsApi(http: Http): ProjectsApi {
 
     activity: (projectId) => items(http.get(`/v1/projects/${enc(projectId)}/activity`)),
     files: (projectId) => items(http.get(`/v1/projects/${enc(projectId)}/files`)),
-    addFile: async (projectId, input) => {
+    addFile: async (projectId, input, folderId) => {
       if (!input.file) throw new Error("Choose a file to upload.");
       const fileId = await uploadFile(http, input.file, { name: input.name, ownerModule: "card" });
-      return http.post(`/v1/projects/${enc(projectId)}/files`, { fileId });
+      return http.post(`/v1/projects/${enc(projectId)}/files`, folderId ? { fileId, folderId } : { fileId });
     },
     deleteFile: async (projectId, projectFileId) => {
       await http.delete(`/v1/projects/${enc(projectId)}/files/${enc(projectFileId)}`);
     },
+    explorer: (projectId, folderId) => http.get(`/v1/projects/${enc(projectId)}/explorer${qs({ folder: folderId ?? undefined })}`),
+    createFolder: (projectId, input) => http.post(`/v1/projects/${enc(projectId)}/folders`, input),
+    updateFolder: (projectId, folderId, patch) => http.patch(`/v1/projects/${enc(projectId)}/folders/${enc(folderId)}`, patch),
+    deleteFolder: (projectId, folderId, options = {}) => http.delete(`/v1/projects/${enc(projectId)}/folders/${enc(folderId)}${options.deleteFiles ? "?files=delete" : ""}`),
+    placeInFolder: (projectId, input) => http.post(`/v1/projects/${enc(projectId)}/explorer/place`, input),
   };
 }

@@ -78,8 +78,23 @@ export const attachmentBody = z.object({
   fileId: idString.optional(),
 });
 
-/** A file uploaded straight to the project's Files tab: its /v1/files row (owner module "card"). */
-export const projectFileBody = z.object({ fileId: idString });
+/** A file uploaded straight to the project's Files tab: its /v1/files row (owner module "card"), into a folder or the top level. */
+export const projectFileBody = z.object({ fileId: idString, folderId: idString.nullish() });
+
+// The Files tab's folders, shared by the project.
+const folderName = z.string().trim().min(1, "Name the folder.").max(80, "Keep the name under 80 characters.");
+export const projectExplorerQuery = z.object({ folder: idString.optional() });
+export const projectFolderBody = z.object({ name: folderName, parentId: idString.nullish() });
+export const projectFolderPatch = z.object({ name: folderName.optional(), parentId: idString.nullish() });
+/** `files=delete` confirms deleting the project files inside the folder too. */
+export const projectFolderDeleteQuery = z.object({ files: z.literal("delete").optional() });
+export const projectPlaceBody = z.object({
+  items: z
+    .array(z.object({ kind: z.enum(["file", "document"]), id: idString }))
+    .min(1, "Choose at least one file.")
+    .max(200, "Move at most 200 files at once."),
+  folderId: idString.nullable(),
+});
 
 /** Project files to put on a card, picked from the Files tab. */
 export const attachFilesBody = z.object({

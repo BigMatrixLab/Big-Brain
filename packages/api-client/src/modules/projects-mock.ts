@@ -25,6 +25,7 @@ import {
   updateChecklistItem,
   watchCard,
 } from "./projects-mock-cards";
+import { createProjectFolder, deleteProjectFolder, placeInProjectFolder, projectExplorer, updateProjectFolder } from "./projects-mock-folders";
 
 export function mockProjectsApi(): ProjectsApi {
   return {
@@ -92,7 +93,17 @@ export function mockProjectsApi(): ProjectsApi {
 
     activity: (projectId) => mockList(() => projectActivity(projectId), () => []),
     files: (projectId) => mockList(() => projectFiles(projectId), () => []),
-    addFile: (projectId, input) => mockWrite(() => addProjectFile(projectId, input)),
+    addFile: (projectId, input, folderId) => mockWrite(() => addProjectFile(projectId, input, folderId ?? null)),
     deleteFile: (projectId, projectFileId) => mockWrite(() => deleteProjectFile(projectId, projectFileId)),
+    // "Empty lists" shows the folders with nothing in them.
+    explorer: (projectId, folderId) =>
+      mockList(
+        () => projectExplorer(projectId, folderId ?? null),
+        () => ({ ...projectExplorer(projectId, folderId ?? null), entries: [], total: 0 }),
+      ),
+    createFolder: (projectId, input) => mockWrite(() => createProjectFolder(projectId, input)),
+    updateFolder: (projectId, folderId, patch) => mockWrite(() => updateProjectFolder(projectId, folderId, patch)),
+    deleteFolder: (projectId, folderId, options) => mockWrite(() => deleteProjectFolder(projectId, folderId, options?.deleteFiles ?? false)),
+    placeInFolder: (projectId, input) => mockWrite(() => placeInProjectFolder(projectId, input)),
   };
 }

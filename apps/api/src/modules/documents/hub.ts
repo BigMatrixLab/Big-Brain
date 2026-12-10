@@ -596,6 +596,15 @@ export async function projectIdsOf(db: Db, userId: string): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
+/**
+ * Organisation files linked to one project, for its Files tab: never confidential or archived. The caller checks
+ * that the viewer may see the project; anyone who may can open these (see the library_file access check).
+ */
+export async function projectDocuments(db: Db, origin: string, viewer: Viewer, projectId: string): Promise<HubItem[]> {
+  const items = await loadHubItems(db, origin, { ...viewer, level: "member" }, { kinds: ["library"] });
+  return items.filter((i) => i.kind === "library" && !i.confidential && !i.archived && i.project?.id === projectId);
+}
+
 /** Organisation files linked to the person's projects: never confidential or archived. */
 export async function projectFilesFor(db: Db, origin: string, viewer: Viewer): Promise<HubItem[]> {
   const projects = new Set(await projectIdsOf(db, viewer.id));
