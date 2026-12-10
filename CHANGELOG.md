@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings: the countdown poster lists who is invited and who has joined, welcomes people by name as they arrive, and greets you once you are in. This default poster shows for every meeting; uploading your own poster is not built yet.
 - Meetings: a meeting held in a Big Brain voice room now alerts everyone invited 10 and 5 minutes before it starts. Tapping the alert opens the room and joins you at once, muted with the camera off; the browser asks for the microphone, and the camera is only asked for when you turn it on. From 12 minutes before the start, the room shows a poster with the title, start time and a countdown to anyone who arrives early. New cron job `meeting-alerts` (every minute).
 - Notes: the author can lock a note and choose which project members can see it. Everyone else, Admins and Superadmins included, cannot open it or find it in the list.
 - Chat: Quote in reply and Forward message in the message menu. Secret messages cannot be quoted or forwarded.

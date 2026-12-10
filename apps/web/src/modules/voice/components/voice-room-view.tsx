@@ -124,7 +124,7 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
   const joinProblem = detail.status === "ready" ? detail.data.joinProblem : null;
   const canModerate = summary?.canModerate ?? false;
   const meeting = detail.status === "ready" ? detail.data.meeting : null;
-  const poster = meeting && posterPhase(meeting.start, now).phase === "countdown" ? <MeetingPoster meeting={meeting} inRoom={people.length} /> : null;
+  const poster = meeting && posterPhase(meeting.start, now).phase === "countdown" ? <MeetingPoster meeting={meeting} inRoom={people.map((p) => p.person)} myId={viewer.id} /> : null;
   // A meeting room's chat, for the people in the meeting. DM calls have their own conversation.
   const chatHere = joined && room?.kind === "lounge";
   const toggleFull = () => {

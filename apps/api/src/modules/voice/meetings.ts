@@ -39,7 +39,8 @@ export async function channelMeetings(db: Db, viewer: Viewer, roomIds: readonly 
   for (const m of live) {
     const roomId = roomIdOfLink(m.link);
     if (!roomId || !wanted.has(roomId) || out.has(roomId)) continue;
-    out.set(roomId, { id: m.id, title: m.title, start: m.start, end: m.end });
+    const invited = [m.organizer, ...m.invitees.map((i) => i.person)].map((p) => ({ id: p.id, name: p.name, ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}) }));
+    out.set(roomId, { id: m.id, title: m.title, start: m.start, end: m.end, invited });
   }
   return out;
 }
