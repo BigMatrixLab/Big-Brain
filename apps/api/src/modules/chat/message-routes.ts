@@ -1,5 +1,5 @@
 import type { ChannelSummary, ChatMessagePage, ChatMessageRecord, ChatThread } from "@big-brain/types";
-import { editMessageInput, messagesQuery, reactionInput, sendMessageInput } from "@big-brain/validation";
+import { editMessageInput, messagesQuery, pollVoteInput, reactionInput, sendMessageInput } from "@big-brain/validation";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
 import { forbidden } from "../../common/errors";
@@ -33,6 +33,26 @@ messageRoutes.post("/v1/conversations/:id/messages", async (c) => {
   const { record, uploads } = await postMessage(c, conv, viewer, input);
   // `uploads` is extra: where to PUT each attachment's bytes, in the order sent.
   return c.json(uploads.length > 0 ? { ...record, uploads } : record);
+});
+
+/** Vote on a poll: replaces your picks; an empty list takes your vote back. Closed polls refuse. */
+messageRoutes.post("/v1/messages/:id/poll-votes", async (c) => {
+  const viewer = requireViewer(c);
+  const messageId = c.req.param("id");
+  const { conv, postRestriction } = await requireMessageAccess(c, viewer, messageId);
+  if (postRestriction) forbidden(postRestriction);
+  const { options } = await parseBody(c, pollVoteInput);
+  const { record } = await callConversation<DoWriteResult>(c, conv.id, viewer.id, { op: "vote", messageId, options });
+  return c.json(record);
+});
+
+/** End a poll before its time. Only the person who started it. */
+messageRoutes.post("/v1/messages/:id/poll/close", async (c) => {
+  const viewer = requireViewer(c);
+  const messageId = c.req.param("id");
+  const { conv } = await requireMessageAccess(c, viewer, messageId);
+  const { record } = await callConversation<DoWriteResult>(c, conv.id, viewer.id, { op: "closePoll", messageId });
+  return c.json(record);
 });
 
 messageRoutes.get("/v1/conversations/:id/pins", async (c) => {

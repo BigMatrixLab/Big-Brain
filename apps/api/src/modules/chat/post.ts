@@ -1,5 +1,6 @@
 import { schema } from "@big-brain/db";
-import type { ChatAttachment, ChatAttachmentInput, ChatClipMedia, ChatMedia, ChatMessageRecord, SendGifInput } from "@big-brain/types";
+import { newPoll } from "@big-brain/shared";
+import type { ChatAttachment, ChatAttachmentInput, ChatClipMedia, ChatMedia, ChatMessageRecord, SendGifInput, SendPollInput } from "@big-brain/types";
 import { invalid } from "../../common/errors";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
@@ -23,6 +24,8 @@ export interface PostInput {
   clipId?: string;
   /** A GIF from the library; the addresses were checked against the GIF hosts by validation. */
   gif?: SendGifInput;
+  /** A poll to start. The close time is set here, from the duration. */
+  poll?: SendPollInput;
 }
 
 export interface PostResult {
@@ -74,9 +77,16 @@ export async function postMessage(
     media = { kind: "gif", title: g.title.slice(0, 200), url: g.url, previewUrl: g.previewUrl, width: g.width, height: g.height };
   }
 
+  if (input.poll) {
+    const poll = newPoll(input.poll, Date.now());
+    media = { kind: "poll", title: poll.question, poll };
+  }
+  // A poll's text is its question, so previews, notifications and search can read it. The poll card hides it.
+  const text = input.poll && !input.text.trim() ? `Poll: ${input.poll.question}` : input.text;
+
   const result = await callConversation<DoWriteResult>(c, conv.id, author.id, {
     op: "send",
-    text: input.text,
+    text,
     attachments,
     ...(media ? { media } : {}),
     ...(input.threadRootId ? { threadRootId: input.threadRootId } : {}),
@@ -92,7 +102,7 @@ export async function postMessage(
       .from(schema.conversationMembers)
       .where(and(eq(schema.conversationMembers.conversationId, conv.id), isNull(schema.conversationMembers.leftAt)))
       .all());
-  const notifications = await messageNotifications(db, c.env, { conv, author, meta: result.meta, members, hasFiles: attachments.length > 0, hasClip: media !== undefined });
+  const notifications = await messageNotifications(db, c.env, { conv, author, meta: result.meta, members, hasFiles: attachments.length > 0, mediaLabel: media?.kind === "clip" ? "Sent a clip" : media?.kind === "gif" ? "Sent a GIF" : undefined });
   const fileRows = attachments.map((a) => db.insert(schema.chatAttachments).values({ fileId: a.id, conversationId: conv.id, uploadedBy: author.id, createdAt: result.meta.createdAt }));
   const statements = [...newMessageStatements(db, conv, author.id, result.meta, result.record.id), ...fileRows, ...notifications] as Statements;
   await db.batch(statements);

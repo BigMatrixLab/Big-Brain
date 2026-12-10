@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS reactions (
   message_id TEXT NOT NULL, user_id TEXT NOT NULL, emoji TEXT NOT NULL, reacted_at INTEGER NOT NULL, removed_at INTEGER,
   PRIMARY KEY (message_id, user_id, emoji)
 );
+CREATE TABLE IF NOT EXISTS poll_votes (
+  message_id TEXT NOT NULL, user_id TEXT NOT NULL, option_idx INTEGER NOT NULL, voted_at INTEGER NOT NULL,
+  PRIMARY KEY (message_id, user_id, option_idx)
+);
 CREATE TABLE IF NOT EXISTS pins (
   message_id TEXT NOT NULL, pinned_by TEXT NOT NULL, pinned_at INTEGER NOT NULL, unpinned_by TEXT, unpinned_at INTEGER
 );
@@ -185,6 +189,37 @@ export class ConversationStore {
       );
     }
     return out;
+  }
+
+  // --- Polls ---
+
+  /** Replaces the person's picks on a poll. No picks removes their vote. */
+  setPollVotes(messageId: string, userId: string, picks: number[], at: number): void {
+    this.sql.exec("DELETE FROM poll_votes WHERE message_id = ? AND user_id = ?", messageId, userId);
+    for (const idx of picks) this.sql.exec("INSERT INTO poll_votes (message_id, user_id, option_idx, voted_at) VALUES (?, ?, ?, ?)", messageId, userId, idx, at);
+  }
+
+  /** Votes of the given polls: message id to person id to option positions. */
+  pollVotesFor(ids: string[]): Map<string, Record<string, number[]>> {
+    const out = new Map<string, Record<string, number[]>>();
+    for (const part of chunk(ids)) {
+      const rows = this.sql
+        .exec<{ message_id: string; user_id: string; option_idx: number }>(
+          `SELECT message_id, user_id, option_idx FROM poll_votes WHERE message_id IN (${marks(part.length)})`,
+          ...part,
+        )
+        .toArray();
+      for (const r of rows) {
+        const votes = out.get(r.message_id) ?? {};
+        votes[r.user_id] = [...(votes[r.user_id] ?? []), r.option_idx];
+        out.set(r.message_id, votes);
+      }
+    }
+    return out;
+  }
+
+  setMedia(id: string, media: string): void {
+    this.sql.exec("UPDATE messages SET media = ? WHERE id = ?", media, id);
   }
 
   // --- Pins ---

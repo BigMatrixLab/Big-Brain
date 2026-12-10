@@ -1,0 +1,26 @@
+/** Chat slash commands: typing "/" at the start of an empty-looking message opens this list. */
+
+export type SlashCommandId = "poll" | "gif" | "secret";
+
+export interface SlashCommand {
+  id: SlashCommandId;
+  /** Typed after the slash, lowercase. */
+  name: string;
+  help: string;
+}
+
+export const SLASH_COMMANDS: readonly SlashCommand[] = [
+  { id: "poll", name: "poll", help: "Ask the channel a question" },
+  { id: "gif", name: "gif", help: "Send a GIF or a meme" },
+  { id: "secret", name: "secret", help: "Choose who can see your next message" },
+];
+
+/** "/po" gives ["poll"]. Null when the text is not a command being typed (it must be only "/" and letters). */
+export function slashQuery(text: string): string | null {
+  const match = /^\/([a-z]*)$/i.exec(text.trim());
+  return match ? (match[1] ?? "").toLowerCase() : null;
+}
+
+export function matchCommands(query: string, available: ReadonlySet<SlashCommandId>): SlashCommand[] {
+  return SLASH_COMMANDS.filter((c) => available.has(c.id) && c.name.startsWith(query));
+}

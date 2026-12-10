@@ -24,6 +24,8 @@ export type DoOp =
   | { op: "delete"; messageId: string }
   | { op: "restore"; messageId: string }
   | { op: "react"; messageId: string; emoji: string }
+  | { op: "vote"; messageId: string; options: number[] }
+  | { op: "closePoll"; messageId: string }
   | { op: "pin"; messageId: string; pinned: boolean }
   | { op: "thread"; messageId: string }
   | { op: "pins" }

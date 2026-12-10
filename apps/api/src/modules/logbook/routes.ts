@@ -14,7 +14,7 @@ import type { AppEnv } from "../../env";
 import { cardsCompletedBy } from "../projects/service";
 import {
   entryVersions,
-  firstWeekFor,
+  isBeforeStart,
   loadSubject,
   logBookGrid,
   missingWeeksFor,
@@ -44,7 +44,7 @@ async function readContext(c: Context<AppEnv>, viewer: Viewer, personId: string 
   const nowMs = Date.now();
   const person = await loadSubject(c, c.var.db, targetPerson(c, viewer, personId));
   const week = resolveWeek(weekId, nowMs);
-  if (writesLogBook(person) && week.start.getTime() < firstWeekFor(person).start.getTime()) {
+  if (writesLogBook(person) && isBeforeStart(person, week, nowMs)) {
     invalid("This week is before the Log Book started for this person.", { weekId });
   }
   const entry = await c.var.db

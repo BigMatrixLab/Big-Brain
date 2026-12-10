@@ -4,6 +4,7 @@ import { BOT_ID, isEmojiOnly } from "../modules/chat/text";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Env } from "../env";
 import { loadChatPeople } from "../modules/chat/people";
+import { viewPoll } from "@big-brain/shared";
 import type { ConversationStore, MessageRow, ReactionRow } from "./conversation-store";
 
 /** Everything needed to turn stored rows into the ChatMessageRecord a viewer sees. */
@@ -11,6 +12,8 @@ export interface RenderData {
   people: Map<string, ChatPerson>;
   reactions: Map<string, ReactionRow[]>;
   pinned: Set<string>;
+  /** Poll votes by message id. */
+  votes: Map<string, Record<string, number[]>>;
   replies: Map<string, { count: number; last: number }>;
   /** Other members' last-read times, for "seen by". */
   readTimes: Map<string, number>;
@@ -57,6 +60,7 @@ export async function loadRenderData(
     people,
     reactions,
     pinned: store.pinnedAmong(ids),
+    votes: store.pollVotesFor(rows.filter((r) => r.kind === "poll").map((r) => r.id)),
     replies: store.replyStats(rows.filter((r) => r.thread_root_id === null).map((r) => r.id)),
     readTimes,
   };
@@ -67,7 +71,8 @@ export function toRecord(m: MessageRow, viewerId: string, data: RenderData): Cha
   const deleted = m.deleted_at !== null;
   const bot = m.author_id === BOT_ID || m.is_bot === 1;
   const text = deleted ? "" : m.body;
-  const media = m.media ? (JSON.parse(m.media) as ChatMedia) : null;
+  const stored = m.media ? (JSON.parse(m.media) as ChatMedia) : null;
+  const media = stored?.kind === "poll" && stored.poll ? { ...stored, poll: viewPoll(stored.poll, data.votes.get(m.id) ?? {}, viewerId, Date.now()) } : stored;
   const attachments = JSON.parse(m.attachments) as ChatAttachment[];
   const mentionIds = deleted ? [] : parseIds(m.mentions);
   const stats = data.replies.get(m.id);

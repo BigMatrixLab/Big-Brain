@@ -342,6 +342,11 @@ function firstWeekFor(person: Person): LogWeek {
   return firstFull.start.getTime() > start.start.getTime() ? firstFull : start;
 }
 
+/** Before the person started. The current week is always open, even in a joining week. */
+function before(person: Person, week: LogWeek, now: Date): boolean {
+  return week.start.getTime() < firstWeekFor(person).start.getTime() && week.id !== logWeekFor(now).id;
+}
+
 function linesFor(personId: string, back: number, count: number): string[] {
   const pool = LINE_POOLS[personId] ?? FALLBACK_POOL;
   const offset = (back * 3 + hash(personId)) % pool.length;
@@ -524,7 +529,7 @@ function writableWeek(weekId: string, now: Date): { who: Person; week: LogWeek }
   const who = viewer();
   if (who.logBookExempt) throw new ApiError("forbidden", "You are exempt from the Log Book, so there is nothing to write.", 403);
   const week = resolveWeek(weekId, now);
-  if (week.start.getTime() < firstWeekFor(who).start.getTime()) {
+  if (before(who, week, now)) {
     invalid("This week is before your Log Book started.", { weekId });
   }
   return { who, week };
@@ -666,7 +671,7 @@ function readContext(personId: string | undefined, weekId: string | undefined) {
   const now = mockLogBookNow();
   const person = subject(personId);
   const week = resolveWeek(weekId, now);
-  if (writesLogBook(person) && week.start.getTime() < firstWeekFor(person).start.getTime()) {
+  if (writesLogBook(person) && before(person, week, now)) {
     invalid("This week is before the Log Book started for this person.", { weekId });
   }
   return { now, person, week };

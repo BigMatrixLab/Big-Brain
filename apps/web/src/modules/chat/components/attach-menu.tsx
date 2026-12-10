@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, FileText, Image as ImageIcon, MapPin, Mic, Music, Plus } from "lucide-react";
-import { IconButton, Menu, useToast, type MenuEntry } from "@big-brain/ui";
+import { BarChart3, Camera, FileText, Image as ImageIcon, Mic, Music, Plus } from "lucide-react";
+import { IconButton, Menu, type MenuEntry } from "@big-brain/ui";
 import { VoiceNoteDialog } from "./voice-note-dialog";
 
 type Kind = "media" | "camera" | "document" | "audio";
@@ -17,33 +17,17 @@ const ACCEPT: Record<Kind, string> = {
 export interface AttachMenuProps {
   disabled?: boolean;
   onAttachFiles: (files: File[]) => void;
-  /** Puts text in the message box (the location link). */
-  onInsertText?: (text: string) => void;
+  /** Opens the poll form. Adds Poll to the menu. */
+  onPoll?: () => void;
 }
 
 /**
- * The + button: Photos and videos, Camera, Document, Audio, Voice note and Location, like a messaging app.
+ * The + button: Photos and videos, Camera, Document, Audio, Voice note and Poll, like a messaging app.
  * The button keeps the name "Attach file" so keyboard and screen reader users find it as before.
  */
-export function AttachMenu({ disabled, onAttachFiles, onInsertText }: AttachMenuProps) {
-  const { toast } = useToast();
+export function AttachMenu({ disabled, onAttachFiles, onPoll }: AttachMenuProps) {
   const inputs = useRef<Partial<Record<Kind, HTMLInputElement | null>>>({});
   const [recording, setRecording] = useState(false);
-
-  const share = () => {
-    if (!navigator.geolocation) {
-      toast({ title: "This browser cannot share a location.", tone: "danger" });
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const point = `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
-        onInsertText?.(`My location: https://www.google.com/maps?q=${point}`);
-      },
-      () => toast({ title: "Could not get your location. Allow location in the browser's site settings and try again.", tone: "danger" }),
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
-    );
-  };
 
   const pick = (kind: Kind) => () => inputs.current[kind]?.click();
   const items: MenuEntry[] = [
@@ -52,7 +36,7 @@ export function AttachMenu({ disabled, onAttachFiles, onInsertText }: AttachMenu
     { id: "document", label: "Document", icon: FileText, onSelect: pick("document") },
     { id: "audio", label: "Audio", icon: Music, onSelect: pick("audio") },
     { id: "voice", label: "Voice note", icon: Mic, onSelect: () => setRecording(true) },
-    ...(onInsertText ? [{ id: "location", label: "Location", icon: MapPin, onSelect: share } satisfies MenuEntry] : []),
+    ...(onPoll ? [{ id: "poll", label: "Poll", icon: BarChart3, onSelect: onPoll } satisfies MenuEntry] : []),
   ];
 
   return (

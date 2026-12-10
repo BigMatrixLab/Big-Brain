@@ -32,7 +32,7 @@ import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixture
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 import { recordAudit } from "./audit";
-import { textChannelCategory } from "@big-brain/shared";
+import { checkVote, isPollClosed, newPoll, textChannelCategory, viewPoll } from "@big-brain/shared";
 import { mockCategoriesFor, mockCategoryMethods, mockTextCategory, resetMockChatCategories } from "./chat-categories-mock";
 
 /*
@@ -75,6 +75,10 @@ export interface ChatApi {
   restore(messageId: string): Promise<ChatMessageRecord>;
   /** Adds the viewer's reaction, or removes it when it is already there. */
   react(messageId: string, emoji: string): Promise<ChatMessageRecord>;
+  /** Your picks on a poll (option positions). An empty list takes your vote back. Closed polls refuse. */
+  vote(messageId: string, options: number[]): Promise<ChatMessageRecord>;
+  /** Ends a poll before its time. Only the person who started it. */
+  closePoll(messageId: string): Promise<ChatMessageRecord>;
   thread(rootId: string): Promise<ChatThread>;
   markRead(channelId: string): Promise<void>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
@@ -176,6 +180,8 @@ interface StoredMessage {
   editedAt: string | null;
   deletedAt: string | null;
   clientId?: string;
+  /** Poll votes: person id to the option positions they picked. */
+  votes?: Record<string, number[]>;
 }
 
 interface ChatState {
@@ -646,7 +652,7 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
     }),
     mentionsEveryone: parsed.everyone,
     attachments: deleted ? [] : m.attachments,
-    media: deleted ? null : m.media?.kind === "clip" ? refreshClipMedia(m.media) : m.media,
+    media: deleted ? null : m.media?.kind === "clip" ? refreshClipMedia(m.media) : m.media?.kind === "poll" && m.media.poll ? { ...m.media, poll: viewPoll(m.media.poll, m.votes ?? {}, who.id, Date.now()) } : m.media,
     reactions: deleted
       ? []
       : m.reactions
@@ -850,7 +856,11 @@ export function mockChatApi(): ChatApi {
         const restriction = postRestriction(channel, who);
         if (restriction) throw new ApiError("forbidden", restriction, 403);
         const text = input.text.trim();
-        if (!text && !(input.attachments?.length) && !input.clipId && !input.gif) invalid("Write a message or attach a file.");
+        if (!text && !(input.attachments?.length) && !input.clipId && !input.gif && !input.poll) invalid("Write a message or attach a file.");
+        if (input.poll) {
+          if (input.poll.options.length < 2 || input.poll.options.length > 10 || input.poll.options.some((o) => !o.trim())) invalid("A poll needs 2 to 10 options, none empty.");
+          if (!input.poll.question.trim()) invalid("Write the question.");
+        }
         const clipMedia = input.clipId ? clipMediaFor(input.clipId) : null;
         if (input.clipId && !clipMedia) invalid("That clip was removed.");
         if (text.length > 4000) invalid("Messages can be up to 4,000 characters. Split it into two.");
@@ -870,13 +880,13 @@ export function mockChatApi(): ChatApi {
           kind: "message",
           systemEvent: null,
           authorId: who.id,
-          text,
+          text: input.poll && !text ? `Poll: ${input.poll.question}` : text,
           attachments: (input.attachments ?? []).map(({ file, ...a }) => {
             const id = newId("att");
             if (file) rememberBlob(file, id);
             return { ...a, id };
           }),
-          media: input.gif ? { kind: "gif", title: input.gif.title, url: input.gif.url, previewUrl: input.gif.previewUrl, width: input.gif.width, height: input.gif.height } : clipMedia,
+          media: input.poll ? { kind: "poll", title: input.poll.question, poll: newPoll(input.poll, Date.now()) } : input.gif ? { kind: "gif", title: input.gif.title, url: input.gif.url, previewUrl: input.gif.previewUrl, width: input.gif.width, height: input.gif.height } : clipMedia,
           reactions: [],
           pinned: false,
           createdAt: stamp(),
@@ -934,6 +944,29 @@ export function mockChatApi(): ChatApi {
           ? reaction.personIds.filter((id) => id !== who.id)
           : [...reaction.personIds, who.id];
         message.reactions = message.reactions.filter((r) => r.personIds.length > 0);
+        return toRecord(message, who);
+      }),
+
+    vote: (messageId, options) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = readableMessage(messageId, who);
+        if (message.deletedAt) invalid("This message was deleted.");
+        const poll = message.media?.kind === "poll" ? message.media.poll : undefined;
+        if (!poll) invalid("That message is not a poll.");
+        const checked = checkVote(poll, options, Date.now());
+        if (!checked.ok) invalid(checked.message);
+        message.votes = { ...(message.votes ?? {}), [who.id]: checked.picks };
+        return toRecord(message, who);
+      }),
+    closePoll: (messageId) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = readableMessage(messageId, who);
+        const poll = message.media?.kind === "poll" ? message.media.poll : undefined;
+        if (!poll || !message.media) invalid("That message is not a poll.");
+        if (message.authorId !== who.id) throw new ApiError("forbidden", "Only the person who started the poll can end it.", 403);
+        if (!isPollClosed(poll, Date.now())) message.media = { ...message.media, poll: { ...poll, closedAt: new Date().toISOString() } };
         return toRecord(message, who);
       }),
 
@@ -1252,6 +1285,8 @@ export function httpChatApi(http: Http): ChatApi {
     delete: (messageId) => http.delete<ChatMessageRecord>(msg(messageId)),
     restore: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/restore`),
     react: (messageId, emoji) => http.post<ChatMessageRecord>(`${msg(messageId)}/reactions`, { emoji }),
+    vote: (messageId, options) => http.post<ChatMessageRecord>(`${msg(messageId)}/poll-votes`, { options }),
+    closePoll: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/poll/close`),
     thread: (rootId) => http.get<ChatThread>(`${msg(rootId)}/thread`),
     markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
     search: ({ q, channelId }) =>

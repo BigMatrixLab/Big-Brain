@@ -293,3 +293,8 @@ export function levelFromRms(rms: number): number {
   const db = 20 * Math.log10(Math.max(rms, 1e-6));
   return Math.round(Math.min(100, Math.max(0, ((db + 60) / 60) * 100)));
 }
+
+/** Phones' browsers have no screen capture (`getDisplayMedia`), so Share screen is offered only where it exists. */
+export function screenShareSupported(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
+}

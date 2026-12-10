@@ -29,6 +29,23 @@ export const sendGifInput = z.object({
   height: z.number().int().min(1).max(4000),
 });
 
+export const POLL_MAX_OPTIONS = 10;
+
+export const sendPollInput = z.object({
+  question: z.string().trim().min(1, "Write the question.").max(200, "Keep the question under 200 characters."),
+  options: z
+    .array(z.string().trim().min(1, "Fill in or remove the empty option.").max(100, "Keep each option under 100 characters."))
+    .min(2, "Add at least two options.")
+    .max(POLL_MAX_OPTIONS, "A poll can have up to 10 options."),
+  multiple: z.boolean(),
+  durationMinutes: z.number().int().min(5, "A poll must stay open at least 5 minutes.").max(60 * 24 * 30, "A poll can stay open up to 30 days.").nullable(),
+});
+
+export const pollVoteInput = z.object({
+  /** Option positions. Empty removes the person's vote. */
+  options: z.array(z.number().int().min(0).max(POLL_MAX_OPTIONS - 1)).max(POLL_MAX_OPTIONS),
+});
+
 export const gifQuery = z.object({
   q: z.string().max(100).default(""),
   offset: z.coerce.number().int().min(0).max(4000).default(0),
@@ -43,8 +60,9 @@ export const sendMessageInput = z
     clientId: z.string().min(1).max(100).optional(),
     clipId: z.string().min(1).max(100).optional(),
     gif: sendGifInput.optional(),
+    poll: sendPollInput.optional(),
   })
-  .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0 || Boolean(v.clipId) || Boolean(v.gif), {
+  .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0 || Boolean(v.clipId) || Boolean(v.gif) || Boolean(v.poll), {
     path: ["text"],
     message: "Write a message, attach a file or choose a clip or GIF.",
   });

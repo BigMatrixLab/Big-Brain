@@ -18,22 +18,22 @@ export interface MemberLite {
   muted: boolean;
 }
 
-function preview(text: string, hasFiles: boolean, hasClip: boolean): string {
+function preview(text: string, hasFiles: boolean, mediaLabel: string | undefined): string {
   const t = text.replace(/\s+/g, " ").trim();
-  if (!t) return hasClip ? "Sent a clip" : hasFiles ? "Sent a file" : "";
+  if (!t) return mediaLabel ?? (hasFiles ? "Sent a file" : "");
   return t.length > 140 ? `${t.slice(0, 137)}...` : t;
 }
 
 export async function messageNotifications(
   db: Db,
   env: Env,
-  input: { conv: ConversationRow; author: { id: string; name: string }; meta: WriteMeta; members: MemberLite[]; hasFiles: boolean; hasClip?: boolean },
+  input: { conv: ConversationRow; author: { id: string; name: string }; meta: WriteMeta; members: MemberLite[]; hasFiles: boolean; mediaLabel?: string },
 ): Promise<BatchItem<"sqlite">[]> {
   const { conv, author, meta, members } = input;
   const muted = new Set(members.filter((m) => m.muted).map((m) => m.userId));
   const memberIds = new Set(members.map((m) => m.userId));
   const link = `/chat/?c=${encodeURIComponent(conv.id)}`;
-  const body = preview(meta.text, input.hasFiles, input.hasClip ?? false);
+  const body = preview(meta.text, input.hasFiles, input.mediaLabel);
   const where = conv.kind === "dm" ? "" : ` in #${conv.name}`;
   const open = (ids: Iterable<string>) => [...new Set(ids)].filter((id) => id !== author.id && !muted.has(id));
 

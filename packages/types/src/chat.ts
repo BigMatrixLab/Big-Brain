@@ -120,18 +120,46 @@ export interface ChatAttachment {
 
 /** GIFs, stickers and sound effects. A sound plays only when someone taps it. */
 export interface ChatMedia {
-  kind: "gif" | "sticker" | "sound" | "clip";
+  kind: "gif" | "sticker" | "sound" | "clip" | "poll";
   title: string;
   /** Clips only: which clip and how long it plays. */
   clipId?: string;
   durationMs?: number;
   /** Clips only: the clip was deleted after it was sent. */
   removed?: boolean;
+  /** Polls only: the question, the options with their counts, and when it closes. */
+  poll?: ChatPollView;
   /** GIFs only: the picture to show, a small preview to load first, and its size in pixels. */
   url?: string;
   previewUrl?: string;
   width?: number;
   height?: number;
+}
+
+/** A poll as one viewer sees it. Counts come from the votes; `mine` is the viewer's own choices. */
+export interface ChatPollView {
+  question: string;
+  options: { text: string; votes: number; mine: boolean }[];
+  /** People may pick more than one option. */
+  multiple: boolean;
+  /** When a timed poll closes (ISO, UTC). Null: it stays open until its author ends it. */
+  closesAt: string | null;
+  /** Set when the author ended it early. */
+  closedAt: string | null;
+  /** Closed by time or by the author. Voting is refused once closed. */
+  closed: boolean;
+  /** People who voted, not votes: a multiple-choice voter counts once. */
+  totalVoters: number;
+}
+
+/** What a person fills in to make a poll. */
+export interface SendPollInput {
+  question: string;
+  /** 2 to 10 options. */
+  options: string[];
+  multiple: boolean;
+  /** Minutes until it closes, or null for a poll that stays open. */
+  durationMinutes: number | null;
 }
 
 /** One result from the GIF library (the API proxies the provider so its key stays on the server). */
@@ -248,6 +276,8 @@ export interface SendMessageInput {
   clipId?: string;
   /** Send a GIF from the GIF library. The text can be empty. */
   gif?: SendGifInput;
+  /** Start a poll. The text can be empty. */
+  poll?: SendPollInput;
 }
 
 export interface CreateChannelInput {

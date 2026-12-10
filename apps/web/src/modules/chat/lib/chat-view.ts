@@ -1,4 +1,4 @@
-import type { ChannelGroups, ChannelSummary, ChatMessageRecord, SendGifInput } from "@big-brain/types";
+import type { ChannelGroups, ChannelSummary, ChatMessageRecord, SendGifInput, SendPollInput } from "@big-brain/types";
 import type { ChatMessageData, ChatMessageStatus } from "@big-brain/ui";
 import { displayDayKey } from "@big-brain/shared";
 
@@ -51,6 +51,8 @@ export interface PendingMessage {
   clip?: { id: string; title: string; durationMs: number };
   /** A GIF from the library, sent with empty text. */
   gif?: SendGifInput;
+  /** A poll, sent with empty text. */
+  poll?: SendPollInput;
 }
 
 export const DELETED_TEXT = "Message deleted";
@@ -71,6 +73,8 @@ function mediaText(record: ChatMessageRecord): string {
   if (record.media.kind === "clip") return record.text;
   // A GIF with its picture draws as a picture under the message; older ones keep a text label.
   if (record.media.kind === "gif" && record.media.url) return record.text;
+  // A poll draws its own card; its text is only the question for previews and search.
+  if (record.media.kind === "poll") return "";
   const label = record.media.kind === "gif" ? "GIF" : record.media.kind === "sticker" ? "Sticker" : "Sound effect";
   return `${label}: ${record.media.title}`;
 }
@@ -110,7 +114,7 @@ export function pendingToView(
     data: {
       id: pending.clientId,
       author,
-      text: pending.clip ? `Clip: ${pending.clip.title}` : pending.gif ? "" : pending.text,
+      text: pending.clip ? `Clip: ${pending.clip.title}` : pending.gif || pending.poll ? "" : pending.text,
       createdAt: pending.createdAt,
       attachments: pending.attachments,
       status: pending.status,
