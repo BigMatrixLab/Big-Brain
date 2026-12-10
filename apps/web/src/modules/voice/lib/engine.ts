@@ -403,6 +403,12 @@ export class VoiceEngine {
         if (event.action === "mute") {
           this.set({ muted: true, notice: `${event.byName} muted you for the room. You can unmute yourself.` });
           this.applyMic();
+        } else if (event.action === "stop_share") {
+          // The room already ended the share; end the capture here too, and stay in the call.
+          if (this.snap.screen) {
+            this.set({ notice: `${event.byName} stopped your screen share. You can share again.` });
+            void this.stopLive();
+          }
         } else if (event.action === "move" && event.toRoomId) {
           const to = event.toRoomId;
           this.set({ notice: `${event.byName} moved you to another room.` });

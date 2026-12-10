@@ -66,7 +66,7 @@ The feature plan currently lists "Voice and video calls" as out of scope and say
 
 - **Where rooms live:** a voice room belongs to a chat conversation. Project channel rooms follow project membership; general channel rooms follow the channel (public or private). DM calls include only the DM's members.
 - **Who can open a room:** anyone who can post in the conversation can join its room. Admins and Superadmins can switch a channel's voice room on or off. Project rooms are on by default.
-- **Who can moderate:** Admins and Superadmins anywhere; project leads in their project room.
+- **Who can moderate:** Admins and Superadmins anywhere; project leads in their project room. Moderators can mute someone for the room, stop their screen share, move them to another meeting room, or remove them. In a DM call, a Superadmin who is in the call can mute, stop a share and remove (owner decision 2026-12-09); nobody moves people out of a DM call.
 - **Superadmins and private talk:** chat's rule carries over. A Superadmin cannot join a private channel's room or a DM call they are not part of.
 - **Presence:** the chat list shows who is in each room (avatars and a count) without joining. Joining or leaving posts nothing in the channel (no noise); an ended DM call leaves one quiet line, "Call, 12 minutes".
 - **Ringing:** a DM call rings the other person's devices (in-app sheet and a Web Push notification). Rooms in channels never ring.

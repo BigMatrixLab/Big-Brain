@@ -122,17 +122,21 @@ routes.post("/v1/voice/rooms/:id/leave", async (c) => {
   return c.json({ room });
 });
 
-/** Mute for the room, move or disconnect a person. Admins, Superadmins and the project's lead; audited. */
+/**
+ * Mute for the room, stop a screen share, move or disconnect a person. Admins, Superadmins and the project's lead in
+ * meeting rooms; Superadmins in a DM call they are in (no move). Audited.
+ */
 routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
   const viewer = requireViewer(c);
   const input = await parseBody(c, voiceModerationInput);
   const access = await requireRoom(c, viewer, c.req.param("id"));
-  if (!access.canModerate) forbidden("Only Admins, Superadmins and the project's lead moderate this room.");
+  if (!access.canModerate) forbidden(access.meta.kind === "dm" ? "Only Superadmins moderate a call." : "Only Admins, Superadmins and the project's lead moderate this room.");
   if (input.userId === viewer.id) invalid("Use your own controls to mute or leave.");
   const db = c.var.db;
   const target = await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(eq(schema.users.id, input.userId)).get();
   if (!target) notFound("That person");
   let toName: string | undefined;
+  if (input.action === "move" && access.meta.kind !== "lounge") invalid("People can be moved only out of a meeting room.");
   if (input.action === "move") {
     const dest = await requireRoom(c, viewer, input.toRoomId ?? "");
     if (dest.meta.roomId === access.meta.roomId) invalid("Choose a different room.");
@@ -140,10 +144,16 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
     toName = dest.meta.name;
   }
   const count = unwrap(await roomStub(c.env, access.meta.roomId).moderate(input.action, input.userId, viewer.name, input.toRoomId));
-  const where = access.meta.kind === "lounge" ? access.meta.name : `#${access.meta.name}`;
-  const action = input.action === "mute" ? "voice.person_muted" : input.action === "move" ? "voice.person_moved" : "voice.person_disconnected";
-  const details =
-    input.action === "mute" ? `Muted for the room in ${where}` : input.action === "move" ? `Moved from ${where} to ${toName ?? "another room"}` : `Disconnected from ${where}`;
+  const where = access.meta.kind === "lounge" ? access.meta.name : access.meta.kind === "dm" ? `a call with ${access.meta.name}` : `#${access.meta.name}`;
+  const action = (
+    { mute: "voice.person_muted", move: "voice.person_moved", disconnect: "voice.person_disconnected", stop_share: "voice.share_stopped" } as const
+  )[input.action];
+  const details = {
+    mute: `Muted for the room in ${where}`,
+    move: `Moved from ${where} to ${toName ?? "another room"}`,
+    disconnect: `Disconnected from ${where}`,
+    stop_share: `Stopped their screen share in ${where}`,
+  }[input.action];
   await auditInsert(db, c, { actorId: viewer.id, action, target: { type: "person", id: target.id, label: target.name }, details, metadata: { roomId: access.meta.roomId, devices: count } });
   return c.json({ devices: count });
 });

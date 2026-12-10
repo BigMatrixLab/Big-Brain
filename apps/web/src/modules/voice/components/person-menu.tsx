@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightLeft, Hand, History, Mic, MicOff, Shield, UserMinus, UserX, VolumeX } from "lucide-react";
-import type { VoiceRoomSummary } from "@big-brain/types";
+import { ArrowRightLeft, Hand, History, Mic, MicOff, ScreenShareOff, Shield, UserMinus, UserX, VolumeX } from "lucide-react";
+import type { VoiceModerationAction, VoiceRoomSummary } from "@big-brain/types";
 import { Button, Select, Slider, Switch, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import type { RoomPerson } from "../lib/people";
@@ -14,8 +14,8 @@ import { useStageAction } from "./voice-stage";
 
 /*
  * A person's menu, from their card or row: volume (0 to 200%) and Mute for me for
- * everyone; the moderator group (Mute for the room, Move, Disconnect) for Admins,
- * Superadmins and the project's lead, saved to the audit log by the server.
+ * everyone; the moderator group (Mute for the room, Stop screen share, Move, Remove) for Admins, Superadmins and the
+ * project's lead in meeting rooms, and Superadmins in DM calls (no Move), saved to the audit log by the server.
  */
 export function PersonMenu({
   p,
@@ -52,10 +52,18 @@ export function PersonMenu({
     };
   }, [onClose]);
 
-  const moderate = async (action: "mute" | "disconnect" | "move", toRoomId?: string) => {
+  // Moving is only between meeting rooms; a DM call has nowhere to move people to.
+  const inMeetingRoom = snap.room?.kind === "lounge";
+  const sharing = p.liveDevices.length > 0;
+  const moderate = async (action: VoiceModerationAction, toRoomId?: string) => {
     try {
       await api.voice.moderate(roomId, action, p.person.id, toRoomId);
-      const done = { mute: `${p.person.name} is muted for the room`, disconnect: `${p.person.name} was disconnected`, move: `${p.person.name} was moved` }[action];
+      const done = {
+        mute: `${p.person.name} is muted for the room`,
+        disconnect: `${p.person.name} was removed from the ${inMeetingRoom ? "room" : "call"}`,
+        move: `${p.person.name} was moved`,
+        stop_share: `${p.person.name}'s screen share was stopped`,
+      }[action];
       toast({ title: done, description: "Saved to the audit log." });
       onClose();
     } catch (e) {
@@ -135,7 +143,16 @@ export function PersonMenu({
               <small>{first} can unmute</small>
             </span>
           </button>
-          {rooms === null ? (
+          {sharing ? (
+            <button type="button" className="bb-vc-mi" onClick={() => void moderate("stop_share")}>
+              <ScreenShareOff className="bb-ico" aria-hidden />
+              <span className="bb-vc-mi__t">
+                Stop screen share
+                <small>{first} can share again</small>
+              </span>
+            </button>
+          ) : null}
+          {!inMeetingRoom ? null : rooms === null ? (
             <button type="button" className="bb-vc-mi" onClick={() => void api.voice.lounges().then(setRooms).catch(() => setRooms([]))}>
               <ArrowRightLeft className="bb-ico" aria-hidden />
               <span className="bb-vc-mi__t">Move to another room</span>
@@ -156,7 +173,10 @@ export function PersonMenu({
           )}
           <button type="button" className="bb-vc-mi bb-vc-mi--danger" onClick={() => void moderate("disconnect")}>
             <UserX className="bb-ico" aria-hidden />
-            <span className="bb-vc-mi__t">Disconnect from room</span>
+            <span className="bb-vc-mi__t">
+              Remove from {inMeetingRoom ? "the room" : "the call"}
+              <small>{first} can join again</small>
+            </span>
           </button>
           <div className="bb-vc-menu__foot">
             <History className="bb-ico" aria-hidden />

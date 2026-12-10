@@ -210,10 +210,20 @@ describe("Voice: moderation", () => {
     expect((await v("POST", "/api/v1/voice/rooms/lng_bangla_nlp/moderation", "usr_rafi", { action: "mute", userId: "usr_rafi" })).status).toBe(400);
   });
 
-  it("nobody moderates DM calls", async () => {
+  it("in a DM call only a Superadmin in it moderates (mute, remove), never move; Admins cannot", async () => {
     stubRealtime();
     await join("dm_farhan_tanvir", "usr_farhan");
-    expect((await v("POST", "/api/v1/voice/rooms/dm_farhan_tanvir/moderation", "usr_tanvir", { action: "mute", userId: "usr_farhan" })).status).toBe(403);
+    await join("dm_farhan_tanvir", "usr_tanvir");
+    // usr_farhan is an Admin: not enough in a DM call.
+    expect((await v("POST", "/api/v1/voice/rooms/dm_farhan_tanvir/moderation", "usr_farhan", { action: "mute", userId: "usr_tanvir" })).status).toBe(403);
+    await vj("POST", "/api/v1/voice/rooms/dm_farhan_tanvir/moderation", "usr_tanvir", { action: "mute", userId: "usr_farhan" });
+    expect((await audits("voice.person_muted")).some((a) => a.actorId === "usr_tanvir" && a.details === "Muted for the room in a call with Farhan Mahmud")).toBe(true);
+    // Not sharing: nothing to stop.
+    expect((await v("POST", "/api/v1/voice/rooms/dm_farhan_tanvir/moderation", "usr_tanvir", { action: "stop_share", userId: "usr_farhan" })).status).toBe(409);
+    expect((await v("POST", "/api/v1/voice/rooms/dm_farhan_tanvir/moderation", "usr_tanvir", { action: "move", userId: "usr_farhan", toRoomId: "lng_scriptor" })).status).toBe(400);
+    await vj("POST", "/api/v1/voice/rooms/dm_farhan_tanvir/moderation", "usr_tanvir", { action: "disconnect", userId: "usr_farhan" });
+    const room = await vj<{ room: VoiceRoomState }>("GET", "/api/v1/voice/rooms/dm_farhan_tanvir", "usr_tanvir");
+    expect(room.room.devices.some((d) => d.userId === "usr_farhan")).toBe(false);
   });
 });
 

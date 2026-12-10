@@ -83,6 +83,7 @@ export type AuditAction =
   | "voice.person_muted"
   | "voice.person_moved"
   | "voice.person_disconnected"
+  | "voice.share_stopped"
   | "project.file_deleted"
   | "project.note_deleted"
   | "project.note_changed"

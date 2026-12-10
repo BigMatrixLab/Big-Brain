@@ -28,6 +28,7 @@ import {
   setTracks,
   settleRing,
   startRing,
+  stopShare,
   sweep,
   takeSound,
   type JoinInput,
@@ -156,15 +157,19 @@ export class VoiceRoom extends DurableObject<Env> {
   async moderate(action: VoiceModerationAction, targetUserId: string, byName: string, toRoomId?: string): Promise<RoomResult<number>> {
     const devices = this.data.devices.filter((d) => d.userId === targetUserId).map((d) => d.deviceId);
     if (devices.length === 0) return { ok: false, status: 404, code: "not_found", message: "That person is not in the room any more." };
+    const sharing = this.data.devices.filter((d) => d.userId === targetUserId && d.sharing).map((d) => d.deviceId);
+    if (action === "stop_share" && sharing.length === 0) return { ok: false, status: 409, code: "conflict", message: "They are not sharing their screen." };
     const event: VoiceRoomEvent = { type: "moderated", action, byName, ...(toRoomId ? { toRoomId } : {}) };
-    this.send(devices, event);
+    // Stopping a share only concerns the devices that share; the browser there ends its capture.
+    this.send(action === "stop_share" ? sharing : devices, event);
     if (action === "mute") muteForRoom(this.data, targetUserId);
+    else if (action === "stop_share") stopShare(this.data, targetUserId);
     else {
       leaveEverywhere(this.data, targetUserId);
       this.closeSockets(devices, "left");
     }
     await this.commit();
-    return ok(devices.length);
+    return ok(action === "stop_share" ? sharing.length : devices.length);
   }
 
   /** A moderator's stage action (the Worker checked they may moderate). Voice channels only. */

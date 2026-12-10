@@ -241,6 +241,21 @@ export function muteForRoom(data: RoomData, userId: string): number {
   return count;
 }
 
+/**
+ * Moderation, "Stop screen share": every device of the person stops sharing, and their screen tracks leave the room's
+ * list so nobody pulls them any more. They can share again. Returns how many devices were sharing.
+ */
+export function stopShare(data: RoomData, userId: string): number {
+  let count = 0;
+  for (const d of data.devices) {
+    if (d.userId !== userId || !d.sharing) continue;
+    d.sharing = null;
+    d.tracks = d.tracks.filter((t) => t.name !== "screen" && t.name !== "screen_audio");
+    count++;
+  }
+  return count;
+}
+
 export function setTracks(data: RoomData, deviceId: string, add: VoiceTrack[], remove: VoiceTrackKind[] | string[]): boolean {
   const d = findDevice(data, deviceId);
   if (!d) return false;

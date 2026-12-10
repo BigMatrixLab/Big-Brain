@@ -231,7 +231,8 @@ export interface VoicePullResult {
   tracks: { deviceId: string; name: string; mid: string | null; problem: string | null }[];
 }
 
-export type VoiceModerationAction = "mute" | "disconnect" | "move";
+/** "stop_share" ends the person's screen share; they can share again. "move" is for meeting rooms only. */
+export type VoiceModerationAction = "mute" | "disconnect" | "move" | "stop_share";
 
 /**
  * A message in a voice channel's chat. Only people in the call read and post it, and it is deleted when the call ends

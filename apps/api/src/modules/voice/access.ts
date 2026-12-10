@@ -24,7 +24,8 @@ import { canRead, postRestrictionFor, type ConversationRow, type MemberRow } fro
  *    Superadmins) and block people from it whatever its audience (voice_room_people). Superadmins cannot be
  *    blocked.
  *  - a voice channel's switch, mode, name, position and access: Admins and Superadmins.
- *  - moderating: Admins and Superadmins, plus a project's leads in its voice channel.
+ *  - moderating (mute, disconnect, stop a screen share, move): Admins and Superadmins, plus a project's leads in its
+ *    voice channel. In a DM call: Superadmins who are in the DM (no move).
  */
 
 export const LOUNGE_PREFIX = "lng_";
@@ -179,7 +180,8 @@ export function describeConversationRoom(conv: ConversationRow, member: MemberRo
     canUse,
     joinProblem,
     canManage: false,
-    canModerate: false,
+    // A Superadmin in a DM call (they must be a member of the DM to be in it) can mute, disconnect and stop shares.
+    canModerate: kind === "dm" && canUse && isSuperadmin(viewer),
   };
 }
 

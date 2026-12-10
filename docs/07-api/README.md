@@ -445,7 +445,7 @@ Voice channels and DM calls (decision 0016). Every route needs a signed-in sessi
 | `POST /v1/voice/rooms/:id/tracks/renegotiate` `{ deviceId, sessionId, answer }` | The device's person | Completes a pull |
 | `POST /v1/voice/rooms/:id/tracks/close` `{ deviceId, sessionId, mids, unpublish, offer? }` | The device's person | `{ answer }` |
 | `POST /v1/voice/rooms/:id/tracks/layer` `{ deviceId, sessionId, mid, rid }` | The device's person | Switches a pulled simulcast layer (`f`, `h`, `q`, `p` preview) |
-| `POST /v1/voice/rooms/:id/moderation` `{ action: mute or move or disconnect, userId, toRoomId? }` | Admin, Superadmin, the project's leads in its voice channel (not DMs) | Audited; `move` only to a voice channel that is on; 404 when the person is not in the room |
+| `POST /v1/voice/rooms/:id/moderation` `{ action: mute or stop_share or move or disconnect, userId, toRoomId? }` | Meeting rooms: Admin, Superadmin, the project's leads in its voice channel. DM calls: a Superadmin who is in the DM | Audited (`voice.person_muted`, `voice.share_stopped`, `voice.person_moved`, `voice.person_disconnected`); `stop_share` ends the person's screen share (409 when they are not sharing; they can share again); `move` only out of a meeting room, to a voice channel that is on; 404 when the person is not in the room |
 | `POST /v1/voice/calls` `{ conversationId, video }` | DM members | Rings the others (line sockets and Web Push) unless they have Do not disturb on; `{ room, ringing, doNotDisturb }` |
 | `POST /v1/voice/calls/:id/answer`, `.../decline` | Someone being rung | Stops the ring on their other devices; 409 when it is no longer ringing |
 | `POST /v1/voice/calls/:id/cancel` | The caller | Stops the ring |
