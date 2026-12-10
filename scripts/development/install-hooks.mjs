@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 try {
   execFileSync("git", ["rev-parse", "--is-inside-work-tree"], { stdio: "ignore" });
   execFileSync("git", ["config", "core.hooksPath", ".githooks"], { stdio: "ignore" });
-  console.log("Git hooks enabled: checks run before every push (.githooks/pre-push).");
+  console.log("Git hooks enabled: checks run before every push, and new packages install after a pull (.githooks).");
 } catch {
   // Not a git checkout, or git is not installed. Nothing to do.
 }

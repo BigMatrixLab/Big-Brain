@@ -382,8 +382,11 @@ export function mockVoiceApi(): VoiceApi {
         const room = roomOf(id);
         const theirs = room.state.devices.filter((d) => d.userId === userId);
         if (theirs.length === 0) notFound("That person");
+        if (action === "move" && room.state.kind !== "lounge") invalid("People can be moved only out of a meeting room.");
         if (action === "move" && (!toRoomId || toRoomId === id || !findChannel(toRoomId))) invalid("Move people to a voice channel that is switched on.");
+        if (action === "stop_share" && !theirs.some((d) => d.sharing)) conflict("They are not sharing their screen.");
         if (action === "mute") for (const d of theirs) Object.assign(d, { muted: true, speaking: false });
+        else if (action === "stop_share") for (const d of theirs) Object.assign(d, { sharing: null, tracks: d.tracks.filter((t) => t.name !== "screen" && t.name !== "screen_audio") });
         else room.state.devices = room.state.devices.filter((d) => d.userId !== userId);
         syncPeople(room.state);
         emit(id);

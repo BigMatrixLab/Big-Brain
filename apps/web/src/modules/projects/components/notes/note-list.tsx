@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { CircleAlert, Upload, Lock, ScrollText, Pin, Plus, RotateCcw, SearchX } from "lucide-react";
 import { formatRelative } from "@big-brain/shared";
 import type { ProjectNoteSummary } from "@big-brain/types";
-import { Button, cx, EmptyState, IconButton, LoadingRegion, SearchField, Skeleton } from "@big-brain/ui";
+import { Avatar, Button, cx, EmptyState, IconButton, LoadingRegion, Panel, SearchField, Skeleton } from "@big-brain/ui";
 import type { ResourceResult } from "@/shared/data/use-resource";
 import { filterNotes, groupNotes } from "./note-filter";
 import { previewWithoutTitle } from "./note-text";
@@ -17,6 +17,10 @@ export interface ListProps {
   className?: string;
 }
 
+/**
+ * One note in the list, built on the app's list row (bb-listrow: FUI's tone bar and tick, Standard's rounded row):
+ * the title with when it was edited, two lines of preview, and the author. Pinned notes carry the pin.
+ */
 function Row({ note, selected, onSelect }: { note: ProjectNoteSummary; selected: boolean; onSelect: () => void }) {
   const preview = previewWithoutTitle(note.preview, note.title);
   return (
@@ -25,54 +29,41 @@ function Row({ note, selected, onSelect }: { note: ProjectNoteSummary; selected:
         type="button"
         aria-current={selected ? "true" : undefined}
         onClick={onSelect}
-        className={cx(
-          "flex min-h-11 w-full flex-col gap-1 rounded-control px-3 py-2.5 text-left hover:bg-hover",
-          "aria-[current=true]:bg-accent-soft aria-[current=true]:hover:bg-accent-soft",
-        )}
+        className={cx("bb-listrow bb-notes__row", note.pinned && "is-due-soon", selected && "is-current")}
       >
-        <span className="type-ui flex items-center gap-1.5 font-semibold">
-          <span className="truncate">{note.title}</span>
-          {!note.editableByOthers && !note.canEdit ? <Lock className="bb-ico shrink-0 text-text-muted" aria-label="View only" /> : null}
+        <span className="bb-notes__rowtop">
+          <span className="bb-row__title bb-notes__rowtitle">{note.title}</span>
+          <time dateTime={note.updatedAt} className="bb-notes__rowtime">
+            {formatRelative(note.updatedAt)}
+          </time>
         </span>
-        {preview ? <span className="type-meta line-clamp-2 text-text-muted">{preview}</span> : null}
-        <span className="type-meta flex items-center gap-1.5 text-text-muted">
+        {preview ? <span className="bb-notes__rowpreview">{preview}</span> : null}
+        <span className="bb-row__meta bb-notes__rowmeta">
+          <Avatar name={note.author.name} src={note.author.avatarUrl} size="sm" />
           <span className="truncate">{note.author.name}</span>
-          <span aria-hidden>·</span>
-          <time dateTime={note.updatedAt} className="shrink-0">{formatRelative(note.updatedAt)}</time>
+          {note.pinned ? <Pin className="bb-ico ml-auto shrink-0" aria-label="Pinned" /> : null}
+          {!note.editableByOthers && !note.canEdit ? <Lock className={cx("bb-ico shrink-0", !note.pinned && "ml-auto")} aria-label="View only" /> : null}
         </span>
       </button>
     </li>
   );
 }
 
+/** The list card: "Notes" with the count, New note and Import in its header, then search and the notes. */
 export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImport, className }: ListProps) {
   const [query, setQuery] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => groupNotes(notes.status === "ready" ? filterNotes(notes.data, query) : []), [notes, query]);
-
-  const importButton = canCreate ? (
-    <>
-      <IconButton variant="secondary" icon={Upload} label="Import .md file" onClick={() => fileInput.current?.click()} />
-      <input
-        ref={fileInput}
-        type="file"
-        hidden
-        accept=".md,.markdown,.txt,text/markdown,text/plain"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) onImport(file);
-        }}
-      />
-    </>
-  ) : null;
+  const hasNotes = notes.status === "ready" && notes.data.length > 0;
+  // The empty list offers New note and Import itself; otherwise they sit in the header, also while loading or after an error.
+  const headerActions = canCreate && !(notes.status === "ready" && notes.data.length === 0);
 
   let body;
   if (notes.status === "loading") {
     body = (
-      <LoadingRegion label="Loading notes" className="flex flex-col gap-3">
+      <LoadingRegion label="Loading notes" className="flex flex-col gap-2">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex flex-col gap-1.5">
+          <div key={i} className="flex flex-col gap-1.5 py-2.5">
             <Skeleton width="70%" />
             <Skeleton />
             <Skeleton width="40%" />
@@ -82,7 +73,7 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
     );
   } else if (notes.status === "error") {
     body = (
-      <EmptyState alert icon={CircleAlert} title="Could not load notes" headingLevel={2} action={<Button icon={RotateCcw} onClick={notes.reload}>Retry</Button>}>
+      <EmptyState alert icon={CircleAlert} title="Could not load notes" headingLevel={3} action={<Button icon={RotateCcw} onClick={notes.reload}>Retry</Button>}>
         {notes.error.message}
       </EmptyState>
     );
@@ -91,7 +82,7 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
       <EmptyState
         icon={ScrollText}
         title="No notes yet"
-        headingLevel={2}
+        headingLevel={3}
         action={canCreate ? <Button icon={Plus} onClick={onNew}>New note</Button> : undefined}
         secondaryAction={canCreate ? <Button variant="secondary" icon={Upload} onClick={() => fileInput.current?.click()}>Import .md file</Button> : undefined}
       >
@@ -100,28 +91,34 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
     );
   } else if (groups.pinned.length + groups.others.length === 0) {
     body = (
-      <EmptyState icon={SearchX} title="No notes match" headingLevel={2}>
+      <EmptyState icon={SearchX} title="No notes match" headingLevel={3}>
         Try a different word.
       </EmptyState>
     );
   } else {
     body = (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
         {groups.pinned.length ? (
           <section aria-label="Pinned notes">
-            <h3 className="type-label m-0 mb-1 flex items-center gap-1.5 px-3 text-text-muted">
+            <h3 className="bb-notes__group">
               <Pin className="bb-ico" aria-hidden />
               Pinned
+              <span className="bb-notes__groupcount">{groups.pinned.length}</span>
             </h3>
-            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+            <ul className="bb-notes__rows">
               {groups.pinned.map((n) => <Row key={n.id} note={n} selected={n.id === selectedId} onSelect={() => onSelect(n.id)} />)}
             </ul>
           </section>
         ) : null}
         {groups.others.length ? (
           <section aria-label={groups.pinned.length ? "Other notes" : "Notes"}>
-            {groups.pinned.length ? <h3 className="type-label m-0 mb-1 px-3 text-text-muted">Notes</h3> : null}
-            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+            {groups.pinned.length ? (
+              <h3 className="bb-notes__group">
+                Notes
+                <span className="bb-notes__groupcount">{groups.others.length}</span>
+              </h3>
+            ) : null}
+            <ul className="bb-notes__rows">
               {groups.others.map((n) => <Row key={n.id} note={n} selected={n.id === selectedId} onSelect={() => onSelect(n.id)} />)}
             </ul>
           </section>
@@ -130,21 +127,40 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
     );
   }
 
-  const hasNotes = notes.status === "ready" && notes.data.length > 0;
   return (
-    <aside aria-label="Notes" className={cx("flex min-w-0 flex-col gap-3", className)}>
-      {hasNotes || canCreate ? (
-        <div className="flex flex-col gap-2">
-          {canCreate ? (
-            <div className="flex gap-2">
-              <Button variant="secondary" icon={Plus} onClick={onNew} className="flex-1">New note</Button>
-              {importButton}
-            </div>
-          ) : null}
-          {hasNotes ? <SearchField label="Search notes" placeholder="Search notes" value={query} onValueChange={setQuery} /> : null}
-        </div>
-      ) : null}
-      {body}
+    <aside aria-label="Notes" className={cx("bb-notes__side", className)}>
+      <Panel
+        title="Notes"
+        headingLevel={2}
+        meta={notes.status === "ready" ? notes.data.length : undefined}
+        actions={
+          headerActions ? (
+            <>
+              <IconButton variant="ghost" size="sm" icon={Upload} label="Import .md file" onClick={() => fileInput.current?.click()} />
+              <Button size="sm" icon={Plus} onClick={onNew}>
+                New note
+              </Button>
+            </>
+          ) : undefined
+        }
+        bodyClassName="bb-notes__sidebody"
+      >
+        {hasNotes ? <SearchField label="Search notes" placeholder="Search notes" value={query} onValueChange={setQuery} className="w-full" /> : null}
+        <div className="bb-notes__list">{body}</div>
+        {canCreate ? (
+          <input
+            ref={fileInput}
+            type="file"
+            hidden
+            accept=".md,.markdown,.txt,text/markdown,text/plain"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) onImport(file);
+            }}
+          />
+        ) : null}
+      </Panel>
     </aside>
   );
 }

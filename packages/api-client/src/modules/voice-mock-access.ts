@@ -130,7 +130,8 @@ export function access(roomId: string, who: Person = viewer()): MockAccess {
     projectId: ch.projectId,
     canUse: !ch.archived && (ch.postLevel === "member" || hasLevel("admin", who)),
     canManage: false,
-    canModerate: false,
+    // As the server: a Superadmin in a DM call moderates it (no move).
+    canModerate: isDm && !ch.archived && who.level === "superadmin",
     defaultOn: isDm,
     moved: !isDm,
   };

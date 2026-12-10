@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CircleAlert, ScrollText, Upload } from "lucide-react";
+import { CircleAlert, Copy, FileText, Plus, ScrollText, Upload } from "lucide-react";
 import type { Project, ProjectNote } from "@big-brain/types";
-import { Alert, Button, cx, EmptyState, useToast } from "@big-brain/ui";
+import { Alert, cx, EmptyState, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { NoteEditor } from "./note-editor";
@@ -147,18 +147,23 @@ export function NotesTab({ project }: { project: Project }) {
   const unknownNote = selectedId && notes.status === "ready" && !notes.data.some((n) => n.id === selectedId) ? selectedId : null;
 
   return (
-    <div
-      className={cx("relative flex flex-col gap-4 rounded-card", dragging && "outline-2 outline-dashed outline-accent")}
-      onDragOver={onDragOver}
-      onDragLeave={() => setDragging(false)}
-      onDrop={onDrop}
-    >
+    <div className="flex flex-col gap-4" onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       {fileError ? (
         <Alert tone="danger" urgent icon={CircleAlert} title={fileError} dismissLabel="Dismiss" onDismiss={() => setFileError(null)} />
       ) : null}
-      {dragging ? <p className="type-ui m-0 flex items-center gap-2 text-accent-text"><Upload className="bb-ico" aria-hidden />Drop a .md or .txt file to start a note.</p> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[17.5rem_1fr]">
+      {/* One workspace: the list on the left, the note on the right (one at a time on smaller screens). */}
+      <div className={cx("bb-notes", showDetail && "has-detail")}>
+        {dragging ? (
+          <div className="bb-notes__drop" aria-hidden>
+            <span className="bb-notes__dropicon">
+              <Upload className="bb-ico" />
+            </span>
+            <p className="type-ui m-0">Drop a .md or .txt file to start a note.</p>
+          </div>
+        ) : null}
+        {dragging ? <p className="sr-only" role="status">Drop a .md or .txt file to start a note.</p> : null}
+
         <NoteList
           className={showDetail ? "hidden lg:flex" : undefined}
           notes={notes}
@@ -169,22 +174,19 @@ export function NotesTab({ project }: { project: Project }) {
           onImport={(f) => void importFile(f)}
         />
 
-        <section aria-label="Note" className={cx("min-w-0", !showDetail && "hidden lg:block", (editing || (selectedId && !unknownNote)) && "rounded-card border border-separator bg-surface p-5 shadow-card sm:p-8")}>
+        {/* A card like every other in the app (bb-panel bb-cut: Standard's paper card, FUI's frame and card code). */}
+        <section aria-label="Note" className={cx("bb-panel bb-cut bb-notes__doc", !showDetail && "hidden lg:flex")}>
           {editing ? (
-            <>
-              <Button variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={() => void guarded(() => { setEditing(null); notes.reload(); })}>
-                Back to notes
-              </Button>
-              <NoteEditor
-                key={editing.kind === "edit" ? editing.note.id : `new-${editing.nonce}`}
-                projectId={project.id}
-                note={editing.kind === "edit" ? editing.note : null}
-                draft={editing.kind === "new" ? editing.draft : undefined}
-                onCreated={afterCreated}
-                onDone={afterDone}
-                flushRef={flushRef}
-              />
-            </>
+            <NoteEditor
+              key={editing.kind === "edit" ? editing.note.id : `new-${editing.nonce}`}
+              projectId={project.id}
+              note={editing.kind === "edit" ? editing.note : null}
+              draft={editing.kind === "new" ? editing.draft : undefined}
+              onCreated={afterCreated}
+              onDone={afterDone}
+              onBack={() => void guarded(() => { setEditing(null); notes.reload(); })}
+              flushRef={flushRef}
+            />
           ) : selectedId && !unknownNote ? (
             <NoteReader
               key={selectedId}
@@ -198,9 +200,33 @@ export function NotesTab({ project }: { project: Project }) {
               onDeleted={afterDelete}
             />
           ) : (
-            <EmptyState icon={ScrollText} title={unknownNote ? "This note is not available" : "Choose a note"} headingLevel={2} panel>
-              {unknownNote ? "It may have been deleted. Pick another one from the list." : canCreate ? "Pick a note from the list, or paste Markdown here to start a new one." : "Pick a note from the list to read it."}
-            </EmptyState>
+            <div className="bb-notes__blank">
+              <EmptyState icon={ScrollText} title={unknownNote ? "This note is not available" : "Choose a note"} headingLevel={2}>
+                {unknownNote ? "It may have been deleted. Pick another one from the list." : canCreate ? "Pick a note from the list, or start one of these ways." : "Pick a note from the list to read it."}
+              </EmptyState>
+              {canCreate && !unknownNote ? (
+                <ul className="bb-notes__ways" aria-label="Ways to start a note">
+                  <li>
+                    <Plus className="bb-ico" aria-hidden />
+                    <span>
+                      <b>New note</b> in the list
+                    </span>
+                  </li>
+                  <li>
+                    <Copy className="bb-ico" aria-hidden />
+                    <span>
+                      <b>Paste</b> Markdown anywhere on this tab
+                    </span>
+                  </li>
+                  <li>
+                    <FileText className="bb-ico" aria-hidden />
+                    <span>
+                      <b>Drop</b> a .md or .txt file here
+                    </span>
+                  </li>
+                </ul>
+              ) : null}
+            </div>
           )}
         </section>
       </div>

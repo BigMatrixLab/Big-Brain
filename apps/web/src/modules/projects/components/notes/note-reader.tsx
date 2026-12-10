@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { ChevronDown, CircleAlert, Copy, Ellipsis, History, List, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, CircleAlert, Copy, Ellipsis, History, List, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
 import { formatDateTime, formatRelative } from "@big-brain/shared";
 import type { ProjectNote } from "@big-brain/types";
 import { Avatar, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, useToast } from "@big-brain/ui";
@@ -30,7 +30,7 @@ function TableOfContents({ source }: { source: string }) {
   if (items.length < 3) return null;
   const min = Math.min(...items.map((i) => i.level));
   return (
-    <details className="group mt-4 rounded-control border border-separator bg-surface-raised">
+    <details className="bb-notes__toc group">
       <summary className="type-ui flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-text-muted hover:text-text pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
         <List className="bb-ico" aria-hidden />
         On this page
@@ -66,7 +66,7 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
 
   if (res.status === "loading") {
     return (
-      <LoadingRegion label="Loading note" className="flex flex-col gap-3">
+      <LoadingRegion label="Loading note" className="bb-notes__body flex flex-col gap-3">
         <Skeleton width="60%" height={28} />
         <Skeleton width="30%" />
         <Skeleton shape="block" height={220} />
@@ -76,6 +76,7 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
   if (res.status === "error") {
     const gone = res.error.code === "not_found";
     return (
+      <div className="bb-notes__blank">
       <EmptyState
         alert
         icon={CircleAlert}
@@ -85,6 +86,7 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
       >
         {gone ? "It may have been deleted." : res.error.message}
       </EmptyState>
+      </div>
     );
   }
   const note = res.data;
@@ -146,38 +148,49 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
   const shown = withoutLeadingTitle(note.body, note.title);
 
   return (
-    <article className="min-w-0">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-2 lg:hidden" onClick={onBack}>
-        Back to notes
-      </Button>
-
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <h2 className="type-page-title m-0 min-w-0 flex-1 basis-64 break-words">{note.title}</h2>
-        <ReaderActions note={note} onEdit={() => onEdit(note)} onCopy={copy} onHistory={() => onHistory(note)} onPin={() => patch({ pinned: !note.pinned })} onDelete={remove} />
-      </header>
-
-      <div className="type-meta mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <Avatar name={note.author.name} src={note.author.avatarUrl} size="sm" />
-          {note.author.name}
-        </span>
-        <time dateTime={note.updatedAt} title={formatDateTime(note.updatedAt)}>
-          Edited {formatRelative(note.updatedAt)}
-        </time>
-        {note.pinned ? (
-          <span className="inline-flex items-center gap-1">
-            <Pin className="bb-ico" aria-hidden />
-            Pinned
-          </span>
-        ) : null}
+    <article className="bb-notes__page">
+      {/* Stays at the top while the note scrolls: who can edit, then the note's actions. */}
+      <div className="bb-notes__bar">
+        <Button variant="ghost" size="sm" icon={ArrowLeft} className="-ml-1 lg:hidden" onClick={onBack}>
+          Back to notes
+        </Button>
         {note.canManage ? <ShareMenu editableByOthers={note.editableByOthers} onChange={(others) => void patch({ editableByOthers: others })} /> : <ShareBadge note={note} />}
+        <span className="ml-auto" />
+        <ReaderActions note={note} onEdit={() => onEdit(note)} onCopy={copy} onHistory={() => onHistory(note)} onPin={() => patch({ pinned: !note.pinned })} onDelete={remove} />
       </div>
-      {!note.canEdit ? <p className="type-meta mt-2 text-text-muted">Only {note.author.name} can edit this note.</p> : null}
 
-      <TableOfContents source={shown} />
+      <div className="bb-notes__body">
+        <header className="flex flex-col gap-3">
+          {note.pinned ? (
+            <span className="bb-notes__eyebrow inline-flex items-center gap-1.5">
+              <Pin className="bb-ico" aria-hidden />
+              Pinned
+            </span>
+          ) : null}
+          <h2 className="bb-notes__title">{note.title}</h2>
+          <div className="type-meta flex flex-wrap items-center gap-x-2 gap-y-1 text-text-muted">
+            <span className="inline-flex items-center gap-1.5 text-text">
+              <Avatar name={note.author.name} src={note.author.avatarUrl} size="sm" />
+              {note.author.name}
+            </span>
+            <span aria-hidden>·</span>
+            <time dateTime={note.updatedAt} title={formatDateTime(note.updatedAt)}>
+              Edited {formatRelative(note.updatedAt)}
+            </time>
+            {!note.canEdit ? (
+              <>
+                <span aria-hidden>·</span>
+                <span>Only {note.author.name} can edit this note</span>
+              </>
+            ) : null}
+          </div>
+        </header>
 
-      <div className="mt-6 border-t border-separator pt-6">
-        <LazyMarkdownView source={shown} onToggleTask={note.canEdit ? (i, c) => void tick(i, c) : undefined} />
+        <TableOfContents source={shown} />
+
+        <div className="bb-notes__text">
+          <LazyMarkdownView source={shown} onToggleTask={note.canEdit ? (i, c) => void tick(i, c) : undefined} />
+        </div>
       </div>
     </article>
   );
@@ -187,11 +200,11 @@ function ReaderActions({ note, onEdit, onCopy, onHistory, onPin, onDelete }: { n
   return (
     <div className="flex shrink-0 items-center gap-1" role="toolbar" aria-label="Note actions">
       {note.canEdit ? (
-        <Button icon={Pencil} onClick={onEdit} className="mr-1">
+        <Button size="sm" icon={Pencil} onClick={onEdit} className="mr-1">
           Edit
         </Button>
       ) : null}
-      {note.canEdit ? <IconButton label={note.pinned ? "Unpin note" : "Pin note"} icon={Pin} onClick={onPin} /> : null}
+      {note.canEdit ? <IconButton label={note.pinned ? "Unpin note" : "Pin note"} icon={Pin} pressed={note.pinned} onClick={onPin} /> : null}
       <IconButton label="Version history" icon={History} onClick={onHistory} />
       <Menu
         label="More note actions"

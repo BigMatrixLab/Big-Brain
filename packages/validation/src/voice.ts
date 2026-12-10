@@ -61,7 +61,7 @@ export const voiceLeaveInput = z.object({ deviceId, everywhere: z.boolean().defa
 
 export const voiceModerationInput = z
   .object({
-    action: z.enum(["mute", "disconnect", "move"]),
+    action: z.enum(["mute", "disconnect", "move", "stop_share"]),
     userId: idString,
     toRoomId: idString.optional(),
   })

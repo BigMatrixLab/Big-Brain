@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
+import { ArrowLeft } from "lucide-react";
 import type { ProjectNote } from "@big-brain/types";
 import { Button, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -21,9 +22,11 @@ export interface EditorProps {
   onDone: (noteId: string | null) => void;
   /** The tab calls this before leaving (another note, back); false means something is still unsaved. */
   flushRef: MutableRefObject<(() => Promise<boolean>) | null>;
+  /** Phones and tablets: back to the list (the tab saves first). */
+  onBack?: () => void;
 }
 
-export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef }: EditorProps) {
+export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef, onBack }: EditorProps) {
   const { toast } = useToast();
   const startTitle = note?.title ?? draft?.title ?? "";
   const startBody = note?.body ?? draft?.body ?? "";
@@ -108,7 +111,30 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4" onKeyDown={onKeyDown} onBlur={() => void flush()}>
+    <div className="bb-notes__page" onKeyDown={onKeyDown} onBlur={() => void flush()}>
+      {/* Stays at the top while the note scrolls: who can edit, the save status, and Done. */}
+      <div className="bb-notes__bar">
+        {onBack ? (
+          <Button variant="ghost" size="sm" icon={ArrowLeft} className="-ml-1 lg:hidden" onClick={onBack}>
+            Back to notes
+          </Button>
+        ) : null}
+        {!note || note.canManage ? (
+          <ShareMenu
+            editableByOthers={others}
+            onChange={(v) => {
+              setOthers(v);
+              change({ editableByOthers: v });
+            }}
+          />
+        ) : null}
+        <AutosaveStatus status={status} onRetry={autosave.retry} />
+        <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void done()}>
+          Done
+        </Button>
+      </div>
+
+      <div className="bb-notes__body bb-notes__body--full">
       {status.kind === "conflict" ? <ConflictAlert onReload={reloadNote} onCopy={copyMine} /> : null}
       {status.kind === "error" ? (
         <p role="alert" className="type-ui m-0 text-danger">
@@ -118,7 +144,7 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
       {kept ? <RestoreAlert onRestore={restoreKept} onDiscard={() => { autosave.discardKept(); setKept(null); }} /> : null}
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="note-title" className="type-meta text-text-muted">
+        <label htmlFor="note-title" className="bb-notes__eyebrow">
           Title
         </label>
         <input
@@ -139,27 +165,12 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
               editorApi.current?.focus();
             }
           }}
-          className="type-page-title m-0 min-h-11 w-full min-w-0 rounded-card border border-transparent bg-transparent px-0 text-text outline-none placeholder:text-text-muted hover:border-separator focus-visible:shadow-focus"
+          className="bb-notes__titlefield"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {!note || note.canManage ? (
-          <ShareMenu
-            editableByOthers={others}
-            onChange={(v) => {
-              setOthers(v);
-              change({ editableByOthers: v });
-            }}
-          />
-        ) : null}
-        <AutosaveStatus status={status} onRetry={autosave.retry} />
-        <Button variant="secondary" className="ml-auto" onClick={() => void done()}>
-          Done
-        </Button>
-      </div>
-
       <LazyRichEditor
+        className="bb-rich--doc"
         label="Note text"
         placeholder="Write your note. Paste Markdown or text from the web and it keeps its formatting."
         mode="note"
@@ -174,6 +185,7 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
           editorApi.current = a;
         }}
       />
+      </div>
     </div>
   );
 }

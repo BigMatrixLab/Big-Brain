@@ -118,12 +118,14 @@ export function RoomAccessDialog({ channel, onClose, onSaved }: RoomAccessDialog
           ) : null}
           <PeoplePicker
             compact
-            legend="Blocked: they cannot see or join this room"
+            tone="danger"
+            legend="Blocked people"
+            description="Tick someone to block them: they cannot see or join this room, whoever it is open to. Superadmins cannot be blocked."
             people={everyone.filter((p) => !(audience === "people" && allowed.includes(p.id)) && !current.data.cannotBlockIds.includes(p.id))}
             selected={blocked}
             onChange={setBlocked}
           />
-          <p className="bb-muted m-0 text-[13px]">Superadmins cannot be blocked. Anyone in the room who may no longer use it is sent out when you save.</p>
+          <p className="bb-muted m-0 text-[13px]">Anyone in the room who may no longer use it is sent out when you save.</p>
           {problem ? (
             <Alert tone="danger" title="Could not save the access">
               {problem}
