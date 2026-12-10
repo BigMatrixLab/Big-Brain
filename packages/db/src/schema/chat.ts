@@ -53,7 +53,7 @@ export const conversationMembers = sqliteTable(
     mentioned: integer("mentioned", { mode: "boolean" }).notNull().default(false),
     muted: integer("muted", { mode: "boolean" }).notNull().default(false),
     /** What this person is told about: every message, only mentions, replies and DMs (the default), or nothing. `muted` is true exactly when this is "nothing". */
-    notifyLevel: text("notify_level", { enum: ["all", "mentions", "nothing"] }).notNull().default("mentions"),
+    notifyLevel: text("notify_level", { enum: ["all", "mentions", "nothing"] }).notNull().$defaultFn(() => "all" as const),
     clearClutter: integer("clear_clutter", { mode: "boolean" }).notNull().default(false),
     joinedAt: integer("joined_at").notNull(),
     leftAt: integer("left_at"),

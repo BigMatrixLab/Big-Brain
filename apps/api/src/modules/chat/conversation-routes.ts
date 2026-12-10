@@ -225,7 +225,7 @@ conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
   const now = Date.now();
   const changes: Partial<Pick<MemberRow, "muted" | "notifyLevel" | "clearClutter">> = {};
   // Muted and the level are one setting: muted means "nothing", and unmuting goes back to the default.
-  const level = input.notifyLevel ?? (input.muted === undefined ? undefined : input.muted ? "nothing" : "mentions");
+  const level = input.notifyLevel ?? (input.muted === undefined ? undefined : input.muted ? "nothing" : "all");
   if (level !== undefined) Object.assign(changes, { notifyLevel: level, muted: level === "nothing" });
   if (input.clearClutter !== undefined) changes.clearClutter = input.clearClutter;
   await c.var.db

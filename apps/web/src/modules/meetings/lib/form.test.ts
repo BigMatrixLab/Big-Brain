@@ -20,11 +20,17 @@ function valid(overrides: Partial<MeetingDraft> = {}): MeetingDraft {
 
 describe("emptyDraft", () => {
   it("starts at the next full hour today", () => {
-    expect(emptyDraft(NOW)).toMatchObject({ date: "2026-11-18", startTime: "11:00", endTime: "12:00", kind: "online" });
+    expect(emptyDraft(NOW)).toMatchObject({ date: "2026-11-18", startTime: "11:00", endTime: "13:00", kind: "online" });
   });
 
   it("moves to 10:00 tomorrow late in the day", () => {
-    expect(emptyDraft("2026-11-18T12:10:00Z")).toMatchObject({ date: "2026-11-19", startTime: "10:00", endTime: "11:00" });
+    expect(emptyDraft("2026-11-18T12:10:00Z")).toMatchObject({ date: "2026-11-19", startTime: "10:00", endTime: "12:00" });
+  });
+});
+
+describe("start time only", () => {
+  it("does not accept a start in the last minute of the day, where no end fits", () => {
+    expect(validateField("startTime", valid({ startTime: "23:59", endTime: "23:59" }), rules)).toBe("Choose a start time before 11:59 PM.");
   });
 });
 

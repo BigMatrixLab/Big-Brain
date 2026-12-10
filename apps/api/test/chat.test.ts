@@ -715,7 +715,7 @@ describe("notification level", () => {
     expect(await setLevel("usr_farhan", "all")).toMatchObject({ notifyLevel: "all", muted: false });
     const unmuted = await json<{ notifyLevel: string; muted: boolean }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { muted: true } });
     expect(unmuted).toMatchObject({ notifyLevel: "nothing", muted: true });
-    expect(await json<{ notifyLevel: string }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { muted: false } })).toMatchObject({ notifyLevel: "mentions" });
+    expect(await json<{ notifyLevel: string }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { muted: false } })).toMatchObject({ notifyLevel: "all" });
     expect((await call("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { notifyLevel: "loud" } })).status).toBe(400);
     expect((await call("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_nadia", body: { notifyLevel: "all" } })).status).toBe(403);
   });
@@ -730,9 +730,14 @@ describe("notification level", () => {
     // A mention beats "all messages", so Farhan gets one notification, and Rafi's nothing still holds.
     expect(await kindsFor("usr_farhan", "levelmarker2")).toEqual(["mention"]);
     expect(await kindsFor("usr_rafi", "levelmarker2")).toEqual([]);
-    expect(await kindsFor("usr_imran", "levelmarker plain")).toEqual([]);
-    await setLevel("usr_farhan", "mentions");
-    await setLevel("usr_rafi", "mentions");
+    // Nobody has to choose: a member who never touched the setting is told about every message.
+    expect(await kindsFor("usr_imran", "levelmarker plain")).toEqual(["channel_message"]);
+    await setLevel("usr_imran", "mentions");
+    await send("usr_misbah", "ch_scriptor", { text: "levelmarker3 quiet one" });
+    expect(await kindsFor("usr_imran", "levelmarker3")).toEqual([]);
+    await setLevel("usr_imran", "all");
+    await setLevel("usr_farhan", "all");
+    await setLevel("usr_rafi", "all");
   });
 });
 
@@ -748,7 +753,7 @@ describe("urgent messages", () => {
     expect(await kindsFor("usr_farhan", "urgentmarker")).toEqual(["urgent_message"]);
     expect(await kindsFor("usr_misbah", "urgentmarker")).toEqual([]);
     expect(await kindsFor("usr_nadia", "urgentmarker")).toEqual([]); // not in the project
-    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { notifyLevel: "mentions" } });
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { notifyLevel: "all" } });
   });
 
   it("stays inside the audience of a secret message", async () => {

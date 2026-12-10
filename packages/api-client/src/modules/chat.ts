@@ -224,7 +224,8 @@ interface ChatState {
   lastRead: Map<string, string>;
   muted: Set<string>;
   /** `${viewerId}:${channelId}` -> "all" for people who asked to hear about every message. Mentions only is the default. */
-  notifyAll: Set<string>;
+  /** Conversations where the person chose mentions only. The default is every message. */
+  notifyMentions: Set<string>;
   clutter: Set<string>;
   /** Conversations where the simulated reply already arrived, per viewer. */
   simulated: Set<string>;
@@ -567,7 +568,7 @@ function seed(): ChatState {
     messages,
     lastRead,
     muted: new Set([key("usr_farhan", "ch_random")]),
-    notifyAll: new Set(),
+    notifyMentions: new Set(),
     clutter: new Set(),
     simulated: new Set(),
   };
@@ -752,7 +753,7 @@ function summary(channel: StoredChannel, who: Person): ChannelSummary {
     unreadCount: unread.count,
     mentioned: unread.mentioned,
     muted: state.muted.has(key(who.id, channel.id)),
-    notifyLevel: state.muted.has(key(who.id, channel.id)) ? "nothing" : state.notifyAll.has(key(who.id, channel.id)) ? "all" : "mentions",
+    notifyLevel: state.muted.has(key(who.id, channel.id)) ? "nothing" : state.notifyMentions.has(key(who.id, channel.id)) ? "mentions" : "all",
     archived: channel.archived,
     canArchive: who.level === "superadmin" && channel.kind !== "dm",
     canDelete: who.level === "superadmin" && (channel.kind === "company" || channel.kind === "private"),
@@ -1267,7 +1268,7 @@ export function mockChatApi(): ChatApi {
         const channel = readableChannel(channelId, who);
         if (muted) state.muted.add(key(who.id, channelId));
         else state.muted.delete(key(who.id, channelId));
-        state.notifyAll.delete(key(who.id, channelId));
+        state.notifyMentions.delete(key(who.id, channelId));
         return summary(channel, who);
       }),
 
@@ -1277,7 +1278,7 @@ export function mockChatApi(): ChatApi {
         const channel = readableChannel(channelId, who);
         const k = key(who.id, channelId);
         state.muted[level === "nothing" ? "add" : "delete"](k);
-        state.notifyAll[level === "all" ? "add" : "delete"](k);
+        state.notifyMentions[level === "mentions" ? "add" : "delete"](k);
         return summary(channel, who);
       }),
 

@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Archive,
   ArchiveRestore,
+  AtSign,
   Bell,
   BellOff,
   Calendar,
@@ -65,21 +66,22 @@ export function ConversationHeader({
       ? detail.people.map((p) => `${p.handle} is ${p.presence}`).join(", ")
       : (detail.topic ?? `${detail.memberCount} members`);
 
+  const levelLabel = { all: "All messages", mentions: "Mentions only", nothing: "Nothing" } as const;
+  const notifyItems = (["all", "mentions", "nothing"] as const).map((level) => ({
+    kind: "radio" as const,
+    id: `notify-${level}`,
+    label: levelLabel[level],
+    description: level === "all" ? "A notification for every message here" : level === "mentions" ? "Mentions, replies in your threads and direct messages" : "No badge or push for new messages",
+    checked: detail.notifyLevel === level,
+    onSelect: () => onSetNotifyLevel(level),
+  }));
+  const NotifyIcon = detail.notifyLevel === "nothing" ? BellOff : detail.notifyLevel === "mentions" ? AtSign : Bell;
+
   const moreItems = [
     { id: "members", label: `Members (${detail.memberCount})`, icon: Users, onSelect: () => onOpenDialog("members") },
     { id: "pinned", label: `Pinned messages (${detail.pinnedCount})`, icon: Pin, onSelect: () => onOpenDialog("pinned") },
     ...(onScheduleMeeting ? [{ id: "meeting", label: "Schedule a meeting", description: "With this channel's members", icon: Calendar, onSelect: onScheduleMeeting }] : []),
     { kind: "separator" as const, id: "sep" },
-    ...(["all", "mentions", "nothing"] as const).map((level) => ({
-      kind: "radio" as const,
-      id: `notify-${level}`,
-      label: level === "all" ? "Notify for all messages" : level === "mentions" ? "Notify for mentions only" : "Notify for nothing",
-      description: level === "all" ? "A notification for every message here" : level === "mentions" ? "Mentions, replies in your threads and direct messages" : "No badge or push for new messages",
-      icon: level === "nothing" ? BellOff : Bell,
-      checked: detail.notifyLevel === level,
-      onSelect: () => onSetNotifyLevel(level),
-    })),
-    { kind: "separator" as const, id: "sep-notify" },
     {
       kind: "checkbox" as const,
       id: "clutter",
@@ -160,11 +162,11 @@ export function ConversationHeader({
       >
         {detail.pinnedCount}
       </Button>
-      <IconButton
-        label={detail.muted ? "Unmute conversation" : "Mute conversation"}
-        icon={BellOff}
-        pressed={detail.muted}
-        onClick={onToggleMute}
+      <Menu
+        label="Notifications for this conversation"
+        align="end"
+        items={notifyItems}
+        trigger={<IconButton label={`Notifications: ${levelLabel[detail.notifyLevel].toLowerCase()}. Change`} icon={NotifyIcon} />}
       />
       <IconButton label="Search in this conversation" icon={Search} pressed={searchOpen} onClick={onToggleSearch} />
       <Menu

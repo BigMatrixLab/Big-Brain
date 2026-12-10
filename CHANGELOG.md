@@ -3,12 +3,13 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings: scheduling an online meeting no longer asks for a link. It is held in a Big Brain voice room (the project's own, else one for everyone), with "Another link" for Google Meet or Zoom. The form asks only for the start time; the end is kept out of sight (two hours after the start) and the duration field is gone.
 - Chat: a card reference in a message, such as SCR-42, shows as a chip with the card title (and a tick when it is Done) that opens the card. Only cards you can open become chips; anything else stays plain text.
 - Chat: search understands filters typed in the box: from:name, in:channel, has:file, has:image, has:link, has:poll, has:gif, has:clip, has:pinned, is:urgent, before:2026-11-20 and after:2026-11-01. Use them alone or with words.
 - Chat: /schedule writes a text message now and posts it later, as you, at a time you pick (up to a year ahead). Waiting messages show under Saved in Chat, where you can cancel them. Messages go out within 5 minutes of the time. If you can no longer post there by then, it is not sent and you get a notification.
 - Chat: Remind me in the message menu. Pick 20 minutes, 1 hour, 3 hours, tomorrow 9:00 AM or your own date and time (Dhaka). You get a notification that opens the message, and open reminders can be cancelled under Saved in Chat. Reminders go out within 5 minutes of the time.
 - Chat: /urgent marks your next message Urgent. Everyone who can see it is notified, even if they muted the channel or chose mentions only. Anyone can use it, five times a day, and the message shows an Urgent tag with an icon.
-- Chat: choose how a channel notifies you from its options menu: all messages, mentions only (the default) or nothing. Nothing is the same as mute. All messages sends a notification for every message in that channel.
+- Chat: the bell in a channel header opens a short menu to choose how it notifies you: all messages (the default), mentions only or nothing. Nothing is the same as mute.
 - Chat: Save message in the message menu, and a Saved entry at the top of the chat list. Your saved messages show newest first with the channel, author and a short excerpt; Open message jumps to it. Only you see the list. A message deleted later shows as "Message deleted".
 - Chat: Mark as unread in the message menu. The channel shows unread again from that message and stays unread until you leave and come back.
 - Meetings: the default waiting-room poster has a new look: soft glowing background, dotted texture, large title and glass countdown tiles. The "Make a poster with AI" instructions now ask for a trendy designed style (editorial type, mesh gradients, glass cards, layered shapes) instead of plain colours.
