@@ -148,7 +148,7 @@ function PickerBody({ onPick, onClose, compact, onUpload }: Pick<ClipsPickerProp
  */
 export function ClipsPicker({ open, onClose, onPick, title = "Clips", compact, gifs }: ClipsPickerProps) {
   const [uploading, setUploading] = useState(false);
-  const [kind, setKind] = useState<"gif" | "clips">("gif");
+  const [kind, setKind] = useState<"gif" | "clips">("clips");
   const [usage, setUsage] = useState<ClipUsage | null>(null);
 
   return (
@@ -159,8 +159,8 @@ export function ClipsPicker({ open, onClose, onPick, title = "Clips", compact, g
             <SegmentedControl
               label="Kind of media"
               options={[
-                { value: "gif", label: "GIFs" },
                 { value: "clips", label: gifs.clipsLabel },
+                { value: "gif", label: "GIFs" },
               ]}
               value={kind}
               onValueChange={setKind}
