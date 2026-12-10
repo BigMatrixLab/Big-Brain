@@ -10,6 +10,8 @@ import { alertKey, alertTitle, dueStage, joinLink } from "../meetings/alerts";
 import { meetingsInRange } from "../meetings/service";
 import { roomIdOfLink } from "../voice/meetings";
 import { openCardsDueOn } from "../projects/dashboard";
+import { canRead, findMember, postRestrictionFor, type ConversationRow } from "../chat/access";
+import { postMessage } from "../chat/post";
 
 /*
  * Scheduled jobs (docs/05-architecture, "Scheduled jobs"). Each finds the work,
@@ -245,4 +247,63 @@ export async function chatReminders(c: Context<AppEnv>): Promise<Record<string, 
   }
   await commit(c, items);
   return { reminders: due.length };
+}
+
+
+const SCHEDULED_PER_RUN = 6;
+
+/**
+ * Every 5 minutes: posts the scheduled messages that are due, at most 6 a run (the rest go next run). Each goes
+ * through the normal posting path as its author, after checking again that they are active, can still read the
+ * conversation and may post in it. When they cannot, the message is marked failed and the author is told why.
+ */
+export async function scheduledMessages(c: Context<AppEnv>): Promise<Record<string, number>> {
+  const db = c.var.db;
+  const t = schema.scheduledMessages;
+  const now = Date.now();
+  const due = await db.select().from(t).where(and(isNull(t.sentAt), isNull(t.canceledAt), isNull(t.failedAt), lte(t.sendAt, now))).orderBy(asc(t.sendAt)).limit(SCHEDULED_PER_RUN).all();
+  if (due.length === 0) return { sent: 0, failed: 0 };
+  const userIds = [...new Set(due.map((d) => d.userId))];
+  const convIds = [...new Set(due.map((d) => d.conversationId))];
+  const users = await db.select({ id: schema.users.id, name: schema.users.name, level: schema.users.permissionLevel, status: schema.users.status }).from(schema.users).where(inArray(schema.users.id, userIds)).all();
+  const convs = await db.select().from(schema.conversations).where(and(inArray(schema.conversations.id, convIds), isNull(schema.conversations.deletedAt))).all();
+  const userById = new Map(users.map((u) => [u.id, u]));
+  const convById = new Map<string, ConversationRow>(convs.map((x) => [x.id, x]));
+  let sent = 0;
+  const failures: BatchItem<"sqlite">[] = [];
+  for (const row of due) {
+    const user = userById.get(row.userId);
+    const conv = convById.get(row.conversationId);
+    let failure: string | null = null;
+    if (!user || user.status !== "active") failure = "Your account is not active.";
+    else if (!conv) failure = "That conversation no longer exists.";
+    else if (!canRead(conv, await findMember(db, conv.id, user.id), { level: user.level })) failure = "You are no longer in that conversation.";
+    else failure = postRestrictionFor(conv, { level: user.level });
+    if (failure || !user || !conv) {
+      const reason = failure ?? "It could not be sent.";
+      failures.push(
+        db.update(t).set({ failedAt: now, failure: reason }).where(eq(t.id, row.id)),
+        ...(await notifyItems(db, c.env, {
+          recipientIds: [row.userId],
+          kind: "chat_reminder",
+          title: "Your scheduled message was not sent",
+          body: reason,
+          link: conv ? `/chat/?c=${encodeURIComponent(conv.id)}` : "/chat/",
+          push: true,
+          skipActor: false,
+        })),
+      );
+      continue;
+    }
+    try {
+      await postMessage(c, conv, { id: user.id, name: user.name }, { text: row.text, clientId: row.id });
+      await db.update(t).set({ sentAt: Date.now() }).where(eq(t.id, row.id));
+      sent += 1;
+    } catch {
+      // Left unsent, so the next run tries again. A message that keeps failing stops after an hour.
+      if (now - row.sendAt > 60 * MINUTE) failures.push(db.update(t).set({ failedAt: now, failure: "It could not be sent." }).where(eq(t.id, row.id)));
+    }
+  }
+  await commit(c, failures);
+  return { sent, failed: failures.length };
 }

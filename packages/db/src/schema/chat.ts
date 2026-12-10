@@ -145,3 +145,22 @@ export const chatReminders = sqliteTable(
   },
   (t) => [index("chat_reminders_due_idx").on(t.sentAt, t.remindAt), index("chat_reminders_user_idx").on(t.userId, t.remindAt)],
 );
+
+/** A message written now and posted later by the 5 minute job (text only). Only its author sees it until it is sent. */
+export const scheduledMessages = sqliteTable(
+  "scheduled_messages",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    conversationId: text("conversation_id").notNull(),
+    text: text("text").notNull(),
+    sendAt: integer("send_at").notNull(),
+    sentAt: integer("sent_at"),
+    canceledAt: integer("canceled_at"),
+    /** Set when it could not be sent (no longer allowed to post, channel archived). `failure` says why. */
+    failedAt: integer("failed_at"),
+    failure: text("failure"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("scheduled_messages_due_idx").on(t.sentAt, t.sendAt), index("scheduled_messages_user_idx").on(t.userId, t.sendAt)],
+);

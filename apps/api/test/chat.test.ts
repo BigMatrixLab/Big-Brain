@@ -806,3 +806,58 @@ describe("reminders", () => {
     expect((await call("POST", "/api/internal/jobs/chat-reminders", {})).status).toBe(404);
   });
 });
+
+describe("scheduled send", () => {
+  type Scheduled = { id: string; channelId: string; channelName: string; text: string; sendAt: string };
+  const schedule = (as: string, channel: string, body: Record<string, unknown>, status?: number) => json<Scheduled>("POST", `/api/v1/conversations/${channel}/scheduled`, { as, body, ...(status ? { status } : {}) });
+  const soon = () => new Date(Date.now() + 10 * 60_000).toISOString();
+  const run = () => {
+    (env as { CRON_SECRET?: string }).CRON_SECRET = "test-cron-secret";
+    return call("POST", "/api/internal/jobs/scheduled-messages", { headers: { "x-cron-secret": "test-cron-secret" } });
+  };
+  const texts = async () => (await json<{ items: { text: string; author: { id: string } | null }[] }>("GET", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah" })).items.map((m) => m.text);
+  const makeDue = (id: string) => db().update(schema.scheduledMessages).set({ sendAt: Date.now() - 1000 }).where(eq(schema.scheduledMessages.id, id));
+
+  it("keeps a private list, refuses bad times and channels you cannot read", async () => {
+    const row = await schedule("usr_farhan", "ch_scriptor", { text: "schedmarker later", sendAt: soon() }, 201);
+    expect(row).toMatchObject({ channelId: "ch_scriptor", text: "schedmarker later" });
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_farhan" })).some((x) => x.id === row.id)).toBe(true);
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_misbah" })).some((x) => x.id === row.id)).toBe(false);
+    expect(await texts()).not.toContain("schedmarker later");
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/scheduled", { as: "usr_farhan", body: { text: "x", sendAt: new Date(Date.now() - 1000).toISOString() } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/scheduled", { as: "usr_farhan", body: { text: "  ", sendAt: soon() } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/scheduled", { as: "usr_nadia", body: { text: "x", sendAt: soon() } })).status).toBe(403);
+    expect((await call("DELETE", `/api/v1/chat/scheduled/${row.id}`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("DELETE", `/api/v1/chat/scheduled/${row.id}`, { as: "usr_farhan" })).status).toBe(204);
+  });
+
+  it("posts a due message once as its author, and not a cancelled one", async () => {
+    const due = await schedule("usr_farhan", "ch_scriptor", { text: "schedjob post me", sendAt: soon() }, 201);
+    const gone = await schedule("usr_farhan", "ch_scriptor", { text: "schedjob cancelled", sendAt: soon() }, 201);
+    await call("DELETE", `/api/v1/chat/scheduled/${gone.id}`, { as: "usr_farhan" });
+    await makeDue(due.id);
+    await makeDue(gone.id);
+    expect((await run()).status).toBe(200);
+    await run();
+    const all = await texts();
+    expect(all.filter((t) => t === "schedjob post me")).toHaveLength(1);
+    expect(all).not.toContain("schedjob cancelled");
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_farhan" })).some((x) => x.id === due.id)).toBe(false);
+    expect((await call("POST", "/api/internal/jobs/scheduled-messages", {})).status).toBe(404);
+  });
+
+  it("does not send when the author may no longer post, and tells them", async () => {
+    const row = await schedule("usr_misbah", "ch_scriptor", { text: "schedfail too late", sendAt: soon() }, 201);
+    await makeDue(row.id);
+    await db().update(schema.conversations).set({ postLevel: "admin" }).where(eq(schema.conversations.id, "ch_scriptor"));
+    try {
+      await run();
+    } finally {
+      await db().update(schema.conversations).set({ postLevel: "member" }).where(eq(schema.conversations.id, "ch_scriptor"));
+    }
+    expect(await texts()).not.toContain("schedfail too late");
+    const note = (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_misbah")).all()).find((n) => n.payload.title === "Your scheduled message was not sent");
+    expect(note).toBeTruthy();
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_misbah" })).some((x) => x.id === row.id)).toBe(false);
+  });
+});

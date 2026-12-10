@@ -14,7 +14,7 @@ interface Env {
 export const JOBS: Record<string, string[]> = {
   "0 4 * * 5": ["logbook-reminder"],
   "* * * * *": ["meeting-alerts"],
-  "*/5 * * * *": ["meeting-reminders", "chat-reminders", "card-due", "fund-deadlines", "document-expiry", "scheduled-deactivations", "outbox"],
+  "*/5 * * * *": ["meeting-reminders", "chat-reminders", "scheduled-messages", "card-due", "fund-deadlines", "document-expiry", "scheduled-deactivations", "outbox"],
   "0 18 * * *": ["housekeeping"],
 };
 

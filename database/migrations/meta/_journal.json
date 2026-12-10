@@ -225,6 +225,13 @@
       "when": 1797277873216,
       "tag": "0031_chat_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797364273216,
+      "tag": "0032_scheduled_messages",
+      "breakpoints": true
     }
   ]
 }

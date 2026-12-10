@@ -331,3 +331,15 @@ export interface ChatReminder {
   excerpt: string;
   remindAt: string;
 }
+
+/** A message the viewer scheduled, still to be sent. */
+export interface ChatScheduledMessage {
+  id: string;
+  channelId: string;
+  channelName: string;
+  text: string;
+  sendAt: string;
+}
+
+/** Most scheduled messages a person can have waiting. */
+export const SCHEDULED_MAX_OPEN = 20;

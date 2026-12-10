@@ -124,3 +124,9 @@ export const chatReminderInput = z
     remindAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Choose a valid date and time."),
   })
   .refine((v) => Boolean(v.messageId) || Boolean(v.note), { path: ["note"], message: "Write what to be reminded about, or choose a message." });
+
+/** Schedule a text message. The time is checked against the clock by the server. */
+export const scheduleMessageInput = z.object({
+  text: z.string().trim().min(1, "Write the message to send.").max(MESSAGE_MAX_CHARS, "Messages can be up to 4,000 characters. Split it into two."),
+  sendAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Choose a valid date and time."),
+});

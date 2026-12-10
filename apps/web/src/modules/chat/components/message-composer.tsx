@@ -72,6 +72,8 @@ export interface MessageComposerProps {
   onSendGif?: (gif: SendGifInput) => void | Promise<void>;
   /** Start a poll. Adds Poll to the + menu. */
   onSendPoll?: (poll: SendPollInput) => void | Promise<void>;
+  /** Offers /schedule: opens the dialog that writes a message to send later. */
+  onSchedule?: () => void;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -90,6 +92,7 @@ export function MessageComposer({
   onSendClip,
   onSendGif,
   onSendPoll,
+  onSchedule,
   onEditLast,
   allowSecret,
   quote,
@@ -155,6 +158,7 @@ export function MessageComposer({
   if (onSendClip) available.add("gif");
   if (allowSecret) available.add("secret");
   available.add("urgent");
+  if (onSchedule) available.add("schedule");
   const slash = slashQuery(draftText);
   if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
     for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
@@ -168,6 +172,7 @@ export function MessageComposer({
     else if (id === "gif") setClipsOpen(true);
     else if (id === "secret") setSecretOpen(true);
     else if (id === "urgent") setUrgent(true);
+    else if (id === "schedule") onSchedule?.();
   };
 
   const pick = (s: Suggestion | undefined) => {

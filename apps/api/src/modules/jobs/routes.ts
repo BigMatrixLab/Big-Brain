@@ -5,7 +5,7 @@ import type { AppEnv } from "../../env";
 import { notFound } from "../../common/errors";
 import { kickDispatcher } from "../../common/notify";
 import { safeEqual } from "../../lib/crypto";
-import { cardDue, chatReminders, logbookReminder, meetingAlerts, meetingReminders } from "./tasks";
+import { cardDue, chatReminders, logbookReminder, meetingAlerts, meetingReminders, scheduledMessages } from "./tasks";
 
 /*
  * Scheduled jobs, woken by apps/worker through a service binding (docs/05-architecture,
@@ -21,6 +21,7 @@ const jobs: Record<string, Job> = {
   "meeting-alerts": meetingAlerts,
   "card-due": cardDue,
   "chat-reminders": chatReminders,
+  "scheduled-messages": scheduledMessages,
   /** Every 5 minutes: wake the Dispatcher when email or push is waiting, such as the first Superadmin invite or a retry. */
   outbox: async (c) => {
     const due = await c.var.db

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { AlarmClock, ArrowLeft, Bookmark, X } from "lucide-react";
+import { AlarmClock, ArrowLeft, Bookmark, Clock, X } from "lucide-react";
 import type { ChatSavedMessage } from "@big-brain/types";
 import { formatDateTime, formatRelative } from "@big-brain/shared";
 import { Button, EmptyState, LoadingRegion, Skeleton, useToast } from "@big-brain/ui";
@@ -64,6 +64,46 @@ export function SavedMessages({ onBack }: { onBack?: () => void }) {
       toast({ title: "Could not cancel the reminder", description: "Try again in a moment.", tone: "danger" });
     }
   };
+  const scheduled = useResource(() => api.chat.scheduled(), []);
+  const [unscheduled, setUnscheduled] = useState<ReadonlySet<string>>(new Set());
+  const unschedule = async (id: string) => {
+    setUnscheduled((g) => new Set(g).add(id));
+    try {
+      await api.chat.cancelScheduled(id);
+    } catch {
+      setUnscheduled((g) => {
+        const next = new Set(g);
+        next.delete(id);
+        return next;
+      });
+      toast({ title: "Could not cancel the scheduled message", description: "Try again in a moment.", tone: "danger" });
+    }
+  };
+  const openScheduled = scheduled.status === "ready" ? scheduled.data.filter((r) => !unscheduled.has(r.id)) : [];
+  const scheduledList =
+    openScheduled.length > 0 ? (
+      <section aria-label="Scheduled messages" className="mb-4">
+        <h3 className="type-ui m-0 mb-2 inline-flex items-center gap-2 text-text">
+          <Clock className="bb-ico" aria-hidden />
+          Scheduled
+        </h3>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {openScheduled.map((r) => (
+            <li key={r.id} className="flex items-start gap-2 rounded-card border border-separator bg-surface-raised p-3">
+              <div className="min-w-0 flex-1">
+                <p className="type-meta m-0 text-text-muted">
+                  Sends {formatDateTime(r.sendAt)} in {r.channelName === "Direct message" ? r.channelName : `#${r.channelName}`}
+                </p>
+                <p className="type-body m-0 mt-1 line-clamp-3 break-words text-text">{r.text}</p>
+              </div>
+              <Button size="sm" variant="ghost" icon={X} aria-label={`Cancel scheduled message for ${formatDateTime(r.sendAt)}`} onClick={() => void unschedule(r.id)}>
+                Cancel
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
   const openReminders = reminders.status === "ready" ? reminders.data.filter((r) => !cancelled.has(r.id)) : [];
   const reminderList =
     openReminders.length > 0 ? (
@@ -133,6 +173,7 @@ export function SavedMessages({ onBack }: { onBack?: () => void }) {
     <section className="flex min-w-0 flex-1 flex-col" aria-label="Saved messages">
       {header}
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {scheduledList}
         {reminderList}
         {items.length === 0 ? (
           <EmptyState icon={Bookmark} title="Nothing saved yet" headingLevel={3}>

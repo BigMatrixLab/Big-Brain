@@ -242,6 +242,11 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | POST | `/api/v1/chat/reminders` | Any signed-in person | Sets a reminder: `{ messageId?, note?, remindAt }`. At least a minute ahead, at most 366 days, 100 open at a time. With `messageId` the caller must be able to read the message. The job `chat-reminders` (every 5 minutes) sends a `chat_reminder` notification linking to the message |
 | GET | `/api/v1/chat/reminders` | Any signed-in person | The caller's reminders that have not gone off, soonest first |
 | DELETE | `/api/v1/chat/reminders/:id` | Owner of the reminder | Cancels it (sets `canceled_at`) |
+| POST | `/api/v1/conversations/:id/scheduled` | Anyone who may post in the conversation | Schedules a text message: `{ text, sendAt }`. At least a minute ahead, at most 366 days, 20 waiting at a time. Only its author sees it until it is sent |
+| GET | `/api/v1/chat/scheduled` | Any signed-in person | The caller's scheduled messages that are not sent yet, soonest first |
+| DELETE | `/api/v1/chat/scheduled/:id` | Author | Cancels it (sets `canceled_at`) |
+
+The job `scheduled-messages` (every 5 minutes, 6 a run) posts due messages as their author through the normal posting path, after checking again that the author is active, can read the conversation and may post. If not, the message is marked failed and the author gets a notification.
 | GET / POST / DELETE | `/api/v1/me/saved-messages` | M | Saved messages. *Planned* |
 | POST | `/api/v1/conversations/:id/export` | S | Export of any conversation, private ones included. *Audited*. *Planned* |
 | GET (upgrade) | `/ws/conversations/:id` | Member of conversation | Live events: `message`, `message_updated` (edit, delete, reaction, pin) and `typing`. The client reconnects with backoff from 1 to 30 seconds |

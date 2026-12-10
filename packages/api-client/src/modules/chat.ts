@@ -1,5 +1,6 @@
 import type {
   ChatReminder,
+  ChatScheduledMessage,
   ChatNotifyLevel,
   Page,
   ChannelDetail,
@@ -96,6 +97,11 @@ export interface ChatApi {
   /** The signed-in person's reminders that have not gone off yet, soonest first. */
   reminders(): Promise<ChatReminder[]>;
   cancelReminder(id: string): Promise<void>;
+  /** Writes a text message now and posts it at `sendAt` (at least a minute ahead, within a year). Only its author sees it until then. */
+  schedule(channelId: string, input: { text: string; sendAt: string }): Promise<ChatScheduledMessage>;
+  /** The signed-in person's scheduled messages that have not been sent, soonest first. */
+  scheduled(): Promise<ChatScheduledMessage[]>;
+  cancelScheduled(id: string): Promise<void>;
   /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
   markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
@@ -831,6 +837,7 @@ function simulatedSender(channel: StoredChannel, who: Person): [Person, string] 
 export function mockChatApi(): ChatApi {
   /** Saved messages per person, newest last. */
   const reminderStore = new Map<string, ChatReminder[]>();
+  const scheduledStore = new Map<string, ChatScheduledMessage[]>();
   const savedBy = new Map<string, { messageId: string; channelId: string; authorName: string; excerpt: string; savedAt: string }[]>();
   return {
     unreadCount: () =>
@@ -1095,6 +1102,28 @@ export function mockChatApi(): ChatApi {
         const mine = reminderStore.get(who.id) ?? [];
         if (!mine.some((r) => r.id === id)) throw new ApiError("not_found", "That reminder was not found.", 404);
         reminderStore.set(who.id, mine.filter((r) => r.id !== id));
+      }),
+
+    schedule: (channelId, input) =>
+      mockWrite(() => {
+        const who = viewer();
+        const channel = readableChannel(channelId, who);
+        const at = Date.parse(input.sendAt);
+        if (!input.text.trim()) invalid("Write the message to send.", { text: "Write the message." });
+        if (Number.isNaN(at) || at < Date.now() + 60_000) invalid("Choose a time at least a minute from now.", { sendAt: "Choose a later time." });
+        const item: ChatScheduledMessage = { id: newId("sch"), channelId, channelName: channel.kind === "dm" ? "Direct message" : channel.name, text: input.text.trim(), sendAt: new Date(at).toISOString() };
+        scheduledStore.set(who.id, [...(scheduledStore.get(who.id) ?? []), item]);
+        return item;
+      }),
+
+    scheduled: () => mockRead(() => [...(scheduledStore.get(viewer().id) ?? [])].sort((a, b) => a.sendAt.localeCompare(b.sendAt))),
+
+    cancelScheduled: (id) =>
+      mockWrite(() => {
+        const who = viewer();
+        const mine = scheduledStore.get(who.id) ?? [];
+        if (!mine.some((r) => r.id === id)) throw new ApiError("not_found", "That scheduled message was not found.", 404);
+        scheduledStore.set(who.id, mine.filter((r) => r.id !== id));
       }),
 
     markUnread: (messageId) =>
@@ -1417,6 +1446,11 @@ export function httpChatApi(http: Http): ChatApi {
     markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
     createReminder: (input) => http.post<ChatReminder>("/v1/chat/reminders", input),
     reminders: () => http.get<ChatReminder[]>("/v1/chat/reminders"),
+    schedule: (channelId, input) => http.post<ChatScheduledMessage>(`/v1/conversations/${encodeURIComponent(channelId)}/scheduled`, input),
+    scheduled: () => http.get<ChatScheduledMessage[]>("/v1/chat/scheduled"),
+    cancelScheduled: async (id) => {
+      await http.delete(`/v1/chat/scheduled/${encodeURIComponent(id)}`);
+    },
     cancelReminder: async (id) => {
       await http.delete(`/v1/chat/reminders/${encodeURIComponent(id)}`);
     },
