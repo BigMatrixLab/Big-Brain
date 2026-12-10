@@ -190,6 +190,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           onEmoji={onEmoji}
           onClips={onClips}
           onSound={onSound}
+          onInsertText={(text) => input.current?.insertText(text)}
         />
         <span className="bb-spacer" />
         {draftHint && (

@@ -1,5 +1,5 @@
 import { schema } from "@big-brain/db";
-import type { ChatAttachment, ChatAttachmentInput, ChatClipMedia, ChatMessageRecord } from "@big-brain/types";
+import type { ChatAttachment, ChatAttachmentInput, ChatClipMedia, ChatMedia, ChatMessageRecord, SendGifInput } from "@big-brain/types";
 import { invalid } from "../../common/errors";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
@@ -21,6 +21,8 @@ export interface PostInput {
   clientId?: string;
   /** A clip from the library. Its title and length are read from the clips row, never from the client. */
   clipId?: string;
+  /** A GIF from the library; the addresses were checked against the GIF hosts by validation. */
+  gif?: SendGifInput;
 }
 
 export interface PostResult {
@@ -60,11 +62,16 @@ export async function postMessage(
     }
   }
 
-  let media: ChatClipMedia | undefined;
+  let media: ChatClipMedia | ChatMedia | undefined;
   if (input.clipId) {
     const clip = await db.select({ id: schema.clips.id, title: schema.clips.title, durationMs: schema.clips.durationMs }).from(schema.clips).where(and(eq(schema.clips.id, input.clipId), isNull(schema.clips.deletedAt))).get();
     if (!clip) invalid("That clip was removed.", { clipId: "That clip was removed." });
     media = { kind: "clip", title: clip.title, clipId: clip.id, durationMs: clip.durationMs };
+  }
+
+  if (input.gif) {
+    const g = input.gif;
+    media = { kind: "gif", title: g.title.slice(0, 200), url: g.url, previewUrl: g.previewUrl, width: g.width, height: g.height };
   }
 
   const result = await callConversation<DoWriteResult>(c, conv.id, author.id, {

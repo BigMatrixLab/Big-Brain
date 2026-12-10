@@ -113,6 +113,8 @@ export interface ChatMessageProps {
   onOpenFile?: MessageAttachmentsProps["onOpen"];
   canOpenFile?: MessageAttachmentsProps["canOpen"];
   renderImage?: MessageAttachmentsProps["renderImage"];
+  /** Draws an audio attachment (a voice note) as a player. */
+  renderAudio?: MessageAttachmentsProps["renderAudio"];
   onMentionClick?: (mention: MessageMention) => void;
   /** Icon for a system line. Default Info. */
   systemIcon?: LucideIcon;
@@ -141,6 +143,7 @@ export function ChatMessage({
   onOpenFile,
   canOpenFile,
   renderImage,
+  renderAudio,
   onMentionClick,
   systemIcon: SystemIcon = Info,
   className,
@@ -394,6 +397,7 @@ export function ChatMessage({
           onOpen={onOpenFile}
           canOpen={canOpenFile}
           renderImage={renderImage}
+          renderAudio={renderAudio}
         />
 
         {settled && reactions.length > 0 && (

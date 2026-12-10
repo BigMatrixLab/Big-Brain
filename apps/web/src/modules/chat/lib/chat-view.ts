@@ -1,4 +1,4 @@
-import type { ChannelGroups, ChannelSummary, ChatMessageRecord } from "@big-brain/types";
+import type { ChannelGroups, ChannelSummary, ChatMessageRecord, SendGifInput } from "@big-brain/types";
 import type { ChatMessageData, ChatMessageStatus } from "@big-brain/ui";
 import { displayDayKey } from "@big-brain/shared";
 
@@ -49,6 +49,8 @@ export interface PendingMessage {
   status: "sending" | "failed";
   /** A clip from the library, sent with empty text. */
   clip?: { id: string; title: string; durationMs: number };
+  /** A GIF from the library, sent with empty text. */
+  gif?: SendGifInput;
 }
 
 export const DELETED_TEXT = "Message deleted";
@@ -67,6 +69,8 @@ function mediaText(record: ChatMessageRecord): string {
   if (!record.media) return record.text;
   // A clip draws its own player with the title, so the row text stays the message text (often empty).
   if (record.media.kind === "clip") return record.text;
+  // A GIF with its picture draws as a picture under the message; older ones keep a text label.
+  if (record.media.kind === "gif" && record.media.url) return record.text;
   const label = record.media.kind === "gif" ? "GIF" : record.media.kind === "sticker" ? "Sticker" : "Sound effect";
   return `${label}: ${record.media.title}`;
 }
@@ -106,7 +110,7 @@ export function pendingToView(
     data: {
       id: pending.clientId,
       author,
-      text: pending.clip ? `Clip: ${pending.clip.title}` : pending.text,
+      text: pending.clip ? `Clip: ${pending.clip.title}` : pending.gif ? "" : pending.text,
       createdAt: pending.createdAt,
       attachments: pending.attachments,
       status: pending.status,

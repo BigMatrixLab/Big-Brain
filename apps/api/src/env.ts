@@ -29,6 +29,8 @@ export interface Env {
   AUTH_SECRET: string;
   PASSWORD_PEPPER: string;
   TOTP_ENCRYPTION_KEY: string;
+  /** GIF library key (giphy.com/developers). Unset: the GIF tab says it is not set up. */
+  GIPHY_API_KEY?: string;
   BREVO_API_KEY?: string;
   /** Mailtrap sending API token. Used instead of Brevo when set. */
   MAILTRAP_API_KEY?: string;

@@ -127,6 +127,39 @@ export interface ChatMedia {
   durationMs?: number;
   /** Clips only: the clip was deleted after it was sent. */
   removed?: boolean;
+  /** GIFs only: the picture to show, a small preview to load first, and its size in pixels. */
+  url?: string;
+  previewUrl?: string;
+  width?: number;
+  height?: number;
+}
+
+/** One result from the GIF library (the API proxies the provider so its key stays on the server). */
+export interface GifResult {
+  id: string;
+  title: string;
+  /** The picture sent in the message. */
+  url: string;
+  /** A small version for the picker grid. */
+  previewUrl: string;
+  width: number;
+  height: number;
+}
+
+export interface GifPage {
+  items: GifResult[];
+  /** Pass back as `offset` for the next page. Null when there are no more. */
+  nextOffset: number | null;
+}
+
+/** A GIF picked from the library. Only the GIF library's own addresses are accepted. */
+export interface SendGifInput {
+  id: string;
+  title: string;
+  url: string;
+  previewUrl: string;
+  width: number;
+  height: number;
 }
 
 export interface ChatMention {
@@ -213,6 +246,8 @@ export interface SendMessageInput {
   clientId?: string;
   /** Send a clip from the library. The text can be empty. */
   clipId?: string;
+  /** Send a GIF from the GIF library. The text can be empty. */
+  gif?: SendGifInput;
 }
 
 export interface CreateChannelInput {

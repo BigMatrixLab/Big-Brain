@@ -16,6 +16,24 @@ export const chatAttachmentInput = z.object({
   height: z.number().int("Height must be a whole number.").min(1).max(IMAGE_MAX_PX).optional(),
 });
 
+/** GIFs may only come from the GIF library's own hosts, so a sender cannot point a message at any web address. */
+export const GIF_HOST = /^https:\/\/(media\d*|i)\.giphy\.com\//;
+const gifUrl = z.string().max(500).regex(GIF_HOST, "Choose a GIF from the library.");
+
+export const sendGifInput = z.object({
+  id: z.string().min(1).max(100),
+  title: z.string().max(200),
+  url: gifUrl,
+  previewUrl: gifUrl,
+  width: z.number().int().min(1).max(4000),
+  height: z.number().int().min(1).max(4000),
+});
+
+export const gifQuery = z.object({
+  q: z.string().max(100).default(""),
+  offset: z.coerce.number().int().min(0).max(4000).default(0),
+});
+
 export const sendMessageInput = z
   .object({
     text: messageText,
@@ -24,10 +42,11 @@ export const sendMessageInput = z
     alsoInChannel: z.boolean().optional(),
     clientId: z.string().min(1).max(100).optional(),
     clipId: z.string().min(1).max(100).optional(),
+    gif: sendGifInput.optional(),
   })
-  .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0 || Boolean(v.clipId), {
+  .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0 || Boolean(v.clipId) || Boolean(v.gif), {
     path: ["text"],
-    message: "Write a message, attach a file or choose a clip.",
+    message: "Write a message, attach a file or choose a clip or GIF.",
   });
 
 export const editMessageInput = z.object({ text: messageText });
