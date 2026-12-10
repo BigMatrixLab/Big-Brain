@@ -67,6 +67,7 @@ function channel(id: string, name: string, kind: ChannelSummary["kind"] = "compa
     unreadCount: 0,
     mentioned: false,
     muted: false,
+    notifyLevel: "mentions",
     archived: false,
     canArchive: false,
     canDelete: false,

@@ -42,6 +42,7 @@ export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | nul
   comment: "cards",
   direct_message: "messages",
   thread_reply: "messages",
+  channel_message: "messages",
   meeting_invite: "meeting_changes",
   meeting_changed: "meeting_changes",
   meeting_soon: "meeting_soon",

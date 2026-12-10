@@ -1,4 +1,5 @@
 import type {
+  ChatNotifyLevel,
   Page,
   ChannelDetail,
   ChannelGroups,
@@ -97,6 +98,8 @@ export interface ChatApi {
   /** Opens the DM with these people, creating it when it does not exist yet. */
   startDm(personIds: string[]): Promise<ChannelSummary>;
   mute(channelId: string, muted: boolean): Promise<ChannelSummary>;
+  /** Chooses which messages notify the signed-in person in this conversation. "nothing" is the same as muting it. */
+  setNotifyLevel(channelId: string, level: ChatNotifyLevel): Promise<ChannelSummary>;
   /**
    * Superadmins only: archives (read-only, kept and findable) or restores a
    * company or private channel. Project channels follow their project; DMs never archive.
@@ -202,6 +205,8 @@ interface ChatState {
   /** `${viewerId}:${channelId}` -> ISO time last read. Missing: read up to FIXTURE_NOW. */
   lastRead: Map<string, string>;
   muted: Set<string>;
+  /** `${viewerId}:${channelId}` -> "all" for people who asked to hear about every message. Mentions only is the default. */
+  notifyAll: Set<string>;
   clutter: Set<string>;
   /** Conversations where the simulated reply already arrived, per viewer. */
   simulated: Set<string>;
@@ -544,6 +549,7 @@ function seed(): ChatState {
     messages,
     lastRead,
     muted: new Set([key("usr_farhan", "ch_random")]),
+    notifyAll: new Set(),
     clutter: new Set(),
     simulated: new Set(),
   };
@@ -727,6 +733,7 @@ function summary(channel: StoredChannel, who: Person): ChannelSummary {
     unreadCount: unread.count,
     mentioned: unread.mentioned,
     muted: state.muted.has(key(who.id, channel.id)),
+    notifyLevel: state.muted.has(key(who.id, channel.id)) ? "nothing" : state.notifyAll.has(key(who.id, channel.id)) ? "all" : "mentions",
     archived: channel.archived,
     canArchive: who.level === "superadmin" && channel.kind !== "dm",
     canDelete: who.level === "superadmin" && (channel.kind === "company" || channel.kind === "private"),
@@ -1160,6 +1167,17 @@ export function mockChatApi(): ChatApi {
         const channel = readableChannel(channelId, who);
         if (muted) state.muted.add(key(who.id, channelId));
         else state.muted.delete(key(who.id, channelId));
+        state.notifyAll.delete(key(who.id, channelId));
+        return summary(channel, who);
+      }),
+
+    setNotifyLevel: (channelId, level) =>
+      mockWrite(() => {
+        const who = viewer();
+        const channel = readableChannel(channelId, who);
+        const k = key(who.id, channelId);
+        state.muted[level === "nothing" ? "add" : "delete"](k);
+        state.notifyAll[level === "all" ? "add" : "delete"](k);
         return summary(channel, who);
       }),
 
@@ -1364,6 +1382,7 @@ export function httpChatApi(http: Http): ChatApi {
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
     startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),
     mute: (channelId, muted) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { muted }),
+    setNotifyLevel: (channelId, level) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { notifyLevel: level }),
     setArchived: (channelId, archived) => http.post<ChannelSummary>(`${conv(channelId)}/${archived ? "archive" : "restore"}`),
     deleteChannel: async (channelId) => {
       await http.delete(conv(channelId));

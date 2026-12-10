@@ -119,7 +119,7 @@ export async function postMessage(
   const members =
     knownMembers ??
     (await db
-      .select({ userId: schema.conversationMembers.userId, muted: schema.conversationMembers.muted })
+      .select({ userId: schema.conversationMembers.userId, muted: schema.conversationMembers.muted, notifyLevel: schema.conversationMembers.notifyLevel })
       .from(schema.conversationMembers)
       .where(and(eq(schema.conversationMembers.conversationId, conv.id), isNull(schema.conversationMembers.leftAt)))
       .all());

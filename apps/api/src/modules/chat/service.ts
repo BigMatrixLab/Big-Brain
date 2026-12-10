@@ -114,8 +114,8 @@ export async function sendDirectMessages(c: Context<AppEnv>, input: { fromId: st
   for (const toId of recipients) {
     const conv = await openDm(db, from.id, [toId]);
     await postMessage(c, conv, from, { text: input.text }, [
-      { userId: from.id, muted: false },
-      { userId: toId, muted: false },
+      { userId: from.id, muted: false, notifyLevel: "mentions" },
+      { userId: toId, muted: false, notifyLevel: "mentions" },
     ]);
   }
 }

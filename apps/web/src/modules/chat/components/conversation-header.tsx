@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Archive,
   ArchiveRestore,
+  Bell,
   BellOff,
   Calendar,
   Ellipsis,
@@ -18,7 +19,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import type { ChannelDetail } from "@big-brain/types";
+import type { ChannelDetail, ChatNotifyLevel } from "@big-brain/types";
 import { Button, IconButton, Menu } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
@@ -33,6 +34,8 @@ interface ConversationHeaderProps {
   onToggleSearch: () => void;
   onOpenDialog: (dialog: ConversationDialog) => void;
   onToggleMute: () => void;
+  /** Chooses which messages notify the viewer here. */
+  onSetNotifyLevel: (level: ChatNotifyLevel) => void;
   onToggleClutter: () => void;
   onRestore: () => void;
   /** Opens the meeting form for this channel. Undefined when the viewer may not call that meeting. */
@@ -46,6 +49,7 @@ export function ConversationHeader({
   onToggleSearch,
   onOpenDialog,
   onToggleMute,
+  onSetNotifyLevel,
   onToggleClutter,
   onRestore,
   onScheduleMeeting,
@@ -66,6 +70,16 @@ export function ConversationHeader({
     { id: "pinned", label: `Pinned messages (${detail.pinnedCount})`, icon: Pin, onSelect: () => onOpenDialog("pinned") },
     ...(onScheduleMeeting ? [{ id: "meeting", label: "Schedule a meeting", description: "With this channel's members", icon: Calendar, onSelect: onScheduleMeeting }] : []),
     { kind: "separator" as const, id: "sep" },
+    ...(["all", "mentions", "nothing"] as const).map((level) => ({
+      kind: "radio" as const,
+      id: `notify-${level}`,
+      label: level === "all" ? "Notify for all messages" : level === "mentions" ? "Notify for mentions only" : "Notify for nothing",
+      description: level === "all" ? "A notification for every message here" : level === "mentions" ? "Mentions, replies in your threads and direct messages" : "No badge or push for new messages",
+      icon: level === "nothing" ? BellOff : Bell,
+      checked: detail.notifyLevel === level,
+      onSelect: () => onSetNotifyLevel(level),
+    })),
+    { kind: "separator" as const, id: "sep-notify" },
     {
       kind: "checkbox" as const,
       id: "clutter",

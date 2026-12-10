@@ -90,6 +90,7 @@ export async function buildSummaries(c: Context<AppEnv>, viewer: Viewer, entries
       unreadCount: member?.unreadCount ?? 0,
       mentioned: member?.mentioned ?? false,
       muted: member?.muted ?? false,
+      notifyLevel: member?.notifyLevel ?? "mentions",
       archived: conv.archivedAt !== null,
       canArchive: canArchiveConversation(conv, viewer),
       canDelete: canDeleteConversation(conv, viewer),

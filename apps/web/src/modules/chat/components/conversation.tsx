@@ -426,6 +426,7 @@ function ConversationReady({
           }}
           onOpenDialog={setDialog}
           onToggleMute={settings.toggleMute}
+          onSetNotifyLevel={settings.setNotifyLevel}
           onToggleClutter={settings.toggleClutter}
           onRestore={() => void settings.changeArchived(false)}
           onScheduleMeeting={meeting.onSchedule}

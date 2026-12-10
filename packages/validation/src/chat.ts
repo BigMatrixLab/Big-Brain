@@ -94,8 +94,8 @@ export const createConversationInput = z.discriminatedUnion("kind", [
 ]);
 
 export const conversationMeInput = z
-  .object({ muted: z.boolean().optional(), clearClutter: z.boolean().optional() })
-  .refine((v) => v.muted !== undefined || v.clearClutter !== undefined, { message: "Send muted or clearClutter." });
+  .object({ muted: z.boolean().optional(), notifyLevel: z.enum(["all", "mentions", "nothing"]).optional(), clearClutter: z.boolean().optional() })
+  .refine((v) => v.muted !== undefined || v.notifyLevel !== undefined || v.clearClutter !== undefined, { message: "Send muted, notifyLevel or clearClutter." });
 
 const categoryName = z.string().trim().min(1, "Name the category.").max(40, "Keep the name under 40 characters.");
 

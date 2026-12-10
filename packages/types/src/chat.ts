@@ -17,6 +17,8 @@ export interface ChatPerson extends PersonRef {
 }
 
 /** One row in the channel list. */
+export type ChatNotifyLevel = "all" | "mentions" | "nothing";
+
 export interface ChannelSummary {
   id: string;
   kind: ChannelKind;
@@ -35,6 +37,8 @@ export interface ChannelSummary {
   mentioned: boolean;
   /** No push or badge for this conversation. Unread still shows, muted. */
   muted: boolean;
+  /** Which messages notify the viewer here. "nothing" is the same as muted. */
+  notifyLevel: ChatNotifyLevel;
   /** Channels are archived, never deleted. Read only. */
   archived: boolean;
   /**

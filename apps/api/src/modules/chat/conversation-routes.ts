@@ -203,15 +203,17 @@ conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
   const { conv, member } = await requireAccess(c, viewer, c.req.param("id"));
   const input = await parseBody(c, conversationMeInput);
   const now = Date.now();
-  const changes: Partial<Pick<MemberRow, "muted" | "clearClutter">> = {};
-  if (input.muted !== undefined) changes.muted = input.muted;
+  const changes: Partial<Pick<MemberRow, "muted" | "notifyLevel" | "clearClutter">> = {};
+  // Muted and the level are one setting: muted means "nothing", and unmuting goes back to the default.
+  const level = input.notifyLevel ?? (input.muted === undefined ? undefined : input.muted ? "nothing" : "mentions");
+  if (level !== undefined) Object.assign(changes, { notifyLevel: level, muted: level === "nothing" });
   if (input.clearClutter !== undefined) changes.clearClutter = input.clearClutter;
   await c.var.db
     .insert(m)
     .values({ ...defaultRow(conv.id, viewer.id, now), ...changes })
     .onConflictDoUpdate({ target: [m.conversationId, m.userId], set: { ...changes, leftAt: null } });
   const updated: MemberRow = { ...(member ?? ({ ...defaultRow(conv.id, viewer.id, now), lastReadMessageId: null, leftAt: null } as MemberRow)), ...changes };
-  if (input.muted === undefined) return c.json({ clearClutter: updated.clearClutter });
+  if (level === undefined) return c.json({ clearClutter: updated.clearClutter });
   return c.json((await buildSummaries(c, viewer, [{ conv, member: updated }]))[0]);
 });
 

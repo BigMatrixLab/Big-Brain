@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: choose how a channel notifies you from its options menu: all messages, mentions only (the default) or nothing. Nothing is the same as mute. All messages sends a notification for every message in that channel.
 - Chat: Save message in the message menu, and a Saved entry at the top of the chat list. Your saved messages show newest first with the channel, author and a short excerpt; Open message jumps to it. Only you see the list. A message deleted later shows as "Message deleted".
 - Chat: Mark as unread in the message menu. The channel shows unread again from that message and stays unread until you leave and come back.
 - Meetings: the default waiting-room poster has a new look: soft glowing background, dotted texture, large title and glass countdown tiles. The "Make a poster with AI" instructions now ask for a trendy designed style (editorial type, mesh gradients, glass cards, layered shapes) instead of plain colours.

@@ -704,3 +704,34 @@ describe("saved messages", () => {
     expect((await call("PUT", `/api/v1/messages/${secret.id}/saved`, { as: "usr_farhan" })).status).toBe(204);
   });
 });
+
+describe("notification level", () => {
+  const kindsFor = async (userId: string, marker: string) =>
+    (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, userId)).all()).filter((n) => JSON.stringify(n.payload).includes(marker)).map((n) => n.kind);
+  const setLevel = (as: string, level: string) => json<{ notifyLevel: string; muted: boolean }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as, body: { notifyLevel: level } });
+
+  it("keeps muted and the level as one setting", async () => {
+    expect(await setLevel("usr_farhan", "nothing")).toMatchObject({ notifyLevel: "nothing", muted: true });
+    expect(await setLevel("usr_farhan", "all")).toMatchObject({ notifyLevel: "all", muted: false });
+    const unmuted = await json<{ notifyLevel: string; muted: boolean }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { muted: true } });
+    expect(unmuted).toMatchObject({ notifyLevel: "nothing", muted: true });
+    expect(await json<{ notifyLevel: string }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { muted: false } })).toMatchObject({ notifyLevel: "mentions" });
+    expect((await call("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { notifyLevel: "loud" } })).status).toBe(400);
+    expect((await call("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_nadia", body: { notifyLevel: "all" } })).status).toBe(403);
+  });
+
+  it("tells people about every message only when they chose all, and nobody who chose nothing", async () => {
+    await setLevel("usr_farhan", "all");
+    await setLevel("usr_rafi", "nothing");
+    await send("usr_misbah", "ch_scriptor", { text: "levelmarker plain message" });
+    await send("usr_misbah", "ch_scriptor", { text: "levelmarker2 hello @Farhan @Rafi" });
+    expect(await kindsFor("usr_farhan", "levelmarker plain")).toEqual(["channel_message"]);
+    expect(await kindsFor("usr_rafi", "levelmarker plain")).toEqual([]);
+    // A mention beats "all messages", so Farhan gets one notification, and Rafi's nothing still holds.
+    expect(await kindsFor("usr_farhan", "levelmarker2")).toEqual(["mention"]);
+    expect(await kindsFor("usr_rafi", "levelmarker2")).toEqual([]);
+    expect(await kindsFor("usr_imran", "levelmarker plain")).toEqual([]);
+    await setLevel("usr_farhan", "mentions");
+    await setLevel("usr_rafi", "mentions");
+  });
+});
