@@ -115,3 +115,14 @@ export const chatCategories = sqliteTable("chat_categories", {
   updatedAt: integer("updated_at").notNull(),
   deletedAt: integer("deleted_at"),
 });
+
+/** How many urgent messages a person sent on a Dhaka day. The limit is 5 a day, so urgent keeps meaning something. */
+export const urgentUses = sqliteTable(
+  "urgent_uses",
+  {
+    userId: text("user_id").notNull(),
+    day: text("day").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);

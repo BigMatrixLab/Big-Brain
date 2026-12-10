@@ -46,6 +46,7 @@ function record(id: string, createdAt: string, extra: Partial<ChatMessageRecord>
     deletedAt: null,
     seenCount: null,
     secretTo: null,
+    urgent: false,
     ...extra,
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Lock, Quote, Video, X } from "lucide-react";
+import { CircleAlert, Lock, Quote, Video, X } from "lucide-react";
 import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
@@ -60,7 +60,7 @@ export interface MessageComposerProps {
    * Sends. Return nothing to clear the text at once (the log shows Sending and
    * Retry); return a promise to keep the text until it resolves, and on failure.
    */
-  onSend: (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[] }) => void | Promise<void>;
+  onSend: (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[]; urgent?: boolean }) => void | Promise<void>;
   /** Offers /secret: the next message is seen only by the people chosen. Not for threads or direct messages. */
   allowSecret?: boolean;
   /** A message being quoted. Its first lines go above the next message as a quote. */
@@ -116,6 +116,7 @@ export function MessageComposer({
   const [pollOpen, setPollOpen] = useState(false);
   const [secretOpen, setSecretOpen] = useState(false);
   const [secret, setSecret] = useState<string[] | null>(null);
+  const [urgent, setUrgent] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [slashClosed, setSlashClosed] = useState(false);
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
@@ -153,6 +154,7 @@ export function MessageComposer({
   if (onSendPoll) available.add("poll");
   if (onSendClip) available.add("gif");
   if (allowSecret) available.add("secret");
+  available.add("urgent");
   const slash = slashQuery(draftText);
   if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
     for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
@@ -165,6 +167,7 @@ export function MessageComposer({
     if (id === "poll") setPollOpen(true);
     else if (id === "gif") setClipsOpen(true);
     else if (id === "secret") setSecretOpen(true);
+    else if (id === "urgent") setUrgent(true);
   };
 
   const pick = (s: Suggestion | undefined) => {
@@ -255,9 +258,11 @@ export function MessageComposer({
       .filter((f) => ids.includes(f.id))
       .map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file }));
     const quoted = quote ? `${quoteBlock(quote)}\n\n${text}` : text;
-    const result = onSend(quoted, chosen, secret ? { secretTo: secret } : undefined);
+    const options = { ...(secret ? { secretTo: secret } : {}), ...(urgent ? { urgent: true } : {}) };
+    const result = onSend(quoted, chosen, Object.keys(options).length > 0 ? options : undefined);
     const clear = () => {
       setSecret(null);
+      setUrgent(false);
       onClearQuote?.();
       setRestoredFor(null);
       setFiles((current) => current.filter((f) => !ids.includes(f.id)));
@@ -322,6 +327,13 @@ export function MessageComposer({
             Replying to {quote.name}: {quote.text}
           </span>
           <IconButton label="Remove the quote" icon={X} size="sm" onClick={() => onClearQuote?.()} />
+        </div>
+      ) : null}
+      {urgent ? (
+        <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
+          <CircleAlert className="bb-ico text-danger" aria-hidden />
+          <span>Urgent: everyone who can see your next message is notified, even if they muted this. 5 a day.</span>
+          <IconButton label="Send as a normal message" icon={X} size="sm" onClick={() => setUrgent(false)} />
         </div>
       ) : null}
       {secret ? (

@@ -53,11 +53,23 @@ export async function messageNotifications(
   }
   const mentioned = new Set(open(mentionAudience));
   const items: BatchItem<"sqlite">[] = [];
-  const send = async (kind: "mention" | "thread_reply" | "direct_message" | "channel_message", recipients: string[], title: string) => {
+  const send = async (kind: "mention" | "thread_reply" | "direct_message" | "channel_message" | "urgent_message", recipients: string[], title: string) => {
     if (recipients.length === 0) return;
     items.push(...(await notifyItems(db, env, { recipientIds: recipients, kind, title, body, link, actorId: author.id, push: true })));
   };
 
+  // Urgent goes to everyone who can see the message and ignores their level and mute. They get this one notification instead of the usual ones.
+  if (meta.urgent) {
+    let everyone: string[];
+    if (conv.kind === "company" && !audience) {
+      everyone = (await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.status, "active")).all()).map((u) => u.id);
+    } else {
+      everyone = [...memberIds];
+    }
+    const recipients = [...new Set(everyone)].filter((id) => id !== author.id && (!audience || audience.has(id)));
+    await send("urgent_message", recipients, `${author.name} sent an urgent message${where}`);
+    return items;
+  }
   if (conv.kind === "dm") {
     await send("direct_message", open(memberIds), `${author.name} sent you a message`);
     return items;

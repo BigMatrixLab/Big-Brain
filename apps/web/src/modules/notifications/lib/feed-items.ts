@@ -23,6 +23,7 @@ export const FEED_KIND: Record<NotificationKind, FeedKind> = {
   direct_message: "message",
   thread_reply: "message",
   channel_message: "message",
+  urgent_message: "message",
   meeting_invite: "meeting",
   meeting_changed: "meeting",
   meeting_soon: "meeting",

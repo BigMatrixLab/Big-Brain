@@ -25,6 +25,8 @@ export type MessageRow = {
   created_at: number;
   /** Secret messages: JSON array of the person ids who can see it (the author included). Null for everyone. */
   audience: string | null;
+  /** 1 when the author marked it urgent: it reaches everyone however they set notifications. */
+  urgent: number;
 };
 
 export type ReactionRow = { message_id: string; user_id: string; emoji: string; reacted_at: number };
@@ -35,7 +37,7 @@ CREATE TABLE IF NOT EXISTS messages (
   body TEXT NOT NULL, mentions TEXT NOT NULL DEFAULT '[]', mentions_everyone INTEGER NOT NULL DEFAULT 0,
   is_emoji_only INTEGER NOT NULL DEFAULT 0, is_bot INTEGER NOT NULL DEFAULT 0, media TEXT,
   attachments TEXT NOT NULL DEFAULT '[]', thread_root_id TEXT, also_in_channel INTEGER NOT NULL DEFAULT 0,
-  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL, audience TEXT
+  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL, audience TEXT, urgent INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS messages_created_idx ON messages (created_at, id);
 CREATE INDEX IF NOT EXISTS messages_thread_idx ON messages (thread_root_id, created_at);
@@ -57,7 +59,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 const COLUMNS =
-  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at, audience";
+  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at, audience, urgent";
 
 const IN_CHANNEL = "(thread_root_id IS NULL OR also_in_channel = 1)";
 
@@ -87,6 +89,7 @@ export class ConversationStore {
     // Older conversations were created before secret messages.
     const columns = this.sql.exec<{ name: string }>("PRAGMA table_info(messages)").toArray();
     if (!columns.some((c) => c.name === "audience")) this.sql.exec("ALTER TABLE messages ADD COLUMN audience TEXT");
+    if (!columns.some((c) => c.name === "urgent")) this.sql.exec("ALTER TABLE messages ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0");
   }
 
   getMeta(key: string): string | null {
@@ -116,9 +119,9 @@ export class ConversationStore {
 
   insert(m: MessageRow, emojiOnly: boolean): void {
     this.sql.exec(
-      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(19)})`,
+      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(20)})`,
       m.id, m.author_id, m.client_id, m.kind, m.system_event, m.body, m.mentions, m.mentions_everyone, m.is_bot,
-      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at, m.audience,
+      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at, m.audience, m.urgent,
       emojiOnly ? 1 : 0,
     );
   }

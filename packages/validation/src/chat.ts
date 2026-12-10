@@ -63,6 +63,8 @@ export const sendMessageInput = z
     poll: sendPollInput.optional(),
     /** Secret message: the people who may see it. The sender always can. */
     secretTo: z.array(z.string().min(1).max(100)).min(1, "Choose at least one person.").max(100).optional(),
+    /** Urgent: notifies everyone who can see it, whatever their notification level. Five a day. */
+    urgent: z.boolean().optional(),
   })
   .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0 || Boolean(v.clipId) || Boolean(v.gif) || Boolean(v.poll), {
     path: ["text"],

@@ -211,6 +211,7 @@ function ConversationReady({
           gif: message.gif,
           poll: message.poll,
           secretTo: message.secretTo,
+          ...(message.urgent ? { urgent: true } : {}),
         })
         .then((record) => {
           setPending((list) => list.filter((m) => m.clientId !== message.clientId));
@@ -224,7 +225,7 @@ function ConversationReady({
     [channelId, upsert],
   );
 
-  const send = (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[] }) => {
+  const send = (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[]; urgent?: boolean }) => {
     const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
     const message: PendingMessage = {
       clientId,
@@ -233,6 +234,7 @@ function ConversationReady({
       createdAt: new Date().toISOString(),
       status: "sending",
       ...(options?.secretTo ? { secretTo: options.secretTo } : {}),
+      ...(options?.urgent ? { urgent: true } : {}),
     };
     stick.current = true;
     setPending((list) => [...list, message]);

@@ -17,6 +17,9 @@ export interface ChatPerson extends PersonRef {
 }
 
 /** One row in the channel list. */
+/** How many urgent messages one person may send a day. */
+export const URGENT_PER_DAY = 5;
+
 export type ChatNotifyLevel = "all" | "mentions" | "nothing";
 
 export interface ChannelSummary {
@@ -237,6 +240,8 @@ export interface ChatMessageRecord {
   seenCount: number | null;
   /** Secret message: the ids of everyone who can see it (the sender included). Null when everyone can. */
   secretTo: string[] | null;
+  /** Marked urgent by its author: it reached everyone who can see it, whatever their notification settings. */
+  urgent: boolean;
 }
 
 export type ChatMessagePage = Page<ChatMessageRecord>;
@@ -286,6 +291,8 @@ export interface SendMessageInput {
   poll?: SendPollInput;
   /** Secret message: only these people (and you) can see it. Not for direct messages. */
   secretTo?: string[];
+  /** Notify everyone who can see it, whatever their notification level. Five a day each. */
+  urgent?: boolean;
 }
 
 export interface CreateChannelInput {

@@ -18,7 +18,7 @@ export interface DoBase {
 
 export type DoOp =
   | { op: "messages"; before?: string }
-  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[] }
+  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[]; urgent?: boolean }
   | { op: "system"; event: ChatSystemEvent; text: string }
   | { op: "edit"; messageId: string; text: string }
   | { op: "delete"; messageId: string }
@@ -50,6 +50,8 @@ export interface WriteMeta {
   threadParticipantIds: string[];
   /** Secret message: only these people see it, so only they are counted and notified. Null for everyone. */
   audienceIds: string[] | null;
+  /** The author marked it urgent: notify everyone who can see it, whatever their notification level. */
+  urgent: boolean;
 }
 
 export interface DoWriteResult {

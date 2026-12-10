@@ -735,3 +735,32 @@ describe("notification level", () => {
     await setLevel("usr_rafi", "mentions");
   });
 });
+
+describe("urgent messages", () => {
+  const kindsFor = async (userId: string, marker: string) =>
+    (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, userId)).all()).filter((n) => JSON.stringify(n.payload).includes(marker)).map((n) => n.kind);
+
+  it("reaches everyone who can see it, even people who muted the channel, with one notification each", async () => {
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { notifyLevel: "nothing" } });
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "urgentmarker server is down @Farhan", urgent: true });
+    expect(sent.urgent).toBe(true);
+    expect(await kindsFor("usr_rafi", "urgentmarker")).toEqual(["urgent_message"]);
+    expect(await kindsFor("usr_farhan", "urgentmarker")).toEqual(["urgent_message"]);
+    expect(await kindsFor("usr_misbah", "urgentmarker")).toEqual([]);
+    expect(await kindsFor("usr_nadia", "urgentmarker")).toEqual([]); // not in the project
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { notifyLevel: "mentions" } });
+  });
+
+  it("stays inside the audience of a secret message", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "urgentsecret now", urgent: true, secretTo: ["usr_farhan"] });
+    expect(await kindsFor("usr_farhan", "urgentsecret")).toEqual(["urgent_message"]);
+    expect(await kindsFor("usr_rafi", "urgentsecret")).toEqual([]);
+  });
+
+  it("allows five a day and then asks to send a normal message", async () => {
+    for (let i = 0; i < 5; i += 1) await send("usr_imran", "ch_scriptor", { text: `urgent limit ${i}`, urgent: true });
+    const res = await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_imran", body: { text: "one too many", urgent: true } });
+    expect(res.status).toBe(429);
+    expect((await send("usr_imran", "ch_scriptor", { text: "a normal message still works" })).urgent).toBe(false);
+  });
+});

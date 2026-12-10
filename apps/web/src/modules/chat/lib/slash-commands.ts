@@ -1,6 +1,6 @@
 /** Chat slash commands: typing "/" at the start of an empty-looking message opens this list. */
 
-export type SlashCommandId = "poll" | "gif" | "secret";
+export type SlashCommandId = "poll" | "gif" | "secret" | "urgent";
 
 export interface SlashCommand {
   id: SlashCommandId;
@@ -13,6 +13,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { id: "poll", name: "poll", help: "Ask the channel a question" },
   { id: "gif", name: "gif", help: "Send a GIF or a meme" },
   { id: "secret", name: "secret", help: "Choose who can see your next message" },
+  { id: "urgent", name: "urgent", help: "Notify everyone about your next message, even if they muted this" },
 ];
 
 /** "/po" gives ["poll"]. Null when the text is not a command being typed (it must be only "/" and letters). */

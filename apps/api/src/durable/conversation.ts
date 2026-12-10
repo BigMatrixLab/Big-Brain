@@ -155,6 +155,7 @@ export class Conversation extends DurableObject<Env> {
       mentionsEveryone: row.mentions_everyone === 1,
       threadParticipantIds,
       audienceIds: row.audience === null ? null : (JSON.parse(row.audience) as string[]),
+      urgent: row.urgent === 1,
     };
   }
 
@@ -199,6 +200,7 @@ export class Conversation extends DurableObject<Env> {
       deleted_by: null,
       created_at: createdAt,
       audience: audience ? JSON.stringify(audience) : null,
+      urgent: req.urgent ? 1 : 0,
     };
     this.store.insert(row, isEmojiOnly(text));
     const participants = root
@@ -231,6 +233,7 @@ export class Conversation extends DurableObject<Env> {
       deleted_by: null,
       created_at: createdAt,
       audience: null,
+      urgent: 0,
     };
     this.store.insert(row, false);
     await this.broadcast(req, [row], "message");

@@ -197,6 +197,8 @@ interface StoredMessage {
   votes?: Record<string, number[]>;
   /** Secret message: who can see it (the sender included). */
   secretTo?: string[];
+  /** Marked urgent by its author. */
+  urgent?: boolean;
 }
 
 interface ChatState {
@@ -695,6 +697,7 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
     deletedAt: m.deletedAt,
     seenCount,
     secretTo: m.secretTo ?? null,
+    urgent: m.urgent ?? false,
   };
 }
 
@@ -923,6 +926,7 @@ export function mockChatApi(): ChatApi {
           deletedAt: null,
           clientId: input.clientId,
           secretTo: secret,
+          ...(input.urgent ? { urgent: true } : {}),
         };
         state.messages.push(message);
         state.lastRead.set(key(who.id, channelId), message.createdAt);

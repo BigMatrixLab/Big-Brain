@@ -118,5 +118,6 @@ export function toRecord(m: MessageRow, viewerId: string, data: RenderData): Cha
     deletedAt: m.deleted_at === null ? null : new Date(m.deleted_at).toISOString(),
     seenCount,
     secretTo: m.audience === null ? null : parseIds(m.audience),
+    urgent: m.urgent === 1,
   };
 }
