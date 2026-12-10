@@ -18,7 +18,7 @@ export interface DoBase {
 
 export type DoOp =
   | { op: "messages"; before?: string }
-  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string }
+  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[] }
   | { op: "system"; event: ChatSystemEvent; text: string }
   | { op: "edit"; messageId: string; text: string }
   | { op: "delete"; messageId: string }
@@ -46,6 +46,8 @@ export interface WriteMeta {
   mentionsEveryone: boolean;
   /** Thread replies: the root's author and everyone who already replied. */
   threadParticipantIds: string[];
+  /** Secret message: only these people see it, so only they are counted and notified. Null for everyone. */
+  audienceIds: string[] | null;
 }
 
 export interface DoWriteResult {

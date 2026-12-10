@@ -304,6 +304,42 @@ describe("editing, deleting and reacting", () => {
   });
 });
 
+describe("secret messages", () => {
+  const list = (as: string) => json<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", { as });
+
+  it("shows a secret message only to the people chosen, in every way a message can be read", async () => {
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "secret plan alpha", secretTo: ["usr_farhan"] });
+    expect(sent.secretTo?.sort()).toEqual(["usr_farhan", "usr_misbah"]);
+    const seenBy = async (as: string) => (await list(as)).items.some((m) => m.id === sent.id);
+    expect(await seenBy("usr_misbah")).toBe(true);
+    expect(await seenBy("usr_farhan")).toBe(true);
+    expect(await seenBy("usr_rafi")).toBe(false);
+
+    // Search, reactions, thread and pins read as "not found" for someone outside.
+    const hits = await json<ChatMessageRecord[]>("GET", "/api/v1/conversations/ch_scriptor/pins", { as: "usr_rafi" });
+    expect(hits.some((m) => m.id === sent.id)).toBe(false);
+    expect((await call("POST", `/api/v1/messages/${sent.id}/reactions`, { as: "usr_rafi", body: { emoji: "👍" } })).status).toBe(404);
+    expect((await call("GET", `/api/v1/messages/${sent.id}/thread`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("POST", `/api/v1/messages/${sent.id}/pin`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("DELETE", `/api/v1/messages/${sent.id}`, { as: "usr_rafi" })).status).toBe(404);
+  });
+
+  it("keeps replies secret to the same people and refuses people outside the conversation", async () => {
+    const root = await send("usr_misbah", "ch_scriptor", { text: "secret root beta", secretTo: ["usr_farhan"] });
+    const reply = await send("usr_farhan", "ch_scriptor", { text: "secret reply beta", threadRootId: root.id, alsoInChannel: true });
+    expect(reply.secretTo?.sort()).toEqual(["usr_farhan", "usr_misbah"]);
+    expect((await list("usr_rafi")).items.some((m) => m.id === reply.id)).toBe(false);
+    await send("usr_rafi", "ch_scriptor", { text: "sneaky", threadRootId: root.id }, 404);
+    await send("usr_misbah", "ch_scriptor", { text: "nobody", secretTo: ["usr_does_not_exist"] }, 400);
+  });
+
+  it("does not add to anyone else's unread count", async () => {
+    const before = (await unreadOf("usr_rafi", "ch_scriptor"))?.unreadCount ?? 0;
+    await send("usr_misbah", "ch_scriptor", { text: "secret gamma", secretTo: ["usr_farhan"] });
+    expect((await unreadOf("usr_rafi", "ch_scriptor"))?.unreadCount ?? 0).toBe(before);
+  });
+});
+
 describe("threads", () => {
   it("keeps a reply out of the channel unless it is also sent there, and counts replies on the root", async () => {
     const root = await send("usr_misbah", "ch_ledger", { text: "thread root" });

@@ -191,6 +191,7 @@ function ConversationReady({
           clipId: message.clip?.id,
           gif: message.gif,
           poll: message.poll,
+          secretTo: message.secretTo,
         })
         .then((record) => {
           setPending((list) => list.filter((m) => m.clientId !== message.clientId));
@@ -204,7 +205,7 @@ function ConversationReady({
     [channelId, upsert],
   );
 
-  const send = (text: string, attachments: ChatAttachmentInput[]) => {
+  const send = (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[] }) => {
     const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
     const message: PendingMessage = {
       clientId,
@@ -212,6 +213,7 @@ function ConversationReady({
       attachments: attachments.map((a, i) => ({ ...a, id: `${clientId}-${i}` })),
       createdAt: new Date().toISOString(),
       status: "sending",
+      ...(options?.secretTo ? { secretTo: options.secretTo } : {}),
     };
     stick.current = true;
     setPending((list) => [...list, message]);
@@ -449,6 +451,7 @@ function ConversationReady({
                 disabled={!detail.canPost}
                 disabledReason={detail.postRestriction}
                 onSend={send}
+                allowSecret={detail.kind !== "dm"}
                 onSendClip={sendClip}
                 onSendGif={sendGif}
                 onSendPoll={sendPoll}

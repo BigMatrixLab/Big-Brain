@@ -77,7 +77,7 @@ async function setDeleted(c: Context<AppEnv>, op: "delete" | "restore") {
   const { conv } = await requireMessageAccess(c, viewer, messageId);
   const { record, meta } = await callConversation<DoWriteResult>(c, conv.id, viewer.id, { op, messageId });
   if (meta.created && meta.inChannel) {
-    await c.var.db.batch([unreadAdjustment(c.var.db, conv, viewer.id, meta.createdAt, op === "delete" ? -1 : 1)]);
+    await c.var.db.batch([unreadAdjustment(c.var.db, conv, viewer.id, meta.createdAt, op === "delete" ? -1 : 1, meta.audienceIds)]);
   }
   return c.json(record);
 }

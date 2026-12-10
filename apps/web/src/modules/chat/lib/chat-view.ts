@@ -53,6 +53,8 @@ export interface PendingMessage {
   gif?: SendGifInput;
   /** A poll, sent with empty text. */
   poll?: SendPollInput;
+  /** Secret message: who can see it. */
+  secretTo?: string[];
 }
 
 export const DELETED_TEXT = "Message deleted";

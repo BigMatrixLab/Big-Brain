@@ -51,6 +51,7 @@ export async function seedConversation(env: Env, store: ConversationStore, conve
       deleted_at: null,
       deleted_by: null,
       created_at: createdAt,
+      audience: null,
     };
     writes.push(() => {
       store.insert(row, isEmojiOnly(text));

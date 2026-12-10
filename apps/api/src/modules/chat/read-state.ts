@@ -31,8 +31,10 @@ export function upsertReadRow(db: Db, conv: Pick<ConversationRow, "id" | "kind">
 export function newMessageStatements(db: Db, conv: ConversationRow, authorId: string, meta: WriteMeta, messageId: string): Statements {
   const items: BatchItem<"sqlite">[] = [];
   if (meta.inChannel) {
-    items.push(db.update(schema.conversations).set({ lastMessageAt: meta.createdAt }).where(eq(schema.conversations.id, conv.id)));
-    const others = and(eq(m.conversationId, conv.id), ne(m.userId, authorId), isNull(m.leftAt));
+    // A secret message does not move the channel's last-message time or anyone else's unread count outside its audience.
+    if (!meta.audienceIds) items.push(db.update(schema.conversations).set({ lastMessageAt: meta.createdAt }).where(eq(schema.conversations.id, conv.id)));
+    const everyoneElse = and(eq(m.conversationId, conv.id), ne(m.userId, authorId), isNull(m.leftAt));
+    const others = meta.audienceIds ? and(everyoneElse, inArray(m.userId, meta.audienceIds.slice(0, 100))) : everyoneElse;
     items.push(db.update(m).set({ unreadCount: sql`${m.unreadCount} + 1` }).where(others));
     if (meta.mentionsEveryone) items.push(db.update(m).set({ mentioned: true }).where(others));
     else if (meta.mentionIds.length > 0) items.push(db.update(m).set({ mentioned: true }).where(and(others, inArray(m.userId, meta.mentionIds.slice(0, 50)))));
@@ -42,9 +44,10 @@ export function newMessageStatements(db: Db, conv: ConversationRow, authorId: st
 }
 
 /** A delete or undo of a message that others may not have read yet: -1 or +1 on their unread count. */
-export function unreadAdjustment(db: Db, conv: Pick<ConversationRow, "id">, authorId: string, createdAt: number, delta: 1 | -1): BatchItem<"sqlite"> {
+export function unreadAdjustment(db: Db, conv: Pick<ConversationRow, "id">, authorId: string, createdAt: number, delta: 1 | -1, audienceIds: string[] | null = null): BatchItem<"sqlite"> {
+  const who = audienceIds ? inArray(m.userId, audienceIds.slice(0, 100)) : undefined;
   return db
     .update(m)
     .set({ unreadCount: sql`max(${m.unreadCount} + ${delta}, 0)` })
-    .where(and(eq(m.conversationId, conv.id), ne(m.userId, authorId), isNull(m.leftAt), or(isNull(m.lastReadAt), lt(m.lastReadAt, createdAt))));
+    .where(and(eq(m.conversationId, conv.id), ne(m.userId, authorId), isNull(m.leftAt), or(isNull(m.lastReadAt), lt(m.lastReadAt, createdAt)), who));
 }

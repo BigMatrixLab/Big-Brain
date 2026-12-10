@@ -61,6 +61,8 @@ export const sendMessageInput = z
     clipId: z.string().min(1).max(100).optional(),
     gif: sendGifInput.optional(),
     poll: sendPollInput.optional(),
+    /** Secret message: the people who may see it. The sender always can. */
+    secretTo: z.array(z.string().min(1).max(100)).min(1, "Choose at least one person.").max(100).optional(),
   })
   .refine((v) => v.text.trim().length > 0 || (v.attachments?.length ?? 0) > 0 || Boolean(v.clipId) || Boolean(v.gif) || Boolean(v.poll), {
     path: ["text"],
