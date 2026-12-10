@@ -2,7 +2,7 @@
 
 import { useRef, useState, type MouseEvent } from "react";
 import { ChevronRight, CircleAlert, Eye, FolderInput, FolderOpen, FolderPlus, FolderUp, Grid2x2, Info, List, Lock, Pencil, RotateCcw, Share2, Trash2 } from "lucide-react";
-import type { ExplorerFolder, ExplorerShareOwner, ExplorerShares, ExplorerView as ExplorerViewData, HubItem } from "@big-brain/types";
+import type { ExplorerFolder, ExplorerShareOwner, ExplorerShares, ExplorerView as ExplorerViewData, HubItem, HubItemRef } from "@big-brain/types";
 import { Button, EmptyState, LoadingRegion, Note, SegmentedControl, Skeleton, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -33,22 +33,46 @@ type Dialog =
 const fail = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
 /** The breadcrumb trail: whose explorer, then the folders down to this one. Each step takes dropped documents too. */
-function Trail({ view, label, onGo, onDropTo }: { view: ExplorerViewData; label: string; onGo: (folderId: string | null) => void; onDropTo: (folderId: string | null, payload: DragPayload) => void }) {
+export function Trail<R = HubItemRef>({
+  view,
+  label,
+  onGo,
+  onDropTo,
+}: {
+  view: { folders: readonly ExplorerFolder[]; folderId: string | null; readOnly: boolean };
+  label: string;
+  onGo: (folderId: string | null) => void;
+  onDropTo: (folderId: string | null, payload: DragPayload<R>) => void;
+}) {
   const trail = folderTrail(view.folders, view.folderId);
   const steps: { id: string | null; name: string }[] = [{ id: null, name: label }, ...trail.map((f) => ({ id: f.id, name: f.name }))];
   return (
     <nav aria-label="Folder path" className="min-w-0">
       <ol className="bb-crumbs bb-xtrail min-w-0 flex-wrap">
         {steps.map((step, i) => (
-          <TrailStep key={step.id ?? "top"} step={step} last={i === steps.length - 1} first={i === 0} canDrop={!view.readOnly} onGo={onGo} onDropTo={onDropTo} />
+          <TrailStep<R> key={step.id ?? "top"} step={step} last={i === steps.length - 1} first={i === 0} canDrop={!view.readOnly} onGo={onGo} onDropTo={onDropTo} />
         ))}
       </ol>
     </nav>
   );
 }
 
-function TrailStep({ step, last, first, canDrop, onGo, onDropTo }: { step: { id: string | null; name: string }; last: boolean; first: boolean; canDrop: boolean; onGo: (id: string | null) => void; onDropTo: (id: string | null, payload: DragPayload) => void }) {
-  const { props, over } = useDropTarget(canDrop && !last, (payload) => onDropTo(step.id, payload));
+function TrailStep<R>({
+  step,
+  last,
+  first,
+  canDrop,
+  onGo,
+  onDropTo,
+}: {
+  step: { id: string | null; name: string };
+  last: boolean;
+  first: boolean;
+  canDrop: boolean;
+  onGo: (id: string | null) => void;
+  onDropTo: (id: string | null, payload: DragPayload<R>) => void;
+}) {
+  const { props, over } = useDropTarget<R>(canDrop && !last, (payload) => onDropTo(step.id, payload));
   return (
     <li className="flex min-w-0 items-center gap-2" {...props}>
       {first ? null : <ChevronRight className="bb-ico" aria-hidden />}

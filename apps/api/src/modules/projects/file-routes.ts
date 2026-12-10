@@ -13,6 +13,7 @@ import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { ctx } from "./context";
+import { folderOf, placeStatement } from "./folders";
 import { activityItems } from "./history";
 import { assertEditable, projectAccess, type ProjectAccess } from "./service";
 import { runBatch } from "./util";
@@ -75,7 +76,8 @@ async function cardsOf(db: Db, projectId: string, only?: string): Promise<Map<st
   return out;
 }
 
-async function views(db: Db, origin: string, viewer: Viewer, access: ProjectAccess, rows: ProjectFileRow[], only?: string): Promise<ProjectFile[]> {
+/** Project file rows as the Files tab shows them. `only`: the cards of that one file (all files' cards otherwise). */
+export async function views(db: Db, origin: string, viewer: Viewer, access: ProjectAccess, rows: ProjectFileRow[], only?: string): Promise<ProjectFile[]> {
   const [cards, refs] = await Promise.all([cardsOf(db, access.projectId, only), loadPersonRefs(db, origin, rows.map((r) => r.uploadedBy))]);
   return rows.map((r) => ({
     id: r.id,
@@ -103,15 +105,20 @@ routes.get("/v1/projects/:id/files", async (c) => {
   return c.json({ items: await views(db, origin, viewer, access, rows), nextCursor: null });
 });
 
-/** Records an upload in the Files tab, on no card yet. Anyone who can edit the project. */
+/** Records an upload in the Files tab, on no card yet, in a folder or at the top level. Anyone who can edit the project. */
 routes.post("/v1/projects/:id/files", async (c) => {
   const { db, viewer, origin } = ctx(c);
   const access = await projectAccess(db, viewer, c.req.param("id"));
   assertEditable(access);
-  const { fileId } = await parseBody(c, projectFileBody);
+  const { fileId, folderId: folderParam } = await parseBody(c, projectFileBody);
+  const folderId = folderParam ? (await folderOf(db, access.projectId, folderParam)).id : null;
   const file = await ownUpload(db, viewer, fileId);
   const again = await fileForUpload(db, access.projectId, file.id);
-  if (again) return c.json((await views(db, origin, viewer, access, [again], again.id))[0]);
+  if (again) {
+    // A retried request: the file is recorded already; it still goes where it was meant to.
+    if (folderId) await placeStatement(db, access.projectId, "file", again.id, folderId);
+    return c.json((await views(db, origin, viewer, access, [again], again.id))[0]);
+  }
   const now = Date.now();
   const row: ProjectFileRow = {
     id: newId("pfl", now),
@@ -127,6 +134,7 @@ routes.post("/v1/projects/:id/files", async (c) => {
   };
   await runBatch(db, [
     db.insert(schema.projectFiles).values(row),
+    ...(folderId ? [placeStatement(db, access.projectId, "file", row.id, folderId)] : []),
     ...activityItems(db, { projectId: access.projectId, actorId: viewer.id, now, events: [{ kind: "file_added", summary: `uploaded ${row.name} to Files` }] }),
   ]);
   return c.json((await views(db, origin, viewer, access, [row], row.id))[0], 201);
@@ -157,6 +165,7 @@ routes.delete("/v1/projects/:id/files/:fileId", async (c) => {
   const refs = onCards.map((k) => k.ref);
   const items: BatchItem<"sqlite">[] = [
     db.update(schema.projectFiles).set({ deletedAt: now, deletedBy: viewer.id }).where(eq(schema.projectFiles.id, row.id)),
+    placeStatement(db, access.projectId, "file", row.id, null),
     ...(links.length > 0 ? [db.update(schema.cardAttachments).set({ deletedAt: now }).where(inArray(schema.cardAttachments.id, links.map((l) => l.id)))] : []),
     auditInsert(db, c, {
       actorId: viewer.id,

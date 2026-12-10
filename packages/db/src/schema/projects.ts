@@ -177,6 +177,39 @@ export const projectFiles = sqliteTable(
 );
 
 /**
+ * Folders of a project's Files tab, shared by everyone in the project. `parent_id` null is the top level. Deleting
+ * one is a hard delete (with the folders inside it); the files in it are soft-deleted at the same time.
+ */
+export const projectFolders = sqliteTable(
+  "project_folders",
+  {
+    id: id(),
+    projectId: text("project_id").notNull(),
+    parentId: text("parent_id"),
+    name: text("name").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("project_folders_project_idx").on(t.projectId, t.parentId)],
+);
+
+/**
+ * Which folder a project file ("file", a project_files id) or a project document ("document", a library_items id)
+ * sits in. No row: the top level. A document sits in a folder here only; the Documents page does not change.
+ */
+export const projectFolderItems = sqliteTable(
+  "project_folder_items",
+  {
+    projectId: text("project_id").notNull(),
+    itemKind: text("item_kind", { enum: ["file", "document"] }).notNull(),
+    itemId: text("item_id").notNull(),
+    folderId: text("folder_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.itemKind, t.itemId] }), index("project_folder_items_folder_idx").on(t.folderId)],
+);
+
+/**
  * A project file on a card: who put it there and when. Removing it from the card is soft (deleted_at); putting it
  * back revives the same row. The name, size and type repeat the project file's for the card view.
  */

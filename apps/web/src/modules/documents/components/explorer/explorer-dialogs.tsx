@@ -124,11 +124,14 @@ export function MoveDialog({
   folders,
   disabledIds,
   currentId,
+  rootLabel = "My documents (top level)",
   onClose,
   onPick,
 }: {
   title: string;
   folders: ExplorerFolder[];
+  /** The top level's row. */
+  rootLabel?: string;
   /** Folders that cannot be picked (a folder and what is inside it, when moving a folder). */
   disabledIds?: Set<string>;
   /** Where it is now. */
@@ -140,7 +143,7 @@ export function MoveDialog({
     await onPick(folderId);
     return true as const;
   });
-  const rows: { id: string | null; name: string; depth: number }[] = [{ id: null, name: "My documents (top level)", depth: 0 }];
+  const rows: { id: string | null; name: string; depth: number }[] = [{ id: null, name: rootLabel, depth: 0 }];
   const walk = (parentId: string | null, depth: number) => {
     for (const f of folders.filter((x) => x.parentId === parentId)) {
       rows.push({ id: f.id, name: f.name, depth });

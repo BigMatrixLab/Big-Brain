@@ -3,7 +3,7 @@
 import type { CSSProperties, MouseEvent } from "react";
 import { Ellipsis, Folder, Lock } from "lucide-react";
 import { formatDate } from "@big-brain/shared";
-import type { ExplorerFile, ExplorerFolder } from "@big-brain/types";
+import type { ExplorerFile, ExplorerFolder, HubItemRef } from "@big-brain/types";
 import { cx, IconButton, Menu, type MenuEntry } from "@big-brain/ui";
 import { fileIcon } from "../../lib/hub";
 import { startDrag, useDropTarget, type DragPayload } from "../../lib/explorer";
@@ -13,16 +13,26 @@ interface EntryBase {
   onContext: (event: MouseEvent, items: MenuEntry[]) => void;
 }
 
-export function FolderEntry({
+export function FolderEntry<R = HubItemRef>({
   folder,
   canEdit,
   onOpen,
   onDropTo,
   menu,
   onContext,
-}: EntryBase & { folder: ExplorerFolder; canEdit: boolean; onOpen: () => void; onDropTo: (payload: DragPayload) => void }) {
-  const { props, over } = useDropTarget(canEdit, onDropTo);
-  const sub = [folder.folderCount ? `${folder.folderCount} ${folder.folderCount === 1 ? "folder" : "folders"}` : null, `${folder.itemCount} ${folder.itemCount === 1 ? "document" : "documents"}`].filter(Boolean).join(" · ");
+  subtitle,
+}: EntryBase & {
+  folder: ExplorerFolder;
+  canEdit: boolean;
+  onOpen: () => void;
+  onDropTo: (payload: DragPayload<R>) => void;
+  /** What the folder holds, in words; Documents counts "documents" by default. */
+  subtitle?: string;
+}) {
+  const { props, over } = useDropTarget<R>(canEdit, onDropTo);
+  const sub =
+    subtitle ??
+    [folder.folderCount ? `${folder.folderCount} ${folder.folderCount === 1 ? "folder" : "folders"}` : null, `${folder.itemCount} ${folder.itemCount === 1 ? "document" : "documents"}`].filter(Boolean).join(" · ");
   return (
     <li
       className={cx("bb-xentry is-folder", over && "is-over")}
@@ -95,7 +105,8 @@ export function FileEntry({
   );
 }
 
-function EntryMenu({ label, items }: { label: string; items: MenuEntry[] }) {
+/** The "More" menu of an entry; nothing when it has no actions. */
+export function EntryMenu({ label, items }: { label: string; items: MenuEntry[] }) {
   if (items.length === 0) return null;
   return (
     <span className="bb-xentry__more">

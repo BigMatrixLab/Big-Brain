@@ -20,6 +20,9 @@ import { changesFor, projectFilesFor } from "./hub";
 import type { Viewer } from "../../common/session";
 import { titleFor, typeMap } from "./helpers";
 
+// For the projects module's Files tab: the organisation files linked to one project.
+export { projectDocuments } from "./hub";
+
 // Reads for the Document Hub: types, records, My documents, verify, and what the dashboards show.
 
 export type DocRow = typeof schema.documents.$inferSelect;

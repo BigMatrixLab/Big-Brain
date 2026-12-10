@@ -119,6 +119,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "voice.person_disconnected": { label: "Disconnected from a voice room", icon: LogOut, category: "other" },
   "voice.share_stopped": { label: "Screen share stopped by a moderator", icon: ScreenShareOff, category: "other" },
   "project.file_deleted": { label: "Project file deleted", icon: Trash2, category: "other" },
+  "project.folder_deleted": { label: "Project folder deleted with its files", icon: Trash2, category: "other" },
   "project.note_deleted": { label: "Project note deleted", icon: Trash2, category: "other" },
   "project.note_changed": { label: "Project note changed by someone else", icon: Trash2, category: "other" },
   "trash.restored": { label: "Restored from Trash", icon: Archive, category: "other" },

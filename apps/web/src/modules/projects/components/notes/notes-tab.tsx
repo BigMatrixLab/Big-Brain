@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, Copy, FileText, Plus, ScrollText, Upload } from "lucide-react";
 import type { Project, ProjectNote } from "@big-brain/types";
-import { Alert, cx, EmptyState, useToast } from "@big-brain/ui";
+import { Alert, Button, cx, EmptyState, IconButton, Panel, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { NoteEditor } from "./note-editor";
@@ -36,6 +36,7 @@ export function NotesTab({ project }: { project: Project }) {
   const [history, setHistory] = useState<ProjectNote | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const select = useCallback(
     (id: string | null) => {
@@ -143,6 +144,10 @@ export function NotesTab({ project }: { project: Project }) {
     });
   }
 
+  const pickFile = () => fileInput.current?.click();
+  const newNote = () => void guarded(() => { startNew(); select(null); });
+  // The empty list offers New note and Import itself; otherwise they sit in the header, also while loading or after an error.
+  const headerActions = canCreate && !(notes.status === "ready" && notes.data.length === 0);
   const showDetail = Boolean(editing || selectedId);
   const unknownNote = selectedId && notes.status === "ready" && !notes.data.some((n) => n.id === selectedId) ? selectedId : null;
 
@@ -152,8 +157,24 @@ export function NotesTab({ project }: { project: Project }) {
         <Alert tone="danger" urgent icon={CircleAlert} title={fileError} dismissLabel="Dismiss" onDismiss={() => setFileError(null)} />
       ) : null}
 
-      {/* One workspace: the list on the left, the note on the right (one at a time on smaller screens). */}
-      <div className={cx("bb-notes", showDetail && "has-detail")}>
+      {/* One card: the list on the left, a divider, the note on the right (one at a time on smaller screens). */}
+      <Panel
+        title="Notes"
+        headingLevel={2}
+        meta={notes.status === "ready" ? notes.data.length : undefined}
+        actions={
+          headerActions ? (
+            <>
+              <IconButton variant="ghost" size="sm" icon={Upload} label="Import .md file" onClick={pickFile} />
+              <Button size="sm" icon={Plus} onClick={newNote}>
+                New note
+              </Button>
+            </>
+          ) : undefined
+        }
+        className={cx("bb-notes", showDetail && "has-detail")}
+        bodyClassName="bb-notes__grid"
+      >
         {dragging ? (
           <div className="bb-notes__drop" aria-hidden>
             <span className="bb-notes__dropicon">
@@ -170,12 +191,11 @@ export function NotesTab({ project }: { project: Project }) {
           selectedId={selectedId}
           canCreate={canCreate}
           onSelect={(id) => void guarded(() => { setEditing(null); select(id); })}
-          onNew={() => void guarded(() => { startNew(); select(null); })}
-          onImport={(f) => void importFile(f)}
+          onNew={newNote}
+          onPickFile={pickFile}
         />
 
-        {/* A card like every other in the app (bb-panel bb-cut: Standard's paper card, FUI's frame and card code). */}
-        <section aria-label="Note" className={cx("bb-panel bb-cut bb-notes__doc", !showDetail && "hidden lg:flex")}>
+        <section aria-label="Note" className={cx("bb-notes__doc", !showDetail && "hidden lg:flex")}>
           {editing ? (
             <NoteEditor
               key={editing.kind === "edit" ? editing.note.id : `new-${editing.nonce}`}
@@ -230,7 +250,21 @@ export function NotesTab({ project }: { project: Project }) {
             </div>
           )}
         </section>
-      </div>
+      </Panel>
+
+      {canCreate ? (
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          accept=".md,.markdown,.txt,text/markdown,text/plain"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void importFile(file);
+          }}
+        />
+      ) : null}
 
       {history ? (
         <NoteHistory

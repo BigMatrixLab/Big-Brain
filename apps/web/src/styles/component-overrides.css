@@ -2339,18 +2339,30 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 
 
 /* ---------- Project Notes (modules/projects/components/notes) ----------
-   Two cards in the app's own style: the list is a Panel (its head holds New note and Import), the note is a
-   bb-panel bb-cut card (Standard's paper card; FUI's frame and card code). The rows are the app's list row
-   (bb-listrow), so they match every other list in both themes. On wide screens the list stays in view while a long
-   note scrolls; phones and tablets show one card at a time. The editor keeps its own framed box. */
-.bb-notes { --notes-bar: 56px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
-@media (min-width: 1024px) { .bb-notes { grid-template-columns: 20rem minmax(0, 1fr); } }
+   One Panel in the app's own style (its head holds the count, New note and Import). Its body is a grid: the list,
+   a divider, then the note. The rows are the app's list row (bb-listrow), so they match every other list in both
+   themes. On wide screens the list stays in view while a long note scrolls; phones and tablets show one column at
+   a time. The editor keeps its own framed box. */
+.bb-notes { --notes-bar: 56px; --notes-side: 20rem; --notes-rule: var(--separator); min-width: 0; }
+[data-theme="fui"] .bb-notes { --notes-rule: var(--hud-line); }
+/* Standard's .bb-panel clips with overflow: hidden, which turns it into a scroll box and stops the bar, the list and
+   the toolbar from sticking. overflow: clip keeps the rounded corners without that. */
+[data-theme="standard"] .bb-panel.bb-notes { overflow: clip; }
+/* The body grows with the note: no card height cap and no scroll arrow. */
+.bb-notes .bb-cardscroll.bb-notes__grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; min-width: 0; max-height: none; overflow: visible; }
+[data-theme="standard"] .bb-notes .bb-notes__grid { padding: 0; }
+/* The divider: a line down the whole body, between the list and the note. */
+@media (min-width: 1024px) {
+  .bb-notes .bb-cardscroll.bb-notes__grid { grid-template-columns: var(--notes-side) minmax(0, 1fr); min-height: min(76vh, 900px); background: linear-gradient(var(--notes-rule), var(--notes-rule)) var(--notes-side) 0 / 1px 100% no-repeat; background-origin: content-box; }
+}
 
-/* List card */
-.bb-notes__side { display: flex; flex-direction: column; min-width: 0; }
-.bb-notes__side > .bb-panel { width: 100%; }
-@media (min-width: 1024px) { .bb-notes__side { position: sticky; top: 0; } }
-.bb-notes__sidebody { display: flex; flex-direction: column; gap: 10px; }
+/* List column */
+.bb-notes__side { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 8px 20px 20px; }
+[data-theme="fui"] .bb-notes__side { padding: 0 0 8px; }
+@media (min-width: 1024px) {
+  .bb-notes__side { position: sticky; top: var(--notes-stick, 0px); align-self: start; }
+  [data-theme="fui"] .bb-notes__side { padding-right: 12px; }
+}
 .bb-notes__list { display: flex; flex-direction: column; min-width: 0; }
 .bb-notes__rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 [data-theme="standard"] .bb-notes__group { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; color: var(--text-muted); font: 600 12px/16px var(--font-body); }
@@ -2374,18 +2386,15 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-notes__rowmeta { display: flex !important; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
 .bb-notes__rowmeta .bb-ico { width: 13px; height: 13px; }
 
-/* Note card */
+/* Note column */
 .bb-notes__doc { position: relative; display: flex; flex-direction: column; min-width: 0; }
-/* Standard's .bb-panel clips with overflow: hidden, which turns it into a scroll box and stops the bar and the
-   toolbar from sticking. overflow: clip keeps the rounded corners without that. */
-[data-theme="standard"] .bb-panel.bb-notes__doc { overflow: clip; }
-@media (min-width: 1024px) { .bb-notes__doc { min-height: min(76vh, 900px); } }
+@media (min-width: 1024px) { [data-theme="fui"] .bb-notes__doc { padding-left: 1px; } }
 .bb-notes__page { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .bb-notes__bar { position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: var(--notes-bar); padding: 10px 24px; }
 /* From 768px the page scrolls inside <main>, which has 32px of top padding (md:pt-8 in app-shell.tsx). Sticky
    elements stop below that padding, so the note would show through the gap above the bar: pull the stop up by it. */
 @media (min-width: 768px) { .bb-notes { --notes-stick: -32px; } .bb-notes__bar { position: sticky; top: var(--notes-stick); } }
-[data-theme="standard"] .bb-notes__bar { border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px); box-shadow: inset 0 -0.5px 0 var(--separator); }
+[data-theme="standard"] .bb-notes__bar { background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px); box-shadow: inset 0 -0.5px 0 var(--separator); }
 [data-theme="fui"] .bb-notes__bar { padding: 8px 12px; background: var(--hud-panel-raised); }
 /* Reading and editing use the card's whole width with the same 24px padding all round, so nothing moves on Edit. */
 .bb-notes__body { display: flex; flex-direction: column; gap: 18px; width: 100%; min-width: 0; padding: 24px; }
@@ -2410,8 +2419,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-notes__ways .bb-ico { flex: none; width: 16px; height: 16px; color: var(--accent-text); }
 [data-theme="fui"] .bb-notes__ways li { border-radius: 0; background: var(--hud-btn); box-shadow: inset 3px 0 0 var(--hud-mark); }
 
-/* A file dragged over the tab: both cards become one drop target. */
-.bb-notes__drop { position: absolute; inset: -6px; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 2px dashed var(--accent); border-radius: var(--radius-xl, 16px); background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--accent-text); pointer-events: none; }
+/* A file dragged over the tab: the card's body becomes one drop target. */
+.bb-notes__drop { position: absolute; inset: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 2px dashed var(--accent); border-radius: var(--radius-xl, 16px); background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--accent-text); pointer-events: none; }
 .bb-notes__dropicon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: var(--accent-soft); }
 .bb-notes__dropicon .bb-ico { width: 22px; height: 22px; }
 [data-theme="fui"] :is(.bb-notes__drop, .bb-notes__dropicon) { border-radius: 0; }

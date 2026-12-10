@@ -375,11 +375,20 @@ function describe(item: HubItem, patch: HubItemPatch): string {
   return out.length ? out.join("; ") : "Saved without changes";
 }
 
+/** Organisation files linked to one project, for its Files tab. Never archived; confidential ones for Superadmins only. */
+export function mockProjectDocuments(projectId: string): HubItem[] {
+  return projectLibrary((id) => id === projectId, viewer().level === "superadmin");
+}
+
 /** Organisation files linked to the person's projects. Never confidential or archived. */
 export function mockProjectFilesFor(userId: string): HubItem[] {
   const mine = new Set<string>(projectSeeds.filter((p) => (p.memberIds as readonly string[]).includes(userId)).map((p) => p.id));
+  return projectLibrary((id) => mine.has(id));
+}
+
+function projectLibrary(wanted: (projectId: string) => boolean, confidential = false): HubItem[] {
   return state.library
-    .filter((l) => !l.confidential && !l.archived && l.projectId !== null && mine.has(l.projectId))
+    .filter((l) => (confidential || !l.confidential) && !l.archived && l.projectId !== null && wanted(l.projectId))
     .map((l) => ({
       kind: "library" as const,
       id: l.id,
@@ -394,7 +403,7 @@ export function mockProjectFilesFor(userId: string): HubItem[] {
       expiresOn: l.expiresOn,
       tags: state.tags.get(key("library", l.id)) ?? [],
       notes: l.notes,
-      confidential: false,
+      confidential: l.confidential,
       archived: false,
       status: null,
       referenceNumber: null,

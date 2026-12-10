@@ -1,4 +1,5 @@
 import type { EntityId, PersonRef } from "./core";
+import type { HubItem } from "./documents";
 import type { ProjectOrigin } from "./projects-hub";
 
 /** A person's role inside one project. Leads and the Overseer manage the project; there is exactly one Overseer. */
@@ -287,4 +288,66 @@ export interface ProjectFile {
   cards: ProjectFileCard[];
   /** The uploader, Admins and Superadmins may delete it, while the project is not archived. */
   canDelete: boolean;
+}
+
+// ---------- Files tab folders (shared by the whole project) ----------
+
+/**
+ * What the Files tab's folders hold: a project file, or a project document (an organisation file from the
+ * Documents page linked to this project; read-only here, never deleted from the project).
+ */
+export type ProjectEntryKind = "file" | "document";
+
+export interface ProjectEntryRef {
+  kind: ProjectEntryKind;
+  id: string;
+}
+
+/** A folder of the project's Files tab. Counts are what sits directly in it. */
+export interface ProjectFolder {
+  id: string;
+  parentId: string | null;
+  name: string;
+  /** Files and documents directly in it. */
+  itemCount: number;
+  /** Folders directly in it. */
+  folderCount: number;
+  fileCount: number;
+  documentCount: number;
+}
+
+export type ProjectExplorerEntry = { kind: "file"; id: string; file: ProjectFile } | { kind: "document"; id: string; document: HubItem };
+
+/** One folder level of the Files tab, with the project's whole folder tree. */
+export interface ProjectExplorerView {
+  folders: ProjectFolder[];
+  /** The folder shown; null is the top level. */
+  folderId: string | null;
+  /** Files and documents in it, by name (at most 300). */
+  entries: ProjectExplorerEntry[];
+  /** How many there are in all, when more than `entries`. */
+  total: number;
+}
+
+export interface CreateProjectFolderInput {
+  name: string;
+  parentId?: string | null;
+}
+
+export interface ProjectFolderPatch {
+  name?: string;
+  parentId?: string | null;
+}
+
+export interface ProjectPlaceInput {
+  items: ProjectEntryRef[];
+  /** null: back to the top level. */
+  folderId: string | null;
+}
+
+/** What deleting a folder removed: folders, the project files deleted with them, and the documents moved to the top level. */
+export interface ProjectFolderDeleted {
+  folders: number;
+  files: number;
+  documents: number;
 }

@@ -67,25 +67,26 @@ export function folderAndBelow(folders: readonly ExplorerFolder[], id: string): 
 
 const DRAG_TYPE = "application/x-bb-explorer";
 
-export type DragPayload = { kind: "files"; items: HubItemRef[] } | { kind: "folder"; id: string };
+/** What is being dragged: files (Documents: Hub items; a project's Files tab: its files and documents) or one folder. */
+export type DragPayload<R = HubItemRef> = { kind: "files"; items: R[] } | { kind: "folder"; id: string };
 
-export function startDrag(event: DragEvent, payload: DragPayload): void {
+export function startDrag<R>(event: DragEvent, payload: DragPayload<R>): void {
   event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(payload));
   event.dataTransfer.setData("text/plain", payload.kind === "folder" ? "Folder" : "Documents");
   event.dataTransfer.effectAllowed = "move";
 }
 
-function readDrag(event: DragEvent): DragPayload | null {
+function readDrag<R>(event: DragEvent): DragPayload<R> | null {
   try {
     const raw = event.dataTransfer.getData(DRAG_TYPE);
-    return raw ? (JSON.parse(raw) as DragPayload) : null;
+    return raw ? (JSON.parse(raw) as DragPayload<R>) : null;
   } catch {
     return null;
   }
 }
 
 /** Props that make an element accept dragged documents and folders, and whether one is over it now. */
-export function useDropTarget(enabled: boolean, onDrop: (payload: DragPayload) => void) {
+export function useDropTarget<R = HubItemRef>(enabled: boolean, onDrop: (payload: DragPayload<R>) => void) {
   const [over, setOver] = useState(false);
   if (!enabled) return { over: false, props: {} };
   return {
@@ -102,7 +103,7 @@ export function useDropTarget(enabled: boolean, onDrop: (payload: DragPayload) =
       onDragLeave: () => setOver(false),
       onDrop: (event: DragEvent) => {
         setOver(false);
-        const payload = readDrag(event);
+        const payload = readDrag<R>(event);
         if (!payload) return;
         event.preventDefault();
         event.stopPropagation();

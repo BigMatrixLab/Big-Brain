@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { CircleAlert, Upload, Lock, ScrollText, Pin, Plus, RotateCcw, SearchX } from "lucide-react";
 import { formatRelative } from "@big-brain/shared";
 import type { ProjectNoteSummary } from "@big-brain/types";
-import { Avatar, Button, cx, EmptyState, IconButton, LoadingRegion, Panel, SearchField, Skeleton } from "@big-brain/ui";
+import { Avatar, Button, cx, EmptyState, LoadingRegion, SearchField, Skeleton } from "@big-brain/ui";
 import type { ResourceResult } from "@/shared/data/use-resource";
 import { filterNotes, groupNotes } from "./note-filter";
 import { previewWithoutTitle } from "./note-text";
@@ -13,7 +13,8 @@ export interface ListProps {
   canCreate: boolean;
   onSelect: (id: string) => void;
   onNew: () => void;
-  onImport: (file: File) => void;
+  /** Opens the file picker for Import .md file. */
+  onPickFile: () => void;
   className?: string;
 }
 
@@ -50,14 +51,11 @@ function Row({ note, selected, onSelect }: { note: ProjectNoteSummary; selected:
   );
 }
 
-/** The list card: "Notes" with the count, New note and Import in its header, then search and the notes. */
-export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImport, className }: ListProps) {
+/** The list column of the notes card: search, then the notes. New note and Import sit in the card's header. */
+export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onPickFile, className }: ListProps) {
   const [query, setQuery] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => groupNotes(notes.status === "ready" ? filterNotes(notes.data, query) : []), [notes, query]);
   const hasNotes = notes.status === "ready" && notes.data.length > 0;
-  // The empty list offers New note and Import itself; otherwise they sit in the header, also while loading or after an error.
-  const headerActions = canCreate && !(notes.status === "ready" && notes.data.length === 0);
 
   let body;
   if (notes.status === "loading") {
@@ -85,7 +83,7 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
         title="No notes yet"
         headingLevel={3}
         action={canCreate ? <Button icon={Plus} onClick={onNew}>New note</Button> : undefined}
-        secondaryAction={canCreate ? <Button variant="secondary" icon={Upload} onClick={() => fileInput.current?.click()}>Import .md file</Button> : undefined}
+        secondaryAction={canCreate ? <Button variant="secondary" icon={Upload} onClick={onPickFile}>Import .md file</Button> : undefined}
       >
         {canCreate ? "Paste Markdown or write a note for this project. You can also drop a .md file here." : "Notes written for this project appear here."}
       </EmptyState>
@@ -129,39 +127,9 @@ export function NoteList({ notes, selectedId, canCreate, onSelect, onNew, onImpo
   }
 
   return (
-    <aside aria-label="Notes" className={cx("bb-notes__side", className)}>
-      <Panel
-        title="Notes"
-        headingLevel={2}
-        meta={notes.status === "ready" ? notes.data.length : undefined}
-        actions={
-          headerActions ? (
-            <>
-              <IconButton variant="ghost" size="sm" icon={Upload} label="Import .md file" onClick={() => fileInput.current?.click()} />
-              <Button size="sm" icon={Plus} onClick={onNew}>
-                New note
-              </Button>
-            </>
-          ) : undefined
-        }
-        bodyClassName="bb-notes__sidebody"
-      >
-        {hasNotes ? <SearchField label="Search notes" placeholder="Search notes" value={query} onValueChange={setQuery} className="w-full" /> : null}
-        <div className="bb-notes__list">{body}</div>
-        {canCreate ? (
-          <input
-            ref={fileInput}
-            type="file"
-            hidden
-            accept=".md,.markdown,.txt,text/markdown,text/plain"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) onImport(file);
-            }}
-          />
-        ) : null}
-      </Panel>
+    <aside aria-label="Note list" className={cx("bb-notes__side", className)}>
+      {hasNotes ? <SearchField label="Search notes" placeholder="Search notes" value={query} onValueChange={setQuery} className="w-full" /> : null}
+      <div className="bb-notes__list">{body}</div>
     </aside>
   );
 }

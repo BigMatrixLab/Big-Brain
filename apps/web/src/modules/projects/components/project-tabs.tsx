@@ -1,9 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { AlarmClock, Calendar, ChevronRight, CircleAlert, CircleCheck, Clock, Columns3, Download, FileText, MessageSquare, RotateCcw, ShieldCheck, Trash2, Users } from "lucide-react";
-import { useState, type CSSProperties } from "react";
-import type { CardSummary, Project, ProjectFile } from "@big-brain/types";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  AlarmClock,
+  Calendar,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Columns3,
+  Download,
+  FileText,
+  FolderOpen,
+  FolderTree,
+  Lock,
+  MessageSquare,
+  RotateCcw,
+  ShieldCheck,
+  Table2,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { useRef, useState, type CSSProperties } from "react";
+import type { CardSummary, HubItem, Project, ProjectExplorerEntry, ProjectExplorerView, ProjectFile } from "@big-brain/types";
 import { formatDateTime, formatRelative, formatShortDate, formatShortDayKey, formatTime } from "@big-brain/shared";
 import {
   Alert,
@@ -16,6 +36,7 @@ import {
   Modal,
   Note,
   Panel,
+  SegmentedControl,
   Skeleton,
   StatusTag,
   Table,
@@ -31,7 +52,9 @@ import { daysUntil } from "../lib/board";
 import { useDownloadFile } from "@/shared/files/use-download-file";
 import { fileTypeLabel, plural, PROJECT_ROLE_LABEL, sortMembers } from "../lib/project";
 import { LaneTag, ROW_LINK } from "@/modules/dashboards/components/pieces";
+import { useStoredValue } from "@/shell/storage";
 import { FileIcon, PersonName } from "./bits";
+import { ProjectExplorer } from "./files/project-explorer";
 import { ActivitySkeleton } from "./activity-feed";
 import { TimelineList } from "@/shared/timeline/timeline-list";
 import { TeamWeekPanel } from "./hub/team-week-panel";
@@ -257,6 +280,10 @@ export function ChatTab({ project }: { project: Project }) {
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
+/** The Files tab shows the explorer (folders) or the table of every file; the choice is kept in this browser. */
+type FilesLayout = "explorer" | "table";
+const FILES_LAYOUT_KEY = "bb.projects.files.layout";
+
 /** The cards a file sits on, as links to each card on the board; "Not on a card" when none. */
 function FileCards({ project, file }: { project: Project; file: ProjectFile }) {
   if (file.cards.length === 0) return <span className="type-meta text-text-muted">Not on a card</span>;
@@ -329,60 +356,205 @@ function DeleteFileDialog({ project, file, onClose, onDeleted }: { project: Proj
  * and Superadmins delete.
  */
 export function FilesTab({ project }: { project: Project }) {
-  const files = useResource(() => api.projects.files(project.id), [project.id], { keepOnReload: true });
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [layout, setLayout] = useStoredValue<FilesLayout>(FILES_LAYOUT_KEY, (raw) => (raw === "table" ? "table" : "explorer"), "explorer");
+  const folderId = layout === "explorer" ? params.get("folder") : null;
+  const files = useResource(() => (layout === "table" ? api.projects.files(project.id) : Promise.resolve<ProjectFile[]>([])), [project.id, layout], { keepOnReload: true });
+  const documents = useResource(() => (layout === "table" ? api.projects.documents(project.id) : Promise.resolve<HubItem[]>([])), [project.id, layout], { keepOnReload: true });
+  const explorer = useResource(() => (layout === "explorer" ? api.projects.explorer(project.id, folderId) : Promise.resolve(null)), [project.id, layout, folderId], { keepOnReload: true });
+  // Keep showing the last folder while the next one loads.
+  const lastView = useRef<ProjectExplorerView | null>(null);
+  if (explorer.status === "ready" && explorer.data) lastView.current = explorer.data;
+  const view = explorer.status === "ready" ? explorer.data : explorer.status === "loading" ? lastView.current : null;
   const { download: save, downloading } = useDownloadFile();
   const { toast } = useToast();
   const [deleting, setDeleting] = useState<ProjectFile | null>(null);
   const canUpload = project.permissions.canEdit && project.status !== "archived";
+  const here = view?.folderId ? view.folders.find((f) => f.id === view.folderId) : undefined;
   const queue = useUploadQueue(async (file) => {
-    const added = await api.projects.addFile(project.id, { name: file.name, sizeBytes: file.size, mimeType: file.type, file });
-    files.setData((list) => [added, ...list.filter((f) => f.id !== added.id)]);
+    const added = await api.projects.addFile(project.id, { name: file.name, sizeBytes: file.size, mimeType: file.type, file }, folderId);
+    if (layout === "table") files.setData((list) => [added, ...list.filter((f) => f.id !== added.id)]);
+    else explorer.reload();
   });
+
+  const openFolder = (id: string | null) => {
+    const next = new URLSearchParams(params.toString());
+    if (id) next.set("folder", id);
+    else next.delete("folder");
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+  const switchLayout = (next: FilesLayout) => {
+    setLayout(next);
+    if (next === "table" && params.get("folder")) openFolder(null);
+  };
 
   const download = (file: ProjectFile) => {
     const fileId = file.fileId;
     if (fileId) void save(file.id, file.name, () => api.files.url(fileId, { download: true }));
   };
+  const downloadDocument = (item: HubItem) => {
+    const file = item.file;
+    if (file) void save(file.id, file.fileName, () => api.documents.libraryFileUrl(file.id, { download: true }));
+  };
+  const afterDelete = (gone: ProjectFile) => {
+    setDeleting(null);
+    if (layout === "table") files.setData((list) => list.filter((f) => f.id !== gone.id));
+    else explorer.reload();
+    toast({ title: `Deleted ${gone.name}` });
+  };
+  const switcher = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <SegmentedControl<FilesLayout>
+        label="Files layout"
+        value={layout}
+        onValueChange={switchLayout}
+        options={[
+          { value: "explorer", label: "Explorer", icon: FolderTree },
+          { value: "table", label: "Table", icon: Table2 },
+        ]}
+      />
+    </div>
+  );
+  const drop = canUpload ? (
+    <FileDrop
+      title={layout === "explorer" ? `Drop files here to add them to ${here ? `"${here.name}"` : "the project"}` : "Drop files here to add them to the project"}
+      multiple
+      maxSize={MAX_FILE_BYTES}
+      {...queue}
+    />
+  ) : null;
+  const deleteDialog = deleting ? <DeleteFileDialog project={project} file={deleting} onClose={() => setDeleting(null)} onDeleted={() => afterDelete(deleting)} /> : null;
 
-  const columns: TableColumn<ProjectFile>[] = [
+  if (layout === "explorer") {
+    return (
+      <div className="flex flex-col gap-4">
+        {drop}
+        {switcher}
+        {deleteDialog}
+        {view ? (
+          <ProjectExplorer
+            project={project}
+            view={view}
+            loading={explorer.status === "loading"}
+            canEdit={canUpload}
+            refresh={explorer.reload}
+            onFolder={openFolder}
+            onDownloadFile={download}
+            onDeleteFile={setDeleting}
+            onDownloadDocument={downloadDocument}
+          />
+        ) : explorer.status === "error" ? (
+          <EmptyState
+            alert
+            icon={CircleAlert}
+            title={folderId ? "Could not open this folder" : "Could not load files"}
+            headingLevel={2}
+            panel
+            className="bb-empty--danger"
+            action={
+              <>
+                {folderId ? (
+                  <Button icon={FolderOpen} onClick={() => openFolder(null)}>
+                    All files
+                  </Button>
+                ) : null}
+                <Button icon={RotateCcw} onClick={explorer.reload}>
+                  Retry
+                </Button>
+              </>
+            }
+          >
+            {explorer.error.message}
+          </EmptyState>
+        ) : (
+          <div className="bb-panel bb-cut p-4">
+            <LoadingRegion label="Loading files" className="flex flex-col gap-3">
+              <Skeleton width={220} />
+              <Skeleton shape="block" height={220} />
+            </LoadingRegion>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Files first loaded, then the project's documents from the Documents page.
+  const rows: ProjectExplorerEntry[] =
+    files.status === "ready"
+      ? [...files.data.map((file) => ({ kind: "file" as const, id: file.id, file })), ...(documents.data ?? []).map((document) => ({ kind: "document" as const, id: document.id, document }))]
+      : [];
+  const nameOf = (r: ProjectExplorerEntry) => (r.kind === "file" ? r.file.name : r.document.title);
+  const dateOf = (r: ProjectExplorerEntry) => (r.kind === "file" ? r.file.uploadedAt : r.document.date);
+  const columns: TableColumn<ProjectExplorerEntry>[] = [
     {
       id: "name",
       header: "File",
-      sortValue: (f) => f.name.toLowerCase(),
-      cell: (f) => (
-        <span className="flex min-w-0 items-center gap-3">
-          <FileIcon mimeType={f.mimeType} name={f.name} />
-          <span className="flex min-w-0 flex-col">
-            {f.fileId ? (
-              <button type="button" className="truncate rounded-control text-left font-medium text-accent-text hover:underline" onClick={() => download(f)}>
-                {f.name}
-              </button>
-            ) : (
-              <span className="truncate font-medium">{f.name}</span>
-            )}
-            <span className="type-meta text-text-muted">
-              {fileTypeLabel(f.name)}, {formatFileSize(f.sizeBytes)}
+      sortValue: (r) => nameOf(r).toLowerCase(),
+      cell: (r) => {
+        if (r.kind === "document") {
+          const d = r.document;
+          return (
+            <span className="flex min-w-0 items-center gap-3">
+              <FileIcon mimeType={d.file?.mimeType ?? ""} name={d.file?.fileName ?? d.title} />
+              <span className="flex min-w-0 flex-col">
+                {d.file ? (
+                  <button type="button" className="truncate rounded-control text-left font-medium text-accent-text hover:underline" onClick={() => downloadDocument(d)}>
+                    {d.title}
+                  </button>
+                ) : (
+                  <span className="truncate font-medium">{d.title}</span>
+                )}
+                <span className="type-meta flex items-center gap-1 text-text-muted">
+                  {d.confidential ? <Lock className="bb-ico shrink-0 text-attention" aria-label="Confidential" /> : null}
+                  {d.file ? `${fileTypeLabel(d.file.fileName)}, ${formatFileSize(d.file.size)}` : "No file yet"}
+                </span>
+              </span>
+            </span>
+          );
+        }
+        const f = r.file;
+        return (
+          <span className="flex min-w-0 items-center gap-3">
+            <FileIcon mimeType={f.mimeType} name={f.name} />
+            <span className="flex min-w-0 flex-col">
+              {f.fileId ? (
+                <button type="button" className="truncate rounded-control text-left font-medium text-accent-text hover:underline" onClick={() => download(f)}>
+                  {f.name}
+                </button>
+              ) : (
+                <span className="truncate font-medium">{f.name}</span>
+              )}
+              <span className="type-meta text-text-muted">
+                {fileTypeLabel(f.name)}, {formatFileSize(f.sizeBytes)}
+              </span>
             </span>
           </span>
-        </span>
-      ),
+        );
+      },
     },
     {
       id: "cards",
       header: "On cards",
       // Keeps the titles readable on narrow screens; the table scrolls sideways inside the card instead.
       cellClassName: "min-w-[14rem] max-w-[22rem]",
-      sortValue: (f) => f.cards.length,
-      cell: (f) => <FileCards project={project} file={f} />,
+      sortValue: (r) => (r.kind === "file" ? r.file.cards.length : -1),
+      cell: (r) => (r.kind === "file" ? <FileCards project={project} file={r.file} /> : <span className="type-meta text-text-muted">From Documents</span>),
     },
-    { id: "by", header: "Uploaded by", sortValue: (f) => f.uploadedBy.name, cell: (f) => <PersonName person={f.uploadedBy} /> },
+    {
+      id: "by",
+      header: "Uploaded by",
+      sortValue: (r) => (r.kind === "file" ? r.file.uploadedBy.name : (r.document.file?.uploadedBy.name ?? "")),
+      cell: (r) => (r.kind === "file" ? <PersonName person={r.file.uploadedBy} /> : r.document.file ? <PersonName person={r.document.file.uploadedBy} /> : null),
+    },
     {
       id: "date",
       header: "Date",
-      sortValue: (f) => Date.parse(f.uploadedAt),
-      cell: (f) => (
-        <time dateTime={f.uploadedAt} title={formatDateTime(f.uploadedAt)} className="whitespace-nowrap">
-          {formatShortDate(f.uploadedAt)}
+      sortValue: (r) => Date.parse(dateOf(r)),
+      cell: (r) => (
+        <time dateTime={dateOf(r)} title={formatDateTime(dateOf(r))} className="whitespace-nowrap">
+          {formatShortDate(dateOf(r))}
         </time>
       ),
     },
@@ -391,47 +563,56 @@ export function FilesTab({ project }: { project: Project }) {
   return (
     // No scroller round the card: the table scrolls inside it (sideways on narrow screens, down past the window's bottom).
     <div className="flex flex-col gap-4">
-      {canUpload ? <FileDrop title="Drop files here to add them to the project" multiple maxSize={MAX_FILE_BYTES} {...queue} /> : null}
-      {deleting ? (
-        <DeleteFileDialog
-          project={project}
-          file={deleting}
-          onClose={() => setDeleting(null)}
-          onDeleted={() => {
-            const gone = deleting;
-            setDeleting(null);
-            files.setData((list) => list.filter((f) => f.id !== gone.id));
-            toast({ title: `Deleted ${gone.name}` });
-          }}
-        />
-      ) : null}
+      {drop}
+      {switcher}
+      {deleteDialog}
       <Table
         caption={`Files in ${project.name}`}
         title="Files"
-        titleMeta={files.status === "ready" ? `${files.data.length} ${files.data.length === 1 ? "file" : "files"}` : undefined}
+        titleMeta={files.status === "ready" ? `${rows.length} ${rows.length === 1 ? "file" : "files"}` : undefined}
         fit="viewport"
         columns={columns}
-        rows={files.status === "ready" ? files.data : []}
-        getRowId={(f) => f.id}
+        rows={rows}
+        getRowId={(r) => `${r.kind}:${r.id}`}
         status={files.status}
         defaultSort={{ columnId: "date", direction: "descending" }}
         rowActionsAlways
-        rowActions={(f) => (
-          <span className="flex items-center gap-1">
-            <IconButton
-              label={f.fileId ? `Download ${f.name}` : `${f.name} has no stored file`}
-              tooltip={f.fileId ? "Download" : "No stored file"}
-              icon={Download}
-              size="sm"
-              disabled={!f.fileId || downloading === f.id}
-              onClick={() => download(f)}
-            />
-            {f.canDelete ? <IconButton label={`Delete ${f.name}`} tooltip="Delete" icon={Trash2} size="sm" onClick={() => setDeleting(f)} /> : null}
-          </span>
-        )}
+        rowActions={(r) => {
+          if (r.kind === "document") {
+            const d = r.document;
+            return (
+              <span className="flex items-center gap-1">
+                <IconButton
+                  label={d.file ? `Download ${d.title}` : `${d.title} has no file yet`}
+                  tooltip={d.file ? "Download" : "No file yet"}
+                  icon={Download}
+                  size="sm"
+                  disabled={!d.file || downloading === d.file.id}
+                  onClick={() => downloadDocument(d)}
+                />
+              </span>
+            );
+          }
+          const f = r.file;
+          return (
+            <span className="flex items-center gap-1">
+              <IconButton
+                label={f.fileId ? `Download ${f.name}` : `${f.name} has no stored file`}
+                tooltip={f.fileId ? "Download" : "No stored file"}
+                icon={Download}
+                size="sm"
+                disabled={!f.fileId || downloading === f.id}
+                onClick={() => download(f)}
+              />
+              {f.canDelete ? <IconButton label={`Delete ${f.name}`} tooltip="Delete" icon={Trash2} size="sm" onClick={() => setDeleting(f)} /> : null}
+            </span>
+          );
+        }}
         empty={
           <EmptyState icon={FileText} title="No files yet" headingLevel={2} action={<OpenBoardLink project={project} />}>
-            {canUpload ? "Drop files above, or attach them to cards. Every file of the project shows here, newest first." : "Files uploaded here or attached to cards appear here, newest first."}
+            {canUpload
+              ? "Drop files above, or attach them to cards. Every file of the project shows here, newest first, with its documents from the Documents page."
+              : "Files uploaded here or attached to cards appear here, newest first, with the project's documents from the Documents page."}
           </EmptyState>
         }
         error={
