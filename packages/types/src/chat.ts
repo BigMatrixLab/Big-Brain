@@ -231,6 +231,8 @@ export interface ChatMessageRecord {
   deletedAt: string | null;
   /** The viewer's own messages: how many others have read past it. */
   seenCount: number | null;
+  /** Secret message: the ids of everyone who can see it (the sender included). Null when everyone can. */
+  secretTo: string[] | null;
 }
 
 export type ChatMessagePage = Page<ChatMessageRecord>;
@@ -278,6 +280,8 @@ export interface SendMessageInput {
   gif?: SendGifInput;
   /** Start a poll. The text can be empty. */
   poll?: SendPollInput;
+  /** Secret message: only these people (and you) can see it. Not for direct messages. */
+  secretTo?: string[];
 }
 
 export interface CreateChannelInput {

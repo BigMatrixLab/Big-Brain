@@ -197,7 +197,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
             viewerId={viewerId}
             disabled={!thread.data.channel.canPost}
             disabledReason={thread.data.channel.postRestriction}
-            onSend={send}
+            onSend={(text, attachments) => send(text, attachments)}
             onSendClip={(clip) => send("", [], clip.id)}
             onSendGif={(gif) => send("", [], undefined, gif)}
             onSendPoll={(poll) => send("", [], undefined, undefined, poll)}

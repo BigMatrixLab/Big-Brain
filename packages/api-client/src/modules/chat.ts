@@ -182,6 +182,8 @@ interface StoredMessage {
   clientId?: string;
   /** Poll votes: person id to the option positions they picked. */
   votes?: Record<string, number[]>;
+  /** Secret message: who can see it (the sender included). */
+  secretTo?: string[];
 }
 
 interface ChatState {
@@ -594,9 +596,14 @@ export function mockReadableChannel(channelId: string): { id: string; name: stri
   return { id: channel.id, name: channel.name, projectId: channel.projectId };
 }
 
+/** A secret message is visible only to its audience. */
+function seesMessage(m: StoredMessage, who: Person): boolean {
+  return !m.secretTo || m.secretTo.includes(who.id);
+}
+
 function readableMessage(messageId: string, who: Person = viewer()): StoredMessage {
   const message = state.messages.find((m) => m.id === messageId);
-  if (!message) notFound("That message");
+  if (!message || !seesMessage(message, who)) notFound("That message");
   readableChannel(message.channelId, who);
   return message;
 }
@@ -628,7 +635,7 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
   const deleted = m.deletedAt !== null;
   const text = deleted ? "" : m.text;
   const parsed = parseMentions(text, mentionCandidates());
-  const replies = state.messages.filter((r) => r.threadRootId === m.id && r.deletedAt === null);
+  const replies = state.messages.filter((r) => r.threadRootId === m.id && r.deletedAt === null && seesMessage(r, who));
   const channel = state.channels.find((c) => c.id === m.channelId);
   const bot = m.authorId === BOT_ID;
   const baseClutter = m.kind === "system" || bot || m.media !== null || isEmojiOnly(text);
@@ -671,18 +678,19 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
     editedAt: m.editedAt,
     deletedAt: m.deletedAt,
     seenCount,
+    secretTo: m.secretTo ?? null,
   };
 }
 
-function channelMessages(channelId: string): StoredMessage[] {
-  return state.messages.filter((m) => m.channelId === channelId);
+function channelMessages(channelId: string, who: Person = viewer()): StoredMessage[] {
+  return state.messages.filter((m) => m.channelId === channelId && seesMessage(m, who));
 }
 
 function unreadFor(channel: StoredChannel, who: Person): { count: number; mentioned: boolean } {
   const since = lastReadAt(who.id, channel.id);
   let count = 0;
   let mentioned = false;
-  for (const m of channelMessages(channel.id)) {
+  for (const m of channelMessages(channel.id, who)) {
     if (!inChannelList(m) || m.kind === "system" || m.deletedAt || m.authorId === who.id || m.createdAt <= since) continue;
     count += 1;
     const parsed = parseMentions(m.text, mentionCandidates());
@@ -695,7 +703,7 @@ function summary(channel: StoredChannel, who: Person): ChannelSummary {
   const members = memberIdsOf(channel);
   const others = channel.kind === "dm" ? members.filter((id) => id !== who.id).map((id) => chatPerson(personById(id) as Person)) : [];
   const unread = unreadFor(channel, who);
-  const last = channelMessages(channel.id).filter(inChannelList).at(-1);
+  const last = channelMessages(channel.id, who).filter(inChannelList).at(-1);
   const restriction = postRestriction(channel, who);
   return {
     id: channel.id,
@@ -861,6 +869,8 @@ export function mockChatApi(): ChatApi {
           if (input.poll.options.length < 2 || input.poll.options.length > 10 || input.poll.options.some((o) => !o.trim())) invalid("A poll needs 2 to 10 options, none empty.");
           if (!input.poll.question.trim()) invalid("Write the question.");
         }
+        if (input.secretTo && channel.kind === "dm") invalid("A direct message is already private. Send it as it is.");
+        const secret = input.threadRootId && state.messages.find((m) => m.id === input.threadRootId)?.secretTo ? state.messages.find((m) => m.id === input.threadRootId)?.secretTo : input.secretTo ? [...new Set([who.id, ...input.secretTo])] : undefined;
         const clipMedia = input.clipId ? clipMediaFor(input.clipId) : null;
         if (input.clipId && !clipMedia) invalid("That clip was removed.");
         if (text.length > 4000) invalid("Messages can be up to 4,000 characters. Split it into two.");
@@ -893,6 +903,7 @@ export function mockChatApi(): ChatApi {
           editedAt: null,
           deletedAt: null,
           clientId: input.clientId,
+          secretTo: secret,
         };
         state.messages.push(message);
         state.lastRead.set(key(who.id, channelId), message.createdAt);

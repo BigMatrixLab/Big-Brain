@@ -13,6 +13,7 @@ import { MessageClip } from "./message-clip";
 import { ChatAudio } from "./chat-audio";
 import { MessageGif } from "./message-gif";
 import { MessagePoll } from "./message-poll";
+import { SecretBadge } from "./secret-badge";
 import { MessageEditor } from "./message-editor";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
@@ -142,6 +143,7 @@ export const MessageRow = memo(function MessageRow({
         renderImage={(file, options) => <ChatImage file={file} settled={options.settled} open={options.open} />}
         renderAudio={(file, options) => <ChatAudio file={file} settled={options.settled} />}
       />
+      {record?.secretTo || pending?.secretTo ? <SecretBadge own={own} others={Math.max(0, (record?.secretTo ?? pending?.secretTo ?? []).filter((id) => id !== viewerId).length)} /> : null}
       {poll && (
         <MessagePoll
           poll={poll}

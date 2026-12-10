@@ -1,8 +1,8 @@
-import { schema } from "@big-brain/db";
+import { schema, type Db } from "@big-brain/db";
 import { newPoll } from "@big-brain/shared";
 import type { ChatAttachment, ChatAttachmentInput, ChatClipMedia, ChatMedia, ChatMessageRecord, SendGifInput, SendPollInput } from "@big-brain/types";
 import { invalid } from "../../common/errors";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
 import { createUpload } from "../../common/files";
@@ -26,12 +26,31 @@ export interface PostInput {
   gif?: SendGifInput;
   /** A poll to start. The close time is set here, from the duration. */
   poll?: SendPollInput;
+  /** Secret message: only these people (and the author) see it. Checked here against the conversation's people. */
+  secretTo?: string[];
 }
 
 export interface PostResult {
   record: ChatMessageRecord;
   /** One upload target per attachment, in order: PUT the file's bytes to `uploadUrl`. */
   uploads: { fileId: string; uploadUrl: string }[];
+}
+
+/** Everyone chosen for a secret message must be able to read this conversation. Direct messages are already between two people. */
+async function checkAudience(db: Db, conv: ConversationRow, authorId: string, chosen: string[]): Promise<string[]> {
+  if (conv.kind === "dm") invalid("A direct message is already private. Send it as it is.", { secretTo: "Not for direct messages." });
+  const ids = [...new Set(chosen.filter((id) => id !== authorId))];
+  if (ids.length === 0) invalid("Choose at least one other person.", { secretTo: "Choose at least one other person." });
+  const rows =
+    conv.kind === "company"
+      ? await db.select({ id: schema.users.id }).from(schema.users).where(and(inArray(schema.users.id, ids), eq(schema.users.status, "active"))).all()
+      : await db
+          .select({ id: schema.conversationMembers.userId })
+          .from(schema.conversationMembers)
+          .where(and(eq(schema.conversationMembers.conversationId, conv.id), inArray(schema.conversationMembers.userId, ids), isNull(schema.conversationMembers.leftAt)))
+          .all();
+  if (rows.length !== ids.length) invalid("Some of those people are not in this conversation.", { secretTo: "Choose people from this conversation." });
+  return ids;
 }
 
 /**
@@ -84,6 +103,7 @@ export async function postMessage(
   // A poll's text is its question, so previews, notifications and search can read it. The poll card hides it.
   const text = input.poll && !input.text.trim() ? `Poll: ${input.poll.question}` : input.text;
 
+  const audience = input.secretTo ? await checkAudience(db, conv, author.id, input.secretTo) : undefined;
   const result = await callConversation<DoWriteResult>(c, conv.id, author.id, {
     op: "send",
     text,
@@ -92,6 +112,7 @@ export async function postMessage(
     ...(input.threadRootId ? { threadRootId: input.threadRootId } : {}),
     ...(input.alsoInChannel ? { alsoInChannel: true } : {}),
     ...(input.clientId ? { clientId: input.clientId } : {}),
+    ...(audience ? { audience } : {}),
   });
   if (!result.meta.created) return { record: result.record, uploads: [] };
 

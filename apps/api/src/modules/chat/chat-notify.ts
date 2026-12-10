@@ -35,7 +35,9 @@ export async function messageNotifications(
   const link = `/chat/?c=${encodeURIComponent(conv.id)}`;
   const body = preview(meta.text, input.hasFiles, input.mediaLabel);
   const where = conv.kind === "dm" ? "" : ` in #${conv.name}`;
-  const open = (ids: Iterable<string>) => [...new Set(ids)].filter((id) => id !== author.id && !muted.has(id));
+  const audience = meta.audienceIds ? new Set(meta.audienceIds) : null;
+  // A secret message notifies only the people who can see it.
+  const open = (ids: Iterable<string>) => [...new Set(ids)].filter((id) => id !== author.id && !muted.has(id) && (!audience || audience.has(id)));
 
   let mentionAudience: string[] = [];
   if (meta.mentionsEveryone) {

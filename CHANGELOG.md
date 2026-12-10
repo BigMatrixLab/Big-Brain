@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: /secret sends your next message to only the people you tick. Everyone else sees nothing; replies stay secret to the same people.
 - Chat: type / in the message box for commands. /poll and /gif to start with.
 - Log Book: people who joined this week can write this week's log; it no longer says it is before the Log Book started.
 - Chat polls (web, api, api-client, types, validation, shared): the + menu has **Poll**. Write a question, add 2 to 10 options, choose one answer or many, and either leave it open or close it after 15 minutes to 1 week. People vote by tapping an option; results show as bars with counts and percentages and update live for everyone. The person who started it can End poll. Closed polls refuse votes. Votes live with the conversation (Durable Object table `poll_votes`); no migration.

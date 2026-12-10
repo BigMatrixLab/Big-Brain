@@ -11,7 +11,7 @@ import { loadChatPeople, loadMentionCandidates } from "../modules/chat/people";
 import type { DoLatestResult, DoPageResult, DoRequest, DoThreadResult, DoWriteResult, WriteMeta } from "../modules/chat/do-types";
 import { loadRenderData, toRecord } from "./conversation-render";
 import { seedConversation } from "./conversation-seed";
-import { ConversationStore, type MessageRow } from "./conversation-store";
+import { ConversationStore, canSee, type MessageRow } from "./conversation-store";
 
 /*
  * One Durable Object per conversation (decision 0006): messages, threads,
@@ -94,22 +94,23 @@ export class Conversation extends DurableObject<Env> {
       case "thread":
         return this.thread(req, req.messageId);
       case "pins":
-        return this.render(req, this.store.pinned(), true);
+        return this.render(req, this.store.pinned(req.viewerId), true);
       case "search":
-        return this.render(req, this.store.search(req.q, 50), false);
+        return this.render(req, this.store.search(req.q, 50, req.viewerId), false);
       case "latest":
-        return { id: this.store.latestInChannel()?.id ?? null, pinnedCount: this.store.pinnedCount() } satisfies DoLatestResult;
+        return { id: this.store.latestInChannel(req.viewerId)?.id ?? null, pinnedCount: this.store.pinnedCount(req.viewerId) } satisfies DoLatestResult;
     }
   }
 
-  private require(id: string): MessageRow {
+  /** A message the viewer may see. A secret message that is not theirs reads as missing, so its existence is not revealed. */
+  private require(id: string, viewerId: string): MessageRow {
     const row = this.store.get(id);
-    if (!row) notFound("That message");
+    if (!row || !canSee(row, viewerId)) notFound("That message");
     return row;
   }
 
   private own(id: string, viewerId: string): MessageRow {
-    const row = this.require(id);
+    const row = this.require(id, viewerId);
     if (row.author_id !== viewerId) forbidden("You can only change your own messages.");
     return row;
   }
@@ -126,12 +127,13 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private async messages(req: DoRequest, beforeId: string | undefined): Promise<DoPageResult> {
+    const beforeViewer = req.viewerId;
     let before: MessageRow | null = null;
     if (beforeId) {
       before = this.store.get(beforeId) ?? null;
-      if (!before) invalid("That page of messages is no longer available. Reload the conversation.");
+      if (!before || !canSee(before, beforeViewer)) invalid("That page of messages is no longer available. Reload the conversation.");
     }
-    const rows = this.store.page(PAGE_SIZE + 1, before);
+    const rows = this.store.page(PAGE_SIZE + 1, before, req.viewerId);
     const page = rows.slice(0, PAGE_SIZE).reverse();
     return { items: await this.render(req, page, false), nextCursor: rows.length > PAGE_SIZE ? ((page[0] as MessageRow).id) : null };
   }
@@ -145,6 +147,7 @@ export class Conversation extends DurableObject<Env> {
       mentionIds: JSON.parse(row.mentions) as string[],
       mentionsEveryone: row.mentions_everyone === 1,
       threadParticipantIds,
+      audienceIds: row.audience === null ? null : (JSON.parse(row.audience) as string[]),
     };
   }
 
@@ -163,10 +166,12 @@ export class Conversation extends DurableObject<Env> {
     }
     let root: MessageRow | null = null;
     if (req.threadRootId) {
-      root = this.require(req.threadRootId);
+      root = this.require(req.threadRootId, req.viewerId);
       if (root.thread_root_id) invalid("Reply to a message in this conversation.");
     }
     const parsed = parseMentions(text, await loadMentionCandidates(createDb(this.env.DB)));
+    // Replies to a secret message stay secret to the same people.
+    const audience = root?.audience ? (JSON.parse(root.audience) as string[]) : req.audience ? [...new Set([req.viewerId, ...req.audience])] : null;
     const createdAt = this.stamp();
     const row: MessageRow = {
       id: newMessageId(req.conversationId, createdAt),
@@ -186,6 +191,7 @@ export class Conversation extends DurableObject<Env> {
       deleted_at: null,
       deleted_by: null,
       created_at: createdAt,
+      audience: audience ? JSON.stringify(audience) : null,
     };
     this.store.insert(row, isEmojiOnly(text));
     const participants = root
@@ -217,6 +223,7 @@ export class Conversation extends DurableObject<Env> {
       deleted_at: null,
       deleted_by: null,
       created_at: createdAt,
+      audience: null,
     };
     this.store.insert(row, false);
     await this.broadcast(req, [row], "message");
@@ -235,7 +242,7 @@ export class Conversation extends DurableObject<Env> {
       this.store.updateBody(id, next, JSON.stringify(parsed.ids.slice(0, 50)), parsed.everyone, isEmojiOnly(next), row.body, Date.now());
       changed = true;
     }
-    const fresh = this.require(id);
+    const fresh = this.require(id, req.viewerId);
     await this.broadcast(req, [fresh], "message_updated");
     return { record: await this.one(req, fresh), meta: this.meta(fresh, changed) };
   }
@@ -244,21 +251,21 @@ export class Conversation extends DurableObject<Env> {
     const row = this.own(id, req.viewerId);
     const changed = deleted ? row.deleted_at === null : row.deleted_at !== null;
     if (changed) this.store.setDeleted(id, deleted ? Date.now() : null, deleted ? req.viewerId : null);
-    const fresh = this.require(id);
+    const fresh = this.require(id, req.viewerId);
     await this.broadcast(req, [fresh], "message_updated");
     return { record: await this.one(req, fresh), meta: this.meta(fresh, changed) };
   }
 
   private async react(req: DoRequest, id: string, emoji: string): Promise<DoWriteResult> {
-    const row = this.require(id);
+    const row = this.require(id, req.viewerId);
     if (row.deleted_at) invalid("This message was deleted.");
     this.store.toggleReaction(id, req.viewerId, emoji, Date.now());
     await this.broadcast(req, [row], "message_updated");
     return { record: await this.one(req, row), meta: this.meta(row, true) };
   }
 
-  private poll(id: string): { row: MessageRow; media: ChatMedia & { poll: ChatPollView } } {
-    const row = this.require(id);
+  private poll(id: string, viewerId: string): { row: MessageRow; media: ChatMedia & { poll: ChatPollView } } {
+    const row = this.require(id, viewerId);
     if (row.deleted_at) invalid("This message was deleted.");
     const media = row.media ? (JSON.parse(row.media) as ChatMedia) : null;
     if (media?.kind !== "poll" || !media.poll) invalid("That message is not a poll.");
@@ -266,7 +273,7 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private async vote(req: DoRequest, id: string, options: number[]): Promise<DoWriteResult> {
-    const { row, media } = this.poll(id);
+    const { row, media } = this.poll(id, req.viewerId);
     const checked = checkVote(media.poll, options, Date.now());
     if (!checked.ok) invalid(checked.message);
     this.store.setPollVotes(id, req.viewerId, checked.picks, Date.now());
@@ -276,18 +283,18 @@ export class Conversation extends DurableObject<Env> {
 
   /** Only the author can end a poll early. */
   private async closePoll(req: DoRequest, id: string): Promise<DoWriteResult> {
-    const { row, media } = this.poll(id);
+    const { row, media } = this.poll(id, req.viewerId);
     if (row.author_id !== req.viewerId) forbidden("Only the person who started the poll can end it.");
     if (!isPollClosed(media.poll, Date.now())) {
       this.store.setMedia(id, JSON.stringify({ ...media, poll: { ...media.poll, closedAt: new Date().toISOString() } }));
     }
-    const fresh = this.require(id);
+    const fresh = this.require(id, req.viewerId);
     await this.broadcast(req, [fresh], "message_updated");
     return { record: await this.one(req, fresh), meta: this.meta(fresh, false) };
   }
 
   private async pin(req: DoRequest, id: string, pinned: boolean): Promise<DoWriteResult> {
-    const row = this.require(id);
+    const row = this.require(id, req.viewerId);
     if (row.deleted_at) invalid("This message was deleted.");
     this.store.setPinned(id, pinned, req.viewerId, Date.now());
     await this.broadcast(req, [row], "message_updated");
@@ -295,9 +302,9 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private async thread(req: DoRequest, id: string): Promise<DoThreadResult> {
-    const root = this.require(id);
+    const root = this.require(id, req.viewerId);
     if (root.thread_root_id) notFound("That thread");
-    const records = await this.render(req, [root, ...this.store.replies(id)], true);
+    const records = await this.render(req, [root, ...this.store.replies(id, req.viewerId)], true);
     return { root: records[0] as ChatMessageRecord, replies: records.slice(1) };
   }
 
@@ -318,6 +325,7 @@ export class Conversation extends DurableObject<Env> {
       const data = await loadRenderData(this.env, this.store, req.conversationId, rows, { origin: req.origin, demo: req.demo, needSeen: true });
       for (const { ws, info } of open) {
         for (const row of rows) {
+          if (!canSee(row, info.viewerId)) continue;
           const event: ChatEvent = { type, message: toRecord(row, info.viewerId, data) };
           try {
             ws.send(JSON.stringify(event));

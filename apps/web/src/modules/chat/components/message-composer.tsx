@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Video } from "lucide-react";
+import { Lock, Video, X } from "lucide-react";
 import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
@@ -15,6 +15,7 @@ import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
 import { ClipsPicker } from "@/shared/clips/clips-picker";
 import { CreatePollDialog } from "./create-poll-dialog";
+import { SecretDialog } from "./secret-dialog";
 import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
 import { RichComposer, type RichComposerHandle } from "./rich-composer";
@@ -53,7 +54,9 @@ export interface MessageComposerProps {
    * Sends. Return nothing to clear the text at once (the log shows Sending and
    * Retry); return a promise to keep the text until it resolves, and on failure.
    */
-  onSend: (text: string, attachments: ChatAttachmentInput[]) => void | Promise<void>;
+  onSend: (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[] }) => void | Promise<void>;
+  /** Offers /secret: the next message is seen only by the people chosen. Not for threads or direct messages. */
+  allowSecret?: boolean;
   /** Sends a clip from the library as its own message (empty text). Shows the Clips button when set. */
   onSendClip?: (clip: { id: string; title: string; durationMs: number }) => void | Promise<void>;
   /** Send a GIF from the library. Adds the GIFs tab next to the memes. */
@@ -79,6 +82,7 @@ export function MessageComposer({
   onSendGif,
   onSendPoll,
   onEditLast,
+  allowSecret,
   autoFocus,
   className,
 }: MessageComposerProps) {
@@ -99,6 +103,8 @@ export function MessageComposer({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [clipsOpen, setClipsOpen] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
+  const [secretOpen, setSecretOpen] = useState(false);
+  const [secret, setSecret] = useState<string[] | null>(null);
   const [draftText, setDraftText] = useState("");
   const [slashClosed, setSlashClosed] = useState(false);
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
@@ -135,6 +141,7 @@ export function MessageComposer({
   const available = new Set<SlashCommandId>();
   if (onSendPoll) available.add("poll");
   if (onSendClip) available.add("gif");
+  if (allowSecret) available.add("secret");
   const slash = slashQuery(draftText);
   if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
     for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
@@ -146,6 +153,7 @@ export function MessageComposer({
     clearText();
     if (id === "poll") setPollOpen(true);
     else if (id === "gif") setClipsOpen(true);
+    else if (id === "secret") setSecretOpen(true);
   };
 
   const pick = (s: Suggestion | undefined) => {
@@ -235,8 +243,9 @@ export function MessageComposer({
     const chosen = files
       .filter((f) => ids.includes(f.id))
       .map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file }));
-    const result = onSend(text, chosen);
+    const result = onSend(text, chosen, secret ? { secretTo: secret } : undefined);
     const clear = () => {
+      setSecret(null);
       setRestoredFor(null);
       setFiles((current) => current.filter((f) => !ids.includes(f.id)));
       drafts.delete(draftKey);
@@ -293,6 +302,15 @@ export function MessageComposer({
           ))}
         </div>
       )}
+      {secret ? (
+        <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
+          <Lock className="bb-ico" aria-hidden />
+          <span>
+            Secret: only you and {secret.length} {secret.length === 1 ? "person" : "people"} will see your next message.
+          </span>
+          <IconButton label="Send to everyone instead" icon={X} size="sm" onClick={() => setSecret(null)} />
+        </div>
+      ) : null}
       {plain ? (
         <>
           <Composer
@@ -350,6 +368,16 @@ export function MessageComposer({
           disabledReason={disabledReason ?? undefined}
           draftHint={hint}
           className="w-full"
+        />
+      )}
+      {allowSecret && (
+        <SecretDialog
+          key={secretOpen ? "open" : "closed"}
+          open={secretOpen}
+          onClose={() => setSecretOpen(false)}
+          people={members.filter((p) => p.id !== viewerId)}
+          initial={secret ?? []}
+          onChoose={(ids) => setSecret(ids)}
         />
       )}
       {onSendPoll && <CreatePollDialog open={pollOpen} onClose={() => setPollOpen(false)} onCreate={onSendPoll} />}

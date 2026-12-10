@@ -80,7 +80,8 @@ export function toRecord(m: MessageRow, viewerId: string, data: RenderData): Cha
   let seenCount: number | null = null;
   if (m.author_id === viewerId) {
     let n = 0;
-    for (const [userId, at] of data.readTimes) if (userId !== viewerId && at >= m.created_at) n += 1;
+    const audience = m.audience === null ? null : new Set(parseIds(m.audience));
+    for (const [userId, at] of data.readTimes) if (userId !== viewerId && at >= m.created_at && (!audience || audience.has(userId))) n += 1;
     seenCount = n;
   }
   const reactions = new Map<string, string[]>();
@@ -116,5 +117,6 @@ export function toRecord(m: MessageRow, viewerId: string, data: RenderData): Cha
     editedAt: m.edited_at === null ? null : new Date(m.edited_at).toISOString(),
     deletedAt: m.deleted_at === null ? null : new Date(m.deleted_at).toISOString(),
     seenCount,
+    secretTo: m.audience === null ? null : parseIds(m.audience),
   };
 }

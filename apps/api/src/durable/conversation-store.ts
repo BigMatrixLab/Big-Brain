@@ -23,6 +23,8 @@ export type MessageRow = {
   deleted_at: number | null;
   deleted_by: string | null;
   created_at: number;
+  /** Secret messages: JSON array of the person ids who can see it (the author included). Null for everyone. */
+  audience: string | null;
 };
 
 export type ReactionRow = { message_id: string; user_id: string; emoji: string; reacted_at: number };
@@ -33,7 +35,7 @@ CREATE TABLE IF NOT EXISTS messages (
   body TEXT NOT NULL, mentions TEXT NOT NULL DEFAULT '[]', mentions_everyone INTEGER NOT NULL DEFAULT 0,
   is_emoji_only INTEGER NOT NULL DEFAULT 0, is_bot INTEGER NOT NULL DEFAULT 0, media TEXT,
   attachments TEXT NOT NULL DEFAULT '[]', thread_root_id TEXT, also_in_channel INTEGER NOT NULL DEFAULT 0,
-  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL
+  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL, audience TEXT
 );
 CREATE INDEX IF NOT EXISTS messages_created_idx ON messages (created_at, id);
 CREATE INDEX IF NOT EXISTS messages_thread_idx ON messages (thread_root_id, created_at);
@@ -55,9 +57,23 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 const COLUMNS =
-  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at";
+  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at, audience";
 
 const IN_CHANNEL = "(thread_root_id IS NULL OR also_in_channel = 1)";
+
+/** A message is visible when it is for everyone, or the viewer is in its audience (secret messages). Takes one parameter: the viewer. */
+const VISIBLE = "(audience IS NULL OR EXISTS (SELECT 1 FROM json_each(messages.audience) WHERE json_each.value = ?))";
+
+/** Whether a viewer may see a message. */
+export function canSee(row: Pick<MessageRow, "audience">, viewerId: string): boolean {
+  if (row.audience === null) return true;
+  try {
+    const ids: unknown = JSON.parse(row.audience);
+    return Array.isArray(ids) && ids.includes(viewerId);
+  } catch {
+    return false;
+  }
+}
 
 function marks(n: number): string {
   return new Array(n).fill("?").join(",");
@@ -68,6 +84,9 @@ export class ConversationStore {
 
   migrate(): void {
     this.sql.exec(SCHEMA);
+    // Older conversations were created before secret messages.
+    const columns = this.sql.exec<{ name: string }>("PRAGMA table_info(messages)").toArray();
+    if (!columns.some((c) => c.name === "audience")) this.sql.exec("ALTER TABLE messages ADD COLUMN audience TEXT");
   }
 
   getMeta(key: string): string | null {
@@ -97,28 +116,28 @@ export class ConversationStore {
 
   insert(m: MessageRow, emojiOnly: boolean): void {
     this.sql.exec(
-      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(18)})`,
+      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(19)})`,
       m.id, m.author_id, m.client_id, m.kind, m.system_event, m.body, m.mentions, m.mentions_everyone, m.is_bot,
-      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at,
+      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at, m.audience,
       emojiOnly ? 1 : 0,
     );
   }
 
   /** Newest first, `limit` rows of the channel list (roots and thread replies sent to the channel), older than the cursor row. */
-  page(limit: number, before: MessageRow | null): MessageRow[] {
+  page(limit: number, before: MessageRow | null, viewerId: string): MessageRow[] {
     if (before) {
       return this.sql
         .exec<MessageRow>(
-          `SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT ?`,
-          before.created_at, before.created_at, before.id, limit,
+          `SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT ?`,
+          viewerId, before.created_at, before.created_at, before.id, limit,
         )
         .toArray();
     }
-    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} ORDER BY created_at DESC, id DESC LIMIT ?`, limit).toArray();
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} ORDER BY created_at DESC, id DESC LIMIT ?`, viewerId, limit).toArray();
   }
 
-  replies(rootId: string): MessageRow[] {
-    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE thread_root_id = ? ORDER BY created_at, id`, rootId).toArray();
+  replies(rootId: string, viewerId: string): MessageRow[] {
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE thread_root_id = ? AND ${VISIBLE} ORDER BY created_at, id`, rootId, viewerId).toArray();
   }
 
   /** Authors of a thread's replies (deleted ones included: they took part). */
@@ -129,17 +148,17 @@ export class ConversationStore {
       .map((r) => r.author_id);
   }
 
-  latestInChannel(): MessageRow | undefined {
-    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} ORDER BY created_at DESC, id DESC LIMIT 1`).toArray()[0];
+  latestInChannel(viewerId: string): MessageRow | undefined {
+    return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} ORDER BY created_at DESC, id DESC LIMIT 1`, viewerId).toArray()[0];
   }
 
   /** Case-insensitive text search, newest first. Deleted messages and system lines never match. */
-  search(q: string, limit: number): MessageRow[] {
+  search(q: string, limit: number, viewerId: string): MessageRow[] {
     const like = `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
     return this.sql
       .exec<MessageRow>(
-        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND kind != 'system' AND body LIKE ? ESCAPE '\\' ORDER BY created_at DESC, id DESC LIMIT ?`,
-        like, limit,
+        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND kind != 'system' AND body LIKE ? ESCAPE '\\' AND ${VISIBLE} ORDER BY created_at DESC, id DESC LIMIT ?`,
+        like, viewerId, limit,
       )
       .toArray();
   }
@@ -245,18 +264,20 @@ export class ConversationStore {
   }
 
   /** Pinned, not deleted, newest message first. */
-  pinned(): MessageRow[] {
+  pinned(viewerId: string): MessageRow[] {
     return this.sql
       .exec<MessageRow>(
-        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND id IN (SELECT message_id FROM pins WHERE unpinned_at IS NULL) ORDER BY created_at DESC, id DESC`,
+        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND ${VISIBLE} AND id IN (SELECT message_id FROM pins WHERE unpinned_at IS NULL) ORDER BY created_at DESC, id DESC`,
+        viewerId,
       )
       .toArray();
   }
 
-  pinnedCount(): number {
+  pinnedCount(viewerId: string): number {
     return this.sql
       .exec<{ n: number }>(
-        "SELECT COUNT(*) AS n FROM messages WHERE deleted_at IS NULL AND id IN (SELECT message_id FROM pins WHERE unpinned_at IS NULL)",
+        `SELECT COUNT(*) AS n FROM messages WHERE deleted_at IS NULL AND ${VISIBLE} AND id IN (SELECT message_id FROM pins WHERE unpinned_at IS NULL)`,
+        viewerId,
       )
       .one().n;
   }
