@@ -74,7 +74,7 @@ const dashboard = useResource(() => api.dashboard.get({ entity }), [entity]);
 
 **Shortcuts.** Ctrl/Cmd+K and `/` open the command menu, `?` lists shortcuts, `g h`, `g p`, `g c`, `g l` go to Home, Projects, Chat and Log Book. Single-key shortcuts never fire while typing. A page that binds its own single keys (such as N for a new card) must also skip typing targets and open dialogs.
 
-**Sign-in prompts.** After a fresh sign-in, the sign-in page calls `markFreshSignIn()` from `@/shell/sign-in-prompts`; the shell then shows the 2FA reminder and the missing Log Book weeks once. Admins and Superadmins without 2FA get a blocking prompt on every page except `routes.setup2fa`. The mock panel has "Simulate fresh sign-in".
+**Sign-in prompts.** After a fresh sign-in, the sign-in page calls `markFreshSignIn()` from `@/shell/sign-in-prompts`; the shell then shows the 2FA reminder and the missing Log Book weeks once. Admins and Superadmins without 2FA get a blocking prompt on every page except `routes.setup2fa`. The mock panel has "Simulate fresh sign-in". The same queue also shows the device reminders on every page load (not only after a sign-in): "Add to Home Screen" on a phone that has not installed the app, then "Turn on notifications" until push is on (`shell/device-prompts.tsx`, rule in `shared/pwa/device.ts`).
 
 ## Rules for every page
 

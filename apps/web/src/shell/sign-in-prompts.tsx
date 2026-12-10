@@ -9,6 +9,9 @@ import { Button, Modal, Note, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
+import { chooseDevicePrompt, isInstalledApp, isMobileDevice } from "@/shared/pwa/device";
+import { pushSupport } from "@/shared/pwa/push";
+import { InstallPromptModal, NotificationsPromptModal } from "./device-prompts";
 import { SHELL_KEYS } from "./storage";
 
 /**
@@ -39,7 +42,14 @@ function wasFreshSignIn(): boolean {
   return freshThisLoad;
 }
 
-type Prompt = "two-factor" | "log-book";
+type Prompt = "two-factor" | "log-book" | "install" | "notifications";
+
+// The device reminders come last, so they never cover the 2FA and Log Book ones.
+const ORDER: Prompt[] = ["two-factor", "log-book", "install", "notifications"];
+const sortPrompts = (prompts: Prompt[]) => [...prompts].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+
+// Decided once per page load, so moving around inside the shell does not bring the reminder back.
+let devicePromptChecked = false;
 
 /** "Week 44 · Sun 25 Oct to Thu 29 Oct". */
 export function describeLogWeek(week: LogBookWeek): string {
@@ -51,6 +61,8 @@ export function describeLogWeek(week: LogBookWeek): string {
  * - Admins and Superadmins without 2FA: a blocking dialog on every page except 2FA setup.
  * - Others without 2FA: a dismissible reminder after a fresh sign-in.
  * - Missing Log Book weeks: a dismissible list after a fresh sign-in. Never for exempt people.
+ * - Every time the app is opened (not only after a sign-in): on a phone that has not installed it, "Add to Home
+ *   Screen"; once installed, and on computers, "Turn on notifications" until they are on.
  */
 export function SignInPrompts() {
   const { viewer, can } = useViewer();
@@ -73,7 +85,7 @@ export function SignInPrompts() {
         .then((missing) => {
           if (cancelled || missing.length === 0) return;
           setWeeks(missing);
-          setQueue((current) => [...current.filter((p) => p !== "log-book"), "log-book"]);
+          setQueue((current) => sortPrompts([...current.filter((p) => p !== "log-book"), "log-book"]));
         })
         // The modal is a reminder; if it cannot load, the Log Book page still shows the weeks.
         .catch(() => undefined);
@@ -82,6 +94,18 @@ export function SignInPrompts() {
       cancelled = true;
     };
   }, [viewer.id, viewer.twoFactorEnabled, viewer.logBookExempt, isAdmin]);
+
+  useEffect(() => {
+    if (devicePromptChecked || mustSetUp2fa) return;
+    devicePromptChecked = true;
+    const prompt = chooseDevicePrompt({
+      mobile: isMobileDevice(),
+      installed: isInstalledApp(),
+      permission: typeof Notification === "undefined" ? null : Notification.permission,
+      push: pushSupport(),
+    });
+    if (prompt) setQueue((current) => sortPrompts([...current, prompt]));
+  }, [mustSetUp2fa]);
 
   const dismiss = () => setQueue((current) => current.slice(1));
   const go = (href: string) => {
@@ -96,6 +120,8 @@ export function SignInPrompts() {
   const current = queue[0];
   return (
     <>
+      <InstallPromptModal open={current === "install"} onClose={dismiss} />
+      <NotificationsPromptModal open={current === "notifications"} onClose={dismiss} />
       <Modal
         open={current === "two-factor"}
         onClose={dismiss}
