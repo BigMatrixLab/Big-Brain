@@ -13,7 +13,7 @@ import type {
   SendPollInput,
   ChatSearchHit,
 } from "@big-brain/types";
-import { Button, TypingIndicator, shouldGroupMessages } from "@big-brain/ui";
+import { Button, TypingIndicator, shouldGroupMessages, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import {
@@ -154,7 +154,11 @@ function ConversationReady({
     [setPage],
   );
 
+  // After "Mark as unread" the open channel stays unread until the person leaves and comes back.
+  const { toast } = useToast();
+  const holdRead = useRef(false);
   const markRead = useCallback(() => {
+    if (holdRead.current) return;
     api.chat
       .markRead(channelId)
       .then(() => {
@@ -275,6 +279,20 @@ function ConversationReady({
         if (!record || record.secretTo) return;
         setQuote({ name: record.author?.name ?? "Someone", text: record.text });
         window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLElement>("textarea, [contenteditable]")?.focus());
+      },
+      onMarkUnread: (messageId: string) => {
+        holdRead.current = true;
+        api.chat
+          .markUnread(messageId)
+          .then(({ unreadCount }) => {
+            onSummary({ id: channelId, unreadCount, mentioned: false });
+            onRead();
+            toast({ title: unreadCount === 1 ? "Marked as unread. 1 message unread." : `Marked as unread. ${unreadCount} messages unread.` });
+          })
+          .catch(() => {
+            holdRead.current = false;
+            toast({ title: "Could not mark as unread", description: "Try again in a moment.", tone: "danger" });
+          });
       },
       onForward: (messageId: string) => {
         const record = page.items.find((m) => m.id === messageId);

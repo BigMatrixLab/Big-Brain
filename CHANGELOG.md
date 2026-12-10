@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: Mark as unread in the message menu. The channel shows unread again from that message and stays unread until you leave and come back.
 - Meetings: the default waiting-room poster has a new look: soft glowing background, dotted texture, large title and glass countdown tiles. The "Make a poster with AI" instructions now ask for a trendy designed style (editorial type, mesh gradients, glass cards, layered shapes) instead of plain colours.
 - Log Book: "Import from my cards" now follows the card flow. It lists the cards you are on that are in progress ("In progress: ..."), in review ("Done, waiting for review: ...") or done ("Done and approved by <the Lead or Overseer who moved it to Done>: ..."). To do cards are left out. Before this it only found cards you moved to Done yourself, so work approved by a Lead never showed up.
 - Meetings: the organizer, the project's Leads and Admins can upload their own waiting-room poster (one HTML file) on the meeting page, for meetings held in a Big Brain room. It is shown in a sandboxed frame: no scripts and no network. "Make a poster with AI" copies ready instructions (1600 by 900 pixels, bottom band left empty for the countdown). Without an upload the default poster shows. New table `meeting_posters`; endpoints `GET`, `PUT` and `DELETE /api/v1/meetings/:id/poster`.

@@ -152,6 +152,23 @@ export class ConversationStore {
     return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} ORDER BY created_at DESC, id DESC LIMIT 1`, viewerId).toArray()[0];
   }
 
+  /** For "Mark as unread": the visible channel message before `row`, and how many from other people are at or after it. */
+  unreadFrom(row: MessageRow, viewerId: string): { previousId: string | null; count: number } {
+    const previous = this.sql
+      .exec<{ id: string }>(
+        `SELECT id FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT 1`,
+        viewerId, row.created_at, row.created_at, row.id,
+      )
+      .toArray()[0];
+    const counted = this.sql
+      .exec<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} AND deleted_at IS NULL AND kind != 'system' AND (author_id IS NULL OR author_id != ?) AND (created_at > ? OR (created_at = ? AND id >= ?))`,
+        viewerId, viewerId, row.created_at, row.created_at, row.id,
+      )
+      .toArray()[0];
+    return { previousId: previous?.id ?? null, count: counted?.n ?? 0 };
+  }
+
   /** Case-insensitive text search, newest first. Deleted messages and system lines never match. */
   search(q: string, limit: number, viewerId: string): MessageRow[] {
     const like = `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;

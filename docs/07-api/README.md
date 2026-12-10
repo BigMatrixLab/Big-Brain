@@ -234,6 +234,7 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | POST | `/api/v1/messages/:id/reactions` | Member of conversation | Body `{ emoji }`. Adds the viewer's reaction, or removes it when it is already there |
 | GET | `/api/v1/messages/:id/thread` | Member of conversation | Thread root, replies and the conversation summary |
 | POST / DELETE | `/api/v1/messages/:id/pin` | Member of conversation, may post | Pin and unpin |
+| POST | `/api/v1/messages/:id/unread` | Member who can see the message | "Mark as unread". Sets your read position just before the message and your unread count to the messages from other people at or after it. Returns `{ unreadCount }`. Channel messages only; a thread reply that was not also sent to the channel gives `invalid_input`. A secret message you cannot see reads as `not_found` |
 | GET / POST / DELETE | `/api/v1/me/saved-messages` | M | Saved messages. *Planned* |
 | POST | `/api/v1/conversations/:id/export` | S | Export of any conversation, private ones included. *Audited*. *Planned* |
 | GET (upgrade) | `/ws/conversations/:id` | Member of conversation | Live events: `message`, `message_updated` (edit, delete, reaction, pin) and `typing`. The client reconnects with backoff from 1 to 30 seconds |

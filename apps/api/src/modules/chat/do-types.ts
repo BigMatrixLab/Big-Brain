@@ -30,7 +30,8 @@ export type DoOp =
   | { op: "thread"; messageId: string }
   | { op: "pins" }
   | { op: "search"; q: string }
-  | { op: "latest" };
+  | { op: "latest" }
+  | { op: "unreadFrom"; messageId: string };
 
 export type DoRequest = DoBase & DoOp;
 
@@ -67,6 +68,14 @@ export interface DoThreadResult {
 
 export interface DoSearchHit {
   message: ChatMessageRecord;
+}
+
+/** Where "Mark as unread" puts the read position: just before the message, with the messages from others after it counted. */
+export interface DoUnreadFromResult {
+  createdAt: number;
+  /** The visible channel message just before it, or null when it is the first. */
+  previousId: string | null;
+  count: number;
 }
 
 export interface DoLatestResult {

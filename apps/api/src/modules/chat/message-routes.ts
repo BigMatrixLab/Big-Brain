@@ -8,9 +8,9 @@ import { parseBody, parseQuery } from "../../common/validate";
 import { markRemovedClips } from "../clips/service";
 import { requireAccess, requireMessageAccess } from "./access";
 import { callConversation } from "./do-client";
-import type { DoPageResult, DoThreadResult, DoWriteResult } from "./do-types";
+import type { DoPageResult, DoThreadResult, DoUnreadFromResult, DoWriteResult } from "./do-types";
 import { postMessage } from "./post";
-import { unreadAdjustment } from "./read-state";
+import { setUnreadFrom, unreadAdjustment } from "./read-state";
 import { buildSummaries } from "./views";
 
 /** Message routes: the conversation's message list and sending, and the per-message actions. */
@@ -84,6 +84,15 @@ async function setDeleted(c: Context<AppEnv>, op: "delete" | "restore") {
 
 messageRoutes.delete("/v1/messages/:id", (c) => setDeleted(c, "delete"));
 messageRoutes.post("/v1/messages/:id/restore", (c) => setDeleted(c, "restore"));
+
+/** "Mark as unread": the channel shows unread again from this message. */
+messageRoutes.post("/v1/messages/:id/unread", async (c) => {
+  const viewer = requireViewer(c);
+  const { conv } = await requireMessageAccess(c, viewer, c.req.param("id"));
+  const at = await callConversation<DoUnreadFromResult>(c, conv.id, viewer.id, { op: "unreadFrom", messageId: c.req.param("id") });
+  await c.var.db.batch([setUnreadFrom(c.var.db, conv, viewer.id, at)]);
+  return c.json({ unreadCount: at.count });
+});
 
 messageRoutes.post("/v1/messages/:id/reactions", async (c) => {
   const viewer = requireViewer(c);

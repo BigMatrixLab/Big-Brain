@@ -644,3 +644,34 @@ describe("clip messages", () => {
     expect((await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah", body: { text: "" } })).status).toBe(400);
   });
 });
+
+describe("mark as unread", () => {
+  it("puts the read position before a message and counts the messages from others after it", async () => {
+    const a = await send("usr_misbah", "ch_scriptor", { text: "unread test one" });
+    await send("usr_rafi", "ch_scriptor", { text: "unread test two" });
+    const c3 = await send("usr_misbah", "ch_scriptor", { text: "unread test three" });
+    await call("POST", "/api/v1/conversations/ch_scriptor/read", { as: "usr_farhan" });
+    expect((await unreadOf("usr_farhan", "ch_scriptor"))?.unreadCount).toBe(0);
+
+    const res = await json<{ unreadCount: number }>("POST", `/api/v1/messages/${a.id}/unread`, { as: "usr_farhan" });
+    expect(res.unreadCount).toBeGreaterThanOrEqual(3);
+    expect((await unreadOf("usr_farhan", "ch_scriptor"))?.unreadCount).toBe(res.unreadCount);
+    const last = await json<{ unreadCount: number }>("POST", `/api/v1/messages/${c3.id}/unread`, { as: "usr_farhan" });
+    expect(last.unreadCount).toBe(1);
+
+    // Own messages are not counted against you; reading clears it again.
+    const own = await send("usr_farhan", "ch_scriptor", { text: "my own words" });
+    expect((await json<{ unreadCount: number }>("POST", `/api/v1/messages/${own.id}/unread`, { as: "usr_farhan" })).unreadCount).toBe(0);
+    await call("POST", "/api/v1/conversations/ch_scriptor/read", { as: "usr_farhan" });
+    expect((await unreadOf("usr_farhan", "ch_scriptor"))?.unreadCount).toBe(0);
+  });
+
+  it("refuses thread replies, hidden secret messages and people outside the project", async () => {
+    const root = await send("usr_misbah", "ch_scriptor", { text: "thread root for unread" });
+    const reply = await send("usr_rafi", "ch_scriptor", { text: "just a reply", threadRootId: root.id });
+    expect((await call("POST", `/api/v1/messages/${reply.id}/unread`, { as: "usr_farhan" })).status).toBe(400);
+    const secret = await send("usr_misbah", "ch_scriptor", { text: "secret for unread", secretTo: ["usr_farhan"] });
+    expect((await call("POST", `/api/v1/messages/${secret.id}/unread`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("POST", `/api/v1/messages/${root.id}/unread`, { as: "usr_nadia" })).status).toBe(403);
+  });
+});

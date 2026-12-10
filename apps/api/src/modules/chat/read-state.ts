@@ -51,3 +51,13 @@ export function unreadAdjustment(db: Db, conv: Pick<ConversationRow, "id">, auth
     .set({ unreadCount: sql`max(${m.unreadCount} + ${delta}, 0)` })
     .where(and(eq(m.conversationId, conv.id), ne(m.userId, authorId), isNull(m.leftAt), or(isNull(m.lastReadAt), lt(m.lastReadAt, createdAt)), who));
 }
+
+/** Puts a person's read position just before a message, so the channel shows unread from there. */
+export function setUnreadFrom(db: Db, conv: Pick<ConversationRow, "id" | "kind">, userId: string, at: { createdAt: number; previousId: string | null; count: number }): BatchItem<"sqlite"> {
+  const set = { lastReadAt: at.createdAt - 1, lastReadMessageId: at.previousId, unreadCount: at.count, mentioned: false };
+  if (conv.kind !== "company") return db.update(m).set(set).where(and(eq(m.conversationId, conv.id), eq(m.userId, userId), isNull(m.leftAt)));
+  return db
+    .insert(m)
+    .values({ conversationId: conv.id, userId, ...set, muted: false, clearClutter: false, joinedAt: at.createdAt - 1 })
+    .onConflictDoUpdate({ target: [m.conversationId, m.userId], set: { ...set, leftAt: null } });
+}

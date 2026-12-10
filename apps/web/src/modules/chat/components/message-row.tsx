@@ -30,6 +30,8 @@ export interface MessageHandlers {
   onQuote?: (messageId: string) => void;
   /** Forward the message to another conversation. Not offered for secret messages. */
   onForward?: (messageId: string) => void;
+  /** Mark the channel unread from this message. Channel messages only, not thread replies. */
+  onMarkUnread?: (messageId: string) => void;
   onPin: (messageId: string, pinned: boolean) => void;
   onCopyLink: (messageId: string) => void;
   /** Project channels only: makes a card from the message. */
@@ -134,6 +136,7 @@ export const MessageRow = memo(function MessageRow({
         onReply={live && handlers.onReply ? handlers.onReply : undefined}
         onQuote={live && !record?.secretTo && !record?.deletedAt ? handlers.onQuote : undefined}
         onForward={live && !record?.secretTo && !record?.deletedAt ? handlers.onForward : undefined}
+        onMarkUnread={live && !record?.deletedAt && (!record?.threadRootId || record?.alsoInChannel) ? handlers.onMarkUnread : undefined}
         onPin={live && canPost ? handlers.onPin : undefined}
         onCopyLink={live ? handlers.onCopyLink : undefined}
         onCreateCard={live && handlers.onCreateCard ? handlers.onCreateCard : undefined}

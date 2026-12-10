@@ -8,7 +8,7 @@ import { HttpError, forbidden, invalid, notFound } from "../common/errors";
 import type { Env } from "../env";
 import { newMessageId } from "../modules/chat/ids";
 import { loadChatPeople, loadMentionCandidates } from "../modules/chat/people";
-import type { DoLatestResult, DoPageResult, DoRequest, DoThreadResult, DoWriteResult, WriteMeta } from "../modules/chat/do-types";
+import type { DoLatestResult, DoPageResult, DoRequest, DoThreadResult, DoUnreadFromResult, DoWriteResult, WriteMeta } from "../modules/chat/do-types";
 import { loadRenderData, toRecord } from "./conversation-render";
 import { seedConversation } from "./conversation-seed";
 import { ConversationStore, canSee, type MessageRow } from "./conversation-store";
@@ -97,6 +97,11 @@ export class Conversation extends DurableObject<Env> {
         return this.render(req, this.store.pinned(req.viewerId), true);
       case "search":
         return this.render(req, this.store.search(req.q, 50, req.viewerId), false);
+      case "unreadFrom": {
+        const row = this.require(req.messageId, req.viewerId);
+        if (row.thread_root_id && !row.also_in_channel) invalid("Mark a message in the channel as unread, not a reply inside a thread.");
+        return { createdAt: row.created_at, ...this.store.unreadFrom(row, req.viewerId) } satisfies DoUnreadFromResult;
+      }
       case "latest":
         return { id: this.store.latestInChannel(req.viewerId)?.id ?? null, pinnedCount: this.store.pinnedCount(req.viewerId) } satisfies DoLatestResult;
     }

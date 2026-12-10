@@ -4,6 +4,7 @@ import {
   Check,
   CheckCheck,
   CircleAlert,
+  Mail,
   Clock,
   Columns3,
   Copy,
@@ -105,6 +106,8 @@ export interface ChatMessageProps {
   threadHref?: string;
   /** Quotes this message in the next one. Shown in the More menu. */
   onQuote?: (messageId: string) => void;
+  /** Marks the channel unread from this message. Shown in the More menu. */
+  onMarkUnread?: (messageId: string) => void;
   /** Sends a copy of this message to another conversation. Shown in the More menu. */
   onForward?: (messageId: string) => void;
   onPin?: (messageId: string, pinned: boolean) => void;
@@ -142,6 +145,7 @@ export function ChatMessage({
   onPin,
   onQuote,
   onForward,
+  onMarkUnread,
   onCopyLink,
   onCreateCard,
   onEdit,
@@ -214,6 +218,7 @@ export function ChatMessage({
     ...(onAddReaction ? [{ id: "react", label: "Add reaction", icon: SmilePlus }] : []),
     ...(onQuote ? [{ id: "quote", label: "Quote in reply", icon: Quote }] : []),
     ...(onForward ? [{ id: "forward", label: "Forward message", icon: Share2 }] : []),
+    ...(onMarkUnread ? [{ id: "unread", label: "Mark as unread", icon: Mail }] : []),
     ...(onPin ? [{ id: "pin", label: message.pinned ? "Unpin message" : "Pin message", icon: Pin }] : []),
     ...(onCopyLink ? [{ id: "copy", label: "Copy link", icon: Copy }] : []),
     ...(onCreateCard ? [{ id: "card", label: "Create card", icon: Columns3 }] : []),
@@ -228,6 +233,7 @@ export function ChatMessage({
     else if (id === "react") onAddReaction?.(message.id);
     else if (id === "quote") onQuote?.(message.id);
     else if (id === "forward") onForward?.(message.id);
+    else if (id === "unread") onMarkUnread?.(message.id);
     else if (id === "pin") onPin?.(message.id, !message.pinned);
     else if (id === "copy") onCopyLink?.(message.id);
     else if (id === "card") onCreateCard?.(message.id);

@@ -81,6 +81,8 @@ export interface ChatApi {
   closePoll(messageId: string): Promise<ChatMessageRecord>;
   thread(rootId: string): Promise<ChatThread>;
   markRead(channelId: string): Promise<void>;
+  /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
+  markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
   /** Admins and Superadmins only. */
   createChannel(input: CreateChannelInput): Promise<ChannelSummary>;
@@ -1004,6 +1006,17 @@ export function mockChatApi(): ChatApi {
         state.lastRead.set(key(who.id, channelId), newest > now ? newest : now);
       }),
 
+    markUnread: (messageId) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = state.messages.find((m) => m.id === messageId && seesMessage(m, who));
+        if (!message) throw new ApiError("not_found", "That message was not found.", 404);
+        const channel = readableChannel(message.channelId, who);
+        if (!inChannelList(message)) throw new ApiError("invalid_input", "Mark a message in the channel as unread, not a reply inside a thread.", 400);
+        state.lastRead.set(key(who.id, message.channelId), new Date(Date.parse(message.createdAt) - 1).toISOString());
+        return { unreadCount: unreadFor(channel, who).count };
+      }),
+
     search: ({ q, channelId }) =>
       mockList(
         () => {
@@ -1300,6 +1313,7 @@ export function httpChatApi(http: Http): ChatApi {
     closePoll: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/poll/close`),
     thread: (rootId) => http.get<ChatThread>(`${msg(rootId)}/thread`),
     markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
+    markUnread: (messageId) => http.post<{ unreadCount: number }>(`${msg(messageId)}/unread`),
     search: ({ q, channelId }) =>
       http.get<ChatSearchHit[]>(channelId ? `${conv(channelId)}/search${qs({ q })}` : `/v1/conversations/search${qs({ q })}`),
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
