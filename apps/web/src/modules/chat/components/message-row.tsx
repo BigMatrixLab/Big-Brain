@@ -12,12 +12,17 @@ import { ChatImage } from "./chat-image";
 import { MessageClip } from "./message-clip";
 import { ChatAudio } from "./chat-audio";
 import { MessageGif } from "./message-gif";
+import { MessagePoll } from "./message-poll";
 import { MessageEditor } from "./message-editor";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
 
 export interface MessageHandlers {
   onToggleReaction: (messageId: string, emoji: string) => void;
+  /** Your picks on a poll (option positions); empty takes your vote back. */
+  onVotePoll: (messageId: string, options: number[]) => void;
+  /** The poll's author ends it early. */
+  onClosePoll: (messageId: string) => void;
   onAddReaction: (messageId: string) => void;
   onReply?: (messageId: string) => void;
   onPin: (messageId: string, pinned: boolean) => void;
@@ -106,6 +111,7 @@ export const MessageRow = memo(function MessageRow({
   const live = Boolean(record);
   const sound = record?.media?.kind === "sound" ? record.media.title : null;
   const clip = record?.media?.kind === "clip" && record.media.clipId ? record.media : null;
+  const poll = record?.media?.kind === "poll" && record.media.poll ? record.media.poll : null;
   const gif = record?.media?.kind === "gif" && record.media.url ? record.media : null;
 
   return (
@@ -136,6 +142,15 @@ export const MessageRow = memo(function MessageRow({
         renderImage={(file, options) => <ChatImage file={file} settled={options.settled} open={options.open} />}
         renderAudio={(file, options) => <ChatAudio file={file} settled={options.settled} />}
       />
+      {poll && (
+        <MessagePoll
+          poll={poll}
+          own={own}
+          settled={live}
+          onVote={(options) => handlers.onVotePoll(data.id, options)}
+          onClose={() => handlers.onClosePoll(data.id)}
+        />
+      )}
       {gif?.url && <MessageGif url={gif.url} title={gif.title} width={gif.width} height={gif.height} />}
       {clip?.clipId && <MessageClip messageId={data.id} clipId={clip.clipId} title={clip.title} durationMs={clip.durationMs ?? 0} />}
       {sound && (

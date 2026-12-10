@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, CircleAlert, RotateCcw, X } from "lucide-react";
-import type { ChatAttachmentInput, ChatMessageRecord, ChatPerson, ChatThread, SendGifInput } from "@big-brain/types";
+import type { ChatAttachmentInput, ChatMessageRecord, ChatPerson, ChatThread, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Button, ChatLog, Checkbox, EmptyState, IconButton, LoadingRegion, Skeleton, SkeletonText, shouldGroupMessages } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -78,8 +78,8 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
     return undefined;
   }, [thread.status, thread.data, highlight]);
 
-  const send = async (text: string, attachments: ChatAttachmentInput[], clipId?: string, gif?: SendGifInput) => {
-    const reply = await api.chat.send(channelId, { text, attachments, threadRootId: rootId, alsoInChannel, clipId, gif });
+  const send = async (text: string, attachments: ChatAttachmentInput[], clipId?: string, gif?: SendGifInput, poll?: SendPollInput) => {
+    const reply = await api.chat.send(channelId, { text, attachments, threadRootId: rootId, alsoInChannel, clipId, gif, poll });
     stick.current = true;
     const current = dataRef.current;
     if (current) {
@@ -200,6 +200,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
             onSend={send}
             onSendClip={(clip) => send("", [], clip.id)}
             onSendGif={(gif) => send("", [], undefined, gif)}
+            onSendPoll={(poll) => send("", [], undefined, undefined, poll)}
             onEditLast={() => {
               const mine = [...thread.data.replies].reverse().find((r) => r.author?.id === viewerId && !r.deletedAt);
               if (mine) actions.setEditingId(mine.id);

@@ -259,6 +259,38 @@ describe("editing, deleting and reacting", () => {
     expect((await call("POST", `/api/v1/messages/${sent.id}/reactions`, { as: "usr_farhan", body: { emoji: "" } })).status).toBe(400);
   });
 
+  it("runs a poll: counts votes per viewer, keeps one pick on a single poll, and lets only the author end it", async () => {
+    const poll = { question: "Lunch today?", options: ["Biryani", "Khichuri", "Salad"], multiple: false, durationMinutes: null };
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "", poll });
+    expect(sent.media?.poll).toMatchObject({ question: "Lunch today?", multiple: false, closed: false, totalVoters: 0, closesAt: null });
+    const vote = (as: string, options: number[], status = 200) => json<ChatMessageRecord>("POST", `/api/v1/messages/${sent.id}/poll-votes`, { as, body: { options }, status });
+    const first = await vote("usr_farhan", [1]);
+    expect(first.media?.poll?.options.map((o) => [o.votes, o.mine])).toEqual([[0, false], [1, true], [0, false]]);
+    const changed = await vote("usr_farhan", [2]);
+    expect(changed.media?.poll?.options.map((o) => o.votes)).toEqual([0, 0, 1]);
+    const other = await vote("usr_rafi", [2]);
+    expect(other.media?.poll).toMatchObject({ totalVoters: 2, options: [{ votes: 0 }, { votes: 0 }, { votes: 2, mine: true }] });
+    await vote("usr_rafi", [0, 1], 400);
+    await vote("usr_rafi", [5], 400);
+    const cleared = await vote("usr_rafi", []);
+    expect(cleared.media?.poll?.totalVoters).toBe(1);
+    expect((await call("POST", `/api/v1/messages/${sent.id}/poll/close`, { as: "usr_farhan" })).status).toBe(403);
+    const closed = await json<ChatMessageRecord>("POST", `/api/v1/messages/${sent.id}/poll/close`, { as: "usr_misbah" });
+    expect(closed.media?.poll).toMatchObject({ closed: true });
+    await vote("usr_rafi", [0], 400);
+  });
+
+  it("closes a timed poll by its time and checks a poll's shape", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "", poll: { question: "Too few", options: ["Only one"], multiple: false, durationMinutes: null } }, 400);
+    await send("usr_misbah", "ch_scriptor", { text: "", poll: { question: "Too short", options: ["A", "B"], multiple: false, durationMinutes: 1 } }, 400);
+    const timed = await send("usr_misbah", "ch_scriptor", { text: "", poll: { question: "Soon", options: ["A", "B"], multiple: true, durationMinutes: 30 } });
+    expect(timed.media?.poll?.closesAt).not.toBeNull();
+    const both = await json<ChatMessageRecord>("POST", `/api/v1/messages/${timed.id}/poll-votes`, { as: "usr_farhan", body: { options: [0, 1] } });
+    expect(both.media?.poll?.options.map((o) => o.mine)).toEqual([true, true]);
+    expect((await call("POST", `/api/v1/messages/${timed.id}/poll-votes`, { body: { options: [0] } })).status).toBe(401);
+    expect((await call("POST", `/api/v1/messages/${timed.id}/poll-votes`, { as: "usr_misbah", body: { options: [] } })).status).toBe(200);
+  });
+
   it("pins and unpins, and lists pins newest first", async () => {
     const a = await send("usr_misbah", "ch_scriptor", { text: "pin a" });
     const b = await send("usr_misbah", "ch_scriptor", { text: "pin b" });

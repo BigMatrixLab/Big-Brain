@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Video } from "lucide-react";
-import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput } from "@big-brain/types";
+import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
 import { restoreDraft, storeDraft } from "../lib/composer-logic";
@@ -13,6 +13,7 @@ import type { FormatResult } from "../lib/format-text";
 import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
 import { ClipsPicker } from "@/shared/clips/clips-picker";
+import { CreatePollDialog } from "./create-poll-dialog";
 import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
 import { RichComposer, type RichComposerHandle } from "./rich-composer";
@@ -55,6 +56,8 @@ export interface MessageComposerProps {
   onSendClip?: (clip: { id: string; title: string; durationMs: number }) => void | Promise<void>;
   /** Send a GIF from the library. Adds the GIFs tab next to the memes. */
   onSendGif?: (gif: SendGifInput) => void | Promise<void>;
+  /** Start a poll. Adds Poll to the + menu. */
+  onSendPoll?: (poll: SendPollInput) => void | Promise<void>;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -72,6 +75,7 @@ export function MessageComposer({
   onSend,
   onSendClip,
   onSendGif,
+  onSendPoll,
   onEditLast,
   autoFocus,
   className,
@@ -92,6 +96,7 @@ export function MessageComposer({
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [clipsOpen, setClipsOpen] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -303,12 +308,14 @@ export function MessageComposer({
           onEmoji={() => setPickerOpen(true)}
           onEditLast={onEditLast}
           onClips={onSendClip ? () => setClipsOpen(true) : undefined}
+          onPoll={onSendPoll ? () => setPollOpen(true) : undefined}
           disabled={disabled}
           disabledReason={disabledReason ?? undefined}
           draftHint={hint}
           className="w-full"
         />
       )}
+      {onSendPoll && <CreatePollDialog open={pollOpen} onClose={() => setPollOpen(false)} onCreate={onSendPoll} />}
       {onSendClip && (
         <ClipsPicker
           open={clipsOpen}

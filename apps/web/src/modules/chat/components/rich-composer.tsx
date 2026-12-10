@@ -39,6 +39,8 @@ export interface RichComposerProps {
   onEmoji?: () => void;
   onClips?: () => void;
   onSound?: () => void;
+  /** Adds Poll to the + menu. */
+  onPoll?: () => void;
   /** Up arrow in an empty box. */
   onEditLast?: () => void;
   disabled?: boolean;
@@ -71,6 +73,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
     onEmoji,
     onClips,
     onSound,
+    onPoll,
     onEditLast,
     disabled = false,
     disabledReason,
@@ -190,6 +193,7 @@ export const RichComposer = forwardRef<RichComposerHandle, RichComposerProps>(fu
           onEmoji={onEmoji}
           onClips={onClips}
           onSound={onSound}
+          onPoll={onPoll}
         />
         <span className="bb-spacer" />
         {draftHint && (

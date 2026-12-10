@@ -10,6 +10,7 @@ import type {
   ChatMessageRecord,
   ChatPerson,
   SendGifInput,
+  SendPollInput,
   ChatSearchHit,
 } from "@big-brain/types";
 import { Button, TypingIndicator, shouldGroupMessages } from "@big-brain/ui";
@@ -189,6 +190,7 @@ function ConversationReady({
           clientId: message.clientId,
           clipId: message.clip?.id,
           gif: message.gif,
+          poll: message.poll,
         })
         .then((record) => {
           setPending((list) => list.filter((m) => m.clientId !== message.clientId));
@@ -227,6 +229,14 @@ function ConversationReady({
   const sendGif = (gif: SendGifInput) => {
     const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
     const message: PendingMessage = { clientId, text: "", attachments: [], gif, createdAt: new Date().toISOString(), status: "sending" };
+    stick.current = true;
+    setPending((list) => [...list, message]);
+    deliver(message);
+  };
+
+  const sendPoll = (poll: SendPollInput) => {
+    const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
+    const message: PendingMessage = { clientId, text: "", attachments: [], poll, createdAt: new Date().toISOString(), status: "sending" };
     stick.current = true;
     setPending((list) => [...list, message]);
     deliver(message);
@@ -441,6 +451,7 @@ function ConversationReady({
                 onSend={send}
                 onSendClip={sendClip}
                 onSendGif={sendGif}
+                onSendPoll={sendPoll}
                 onEditLast={editLast}
                 autoFocus={!threadId}
               />

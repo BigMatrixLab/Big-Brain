@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createDb } from "@big-brain/db";
-import type { ChatEvent, ChatMessageRecord, ChatPerson } from "@big-brain/types";
+import { checkVote, isPollClosed } from "@big-brain/shared";
+import type { ChatEvent, ChatMedia, ChatMessageRecord, ChatPerson, ChatPollView } from "@big-brain/types";
 import { isEmojiOnly, parseMentions } from "../modules/chat/text";
 import { MESSAGE_MAX_CHARS } from "@big-brain/validation";
 import { HttpError, forbidden, invalid, notFound } from "../common/errors";
@@ -84,6 +85,10 @@ export class Conversation extends DurableObject<Env> {
         return this.setDeleted(req, req.messageId, false);
       case "react":
         return this.react(req, req.messageId, req.emoji);
+      case "vote":
+        return this.vote(req, req.messageId, req.options);
+      case "closePoll":
+        return this.closePoll(req, req.messageId);
       case "pin":
         return this.pin(req, req.messageId, req.pinned);
       case "thread":
@@ -250,6 +255,35 @@ export class Conversation extends DurableObject<Env> {
     this.store.toggleReaction(id, req.viewerId, emoji, Date.now());
     await this.broadcast(req, [row], "message_updated");
     return { record: await this.one(req, row), meta: this.meta(row, true) };
+  }
+
+  private poll(id: string): { row: MessageRow; media: ChatMedia & { poll: ChatPollView } } {
+    const row = this.require(id);
+    if (row.deleted_at) invalid("This message was deleted.");
+    const media = row.media ? (JSON.parse(row.media) as ChatMedia) : null;
+    if (media?.kind !== "poll" || !media.poll) invalid("That message is not a poll.");
+    return { row, media: media as ChatMedia & { poll: ChatPollView } };
+  }
+
+  private async vote(req: DoRequest, id: string, options: number[]): Promise<DoWriteResult> {
+    const { row, media } = this.poll(id);
+    const checked = checkVote(media.poll, options, Date.now());
+    if (!checked.ok) invalid(checked.message);
+    this.store.setPollVotes(id, req.viewerId, checked.picks, Date.now());
+    await this.broadcast(req, [row], "message_updated");
+    return { record: await this.one(req, row), meta: this.meta(row, false) };
+  }
+
+  /** Only the author can end a poll early. */
+  private async closePoll(req: DoRequest, id: string): Promise<DoWriteResult> {
+    const { row, media } = this.poll(id);
+    if (row.author_id !== req.viewerId) forbidden("Only the person who started the poll can end it.");
+    if (!isPollClosed(media.poll, Date.now())) {
+      this.store.setMedia(id, JSON.stringify({ ...media, poll: { ...media.poll, closedAt: new Date().toISOString() } }));
+    }
+    const fresh = this.require(id);
+    await this.broadcast(req, [fresh], "message_updated");
+    return { record: await this.one(req, fresh), meta: this.meta(fresh, false) };
   }
 
   private async pin(req: DoRequest, id: string, pinned: boolean): Promise<DoWriteResult> {

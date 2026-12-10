@@ -53,6 +53,21 @@ export function useMessageActions({ channelId, viewerId, onRecord, onPinnedChang
   const handlers = useMemo<Omit<MessageHandlers, "onReply" | "onRetry" | "onDiscard">>(
     () => ({
       onToggleReaction: react,
+      onVotePoll: (messageId, options) => {
+        api.chat
+          .vote(messageId, options)
+          .then(onRecord)
+          .catch((e: unknown) => fail("Could not save your vote", e));
+      },
+      onClosePoll: (messageId) => {
+        api.chat
+          .closePoll(messageId)
+          .then((record) => {
+            onRecord(record);
+            toast({ title: "Poll ended" });
+          })
+          .catch((e: unknown) => fail("Could not end the poll", e));
+      },
       onAddReaction: (messageId) => {
         const anchor =
           document.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"] .bb-msg`) ??
