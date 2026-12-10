@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, CircleAlert, RotateCcw, X } from "lucide-react";
-import type { ChatAttachmentInput, ChatMessageRecord, ChatPerson, ChatThread } from "@big-brain/types";
+import type { ChatAttachmentInput, ChatMessageRecord, ChatPerson, ChatThread, SendGifInput } from "@big-brain/types";
 import { Button, ChatLog, Checkbox, EmptyState, IconButton, LoadingRegion, Skeleton, SkeletonText, shouldGroupMessages } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -78,8 +78,8 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
     return undefined;
   }, [thread.status, thread.data, highlight]);
 
-  const send = async (text: string, attachments: ChatAttachmentInput[], clipId?: string) => {
-    const reply = await api.chat.send(channelId, { text, attachments, threadRootId: rootId, alsoInChannel, clipId });
+  const send = async (text: string, attachments: ChatAttachmentInput[], clipId?: string, gif?: SendGifInput) => {
+    const reply = await api.chat.send(channelId, { text, attachments, threadRootId: rootId, alsoInChannel, clipId, gif });
     stick.current = true;
     const current = dataRef.current;
     if (current) {
@@ -199,6 +199,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
             disabledReason={thread.data.channel.postRestriction}
             onSend={send}
             onSendClip={(clip) => send("", [], clip.id)}
+            onSendGif={(gif) => send("", [], undefined, gif)}
             onEditLast={() => {
               const mine = [...thread.data.replies].reverse().find((r) => r.author?.id === viewerId && !r.deletedAt);
               if (mine) actions.setEditingId(mine.id);

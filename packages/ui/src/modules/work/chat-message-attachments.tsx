@@ -15,6 +15,13 @@ function fileLook(file: WorkAttachment): { icon: LucideIcon; tone: string; type:
   return { icon: FileText, tone: "var(--accent)", type: ext || "File" };
 }
 
+/** Audio files, such as a voice note. */
+export function isAudio(file: WorkAttachment): boolean {
+  const mime = (file.mimeType ?? "").toLowerCase();
+  if (mime && mime !== "application/octet-stream") return mime.startsWith("audio/");
+  return /\.(mp3|m4a|wav|ogg|oga|opus|webm|aac)$/i.test(file.name);
+}
+
 /** Pictures a browser shows everywhere: PNG, JPEG, GIF and WebP. SVG and HEIC stay file cards. */
 export function isInlineImage(file: WorkAttachment): boolean {
   const mime = (file.mimeType ?? "").toLowerCase();
@@ -34,12 +41,15 @@ export interface MessageAttachmentsProps {
   canOpen?: (attachment: WorkAttachment) => boolean;
   /** Draws an image attachment as a picture. Without it images stay file cards. */
   renderImage?: (attachment: WorkAttachment, options: { messageId: string; settled: boolean; open?: () => void }) => ReactNode;
+  /** Draws an audio attachment (a voice note) as a player. Without it audio stays a file card. */
+  renderAudio?: (attachment: WorkAttachment, options: { messageId: string; settled: boolean }) => ReactNode;
 }
 
 /** Pictures first, then file cards, under a chat message. */
-export function MessageAttachments({ attachments, messageId, settled, onDownload, onOpen, canOpen, renderImage }: MessageAttachmentsProps) {
+export function MessageAttachments({ attachments, messageId, settled, onDownload, onOpen, canOpen, renderImage, renderAudio }: MessageAttachmentsProps) {
   const images = renderImage ? attachments.filter(isInlineImage) : [];
-  const files = renderImage ? attachments.filter((file) => !isInlineImage(file)) : attachments;
+  const sounds = renderAudio ? attachments.filter((file) => !(renderImage && isInlineImage(file)) && isAudio(file)) : [];
+  const files = attachments.filter((file) => !images.includes(file) && !sounds.includes(file));
   return (
     <>
       {images.length > 0 && renderImage && (
@@ -51,6 +61,11 @@ export function MessageAttachments({ attachments, messageId, settled, onDownload
           ))}
         </div>
       )}
+      {sounds.map((file) => (
+        <div key={file.id} className="max-w-full">
+          {renderAudio?.(file, { messageId, settled })}
+        </div>
+      ))}
       {files.map((file) => {
         const opens = Boolean(onOpen && settled && canOpen?.(file));
         const look = fileLook(file);

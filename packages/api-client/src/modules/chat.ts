@@ -20,11 +20,13 @@ import type {
   EntityId,
   Level,
   Person,
+  GifPage,
   SendMessageInput,
 } from "@big-brain/types";
 import { ApiError } from "../errors";
 import { qs, type Http } from "../http";
 import { rememberBlob } from "../mock/blobs";
+import { httpGifs, mockGifs, type GifOptions } from "./chat-gifs";
 import { clipMediaFor, refreshClipMedia } from "./clips-mock";
 import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixtures";
 import { getMockSettings } from "../mock/scenario";
@@ -63,6 +65,8 @@ export interface ChatApi {
   /** Newest messages first page; pass the page's `nextCursor` as `before` for older ones. Items are oldest first. */
   messages(channelId: string, options?: { before?: string }): Promise<ChatMessagePage>;
   send(channelId: string, input: SendMessageInput): Promise<ChatMessageRecord>;
+  /** The GIF library: trending with no `q`, else a search. Fails with `details.notConfigured` when the server has no key. */
+  gifs(options?: GifOptions): Promise<GifPage>;
   /** Your own messages only. */
   edit(messageId: string, text: string): Promise<ChatMessageRecord>;
   /** Soft delete of your own message. It shows as "Message deleted" and stays in history. */
@@ -837,6 +841,7 @@ export function mockChatApi(): ChatApi {
         },
       ),
 
+    gifs: (options) => mockGifs(options),
     send: (channelId, input) =>
       mockWrite(() => {
         if (offline()) throw new ApiError("network_error", "Message not sent. You are offline.", 0);
@@ -845,7 +850,7 @@ export function mockChatApi(): ChatApi {
         const restriction = postRestriction(channel, who);
         if (restriction) throw new ApiError("forbidden", restriction, 403);
         const text = input.text.trim();
-        if (!text && !(input.attachments?.length) && !input.clipId) invalid("Write a message or attach a file.");
+        if (!text && !(input.attachments?.length) && !input.clipId && !input.gif) invalid("Write a message or attach a file.");
         const clipMedia = input.clipId ? clipMediaFor(input.clipId) : null;
         if (input.clipId && !clipMedia) invalid("That clip was removed.");
         if (text.length > 4000) invalid("Messages can be up to 4,000 characters. Split it into two.");
@@ -871,7 +876,7 @@ export function mockChatApi(): ChatApi {
             if (file) rememberBlob(file, id);
             return { ...a, id };
           }),
-          media: clipMedia,
+          media: input.gif ? { kind: "gif", title: input.gif.title, url: input.gif.url, previewUrl: input.gif.previewUrl, width: input.gif.width, height: input.gif.height } : clipMedia,
           reactions: [],
           pinned: false,
           createdAt: stamp(),
@@ -1242,6 +1247,7 @@ export function httpChatApi(http: Http): ChatApi {
       }
       return record;
     },
+    gifs: (options) => httpGifs(http, options),
     edit: (messageId, text) => http.patch<ChatMessageRecord>(msg(messageId), { text }),
     delete: (messageId) => http.delete<ChatMessageRecord>(msg(messageId)),
     restore: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/restore`),

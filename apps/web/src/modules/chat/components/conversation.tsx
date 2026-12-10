@@ -9,6 +9,7 @@ import type {
   ChatMessagePage,
   ChatMessageRecord,
   ChatPerson,
+  SendGifInput,
   ChatSearchHit,
 } from "@big-brain/types";
 import { Button, TypingIndicator, shouldGroupMessages } from "@big-brain/ui";
@@ -187,6 +188,7 @@ function ConversationReady({
           attachments: message.attachments.map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file })),
           clientId: message.clientId,
           clipId: message.clip?.id,
+          gif: message.gif,
         })
         .then((record) => {
           setPending((list) => list.filter((m) => m.clientId !== message.clientId));
@@ -217,6 +219,14 @@ function ConversationReady({
   const sendClip = (clip: { id: string; title: string; durationMs: number }) => {
     const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
     const message: PendingMessage = { clientId, text: "", attachments: [], clip, createdAt: new Date().toISOString(), status: "sending" };
+    stick.current = true;
+    setPending((list) => [...list, message]);
+    deliver(message);
+  };
+
+  const sendGif = (gif: SendGifInput) => {
+    const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
+    const message: PendingMessage = { clientId, text: "", attachments: [], gif, createdAt: new Date().toISOString(), status: "sending" };
     stick.current = true;
     setPending((list) => [...list, message]);
     deliver(message);
@@ -430,6 +440,7 @@ function ConversationReady({
                 disabledReason={detail.postRestriction}
                 onSend={send}
                 onSendClip={sendClip}
+                onSendGif={sendGif}
                 onEditLast={editLast}
                 autoFocus={!threadId}
               />

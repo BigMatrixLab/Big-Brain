@@ -2,13 +2,14 @@
 
 import { useCallback, useState } from "react";
 import { CircleAlert, RotateCcw, Upload, Video } from "lucide-react";
-import type { Clip, ClipTab, ClipUsage } from "@big-brain/types";
+import type { Clip, ClipTab, ClipUsage, GifResult } from "@big-brain/types";
 import { Button, EmptyState, LoadingRegion, Modal, SearchField, SegmentedControl, Skeleton, cx } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { ClipCard } from "./clip-card";
 import { filterClips } from "./clip-format";
 import { ClipUsageBar } from "./clip-usage-bar";
+import { GifGrid } from "./gif-grid";
 import { UploadClipDialog } from "./upload-clip-dialog";
 
 export interface ClipsPickerProps {
@@ -20,6 +21,8 @@ export interface ClipsPickerProps {
   title?: string;
   /** The smaller grid, for the meeting Soundboard panel. */
   compact?: boolean;
+  /** Adds a GIFs tab before the clips (named by `clipsLabel`). Used by chat. */
+  gifs?: { onPick(gif: GifResult): void | Promise<void>; clipsLabel: string };
 }
 
 const TABS = [
@@ -143,22 +146,40 @@ function PickerBody({ onPick, onClose, compact, onUpload }: Pick<ClipsPickerProp
  * The Clips library as a dialog (a sheet on phones): All or Mine, search, a grid of poster cards, and Upload clip.
  * Choosing a card calls `onPick`; the dialog closes when that succeeds and shows the error when it fails.
  */
-export function ClipsPicker({ open, onClose, onPick, title = "Clips", compact }: ClipsPickerProps) {
+export function ClipsPicker({ open, onClose, onPick, title = "Clips", compact, gifs }: ClipsPickerProps) {
   const [uploading, setUploading] = useState(false);
+  const [kind, setKind] = useState<"gif" | "clips">("gif");
   const [usage, setUsage] = useState<ClipUsage | null>(null);
 
   return (
     <>
-      <Modal open={open && !uploading} onClose={onClose} title={title} icon={Video} className="sm:w-[720px] sm:max-w-[calc(100vw-32px)]">
-        <PickerBody
-          onPick={onPick}
-          onClose={onClose}
-          compact={compact}
-          onUpload={(current) => {
-            setUsage(current);
-            setUploading(true);
-          }}
-        />
+      <Modal open={open && !uploading} onClose={onClose} title={gifs ? "GIFs and memes" : title} icon={Video} className="sm:w-[720px] sm:max-w-[calc(100vw-32px)]">
+        {gifs ? (
+          <div className="mb-3">
+            <SegmentedControl
+              label="Kind of media"
+              options={[
+                { value: "gif", label: "GIFs" },
+                { value: "clips", label: gifs.clipsLabel },
+              ]}
+              value={kind}
+              onValueChange={setKind}
+            />
+          </div>
+        ) : null}
+        {gifs && kind === "gif" ? (
+          <GifGrid onPick={gifs.onPick} onClose={onClose} />
+        ) : (
+          <PickerBody
+            onPick={onPick}
+            onClose={onClose}
+            compact={compact}
+            onUpload={(current) => {
+              setUsage(current);
+              setUploading(true);
+            }}
+          />
+        )}
       </Modal>
       <UploadClipDialog
         open={open && uploading}

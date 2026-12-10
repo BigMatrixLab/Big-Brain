@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Video } from "lucide-react";
-import type { ChatAttachmentInput, ChatPerson, Clip } from "@big-brain/types";
+import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
 import { restoreDraft, storeDraft } from "../lib/composer-logic";
@@ -53,6 +53,8 @@ export interface MessageComposerProps {
   onSend: (text: string, attachments: ChatAttachmentInput[]) => void | Promise<void>;
   /** Sends a clip from the library as its own message (empty text). Shows the Clips button when set. */
   onSendClip?: (clip: { id: string; title: string; durationMs: number }) => void | Promise<void>;
+  /** Send a GIF from the library. Adds the GIFs tab next to the memes. */
+  onSendGif?: (gif: SendGifInput) => void | Promise<void>;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -69,6 +71,7 @@ export function MessageComposer({
   disabledReason,
   onSend,
   onSendClip,
+  onSendGif,
   onEditLast,
   autoFocus,
   className,
@@ -309,6 +312,7 @@ export function MessageComposer({
       {onSendClip && (
         <ClipsPicker
           open={clipsOpen}
+          gifs={onSendGif ? { clipsLabel: "Memes", onPick: ({ id, title, url, previewUrl, width, height }) => onSendGif({ id, title, url, previewUrl, width, height }) } : undefined}
           onClose={() => setClipsOpen(false)}
           onPick={async (clip: Clip) => {
             setClipsOpen(false);
