@@ -19,6 +19,14 @@ When: ${when}
 Mood and colours: [describe the look you want, for example "calm, dark blue, gold accents, professional"]
 Extra words to show: [optional, for example a tagline or the agenda in 3 short points]
 
+Design direction (make it look current and designed, not a flat colour block)
+- Pick ONE trendy style and commit to it, for example: editorial poster with huge condensed headline type; soft mesh-gradient background with a grain texture; glassmorphism cards over blurred colour blobs; bold duotone with a big geometric shape; or a clean bento grid of rounded tiles.
+- Use real visual structure: layered shapes, large oversized type for the title (150 px or more), a clear size contrast between the title and the small text, asymmetric balance, generous empty space.
+- Add depth with layers: blurred gradient orbs, soft shadows, thin 1 px lines, a subtle noise or grid pattern made with CSS or inline SVG.
+- Use at most 3 colours plus white or black. One strong accent colour. Check the contrast of every word.
+- Add small details that feel designed: a thin rule, a tiny label above the title in spaced capitals, rounded corners, a simple inline SVG shape or icon.
+- Avoid clip art, stock-photo looks, rainbow gradients and busy backgrounds.
+
 Canvas
 - Exactly ${POSTER_WIDTH} px wide and ${POSTER_HEIGHT} px tall (16:9). Set html and body to margin 0, width ${POSTER_WIDTH}px, height ${POSTER_HEIGHT}px, overflow hidden.
 - Keep every word and logo at least ${POSTER_SAFE_MARGIN} px from the left, right and top edges.

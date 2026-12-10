@@ -7,11 +7,35 @@ import type { VoiceChannelMeeting, VoicePerson } from "@big-brain/types";
 import { firstName } from "@/shared/utils/names";
 import { formatCountdown, posterPhase, spokenCountdown } from "../lib/poster";
 import { api } from "@/shared/api/client";
+import { cx } from "@big-brain/ui";
 import { newcomers, posterRoster } from "../lib/poster-people";
 import { Face } from "./face";
 import { PosterFrame } from "./poster-frame";
 
 const WELCOME_MS = 6000;
+
+/** The countdown as two glass tiles, minutes and seconds, like an event countdown. */
+function Tiles({ msLeft, size }: { msLeft: number; size: "lg" | "sm" }) {
+  const [mm = "0", ss = "00"] = formatCountdown(msLeft).split(":");
+  const cell = (value: string, unit: string) => (
+    <div
+      className={cx(
+        "flex flex-col items-center rounded-card border border-separator bg-surface-raised/70 shadow-card backdrop-blur-md",
+        size === "lg" ? "min-w-28 px-5 py-3 sm:min-w-36 sm:px-7 sm:py-4" : "min-w-16 px-3 py-1.5",
+      )}
+    >
+      <span className={cx("font-mono tabular-nums leading-none text-accent-text", size === "lg" ? "type-hero text-5xl sm:text-7xl" : "type-figure-lg")}>{value.padStart(2, "0")}</span>
+      <span className="type-label mt-1 text-text-muted">{unit}</span>
+    </div>
+  );
+  return (
+    <div className="flex items-center gap-2 sm:gap-3" aria-hidden>
+      {cell(mm, "min")}
+      <span className="type-hero font-mono text-accent-text motion-safe:animate-pulse">:</span>
+      {cell(ss, "sec")}
+    </div>
+  );
+}
 
 function Names({ label, people, empty }: { label: string; people: VoicePerson[]; empty: string }) {
   return (
@@ -81,11 +105,7 @@ export function MeetingPoster({ meeting, inRoom, myId }: { meeting: VoiceChannel
   const state = posterPhase(meeting.start, now);
   if (state.phase !== "countdown") return null;
 
-  const countdown = (
-    <p className="type-hero m-0 rounded-card bg-surface-raised px-6 py-2 font-mono tabular-nums text-accent-text shadow-card" aria-hidden>
-      {formatCountdown(state.msLeft)}
-    </p>
-  );
+  const countdown = <Tiles msLeft={state.msLeft} size="sm" />;
   const heading = (
     <p className="bb-sr" role="status">
       {meeting.title}. {spokenCountdown(state.msLeft - (state.msLeft % 60_000))}
@@ -129,20 +149,37 @@ export function MeetingPoster({ meeting, inRoom, myId }: { meeting: VoiceChannel
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 rounded-card border border-separator bg-surface-raised px-6 py-8 text-center shadow-card">
-      <span className="type-label inline-flex items-center gap-1.5 text-accent-text">
-        <CalendarClock className="bb-ico" aria-hidden />
-        Meeting starts soon
-      </span>
-      <h2 className="type-page-title m-0 text-text">{meeting.title}</h2>
-      <p className="type-ui m-0 text-text-muted">
-        {formatDate(meeting.start)} at {formatTime(meeting.start)}, Dhaka time
-      </p>
-      {countdown}
-      {heading}
-      {welcomeLine}
-      <div className="w-full border-t border-separator pt-4">{lists}</div>
-      {micNote}
+    <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-card border border-separator bg-surface-raised shadow-card">
+      {/* Layered glow and a faint dot grid. Decoration only, tinted by the theme's accent. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-24 -top-24 size-80 rounded-full bg-accent/25 blur-3xl" />
+        <div className="absolute -bottom-28 -right-16 size-96 rounded-full bg-accent/15 blur-3xl" />
+        <div className="absolute inset-0 text-text/10 [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" />
+      </div>
+
+      <div className="relative flex flex-col items-center gap-5 px-6 py-10 text-center sm:px-10">
+        <span className="type-label inline-flex items-center gap-2 rounded-full border border-separator bg-surface-raised/70 px-3 py-1 text-accent-text backdrop-blur-md">
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full rounded-full bg-accent opacity-60 motion-safe:animate-ping" />
+            <span className="relative inline-flex size-2 rounded-full bg-accent" />
+          </span>
+          Starting soon
+        </span>
+
+        <h2 className="type-hero m-0 max-w-2xl text-balance text-text">{meeting.title}</h2>
+        <p className="type-ui m-0 inline-flex items-center gap-1.5 text-text-muted">
+          <CalendarClock className="bb-ico" aria-hidden />
+          {formatDate(meeting.start)} at {formatTime(meeting.start)}, Dhaka time
+        </p>
+
+        <Tiles msLeft={state.msLeft} size="lg" />
+        {heading}
+
+        {welcomeLine}
+
+        <div className="w-full rounded-card border border-separator bg-surface-raised/70 p-4 backdrop-blur-md">{lists}</div>
+        {micNote}
+      </div>
     </div>
   );
 }
