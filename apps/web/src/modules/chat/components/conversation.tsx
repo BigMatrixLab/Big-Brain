@@ -24,6 +24,7 @@ import {
   toViewMessage,
   type PendingMessage,
 } from "../lib/chat-view";
+import { ForwardDialog } from "./forward-dialog";
 import { ArchiveChannelDialog } from "./archive-channel-dialog";
 import { DeleteChannelDialog } from "./delete-channel-dialog";
 import { MembersDialog, PinnedDialog } from "./channel-dialogs";
@@ -125,6 +126,8 @@ function ConversationReady({
 }: ReadyProps) {
   const title = channelTitle(detail);
   const [pending, setPending] = useState<PendingMessage[]>([]);
+  const [quote, setQuote] = useState<{ name: string; text: string } | null>(null);
+  const [forwarding, setForwarding] = useState<ChatMessageRecord | null>(null);
   const [typing, setTyping] = useState<ChatPerson[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [searchOpen, setSearchOpen] = useState(false);
@@ -267,6 +270,16 @@ function ConversationReady({
         if (ok) window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus());
         return ok;
       },
+      onQuote: (messageId: string) => {
+        const record = page.items.find((m) => m.id === messageId);
+        if (!record || record.secretTo) return;
+        setQuote({ name: record.author?.name ?? "Someone", text: record.text });
+        window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLElement>("textarea, [contenteditable]")?.focus());
+      },
+      onForward: (messageId: string) => {
+        const record = page.items.find((m) => m.id === messageId);
+        if (record && !record.secretTo) setForwarding(record);
+      },
       onReply: (messageId: string) => {
         threadOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         onOpenThread(messageId);
@@ -279,7 +292,7 @@ function ConversationReady({
       },
       onDiscard: (clientId: string) => setPending((list) => list.filter((m) => m.clientId !== clientId)),
     }),
-    [actions.handlers, onOpenThread, pending, deliver],
+    [actions.handlers, onOpenThread, pending, deliver, page.items],
   );
 
   const editLast = () => {
@@ -451,6 +464,8 @@ function ConversationReady({
                 disabled={!detail.canPost}
                 disabledReason={detail.postRestriction}
                 onSend={send}
+                quote={quote}
+                onClearQuote={() => setQuote(null)}
                 allowSecret={detail.kind !== "dm"}
                 onSendClip={sendClip}
                 onSendGif={sendGif}
@@ -478,6 +493,7 @@ function ConversationReady({
       {actions.pickerElement}
       {cardFromMessage.dialog}
       {meeting.sheet}
+      <ForwardDialog record={forwarding} onClose={() => setForwarding(null)} />
       <MembersDialog open={dialog === "members"} onClose={() => setDialog(null)} title={title} members={detail.members} />
       <ArchiveChannelDialog
         open={dialog === "archive"}

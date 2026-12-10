@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: Quote in reply and Forward message in the message menu. Secret messages cannot be quoted or forwarded.
 - Chat: /secret sends your next message to only the people you tick. Everyone else sees nothing; replies stay secret to the same people.
 - Chat: type / in the message box for commands. /poll and /gif to start with.
 - Log Book: people who joined this week can write this week's log; it no longer says it is before the Log Book started.

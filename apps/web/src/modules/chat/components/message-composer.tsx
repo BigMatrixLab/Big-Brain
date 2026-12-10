@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Lock, Video, X } from "lucide-react";
+import { Lock, Quote, Video, X } from "lucide-react";
 import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
@@ -19,6 +19,12 @@ import { SecretDialog } from "./secret-dialog";
 import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
 import { RichComposer, type RichComposerHandle } from "./rich-composer";
+
+/** "> Name: first lines" as a quote block (saved format). */
+function quoteBlock(quote: { name: string; text: string }): string {
+  const lines = `${quote.name}: ${quote.text}`.split("\n").slice(0, 4).map((l) => l.slice(0, 200));
+  return lines.map((l) => `> ${l}`).join("\n");
+}
 
 /** Drafts kept per conversation while the page is open (Composer README: drafts survive switching). */
 const drafts = new Map<string, string>();
@@ -57,6 +63,9 @@ export interface MessageComposerProps {
   onSend: (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[] }) => void | Promise<void>;
   /** Offers /secret: the next message is seen only by the people chosen. Not for threads or direct messages. */
   allowSecret?: boolean;
+  /** A message being quoted. Its first lines go above the next message as a quote. */
+  quote?: { name: string; text: string } | null;
+  onClearQuote?: () => void;
   /** Sends a clip from the library as its own message (empty text). Shows the Clips button when set. */
   onSendClip?: (clip: { id: string; title: string; durationMs: number }) => void | Promise<void>;
   /** Send a GIF from the library. Adds the GIFs tab next to the memes. */
@@ -83,6 +92,8 @@ export function MessageComposer({
   onSendPoll,
   onEditLast,
   allowSecret,
+  quote,
+  onClearQuote,
   autoFocus,
   className,
 }: MessageComposerProps) {
@@ -243,9 +254,11 @@ export function MessageComposer({
     const chosen = files
       .filter((f) => ids.includes(f.id))
       .map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file }));
-    const result = onSend(text, chosen, secret ? { secretTo: secret } : undefined);
+    const quoted = quote ? `${quoteBlock(quote)}\n\n${text}` : text;
+    const result = onSend(quoted, chosen, secret ? { secretTo: secret } : undefined);
     const clear = () => {
       setSecret(null);
+      onClearQuote?.();
       setRestoredFor(null);
       setFiles((current) => current.filter((f) => !ids.includes(f.id)));
       drafts.delete(draftKey);
@@ -302,6 +315,15 @@ export function MessageComposer({
           ))}
         </div>
       )}
+      {quote ? (
+        <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
+          <Quote className="bb-ico" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            Replying to {quote.name}: {quote.text}
+          </span>
+          <IconButton label="Remove the quote" icon={X} size="sm" onClick={() => onClearQuote?.()} />
+        </div>
+      ) : null}
       {secret ? (
         <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
           <Lock className="bb-ico" aria-hidden />

@@ -12,8 +12,10 @@ import {
   MessageSquare,
   Pencil,
   Pin,
+  Quote,
   Reply,
   RotateCcw,
+  Share2,
   SmilePlus,
   Trash2,
 } from "lucide-react";
@@ -101,6 +103,10 @@ export interface ChatMessageProps {
   onReply?: (messageId: string) => void;
   /** Link to the thread when it has its own address. */
   threadHref?: string;
+  /** Quotes this message in the next one. Shown in the More menu. */
+  onQuote?: (messageId: string) => void;
+  /** Sends a copy of this message to another conversation. Shown in the More menu. */
+  onForward?: (messageId: string) => void;
   onPin?: (messageId: string, pinned: boolean) => void;
   onCopyLink?: (messageId: string) => void;
   /** Makes a card from this message (project channels). Shown in the More menu. */
@@ -134,6 +140,8 @@ export function ChatMessage({
   onReply,
   threadHref,
   onPin,
+  onQuote,
+  onForward,
   onCopyLink,
   onCreateCard,
   onEdit,
@@ -204,6 +212,8 @@ export function ChatMessage({
   const moreItems: WorkMenuItem[] = [
     ...(onReply ? [{ id: "reply", label: "Reply in thread", icon: Reply }] : []),
     ...(onAddReaction ? [{ id: "react", label: "Add reaction", icon: SmilePlus }] : []),
+    ...(onQuote ? [{ id: "quote", label: "Quote in reply", icon: Quote }] : []),
+    ...(onForward ? [{ id: "forward", label: "Forward message", icon: Share2 }] : []),
     ...(onPin ? [{ id: "pin", label: message.pinned ? "Unpin message" : "Pin message", icon: Pin }] : []),
     ...(onCopyLink ? [{ id: "copy", label: "Copy link", icon: Copy }] : []),
     ...(onCreateCard ? [{ id: "card", label: "Create card", icon: Columns3 }] : []),
@@ -216,6 +226,8 @@ export function ChatMessage({
   const onMore = (id: string) => {
     if (id === "reply") onReply?.(message.id);
     else if (id === "react") onAddReaction?.(message.id);
+    else if (id === "quote") onQuote?.(message.id);
+    else if (id === "forward") onForward?.(message.id);
     else if (id === "pin") onPin?.(message.id, !message.pinned);
     else if (id === "copy") onCopyLink?.(message.id);
     else if (id === "card") onCreateCard?.(message.id);

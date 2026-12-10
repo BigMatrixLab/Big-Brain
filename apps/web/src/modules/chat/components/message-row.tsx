@@ -26,6 +26,10 @@ export interface MessageHandlers {
   onClosePoll: (messageId: string) => void;
   onAddReaction: (messageId: string) => void;
   onReply?: (messageId: string) => void;
+  /** Quote the message in the next reply. Not offered for secret messages. */
+  onQuote?: (messageId: string) => void;
+  /** Forward the message to another conversation. Not offered for secret messages. */
+  onForward?: (messageId: string) => void;
   onPin: (messageId: string, pinned: boolean) => void;
   onCopyLink: (messageId: string) => void;
   /** Project channels only: makes a card from the message. */
@@ -128,6 +132,8 @@ export const MessageRow = memo(function MessageRow({
         onToggleReaction={live && canReact ? handlers.onToggleReaction : undefined}
         onAddReaction={live && canReact ? handlers.onAddReaction : undefined}
         onReply={live && handlers.onReply ? handlers.onReply : undefined}
+        onQuote={live && !record?.secretTo && !record?.deletedAt ? handlers.onQuote : undefined}
+        onForward={live && !record?.secretTo && !record?.deletedAt ? handlers.onForward : undefined}
         onPin={live && canPost ? handlers.onPin : undefined}
         onCopyLink={live ? handlers.onCopyLink : undefined}
         onCreateCard={live && handlers.onCreateCard ? handlers.onCreateCard : undefined}
