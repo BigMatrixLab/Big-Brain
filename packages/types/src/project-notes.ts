@@ -15,6 +15,10 @@ export interface ProjectNoteSummary {
   editableByOthers: boolean;
   /** This viewer may change the text: the author, Admins and Superadmins always; other members only when `editableByOthers`. False while the project is archived. */
   canEdit: boolean;
+  /** The author locked the note: only the author and the people they chose can see it. Admins and Superadmins cannot either. */
+  locked: boolean;
+  /** Locked notes: the people chosen. Sent to the author only; others get an empty list. Empty when not locked. */
+  visibleTo: string[];
   /** This viewer may delete it and change who can edit: the author, Admins and Superadmins. False while the project is archived. */
   canManage: boolean;
 }
@@ -43,6 +47,8 @@ export interface CreateProjectNoteInput {
   body: string;
   pinned?: boolean;
   editableByOthers?: boolean;
+  /** Lock the note to the author and these project members. */
+  visibleTo?: string[];
 }
 
 export interface UpdateProjectNoteInput {
@@ -51,6 +57,8 @@ export interface UpdateProjectNoteInput {
   pinned?: boolean;
   /** Only the author, Admins and Superadmins may change this. */
   editableByOthers?: boolean;
+  /** Only the author. A list locks the note to the author and these members; null unlocks it. */
+  visibleTo?: string[] | null;
   /**
    * Set by the editor's autosave. The server then merges this save into the latest history entry when the same
    * person made it less than 10 minutes ago, so history shows one entry per editing session, not one per pause.

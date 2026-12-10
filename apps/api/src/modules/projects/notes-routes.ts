@@ -1,11 +1,12 @@
 import { schema, type Db } from "@big-brain/db";
 import type { AuditAction, AuditTargetType, ActivityKind, ProjectNoteVersion } from "@big-brain/types";
 import { createProjectNoteBody, restoreNoteVersionBody, updateProjectNoteBody } from "@big-brain/validation";
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { auditInsert } from "../../common/audit";
-import { conflict, forbidden, notFound } from "../../common/errors";
+import { conflict, forbidden, invalid, notFound } from "../../common/errors";
+import type { Viewer } from "../../common/session";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
@@ -13,7 +14,7 @@ import { newId } from "../../lib/ids";
 import { ctx } from "./context";
 import { activityItems } from "./history";
 import { clock } from "../finance/rules";
-import { PREVIEW_SOURCE, canEditNote, canManageNote, noteSummary, noteView, shouldMergeHistory, type NoteRow } from "./notes";
+import { PREVIEW_SOURCE, canEditNote, canManageNote, canSeeNote, noteSummary, noteView, shouldMergeHistory, visibleNoteSql, type NoteRow } from "./notes";
 import { assertEditable, projectAccess, type ProjectAccess } from "./service";
 import { runBatch } from "./util";
 
@@ -29,14 +30,28 @@ const NOTE_ACTIVITY = "project_updated" as ActivityKind;
 const NOTE_DELETED = "project.note_deleted";
 const NOTE_TARGET = "project_note";
 
-async function liveNote(db: Db, access: ProjectAccess, noteId: string): Promise<NoteRow> {
-  return (
-    (await db
-      .select()
-      .from(schema.projectNotes)
-      .where(and(eq(schema.projectNotes.id, noteId), eq(schema.projectNotes.projectId, access.projectId), isNull(schema.projectNotes.deletedAt)))
-      .get()) ?? notFound("That note")
-  );
+/** A live note the viewer may read. A locked note they are not on reads as missing, so its existence is not revealed. */
+async function liveNote(db: Db, access: ProjectAccess, noteId: string, viewer: Viewer): Promise<NoteRow> {
+  const note = await db
+    .select()
+    .from(schema.projectNotes)
+    .where(and(eq(schema.projectNotes.id, noteId), eq(schema.projectNotes.projectId, access.projectId), isNull(schema.projectNotes.deletedAt)))
+    .get();
+  if (!note || !canSeeNote(viewer, note)) notFound("That note");
+  return note;
+}
+
+/** The people a note is locked to must be current members of its project. The author is always in. */
+async function checkVisibleTo(db: Db, access: ProjectAccess, authorId: string, chosen: string[]): Promise<string[]> {
+  const ids = [...new Set(chosen.filter((id) => id !== authorId))];
+  if (ids.length === 0) invalid("Choose at least one other member, or unlock the note.", { visibleTo: "Choose at least one other member." });
+  const rows = await db
+    .select({ id: schema.projectMembers.userId })
+    .from(schema.projectMembers)
+    .where(and(eq(schema.projectMembers.projectId, access.projectId), inArray(schema.projectMembers.userId, ids), isNull(schema.projectMembers.removedAt)))
+    .all();
+  if (rows.length !== ids.length) invalid("Some of those people are not members of this project.", { visibleTo: "Choose project members." });
+  return ids;
 }
 
 const activity = (db: Db, access: ProjectAccess, actorId: string, now: number, summary: string): BatchItem<"sqlite">[] =>
@@ -75,7 +90,7 @@ routes.get("/v1/projects/:id/notes", async (c) => {
   const rows = await db
     .select({ note: schema.projectNotes, head: sql<string>`substr(${schema.projectNotes.body}, 1, ${PREVIEW_SOURCE})` })
     .from(schema.projectNotes)
-    .where(and(eq(schema.projectNotes.projectId, access.projectId), isNull(schema.projectNotes.deletedAt)))
+    .where(and(eq(schema.projectNotes.projectId, access.projectId), isNull(schema.projectNotes.deletedAt), visibleNoteSql(viewer.id)))
     .orderBy(desc(schema.projectNotes.pinned), desc(schema.projectNotes.updatedAt))
     .all();
   const refs = await loadPersonRefs(db, origin, rows.flatMap((r) => [r.note.createdBy, r.note.updatedBy]));
@@ -85,7 +100,7 @@ routes.get("/v1/projects/:id/notes", async (c) => {
 routes.get("/v1/projects/:id/notes/:noteId", async (c) => {
   const { db, viewer } = ctx(c);
   const access = await projectAccess(db, viewer, c.req.param("id"));
-  return respond(c, access, await liveNote(db, access, c.req.param("noteId")));
+  return respond(c, access, await liveNote(db, access, c.req.param("noteId"), viewer));
 });
 
 /** Any project member may create a note; they become its author. */
@@ -102,6 +117,7 @@ routes.post("/v1/projects/:id/notes", async (c) => {
     body: input.body,
     pinned: input.pinned ?? false,
     editableByOthers: input.editableByOthers ?? false,
+    visibleTo: input.visibleTo ? await checkVisibleTo(db, access, viewer.id, input.visibleTo) : null,
     version: 1,
     createdBy: viewer.id,
     createdAt: now,
@@ -122,20 +138,23 @@ routes.patch("/v1/projects/:id/notes/:noteId", async (c) => {
   const { db, viewer } = ctx(c);
   const access = await projectAccess(db, viewer, c.req.param("id"));
   assertEditable(access);
-  const note = await liveNote(db, access, c.req.param("noteId"));
+  const note = await liveNote(db, access, c.req.param("noteId"), viewer);
   const input = await parseBody(c, updateProjectNoteBody);
   if (input.editableByOthers !== undefined && !canManageNote(viewer, access, note)) forbidden("Only the author, Admins and Superadmins can change who may edit this note.");
   if ((input.title !== undefined || input.body !== undefined || input.pinned !== undefined) && !canEditNote(viewer, access, note)) {
     forbidden("This note is view only. Ask its author to allow editing.");
   }
+  if (input.visibleTo !== undefined && note.createdBy !== viewer.id) forbidden("Only the author can choose who sees this note.");
   if (input.expectedVersion !== note.version) conflict(STALE);
+  const visibleTo = input.visibleTo === undefined ? note.visibleTo : input.visibleTo === null ? null : await checkVisibleTo(db, access, viewer.id, input.visibleTo);
+  const lockChange = JSON.stringify(visibleTo) !== JSON.stringify(note.visibleTo);
 
   const now = clock.now();
   const isAuthor = note.createdBy === viewer.id;
   const content = (input.title !== undefined && input.title !== note.title) || (input.body !== undefined && input.body !== note.body);
   const pinChange = input.pinned !== undefined && input.pinned !== note.pinned;
   const shareChange = input.editableByOthers !== undefined && input.editableByOthers !== note.editableByOthers;
-  if (!content && !pinChange && !shareChange) return respond(c, access, note);
+  if (!content && !pinChange && !shareChange && !lockChange) return respond(c, access, note);
 
   const next: NoteRow = {
     ...note,
@@ -143,12 +162,13 @@ routes.patch("/v1/projects/:id/notes/:noteId", async (c) => {
     body: input.body ?? note.body,
     pinned: input.pinned ?? note.pinned,
     editableByOthers: input.editableByOthers ?? note.editableByOthers,
+    visibleTo,
     ...(content ? { version: note.version + 1, updatedBy: viewer.id, updatedAt: now } : {}),
   };
   const items: BatchItem<"sqlite">[] = [
     db
       .update(schema.projectNotes)
-      .set({ title: next.title, body: next.body, pinned: next.pinned, editableByOthers: next.editableByOthers, version: next.version, updatedBy: next.updatedBy, updatedAt: next.updatedAt })
+      .set({ title: next.title, body: next.body, pinned: next.pinned, editableByOthers: next.editableByOthers, visibleTo: next.visibleTo, version: next.version, updatedBy: next.updatedBy, updatedAt: next.updatedAt })
       .where(and(eq(schema.projectNotes.id, note.id), eq(schema.projectNotes.version, note.version))),
   ];
   if (content) {
@@ -171,6 +191,7 @@ routes.patch("/v1/projects/:id/notes/:noteId", async (c) => {
   if (shareChange) {
     items.push(...activity(db, access, viewer.id, now, `${next.editableByOthers ? "allowed others to edit" : "made view only"} the note "${next.title}"`));
   }
+  if (lockChange) items.push(...activity(db, access, viewer.id, now, `${visibleTo ? "locked" : "unlocked"} the note "${next.title}"`));
   if ((pinChange || shareChange) && !isAuthor) {
     items.push(
       auditInsert(db, c, {
@@ -191,7 +212,7 @@ routes.delete("/v1/projects/:id/notes/:noteId", async (c) => {
   const { db, viewer } = ctx(c);
   const access = await projectAccess(db, viewer, c.req.param("id"));
   assertEditable(access);
-  const note = await liveNote(db, access, c.req.param("noteId"));
+  const note = await liveNote(db, access, c.req.param("noteId"), viewer);
   if (!canManageNote(viewer, access, note)) forbidden("Only the author, Admins and Superadmins can delete this note.");
   const now = Date.now();
   const items: BatchItem<"sqlite">[] = [
@@ -224,6 +245,7 @@ routes.post("/v1/projects/:id/notes/:noteId/restore", async (c) => {
       .from(schema.projectNotes)
       .where(and(eq(schema.projectNotes.id, c.req.param("noteId")), eq(schema.projectNotes.projectId, access.projectId), isNotNull(schema.projectNotes.deletedAt)))
       .get()) ?? notFound("That note");
+  if (!canSeeNote(viewer, note)) notFound("That note");
   if (!canManageNote(viewer, access, note)) forbidden("Only the author, Admins and Superadmins can restore this note.");
   const now = Date.now();
   await runBatch(db, [
@@ -237,7 +259,7 @@ routes.post("/v1/projects/:id/notes/:noteId/restore", async (c) => {
 routes.get("/v1/projects/:id/notes/:noteId/history", async (c) => {
   const { db, viewer, origin } = ctx(c);
   const access = await projectAccess(db, viewer, c.req.param("id"));
-  const note = await liveNote(db, access, c.req.param("noteId"));
+  const note = await liveNote(db, access, c.req.param("noteId"), viewer);
   const rows = await db.select().from(schema.projectNoteHistory).where(eq(schema.projectNoteHistory.noteId, note.id)).orderBy(desc(schema.projectNoteHistory.version)).limit(200).all();
   const refs = await loadPersonRefs(db, origin, rows.map((r) => r.editedBy));
   const out: ProjectNoteVersion[] = rows.map((r) => ({
@@ -256,7 +278,7 @@ routes.post("/v1/projects/:id/notes/:noteId/restore-version", async (c) => {
   const { db, viewer } = ctx(c);
   const access = await projectAccess(db, viewer, c.req.param("id"));
   assertEditable(access);
-  const note = await liveNote(db, access, c.req.param("noteId"));
+  const note = await liveNote(db, access, c.req.param("noteId"), viewer);
   if (!canEditNote(viewer, access, note)) forbidden("This note is view only. Ask its author to allow editing.");
   const input = await parseBody(c, restoreNoteVersionBody);
   if (input.expectedVersion !== note.version) conflict(STALE);

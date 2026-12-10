@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Notes: the author can lock a note and choose which project members can see it. Everyone else, Admins and Superadmins included, cannot open it or find it in the list.
 - Chat: Quote in reply and Forward message in the message menu. Secret messages cannot be quoted or forwarded.
 - Chat: /secret sends your next message to only the people you tick. Everyone else sees nothing; replies stay secret to the same people.
 - Chat: type / in the message box for commands. /poll and /gif to start with.

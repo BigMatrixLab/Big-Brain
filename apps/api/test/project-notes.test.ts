@@ -290,3 +290,36 @@ describe("project notes: archived project", () => {
     expect((await json<ProjectNote>("GET", `${W}/not_archived_1`, { as: "usr_farhan" })).body).toBe("kept");
   });
 });
+
+describe("project notes: locked notes", () => {
+  it("shows a locked note only to its author and the people chosen, Admins and Superadmins included", async () => {
+    const n = await create("usr_misbah", { title: "Salary talk", visibleTo: ["usr_karim"] });
+    expect(n).toMatchObject({ locked: true, visibleTo: ["usr_karim"] });
+    expect((await get("usr_karim", n.id)).locked).toBe(true);
+    expect((await get("usr_karim", n.id)).visibleTo).toEqual([]);
+    // Not chosen: not found, and not in the list.
+    for (const as of ["usr_farhan", "usr_tanvir"]) {
+      expect((await call("GET", `${P}/${n.id}`, { as })).status).toBe(404);
+      expect((await call("GET", `${P}/${n.id}/history`, { as })).status).toBe(404);
+      expect((await patch(as, n.id, { body: "sneaky", expectedVersion: 1 })).status).toBe(404);
+      expect((await call("DELETE", `${P}/${n.id}`, { as })).status).toBe(404);
+      const list = await json<ProjectNoteSummary[]>("GET", P, { as });
+      expect(list.some((x) => x.id === n.id)).toBe(false);
+    }
+    const mine = await json<ProjectNoteSummary[]>("GET", P, { as: "usr_misbah" });
+    expect(mine.some((x) => x.id === n.id)).toBe(true);
+  });
+
+  it("lets only the author lock, change and unlock, and only to members of the project", async () => {
+    const n = await create("usr_misbah", { title: "Draft" });
+    expect((await patch("usr_karim", n.id, { visibleTo: ["usr_karim"], expectedVersion: 1 })).status).toBe(403);
+    expect((await patch("usr_misbah", n.id, { visibleTo: ["usr_nadia"], expectedVersion: 1 })).status).toBe(400);
+    expect((await patch("usr_misbah", n.id, { visibleTo: [], expectedVersion: 1 })).status).toBe(400);
+    const locked = await json<ProjectNote>("PATCH", `${P}/${n.id}`, { as: "usr_misbah", body: { visibleTo: ["usr_karim"], expectedVersion: 1 } });
+    expect(locked).toMatchObject({ locked: true, version: 1 });
+    expect((await call("GET", `${P}/${n.id}`, { as: "usr_farhan" })).status).toBe(404);
+    const open = await json<ProjectNote>("PATCH", `${P}/${n.id}`, { as: "usr_misbah", body: { visibleTo: null, expectedVersion: 1 } });
+    expect(open).toMatchObject({ locked: false, visibleTo: [] });
+    expect((await call("GET", `${P}/${n.id}`, { as: "usr_farhan" })).status).toBe(200);
+  });
+});

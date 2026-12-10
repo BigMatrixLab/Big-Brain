@@ -183,6 +183,13 @@
       "when": 1796846272216,
       "tag": "0025_clips",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796846273216,
+      "tag": "0026_note_visibility",
+      "breakpoints": true
     }
   ]
 }

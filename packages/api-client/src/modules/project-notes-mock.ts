@@ -33,6 +33,8 @@ interface NoteRow {
   body: string;
   pinned: boolean;
   editableByOthers: boolean;
+  /** Locked: only the author and these people may see it. */
+  visibleTo: string[] | null;
   version: number;
   createdById: string;
   createdAt: string;
@@ -64,6 +66,7 @@ function makeRow(projectId: string, title: string, body: string, pinned: boolean
     body,
     pinned,
     editableByOthers,
+    visibleTo: null,
     version: 1,
     createdById: authorId,
     createdAt: at,
@@ -105,7 +108,8 @@ function open(projectId: string): NoteRow[] {
   const p = projectRow(projectId);
   requireSee(p);
   seedProject(p.id);
-  return rows().filter((n) => n.projectId === p.id);
+  const me = viewer().id;
+  return rows().filter((n) => n.projectId === p.id && (!n.visibleTo || n.createdById === me || n.visibleTo.includes(me)));
 }
 
 function findNote(projectId: string, noteId: string, includeDeleted = false): NoteRow {
@@ -133,6 +137,8 @@ function summaryOf(n: NoteRow): ProjectNoteSummary {
     updatedAt: n.updatedAt,
     updatedBy: personRef(n.updatedById),
     editableByOthers: n.editableByOthers,
+    locked: n.visibleTo !== null,
+    visibleTo: n.visibleTo && n.createdById === viewer().id ? n.visibleTo : [],
     canEdit: active && canEditNote(n),
     canManage: active && canManageNote(n),
   };
@@ -189,6 +195,7 @@ export function mockProjectNotes(): ProjectNotesApi {
         seedProject(p.id);
         const data = check(createProjectNoteBody.safeParse(input));
         const row = makeRow(p.id, data.title, data.body, data.pinned ?? false, data.editableByOthers ?? false, viewer().id, nowIso());
+        if (data.visibleTo) row.visibleTo = [...new Set(data.visibleTo.filter((id) => id !== viewer().id))];
         rows().push(row);
         return noteOf(row);
       }),
@@ -199,10 +206,12 @@ export function mockProjectNotes(): ProjectNotesApi {
         requireEditNote(n);
         const data = check(updateProjectNoteBody.safeParse(input));
         if (data.editableByOthers !== undefined) requireManage(n);
+        if (data.visibleTo !== undefined && n.createdById !== viewer().id) throw new ApiError("forbidden", "Only the author can choose who sees this note.", 403);
         expectVersion(n, data.expectedVersion);
         // Pinning and sharing change the note itself, not its text: no new version, no history row.
         if (data.pinned !== undefined) n.pinned = data.pinned;
         if (data.editableByOthers !== undefined) n.editableByOthers = data.editableByOthers;
+        if (data.visibleTo !== undefined) n.visibleTo = data.visibleTo === null ? null : [...new Set(data.visibleTo.filter((id) => id !== viewer().id))];
         const title = data.title ?? n.title;
         const body = data.body ?? n.body;
         if (title !== n.title || body !== n.body) save(n, { title, body }, "edited", data.autosave === true);

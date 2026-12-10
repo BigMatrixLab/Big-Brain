@@ -42,6 +42,7 @@ function Row({ note, selected, onSelect }: { note: ProjectNoteSummary; selected:
           <Avatar name={note.author.name} src={note.author.avatarUrl} size="sm" />
           <span className="truncate">{note.author.name}</span>
           {note.pinned ? <Pin className="bb-ico ml-auto shrink-0" aria-label="Pinned" /> : null}
+          {note.locked ? <Lock className={cx("bb-ico shrink-0", !note.pinned && "ml-auto")} aria-label="Locked" /> : null}
           {!note.editableByOthers && !note.canEdit ? <Lock className={cx("bb-ico shrink-0", !note.pinned && "ml-auto")} aria-label="View only" /> : null}
         </span>
       </button>
