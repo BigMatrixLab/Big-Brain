@@ -130,3 +130,25 @@ export const scheduleMessageInput = z.object({
   text: z.string().trim().min(1, "Write the message to send.").max(MESSAGE_MAX_CHARS, "Messages can be up to 4,000 characters. Split it into two."),
   sendAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Choose a valid date and time."),
 });
+
+const groupHandle = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9_-]{1,29}$/, "Use 2 to 30 lowercase letters, numbers, dashes or underscores, for example lab-team.")
+  .refine((v) => !["everyone", "here", "channel"].includes(v), "That name is kept for everyone. Pick another.");
+
+/** Create a user group: a name, the handle people type after "@", and its members. */
+export const userGroupCreateInput = z.object({
+  name: z.string().trim().min(1, "Name the group.").max(60, "Keep the name under 60 characters."),
+  handle: groupHandle,
+  memberIds: z.array(z.string().min(1).max(100)).max(200, "A group can have up to 200 people."),
+});
+
+/** Change a group's name or its members (the handle stays). */
+export const userGroupUpdateInput = z
+  .object({
+    name: z.string().trim().min(1, "Name the group.").max(60, "Keep the name under 60 characters.").optional(),
+    memberIds: z.array(z.string().min(1).max(100)).max(200, "A group can have up to 200 people.").optional(),
+  })
+  .refine((v) => v.name !== undefined || v.memberIds !== undefined, "Change the name or the people.");

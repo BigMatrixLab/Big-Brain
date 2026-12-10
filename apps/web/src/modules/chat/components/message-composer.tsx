@@ -16,6 +16,7 @@ import { useIsDesktop } from "../lib/use-is-desktop";
 import { ClipsPicker } from "@/shared/clips/clips-picker";
 import { CreatePollDialog } from "./create-poll-dialog";
 import { SecretDialog } from "./secret-dialog";
+import { useChatGroups } from "./use-chat-groups";
 import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
 import { RichComposer, type RichComposerHandle } from "./rich-composer";
@@ -74,6 +75,8 @@ export interface MessageComposerProps {
   onSendPoll?: (poll: SendPollInput) => void | Promise<void>;
   /** Offers /schedule: opens the dialog that writes a message to send later. */
   onSchedule?: () => void;
+  /** Offers /groups: opens the user groups dialog. */
+  onGroups?: () => void;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -93,6 +96,7 @@ export function MessageComposer({
   onSendGif,
   onSendPoll,
   onSchedule,
+  onGroups,
   onEditLast,
   allowSecret,
   quote,
@@ -135,6 +139,7 @@ export function MessageComposer({
 
   // Loads the full emoji set the first time ":" is typed, and re-renders so ":rock" can find 🪨.
   useEmojiGroups(emojiQuery !== null);
+  const userGroups = useChatGroups();
 
   const suggestions: Suggestion[] = [];
   if (mentionQuery !== null) {
@@ -143,6 +148,11 @@ export function MessageComposer({
       if (p.id === viewerId) continue;
       if (p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.handle.toLowerCase().startsWith(q)) {
         suggestions.push({ kind: "person", id: p.id, handle: p.handle, person: p, label: p.name, hint: p.role.name });
+      }
+    }
+    for (const group of userGroups) {
+      if (group.handle.startsWith(q) || group.name.toLowerCase().startsWith(q)) {
+        suggestions.push({ kind: "person", id: group.id, handle: group.handle, person: null, label: `@${group.handle}`, hint: `Group, ${group.memberIds.length} ${group.memberIds.length === 1 ? "person" : "people"}` });
       }
     }
     if ("everyone".startsWith(q)) {
@@ -159,6 +169,7 @@ export function MessageComposer({
   if (allowSecret) available.add("secret");
   available.add("urgent");
   if (onSchedule) available.add("schedule");
+  if (onGroups) available.add("groups");
   const slash = slashQuery(draftText);
   if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
     for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
@@ -173,6 +184,7 @@ export function MessageComposer({
     else if (id === "secret") setSecretOpen(true);
     else if (id === "urgent") setUrgent(true);
     else if (id === "schedule") onSchedule?.();
+    else if (id === "groups") onGroups?.();
   };
 
   const pick = (s: Suggestion | undefined) => {

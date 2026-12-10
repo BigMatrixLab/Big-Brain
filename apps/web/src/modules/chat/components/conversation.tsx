@@ -27,6 +27,7 @@ import {
 import { ForwardDialog } from "./forward-dialog";
 import { ReminderDialog } from "./reminder-dialog";
 import { ScheduleDialog } from "./schedule-dialog";
+import { GroupsDialog } from "./groups-dialog";
 import { ArchiveChannelDialog } from "./archive-channel-dialog";
 import { DeleteChannelDialog } from "./delete-channel-dialog";
 import { MembersDialog, PinnedDialog } from "./channel-dialogs";
@@ -132,6 +133,7 @@ function ConversationReady({
   const [forwarding, setForwarding] = useState<ChatMessageRecord | null>(null);
   const [reminding, setReminding] = useState<ChatMessageRecord | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
   const [typing, setTyping] = useState<ChatPerson[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [searchOpen, setSearchOpen] = useState(false);
@@ -436,6 +438,7 @@ function ConversationReady({
           }}
           onOpenDialog={setDialog}
           onToggleMute={settings.toggleMute}
+          onManageGroups={() => setGroupsOpen(true)}
           onSetNotifyLevel={settings.setNotifyLevel}
           onToggleClutter={settings.toggleClutter}
           onRestore={() => void settings.changeArchived(false)}
@@ -533,6 +536,7 @@ function ConversationReady({
                 onSendGif={sendGif}
                 onSendPoll={sendPoll}
                 onSchedule={() => setScheduling(true)}
+                onGroups={() => setGroupsOpen(true)}
                 onEditLast={editLast}
                 autoFocus={!threadId}
               />
@@ -558,6 +562,7 @@ function ConversationReady({
       {meeting.sheet}
       <ForwardDialog record={forwarding} onClose={() => setForwarding(null)} />
       <ReminderDialog record={reminding} onClose={() => setReminding(null)} />
+      <GroupsDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} />
       <ScheduleDialog open={scheduling} channelId={channelId} channelName={title} onClose={() => setScheduling(false)} />
       <MembersDialog open={dialog === "members"} onClose={() => setDialog(null)} title={title} members={detail.members} />
       <ArchiveChannelDialog

@@ -1,6 +1,7 @@
 import type {
   ChatCardLink,
   ChatReminder,
+  ChatUserGroup,
   ChatScheduledMessage,
   ChatNotifyLevel,
   Page,
@@ -106,6 +107,11 @@ export interface ChatApi {
   cancelScheduled(id: string): Promise<void>;
   /** Title and place of the cards named by these references ("SCR-42"), for the ones the person may open. Up to 20. */
   cardLinks(refs: string[]): Promise<ChatCardLink[]>;
+  /** User groups ("@leads"): everyone signed in may list, create, change and delete them. */
+  groups(): Promise<ChatUserGroup[]>;
+  createGroup(input: { name: string; handle: string; memberIds: string[] }): Promise<ChatUserGroup>;
+  updateGroup(id: string, input: { name?: string; memberIds?: string[] }): Promise<ChatUserGroup>;
+  deleteGroup(id: string): Promise<void>;
   /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
   markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
@@ -147,6 +153,7 @@ export function handleFor(name: string): string {
 export function parseMentions(
   text: string,
   candidates: { id: string; name: string }[],
+  groups: { handle: string; memberIds: string[] }[] = [],
 ): { ids: string[]; everyone: boolean } {
   const ids = new Set<string>();
   let everyone = false;
@@ -155,6 +162,7 @@ export function parseMentions(
     if (handle === "everyone") everyone = true;
     const person = candidates.find((p) => handleFor(p.name).toLowerCase() === handle);
     if (person) ids.add(person.id);
+    for (const id of groups.find((gr) => gr.handle === handle)?.memberIds ?? []) ids.add(id);
   }
   return { ids: [...ids], everyone };
 }
@@ -665,11 +673,14 @@ function mentionCandidates(): Person[] {
   return activePeople();
 }
 
+/** User groups in the mock. Mentions of their handles reach their members. */
+const groupStore: ChatUserGroup[] = [{ id: "grp_leads", name: "Leads", handle: "leads", memberIds: ["usr_farhan", "usr_rafi"], createdBy: "usr_tanvir" }];
+
 function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
   const author = m.authorId === BOT_ID ? BOT : m.authorId ? personById(m.authorId) : undefined;
   const deleted = m.deletedAt !== null;
   const text = deleted ? "" : m.text;
-  const parsed = parseMentions(text, mentionCandidates());
+  const parsed = parseMentions(text, mentionCandidates(), groupStore);
   const replies = state.messages.filter((r) => r.threadRootId === m.id && r.deletedAt === null && seesMessage(r, who));
   const channel = state.channels.find((c) => c.id === m.channelId);
   const bot = m.authorId === BOT_ID;
@@ -729,7 +740,7 @@ function unreadFor(channel: StoredChannel, who: Person): { count: number; mentio
   for (const m of channelMessages(channel.id, who)) {
     if (!inChannelList(m) || m.kind === "system" || m.deletedAt || m.authorId === who.id || m.createdAt <= since) continue;
     count += 1;
-    const parsed = parseMentions(m.text, mentionCandidates());
+    const parsed = parseMentions(m.text, mentionCandidates(), groupStore);
     if (parsed.everyone || parsed.ids.includes(who.id)) mentioned = true;
   }
   return { count, mentioned };
@@ -1123,6 +1134,37 @@ export function mockChatApi(): ChatApi {
 
     scheduled: () => mockRead(() => [...(scheduledStore.get(viewer().id) ?? [])].sort((a, b) => a.sendAt.localeCompare(b.sendAt))),
 
+    groups: () => mockRead(() => groupStore.map((x) => ({ ...x, memberIds: [...x.memberIds] }))),
+
+    createGroup: (input) =>
+      mockWrite(() => {
+        const who = viewer();
+        const handle = input.handle.trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_-]{1,29}$/.test(handle)) invalid("Use 2 to 30 lowercase letters, numbers, dashes or underscores, for example lab-team.", { handle: "Pick another handle." });
+        if (["everyone", "here", "channel"].includes(handle)) invalid("That name is kept for everyone. Pick another.", { handle: "Pick another handle." });
+        if (!input.name.trim()) invalid("Name the group.", { name: "Name the group." });
+        if (groupStore.some((x) => x.handle === handle) || people.some((p) => p.status === "active" && handleFor(p.name).toLowerCase() === handle)) conflict(`@${handle} is taken. Pick another name.`);
+        const group: ChatUserGroup = { id: newId("grp"), name: input.name.trim(), handle, memberIds: [...new Set(input.memberIds)], createdBy: who.id };
+        groupStore.push(group);
+        return { ...group };
+      }),
+
+    updateGroup: (id, input) =>
+      mockWrite(() => {
+        const group = groupStore.find((x) => x.id === id);
+        if (!group) throw new ApiError("not_found", "That group was not found.", 404);
+        if (input.name !== undefined) group.name = input.name.trim() || group.name;
+        if (input.memberIds !== undefined) group.memberIds = [...new Set(input.memberIds)];
+        return { ...group, memberIds: [...group.memberIds] };
+      }),
+
+    deleteGroup: (id) =>
+      mockWrite(() => {
+        const at = groupStore.findIndex((x) => x.id === id);
+        if (at < 0) throw new ApiError("not_found", "That group was not found.", 404);
+        groupStore.splice(at, 1);
+      }),
+
     cardLinks: (refs) => mockRead(() => mockCardLinks(refs.slice(0, 20))),
 
     cancelScheduled: (id) =>
@@ -1475,6 +1517,12 @@ export function httpChatApi(http: Http): ChatApi {
     reminders: () => http.get<ChatReminder[]>("/v1/chat/reminders"),
     schedule: (channelId, input) => http.post<ChatScheduledMessage>(`/v1/conversations/${encodeURIComponent(channelId)}/scheduled`, input),
     scheduled: () => http.get<ChatScheduledMessage[]>("/v1/chat/scheduled"),
+    groups: () => http.get<ChatUserGroup[]>("/v1/chat/groups"),
+    createGroup: (input) => http.post<ChatUserGroup>("/v1/chat/groups", input),
+    updateGroup: (id, input) => http.patch<ChatUserGroup>(`/v1/chat/groups/${encodeURIComponent(id)}`, input),
+    deleteGroup: async (id) => {
+      await http.delete(`/v1/chat/groups/${encodeURIComponent(id)}`);
+    },
     cardLinks: (refs) => (refs.length ? http.get<ChatCardLink[]>(`/v1/cards/lookup${qs({ refs: refs.join(",") })}`) : Promise.resolve([])),
     cancelScheduled: async (id) => {
       await http.delete(`/v1/chat/scheduled/${encodeURIComponent(id)}`);

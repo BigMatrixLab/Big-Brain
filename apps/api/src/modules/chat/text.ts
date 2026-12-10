@@ -37,8 +37,12 @@ export function handleFor(name: string): string {
   return words.find((w) => !HONORIFICS.has(w.replace(/\.$/, "").toLowerCase())) ?? words[0] ?? "";
 }
 
-/** Finds "@Handle" mentions of the given people, and "@everyone". */
-export function parseMentions(text: string, candidates: { id: string; name: string }[]): { ids: string[]; everyone: boolean } {
+/** Finds "@Handle" mentions of the given people and groups, and "@everyone". */
+export function parseMentions(
+  text: string,
+  candidates: { id: string; name: string }[],
+  groups: { handle: string; memberIds: string[] }[] = [],
+): { ids: string[]; everyone: boolean } {
   const ids = new Set<string>();
   let everyone = false;
   for (const match of text.matchAll(/(?:^|[^\p{L}\p{N}_])@([\p{L}\p{N}_.-]+)/gu)) {
@@ -46,6 +50,8 @@ export function parseMentions(text: string, candidates: { id: string; name: stri
     if (handle === "everyone") everyone = true;
     const person = candidates.find((p) => handleFor(p.name).toLowerCase() === handle);
     if (person) ids.add(person.id);
+    // A group mention reaches each of its members.
+    for (const id of groups.find((gr) => gr.handle === handle)?.memberIds ?? []) ids.add(id);
   }
   return { ids: [...ids], everyone };
 }

@@ -899,3 +899,42 @@ describe("search filters", () => {
     expect((await call("GET", "/api/v1/conversations/search?q=has%3Afile+a", { as: "usr_rafi" })).status).toBe(400);
   });
 });
+
+describe("user groups", () => {
+  type Group = { id: string; name: string; handle: string; memberIds: string[]; createdBy: string };
+  const kindsFor = async (userId: string, marker: string) =>
+    (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, userId)).all()).filter((n) => JSON.stringify(n.payload).includes(marker)).map((n) => n.kind);
+  const make = (as: string, body: Record<string, unknown>, status?: number) => json<Group>("POST", "/api/v1/chat/groups", { as, body, ...(status ? { status } : {}) });
+
+  it("lets anyone make and change a group, keeps the handle unique, and audits each change", async () => {
+    const made = await make("usr_misbah", { name: "Test leads", handle: "Testleads", memberIds: ["usr_farhan", "usr_rafi", "usr_farhan"] }, 201);
+    expect(made).toMatchObject({ name: "Test leads", handle: "testleads", createdBy: "usr_misbah" });
+    expect([...made.memberIds].sort()).toEqual(["usr_farhan", "usr_rafi"]);
+    expect((await json<Group[]>("GET", "/api/v1/chat/groups", { as: "usr_nadia" })).some((x) => x.id === made.id)).toBe(true);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "Again", handle: "testleads", memberIds: [] } })).status).toBe(409);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "Me", handle: "farhan", memberIds: [] } })).status).toBe(409);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "All", handle: "everyone", memberIds: [] } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "Gone", handle: "gone-grp", memberIds: ["usr_jamal"] } })).status).toBe(400);
+    const changed = await json<Group>("PATCH", `/api/v1/chat/groups/${made.id}`, { as: "usr_nadia", body: { memberIds: ["usr_farhan", "usr_ayesha"] } });
+    expect([...changed.memberIds].sort()).toEqual(["usr_ayesha", "usr_farhan"]);
+    expect((await call("PATCH", `/api/v1/chat/groups/${made.id}`, { as: "usr_nadia", body: {} })).status).toBe(400);
+    expect((await call("DELETE", `/api/v1/chat/groups/${made.id}`, { as: "usr_nadia" })).status).toBe(204);
+    expect((await json<Group[]>("GET", "/api/v1/chat/groups", { as: "usr_nadia" })).some((x) => x.id === made.id)).toBe(false);
+    // The handle is free again once the group is deleted.
+    await make("usr_nadia", { name: "Test leads", handle: "testleads", memberIds: [] }, 201);
+    const audits = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, made.id)).all();
+    expect(audits.map((a) => a.action).sort()).toEqual(["chat.group_changed", "chat.group_created", "chat.group_deleted"]);
+  });
+
+  it("notifies the members who can see the channel, nobody else, and respects secret messages", async () => {
+    // Misbah and Farhan are in Scriptor; Nadia is not; Rafi is an Admin outside the channel's own member list.
+    await make("usr_misbah", { name: "Mention crew", handle: "mentioncrew", memberIds: ["usr_farhan", "usr_nadia", "usr_imran"] }, 201);
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "groupmark hello @mentioncrew" });
+    expect(sent.mentions.map((m) => m.id).sort()).toEqual(["usr_farhan", "usr_imran", "usr_nadia"]);
+    expect(await kindsFor("usr_farhan", "groupmark")).toContain("mention");
+    expect(await kindsFor("usr_nadia", "groupmark")).toEqual([]); // not in the project
+    await send("usr_misbah", "ch_scriptor", { text: "groupsecret @mentioncrew", secretTo: ["usr_farhan"] });
+    expect(await kindsFor("usr_farhan", "groupsecret")).toEqual(["mention"]);
+    expect(await kindsFor("usr_imran", "groupsecret")).toEqual([]);
+  });
+});

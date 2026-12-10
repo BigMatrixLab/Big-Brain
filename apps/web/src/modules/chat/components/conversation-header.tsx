@@ -35,6 +35,8 @@ interface ConversationHeaderProps {
   onToggleSearch: () => void;
   onOpenDialog: (dialog: ConversationDialog) => void;
   onToggleMute: () => void;
+  /** Opens the user groups dialog. */
+  onManageGroups?: () => void;
   /** Chooses which messages notify the viewer here. */
   onSetNotifyLevel: (level: ChatNotifyLevel) => void;
   onToggleClutter: () => void;
@@ -50,6 +52,7 @@ export function ConversationHeader({
   onToggleSearch,
   onOpenDialog,
   onToggleMute,
+  onManageGroups,
   onSetNotifyLevel,
   onToggleClutter,
   onRestore,
@@ -81,6 +84,7 @@ export function ConversationHeader({
     { id: "members", label: `Members (${detail.memberCount})`, icon: Users, onSelect: () => onOpenDialog("members") },
     { id: "pinned", label: `Pinned messages (${detail.pinnedCount})`, icon: Pin, onSelect: () => onOpenDialog("pinned") },
     ...(onScheduleMeeting ? [{ id: "meeting", label: "Schedule a meeting", description: "With this channel's members", icon: Calendar, onSelect: onScheduleMeeting }] : []),
+    ...(onManageGroups ? [{ id: "groups", label: "User groups", description: "Make a group you can @mention", icon: Users, onSelect: onManageGroups }] : []),
     { kind: "separator" as const, id: "sep" },
     {
       kind: "checkbox" as const,

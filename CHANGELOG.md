@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: user groups. Make a group such as @leads from /groups or the channel menu (User groups), and anyone can add people to it or change it. Typing @leads in a message mentions everyone in the group who can see that channel. Group changes are in the audit log.
 - Meetings: scheduling an online meeting no longer asks for a link. It is held in a Big Brain voice room (the project's own, else one for everyone), with "Another link" for Google Meet or Zoom. The form asks only for the start time; the end is kept out of sight (two hours after the start) and the duration field is gone.
 - Chat: a card reference in a message, such as SCR-42, shows as a chip with the card title (and a tick when it is Done) that opens the card. Only cards you can open become chips; anything else stays plain text.
 - Chat: search understands filters typed in the box: from:name, in:channel, has:file, has:image, has:link, has:poll, has:gif, has:clip, has:pinned, is:urgent, before:2026-11-20 and after:2026-11-01. Use them alone or with words.

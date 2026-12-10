@@ -17,6 +17,7 @@ import { SecretBadge } from "./secret-badge";
 import { UrgentBadge } from "./urgent-badge";
 import { MessageEditor } from "./message-editor";
 import { useCardLinks } from "./use-card-links";
+import { useChatGroups } from "./use-chat-groups";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -83,6 +84,7 @@ export const MessageRow = memo(function MessageRow({
   const { data, record, pending, deleted, own } = message;
   const { download } = useDownloadFile();
   const cards = useCardLinks(deleted ? "" : data.text);
+  const userGroups = useChatGroups();
 
   if (editing && record) {
     return (
@@ -125,6 +127,11 @@ export const MessageRow = memo(function MessageRow({
     );
   }
 
+  // A group's @handle is tinted like a person's mention. Group mentions are never shown as "(you)".
+  const groupMentions = userGroups
+    .filter((group) => new RegExp(`(^|[^\\p{L}\\p{N}_])@${group.handle}(?![\\p{L}\\p{N}_])`, "iu").test(data.text))
+    .map((group) => ({ id: `group:${group.id}`, handle: group.handle, name: group.name }));
+  const shown = groupMentions.length ? { ...data, mentions: [...(data.mentions ?? []), ...groupMentions] } : data;
   const live = Boolean(record);
   const sound = record?.media?.kind === "sound" ? record.media.title : null;
   const clip = record?.media?.kind === "clip" && record.media.clipId ? record.media : null;
@@ -137,7 +144,7 @@ export const MessageRow = memo(function MessageRow({
       className={cx("scroll-mt-16 rounded-card transition-colors duration-700", highlighted && "bg-accent-soft")}
     >
       <ChatMessage
-        message={data}
+        message={shown}
         grouped={grouped}
         own={own}
         currentUserId={viewerId}

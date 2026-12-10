@@ -245,6 +245,12 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | POST | `/api/v1/conversations/:id/scheduled` | Anyone who may post in the conversation | Schedules a text message: `{ text, sendAt }`. At least a minute ahead, at most 366 days, 20 waiting at a time. Only its author sees it until it is sent |
 | GET | `/api/v1/chat/scheduled` | Any signed-in person | The caller's scheduled messages that are not sent yet, soonest first |
 | GET | `/api/v1/cards/lookup?refs=` | Any signed-in person | Title, project, lane and done state for card references ("SCR-42", comma separated, up to 20, any case) so chat can draw them as chips. Only cards the caller may open (a member of the project, or an Admin; archived cards left out). Others are simply missing from the answer, so it never confirms a card exists. 3 queries at most |
+| GET | `/api/v1/chat/groups` | Any signed-in person | Live user groups with their active members: `{ id, name, handle, memberIds, createdBy }` |
+| POST | `/api/v1/chat/groups` | Any signed-in person | Makes a group: `{ name, handle, memberIds }`. The handle is 2 to 30 lowercase letters, numbers, dashes or underscores, unique among live groups, and not `everyone`, `here`, `channel` or a person's first name (409). Up to 200 active people. Audited (`chat.group_created`) |
+| PATCH | `/api/v1/chat/groups/:id` | Any signed-in person | Changes the name and or the members (the handle stays). Audited (`chat.group_changed`) |
+| DELETE | `/api/v1/chat/groups/:id` | Any signed-in person | Soft-deletes the group, which frees its handle. Audited (`chat.group_deleted`) |
+
+A group mention (`@leads`) is expanded to the members' ids by the conversation's Durable Object when the message is stored, so it notifies like a person mention: only members who can see the channel, and only the audience of a secret message.
 | DELETE | `/api/v1/chat/scheduled/:id` | Author | Cancels it (sets `canceled_at`) |
 
 The job `scheduled-messages` (every 5 minutes, 6 a run) posts due messages as their author through the normal posting path, after checking again that the author is active, can read the conversation and may post. If not, the message is marked failed and the author gets a notification.

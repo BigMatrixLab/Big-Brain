@@ -7,7 +7,7 @@ import { MESSAGE_MAX_CHARS } from "@big-brain/validation";
 import { HttpError, forbidden, invalid, notFound } from "../common/errors";
 import type { Env } from "../env";
 import { newMessageId } from "../modules/chat/ids";
-import { loadChatPeople, loadMentionCandidates } from "../modules/chat/people";
+import { loadChatPeople, loadMentionCandidates, loadMentionGroups } from "../modules/chat/people";
 import type { DoLatestResult, DoPageResult, DoRequest, DoThreadResult, DoUnreadFromResult, DoWriteResult, WriteMeta } from "../modules/chat/do-types";
 import { loadRenderData, toRecord } from "./conversation-render";
 import { seedConversation } from "./conversation-seed";
@@ -177,7 +177,7 @@ export class Conversation extends DurableObject<Env> {
       root = this.require(req.threadRootId, req.viewerId);
       if (root.thread_root_id) invalid("Reply to a message in this conversation.");
     }
-    const parsed = parseMentions(text, await loadMentionCandidates(createDb(this.env.DB)));
+    const parsed = parseMentions(text, await loadMentionCandidates(createDb(this.env.DB)), await loadMentionGroups(createDb(this.env.DB)));
     // Replies to a secret message stay secret to the same people.
     const audience = root?.audience ? (JSON.parse(root.audience) as string[]) : req.audience ? [...new Set([req.viewerId, ...req.audience])] : null;
     const createdAt = this.stamp();
@@ -248,7 +248,7 @@ export class Conversation extends DurableObject<Env> {
     if (next.length > MESSAGE_MAX_CHARS) invalid("Messages can be up to 4,000 characters. Split it into two.");
     let changed = false;
     if (next !== row.body) {
-      const parsed = parseMentions(next, await loadMentionCandidates(createDb(this.env.DB)));
+      const parsed = parseMentions(next, await loadMentionCandidates(createDb(this.env.DB)), await loadMentionGroups(createDb(this.env.DB)));
       this.store.updateBody(id, next, JSON.stringify(parsed.ids.slice(0, 50)), parsed.everyone, isEmojiOnly(next), row.body, Date.now());
       changed = true;
     }

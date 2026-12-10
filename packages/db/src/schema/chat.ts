@@ -164,3 +164,31 @@ export const scheduledMessages = sqliteTable(
   },
   (t) => [index("scheduled_messages_due_idx").on(t.sentAt, t.sendAt), index("scheduled_messages_user_idx").on(t.userId, t.sendAt)],
 );
+
+/** A named set of people that can be mentioned as `@handle` ("leads", "lab-team"). Anyone may create and change groups. */
+export const userGroups = sqliteTable(
+  "user_groups",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** Lowercase, after the "@". Unique among live groups. */
+    handle: text("handle").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
+  },
+  (t) => [uniqueIndex("user_groups_handle_idx").on(t.handle).where(sql`${t.deletedAt} IS NULL`)],
+);
+
+export const userGroupMembers = sqliteTable(
+  "user_group_members",
+  {
+    groupId: text("group_id").notNull(),
+    userId: text("user_id").notNull(),
+    addedAt: integer("added_at").notNull(),
+    /** Set when the person is taken out; a person added again clears it. */
+    removedAt: integer("removed_at"),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.userId] }), index("user_group_members_user_idx").on(t.userId)],
+);

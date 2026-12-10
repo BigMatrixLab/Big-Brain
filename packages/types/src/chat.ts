@@ -357,3 +357,15 @@ export interface ChatCardLink {
 
 /** Most references looked up in one request. */
 export const CARD_LOOKUP_MAX = 20;
+
+/** A group of people mentioned as `@handle`. */
+export interface ChatUserGroup {
+  id: string;
+  name: string;
+  /** Lowercase, after the "@". */
+  handle: string;
+  memberIds: string[];
+  createdBy: string;
+}
+
+export const USER_GROUP_MAX_MEMBERS = 200;

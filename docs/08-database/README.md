@@ -94,6 +94,8 @@ Metadata in D1:
 | `saved_messages` | `user_id`, `conversation_id`, `message_id`, `saved_at`, `deleted_at`, `excerpt`, `author_name` | Unsaving sets `deleted_at`. `excerpt` (first 200 characters, empty once the message is deleted) and `author_name` let the Saved list load from one table. Index on `(user_id, saved_at)`. |
 | `chat_reminders` | `id`, `user_id`, `conversation_id`, `message_id`, `note`, `excerpt`, `remind_at`, `sent_at`, `canceled_at`, `created_at` | A person's own reminder, optionally about a message. `sent_at` is set when the notification goes out; cancelling sets `canceled_at`. Indexes on `(sent_at, remind_at)` for the job and `(user_id, remind_at)` for the list. |
 | `scheduled_messages` | `id`, `user_id`, `conversation_id`, `text`, `send_at`, `sent_at`, `canceled_at`, `failed_at`, `failure`, `created_at` | Text messages waiting to be posted. Never read by other people. Index on `(sent_at, send_at)` for the job and `(user_id, send_at)` for the list. |
+| `user_groups` | `id`, `name`, `handle`, `created_by`, `created_at`, `deleted_at`, `deleted_by` | A group people mention as `@handle`. Unique index on `handle` among rows where `deleted_at` is null. |
+| `user_group_members` | `group_id`, `user_id`, `added_at`, `removed_at` | Primary key `(group_id, user_id)`. Taking someone out sets `removed_at`; adding them again clears it. Index on `user_id`. |
 | `chat_exports` | `id`, `conversation_id`, `requested_by`, `reason`, `file_id`, `created_at` | Superadmin export of a conversation. Written with an `audit_log` row in the same batch. |
 
 Inside each conversation's Durable Object (SQLite):
