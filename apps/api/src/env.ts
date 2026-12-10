@@ -31,6 +31,8 @@ export interface Env {
   TOTP_ENCRYPTION_KEY: string;
   /** GIF library key (giphy.com/developers). Unset: the GIF tab says it is not set up. */
   GIPHY_API_KEY?: string;
+  /** Set to "off" to turn link previews off for everyone. */
+  LINK_PREVIEWS?: string;
   BREVO_API_KEY?: string;
   /** Mailtrap sending API token. Used instead of Brevo when set. */
   MAILTRAP_API_KEY?: string;

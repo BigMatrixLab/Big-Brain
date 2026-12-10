@@ -181,6 +181,14 @@ export interface GifResult {
   height: number;
 }
 
+/** A link's title and description, read by the server so the browser never contacts the other site. */
+export interface ChatLinkPreview {
+  url: string;
+  title: string;
+  description: string | null;
+  siteName: string | null;
+}
+
 export interface GifPage {
   items: GifResult[];
   /** Pass back as `offset` for the next page. Null when there are no more. */

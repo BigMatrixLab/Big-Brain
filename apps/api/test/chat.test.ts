@@ -420,6 +420,23 @@ describe("channel files", () => {
   });
 });
 
+describe("link previews", () => {
+  it("serves a cached preview, refuses unsafe or unknown links and needs sign-in", async () => {
+    const now = Date.now();
+    await db().insert(schema.linkPreviews).values({ url: "https://cached.example.com/post", title: "Cached title", description: "About it", siteName: "Cached", found: 1, fetchedAt: now, expiresAt: now + 60_000 });
+    await db().insert(schema.linkPreviews).values({ url: "https://nothing.example.com/", title: null, description: null, siteName: null, found: 0, fetchedAt: now, expiresAt: now + 60_000 });
+    const q = (u: string, as = "usr_misbah") => call("GET", `/api/v1/chat/link-preview?url=${encodeURIComponent(u)}`, { as });
+    const hit = await q("https://cached.example.com/post");
+    expect(hit.status).toBe(200);
+    expect(await hit.json()).toEqual({ url: "https://cached.example.com/post", title: "Cached title", description: "About it", siteName: "Cached" });
+    expect((await q("https://nothing.example.com/")).status).toBe(404);
+    expect((await q("http://cached.example.com/post")).status).toBe(404);
+    expect((await q("https://127.0.0.1/")).status).toBe(404);
+    expect((await call("GET", "/api/v1/chat/link-preview?url=nope", { as: "usr_misbah" })).status).toBe(400);
+    expect((await call("GET", "/api/v1/chat/link-preview?url=https%3A%2F%2Fcached.example.com%2Fpost")).status).toBe(401);
+  });
+});
+
 describe("search", () => {
   it("finds messages across the conversations the viewer can read, never others'", async () => {
     await send("usr_misbah", "ch_scriptor", { text: "zebrafish deployment" });

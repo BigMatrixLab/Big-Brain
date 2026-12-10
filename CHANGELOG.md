@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: the first link in a message shows its title and description under it. The server reads the page (https only, no internal addresses, 3 second limit, first 64 KB), keeps the answer for 7 days, and your browser never contacts the other site. Turn it off on your device with Link previews in the channel menu, or for everyone by setting `LINK_PREVIEWS=off` on the API Worker.
 - Chat: a Files view in the channel menu lists every image (as a grid), document and link shared in the channel, with who sent it and when, and a button back to the message. It loads 50 at a time and respects secret messages.
 - Meetings: the 10 minute and 5 minute join alerts and the "starting now" alert for a meeting held in a Big Brain room now also show in the notification bell, so people who never turned on push still see them. In the voice channel list, the meeting counts down ("Starts in 8:42") from the first alert, and says "Meeting now" at the start.
 - Chat: user groups. Make a group such as @leads from /groups or the channel menu (User groups), and anyone can add people to it or change it. Typing @leads in a message mentions everyone in the group who can see that channel. Group changes are in the audit log.

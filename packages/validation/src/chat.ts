@@ -46,6 +46,8 @@ export const pollVoteInput = z.object({
   options: z.array(z.number().int().min(0).max(POLL_MAX_OPTIONS - 1)).max(POLL_MAX_OPTIONS),
 });
 
+export const linkPreviewQuery = z.object({ url: z.string().url().max(2000) });
+
 export const gifQuery = z.object({
   q: z.string().max(100).default(""),
   offset: z.coerce.number().int().min(0).max(4000).default(0),

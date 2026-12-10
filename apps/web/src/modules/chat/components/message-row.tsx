@@ -17,6 +17,8 @@ import { SecretBadge } from "./secret-badge";
 import { UrgentBadge } from "./urgent-badge";
 import { MessageEditor } from "./message-editor";
 import { useCardLinks } from "./use-card-links";
+import { LinkPreviewCard } from "./link-preview-card";
+import { useLinkPreview } from "./use-link-preview";
 import { useChatGroups } from "./use-chat-groups";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
@@ -84,6 +86,7 @@ export const MessageRow = memo(function MessageRow({
   const { data, record, pending, deleted, own } = message;
   const { download } = useDownloadFile();
   const cards = useCardLinks(deleted ? "" : data.text);
+  const linkPreview = useLinkPreview(deleted || pending ? "" : data.text);
   const userGroups = useChatGroups();
 
   if (editing && record) {
@@ -173,6 +176,7 @@ export const MessageRow = memo(function MessageRow({
         renderImage={(file, options) => <ChatImage file={file} settled={options.settled} open={options.open} />}
         renderAudio={(file, options) => <ChatAudio file={file} settled={options.settled} />}
       />
+      {linkPreview && <LinkPreviewCard preview={linkPreview} />}
       {record?.urgent || pending?.urgent ? <UrgentBadge /> : null}
       {record?.secretTo || pending?.secretTo ? <SecretBadge own={own} others={Math.max(0, (record?.secretTo ?? pending?.secretTo ?? []).filter((id) => id !== viewerId).length)} /> : null}
       {poll && (

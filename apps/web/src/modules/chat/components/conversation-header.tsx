@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   Archive,
@@ -13,6 +14,7 @@ import {
   Ellipsis,
   FolderOpen,
   Hash,
+  Link as LinkIcon,
   Lock,
   MessageSquare,
   Pin,
@@ -26,6 +28,7 @@ import { Button, IconButton, Menu } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { chatHref } from "../lib/chat-view";
+import { linkPreviewsOn, setLinkPreviews, subscribeLinkPreviews } from "../lib/link-preview-setting";
 import { VoiceHeaderButtons } from "@/modules/voice/components/room-presence";
 
 export type ConversationDialog = "members" | "pinned" | "files" | "archive" | "delete";
@@ -61,6 +64,7 @@ export function ConversationHeader({
 }: ConversationHeaderProps) {
   const router = useRouter();
   const { can } = useViewer();
+  const previewsOn = useSyncExternalStore(subscribeLinkPreviews, linkPreviewsOn, () => true);
   // Admins and Superadmins manage every project (the project page still checks).
   const canManageProjects = can("admin");
 
@@ -88,6 +92,15 @@ export function ConversationHeader({
     ...(onScheduleMeeting ? [{ id: "meeting", label: "Schedule a meeting", description: "With this channel's members", icon: Calendar, onSelect: onScheduleMeeting }] : []),
     ...(onManageGroups ? [{ id: "groups", label: "User groups", description: "Make a group you can @mention", icon: Users, onSelect: onManageGroups }] : []),
     { kind: "separator" as const, id: "sep" },
+    {
+      kind: "checkbox" as const,
+      id: "previews",
+      label: "Link previews",
+      description: "Show the title of a link under the message, on this device",
+      icon: LinkIcon,
+      checked: previewsOn,
+      onSelect: () => setLinkPreviews(!previewsOn),
+    },
     {
       kind: "checkbox" as const,
       id: "clutter",

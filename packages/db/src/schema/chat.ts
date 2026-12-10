@@ -192,3 +192,18 @@ export const userGroupMembers = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.groupId, t.userId] }), index("user_group_members_user_idx").on(t.userId)],
 );
+
+/** What a web address looks like (title, description, site), fetched once by the API and kept 7 days. `found` is 0 for a page with no preview, kept 1 day so it is not asked again. */
+export const linkPreviews = sqliteTable(
+  "link_previews",
+  {
+    url: text("url").primaryKey(),
+    title: text("title"),
+    description: text("description"),
+    siteName: text("site_name"),
+    found: integer("found").notNull(),
+    fetchedAt: integer("fetched_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (t) => [index("link_previews_expires_idx").on(t.expiresAt)],
+);

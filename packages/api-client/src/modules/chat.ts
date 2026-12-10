@@ -20,6 +20,7 @@ import type {
   ChatPerson,
   ChatPresence,
   ChatFileKind,
+  ChatLinkPreview,
   ChatFilesPage,
   ChatSearchHit,
   ChatSearchInput,
@@ -109,6 +110,8 @@ export interface ChatApi {
   cancelScheduled(id: string): Promise<void>;
   /** Title and place of the cards named by these references ("SCR-42"), for the ones the person may open. Up to 20. */
   cardLinks(refs: string[]): Promise<ChatCardLink[]>;
+  /** Title and description of a web link, read by the server. Null when the link has no preview, is not allowed, or previews are off. */
+  linkPreview(url: string): Promise<ChatLinkPreview | null>;
   /** User groups ("@leads"): everyone signed in may list, create, change and delete them. */
   groups(): Promise<ChatUserGroup[]>;
   createGroup(input: { name: string; handle: string; memberIds: string[] }): Promise<ChatUserGroup>;
@@ -1170,6 +1173,11 @@ export function mockChatApi(): ChatApi {
       }),
 
     cardLinks: (refs) => mockRead(() => mockCardLinks(refs.slice(0, 20))),
+    linkPreview: (url) =>
+      mockRead(() => {
+        const host = /^https:\/\/([^/\s]+)/.exec(url)?.[1]?.replace(/^www\./, "");
+        return host && host.includes(".") ? { url, title: `${host} homepage`, description: "A short description of the page, read by the server.", siteName: host } : null;
+      }),
 
     cancelScheduled: (id) =>
       mockWrite(() => {
@@ -1547,6 +1555,11 @@ export function httpChatApi(http: Http): ChatApi {
     deleteGroup: async (id) => {
       await http.delete(`/v1/chat/groups/${encodeURIComponent(id)}`);
     },
+    linkPreview: (url) =>
+      http.get<ChatLinkPreview>(`/v1/chat/link-preview${qs({ url })}`).catch((e: unknown) => {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 429)) return null;
+        throw e;
+      }),
     cardLinks: (refs) => (refs.length ? http.get<ChatCardLink[]>(`/v1/cards/lookup${qs({ refs: refs.join(",") })}`) : Promise.resolve([])),
     cancelScheduled: async (id) => {
       await http.delete(`/v1/chat/scheduled/${encodeURIComponent(id)}`);

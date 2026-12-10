@@ -96,6 +96,7 @@ Metadata in D1:
 | `scheduled_messages` | `id`, `user_id`, `conversation_id`, `text`, `send_at`, `sent_at`, `canceled_at`, `failed_at`, `failure`, `created_at` | Text messages waiting to be posted. Never read by other people. Index on `(sent_at, send_at)` for the job and `(user_id, send_at)` for the list. |
 | `user_groups` | `id`, `name`, `handle`, `created_by`, `created_at`, `deleted_at`, `deleted_by` | A group people mention as `@handle`. Unique index on `handle` among rows where `deleted_at` is null. |
 | `user_group_members` | `group_id`, `user_id`, `added_at`, `removed_at` | Primary key `(group_id, user_id)`. Taking someone out sets `removed_at`; adding them again clears it. Index on `user_id`. |
+| `link_previews` | `url` (primary key), `title`, `description`, `site_name`, `found`, `fetched_at`, `expires_at` | What a web link looks like, read by the API once. Kept 7 days (`found` 1) or 1 day when the page had no preview (`found` 0). Index on `expires_at`. Not tied to a person or channel. |
 | `chat_exports` | `id`, `conversation_id`, `requested_by`, `reason`, `file_id`, `created_at` | Superadmin export of a conversation. Written with an `audit_log` row in the same batch. |
 
 Inside each conversation's Durable Object (SQLite):
