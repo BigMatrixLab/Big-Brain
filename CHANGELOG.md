@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: a card reference in a message, such as SCR-42, shows as a chip with the card title (and a tick when it is Done) that opens the card. Only cards you can open become chips; anything else stays plain text.
 - Chat: search understands filters typed in the box: from:name, in:channel, has:file, has:image, has:link, has:poll, has:gif, has:clip, has:pinned, is:urgent, before:2026-11-20 and after:2026-11-01. Use them alone or with words.
 - Chat: /schedule writes a text message now and posts it later, as you, at a time you pick (up to a year ahead). Waiting messages show under Saved in Chat, where you can cancel them. Messages go out within 5 minutes of the time. If you can no longer post there by then, it is not sent and you get a notification.
 - Chat: Remind me in the message menu. Pick 20 minutes, 1 hour, 3 hours, tomorrow 9:00 AM or your own date and time (Dhaka). You get a notification that opens the message, and open reminders can be cancelled under Saved in Chat. Reminders go out within 5 minutes of the time.

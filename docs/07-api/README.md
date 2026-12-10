@@ -244,6 +244,7 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | DELETE | `/api/v1/chat/reminders/:id` | Owner of the reminder | Cancels it (sets `canceled_at`) |
 | POST | `/api/v1/conversations/:id/scheduled` | Anyone who may post in the conversation | Schedules a text message: `{ text, sendAt }`. At least a minute ahead, at most 366 days, 20 waiting at a time. Only its author sees it until it is sent |
 | GET | `/api/v1/chat/scheduled` | Any signed-in person | The caller's scheduled messages that are not sent yet, soonest first |
+| GET | `/api/v1/cards/lookup?refs=` | Any signed-in person | Title, project, lane and done state for card references ("SCR-42", comma separated, up to 20, any case) so chat can draw them as chips. Only cards the caller may open (a member of the project, or an Admin; archived cards left out). Others are simply missing from the answer, so it never confirms a card exists. 3 queries at most |
 | DELETE | `/api/v1/chat/scheduled/:id` | Author | Cancels it (sets `canceled_at`) |
 
 The job `scheduled-messages` (every 5 minutes, 6 a run) posts due messages as their author through the normal posting path, after checking again that the author is active, can read the conversation and may post. If not, the message is marked failed and the author gets a notification.

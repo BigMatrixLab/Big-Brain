@@ -343,3 +343,17 @@ export interface ChatScheduledMessage {
 
 /** Most scheduled messages a person can have waiting. */
 export const SCHEDULED_MAX_OPEN = 20;
+
+/** A card named in a message ("SCR-42"), shown as a chip. Only for people who can open the card's project. */
+export interface ChatCardLink {
+  reference: string;
+  title: string;
+  projectId: string;
+  projectName: string;
+  listName: string;
+  /** The card sits in a Done list. */
+  done: boolean;
+}
+
+/** Most references looked up in one request. */
+export const CARD_LOOKUP_MAX = 20;

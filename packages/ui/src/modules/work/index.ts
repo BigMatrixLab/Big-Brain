@@ -34,6 +34,7 @@ export {
 export {
   MessageText,
   tokenizeMessage,
+  type MessageCard,
   type MessageMention,
   type MessageTextProps,
   type MessageToken,

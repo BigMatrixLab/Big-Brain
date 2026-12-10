@@ -16,6 +16,7 @@ import { MessagePoll } from "./message-poll";
 import { SecretBadge } from "./secret-badge";
 import { UrgentBadge } from "./urgent-badge";
 import { MessageEditor } from "./message-editor";
+import { useCardLinks } from "./use-card-links";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -81,6 +82,7 @@ export const MessageRow = memo(function MessageRow({
 }: MessageRowProps) {
   const { data, record, pending, deleted, own } = message;
   const { download } = useDownloadFile();
+  const cards = useCardLinks(deleted ? "" : data.text);
 
   if (editing && record) {
     return (
@@ -139,6 +141,7 @@ export const MessageRow = memo(function MessageRow({
         grouped={grouped}
         own={own}
         currentUserId={viewerId}
+        cards={cards}
         onToggleReaction={live && canReact ? handlers.onToggleReaction : undefined}
         onAddReaction={live && canReact ? handlers.onAddReaction : undefined}
         onReply={live && handlers.onReply ? handlers.onReply : undefined}

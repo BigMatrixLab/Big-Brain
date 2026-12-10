@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { Check, Columns3 } from "lucide-react";
 import { parseMessageText, type MessageBlock, type MessageInline } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
 
@@ -8,6 +9,17 @@ export interface MessageMention {
   handle: string;
   name?: string;
 }
+
+/** A card named in a message, drawn as a chip that opens it. Keyed by upper case reference ("SCR-42"). */
+export interface MessageCard {
+  title: string;
+  href: string;
+  /** The lane it is in, for the tooltip. */
+  listName?: string;
+  done?: boolean;
+}
+
+const CARD_REFERENCE = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,10}-\d{1,6})(?![A-Za-z0-9])/g;
 
 const URL_SOURCE = String.raw`https?:\/\/[^\s<>"'\x60]+`;
 const TRAILING = /[.,;:!?'"]+$/;
@@ -74,11 +86,13 @@ export interface MessageTextProps {
   /** Mentions of this person get `data-me` and a screen-reader note. */
   currentUserId?: string;
   onMentionClick?: (mention: MessageMention) => void;
+  /** Card references found in the text, drawn as chips. References not listed stay plain text. */
+  cards?: Record<string, MessageCard>;
 }
 
 /** Message text, Discord style: formatting, links and mentions. Nothing is parsed as HTML, so it is safe to render. */
-export function MessageText({ text, mentions, currentUserId, onMentionClick }: MessageTextProps) {
-  const ctx: RenderContext = { mentions: mentions ?? [], currentUserId, onMentionClick };
+export function MessageText({ text, mentions, currentUserId, onMentionClick, cards }: MessageTextProps) {
+  const ctx: RenderContext = { mentions: mentions ?? [], currentUserId, onMentionClick, cards };
   return <>{parseMessageText(text).map((block, i) => renderBlock(block, ctx, `b${i}`))}</>;
 }
 
@@ -86,6 +100,7 @@ interface RenderContext {
   mentions: MessageMention[];
   currentUserId?: string;
   onMentionClick?: (mention: MessageMention) => void;
+  cards?: Record<string, MessageCard>;
 }
 
 function renderBlock(block: MessageBlock, ctx: RenderContext, key: string): ReactNode {
@@ -156,7 +171,7 @@ function renderInline(nodes: MessageInline[], ctx: RenderContext, key: string): 
 /** Mentions tint inside plain text. Links were already made by the parser. */
 function renderMentions(text: string, ctx: RenderContext, key: string): ReactNode[] {
   return tokenizeMessage(text, ctx.mentions, { links: false }).map((token, i) => {
-    if (token.type === "text") return token.text;
+    if (token.type === "text") return renderCards(token.text, ctx, `${key}.t${i}`);
     if (token.type === "link") return token.href;
     const me = token.mention.id === ctx.currentUserId;
     const content = (
@@ -181,4 +196,41 @@ function renderMentions(text: string, ctx: RenderContext, key: string): ReactNod
       </span>
     );
   });
+}
+
+/** Plain text with card references that are known turned into chips. */
+function renderCards(text: string, ctx: RenderContext, key: string): ReactNode {
+  const cards = ctx.cards;
+  if (!cards || Object.keys(cards).length === 0) return text;
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(CARD_REFERENCE)) {
+    const ref = (match[1] ?? "").toUpperCase();
+    const card = cards[ref];
+    if (!card) continue;
+    const start = match.index ?? 0;
+    if (start > last) out.push(text.slice(last, start));
+    out.push(
+      <a
+        key={`${key}.c${start}`}
+        href={card.href}
+        title={card.listName ? `${card.title} (${card.listName})` : card.title}
+        className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded-card border border-separator bg-surface-raised px-1.5 align-baseline text-[0.92em] text-text no-underline hover:border-accent-text"
+      >
+        <Columns3 className="bb-ico shrink-0" aria-hidden />
+        <span className="font-medium">{ref}</span>
+        <span className="truncate text-text-muted">{card.title}</span>
+        {card.done ? (
+          <>
+            <Check className="bb-ico shrink-0" aria-hidden />
+            <span className="bb-sr">(Done)</span>
+          </>
+        ) : null}
+      </a>,
+    );
+    last = start + match[0].length;
+  }
+  if (out.length === 0) return text;
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
 }

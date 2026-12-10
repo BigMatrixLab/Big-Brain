@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { routes as boards } from "./board-routes";
 import { routes as cardChat } from "./card-chat-routes";
+import { routes as cardLookup } from "./card-lookup-routes";
 import { routes as cardDetails } from "./card-detail-routes";
 import { routes as cards } from "./card-routes";
 import { routes as files } from "./file-routes";
@@ -16,6 +17,8 @@ export const routes = new Hono<AppEnv>();
 
 routes.route("/", projects);
 routes.route("/", boards);
+// Before cards: "/v1/cards/lookup" must not be read as a card id.
+routes.route("/", cardLookup);
 routes.route("/", cards);
 routes.route("/", cardDetails);
 routes.route("/", cardChat);

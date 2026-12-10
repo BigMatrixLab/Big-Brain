@@ -164,3 +164,20 @@ describe("card to chat: mentions", () => {
     expect((await mentions(MISBAH, "prj_ledger", "SCR-44")).status).toBe(404);
   });
 });
+
+describe("card links", () => {
+  type Link = { reference: string; title: string; projectId: string; projectName: string; listName: string; done: boolean };
+  const lookup = (as: string, refs: string) => json<Link[]>("GET", `/api/v1/cards/lookup?refs=${encodeURIComponent(refs)}`, { as });
+
+  it("gives the title and place of cards the person can open, and nothing for the rest", async () => {
+    const made = (await (await create(FARHAN, { title: "Linkcheck export dialog" })).json()) as CardSummary;
+    const asMember = await lookup(MISBAH, `${made.ref.toLowerCase()},NOPE-1,bad ref`);
+    expect(asMember).toHaveLength(1);
+    expect(asMember[0]).toMatchObject({ reference: made.ref, title: "Linkcheck export dialog", projectId: "prj_scriptor", done: false });
+    expect(asMember[0]?.listName).toBeTruthy();
+    // Someone outside the project learns nothing, not even that the card exists. An Admin can open every project.
+    expect(await lookup(NADIA, made.ref)).toEqual([]);
+    expect((await lookup(RAFI, made.ref)).map((l) => l.reference)).toEqual([made.ref]);
+    expect(await lookup(MISBAH, "")).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import type {
+  ChatCardLink,
   ChatReminder,
   ChatScheduledMessage,
   ChatNotifyLevel,
@@ -34,6 +35,7 @@ import { rememberBlob } from "../mock/blobs";
 import { httpGifs, mockGifs, type GifOptions } from "./chat-gifs";
 import { clipMediaFor, refreshClipMedia } from "./clips-mock";
 import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixtures";
+import { mockCardLinks } from "./projects";
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 import { recordAudit } from "./audit";
@@ -102,6 +104,8 @@ export interface ChatApi {
   /** The signed-in person's scheduled messages that have not been sent, soonest first. */
   scheduled(): Promise<ChatScheduledMessage[]>;
   cancelScheduled(id: string): Promise<void>;
+  /** Title and place of the cards named by these references ("SCR-42"), for the ones the person may open. Up to 20. */
+  cardLinks(refs: string[]): Promise<ChatCardLink[]>;
   /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
   markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
@@ -1118,6 +1122,8 @@ export function mockChatApi(): ChatApi {
 
     scheduled: () => mockRead(() => [...(scheduledStore.get(viewer().id) ?? [])].sort((a, b) => a.sendAt.localeCompare(b.sendAt))),
 
+    cardLinks: (refs) => mockRead(() => mockCardLinks(refs.slice(0, 20))),
+
     cancelScheduled: (id) =>
       mockWrite(() => {
         const who = viewer();
@@ -1468,6 +1474,7 @@ export function httpChatApi(http: Http): ChatApi {
     reminders: () => http.get<ChatReminder[]>("/v1/chat/reminders"),
     schedule: (channelId, input) => http.post<ChatScheduledMessage>(`/v1/conversations/${encodeURIComponent(channelId)}/scheduled`, input),
     scheduled: () => http.get<ChatScheduledMessage[]>("/v1/chat/scheduled"),
+    cardLinks: (refs) => (refs.length ? http.get<ChatCardLink[]>(`/v1/cards/lookup${qs({ refs: refs.join(",") })}`) : Promise.resolve([])),
     cancelScheduled: async (id) => {
       await http.delete(`/v1/chat/scheduled/${encodeURIComponent(id)}`);
     },

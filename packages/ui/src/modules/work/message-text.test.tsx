@@ -38,4 +38,16 @@ describe("MessageText", () => {
   it("never outputs raw HTML from the message", () => {
     expect(html("<script>alert(1)</script>")).not.toContain("<script>");
   });
+
+  it("turns known card references into chips and leaves the rest as text", () => {
+    const cards = { "SCR-42": { title: "Export dialog", href: "/projects/board/?id=p&card=SCR-42", listName: "Done", done: true } };
+    const out = renderToStaticMarkup(<MessageText text="Fixed scr-42 and XSCR-42, LED-1 next" cards={cards} />);
+    expect(out).toContain('href="/projects/board/?id=p&amp;card=SCR-42"');
+    expect(out).toContain("Export dialog");
+    expect(out).toContain("(Done)");
+    expect(out.match(/<a /g)).toHaveLength(1);
+    expect(out).toContain("XSCR-42, LED-1 next");
+    // Inside code it stays code.
+    expect(renderToStaticMarkup(<MessageText text="`SCR-42`" cards={cards} />)).not.toContain("<a ");
+  });
 });

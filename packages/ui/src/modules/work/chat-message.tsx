@@ -30,7 +30,7 @@ import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
 import { useTouchReveal } from "./chat-message-touch";
 import { MessageAttachments, type MessageAttachmentsProps } from "./chat-message-attachments";
-import { MessageText, type MessageMention } from "./message-text";
+import { MessageText, type MessageCard, type MessageMention } from "./message-text";
 import { WorkMenu, useWorkMenu, type WorkMenuItem } from "./work-menu";
 import type { WorkAttachment, WorkPerson } from "./types";
 
@@ -97,6 +97,8 @@ export interface ChatMessageProps {
   currentUserId?: string;
   /** Show the role badge after the name. Default true. */
   showRole?: boolean;
+  /** Cards named in the text, drawn as chips (see MessageText). */
+  cards?: Record<string, MessageCard>;
   /** Keep the tools showing (specimens). They also show on hover and keyboard focus. */
   hovered?: boolean;
   onToggleReaction?: (messageId: string, emoji: string) => void;
@@ -148,6 +150,7 @@ export function ChatMessage({
   hovered,
   onToggleReaction,
   onAddReaction,
+  cards,
   onReply,
   threadHref,
   onPin,
@@ -409,6 +412,7 @@ export function ChatMessage({
             mentions={message.mentions}
             currentUserId={currentUserId}
             onMentionClick={onMentionClick}
+            cards={cards}
           />
           {message.editedAt && (
             <span
