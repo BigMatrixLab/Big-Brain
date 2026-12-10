@@ -1,4 +1,5 @@
 import { chunk } from "../modules/chat/ids";
+import type { DoSearchFilter } from "../modules/chat/do-types";
 
 /*
  * SQL for one conversation's Durable Object storage (docs/08-database, "Chat").
@@ -172,14 +173,39 @@ export class ConversationStore {
     return { previousId: previous?.id ?? null, count: counted?.n ?? 0 };
   }
 
-  /** Case-insensitive text search, newest first. Deleted messages and system lines never match. */
-  search(q: string, limit: number, viewerId: string): MessageRow[] {
-    const like = `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+  /**
+   * Case-insensitive text search, newest first, narrowed by the filters (who wrote it, what it has, when).
+   * Deleted messages and system lines never match. With no text, only the filters apply.
+   */
+  search(q: string, limit: number, viewerId: string, filter: DoSearchFilter = {}): MessageRow[] {
+    const where = ["deleted_at IS NULL", "kind != 'system'", VISIBLE];
+    const args: (string | number)[] = [viewerId];
+    if (q) {
+      where.push("body LIKE ? ESCAPE '\\'");
+      args.push(`%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
+    }
+    if (filter.authorIds) {
+      where.push(`author_id IN (${marks(filter.authorIds.length || 1)})`);
+      args.push(...(filter.authorIds.length ? filter.authorIds : [""]));
+    }
+    for (const has of filter.has ?? []) {
+      if (has === "file") where.push("attachments != '[]'");
+      else if (has === "image") where.push("attachments LIKE '%\"mimeType\":\"image/%'");
+      else if (has === "link") where.push("(body LIKE '%http://%' OR body LIKE '%https://%')");
+      else if (has === "pinned") where.push("EXISTS (SELECT 1 FROM pins WHERE pins.message_id = messages.id AND pins.unpinned_at IS NULL)");
+      else where.push(`media LIKE '%"kind":"${has}"%'`);
+    }
+    if (filter.urgent) where.push("urgent = 1");
+    if (filter.afterMs !== undefined) {
+      where.push("created_at >= ?");
+      args.push(filter.afterMs);
+    }
+    if (filter.beforeMs !== undefined) {
+      where.push("created_at < ?");
+      args.push(filter.beforeMs);
+    }
     return this.sql
-      .exec<MessageRow>(
-        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND kind != 'system' AND body LIKE ? ESCAPE '\\' AND ${VISIBLE} ORDER BY created_at DESC, id DESC LIMIT ?`,
-        like, viewerId, limit,
-      )
+      .exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${where.join(" AND ")} ORDER BY created_at DESC, id DESC LIMIT ?`, ...args, limit)
       .toArray();
   }
 

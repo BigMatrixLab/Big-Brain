@@ -37,7 +37,7 @@ import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixture
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 import { recordAudit } from "./audit";
-import { checkVote, isPollClosed, newPoll, textChannelCategory, viewPoll } from "@big-brain/shared";
+import { checkVote, isPollClosed, newPoll, parseChatSearch, textChannelCategory, viewPoll } from "@big-brain/shared";
 import { mockCategoriesFor, mockCategoryMethods, mockTextCategory, resetMockChatCategories } from "./chat-categories-mock";
 
 /*
@@ -1141,12 +1141,32 @@ export function mockChatApi(): ChatApi {
       mockList(
         () => {
           const who = viewer();
-          const query = q.trim().toLowerCase();
-          if (query.length < 2) invalid("Type at least 2 characters to search.");
-          const channels = channelId ? [readableChannel(channelId, who)] : state.channels.filter((c) => canRead(c, who));
+          const f = parseChatSearch(q);
+          const query = f.text.toLowerCase();
+          if (!f.filtered && query.length < 2) invalid("Type at least 2 characters to search.");
+          let channels = channelId ? [readableChannel(channelId, who)] : state.channels.filter((c) => canRead(c, who));
+          if (f.channels.length) channels = channels.filter((c) => c.kind !== "dm" && f.channels.some((n) => c.name.toLowerCase().startsWith(n)));
           const ids = new Set(channels.map((c) => c.id));
+          const authors = f.from.length
+            ? new Set(people.filter((p) => f.from.some((n) => p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(n)))).map((p) => p.id))
+            : null;
           return state.messages
-            .filter((m) => ids.has(m.channelId) && !m.deletedAt && m.kind === "message" && m.text.toLowerCase().includes(query))
+            .filter((m) => {
+              if (!ids.has(m.channelId) || m.deletedAt || m.kind !== "message" || !seesMessage(m, who)) return false;
+              if (query && !m.text.toLowerCase().includes(query)) return false;
+              if (authors && !(m.authorId && authors.has(m.authorId))) return false;
+              const at = Date.parse(m.createdAt);
+              if (f.afterMs !== null && at < f.afterMs) return false;
+              if (f.beforeMs !== null && at >= f.beforeMs) return false;
+              if (f.urgent && !m.urgent) return false;
+              return f.has.every((h) =>
+                h === "file" ? m.attachments.length > 0
+                : h === "image" ? m.attachments.some((a) => a.mimeType.startsWith("image/"))
+                : h === "link" ? /https?:\/\//.test(m.text)
+                : h === "pinned" ? m.pinned
+                : m.media?.kind === h,
+              );
+            })
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .slice(0, 50)
             .map((m) => {

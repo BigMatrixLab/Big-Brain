@@ -861,3 +861,36 @@ describe("scheduled send", () => {
     expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_misbah" })).some((x) => x.id === row.id)).toBe(false);
   });
 });
+
+describe("search filters", () => {
+  const find = async (as: string, q: string) => (await json<ChatSearchHit[]>("GET", `/api/v1/conversations/search?q=${encodeURIComponent(q)}`, { as })).map((h) => h.message.text);
+
+  it("narrows by author, channel, content and day, and still hides secret messages", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "filtermark plain note" });
+    await send("usr_farhan", "ch_scriptor", { text: "filtermark see https://example.com/spec" });
+    await send("usr_farhan", "ch_scriptor", { text: "filtermark urgent one", urgent: true });
+    await send("usr_misbah", "ch_scriptor", { text: "filtermark hidden", secretTo: ["usr_farhan"] });
+
+    const all = await find("usr_rafi", "filtermark");
+    expect(all).toEqual(expect.arrayContaining(["filtermark plain note", "filtermark see https://example.com/spec"]));
+    expect(all).not.toContain("filtermark hidden");
+
+    expect(await find("usr_rafi", "filtermark from:farhan")).toEqual(expect.arrayContaining(["filtermark urgent one"]));
+    expect(await find("usr_rafi", "filtermark from:farhan")).not.toContain("filtermark plain note");
+    expect(await find("usr_rafi", "filtermark has:link")).toEqual(["filtermark see https://example.com/spec"]);
+    expect(await find("usr_rafi", "filtermark is:urgent")).toEqual(["filtermark urgent one"]);
+    expect(await find("usr_rafi", "filtermark in:scriptor")).toContain("filtermark plain note");
+    expect(await find("usr_rafi", "filtermark in:nosuchchannel")).toEqual([]);
+    expect(await find("usr_rafi", "filtermark from:nobodyhere")).toEqual([]);
+    expect(await find("usr_rafi", "filtermark before:2000-01-01")).toEqual([]);
+    expect(await find("usr_rafi", "filtermark after:2000-01-01")).toContain("filtermark plain note");
+    // The author of a secret message finds it; someone outside its audience does not.
+    expect(await find("usr_misbah", "filtermark from:misbah")).toContain("filtermark hidden");
+    expect(await find("usr_rafi", "filtermark from:misbah")).not.toContain("filtermark hidden");
+  });
+
+  it("accepts filters alone, but not a single stray letter", async () => {
+    expect((await call("GET", "/api/v1/conversations/search?q=is%3Aurgent", { as: "usr_rafi" })).status).toBe(200);
+    expect((await call("GET", "/api/v1/conversations/search?q=has%3Afile+a", { as: "usr_rafi" })).status).toBe(400);
+  });
+});

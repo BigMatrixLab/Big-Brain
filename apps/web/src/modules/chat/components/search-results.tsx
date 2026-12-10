@@ -2,7 +2,7 @@
 
 import { CircleAlert, Hash, Lock, MessageSquare, RotateCcw, Search, SearchX } from "lucide-react";
 import type { ChatSearchHit } from "@big-brain/types";
-import { formatDateTime, formatShortDate } from "@big-brain/shared";
+import { formatDateTime, formatShortDate, parseChatSearch } from "@big-brain/shared";
 import { Avatar, Button, EmptyState, LoadingRegion, RoleName, SkeletonItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -20,7 +20,8 @@ export interface SearchResultsProps {
 /** Messages that match, newest first. Each opens the conversation at that message. */
 export function SearchResults({ query, channelId, scopeLabel, onOpen }: SearchResultsProps) {
   const q = query.trim();
-  const ready = q.length >= 2;
+  const parsed = parseChatSearch(q);
+  const ready = parsed.filtered ? parsed.text.length !== 1 : q.length >= 2;
   const hits = useResource(
     () => (ready ? api.chat.search({ q, channelId: channelId ?? undefined }) : Promise.resolve([] as ChatSearchHit[])),
     [q, channelId, ready],
@@ -29,7 +30,7 @@ export function SearchResults({ query, channelId, scopeLabel, onOpen }: SearchRe
   if (!ready) {
     return (
       <EmptyState icon={Search} title="Search messages" headingLevel={3} className="mt-8">
-        Type at least 2 characters to search {scopeLabel}.
+        Type at least 2 characters to search {scopeLabel}. Narrow it with from:name, in:channel, has:file, has:link, has:poll, is:urgent, before:2026-11-20 or after:2026-11-01.
       </EmptyState>
     );
   }

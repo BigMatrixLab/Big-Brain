@@ -29,10 +29,19 @@ export type DoOp =
   | { op: "pin"; messageId: string; pinned: boolean }
   | { op: "thread"; messageId: string }
   | { op: "pins" }
-  | { op: "search"; q: string }
+  | { op: "search"; q: string; filter?: DoSearchFilter }
   | { op: "latest" }
   | { op: "unreadFrom"; messageId: string }
   | { op: "get"; messageId: string };
+
+/** Search narrowing done in SQL inside the conversation. All parts are optional and combine with AND. */
+export interface DoSearchFilter {
+  authorIds?: string[];
+  has?: ("file" | "image" | "link" | "poll" | "gif" | "clip" | "pinned")[];
+  urgent?: boolean;
+  afterMs?: number;
+  beforeMs?: number;
+}
 
 export type DoRequest = DoBase & DoOp;
 
