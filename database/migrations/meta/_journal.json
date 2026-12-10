@@ -183,6 +183,76 @@
       "when": 1796846272216,
       "tag": "0025_clips",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796846273216,
+      "tag": "0026_note_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1796932673216,
+      "tag": "0027_meeting_posters",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1797018673216,
+      "tag": "0028_saved_excerpt",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797105073216,
+      "tag": "0029_notify_level",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797191473216,
+      "tag": "0030_urgent_uses",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1797277873216,
+      "tag": "0031_chat_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797364273216,
+      "tag": "0032_scheduled_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1797450673216,
+      "tag": "0033_notify_all_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1797537073216,
+      "tag": "0034_user_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1797623473216,
+      "tag": "0035_link_previews",
+      "breakpoints": true
     }
   ]
 }

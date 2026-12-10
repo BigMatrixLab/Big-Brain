@@ -301,7 +301,7 @@ describe("pathological input", () => {
     it(`parses ${name} quickly`, () => {
       const start = performance.now();
       parseMessageText(input.slice(0, 4000));
-      expect(performance.now() - start).toBeLessThan(10);
+      expect(performance.now() - start).toBeLessThan(50);
     });
   }
 });

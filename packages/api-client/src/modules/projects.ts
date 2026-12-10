@@ -12,7 +12,7 @@ export { projectKey, mentionHandle, placeAt } from "./projects-mock-data";
 export { resetMockProjects } from "./projects-mock-reset";
 export { mockProjectsSnapshot, mockCardsSnapshot } from "./projects-mock-views";
 export type { MockProjectSnapshot, MockCardSnapshot } from "./projects-mock-views";
-export { mockMakeCardFor, mockCardRef, mockCanMakeCards } from "./projects-mock-cards";
+export { mockMakeCardFor, mockCardRef, mockCardLinks, mockCanMakeCards } from "./projects-mock-cards";
 export type { MockMeetingCardInput } from "./projects-mock-cards";
 export { mockProjectsApi } from "./projects-mock";
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowDown } from "lucide-react";
 import type {
   ChannelDetail,
@@ -13,7 +14,7 @@ import type {
   SendPollInput,
   ChatSearchHit,
 } from "@big-brain/types";
-import { Button, TypingIndicator, shouldGroupMessages } from "@big-brain/ui";
+import { Button, TypingIndicator, shouldGroupMessages, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import {
@@ -24,8 +25,16 @@ import {
   toViewMessage,
   type PendingMessage,
 } from "../lib/chat-view";
+import { ForwardDialog } from "./forward-dialog";
+import { ReminderDialog } from "./reminder-dialog";
+import { ScheduleDialog } from "./schedule-dialog";
+import { ExportDialog } from "./export-dialog";
+import { FilesDialog } from "./files-dialog";
+import { GroupsDialog } from "./groups-dialog";
 import { ArchiveChannelDialog } from "./archive-channel-dialog";
 import { DeleteChannelDialog } from "./delete-channel-dialog";
+import { routes } from "@/shared/nav/routes";
+import { useVoice } from "@/modules/voice/components/voice-provider";
 import { MembersDialog, PinnedDialog } from "./channel-dialogs";
 import { ConversationHeader, type ConversationDialog } from "./conversation-header";
 import { ConversationSearchBar, type SearchScope } from "./conversation-search-bar";
@@ -124,7 +133,20 @@ function ConversationReady({
   setPage,
 }: ReadyProps) {
   const title = channelTitle(detail);
+  const router = useRouter();
+  const { snap, joinRoom, status: voiceStatus } = useVoice();
+  // /huddle: a channel's voice room. DMs call from the header instead.
+  const huddleAvailable = detail.kind !== "dm" && !detail.archived && !!voiceStatus?.configured;
+  const startHuddle = () => {
+    if (snap.roomId !== detail.id || snap.phase === "idle") void joinRoom(detail.id);
+    router.push(routes.voice(detail.id), { scroll: false });
+  };
   const [pending, setPending] = useState<PendingMessage[]>([]);
+  const [quote, setQuote] = useState<{ name: string; text: string } | null>(null);
+  const [forwarding, setForwarding] = useState<ChatMessageRecord | null>(null);
+  const [reminding, setReminding] = useState<ChatMessageRecord | null>(null);
+  const [scheduling, setScheduling] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
   const [typing, setTyping] = useState<ChatPerson[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [searchOpen, setSearchOpen] = useState(false);
@@ -151,7 +173,23 @@ function ConversationReady({
     [setPage],
   );
 
+  // After "Mark as unread" the open channel stays unread until the person leaves and comes back.
+  const { toast } = useToast();
+  const holdRead = useRef(false);
+  // The viewer's saved messages, for the star in each message menu.
+  const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    let live = true;
+    api.chat
+      .savedIds()
+      .then((ids) => live && setSavedIds(new Set(ids)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [channelId]);
   const markRead = useCallback(() => {
+    if (holdRead.current) return;
     api.chat
       .markRead(channelId)
       .then(() => {
@@ -192,6 +230,7 @@ function ConversationReady({
           gif: message.gif,
           poll: message.poll,
           secretTo: message.secretTo,
+          ...(message.urgent ? { urgent: true } : {}),
         })
         .then((record) => {
           setPending((list) => list.filter((m) => m.clientId !== message.clientId));
@@ -205,7 +244,7 @@ function ConversationReady({
     [channelId, upsert],
   );
 
-  const send = (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[] }) => {
+  const send = (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[]; urgent?: boolean }) => {
     const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
     const message: PendingMessage = {
       clientId,
@@ -214,6 +253,7 @@ function ConversationReady({
       createdAt: new Date().toISOString(),
       status: "sending",
       ...(options?.secretTo ? { secretTo: options.secretTo } : {}),
+      ...(options?.urgent ? { urgent: true } : {}),
     };
     stick.current = true;
     setPending((list) => [...list, message]);
@@ -267,6 +307,54 @@ function ConversationReady({
         if (ok) window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus());
         return ok;
       },
+      onQuote: (messageId: string) => {
+        const record = page.items.find((m) => m.id === messageId);
+        if (!record || record.secretTo) return;
+        setQuote({ name: record.author?.name ?? "Someone", text: record.text });
+        window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLElement>("textarea, [contenteditable]")?.focus());
+      },
+      onToggleSaved: (messageId: string, saved: boolean) => {
+        setSavedIds((ids) => {
+          const next = new Set(ids);
+          if (saved) next.add(messageId);
+          else next.delete(messageId);
+          return next;
+        });
+        api.chat
+          .setSaved(messageId, saved)
+          .then(() => toast({ title: saved ? "Saved. Find it under Saved in Chat." : "Removed from saved" }))
+          .catch(() => {
+            setSavedIds((ids) => {
+              const next = new Set(ids);
+              if (saved) next.delete(messageId);
+              else next.add(messageId);
+              return next;
+            });
+            toast({ title: "Could not update saved messages", description: "Try again in a moment.", tone: "danger" });
+          });
+      },
+      onMarkUnread: (messageId: string) => {
+        holdRead.current = true;
+        api.chat
+          .markUnread(messageId)
+          .then(({ unreadCount }) => {
+            onSummary({ id: channelId, unreadCount, mentioned: false });
+            onRead();
+            toast({ title: unreadCount === 1 ? "Marked as unread. 1 message unread." : `Marked as unread. ${unreadCount} messages unread.` });
+          })
+          .catch(() => {
+            holdRead.current = false;
+            toast({ title: "Could not mark as unread", description: "Try again in a moment.", tone: "danger" });
+          });
+      },
+      onRemind: (messageId: string) => {
+        const record = page.items.find((m) => m.id === messageId);
+        if (record && !record.secretTo) setReminding(record);
+      },
+      onForward: (messageId: string) => {
+        const record = page.items.find((m) => m.id === messageId);
+        if (record && !record.secretTo) setForwarding(record);
+      },
       onReply: (messageId: string) => {
         threadOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         onOpenThread(messageId);
@@ -279,7 +367,7 @@ function ConversationReady({
       },
       onDiscard: (clientId: string) => setPending((list) => list.filter((m) => m.clientId !== clientId)),
     }),
-    [actions.handlers, onOpenThread, pending, deliver],
+    [actions.handlers, onOpenThread, pending, deliver, page.items],
   );
 
   const editLast = () => {
@@ -363,6 +451,8 @@ function ConversationReady({
           }}
           onOpenDialog={setDialog}
           onToggleMute={settings.toggleMute}
+          onManageGroups={() => setGroupsOpen(true)}
+          onSetNotifyLevel={settings.setNotifyLevel}
           onToggleClutter={settings.toggleClutter}
           onRestore={() => void settings.changeArchived(false)}
           onScheduleMeeting={meeting.onSchedule}
@@ -424,6 +514,7 @@ function ConversationReady({
                   viewerId={viewer.id}
                   editingId={actions.editingId}
                   highlight={highlight}
+                  savedIds={savedIds}
                   handlers={handlers}
                 />
               </div>
@@ -451,10 +542,15 @@ function ConversationReady({
                 disabled={!detail.canPost}
                 disabledReason={detail.postRestriction}
                 onSend={send}
+                quote={quote}
+                onClearQuote={() => setQuote(null)}
                 allowSecret={detail.kind !== "dm"}
                 onSendClip={sendClip}
                 onSendGif={sendGif}
                 onSendPoll={sendPoll}
+                onSchedule={() => setScheduling(true)}
+                onGroups={() => setGroupsOpen(true)}
+                onHuddle={huddleAvailable ? startHuddle : undefined}
                 onEditLast={editLast}
                 autoFocus={!threadId}
               />
@@ -478,6 +574,10 @@ function ConversationReady({
       {actions.pickerElement}
       {cardFromMessage.dialog}
       {meeting.sheet}
+      <ForwardDialog record={forwarding} onClose={() => setForwarding(null)} />
+      <ReminderDialog record={reminding} onClose={() => setReminding(null)} />
+      <GroupsDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} />
+      <ScheduleDialog open={scheduling} channelId={channelId} channelName={title} onClose={() => setScheduling(false)} />
       <MembersDialog open={dialog === "members"} onClose={() => setDialog(null)} title={title} members={detail.members} />
       <ArchiveChannelDialog
         open={dialog === "archive"}
@@ -495,6 +595,8 @@ function ConversationReady({
           onDelete={() => api.chat.deleteChannel(channelId).then(() => onDeleted?.(channelId))}
         />
       ) : null}
+      <ExportDialog open={dialog === "export"} onClose={() => setDialog(null)} channelId={channelId} title={title} />
+      <FilesDialog open={dialog === "files"} onClose={() => setDialog(null)} channelId={channelId} title={title} onJump={(id) => void jump(id)} />
       <PinnedDialog
         open={dialog === "pinned"}
         onClose={() => setDialog(null)}

@@ -19,4 +19,9 @@ describe("slash commands", () => {
     expect(matchCommands("", new Set(["gif"])).map((c) => c.id)).toEqual(["gif"]);
     expect(matchCommands("p", new Set())).toEqual([]);
   });
+
+  it("offers /huddle only where a huddle can start", () => {
+    expect(matchCommands("hu", new Set(["huddle"] as const)).map((c) => c.id)).toEqual(["huddle"]);
+    expect(matchCommands("hu", new Set(["poll"] as const))).toEqual([]);
+  });
 });

@@ -397,6 +397,46 @@ describe("unread", () => {
   });
 });
 
+describe("channel files", () => {
+  it("lists images, documents and links, hides them from non-members, and pages by date", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "", attachments: [{ name: "pic.png", sizeBytes: 10, mimeType: "image/png", width: 4, height: 4 }] });
+    await send("usr_misbah", "ch_scriptor", { text: "", attachments: [{ name: "spec.pdf", sizeBytes: 10, mimeType: "application/pdf" }] });
+    await send("usr_misbah", "ch_scriptor", { text: "read https://example.com/files-gallery please" });
+    const get = (type: string, as = "usr_farhan", extra = "") =>
+      json<{ items: ChatMessageRecord[]; nextBefore: string | null }>("GET", `/api/v1/conversations/ch_scriptor/files?type=${type}${extra}`, { as });
+    const images = await get("images");
+    expect(images.items.map((m) => m.attachments[0]?.name)).toContain("pic.png");
+    expect(images.items.every((m) => m.attachments.some((a) => a.mimeType.startsWith("image/")))).toBe(true);
+    const docs = await get("documents");
+    expect(docs.items.map((m) => m.attachments[0]?.name)).toContain("spec.pdf");
+    expect(docs.items.some((m) => m.attachments.some((a) => a.name === "pic.png") && !m.attachments.some((a) => !a.mimeType.startsWith("image/")))).toBe(false);
+    const links = await get("links");
+    expect(links.items.map((m) => m.text)).toContain("read https://example.com/files-gallery please");
+    expect(links.nextBefore).toBeNull();
+    const old = await get("links", "usr_farhan", "&before=2000-01-01T00:00:00.000Z");
+    expect(old.items).toEqual([]);
+    expect((await call("GET", "/api/v1/conversations/ch_scriptor/files?type=nope", { as: "usr_farhan" })).status).toBe(400);
+    expect((await call("GET", "/api/v1/conversations/ch_lab_hiring/files?type=images", { as: "usr_misbah" })).status).toBe(403);
+  });
+});
+
+describe("link previews", () => {
+  it("serves a cached preview, refuses unsafe or unknown links and needs sign-in", async () => {
+    const now = Date.now();
+    await db().insert(schema.linkPreviews).values({ url: "https://cached.example.com/post", title: "Cached title", description: "About it", siteName: "Cached", found: 1, fetchedAt: now, expiresAt: now + 60_000 });
+    await db().insert(schema.linkPreviews).values({ url: "https://nothing.example.com/", title: null, description: null, siteName: null, found: 0, fetchedAt: now, expiresAt: now + 60_000 });
+    const q = (u: string, as = "usr_misbah") => call("GET", `/api/v1/chat/link-preview?url=${encodeURIComponent(u)}`, { as });
+    const hit = await q("https://cached.example.com/post");
+    expect(hit.status).toBe(200);
+    expect(await hit.json()).toEqual({ url: "https://cached.example.com/post", title: "Cached title", description: "About it", siteName: "Cached" });
+    expect((await q("https://nothing.example.com/")).status).toBe(404);
+    expect((await q("http://cached.example.com/post")).status).toBe(404);
+    expect((await q("https://127.0.0.1/")).status).toBe(404);
+    expect((await call("GET", "/api/v1/chat/link-preview?url=nope", { as: "usr_misbah" })).status).toBe(400);
+    expect((await call("GET", "/api/v1/chat/link-preview?url=https%3A%2F%2Fcached.example.com%2Fpost")).status).toBe(401);
+  });
+});
+
 describe("search", () => {
   it("finds messages across the conversations the viewer can read, never others'", async () => {
     await send("usr_misbah", "ch_scriptor", { text: "zebrafish deployment" });
@@ -642,5 +682,299 @@ describe("clip messages", () => {
 
   it("still needs some content: no text, files or clip is refused", async () => {
     expect((await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah", body: { text: "" } })).status).toBe(400);
+  });
+});
+
+describe("mark as unread", () => {
+  it("puts the read position before a message and counts the messages from others after it", async () => {
+    const a = await send("usr_misbah", "ch_scriptor", { text: "unread test one" });
+    await send("usr_rafi", "ch_scriptor", { text: "unread test two" });
+    const c3 = await send("usr_misbah", "ch_scriptor", { text: "unread test three" });
+    await call("POST", "/api/v1/conversations/ch_scriptor/read", { as: "usr_farhan" });
+    expect((await unreadOf("usr_farhan", "ch_scriptor"))?.unreadCount).toBe(0);
+
+    const res = await json<{ unreadCount: number }>("POST", `/api/v1/messages/${a.id}/unread`, { as: "usr_farhan" });
+    expect(res.unreadCount).toBeGreaterThanOrEqual(3);
+    expect((await unreadOf("usr_farhan", "ch_scriptor"))?.unreadCount).toBe(res.unreadCount);
+    const last = await json<{ unreadCount: number }>("POST", `/api/v1/messages/${c3.id}/unread`, { as: "usr_farhan" });
+    expect(last.unreadCount).toBe(1);
+
+    // Own messages are not counted against you; reading clears it again.
+    const own = await send("usr_farhan", "ch_scriptor", { text: "my own words" });
+    expect((await json<{ unreadCount: number }>("POST", `/api/v1/messages/${own.id}/unread`, { as: "usr_farhan" })).unreadCount).toBe(0);
+    await call("POST", "/api/v1/conversations/ch_scriptor/read", { as: "usr_farhan" });
+    expect((await unreadOf("usr_farhan", "ch_scriptor"))?.unreadCount).toBe(0);
+  });
+
+  it("refuses thread replies, hidden secret messages and people outside the project", async () => {
+    const root = await send("usr_misbah", "ch_scriptor", { text: "thread root for unread" });
+    const reply = await send("usr_rafi", "ch_scriptor", { text: "just a reply", threadRootId: root.id });
+    expect((await call("POST", `/api/v1/messages/${reply.id}/unread`, { as: "usr_farhan" })).status).toBe(400);
+    const secret = await send("usr_misbah", "ch_scriptor", { text: "secret for unread", secretTo: ["usr_farhan"] });
+    expect((await call("POST", `/api/v1/messages/${secret.id}/unread`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("POST", `/api/v1/messages/${root.id}/unread`, { as: "usr_nadia" })).status).toBe(403);
+  });
+});
+
+describe("saved messages", () => {
+  const saved = (as: string) => json<{ items: { messageId: string; excerpt: string; channelName: string; authorName: string }[]; nextCursor: string | null }>("GET", "/api/v1/chat/saved", { as });
+
+  it("keeps a private list with an excerpt, and removes the text when the message is deleted", async () => {
+    const m = await send("usr_misbah", "ch_scriptor", { text: "  Remember   the   invoice  numbers  " });
+    expect((await call("PUT", `/api/v1/messages/${m.id}/saved`, { as: "usr_farhan" })).status).toBe(204);
+    const mine = await saved("usr_farhan");
+    expect(mine.items[0]).toMatchObject({ messageId: m.id, excerpt: "Remember the invoice numbers", authorName: expect.any(String) });
+    expect(await json<string[]>("GET", "/api/v1/chat/saved/ids", { as: "usr_farhan" })).toContain(m.id);
+    // Nobody else sees it, and saving twice keeps one row.
+    expect((await saved("usr_misbah")).items.some((i) => i.messageId === m.id)).toBe(false);
+    await call("PUT", `/api/v1/messages/${m.id}/saved`, { as: "usr_farhan" });
+    expect((await saved("usr_farhan")).items.filter((i) => i.messageId === m.id)).toHaveLength(1);
+
+    await call("DELETE", `/api/v1/messages/${m.id}`, { as: "usr_misbah" });
+    expect((await saved("usr_farhan")).items.find((i) => i.messageId === m.id)?.excerpt).toBe("");
+
+    expect((await call("DELETE", `/api/v1/messages/${m.id}/saved`, { as: "usr_farhan" })).status).toBe(204);
+    expect((await saved("usr_farhan")).items.some((i) => i.messageId === m.id)).toBe(false);
+  });
+
+  it("will not save a message you cannot see, or one in a conversation you are not in", async () => {
+    const secret = await send("usr_misbah", "ch_scriptor", { text: "secret to save", secretTo: ["usr_farhan"] });
+    expect((await call("PUT", `/api/v1/messages/${secret.id}/saved`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("PUT", `/api/v1/messages/${secret.id}/saved`, { as: "usr_nadia" })).status).toBe(403);
+    expect((await call("PUT", `/api/v1/messages/${secret.id}/saved`, { as: "usr_farhan" })).status).toBe(204);
+  });
+});
+
+describe("notification level", () => {
+  const kindsFor = async (userId: string, marker: string) =>
+    (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, userId)).all()).filter((n) => JSON.stringify(n.payload).includes(marker)).map((n) => n.kind);
+  const setLevel = (as: string, level: string) => json<{ notifyLevel: string; muted: boolean }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as, body: { notifyLevel: level } });
+
+  it("keeps muted and the level as one setting", async () => {
+    expect(await setLevel("usr_farhan", "nothing")).toMatchObject({ notifyLevel: "nothing", muted: true });
+    expect(await setLevel("usr_farhan", "all")).toMatchObject({ notifyLevel: "all", muted: false });
+    const unmuted = await json<{ notifyLevel: string; muted: boolean }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { muted: true } });
+    expect(unmuted).toMatchObject({ notifyLevel: "nothing", muted: true });
+    expect(await json<{ notifyLevel: string }>("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { muted: false } })).toMatchObject({ notifyLevel: "all" });
+    expect((await call("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_farhan", body: { notifyLevel: "loud" } })).status).toBe(400);
+    expect((await call("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_nadia", body: { notifyLevel: "all" } })).status).toBe(403);
+  });
+
+  it("tells people about every message only when they chose all, and nobody who chose nothing", async () => {
+    await setLevel("usr_farhan", "all");
+    await setLevel("usr_rafi", "nothing");
+    await send("usr_misbah", "ch_scriptor", { text: "levelmarker plain message" });
+    await send("usr_misbah", "ch_scriptor", { text: "levelmarker2 hello @Farhan @Rafi" });
+    expect(await kindsFor("usr_farhan", "levelmarker plain")).toEqual(["channel_message"]);
+    expect(await kindsFor("usr_rafi", "levelmarker plain")).toEqual([]);
+    // A mention beats "all messages", so Farhan gets one notification, and Rafi's nothing still holds.
+    expect(await kindsFor("usr_farhan", "levelmarker2")).toEqual(["mention"]);
+    expect(await kindsFor("usr_rafi", "levelmarker2")).toEqual([]);
+    // Nobody has to choose: a member who never touched the setting is told about every message.
+    expect(await kindsFor("usr_imran", "levelmarker plain")).toEqual(["channel_message"]);
+    await setLevel("usr_imran", "mentions");
+    await send("usr_misbah", "ch_scriptor", { text: "levelmarker3 quiet one" });
+    expect(await kindsFor("usr_imran", "levelmarker3")).toEqual([]);
+    await setLevel("usr_imran", "all");
+    await setLevel("usr_farhan", "all");
+    await setLevel("usr_rafi", "all");
+  });
+});
+
+describe("urgent messages", () => {
+  const kindsFor = async (userId: string, marker: string) =>
+    (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, userId)).all()).filter((n) => JSON.stringify(n.payload).includes(marker)).map((n) => n.kind);
+
+  it("reaches everyone who can see it, even people who muted the channel, with one notification each", async () => {
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { notifyLevel: "nothing" } });
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "urgentmarker server is down @Farhan", urgent: true });
+    expect(sent.urgent).toBe(true);
+    expect(await kindsFor("usr_rafi", "urgentmarker")).toEqual(["urgent_message"]);
+    expect(await kindsFor("usr_farhan", "urgentmarker")).toEqual(["urgent_message"]);
+    expect(await kindsFor("usr_misbah", "urgentmarker")).toEqual([]);
+    expect(await kindsFor("usr_nadia", "urgentmarker")).toEqual([]); // not in the project
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_rafi", body: { notifyLevel: "all" } });
+  });
+
+  it("stays inside the audience of a secret message", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "urgentsecret now", urgent: true, secretTo: ["usr_farhan"] });
+    expect(await kindsFor("usr_farhan", "urgentsecret")).toEqual(["urgent_message"]);
+    expect(await kindsFor("usr_rafi", "urgentsecret")).toEqual([]);
+  });
+
+  it("allows five a day and then asks to send a normal message", async () => {
+    for (let i = 0; i < 5; i += 1) await send("usr_imran", "ch_scriptor", { text: `urgent limit ${i}`, urgent: true });
+    const res = await call("POST", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_imran", body: { text: "one too many", urgent: true } });
+    expect(res.status).toBe(429);
+    expect((await send("usr_imran", "ch_scriptor", { text: "a normal message still works" })).urgent).toBe(false);
+  });
+});
+
+describe("reminders", () => {
+  type Reminder = { id: string; messageId: string | null; note: string; excerpt: string; remindAt: string };
+  const create = (as: string, body: Record<string, unknown>, status?: number) => json<Reminder>("POST", "/api/v1/chat/reminders", { as, body, ...(status ? { status } : {}) });
+  const soon = () => new Date(Date.now() + 10 * 60_000).toISOString();
+
+  it("keeps a private list, refuses past times and messages you cannot see", async () => {
+    const m = await send("usr_misbah", "ch_scriptor", { text: "remindmarker send the invoice" });
+    const rem = await create("usr_farhan", { messageId: m.id, remindAt: soon() }, 201);
+    expect(rem).toMatchObject({ messageId: m.id, excerpt: "remindmarker send the invoice", note: "" });
+    expect((await json<Reminder[]>("GET", "/api/v1/chat/reminders", { as: "usr_farhan" })).some((x) => x.id === rem.id)).toBe(true);
+    expect((await json<Reminder[]>("GET", "/api/v1/chat/reminders", { as: "usr_misbah" })).some((x) => x.id === rem.id)).toBe(false);
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_farhan", body: { messageId: m.id, remindAt: new Date(Date.now() - 1000).toISOString() } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_farhan", body: { remindAt: soon() } })).status).toBe(400);
+    const secret = await send("usr_misbah", "ch_scriptor", { text: "secret to remind", secretTo: ["usr_farhan"] });
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_rafi", body: { messageId: secret.id, remindAt: soon() } })).status).toBe(404);
+    expect((await call("POST", "/api/v1/chat/reminders", { as: "usr_nadia", body: { messageId: m.id, remindAt: soon() } })).status).toBe(403);
+    // Only the owner can cancel.
+    expect((await call("DELETE", `/api/v1/chat/reminders/${rem.id}`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("DELETE", `/api/v1/chat/reminders/${rem.id}`, { as: "usr_farhan" })).status).toBe(204);
+  });
+
+  it("sends a due reminder once, as a notification that opens the message, and not a cancelled one", async () => {
+    const m = await send("usr_misbah", "ch_scriptor", { text: "remindjob check the export" });
+    const due = await create("usr_farhan", { messageId: m.id, remindAt: soon() }, 201);
+    const note = await create("usr_farhan", { note: "remindjob call the vendor", remindAt: soon() }, 201);
+    const cancelled = await create("usr_farhan", { note: "remindjob cancelled one", remindAt: soon() }, 201);
+    await call("DELETE", `/api/v1/chat/reminders/${cancelled.id}`, { as: "usr_farhan" });
+    await db().update(schema.chatReminders).set({ remindAt: Date.now() - 1000 }).where(eq(schema.chatReminders.userId, "usr_farhan"));
+
+    (env as { CRON_SECRET?: string }).CRON_SECRET = "test-cron-secret";
+    const run = () => call("POST", "/api/internal/jobs/chat-reminders", { headers: { "x-cron-secret": "test-cron-secret" } });
+    expect((await run()).status).toBe(200);
+    const mine = (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_farhan")).all()).filter((n) => n.kind === "chat_reminder");
+    expect(mine.map((n) => n.payload.title).sort()).toEqual(["Reminder: remindjob call the vendor", "Reminder: remindjob check the export"]);
+    expect(mine.find((n) => n.payload.title.includes("export"))?.payload.link).toBe(`/chat/?c=ch_scriptor&m=${encodeURIComponent(m.id)}`);
+    await run();
+    expect((await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_farhan")).all()).filter((n) => n.kind === "chat_reminder")).toHaveLength(2);
+    expect((await json<Reminder[]>("GET", "/api/v1/chat/reminders", { as: "usr_farhan" })).some((x) => x.id === due.id || x.id === note.id)).toBe(false);
+    expect((await call("POST", "/api/internal/jobs/chat-reminders", {})).status).toBe(404);
+  });
+});
+
+describe("scheduled send", () => {
+  type Scheduled = { id: string; channelId: string; channelName: string; text: string; sendAt: string };
+  const schedule = (as: string, channel: string, body: Record<string, unknown>, status?: number) => json<Scheduled>("POST", `/api/v1/conversations/${channel}/scheduled`, { as, body, ...(status ? { status } : {}) });
+  const soon = () => new Date(Date.now() + 10 * 60_000).toISOString();
+  const run = () => {
+    (env as { CRON_SECRET?: string }).CRON_SECRET = "test-cron-secret";
+    return call("POST", "/api/internal/jobs/scheduled-messages", { headers: { "x-cron-secret": "test-cron-secret" } });
+  };
+  const texts = async () => (await json<{ items: { text: string; author: { id: string } | null }[] }>("GET", "/api/v1/conversations/ch_scriptor/messages", { as: "usr_misbah" })).items.map((m) => m.text);
+  const makeDue = (id: string) => db().update(schema.scheduledMessages).set({ sendAt: Date.now() - 1000 }).where(eq(schema.scheduledMessages.id, id));
+
+  it("keeps a private list, refuses bad times and channels you cannot read", async () => {
+    const row = await schedule("usr_farhan", "ch_scriptor", { text: "schedmarker later", sendAt: soon() }, 201);
+    expect(row).toMatchObject({ channelId: "ch_scriptor", text: "schedmarker later" });
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_farhan" })).some((x) => x.id === row.id)).toBe(true);
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_misbah" })).some((x) => x.id === row.id)).toBe(false);
+    expect(await texts()).not.toContain("schedmarker later");
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/scheduled", { as: "usr_farhan", body: { text: "x", sendAt: new Date(Date.now() - 1000).toISOString() } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/scheduled", { as: "usr_farhan", body: { text: "  ", sendAt: soon() } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/conversations/ch_scriptor/scheduled", { as: "usr_nadia", body: { text: "x", sendAt: soon() } })).status).toBe(403);
+    expect((await call("DELETE", `/api/v1/chat/scheduled/${row.id}`, { as: "usr_rafi" })).status).toBe(404);
+    expect((await call("DELETE", `/api/v1/chat/scheduled/${row.id}`, { as: "usr_farhan" })).status).toBe(204);
+  });
+
+  it("posts a due message once as its author, and not a cancelled one", async () => {
+    const due = await schedule("usr_farhan", "ch_scriptor", { text: "schedjob post me", sendAt: soon() }, 201);
+    const gone = await schedule("usr_farhan", "ch_scriptor", { text: "schedjob cancelled", sendAt: soon() }, 201);
+    await call("DELETE", `/api/v1/chat/scheduled/${gone.id}`, { as: "usr_farhan" });
+    await makeDue(due.id);
+    await makeDue(gone.id);
+    expect((await run()).status).toBe(200);
+    await run();
+    const all = await texts();
+    expect(all.filter((t) => t === "schedjob post me")).toHaveLength(1);
+    expect(all).not.toContain("schedjob cancelled");
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_farhan" })).some((x) => x.id === due.id)).toBe(false);
+    expect((await call("POST", "/api/internal/jobs/scheduled-messages", {})).status).toBe(404);
+  });
+
+  it("does not send when the author may no longer post, and tells them", async () => {
+    const row = await schedule("usr_misbah", "ch_scriptor", { text: "schedfail too late", sendAt: soon() }, 201);
+    await makeDue(row.id);
+    await db().update(schema.conversations).set({ postLevel: "admin" }).where(eq(schema.conversations.id, "ch_scriptor"));
+    try {
+      await run();
+    } finally {
+      await db().update(schema.conversations).set({ postLevel: "member" }).where(eq(schema.conversations.id, "ch_scriptor"));
+    }
+    expect(await texts()).not.toContain("schedfail too late");
+    const note = (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_misbah")).all()).find((n) => n.payload.title === "Your scheduled message was not sent");
+    expect(note).toBeTruthy();
+    expect((await json<Scheduled[]>("GET", "/api/v1/chat/scheduled", { as: "usr_misbah" })).some((x) => x.id === row.id)).toBe(false);
+  });
+});
+
+describe("search filters", () => {
+  const find = async (as: string, q: string) => (await json<ChatSearchHit[]>("GET", `/api/v1/conversations/search?q=${encodeURIComponent(q)}`, { as })).map((h) => h.message.text);
+
+  it("narrows by author, channel, content and day, and still hides secret messages", async () => {
+    await send("usr_misbah", "ch_scriptor", { text: "filtermark plain note" });
+    await send("usr_farhan", "ch_scriptor", { text: "filtermark see https://example.com/spec" });
+    await send("usr_farhan", "ch_scriptor", { text: "filtermark urgent one", urgent: true });
+    await send("usr_misbah", "ch_scriptor", { text: "filtermark hidden", secretTo: ["usr_farhan"] });
+
+    const all = await find("usr_rafi", "filtermark");
+    expect(all).toEqual(expect.arrayContaining(["filtermark plain note", "filtermark see https://example.com/spec"]));
+    expect(all).not.toContain("filtermark hidden");
+
+    expect(await find("usr_rafi", "filtermark from:farhan")).toEqual(expect.arrayContaining(["filtermark urgent one"]));
+    expect(await find("usr_rafi", "filtermark from:farhan")).not.toContain("filtermark plain note");
+    expect(await find("usr_rafi", "filtermark has:link")).toEqual(["filtermark see https://example.com/spec"]);
+    expect(await find("usr_rafi", "filtermark is:urgent")).toEqual(["filtermark urgent one"]);
+    expect(await find("usr_rafi", "filtermark in:scriptor")).toContain("filtermark plain note");
+    expect(await find("usr_rafi", "filtermark in:nosuchchannel")).toEqual([]);
+    expect(await find("usr_rafi", "filtermark from:nobodyhere")).toEqual([]);
+    expect(await find("usr_rafi", "filtermark before:2000-01-01")).toEqual([]);
+    expect(await find("usr_rafi", "filtermark after:2000-01-01")).toContain("filtermark plain note");
+    // The author of a secret message finds it; someone outside its audience does not.
+    expect(await find("usr_misbah", "filtermark from:misbah")).toContain("filtermark hidden");
+    expect(await find("usr_rafi", "filtermark from:misbah")).not.toContain("filtermark hidden");
+  });
+
+  it("accepts filters alone, but not a single stray letter", async () => {
+    expect((await call("GET", "/api/v1/conversations/search?q=is%3Aurgent", { as: "usr_rafi" })).status).toBe(200);
+    expect((await call("GET", "/api/v1/conversations/search?q=has%3Afile+a", { as: "usr_rafi" })).status).toBe(400);
+  });
+});
+
+describe("user groups", () => {
+  type Group = { id: string; name: string; handle: string; memberIds: string[]; createdBy: string };
+  const kindsFor = async (userId: string, marker: string) =>
+    (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, userId)).all()).filter((n) => JSON.stringify(n.payload).includes(marker)).map((n) => n.kind);
+  const make = (as: string, body: Record<string, unknown>, status?: number) => json<Group>("POST", "/api/v1/chat/groups", { as, body, ...(status ? { status } : {}) });
+
+  it("lets anyone make and change a group, keeps the handle unique, and audits each change", async () => {
+    const made = await make("usr_misbah", { name: "Test leads", handle: "Testleads", memberIds: ["usr_farhan", "usr_rafi", "usr_farhan"] }, 201);
+    expect(made).toMatchObject({ name: "Test leads", handle: "testleads", createdBy: "usr_misbah" });
+    expect([...made.memberIds].sort()).toEqual(["usr_farhan", "usr_rafi"]);
+    expect((await json<Group[]>("GET", "/api/v1/chat/groups", { as: "usr_nadia" })).some((x) => x.id === made.id)).toBe(true);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "Again", handle: "testleads", memberIds: [] } })).status).toBe(409);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "Me", handle: "farhan", memberIds: [] } })).status).toBe(409);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "All", handle: "everyone", memberIds: [] } })).status).toBe(400);
+    expect((await call("POST", "/api/v1/chat/groups", { as: "usr_nadia", body: { name: "Gone", handle: "gone-grp", memberIds: ["usr_jamal"] } })).status).toBe(400);
+    const changed = await json<Group>("PATCH", `/api/v1/chat/groups/${made.id}`, { as: "usr_nadia", body: { memberIds: ["usr_farhan", "usr_ayesha"] } });
+    expect([...changed.memberIds].sort()).toEqual(["usr_ayesha", "usr_farhan"]);
+    expect((await call("PATCH", `/api/v1/chat/groups/${made.id}`, { as: "usr_nadia", body: {} })).status).toBe(400);
+    expect((await call("DELETE", `/api/v1/chat/groups/${made.id}`, { as: "usr_nadia" })).status).toBe(204);
+    expect((await json<Group[]>("GET", "/api/v1/chat/groups", { as: "usr_nadia" })).some((x) => x.id === made.id)).toBe(false);
+    // The handle is free again once the group is deleted.
+    await make("usr_nadia", { name: "Test leads", handle: "testleads", memberIds: [] }, 201);
+    const audits = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, made.id)).all();
+    expect(audits.map((a) => a.action).sort()).toEqual(["chat.group_changed", "chat.group_created", "chat.group_deleted"]);
+  });
+
+  it("notifies the members who can see the channel, nobody else, and respects secret messages", async () => {
+    // Misbah and Farhan are in Scriptor; Nadia is not; Rafi is an Admin outside the channel's own member list.
+    await make("usr_misbah", { name: "Mention crew", handle: "mentioncrew", memberIds: ["usr_farhan", "usr_nadia", "usr_imran"] }, 201);
+    const sent = await send("usr_misbah", "ch_scriptor", { text: "groupmark hello @mentioncrew" });
+    expect(sent.mentions.map((m) => m.id).sort()).toEqual(["usr_farhan", "usr_imran", "usr_nadia"]);
+    expect(await kindsFor("usr_farhan", "groupmark")).toContain("mention");
+    expect(await kindsFor("usr_nadia", "groupmark")).toEqual([]); // not in the project
+    await send("usr_misbah", "ch_scriptor", { text: "groupsecret @mentioncrew", secretTo: ["usr_farhan"] });
+    expect(await kindsFor("usr_farhan", "groupsecret")).toEqual(["mention"]);
+    expect(await kindsFor("usr_imran", "groupsecret")).toEqual([]);
   });
 });

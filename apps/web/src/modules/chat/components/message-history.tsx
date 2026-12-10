@@ -26,6 +26,8 @@ interface MessageHistoryProps {
   viewerId: string;
   editingId: string | null;
   highlight: string | null;
+  /** Ids of the messages the viewer saved. */
+  savedIds: ReadonlySet<string>;
   handlers: MessageHandlers;
 }
 
@@ -42,6 +44,7 @@ export function MessageHistory({
   viewerId,
   editingId,
   highlight,
+  savedIds,
   handlers,
 }: MessageHistoryProps) {
   const byDay = groupByDay(timeline);
@@ -131,6 +134,7 @@ export function MessageHistory({
                     highlighted={highlight === entry.message.data.id}
                     canPost={detail.canPost}
                     canReact={!detail.archived}
+                    saved={savedIds.has(entry.message.data.id)}
                     handlers={handlers}
                   />
                 );

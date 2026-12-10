@@ -96,10 +96,10 @@ describe("Voice: voice channel settings", () => {
     await vj("PATCH", "/api/v1/voice/rooms/lng_lab", "usr_tanvir", { enabled: true, mode: "voice", name: "Lab lounge", position: 0 });
   });
 
-  it("DM rooms cannot be switched off by anyone, and text channel rooms have no settings", async () => {
+  it("DM rooms cannot be switched off by anyone, and a text channel's huddle has no settings", async () => {
     expect((await v("PATCH", "/api/v1/voice/rooms/dm_farhan_tanvir", "usr_tanvir", { enabled: false })).status).toBe(403);
-    expect((await v("PATCH", "/api/v1/voice/rooms/ch_general", "usr_tanvir", { name: "Renamed" })).status).toBe(400);
-    expect((await v("PATCH", "/api/v1/voice/rooms/ch_random", "usr_tanvir", { enabled: true })).status).toBe(400);
+    expect((await v("PATCH", "/api/v1/voice/rooms/ch_general", "usr_tanvir", { name: "Renamed" })).status).toBe(403);
+    expect((await v("PATCH", "/api/v1/voice/rooms/ch_random", "usr_tanvir", { enabled: true })).status).toBe(403);
   });
 });
 

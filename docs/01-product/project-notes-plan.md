@@ -71,7 +71,7 @@ Phases 2, 3 and 4 run in parallel once phase 1 is merged into the branch.
 1. Markdown library: **react-markdown + remark-gfm** vs extending our own chat parser (own parser = no dependency, but headings, tables and nesting are real work).
 2. Image uploads inside notes: **links only in v1**, upload later through project Files.
 3. Live co-editing: **no**, version check only.
-4. Per-note visibility (private notes): **no**, all notes are project-wide.
+4. Per-note visibility (private notes): **yes, added later**. The author can lock a note to chosen project members; Admins and Superadmins cannot see a locked note unless chosen.
 5. Folders or tags for notes: **no**, pinned and search only.
 
 ## Size

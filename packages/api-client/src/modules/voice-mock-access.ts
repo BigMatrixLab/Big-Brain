@@ -13,7 +13,7 @@ import { registerVoiceCategoryLookup } from "./chat-categories-mock";
  *  - voice channels: a project's for its members, Admins and Superadmins; one without
  *    a project for its entity's people (or everyone when the scope is null).
  *  - DMs: their members only.
- *  - text channel rooms: readable, never joinable (voice is in voice channels now).
+ *  - text channels: a huddle, for whoever can read and post there (private channels: members only).
  */
 
 export const CHANNEL_ROOMS_MOVED = "Calls happen in meeting rooms now. Pick one under Meetings in Chat.";
@@ -132,8 +132,8 @@ export function access(roomId: string, who: Person = viewer()): MockAccess {
     canManage: false,
     // As the server: a Superadmin in a DM call moderates it (no move).
     canModerate: isDm && !ch.archived && who.level === "superadmin",
-    defaultOn: isDm,
-    moved: !isDm,
+    defaultOn: true,
+    moved: false,
   };
 }
 

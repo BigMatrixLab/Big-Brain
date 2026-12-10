@@ -17,6 +17,11 @@ export interface ChatPerson extends PersonRef {
 }
 
 /** One row in the channel list. */
+/** How many urgent messages one person may send a day. */
+export const URGENT_PER_DAY = 5;
+
+export type ChatNotifyLevel = "all" | "mentions" | "nothing";
+
 export interface ChannelSummary {
   id: string;
   kind: ChannelKind;
@@ -35,6 +40,8 @@ export interface ChannelSummary {
   mentioned: boolean;
   /** No push or badge for this conversation. Unread still shows, muted. */
   muted: boolean;
+  /** Which messages notify the viewer here. "nothing" is the same as muted. */
+  notifyLevel: ChatNotifyLevel;
   /** Channels are archived, never deleted. Read only. */
   archived: boolean;
   /**
@@ -174,6 +181,14 @@ export interface GifResult {
   height: number;
 }
 
+/** A link's title and description, read by the server so the browser never contacts the other site. */
+export interface ChatLinkPreview {
+  url: string;
+  title: string;
+  description: string | null;
+  siteName: string | null;
+}
+
 export interface GifPage {
   items: GifResult[];
   /** Pass back as `offset` for the next page. Null when there are no more. */
@@ -233,6 +248,8 @@ export interface ChatMessageRecord {
   seenCount: number | null;
   /** Secret message: the ids of everyone who can see it (the sender included). Null when everyone can. */
   secretTo: string[] | null;
+  /** Marked urgent by its author: it reached everyone who can see it, whatever their notification settings. */
+  urgent: boolean;
 }
 
 export type ChatMessagePage = Page<ChatMessageRecord>;
@@ -241,6 +258,15 @@ export interface ChatThread {
   root: ChatMessageRecord;
   replies: ChatMessageRecord[];
   channel: Pick<ChannelSummary, "id" | "kind" | "name" | "canPost" | "postRestriction" | "archived">;
+}
+
+/** Which part of the channel Files tab to list. */
+export type ChatFileKind = "images" | "documents" | "links";
+
+/** One page of the Files tab: the messages that carry the kind, newest first. `nextBefore` is null on the last page. */
+export interface ChatFilesPage {
+  items: ChatMessageRecord[];
+  nextBefore: string | null;
 }
 
 export interface ChatSearchHit {
@@ -282,6 +308,8 @@ export interface SendMessageInput {
   poll?: SendPollInput;
   /** Secret message: only these people (and you) can see it. Not for direct messages. */
   secretTo?: string[];
+  /** Notify everyone who can see it, whatever their notification level. Five a day each. */
+  urgent?: boolean;
 }
 
 export interface CreateChannelInput {
@@ -297,3 +325,64 @@ export type ChatEvent =
   | { type: "message"; message: ChatMessageRecord }
   | { type: "message_updated"; message: ChatMessageRecord }
   | { type: "typing"; person: ChatPerson; typing: boolean };
+
+/** A message the viewer saved. The excerpt is empty when the message was deleted after it was saved. */
+export interface ChatSavedMessage {
+  messageId: string;
+  channelId: string;
+  /** Channel name, or "Direct message". */
+  channelName: string;
+  authorName: string;
+  /** First 200 characters of the text, or "Attachment" when there was none. Empty means deleted. */
+  excerpt: string;
+  savedAt: string;
+}
+
+/** A reminder the viewer set, still to come. */
+export interface ChatReminder {
+  id: string;
+  /** Set when it is about a message. */
+  channelId: string | null;
+  messageId: string | null;
+  note: string;
+  excerpt: string;
+  remindAt: string;
+}
+
+/** A message the viewer scheduled, still to be sent. */
+export interface ChatScheduledMessage {
+  id: string;
+  channelId: string;
+  channelName: string;
+  text: string;
+  sendAt: string;
+}
+
+/** Most scheduled messages a person can have waiting. */
+export const SCHEDULED_MAX_OPEN = 20;
+
+/** A card named in a message ("SCR-42"), shown as a chip. Only for people who can open the card's project. */
+export interface ChatCardLink {
+  reference: string;
+  title: string;
+  projectId: string;
+  projectName: string;
+  listName: string;
+  /** The card sits in a Done list. */
+  done: boolean;
+}
+
+/** Most references looked up in one request. */
+export const CARD_LOOKUP_MAX = 20;
+
+/** A group of people mentioned as `@handle`. */
+export interface ChatUserGroup {
+  id: string;
+  name: string;
+  /** Lowercase, after the "@". */
+  handle: string;
+  memberIds: string[];
+  createdBy: string;
+}
+
+export const USER_GROUP_MAX_MEMBERS = 200;

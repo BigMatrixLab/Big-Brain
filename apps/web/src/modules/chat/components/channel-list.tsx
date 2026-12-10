@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, FolderPlus, Hash, MessageSquare, SearchX, ShieldCheck, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Bookmark, FolderPlus, Hash, MessageSquare, SearchX, ShieldCheck, Trash2 } from "lucide-react";
 import type { ChannelGroups, ChannelSummary, ChatCategory, VoiceChannel } from "@big-brain/types";
-import { Button, EmptyState, SearchField, useGlide, useToast, type MenuEntry } from "@big-brain/ui";
+import { Button, EmptyState, SearchField, cx, useGlide, useToast, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { RoomPresence, useRoomPresence } from "@/modules/voice/components/room-presence";
 import { NewVoiceChannelDialog } from "@/modules/voice/components/new-voice-channel-dialog";
@@ -27,6 +28,8 @@ export interface ChannelListProps {
   activeId: string | null;
   /** The voice channel or call open in the main area. */
   activeVoiceId?: string | null;
+  /** The Saved messages view is open. */
+  savedActive?: boolean;
   /** Opens New channel; with a category, the new channel goes into it. */
   onNewChannel: (categoryId?: string) => void;
   onNewMessage: () => void;
@@ -74,7 +77,7 @@ type Dialog =
  * channels together (collapsible, remembered in this browser), and direct messages last. Admins and Superadmins
  * add categories, drag channels and categories into place, and move them from the menus.
  */
-export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChannel, onNewMessage, onChanged }: ChannelListProps) {
+export function ChannelList({ groups, activeId, activeVoiceId = null, savedActive = false, onNewChannel, onNewMessage, onChanged }: ChannelListProps) {
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
@@ -122,6 +125,8 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
   // Who is in each DM's call, without joining. Voice channels list their own people.
   const dmIds = shown.direct.filter((c) => !c.archived).map((c) => c.id);
   const dmVoice = useRoomPresence(dmIds, configured);
+  // Huddles: the channels' presence is listed together, once a minute, and shown on their rows.
+  useRoomPresence([...shown.projects, ...shown.company, ...shown.private].filter((c) => !c.archived).map((c) => c.id), configured);
   // One presence socket for every voice channel and DM call in the list.
   usePresenceFeed(configured, [...voice.items.map((c) => c.id), ...groups.direct.map((c) => c.id)]);
 
@@ -224,6 +229,10 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, onNewChann
 
       {/* Same 12px side inset as the search and the buttons above, so the rows line up with them. */}
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        <Link href="/chat/?saved=1" scroll={false} className={cx("bb-nav mt-2 min-w-0", savedActive && "is-active")} aria-current={savedActive ? "page" : undefined}>
+          <Bookmark className="bb-ico" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">Saved</span>
+        </Link>
         {total === 0 ? (
           <EmptyState
             icon={MessageSquare}

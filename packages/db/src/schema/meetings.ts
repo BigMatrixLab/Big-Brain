@@ -114,3 +114,14 @@ export const meetingRemindersSent = sqliteTable("meeting_reminders_sent", {
   meetingId: text("meeting_id").primaryKey(),
   sentAt: integer("sent_at").notNull(),
 });
+
+/**
+ * A meeting's own waiting-room poster: one self-contained HTML page, shown in a sandboxed frame. Keyed by the series
+ * id for repeating meetings (every occurrence shares it) and by the meeting id otherwise.
+ */
+export const meetingPosters = sqliteTable("meeting_posters", {
+  meetingKey: text("meeting_key").primaryKey(),
+  html: text("html").notNull(),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});

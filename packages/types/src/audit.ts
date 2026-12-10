@@ -71,6 +71,9 @@ export type AuditAction =
   | "chat.channel_archived"
   | "chat.channel_restored"
   | "chat.channel_deleted"
+  | "chat.group_created"
+  | "chat.group_changed"
+  | "chat.group_deleted"
   | "chat.category_created"
   | "chat.category_renamed"
   | "chat.category_deleted"
@@ -93,7 +96,7 @@ export type AuditAction =
 /** The area an action belongs to, for the action filter. */
 export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "leave" | "documents" | "other";
 
-export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "voice_room" | "clip" | "project_file" | "project_note" | "trash" | "audit";
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "user_group" | "voice_room" | "clip" | "project_file" | "project_note" | "trash" | "audit";
 
 export interface AuditTarget {
   type: AuditTargetType;

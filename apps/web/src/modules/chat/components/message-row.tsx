@@ -14,7 +14,12 @@ import { ChatAudio } from "./chat-audio";
 import { MessageGif } from "./message-gif";
 import { MessagePoll } from "./message-poll";
 import { SecretBadge } from "./secret-badge";
+import { UrgentBadge } from "./urgent-badge";
 import { MessageEditor } from "./message-editor";
+import { useCardLinks } from "./use-card-links";
+import { LinkPreviewCard } from "./link-preview-card";
+import { useLinkPreview } from "./use-link-preview";
+import { useChatGroups } from "./use-chat-groups";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -26,6 +31,16 @@ export interface MessageHandlers {
   onClosePoll: (messageId: string) => void;
   onAddReaction: (messageId: string) => void;
   onReply?: (messageId: string) => void;
+  /** Quote the message in the next reply. Not offered for secret messages. */
+  onQuote?: (messageId: string) => void;
+  /** Forward the message to another conversation. Not offered for secret messages. */
+  onForward?: (messageId: string) => void;
+  /** Mark the channel unread from this message. Channel messages only, not thread replies. */
+  onMarkUnread?: (messageId: string) => void;
+  /** Opens the reminder dialog. */
+  onRemind?: (messageId: string) => void;
+  /** Save or unsave the message for the viewer. */
+  onToggleSaved?: (messageId: string, saved: boolean) => void;
   onPin: (messageId: string, pinned: boolean) => void;
   onCopyLink: (messageId: string) => void;
   /** Project channels only: makes a card from the message. */
@@ -51,6 +66,8 @@ export interface MessageRowProps {
   canPost: boolean;
   /** The viewer may react. Everyone can in #announcements; nobody can in an archived channel. */
   canReact: boolean;
+  /** Whether the viewer saved this message. Undefined where saving is not offered (thread pane). */
+  saved?: boolean;
   handlers: MessageHandlers;
 }
 
@@ -63,10 +80,14 @@ export const MessageRow = memo(function MessageRow({
   highlighted,
   canPost,
   canReact,
+  saved,
   handlers,
 }: MessageRowProps) {
   const { data, record, pending, deleted, own } = message;
   const { download } = useDownloadFile();
+  const cards = useCardLinks(deleted ? "" : data.text);
+  const linkPreview = useLinkPreview(deleted || pending ? "" : data.text);
+  const userGroups = useChatGroups();
 
   if (editing && record) {
     return (
@@ -109,6 +130,11 @@ export const MessageRow = memo(function MessageRow({
     );
   }
 
+  // A group's @handle is tinted like a person's mention. Group mentions are never shown as "(you)".
+  const groupMentions = userGroups
+    .filter((group) => new RegExp(`(^|[^\\p{L}\\p{N}_])@${group.handle}(?![\\p{L}\\p{N}_])`, "iu").test(data.text))
+    .map((group) => ({ id: `group:${group.id}`, handle: group.handle, name: group.name }));
+  const shown = groupMentions.length ? { ...data, mentions: [...(data.mentions ?? []), ...groupMentions] } : data;
   const live = Boolean(record);
   const sound = record?.media?.kind === "sound" ? record.media.title : null;
   const clip = record?.media?.kind === "clip" && record.media.clipId ? record.media : null;
@@ -121,13 +147,20 @@ export const MessageRow = memo(function MessageRow({
       className={cx("scroll-mt-16 rounded-card transition-colors duration-700", highlighted && "bg-accent-soft")}
     >
       <ChatMessage
-        message={data}
+        message={shown}
         grouped={grouped}
         own={own}
         currentUserId={viewerId}
+        cards={cards}
         onToggleReaction={live && canReact ? handlers.onToggleReaction : undefined}
         onAddReaction={live && canReact ? handlers.onAddReaction : undefined}
         onReply={live && handlers.onReply ? handlers.onReply : undefined}
+        onQuote={live && !record?.secretTo && !record?.deletedAt ? handlers.onQuote : undefined}
+        onForward={live && !record?.secretTo && !record?.deletedAt ? handlers.onForward : undefined}
+        saved={saved}
+        onToggleSaved={live && !record?.deletedAt && !pending ? handlers.onToggleSaved : undefined}
+        onRemind={live && !record?.deletedAt && !pending ? handlers.onRemind : undefined}
+        onMarkUnread={live && !record?.deletedAt && (!record?.threadRootId || record?.alsoInChannel) ? handlers.onMarkUnread : undefined}
         onPin={live && canPost ? handlers.onPin : undefined}
         onCopyLink={live ? handlers.onCopyLink : undefined}
         onCreateCard={live && handlers.onCreateCard ? handlers.onCreateCard : undefined}
@@ -143,6 +176,8 @@ export const MessageRow = memo(function MessageRow({
         renderImage={(file, options) => <ChatImage file={file} settled={options.settled} open={options.open} />}
         renderAudio={(file, options) => <ChatAudio file={file} settled={options.settled} />}
       />
+      {linkPreview && <LinkPreviewCard preview={linkPreview} />}
+      {record?.urgent || pending?.urgent ? <UrgentBadge /> : null}
       {record?.secretTo || pending?.secretTo ? <SecretBadge own={own} others={Math.max(0, (record?.secretTo ?? pending?.secretTo ?? []).filter((id) => id !== viewerId).length)} /> : null}
       {poll && (
         <MessagePoll

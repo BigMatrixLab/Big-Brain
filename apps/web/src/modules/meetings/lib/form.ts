@@ -53,6 +53,8 @@ import { roomIdFromLink } from "@/modules/voice/lib/room-link";
 
 const HTTPS = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 export const TITLE_MAX = 120;
+/** How long a new meeting is taken to last. The form only asks for the start; this keeps the end after it. */
+export const DEFAULT_LENGTH_MINUTES = 120;
 export const AGENDA_LIMIT = 4000;
 
 /** A fresh draft: the next full hour today, or 10:00 tomorrow after 17:00 Dhaka. */
@@ -67,7 +69,7 @@ export function emptyDraft(now: string | number | Date, projectId = ""): Meeting
     projectId,
     date,
     startTime,
-    endTime: addMinutesToTime(startTime, 60),
+    endTime: addMinutesToTime(startTime, DEFAULT_LENGTH_MINUTES),
     kind: "online",
     link: "",
     place: "",
@@ -123,6 +125,7 @@ export function validateField(field: DraftField, draft: MeetingDraft, rules: Dra
       if (!draft.startTime) return "Choose a start time.";
       const start = dhakaInputToIso(draft.date, draft.startTime);
       if (!start) return draft.date ? "Choose a start time." : undefined;
+      if (draft.startTime >= "23:59") return "Choose a start time before 11:59 PM.";
       const unchanged = rules.originalStart !== undefined && start === rules.originalStart;
       if (!unchanged && Date.parse(start) < new Date(rules.now).getTime()) return "Choose a start time later than now.";
       return undefined;

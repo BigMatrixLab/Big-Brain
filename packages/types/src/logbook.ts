@@ -147,8 +147,12 @@ export interface LogBookRemindResult {
 }
 
 /** A line suggested from a card the person moved to Done that week. */
+/** Where a card stands when the Log Book imports it. To do cards are not imported. */
+export type LogBookCardStage = "progress" | "review" | "done";
+
 export interface LogBookSuggestion {
   text: string;
   cardId: string;
   projectName: string;
+  status: LogBookCardStage;
 }

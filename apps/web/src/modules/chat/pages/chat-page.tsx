@@ -13,6 +13,7 @@ import { PageHeader } from "@/shell/page-header";
 import { useShell } from "@/shell/shell-context";
 import { PageError } from "@/shell/states";
 import { VoiceRoomView } from "@/modules/voice/components/voice-room-view";
+import { SavedMessages } from "../components/saved-messages";
 import { ChannelList } from "../components/channel-list";
 import { Conversation } from "../components/conversation";
 import { NewChannelDialog, NewMessageDialog } from "../components/new-conversation-dialogs";
@@ -53,7 +54,9 @@ export default function ChatPage() {
   const router = useRouter();
   // `?v=` opens a voice channel or call in the main area instead of a conversation.
   const voiceId = params.get("v");
-  const channelId = voiceId ? null : params.get("c");
+  // `?saved=1` opens the viewer's saved messages.
+  const savedView = !voiceId && params.get("saved") === "1";
+  const channelId = voiceId || savedView ? null : params.get("c");
   const threadId = channelId ? params.get("t") : null;
   const messageId = channelId ? params.get("m") : null;
   const { viewer } = useViewer();
@@ -75,11 +78,11 @@ export default function ChatPage() {
 
   // Wide screens always show a conversation: the last one, or the first in the list.
   useEffect(() => {
-    if (channelId || voiceId || !isDesktop || channels.status !== "ready") return;
+    if (channelId || voiceId || savedView || !isDesktop || channels.status !== "ready") return;
     const last = readLast();
     const target = order.find((id) => id === last) ?? order[0];
     if (target) router.replace(chatHref(target), { scroll: false });
-  }, [channelId, voiceId, isDesktop, channels.status, order, router]);
+  }, [channelId, voiceId, savedView, isDesktop, channels.status, order, router]);
 
   useEffect(() => {
     if (channelId) writeLast(channelId);
@@ -194,7 +197,7 @@ export default function ChatPage() {
         <div
           className={cx(
             "min-h-0 w-full flex-col bg-surface md:flex md:w-[260px] md:shrink-0 md:border-r md:border-separator lg:w-[280px]",
-            channelId || voiceId ? "hidden" : "flex",
+            channelId || voiceId || savedView ? "hidden" : "flex",
           )}
         >
           {channels.status === "loading" ? (
@@ -204,6 +207,7 @@ export default function ChatPage() {
               groups={channels.data}
               activeId={channelId}
               activeVoiceId={voiceId}
+              savedActive={savedView}
               onNewChannel={(categoryId) => {
                 setNewIn(categoryId ?? null);
                 setDialog("channel");
@@ -214,9 +218,11 @@ export default function ChatPage() {
           )}
         </div>
 
-        <div className={cx("relative min-h-0 min-w-0 flex-1 md:flex", channelId || voiceId ? "flex" : "hidden")}>
-          {voiceId ? (
-            <VoiceRoomView key={voiceId} roomId={voiceId} onBack={isDesktop ? undefined : () => router.push(chatHref(null), { scroll: false })} />
+        <div className={cx("relative min-h-0 min-w-0 flex-1 md:flex", channelId || voiceId || savedView ? "flex" : "hidden")}>
+          {savedView ? (
+            <SavedMessages onBack={isDesktop ? undefined : () => router.push(chatHref(null), { scroll: false })} />
+          ) : voiceId ? (
+            <VoiceRoomView key={voiceId} roomId={voiceId} autoJoin={params.get("join") === "1"} onBack={isDesktop ? undefined : () => router.push(chatHref(null), { scroll: false })} />
           ) : channelId ? (
             <Conversation
               key={channelId}

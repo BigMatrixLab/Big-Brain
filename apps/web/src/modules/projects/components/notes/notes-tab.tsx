@@ -218,6 +218,7 @@ export function NotesTab({ project }: { project: Project }) {
               onHistory={setHistory}
               onChanged={notes.reload}
               onDeleted={afterDelete}
+              people={project.members.map((m) => m.person)}
             />
           ) : (
             <div className="bb-notes__blank">

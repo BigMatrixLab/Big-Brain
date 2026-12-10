@@ -219,3 +219,9 @@ export interface MeetingConflict {
   /** The other meeting's title, only when the signed-in person may see it. */
   title: string | null;
 }
+
+/** A meeting's own waiting-room poster, as one HTML page. `html` is null when none was uploaded. */
+export interface MeetingPoster {
+  html: string | null;
+  updatedAt: string | null;
+}

@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Globe, Link as LinkIcon, MapPin, TriangleAlert } from "lucide-react";
+import { Globe, MapPin, TriangleAlert } from "lucide-react";
 import type { Meeting, MeetingConflict, MeetingPlanningOptions, MeetingScope, PersonRef } from "@big-brain/types";
-import { dhakaDayKey, displayIsDhaka, formatShortDate, timeZoneLabel } from "@big-brain/shared";
-import { Alert, Button, Checkbox, DateField, DurationField, Note, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
+import { dhakaDayKey, displayIsDhaka, formatShortDate, formatTime, timeZoneLabel } from "@big-brain/shared";
+import { Alert, Button, Checkbox, DateField, Note, Radio, RadioGroup, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { LeaveWarning } from "@/shared/leave/leave-warning";
 import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { useViewer } from "@/shared/session/viewer";
-import { ProjectVoiceButton } from "@/modules/voice/components/project-voice-button";
 import { Sheet } from "@/shell/sheet";
 import {
   AGENDA_LIMIT,
+  DEFAULT_LENGTH_MINUTES,
   TITLE_MAX,
   apiFieldErrors,
   draftFromMeeting,
@@ -27,8 +27,9 @@ import {
   type MeetingDraft,
 } from "../lib/form";
 import { describeRecurrence, type RepeatDraft } from "../lib/recurrence";
-import { endAfter, formatTimeRange, minutesBetween } from "../lib/time";
+import { addMinutesToTime, formatTimeRange, minutesBetween } from "../lib/time";
 import { FIELD_IDS } from "./form-field-ids";
+import { OnlineRoomField } from "./online-room-field";
 import { PeoplePicker } from "./people-picker";
 import { RepeatFields } from "./repeat-fields";
 import { useDebounced } from "./use-debounced";
@@ -66,10 +67,10 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
   });
   const [errors, setErrors] = useState<DraftErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  // The form asks for a length; the end time is the start plus it.
-  const [length, setLength] = useState(() => {
+  // The form asks only for the start. The end is kept out of sight: the start plus this length (an edited meeting keeps its own).
+  const [length] = useState(() => {
     const m = minutesBetween(draft.startTime, draft.endTime);
-    return m && m > 0 ? m : 60;
+    return m && m > 0 ? m : DEFAULT_LENGTH_MINUTES;
   });
   const [scope, setScope] = useState<MeetingScope>("this");
   const series = meeting?.series ?? null;
@@ -96,7 +97,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
     setDraft((current) => {
       const next = { ...current, [key]: value };
       // Moving the start keeps the length.
-      if (key === "startTime") next.endTime = endAfter(value as string, length);
+      if (key === "startTime") next.endTime = addMinutesToTime(value as string, length);
       if (key === "projectId") {
         const nextProject = options.projects.find((p) => p.id === value);
         if (nextProject) next.inviteeIds = current.inviteeIds.filter((id) => nextProject.memberIds.includes(id));
@@ -180,7 +181,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
 
   const today = dhakaDayKey(Date.now());
   // The form is in Dhaka time. Somebody reading times in another zone also sees what it is for them; in Dhaka there is nothing to add.
-  const yourTime = times && !displayIsDhaka(times.start) ? { zone: timeZoneLabel(times.start), day: formatShortDate(times.start), range: formatTimeRange(times.start, times.end) } : null;
+  const yourTime = times && !displayIsDhaka(times.start) ? { zone: timeZoneLabel(times.start), day: formatShortDate(times.start), range: formatTime(times.start) } : null;
   const projectOptions = [
     ...(options.canCreateWithoutProject || (editing && !meeting?.project) ? [{ value: "", label: "No project (company-wide)" }] : []),
     ...(editing && meeting?.project && !creatable.some((p) => p.id === meeting.project?.id)
@@ -254,10 +255,9 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
 
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="bb-label mb-2 p-0">When (Dhaka time)</legend>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-2 gap-3">
             <DateField
               id={FIELD_IDS.date}
-              className="col-span-2 sm:col-span-1"
               label="Date"
               value={draft.date}
               min={editing ? undefined : today}
@@ -273,27 +273,6 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
               error={errors.startTime}
               onValueChange={(v) => set("startTime", v)}
               onBlur={() => checkField("startTime")}
-            />
-            <DurationField
-              id={FIELD_IDS.endTime}
-              label="Duration"
-              value={length}
-              error={errors.endTime}
-              hint={
-                draft.endTime ? (
-                  // A small readout under the field: "Ends" as a label, the time as the value.
-                  <span className="bb-endsat">
-                    <span className="bb-endsat__label">Ends</span>
-                    <b className="bb-endsat__time">{clockTime(draft.endTime)}</b>
-                  </span>
-                ) : undefined
-              }
-              hintIcon={null}
-              onValueChange={(minutes) => {
-                setLength(minutes);
-                set("endTime", endAfter(draft.startTime, minutes));
-              }}
-              onBlur={() => checkField("endTime")}
             />
           </div>
           {yourTime ? (
@@ -317,21 +296,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
         </RadioGroup>
 
         {draft.kind === "online" ? (
-          <TextField
-            id={FIELD_IDS.link}
-            type="url"
-            inputMode="url"
-            icon={LinkIcon}
-            label="Meeting link"
-            placeholder="https://meet.google.com/abc-defg-hij"
-            value={draft.link}
-            error={errors.link}
-            onValueChange={(v) => set("link", v)}
-            onBlur={() => checkField("link")}
-            hint={
-              draft.projectId ? <ProjectVoiceButton projectId={draft.projectId} onPick={(link) => set("link", link)} /> : undefined
-            }
-          />
+          <OnlineRoomField projectId={draft.projectId} link={draft.link} error={errors.link} onLink={(link) => set("link", link)} onBlur={() => checkField("link")} />
         ) : (
           <TextField
             id={FIELD_IDS.place}
@@ -383,12 +348,6 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
       </form>
     </Sheet>
   );
-}
-
-/** "4:00 PM" for "16:00". */
-function clockTime(time: string): string {
-  const [h = 0, m = 0] = time.split(":").map(Number);
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }
 
 function focusField(field: DraftField) {

@@ -99,6 +99,10 @@ export interface VoiceChannelMeeting {
   title: string;
   start: string;
   end: string;
+  /** Everyone expected: the organizer and the people invited. Shown on the waiting-room poster. */
+  invited: VoicePerson[];
+  /** True when the organizer uploaded a poster; the default poster shows otherwise. */
+  hasPoster: boolean;
 }
 
 /** Events on the presence socket (/ws/voice/presence): who is in the rooms the viewer can see, as it changes. */

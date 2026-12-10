@@ -245,6 +245,43 @@ describe("meetings in voice channels", () => {
       .where(and(eq(schema.outbox.channel, "push"), eq(schema.outbox.recipient, MEMBER)))
       .all();
     const notice = pushes.map((p) => p.payload as { title?: string; body?: string; url?: string }).find((p) => p.title === "Sensor standup is starting now");
-    expect(notice).toMatchObject({ url: `/chat/?v=${ROOM}`, body: "Join Monsoon Sensors" });
+    expect(notice).toMatchObject({ url: `/chat/?v=${ROOM}&join=1`, body: "Join Monsoon Sensors" });
+  });
+});
+
+describe("meeting join alerts", () => {
+  it("sends the 10 and 5 minute alerts once each, with a link that joins the room", async () => {
+    const day = dhakaDayKey(Date.now() + 3 * 86_400_000);
+    const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+    const start = dhakaToUtc(y, m, d, 20);
+    const meeting = await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", {
+      as: LEAD,
+      body: { title: "Full team night", start: start.toISOString(), end: new Date(start.getTime() + 90 * 60_000).toISOString(), kind: "online", link: `https://brain.test/voice/?room=${ROOM}`, inviteeIds: [MEMBER] },
+    });
+    const run = async () => {
+      const res = await v("POST", "/api/internal/jobs/meeting-alerts", null, undefined, { "x-cron-secret": "test-cron-secret" });
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { alerts: number }).alerts;
+    };
+    const moveTo = (minutes: number) => {
+      const at = Date.now() + minutes * 60_000;
+      return db().update(schema.meetings).set({ startsAt: at, endsAt: at + 90 * 60_000 }).where(eq(schema.meetings.id, meeting.id));
+    };
+    await moveTo(11);
+    expect(await run()).toBe(0);
+    await moveTo(9);
+    expect(await run()).toBe(1);
+    expect(await run()).toBe(0);
+    await moveTo(4);
+    expect(await run()).toBe(1);
+    expect(await run()).toBe(0);
+    const pushes = await db().select().from(schema.outbox).where(and(eq(schema.outbox.channel, "push"), eq(schema.outbox.recipient, MEMBER))).all();
+    const notices = pushes.map((p) => p.payload as { title?: string; url?: string }).filter((p) => p.title?.startsWith("Full team night starts in"));
+    expect(notices.map((n) => n.title).sort()).toEqual(["Full team night starts in 10 minutes", "Full team night starts in 5 minutes"]);
+    expect(notices.every((n) => n.url === `/chat/?v=${ROOM}&join=1`)).toBe(true);
+    // The bell shows them too, so people who never turned push on are not left out.
+    const bell = (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, MEMBER)).all()).filter((n) => n.payload.title.startsWith("Full team night starts in"));
+    expect(bell.map((n) => n.payload.title).sort()).toEqual(["Full team night starts in 10 minutes", "Full team night starts in 5 minutes"]);
+    expect(bell.every((n) => n.payload.link === `/chat/?v=${ROOM}&join=1`)).toBe(true);
   });
 });

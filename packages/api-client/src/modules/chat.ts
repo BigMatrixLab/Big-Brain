@@ -1,4 +1,10 @@
 import type {
+  ChatCardLink,
+  ChatReminder,
+  ChatUserGroup,
+  ChatScheduledMessage,
+  ChatNotifyLevel,
+  Page,
   ChannelDetail,
   ChannelGroups,
   ChatCategory,
@@ -10,8 +16,12 @@ import type {
   ChatMedia,
   ChatMessagePage,
   ChatMessageRecord,
+  ChatSavedMessage,
   ChatPerson,
   ChatPresence,
+  ChatFileKind,
+  ChatLinkPreview,
+  ChatFilesPage,
   ChatSearchHit,
   ChatSearchInput,
   ChatSystemEvent,
@@ -29,10 +39,11 @@ import { rememberBlob } from "../mock/blobs";
 import { httpGifs, mockGifs, type GifOptions } from "./chat-gifs";
 import { clipMediaFor, refreshClipMedia } from "./clips-mock";
 import { FIXTURE_NOW, hoursFromNow, people, projectSeeds } from "../mock/fixtures";
+import { mockCardLinks } from "./projects";
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 import { recordAudit } from "./audit";
-import { checkVote, isPollClosed, newPoll, textChannelCategory, viewPoll } from "@big-brain/shared";
+import { checkVote, isPollClosed, newPoll, parseChatSearch, textChannelCategory, viewPoll } from "@big-brain/shared";
 import { mockCategoriesFor, mockCategoryMethods, mockTextCategory, resetMockChatCategories } from "./chat-categories-mock";
 
 /*
@@ -81,12 +92,43 @@ export interface ChatApi {
   closePoll(messageId: string): Promise<ChatMessageRecord>;
   thread(rootId: string): Promise<ChatThread>;
   markRead(channelId: string): Promise<void>;
+  /** Saves or unsaves a message for the signed-in person (the star in the message menu). */
+  setSaved(messageId: string, saved: boolean): Promise<void>;
+  /** The ids of the messages the person saved, newest first, so menus can show the right label. */
+  savedIds(): Promise<string[]>;
+  /** The Saved list, newest first. */
+  saved(before?: string): Promise<Page<ChatSavedMessage>>;
+  /** "Remind me" about a message, or about a note. The time must be at least a minute ahead and within a year. */
+  createReminder(input: { messageId?: string; note?: string; remindAt: string }): Promise<ChatReminder>;
+  /** The signed-in person's reminders that have not gone off yet, soonest first. */
+  reminders(): Promise<ChatReminder[]>;
+  cancelReminder(id: string): Promise<void>;
+  /** Writes a text message now and posts it at `sendAt` (at least a minute ahead, within a year). Only its author sees it until then. */
+  schedule(channelId: string, input: { text: string; sendAt: string }): Promise<ChatScheduledMessage>;
+  /** The signed-in person's scheduled messages that have not been sent, soonest first. */
+  scheduled(): Promise<ChatScheduledMessage[]>;
+  cancelScheduled(id: string): Promise<void>;
+  /** Title and place of the cards named by these references ("SCR-42"), for the ones the person may open. Up to 20. */
+  cardLinks(refs: string[]): Promise<ChatCardLink[]>;
+  /** Title and description of a web link, read by the server. Null when the link has no preview, is not allowed, or previews are off. */
+  linkPreview(url: string): Promise<ChatLinkPreview | null>;
+  /** User groups ("@leads"): everyone signed in may list, create, change and delete them. */
+  groups(): Promise<ChatUserGroup[]>;
+  createGroup(input: { name: string; handle: string; memberIds: string[] }): Promise<ChatUserGroup>;
+  updateGroup(id: string, input: { name?: string; memberIds?: string[] }): Promise<ChatUserGroup>;
+  deleteGroup(id: string): Promise<void>;
+  /** "Mark as unread": the channel shows unread again from this message. Returns how many messages that makes unread. */
+  markUnread(messageId: string): Promise<{ unreadCount: number }>;
   search(input: ChatSearchInput): Promise<ChatSearchHit[]>;
+  /** The channel Files tab: messages carrying images, documents or links, newest first, 50 a page. */
+  files(channelId: string, kind: ChatFileKind, before?: string): Promise<ChatFilesPage>;
   /** Admins and Superadmins only. */
   createChannel(input: CreateChannelInput): Promise<ChannelSummary>;
   /** Opens the DM with these people, creating it when it does not exist yet. */
   startDm(personIds: string[]): Promise<ChannelSummary>;
   mute(channelId: string, muted: boolean): Promise<ChannelSummary>;
+  /** Chooses which messages notify the signed-in person in this conversation. "nothing" is the same as muting it. */
+  setNotifyLevel(channelId: string, level: ChatNotifyLevel): Promise<ChannelSummary>;
   /**
    * Superadmins only: archives (read-only, kept and findable) or restores a
    * company or private channel. Project channels follow their project; DMs never archive.
@@ -118,6 +160,7 @@ export function handleFor(name: string): string {
 export function parseMentions(
   text: string,
   candidates: { id: string; name: string }[],
+  groups: { handle: string; memberIds: string[] }[] = [],
 ): { ids: string[]; everyone: boolean } {
   const ids = new Set<string>();
   let everyone = false;
@@ -126,6 +169,7 @@ export function parseMentions(
     if (handle === "everyone") everyone = true;
     const person = candidates.find((p) => handleFor(p.name).toLowerCase() === handle);
     if (person) ids.add(person.id);
+    for (const id of groups.find((gr) => gr.handle === handle)?.memberIds ?? []) ids.add(id);
   }
   return { ids: [...ids], everyone };
 }
@@ -184,6 +228,8 @@ interface StoredMessage {
   votes?: Record<string, number[]>;
   /** Secret message: who can see it (the sender included). */
   secretTo?: string[];
+  /** Marked urgent by its author. */
+  urgent?: boolean;
 }
 
 interface ChatState {
@@ -192,6 +238,9 @@ interface ChatState {
   /** `${viewerId}:${channelId}` -> ISO time last read. Missing: read up to FIXTURE_NOW. */
   lastRead: Map<string, string>;
   muted: Set<string>;
+  /** `${viewerId}:${channelId}` -> "all" for people who asked to hear about every message. Mentions only is the default. */
+  /** Conversations where the person chose mentions only. The default is every message. */
+  notifyMentions: Set<string>;
   clutter: Set<string>;
   /** Conversations where the simulated reply already arrived, per viewer. */
   simulated: Set<string>;
@@ -534,6 +583,7 @@ function seed(): ChatState {
     messages,
     lastRead,
     muted: new Set([key("usr_farhan", "ch_random")]),
+    notifyMentions: new Set(),
     clutter: new Set(),
     simulated: new Set(),
   };
@@ -630,11 +680,14 @@ function mentionCandidates(): Person[] {
   return activePeople();
 }
 
+/** User groups in the mock. Mentions of their handles reach their members. */
+const groupStore: ChatUserGroup[] = [{ id: "grp_leads", name: "Leads", handle: "leads", memberIds: ["usr_farhan", "usr_rafi"], createdBy: "usr_tanvir" }];
+
 function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
   const author = m.authorId === BOT_ID ? BOT : m.authorId ? personById(m.authorId) : undefined;
   const deleted = m.deletedAt !== null;
   const text = deleted ? "" : m.text;
-  const parsed = parseMentions(text, mentionCandidates());
+  const parsed = parseMentions(text, mentionCandidates(), groupStore);
   const replies = state.messages.filter((r) => r.threadRootId === m.id && r.deletedAt === null && seesMessage(r, who));
   const channel = state.channels.find((c) => c.id === m.channelId);
   const bot = m.authorId === BOT_ID;
@@ -679,6 +732,7 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
     deletedAt: m.deletedAt,
     seenCount,
     secretTo: m.secretTo ?? null,
+    urgent: m.urgent ?? false,
   };
 }
 
@@ -693,7 +747,7 @@ function unreadFor(channel: StoredChannel, who: Person): { count: number; mentio
   for (const m of channelMessages(channel.id, who)) {
     if (!inChannelList(m) || m.kind === "system" || m.deletedAt || m.authorId === who.id || m.createdAt <= since) continue;
     count += 1;
-    const parsed = parseMentions(m.text, mentionCandidates());
+    const parsed = parseMentions(m.text, mentionCandidates(), groupStore);
     if (parsed.everyone || parsed.ids.includes(who.id)) mentioned = true;
   }
   return { count, mentioned };
@@ -717,6 +771,7 @@ function summary(channel: StoredChannel, who: Person): ChannelSummary {
     unreadCount: unread.count,
     mentioned: unread.mentioned,
     muted: state.muted.has(key(who.id, channel.id)),
+    notifyLevel: state.muted.has(key(who.id, channel.id)) ? "nothing" : state.notifyMentions.has(key(who.id, channel.id)) ? "mentions" : "all",
     archived: channel.archived,
     canArchive: who.level === "superadmin" && channel.kind !== "dm",
     canDelete: who.level === "superadmin" && (channel.kind === "company" || channel.kind === "private"),
@@ -803,6 +858,10 @@ function simulatedSender(channel: StoredChannel, who: Person): [Person, string] 
 // ---------- Mock ----------
 
 export function mockChatApi(): ChatApi {
+  /** Saved messages per person, newest last. */
+  const reminderStore = new Map<string, ChatReminder[]>();
+  const scheduledStore = new Map<string, ChatScheduledMessage[]>();
+  const savedBy = new Map<string, { messageId: string; channelId: string; authorName: string; excerpt: string; savedAt: string }[]>();
   return {
     unreadCount: () =>
       mockList(
@@ -904,6 +963,7 @@ export function mockChatApi(): ChatApi {
           deletedAt: null,
           clientId: input.clientId,
           secretTo: secret,
+          ...(input.urgent ? { urgent: true } : {}),
         };
         state.messages.push(message);
         state.lastRead.set(key(who.id, channelId), message.createdAt);
@@ -1004,16 +1064,170 @@ export function mockChatApi(): ChatApi {
         state.lastRead.set(key(who.id, channelId), newest > now ? newest : now);
       }),
 
+    setSaved: (messageId, saved) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = state.messages.find((m) => m.id === messageId && seesMessage(m, who));
+        if (!message || message.deletedAt || message.kind === "system") throw new ApiError("not_found", "That message was not found.", 404);
+        readableChannel(message.channelId, who);
+        const mine = (savedBy.get(who.id) ?? []).filter((r) => r.messageId !== messageId);
+        if (saved) {
+          const text = message.text.replace(/\s+/g, " ").trim();
+          const author = message.authorId ? personById(message.authorId) : undefined;
+          mine.push({ messageId, channelId: message.channelId, authorName: author?.name ?? "Someone", excerpt: text ? text.slice(0, 200) : "Attachment", savedAt: new Date().toISOString() });
+        }
+        savedBy.set(who.id, mine);
+      }),
+
+    savedIds: () => mockRead(() => (savedBy.get(viewer().id) ?? []).map((r) => r.messageId).reverse()),
+
+    saved: () =>
+      mockRead(() => {
+        const who = viewer();
+        const items = [...(savedBy.get(who.id) ?? [])].reverse().flatMap((r) => {
+          const channel = state.channels.find((c) => c.id === r.channelId);
+          if (!channel || !canRead(channel, who)) return [];
+          const gone = state.messages.find((m) => m.id === r.messageId)?.deletedAt;
+          return [{ messageId: r.messageId, channelId: r.channelId, channelName: channel.kind === "dm" ? "Direct message" : channel.name, authorName: r.authorName, excerpt: gone ? "" : r.excerpt, savedAt: r.savedAt }];
+        });
+        return { items, nextCursor: null };
+      }),
+
+    createReminder: (input) =>
+      mockWrite(() => {
+        const who = viewer();
+        const at = Date.parse(input.remindAt);
+        if (Number.isNaN(at) || at < Date.now() + 60_000) invalid("Choose a time at least a minute from now.", { remindAt: "Choose a later time." });
+        if (!input.messageId && !input.note?.trim()) invalid("Write what to be reminded about, or choose a message.", { note: "Write a note." });
+        let message: StoredMessage | undefined;
+        if (input.messageId) {
+          message = state.messages.find((m) => m.id === input.messageId && seesMessage(m, who));
+          if (!message || message.deletedAt) throw new ApiError("not_found", "That message was not found.", 404);
+          readableChannel(message.channelId, who);
+        }
+        const reminder: ChatReminder = {
+          id: newId("rem"),
+          channelId: message?.channelId ?? null,
+          messageId: message?.id ?? null,
+          note: input.note?.trim() ?? "",
+          excerpt: message ? message.text.replace(/\s+/g, " ").trim().slice(0, 140) || "Attachment" : "",
+          remindAt: new Date(at).toISOString(),
+        };
+        reminderStore.set(who.id, [...(reminderStore.get(who.id) ?? []), reminder]);
+        return reminder;
+      }),
+
+    reminders: () => mockRead(() => [...(reminderStore.get(viewer().id) ?? [])].sort((a, b) => a.remindAt.localeCompare(b.remindAt))),
+
+    cancelReminder: (id) =>
+      mockWrite(() => {
+        const who = viewer();
+        const mine = reminderStore.get(who.id) ?? [];
+        if (!mine.some((r) => r.id === id)) throw new ApiError("not_found", "That reminder was not found.", 404);
+        reminderStore.set(who.id, mine.filter((r) => r.id !== id));
+      }),
+
+    schedule: (channelId, input) =>
+      mockWrite(() => {
+        const who = viewer();
+        const channel = readableChannel(channelId, who);
+        const at = Date.parse(input.sendAt);
+        if (!input.text.trim()) invalid("Write the message to send.", { text: "Write the message." });
+        if (Number.isNaN(at) || at < Date.now() + 60_000) invalid("Choose a time at least a minute from now.", { sendAt: "Choose a later time." });
+        const item: ChatScheduledMessage = { id: newId("sch"), channelId, channelName: channel.kind === "dm" ? "Direct message" : channel.name, text: input.text.trim(), sendAt: new Date(at).toISOString() };
+        scheduledStore.set(who.id, [...(scheduledStore.get(who.id) ?? []), item]);
+        return item;
+      }),
+
+    scheduled: () => mockRead(() => [...(scheduledStore.get(viewer().id) ?? [])].sort((a, b) => a.sendAt.localeCompare(b.sendAt))),
+
+    groups: () => mockRead(() => groupStore.map((x) => ({ ...x, memberIds: [...x.memberIds] }))),
+
+    createGroup: (input) =>
+      mockWrite(() => {
+        const who = viewer();
+        const handle = input.handle.trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_-]{1,29}$/.test(handle)) invalid("Use 2 to 30 lowercase letters, numbers, dashes or underscores, for example lab-team.", { handle: "Pick another handle." });
+        if (["everyone", "here", "channel"].includes(handle)) invalid("That name is kept for everyone. Pick another.", { handle: "Pick another handle." });
+        if (!input.name.trim()) invalid("Name the group.", { name: "Name the group." });
+        if (groupStore.some((x) => x.handle === handle) || people.some((p) => p.status === "active" && handleFor(p.name).toLowerCase() === handle)) conflict(`@${handle} is taken. Pick another name.`);
+        const group: ChatUserGroup = { id: newId("grp"), name: input.name.trim(), handle, memberIds: [...new Set(input.memberIds)], createdBy: who.id };
+        groupStore.push(group);
+        return { ...group };
+      }),
+
+    updateGroup: (id, input) =>
+      mockWrite(() => {
+        const group = groupStore.find((x) => x.id === id);
+        if (!group) throw new ApiError("not_found", "That group was not found.", 404);
+        if (input.name !== undefined) group.name = input.name.trim() || group.name;
+        if (input.memberIds !== undefined) group.memberIds = [...new Set(input.memberIds)];
+        return { ...group, memberIds: [...group.memberIds] };
+      }),
+
+    deleteGroup: (id) =>
+      mockWrite(() => {
+        const at = groupStore.findIndex((x) => x.id === id);
+        if (at < 0) throw new ApiError("not_found", "That group was not found.", 404);
+        groupStore.splice(at, 1);
+      }),
+
+    cardLinks: (refs) => mockRead(() => mockCardLinks(refs.slice(0, 20))),
+    linkPreview: (url) =>
+      mockRead(() => {
+        const host = /^https:\/\/([^/\s]+)/.exec(url)?.[1]?.replace(/^www\./, "");
+        return host && host.includes(".") ? { url, title: `${host} homepage`, description: "A short description of the page, read by the server.", siteName: host } : null;
+      }),
+
+    cancelScheduled: (id) =>
+      mockWrite(() => {
+        const who = viewer();
+        const mine = scheduledStore.get(who.id) ?? [];
+        if (!mine.some((r) => r.id === id)) throw new ApiError("not_found", "That scheduled message was not found.", 404);
+        scheduledStore.set(who.id, mine.filter((r) => r.id !== id));
+      }),
+
+    markUnread: (messageId) =>
+      mockWrite(() => {
+        const who = viewer();
+        const message = state.messages.find((m) => m.id === messageId && seesMessage(m, who));
+        if (!message) throw new ApiError("not_found", "That message was not found.", 404);
+        const channel = readableChannel(message.channelId, who);
+        if (!inChannelList(message)) throw new ApiError("invalid_input", "Mark a message in the channel as unread, not a reply inside a thread.", 400);
+        state.lastRead.set(key(who.id, message.channelId), new Date(Date.parse(message.createdAt) - 1).toISOString());
+        return { unreadCount: unreadFor(channel, who).count };
+      }),
+
     search: ({ q, channelId }) =>
       mockList(
         () => {
           const who = viewer();
-          const query = q.trim().toLowerCase();
-          if (query.length < 2) invalid("Type at least 2 characters to search.");
-          const channels = channelId ? [readableChannel(channelId, who)] : state.channels.filter((c) => canRead(c, who));
+          const f = parseChatSearch(q);
+          const query = f.text.toLowerCase();
+          if (!f.filtered && query.length < 2) invalid("Type at least 2 characters to search.");
+          let channels = channelId ? [readableChannel(channelId, who)] : state.channels.filter((c) => canRead(c, who));
+          if (f.channels.length) channels = channels.filter((c) => c.kind !== "dm" && f.channels.some((n) => c.name.toLowerCase().startsWith(n)));
           const ids = new Set(channels.map((c) => c.id));
+          const authors = f.from.length
+            ? new Set(people.filter((p) => f.from.some((n) => p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(n)))).map((p) => p.id))
+            : null;
           return state.messages
-            .filter((m) => ids.has(m.channelId) && !m.deletedAt && m.kind === "message" && m.text.toLowerCase().includes(query))
+            .filter((m) => {
+              if (!ids.has(m.channelId) || m.deletedAt || m.kind !== "message" || !seesMessage(m, who)) return false;
+              if (query && !m.text.toLowerCase().includes(query)) return false;
+              if (authors && !(m.authorId && authors.has(m.authorId))) return false;
+              const at = Date.parse(m.createdAt);
+              if (f.afterMs !== null && at < f.afterMs) return false;
+              if (f.beforeMs !== null && at >= f.beforeMs) return false;
+              if (f.urgent && !m.urgent) return false;
+              return f.has.every((h) =>
+                h === "file" ? m.attachments.length > 0
+                : h === "image" ? m.attachments.some((a) => a.mimeType.startsWith("image/"))
+                : h === "link" ? /https?:\/\//.test(m.text)
+                : h === "pinned" ? m.pinned
+                : m.media?.kind === h,
+              );
+            })
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .slice(0, 50)
             .map((m) => {
@@ -1026,6 +1240,26 @@ export function mockChatApi(): ChatApi {
           return [];
         },
       ),
+
+    files: (channelId, kind, before) =>
+      mockRead(() => {
+        const who = viewer();
+        readableChannel(channelId, who);
+        const beforeMs = before ? Date.parse(before) : Number.POSITIVE_INFINITY;
+        const items = state.messages
+          .filter((m) => {
+            if (m.channelId !== channelId || m.deletedAt || m.kind !== "message" || !seesMessage(m, who)) return false;
+            if (Date.parse(m.createdAt) >= beforeMs) return false;
+            return kind === "images" ? m.attachments.some((a) => a.mimeType.startsWith("image/"))
+              : kind === "documents" ? m.attachments.some((a) => !a.mimeType.startsWith("image/"))
+              : /https?:\/\//.test(m.text);
+          })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 50)
+          .map((m) => toRecord(m, who));
+        const last = items[items.length - 1];
+        return { items, nextBefore: items.length >= 50 && last ? last.createdAt : null };
+      }),
 
     createChannel: (input) =>
       mockWrite(() => {
@@ -1108,6 +1342,17 @@ export function mockChatApi(): ChatApi {
         const channel = readableChannel(channelId, who);
         if (muted) state.muted.add(key(who.id, channelId));
         else state.muted.delete(key(who.id, channelId));
+        state.notifyMentions.delete(key(who.id, channelId));
+        return summary(channel, who);
+      }),
+
+    setNotifyLevel: (channelId, level) =>
+      mockWrite(() => {
+        const who = viewer();
+        const channel = readableChannel(channelId, who);
+        const k = key(who.id, channelId);
+        state.muted[level === "nothing" ? "add" : "delete"](k);
+        state.notifyMentions[level === "mentions" ? "add" : "delete"](k);
         return summary(channel, who);
       }),
 
@@ -1300,11 +1545,42 @@ export function httpChatApi(http: Http): ChatApi {
     closePoll: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/poll/close`),
     thread: (rootId) => http.get<ChatThread>(`${msg(rootId)}/thread`),
     markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
+    createReminder: (input) => http.post<ChatReminder>("/v1/chat/reminders", input),
+    reminders: () => http.get<ChatReminder[]>("/v1/chat/reminders"),
+    schedule: (channelId, input) => http.post<ChatScheduledMessage>(`/v1/conversations/${encodeURIComponent(channelId)}/scheduled`, input),
+    scheduled: () => http.get<ChatScheduledMessage[]>("/v1/chat/scheduled"),
+    groups: () => http.get<ChatUserGroup[]>("/v1/chat/groups"),
+    createGroup: (input) => http.post<ChatUserGroup>("/v1/chat/groups", input),
+    updateGroup: (id, input) => http.patch<ChatUserGroup>(`/v1/chat/groups/${encodeURIComponent(id)}`, input),
+    deleteGroup: async (id) => {
+      await http.delete(`/v1/chat/groups/${encodeURIComponent(id)}`);
+    },
+    linkPreview: (url) =>
+      http.get<ChatLinkPreview>(`/v1/chat/link-preview${qs({ url })}`).catch((e: unknown) => {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 429)) return null;
+        throw e;
+      }),
+    cardLinks: (refs) => (refs.length ? http.get<ChatCardLink[]>(`/v1/cards/lookup${qs({ refs: refs.join(",") })}`) : Promise.resolve([])),
+    cancelScheduled: async (id) => {
+      await http.delete(`/v1/chat/scheduled/${encodeURIComponent(id)}`);
+    },
+    cancelReminder: async (id) => {
+      await http.delete(`/v1/chat/reminders/${encodeURIComponent(id)}`);
+    },
+    markUnread: (messageId) => http.post<{ unreadCount: number }>(`${msg(messageId)}/unread`),
+    setSaved: async (messageId, saved) => {
+      if (saved) await http.put(`${msg(messageId)}/saved`);
+      else await http.delete(`${msg(messageId)}/saved`);
+    },
+    savedIds: () => http.get<string[]>("/v1/chat/saved/ids"),
+    saved: (before) => http.get<Page<ChatSavedMessage>>(`/v1/chat/saved${qs({ before })}`),
     search: ({ q, channelId }) =>
       http.get<ChatSearchHit[]>(channelId ? `${conv(channelId)}/search${qs({ q })}` : `/v1/conversations/search${qs({ q })}`),
+    files: (channelId, kind, before) => http.get<ChatFilesPage>(`${conv(channelId)}/files${qs({ type: kind, before })}`),
     createChannel: (input) => http.post<ChannelSummary>("/v1/conversations", { kind: "channel", ...input }),
     startDm: (personIds) => http.post<ChannelSummary>("/v1/conversations", { kind: "dm", personIds }),
     mute: (channelId, muted) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { muted }),
+    setNotifyLevel: (channelId, level) => http.patch<ChannelSummary>(`${conv(channelId)}/me`, { notifyLevel: level }),
     setArchived: (channelId, archived) => http.post<ChannelSummary>(`${conv(channelId)}/${archived ? "archive" : "restore"}`),
     deleteChannel: async (channelId) => {
       await http.delete(conv(channelId));

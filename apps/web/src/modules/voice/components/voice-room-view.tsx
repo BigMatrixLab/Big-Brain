@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, FolderKanban, Hash, Volume2, X } from "lucide-react";
 import type { VoiceRoomSummary } from "@big-brain/types";
@@ -11,6 +11,7 @@ import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageError } from "@/shell/states";
 import { roomPeople, roomStreams, type RoomPerson } from "../lib/people";
+import { posterPhase } from "../lib/poster";
 import { Face } from "./face";
 import { CallBar, FullScreenButton, type CallPanel, type CallView } from "./call-bar";
 import { ConnectionPanel, Soundboard } from "./room-extras";
@@ -20,12 +21,15 @@ import { StreamStage } from "./stream-stage";
 import { SoundElsewhereBanner } from "./voice-controls";
 import { VoiceChatButton, VoiceChatPanel } from "./voice-chat-panel";
 import { MeetingChip, StageBar } from "./voice-stage";
+import { MeetingPoster } from "./meeting-poster";
 import { useVoice } from "./voice-provider";
 
 export interface VoiceRoomViewProps {
   roomId: string;
   /** Phones: back to the channel list. */
   onBack?: () => void;
+  /** Opened from a meeting alert: join at once, muted, with the camera off. */
+  autoJoin?: boolean;
 }
 
 /** "Farhan Mahmud", "Farhan Mahmud and Nadia Karim", "Farhan Mahmud, Nadia Karim and 3 others". */
@@ -41,7 +45,7 @@ function whoIsIn(people: RoomPerson[]): string {
  * and one Join meeting button. In the meeting: the people as a grid (or the speaker large), and the controls along
  * the bottom. The room's chat sits beside it on wide screens.
  */
-export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
+export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) {
   const { viewer } = useViewer();
   const { engine, snap, joinRoom } = useVoice();
   const detail = useResource(() => api.voice.room(roomId), [roomId]);
@@ -52,6 +56,23 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
   const [panel, setPanel] = useState<CallPanel | null>(null);
   const [full, setFull] = useState(false);
   const joined = snap.roomId === roomId && snap.phase !== "idle";
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  // Opened from a meeting alert: join once, muted, camera off. The browser asks for the microphone itself.
+  const autoJoined = useRef(false);
+  const readyToJoin = detail.status === "ready" && !detail.data.joinProblem;
+  useEffect(() => {
+    if (!autoJoin || autoJoined.current || joined || !readyToJoin) return;
+    autoJoined.current = true;
+    // Drop the flag so leaving and coming back does not join again by itself.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("join");
+    window.history.replaceState(window.history.state, "", url);
+    void joinRoom(roomId, { muted: true });
+  }, [autoJoin, joined, readyToJoin, joinRoom, roomId]);
 
   useEffect(() => {
     if (detail.status === "ready") setSummary(detail.data.summary);
@@ -102,6 +123,8 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
   const watching = joined && snap.watching.some((id) => streams.some((s) => s.deviceId === id));
   const joinProblem = detail.status === "ready" ? detail.data.joinProblem : null;
   const canModerate = summary?.canModerate ?? false;
+  const meeting = detail.status === "ready" ? detail.data.meeting : null;
+  const poster = meeting && posterPhase(meeting.start, now).phase === "countdown" ? <MeetingPoster meeting={meeting} inRoom={people.map((p) => p.person)} myId={viewer.id} /> : null;
   // A meeting room's chat, for the people in the meeting. DM calls have their own conversation.
   const chatHere = joined && room?.kind === "lounge";
   const toggleFull = () => {
@@ -147,6 +170,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
 
         {joined ? (
           <>
+            {poster ? <div className="p-4">{poster}</div> : null}
             <div className="bb-vc-notices empty:hidden">
               {room?.kind === "lounge" ? <StageBar room={room} myId={viewer.id} canModerate={canModerate} /> : null}
             </div>
@@ -174,6 +198,7 @@ export function VoiceRoomView({ roomId, onBack }: VoiceRoomViewProps) {
           </>
         ) : (
           <div className="bb-vc-lobby">
+            {poster}
             <h2 className="bb-vc-lobby__name">{title}</h2>
             {people.length > 0 ? (
               <>

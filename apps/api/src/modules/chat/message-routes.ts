@@ -2,15 +2,17 @@ import type { ChannelSummary, ChatMessagePage, ChatMessageRecord, ChatThread } f
 import { editMessageInput, messagesQuery, pollVoteInput, reactionInput, sendMessageInput } from "@big-brain/validation";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
+import { schema } from "@big-brain/db";
+import { eq } from "drizzle-orm";
 import { forbidden } from "../../common/errors";
 import { requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import { markRemovedClips } from "../clips/service";
 import { requireAccess, requireMessageAccess } from "./access";
 import { callConversation } from "./do-client";
-import type { DoPageResult, DoThreadResult, DoWriteResult } from "./do-types";
+import type { DoPageResult, DoThreadResult, DoUnreadFromResult, DoWriteResult } from "./do-types";
 import { postMessage } from "./post";
-import { unreadAdjustment } from "./read-state";
+import { setUnreadFrom, unreadAdjustment } from "./read-state";
 import { buildSummaries } from "./views";
 
 /** Message routes: the conversation's message list and sending, and the per-message actions. */
@@ -79,11 +81,22 @@ async function setDeleted(c: Context<AppEnv>, op: "delete" | "restore") {
   if (meta.created && meta.inChannel) {
     await c.var.db.batch([unreadAdjustment(c.var.db, conv, viewer.id, meta.createdAt, op === "delete" ? -1 : 1, meta.audienceIds)]);
   }
+  // A deleted message must not linger in anyone's Saved list: the row stays, the text goes.
+  if (op === "delete") await c.var.db.update(schema.savedMessages).set({ excerpt: "" }).where(eq(schema.savedMessages.messageId, messageId));
   return c.json(record);
 }
 
 messageRoutes.delete("/v1/messages/:id", (c) => setDeleted(c, "delete"));
 messageRoutes.post("/v1/messages/:id/restore", (c) => setDeleted(c, "restore"));
+
+/** "Mark as unread": the channel shows unread again from this message. */
+messageRoutes.post("/v1/messages/:id/unread", async (c) => {
+  const viewer = requireViewer(c);
+  const { conv } = await requireMessageAccess(c, viewer, c.req.param("id"));
+  const at = await callConversation<DoUnreadFromResult>(c, conv.id, viewer.id, { op: "unreadFrom", messageId: c.req.param("id") });
+  await c.var.db.batch([setUnreadFrom(c.var.db, conv, viewer.id, at)]);
+  return c.json({ unreadCount: at.count });
+});
 
 messageRoutes.post("/v1/messages/:id/reactions", async (c) => {
   const viewer = requireViewer(c);

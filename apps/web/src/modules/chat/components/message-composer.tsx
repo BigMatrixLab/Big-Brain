@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Lock, Video, X } from "lucide-react";
+import { CircleAlert, Lock, Quote, Video, X } from "lucide-react";
 import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
@@ -16,9 +16,16 @@ import { useIsDesktop } from "../lib/use-is-desktop";
 import { ClipsPicker } from "@/shared/clips/clips-picker";
 import { CreatePollDialog } from "./create-poll-dialog";
 import { SecretDialog } from "./secret-dialog";
+import { useChatGroups } from "./use-chat-groups";
 import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
 import { RichComposer, type RichComposerHandle } from "./rich-composer";
+
+/** "> Name: first lines" as a quote block (saved format). */
+function quoteBlock(quote: { name: string; text: string }): string {
+  const lines = `${quote.name}: ${quote.text}`.split("\n").slice(0, 4).map((l) => l.slice(0, 200));
+  return lines.map((l) => `> ${l}`).join("\n");
+}
 
 /** Drafts kept per conversation while the page is open (Composer README: drafts survive switching). */
 const drafts = new Map<string, string>();
@@ -54,15 +61,24 @@ export interface MessageComposerProps {
    * Sends. Return nothing to clear the text at once (the log shows Sending and
    * Retry); return a promise to keep the text until it resolves, and on failure.
    */
-  onSend: (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[] }) => void | Promise<void>;
+  onSend: (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[]; urgent?: boolean }) => void | Promise<void>;
   /** Offers /secret: the next message is seen only by the people chosen. Not for threads or direct messages. */
   allowSecret?: boolean;
+  /** A message being quoted. Its first lines go above the next message as a quote. */
+  quote?: { name: string; text: string } | null;
+  onClearQuote?: () => void;
   /** Sends a clip from the library as its own message (empty text). Shows the Clips button when set. */
   onSendClip?: (clip: { id: string; title: string; durationMs: number }) => void | Promise<void>;
   /** Send a GIF from the library. Adds the GIFs tab next to the memes. */
   onSendGif?: (gif: SendGifInput) => void | Promise<void>;
   /** Start a poll. Adds Poll to the + menu. */
   onSendPoll?: (poll: SendPollInput) => void | Promise<void>;
+  /** Offers /schedule: opens the dialog that writes a message to send later. */
+  onSchedule?: () => void;
+  /** Offers /groups: opens the user groups dialog. */
+  onGroups?: () => void;
+  /** Starts or joins this conversation's huddle. Undefined where there is none (DMs call from the header). */
+  onHuddle?: () => void;
   /** Up arrow in an empty composer: edit your last message. */
   onEditLast?: () => void;
   autoFocus?: boolean;
@@ -81,8 +97,13 @@ export function MessageComposer({
   onSendClip,
   onSendGif,
   onSendPoll,
+  onSchedule,
+  onGroups,
+  onHuddle,
   onEditLast,
   allowSecret,
+  quote,
+  onClearQuote,
   autoFocus,
   className,
 }: MessageComposerProps) {
@@ -105,6 +126,7 @@ export function MessageComposer({
   const [pollOpen, setPollOpen] = useState(false);
   const [secretOpen, setSecretOpen] = useState(false);
   const [secret, setSecret] = useState<string[] | null>(null);
+  const [urgent, setUrgent] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [slashClosed, setSlashClosed] = useState(false);
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
@@ -120,6 +142,7 @@ export function MessageComposer({
 
   // Loads the full emoji set the first time ":" is typed, and re-renders so ":rock" can find 🪨.
   useEmojiGroups(emojiQuery !== null);
+  const userGroups = useChatGroups();
 
   const suggestions: Suggestion[] = [];
   if (mentionQuery !== null) {
@@ -128,6 +151,11 @@ export function MessageComposer({
       if (p.id === viewerId) continue;
       if (p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.handle.toLowerCase().startsWith(q)) {
         suggestions.push({ kind: "person", id: p.id, handle: p.handle, person: p, label: p.name, hint: p.role.name });
+      }
+    }
+    for (const group of userGroups) {
+      if (group.handle.startsWith(q) || group.name.toLowerCase().startsWith(q)) {
+        suggestions.push({ kind: "person", id: group.id, handle: group.handle, person: null, label: `@${group.handle}`, hint: `Group, ${group.memberIds.length} ${group.memberIds.length === 1 ? "person" : "people"}` });
       }
     }
     if ("everyone".startsWith(q)) {
@@ -142,6 +170,10 @@ export function MessageComposer({
   if (onSendPoll) available.add("poll");
   if (onSendClip) available.add("gif");
   if (allowSecret) available.add("secret");
+  available.add("urgent");
+  if (onSchedule) available.add("schedule");
+  if (onGroups) available.add("groups");
+  if (onHuddle) available.add("huddle");
   const slash = slashQuery(draftText);
   if (slash !== null && !slashClosed && mentionQuery === null && emojiQuery === null) {
     for (const command of matchCommands(slash, available)) suggestions.push({ kind: "command", id: `/${command.id}`, command });
@@ -154,6 +186,10 @@ export function MessageComposer({
     if (id === "poll") setPollOpen(true);
     else if (id === "gif") setClipsOpen(true);
     else if (id === "secret") setSecretOpen(true);
+    else if (id === "urgent") setUrgent(true);
+    else if (id === "schedule") onSchedule?.();
+    else if (id === "groups") onGroups?.();
+    else if (id === "huddle") onHuddle?.();
   };
 
   const pick = (s: Suggestion | undefined) => {
@@ -243,9 +279,13 @@ export function MessageComposer({
     const chosen = files
       .filter((f) => ids.includes(f.id))
       .map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file }));
-    const result = onSend(text, chosen, secret ? { secretTo: secret } : undefined);
+    const quoted = quote ? `${quoteBlock(quote)}\n\n${text}` : text;
+    const options = { ...(secret ? { secretTo: secret } : {}), ...(urgent ? { urgent: true } : {}) };
+    const result = onSend(quoted, chosen, Object.keys(options).length > 0 ? options : undefined);
     const clear = () => {
       setSecret(null);
+      setUrgent(false);
+      onClearQuote?.();
       setRestoredFor(null);
       setFiles((current) => current.filter((f) => !ids.includes(f.id)));
       drafts.delete(draftKey);
@@ -302,6 +342,22 @@ export function MessageComposer({
           ))}
         </div>
       )}
+      {quote ? (
+        <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
+          <Quote className="bb-ico" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            Replying to {quote.name}: {quote.text}
+          </span>
+          <IconButton label="Remove the quote" icon={X} size="sm" onClick={() => onClearQuote?.()} />
+        </div>
+      ) : null}
+      {urgent ? (
+        <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
+          <CircleAlert className="bb-ico text-danger" aria-hidden />
+          <span>Urgent: everyone who can see your next message is notified, even if they muted this. 5 a day.</span>
+          <IconButton label="Send as a normal message" icon={X} size="sm" onClick={() => setUrgent(false)} />
+        </div>
+      ) : null}
       {secret ? (
         <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
           <Lock className="bb-ico" aria-hidden />

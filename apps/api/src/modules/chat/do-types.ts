@@ -18,7 +18,7 @@ export interface DoBase {
 
 export type DoOp =
   | { op: "messages"; before?: string }
-  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[] }
+  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[]; urgent?: boolean }
   | { op: "system"; event: ChatSystemEvent; text: string }
   | { op: "edit"; messageId: string; text: string }
   | { op: "delete"; messageId: string }
@@ -29,8 +29,19 @@ export type DoOp =
   | { op: "pin"; messageId: string; pinned: boolean }
   | { op: "thread"; messageId: string }
   | { op: "pins" }
-  | { op: "search"; q: string }
-  | { op: "latest" };
+  | { op: "search"; q: string; filter?: DoSearchFilter }
+  | { op: "latest" }
+  | { op: "unreadFrom"; messageId: string }
+  | { op: "get"; messageId: string };
+
+/** Search narrowing done in SQL inside the conversation. All parts are optional and combine with AND. */
+export interface DoSearchFilter {
+  authorIds?: string[];
+  has?: ("file" | "image" | "document" | "link" | "poll" | "gif" | "clip" | "pinned")[];
+  urgent?: boolean;
+  afterMs?: number;
+  beforeMs?: number;
+}
 
 export type DoRequest = DoBase & DoOp;
 
@@ -48,6 +59,8 @@ export interface WriteMeta {
   threadParticipantIds: string[];
   /** Secret message: only these people see it, so only they are counted and notified. Null for everyone. */
   audienceIds: string[] | null;
+  /** The author marked it urgent: notify everyone who can see it, whatever their notification level. */
+  urgent: boolean;
 }
 
 export interface DoWriteResult {
@@ -67,6 +80,14 @@ export interface DoThreadResult {
 
 export interface DoSearchHit {
   message: ChatMessageRecord;
+}
+
+/** Where "Mark as unread" puts the read position: just before the message, with the messages from others after it counted. */
+export interface DoUnreadFromResult {
+  createdAt: number;
+  /** The visible channel message just before it, or null when it is the first. */
+  previousId: string | null;
+  count: number;
 }
 
 export interface DoLatestResult {

@@ -1,7 +1,7 @@
 import { schema, type Db } from "@big-brain/db";
 import type { ChatPerson, ChatPresence } from "@big-brain/types";
 import { BOT, BOT_ID, DEMO_PRESENCE, handleFor } from "./text";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { toRole } from "../../common/people";
 import { chunk } from "./ids";
 
@@ -69,6 +69,19 @@ export async function loadActiveChatPeople(db: Db, origin: string, demo: boolean
 }
 
 /** Active people as { id, name }, the candidates parseMentions matches handles against. */
+/** Live groups with their active members, for expanding "@leads" into people. Two queries. */
+export async function loadMentionGroups(db: Db): Promise<{ handle: string; memberIds: string[] }[]> {
+  const groups = await db.select({ id: schema.userGroups.id, handle: schema.userGroups.handle }).from(schema.userGroups).where(isNull(schema.userGroups.deletedAt)).all();
+  if (groups.length === 0) return [];
+  const members = await db
+    .select({ groupId: schema.userGroupMembers.groupId, userId: schema.userGroupMembers.userId })
+    .from(schema.userGroupMembers)
+    .innerJoin(schema.users, eq(schema.users.id, schema.userGroupMembers.userId))
+    .where(and(isNull(schema.userGroupMembers.removedAt), eq(schema.users.status, "active")))
+    .all();
+  return groups.map((x) => ({ handle: x.handle, memberIds: members.filter((m) => m.groupId === x.id).map((m) => m.userId) }));
+}
+
 export async function loadMentionCandidates(db: Db): Promise<{ id: string; name: string }[]> {
   return db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(eq(schema.users.status, "active")).all();
 }

@@ -21,3 +21,7 @@ Use [Lucide](https://lucide.dev) (ISC licence, free for commercial use) for ever
 ## Addendum (2026-11-21, voice)
 
 Decision V8 of the voice design and decision 0016 add a "Voice and video" group to the vocabulary: mic-off, video-off, headphones, headphone-off, screen-share, phone-off, phone, picture-in-picture-2, maximize, minimize, keyboard, music, arrow-right-left, audio-lines and gauge. The struck mic and camera drawn in the mockups are replaced by Lucide's own off icons. The decision itself is unchanged.
+
+## Addendum (2026-12-10, chat)
+
+Saved messages add one icon to the vocabulary: bookmark ("Saved messages"). The decision itself is unchanged.

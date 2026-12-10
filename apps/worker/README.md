@@ -7,7 +7,8 @@ The scheduler. It only holds the Cron Triggers: on each one it calls a job in th
 | Cron | Dhaka time | Jobs called |
 | --- | --- | --- |
 | `0 4 * * 5` | Friday 10:00 | `logbook-reminder` |
-| `*/5 * * * *` | every 5 minutes | `meeting-reminders`, `card-due` |
+| `* * * * *` | every minute | `meeting-alerts` |
+| `*/5 * * * *` | every 5 minutes | `meeting-reminders`, `chat-reminders`, `scheduled-messages`, `card-due` |
 | `0 18 * * *` | every day 00:00 | `housekeeping` (expired sessions, old push subscriptions and sent outbox rows) |
 
 The schedule is in `wrangler.jsonc` and the cron-to-job map is `JOBS` in `src/index.ts`. Keep them in step.

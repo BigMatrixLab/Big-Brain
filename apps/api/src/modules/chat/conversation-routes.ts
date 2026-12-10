@@ -1,4 +1,5 @@
 import { schema } from "@big-brain/db";
+import { parseChatSearch, type ChatSearchFilters } from "@big-brain/shared";
 import type { ChannelSummary, ChatMessageRecord, ChatPerson, ChatSearchHit } from "@big-brain/types";
 import { channelNameProblem } from "./text";
 import { chatSearchQuery, conversationMeInput, createConversationInput } from "@big-brain/validation";
@@ -13,7 +14,7 @@ import { parseBody, parseQuery } from "../../common/validate";
 import { newId } from "../../lib/ids";
 import { canRead, findMember, requireAccess, type ConversationRow, type MemberRow } from "./access";
 import { callConversation, isDemo } from "./do-client";
-import type { DoLatestResult } from "./do-types";
+import type { DoLatestResult, DoSearchFilter } from "./do-types";
 import { openDm } from "./dm";
 import { chunk } from "./ids";
 import { loadActiveChatPeople } from "./people";
@@ -80,17 +81,36 @@ conversationRoutes.get("/v1/conversations/people", async (c) => {
   return c.json(people.filter((p) => p.id !== viewer.id).sort((a, b) => a.name.localeCompare(b.name)));
 });
 
-function searchTerm(c: Context<AppEnv>): string {
-  const q = parseQuery(c, chatSearchQuery).q.trim();
-  if (q.length < 2) invalid("Type at least 2 characters to search.");
-  return q;
+/** The typed search: text plus filters (from:, in:, has:, is:, before:, after:). Needs text or at least one filter. */
+function searchQueryOf(c: Context<AppEnv>): ChatSearchFilters {
+  const parsed = parseChatSearch(parseQuery(c, chatSearchQuery).q);
+  if (!parsed.filtered && parsed.text.length < 2) invalid("Type at least 2 characters to search.");
+  if (parsed.filtered && parsed.text.length === 1) invalid("Type at least 2 characters to search, or only use filters.");
+  return parsed;
+}
+
+/** Who `from:` means: anyone whose name has a word starting with it, or whose handle it is. */
+async function authorIdsFor(c: Context<AppEnv>, names: string[]): Promise<string[]> {
+  const people = await loadActiveChatPeople(c.var.db, apiOrigin(c), isDemo(c.env));
+  const wanted = names.map((n) => n.toLowerCase());
+  return people.filter((p) => wanted.some((n) => p.handle.toLowerCase() === n || p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(n)))).map((p) => p.id);
 }
 
 /** Asks each conversation's Durable Object, newest hits first. */
-async function searchIn(c: Context<AppEnv>, viewer: Viewer, entries: ConvEntry[], q: string): Promise<ChatSearchHit[]> {
-  const summaries = await buildSummaries(c, viewer, entries);
+async function searchIn(c: Context<AppEnv>, viewer: Viewer, entries: ConvEntry[], search: ChatSearchFilters): Promise<ChatSearchHit[]> {
+  const inChannels = search.channels.length
+    ? entries.filter((e) => e.conv.kind !== "dm" && search.channels.some((n) => e.conv.name.toLowerCase() === n || e.conv.name.toLowerCase().startsWith(n)))
+    : entries;
+  const filter: DoSearchFilter = {
+    ...(search.from.length ? { authorIds: await authorIdsFor(c, search.from) } : {}),
+    ...(search.has.length ? { has: search.has } : {}),
+    ...(search.urgent ? { urgent: true } : {}),
+    ...(search.afterMs !== null ? { afterMs: search.afterMs } : {}),
+    ...(search.beforeMs !== null ? { beforeMs: search.beforeMs } : {}),
+  };
+  const summaries = await buildSummaries(c, viewer, inChannels);
   const lists = await Promise.all(
-    entries.map((e) => callConversation<ChatMessageRecord[]>(c, e.conv.id, viewer.id, { op: "search", q })),
+    inChannels.map((e) => callConversation<ChatMessageRecord[]>(c, e.conv.id, viewer.id, { op: "search", q: search.text, filter })),
   );
   const hits: ChatSearchHit[] = [];
   lists.forEach((records, i) => {
@@ -103,7 +123,7 @@ async function searchIn(c: Context<AppEnv>, viewer: Viewer, entries: ConvEntry[]
 // Registered before /:id so "search" is not taken for a conversation id.
 conversationRoutes.get("/v1/conversations/search", async (c) => {
   const viewer = requireViewer(c);
-  const q = searchTerm(c);
+  const q = searchQueryOf(c);
   // Each conversation is one Durable Object call, and a request may make 50 subrequests.
   const entries = (await readableEntries(c, viewer))
     .sort((a, b) => (b.conv.lastMessageAt ?? 0) - (a.conv.lastMessageAt ?? 0))
@@ -114,7 +134,22 @@ conversationRoutes.get("/v1/conversations/search", async (c) => {
 conversationRoutes.get("/v1/conversations/:id/search", async (c) => {
   const viewer = requireViewer(c);
   const access = await requireAccess(c, viewer, c.req.param("id"));
-  return c.json(await searchIn(c, viewer, [{ conv: access.conv, member: access.member }], searchTerm(c)));
+  return c.json(await searchIn(c, viewer, [{ conv: access.conv, member: access.member }], searchQueryOf(c)));
+});
+
+const FILE_KINDS = { images: "image", documents: "document", links: "link" } as const;
+
+/** The channel Files tab: one kind at a time, newest first, 50 per page. `before` is the previous page's `nextBefore`. */
+conversationRoutes.get("/v1/conversations/:id/files", async (c) => {
+  const viewer = requireViewer(c);
+  const access = await requireAccess(c, viewer, c.req.param("id"));
+  const kind = FILE_KINDS[(c.req.query("type") ?? "") as keyof typeof FILE_KINDS];
+  if (!kind) invalid("Choose images, documents or links.");
+  const before = c.req.query("before") ? Date.parse(c.req.query("before") as string) : NaN;
+  const filter: DoSearchFilter = { has: [kind], ...(Number.isNaN(before) ? {} : { beforeMs: before }) };
+  const items = await callConversation<ChatMessageRecord[]>(c, access.conv.id, viewer.id, { op: "search", q: "", filter });
+  const last = items[items.length - 1];
+  return c.json({ items, nextBefore: items.length >= SEARCH_HITS && last ? last.createdAt : null });
 });
 
 async function activeUserIds(c: Context<AppEnv>, ids: string[]): Promise<Set<string>> {
@@ -203,15 +238,17 @@ conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
   const { conv, member } = await requireAccess(c, viewer, c.req.param("id"));
   const input = await parseBody(c, conversationMeInput);
   const now = Date.now();
-  const changes: Partial<Pick<MemberRow, "muted" | "clearClutter">> = {};
-  if (input.muted !== undefined) changes.muted = input.muted;
+  const changes: Partial<Pick<MemberRow, "muted" | "notifyLevel" | "clearClutter">> = {};
+  // Muted and the level are one setting: muted means "nothing", and unmuting goes back to the default.
+  const level = input.notifyLevel ?? (input.muted === undefined ? undefined : input.muted ? "nothing" : "all");
+  if (level !== undefined) Object.assign(changes, { notifyLevel: level, muted: level === "nothing" });
   if (input.clearClutter !== undefined) changes.clearClutter = input.clearClutter;
   await c.var.db
     .insert(m)
     .values({ ...defaultRow(conv.id, viewer.id, now), ...changes })
     .onConflictDoUpdate({ target: [m.conversationId, m.userId], set: { ...changes, leftAt: null } });
   const updated: MemberRow = { ...(member ?? ({ ...defaultRow(conv.id, viewer.id, now), lastReadMessageId: null, leftAt: null } as MemberRow)), ...changes };
-  if (input.muted === undefined) return c.json({ clearClutter: updated.clearClutter });
+  if (level === undefined) return c.json({ clearClutter: updated.clearClutter });
   return c.json((await buildSummaries(c, viewer, [{ conv, member: updated }]))[0]);
 });
 

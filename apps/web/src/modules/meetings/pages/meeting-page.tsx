@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Calendar, Download, FileText, List, ListChecks, Pencil, Users, Video, X } from "lucide-react";
+import { Calendar, Download, FileText, Image, List, ListChecks, Pencil, Users, Video, X } from "lucide-react";
 import type { Meeting, MeetingActionItem, PersonRef } from "@big-brain/types";
 import { ApiError } from "@big-brain/api-client";
 import { dhakaDayKey, formatDateTime } from "@big-brain/shared";
@@ -17,6 +17,8 @@ import { ActionItems } from "../components/action-items";
 import { CancelDialog } from "../components/cancel-dialog";
 import { InviteeList, peopleSummary } from "../components/invitee-list";
 import { MeetingFormSheet } from "../components/meeting-form-sheet";
+import { PosterPanel } from "../components/poster-panel";
+import { roomIdFromLink } from "@/modules/voice/lib/room-link";
 import { NotesEditor } from "../components/notes-editor";
 import { CancelledTag, RepeatLabel, TimingTag } from "../components/meeting-tags";
 import { useNow } from "../components/use-debounced";
@@ -180,6 +182,12 @@ function MeetingView({ meeting, setMeeting }: { meeting: Meeting; setMeeting: Se
               onSaved={(notes) => setMeeting((m) => ({ ...m, notes, hasNotes: notes.text.trim().length > 0 }))}
             />
           </Panel>
+
+          {permissions.canEditNotes && roomIdFromLink(meeting.link) ? (
+            <Panel title="Waiting-room poster" headingLevel={2} icon={Image}>
+              <PosterPanel meetingId={meeting.id} title={meeting.title} start={meeting.start} />
+            </Panel>
+          ) : null}
 
           <Panel
             title="Action items"

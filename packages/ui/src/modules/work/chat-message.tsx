@@ -4,6 +4,9 @@ import {
   Check,
   CheckCheck,
   CircleAlert,
+  Bookmark,
+  AlarmClock,
+  Mail,
   Clock,
   Columns3,
   Copy,
@@ -12,8 +15,10 @@ import {
   MessageSquare,
   Pencil,
   Pin,
+  Quote,
   Reply,
   RotateCcw,
+  Share2,
   SmilePlus,
   Trash2,
 } from "lucide-react";
@@ -25,7 +30,7 @@ import { Button } from "../../actions/button";
 import { IconButton } from "../../actions/icon-button";
 import { useTouchReveal } from "./chat-message-touch";
 import { MessageAttachments, type MessageAttachmentsProps } from "./chat-message-attachments";
-import { MessageText, type MessageMention } from "./message-text";
+import { MessageText, type MessageCard, type MessageMention } from "./message-text";
 import { WorkMenu, useWorkMenu, type WorkMenuItem } from "./work-menu";
 import type { WorkAttachment, WorkPerson } from "./types";
 
@@ -92,6 +97,8 @@ export interface ChatMessageProps {
   currentUserId?: string;
   /** Show the role badge after the name. Default true. */
   showRole?: boolean;
+  /** Cards named in the text, drawn as chips (see MessageText). */
+  cards?: Record<string, MessageCard>;
   /** Keep the tools showing (specimens). They also show on hover and keyboard focus. */
   hovered?: boolean;
   onToggleReaction?: (messageId: string, emoji: string) => void;
@@ -101,6 +108,18 @@ export interface ChatMessageProps {
   onReply?: (messageId: string) => void;
   /** Link to the thread when it has its own address. */
   threadHref?: string;
+  /** Quotes this message in the next one. Shown in the More menu. */
+  onQuote?: (messageId: string) => void;
+  /** Saves or unsaves this message. Shown in the More menu when `saved` is known. */
+  onToggleSaved?: (messageId: string, saved: boolean) => void;
+  /** Whether the viewer saved this message. Leave undefined where saving is not offered. */
+  saved?: boolean;
+  /** Opens the reminder dialog for this message. Shown in the More menu. */
+  onRemind?: (messageId: string) => void;
+  /** Marks the channel unread from this message. Shown in the More menu. */
+  onMarkUnread?: (messageId: string) => void;
+  /** Sends a copy of this message to another conversation. Shown in the More menu. */
+  onForward?: (messageId: string) => void;
   onPin?: (messageId: string, pinned: boolean) => void;
   onCopyLink?: (messageId: string) => void;
   /** Makes a card from this message (project channels). Shown in the More menu. */
@@ -131,9 +150,16 @@ export function ChatMessage({
   hovered,
   onToggleReaction,
   onAddReaction,
+  cards,
   onReply,
   threadHref,
   onPin,
+  onQuote,
+  onForward,
+  onMarkUnread,
+  onRemind,
+  onToggleSaved,
+  saved,
   onCopyLink,
   onCreateCard,
   onEdit,
@@ -204,6 +230,11 @@ export function ChatMessage({
   const moreItems: WorkMenuItem[] = [
     ...(onReply ? [{ id: "reply", label: "Reply in thread", icon: Reply }] : []),
     ...(onAddReaction ? [{ id: "react", label: "Add reaction", icon: SmilePlus }] : []),
+    ...(onQuote ? [{ id: "quote", label: "Quote in reply", icon: Quote }] : []),
+    ...(onForward ? [{ id: "forward", label: "Forward message", icon: Share2 }] : []),
+    ...(onToggleSaved && saved !== undefined ? [{ id: "save", label: saved ? "Remove from saved" : "Save message", icon: Bookmark }] : []),
+    ...(onRemind ? [{ id: "remind", label: "Remind me", icon: AlarmClock }] : []),
+    ...(onMarkUnread ? [{ id: "unread", label: "Mark as unread", icon: Mail }] : []),
     ...(onPin ? [{ id: "pin", label: message.pinned ? "Unpin message" : "Pin message", icon: Pin }] : []),
     ...(onCopyLink ? [{ id: "copy", label: "Copy link", icon: Copy }] : []),
     ...(onCreateCard ? [{ id: "card", label: "Create card", icon: Columns3 }] : []),
@@ -216,6 +247,11 @@ export function ChatMessage({
   const onMore = (id: string) => {
     if (id === "reply") onReply?.(message.id);
     else if (id === "react") onAddReaction?.(message.id);
+    else if (id === "quote") onQuote?.(message.id);
+    else if (id === "forward") onForward?.(message.id);
+    else if (id === "save") onToggleSaved?.(message.id, !saved);
+    else if (id === "remind") onRemind?.(message.id);
+    else if (id === "unread") onMarkUnread?.(message.id);
     else if (id === "pin") onPin?.(message.id, !message.pinned);
     else if (id === "copy") onCopyLink?.(message.id);
     else if (id === "card") onCreateCard?.(message.id);
@@ -376,6 +412,7 @@ export function ChatMessage({
             mentions={message.mentions}
             currentUserId={currentUserId}
             onMentionClick={onMentionClick}
+            cards={cards}
           />
           {message.editedAt && (
             <span

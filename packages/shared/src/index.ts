@@ -8,5 +8,7 @@ export * from "./card-references";
 export * from "./search";
 export * from "./document-items";
 export * from "./chat-categories";
+export * from "./chat-search-query";
 export * from "./message-text";
 export * from "./poll";
+export * from "./log-book-suggestion";

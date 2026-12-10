@@ -83,3 +83,12 @@ export type MeetingActionItemPatchBody = z.infer<typeof meetingActionItemPatchSc
 /** Body of POST /meetings/:id/action-items/:itemId/card. Without a lane the card goes to the board's first lane. */
 export const meetingActionItemCardSchema = z.object({ listId: idString.optional() });
 export type MeetingActionItemCardBody = z.infer<typeof meetingActionItemCardSchema>;
+
+/** The poster is one HTML page of at most 400,000 characters (a few pictures inline as data URIs fit). */
+export const POSTER_HTML_LIMIT = 400_000;
+export const meetingPosterSchema = z.object({
+  html: z
+    .string()
+    .min(20, "The poster file looks empty. Choose the HTML file the AI made.")
+    .max(POSTER_HTML_LIMIT, "Keep the poster under 400 KB. Use smaller pictures or fewer of them."),
+});

@@ -257,3 +257,36 @@ describe("meetings: busy check", () => {
     expect((await call("POST", "/api/v1/meetings/busy", { as: "usr_misbah", body: { personIds: ["usr_nadia"], start: t.start, end: t.end } })).status).toBe(403);
   });
 });
+
+describe("meetings: waiting-room poster", () => {
+  const html = "<!doctype html><html><body><h1>Town hall</h1></body></html>";
+
+  it("lets only the organizer, Lead and Admins upload, and everyone invited read it", async () => {
+    expect((await json<{ html: string | null }>("GET", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_misbah" })).html).toBeNull();
+    expect((await call("PUT", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_misbah", body: { html } })).status).toBe(403);
+    expect((await call("PUT", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_nadia", body: { html } })).status).toBe(403);
+    const saved = await json<{ html: string }>("PUT", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_rafi", body: { html } });
+    expect(saved.html).toBe(html);
+    expect((await json<{ html: string }>("GET", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_misbah" })).html).toBe(html);
+  });
+
+  it("refuses an empty or oversized file", async () => {
+    expect((await call("PUT", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_rafi", body: { html: "<p>" } })).status).toBe(400);
+    expect((await call("PUT", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_rafi", body: { html: "x".repeat(400_001) } })).status).toBe(400);
+  });
+
+  it("removes it, and one poster serves every occurrence of a series", async () => {
+    expect((await call("DELETE", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_misbah" })).status).toBe(403);
+    expect((await call("DELETE", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_rafi" })).status).toBe(204);
+    expect((await json<{ html: string | null }>("GET", "/api/v1/meetings/mtg_ledger_design/poster", { as: "usr_rafi" })).html).toBeNull();
+    const t = future(5);
+    const first = await json<Meeting>("POST", "/api/v1/meetings", {
+      as: "usr_farhan",
+      body: { title: "Weekly sync", ...t, ...room, inviteeIds: ["usr_misbah"], recurrence: { frequency: "weekly", interval: 1, until: null, count: 4 } },
+    });
+    await json("PUT", `/api/v1/meetings/${first.id}/poster`, { as: "usr_farhan", body: { html } });
+    const next = (await json<MeetingSummary[]>("GET", "/api/v1/me/meetings?range=upcoming", { as: "usr_farhan" })).find((m) => m.title === "Weekly sync" && m.id !== first.id);
+    expect(next).toBeDefined();
+    expect((await json<{ html: string }>("GET", `/api/v1/meetings/${next?.id}/poster`, { as: "usr_misbah" })).html).toBe(html);
+  });
+});

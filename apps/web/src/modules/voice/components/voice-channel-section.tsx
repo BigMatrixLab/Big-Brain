@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Lock, Volume2 } from "lucide-react";
+import { Lock, Timer, Volume2 } from "lucide-react";
 import type { VoiceChannel } from "@big-brain/types";
 import { cx } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { formatTime } from "@big-brain/shared";
+import { channelMeetingState, formatCountdown } from "../lib/poster";
 import { useViewer } from "@/shared/session/viewer";
 import { canMovePeople, usePersonDrop } from "../lib/person-drag";
 import { onChannelsChanged, usePushedPresence } from "../lib/presence";
@@ -71,12 +72,37 @@ export function VoiceChannelRow({ channel, active, inside, liveCount }: { channe
       <Volume2 className="bb-ico" aria-hidden />
       <span className="bb-vc-ch__name">{channel.name}</span>
       {channel.inviteOnly ? <Lock className="bb-ico bb-vc-ch__lock" aria-label="Only chosen people" /> : null}
-      {meeting ? (
-        <span className="bb-vc-ch__meet" title={`Meeting: ${meeting.title}`}>
-          {meetingOn ? "Meeting now" : formatTime(meeting.start)}
-        </span>
-      ) : null}
+      {meeting ? <MeetingChip title={meeting.title} start={meeting.start} /> : null}
       <span className="bb-vc-word">{off ? "Off" : count === 0 ? "Empty" : count}</span>
     </Link>
+  );
+}
+
+/**
+ * The meeting booked in a voice channel. More than 10 minutes ahead it shows the start time. From the first join alert
+ * (10 minutes before) it counts down second by second, and at the start it says "Meeting now".
+ */
+function MeetingChip({ title, start }: { title: string; start: string }) {
+  const startMs = Date.parse(start);
+  const [now, setNow] = useState(() => Date.now());
+  const state = channelMeetingState(startMs, now);
+  const counting = state.kind === "countdown";
+  useEffect(() => {
+    // A tick a second while counting down; otherwise often enough to switch to the countdown on time.
+    const t = setInterval(() => setNow(Date.now()), counting ? 1000 : 15_000);
+    return () => clearInterval(t);
+  }, [counting]);
+  if (state.kind === "countdown") {
+    return (
+      <span className="bb-vc-ch__meet is-soon" title={`Meeting: ${title}`}>
+        <Timer className="bb-ico" aria-hidden />
+        Starts in {formatCountdown(state.msLeft)}
+      </span>
+    );
+  }
+  return (
+    <span className="bb-vc-ch__meet" title={`Meeting: ${title}`}>
+      {state.kind === "now" ? "Meeting now" : formatTime(start)}
+    </span>
   );
 }

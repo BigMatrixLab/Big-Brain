@@ -36,12 +36,13 @@ describe("voice mock", () => {
     await expect(api.voice.join("lng_scriptor", joinInput("device-0002"))).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("no longer joins or lists text channel rooms, and leaves out DMs the viewer cannot read", async () => {
-    await expect(api.voice.join("ch_scriptor", joinInput("device-0001"))).rejects.toMatchObject({ code: "invalid_input" });
-    expect((await api.voice.room("ch_scriptor")).joinProblem).toMatch(/meeting rooms/);
+  it("joins a text channel as a huddle, lists it, and leaves out DMs the viewer cannot read", async () => {
+    expect((await api.voice.room("ch_scriptor")).joinProblem).toBeNull();
     const rooms = await api.voice.rooms(["ch_scriptor", "dm_misbah_nadia", "dm_ayesha_nadia"]);
-    expect(rooms.map((r) => r.roomId)).toEqual(["dm_misbah_nadia"]);
-    await expect(api.voice.join("dm_ayesha_nadia", joinInput("device-0001"))).rejects.toMatchObject({ code: "forbidden" });
+    expect(rooms.map((r) => r.roomId)).toEqual(["ch_scriptor", "dm_misbah_nadia"]);
+    const joined = await api.voice.join("ch_scriptor", joinInput("device-0001"));
+    expect(joined.room.devices.some((d) => d.userId === "usr_misbah")).toBe(true);
+    await expect(api.voice.join("dm_ayesha_nadia", joinInput("device-0003"))).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("applies the two-device rule on join", async () => {

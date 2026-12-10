@@ -9,6 +9,8 @@ import {
   setHand,
   stageAction,
   callLine,
+  huddleEndLine,
+  huddleStartLine,
   canChat,
   deviceLabel,
   emptyRoom,
@@ -102,8 +104,11 @@ export class VoiceRoom extends DurableObject<Env> {
 
   async admit(meta: RoomMeta, input: JoinInput): Promise<{ room: VoiceRoomState; handedOff: string[] }> {
     await this.setMeta(meta);
+    const starting = isEmpty(this.data);
     const { handedOff } = join(this.data, input, Date.now());
     await this.commit();
+    // The first person into a channel's room starts a huddle: one line in the channel, once.
+    if (starting && meta.kind === "channel" && meta.conversationId) await this.postCallLine(meta.conversationId, input.person.id, huddleStartLine(input.person.name));
     return { room: this.state(), handedOff };
   }
 
@@ -255,7 +260,9 @@ export class VoiceRoom extends DurableObject<Env> {
       const { lengthMs, peak } = reset(this.data, Date.now());
       // The call ended: its chat goes with it.
       await this.clearChat();
-      if (this.meta?.kind === "dm" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, lengthMs);
+      if (this.meta?.kind === "dm" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, callLine(lengthMs));
+      // A huddle in a channel: say how long it lasted.
+      if (this.meta?.kind === "channel" && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, huddleEndLine(lengthMs));
     }
     await this.ctx.storage.put("room", this.data);
     const state = this.state();
@@ -305,10 +312,10 @@ export class VoiceRoom extends DurableObject<Env> {
   }
 
   /** "Call, 12 minutes" in the DM. Never fails the leave. */
-  private async postCallLine(conversationId: string, viewerId: string, lengthMs: number): Promise<void> {
+  private async postCallLine(conversationId: string, viewerId: string, text: string): Promise<void> {
     try {
       const stub = this.env.CONVERSATIONS.get(this.env.CONVERSATIONS.idFromName(conversationId));
-      const body = { op: "system", event: "call", text: callLine(lengthMs), conversationId, viewerId, origin: this.env.APP_URL, demo: this.env.SEED_DEMO === "1" };
+      const body = { op: "system", event: "call", text, conversationId, viewerId, origin: this.env.APP_URL, demo: this.env.SEED_DEMO === "1" };
       await stub.fetch("https://conversation/rpc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     } catch (e) {
       console.error("Call line failed", e instanceof Error ? e.message : "unknown");

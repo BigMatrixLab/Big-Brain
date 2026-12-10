@@ -4,7 +4,9 @@ import { filterNotes, groupNotes } from "./note-filter";
 
 const person = { id: "u1", name: "Ayesha", role: "member", avatarUrl: undefined } as unknown as ProjectNoteSummary["author"];
 function note(id: string, title: string, preview: string, pinned: boolean, updatedAt: string): ProjectNoteSummary {
-  return { id, title, preview, pinned, author: person, updatedBy: person, createdAt: updatedAt, updatedAt, editableByOthers: false, canEdit: true, canManage: true };
+  return { id, title, preview, pinned, author: person, updatedBy: person, createdAt: updatedAt, updatedAt, editableByOthers: false,
+    locked: false,
+    visibleTo: [], canEdit: true, canManage: true };
 }
 const NOTES = [
   note("a", "Kickoff agenda", "Budget and timeline", false, "2026-11-01T00:00:00Z"),

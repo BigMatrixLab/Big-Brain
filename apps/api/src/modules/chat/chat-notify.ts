@@ -9,13 +9,14 @@ import type { WriteMeta } from "./do-types";
 
 /*
  * Notifications for a new message: mentions and @everyone, direct messages and
- * thread replies. Muted members get none. A person gets one notification per
+ * thread replies. People who chose "all messages" for a channel also get one for every message there. Muted members get none. A person gets one notification per
  * message, the strongest first: mention, then thread reply, then direct message.
  */
 
 export interface MemberLite {
   userId: string;
   muted: boolean;
+  notifyLevel: "all" | "mentions" | "nothing";
 }
 
 function preview(text: string, hasFiles: boolean, mediaLabel: string | undefined): string {
@@ -52,16 +53,34 @@ export async function messageNotifications(
   }
   const mentioned = new Set(open(mentionAudience));
   const items: BatchItem<"sqlite">[] = [];
-  const send = async (kind: "mention" | "thread_reply" | "direct_message", recipients: string[], title: string) => {
+  const send = async (kind: "mention" | "thread_reply" | "direct_message" | "channel_message" | "urgent_message", recipients: string[], title: string) => {
     if (recipients.length === 0) return;
     items.push(...(await notifyItems(db, env, { recipientIds: recipients, kind, title, body, link, actorId: author.id, push: true })));
   };
 
+  // Urgent goes to everyone who can see the message and ignores their level and mute. They get this one notification instead of the usual ones.
+  if (meta.urgent) {
+    let everyone: string[];
+    if (conv.kind === "company" && !audience) {
+      everyone = (await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.status, "active")).all()).map((u) => u.id);
+    } else {
+      everyone = [...memberIds];
+    }
+    const recipients = [...new Set(everyone)].filter((id) => id !== author.id && (!audience || audience.has(id)));
+    await send("urgent_message", recipients, `${author.name} sent an urgent message${where}`);
+    return items;
+  }
   if (conv.kind === "dm") {
     await send("direct_message", open(memberIds), `${author.name} sent you a message`);
     return items;
   }
   await send("mention", [...mentioned], `${author.name} mentioned you${where}`);
-  await send("thread_reply", open(meta.threadParticipantIds).filter((id) => !mentioned.has(id)), `${author.name} replied in a thread${where}`);
+  const replied = new Set(open(meta.threadParticipantIds).filter((id) => !mentioned.has(id)));
+  await send("thread_reply", [...replied], `${author.name} replied in a thread${where}`);
+  // "All messages": everyone who asked for it, except those already told about this one above. Thread-only replies are not channel messages.
+  if (meta.inChannel) {
+    const everyMessage = members.filter((mm) => mm.notifyLevel === "all").map((mm) => mm.userId);
+    await send("channel_message", open(everyMessage).filter((id) => !mentioned.has(id) && !replied.has(id)), `${author.name} wrote${where}`);
+  }
   return items;
 }

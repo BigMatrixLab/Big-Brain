@@ -1,4 +1,5 @@
 import { schema } from "@big-brain/db";
+import { sql } from "drizzle-orm";
 import type { PersonRef, ProjectNote, ProjectNoteSummary } from "@big-brain/types";
 import { refOrPlaceholder } from "../../common/people";
 import { isAdmin } from "../../common/permissions";
@@ -23,6 +24,16 @@ export function shouldMergeHistory(newest: { editedBy: string; editedAt: number 
 export const PREVIEW_LENGTH = 160;
 /** How much of the body the list query reads: enough to fill a preview after the marks are stripped. */
 export const PREVIEW_SOURCE = 800;
+
+/** Whether the viewer may read the note. A locked note is for its author and the people they chose, nobody else. */
+export function canSeeNote(viewer: Pick<Viewer, "id">, note: Pick<NoteRow, "createdBy" | "visibleTo">): boolean {
+  return !note.visibleTo || note.createdBy === viewer.id || note.visibleTo.includes(viewer.id);
+}
+
+/** SQL form of canSeeNote, for the list. */
+export function visibleNoteSql(viewerId: string) {
+  return sql`(${schema.projectNotes.visibleTo} IS NULL OR ${schema.projectNotes.createdBy} = ${viewerId} OR EXISTS (SELECT 1 FROM json_each(${schema.projectNotes.visibleTo}) WHERE json_each.value = ${viewerId}))`;
+}
 
 /** The author, Admins and Superadmins may delete a note and change who can edit it, while the project is open. */
 export function canManageNote(viewer: Viewer, access: ProjectAccess, note: Pick<NoteRow, "createdBy">): boolean {
@@ -63,6 +74,8 @@ export function noteSummary(viewer: Viewer, access: ProjectAccess, row: NoteRow,
     updatedAt: new Date(row.updatedAt).toISOString(),
     updatedBy: refOrPlaceholder(refs, row.updatedBy),
     editableByOthers: row.editableByOthers,
+    locked: row.visibleTo !== null,
+    visibleTo: row.visibleTo && row.createdBy === viewer.id ? row.visibleTo : [],
     canEdit: canEditNote(viewer, access, row),
     canManage: canManageNote(viewer, access, row),
   };

@@ -178,12 +178,12 @@ export class VoiceEngine {
 
   // ---------- Join and leave ----------
 
-  async join(roomId: string, userId: string, options: { camera?: boolean } = {}): Promise<boolean> {
+  async join(roomId: string, userId: string, options: { camera?: boolean; muted?: boolean } = {}): Promise<boolean> {
     if (this.snap.roomId && this.snap.roomId !== roomId) await this.leave();
     if (this.snap.roomId === roomId && this.snap.phase !== "idle") return true;
     this.userId = userId;
     const prefs = getPrefs();
-    this.set({ ...IDLE, phase: "joining", roomId, deviceId: localDeviceId(), muted: prefs.joinMuted });
+    this.set({ ...IDLE, phase: "joining", roomId, deviceId: localDeviceId(), muted: options.muted ?? prefs.joinMuted });
     audioContext();
     try {
       try {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ChannelDetail, ChannelSummary, ChatMessagePage } from "@big-brain/types";
+import type { ChannelDetail, ChannelSummary, ChatMessagePage, ChatNotifyLevel } from "@big-brain/types";
 import { useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { mergeRecords } from "../lib/chat-view";
@@ -46,6 +46,29 @@ export function useConversationSettings({
               .then((s) => {
                 setDetail((d) => ({ ...d, muted: s.muted }));
                 onSummary({ id: channelId, muted: s.muted });
+              })
+              .catch(() => undefined);
+          },
+        });
+      })
+      .catch((e: unknown) => toast({ tone: "danger", title: "Could not change notifications", description: e instanceof Error ? e.message : undefined }));
+  };
+
+  const setNotifyLevel = (level: ChatNotifyLevel) => {
+    const previous = detail.notifyLevel;
+    api.chat
+      .setNotifyLevel(channelId, level)
+      .then((summary) => {
+        setDetail((d) => ({ ...d, muted: summary.muted, notifyLevel: summary.notifyLevel }));
+        onSummary({ id: channelId, muted: summary.muted, notifyLevel: summary.notifyLevel });
+        toast({
+          title: level === "all" ? `Notifying for all messages in ${title}` : level === "mentions" ? `Notifying for mentions only in ${title}` : `${title} muted`,
+          onUndo: () => {
+            api.chat
+              .setNotifyLevel(channelId, previous)
+              .then((s) => {
+                setDetail((d) => ({ ...d, muted: s.muted, notifyLevel: s.notifyLevel }));
+                onSummary({ id: channelId, muted: s.muted, notifyLevel: s.notifyLevel });
               })
               .catch(() => undefined);
           },
@@ -102,5 +125,5 @@ export function useConversationSettings({
     }
   };
 
-  return { toggleMute, toggleClutter, changeArchived, archiving };
+  return { toggleMute, setNotifyLevel, toggleClutter, changeArchived, archiving };
 }

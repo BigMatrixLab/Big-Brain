@@ -11,6 +11,8 @@ import { cancelMeeting, checkAssignee, checkDueDate, findItem, newRecord, notesW
 // ---------- Mock ----------
 
 export function mockMeetingsApi(): MeetingsApi {
+  const posters = new Map<string, { html: string; updatedAt: string }>();
+  const keyOf = (id: string) => visible(id).seriesId ?? visible(id).id;
   return {
     ...mockMeetingCards((id) => {
       const m = visible(id);
@@ -48,6 +50,27 @@ export function mockMeetingsApi(): MeetingsApi {
         if (text.length > 20_000) invalid("Keep the notes under 20,000 characters.", { fields: { notes: "Shorten the notes." } });
         m.notes = { text, updatedAt: new Date(clock()).toISOString(), updatedById: who.id };
         return { text, updatedAt: m.notes.updatedAt, updatedBy: ref(who.id) };
+      }),
+
+    poster: (id) =>
+      mockWrite(() => {
+        const row = posters.get(keyOf(id));
+        return { html: row?.html ?? null, updatedAt: row?.updatedAt ?? null };
+      }),
+
+    savePoster: (id, html) =>
+      mockWrite(() => {
+        notesWriter(id, "the poster");
+        if (html.length < 20 || html.length > 400_000) invalid("Choose the HTML file the AI made, under 400 KB.", { fields: { html: "Choose a valid poster file." } });
+        const row = { html, updatedAt: new Date(clock()).toISOString() };
+        posters.set(keyOf(id), row);
+        return row;
+      }),
+
+    removePoster: (id) =>
+      mockWrite(() => {
+        notesWriter(id, "the poster");
+        posters.delete(keyOf(id));
       }),
 
     addActionItem: (id, input) =>

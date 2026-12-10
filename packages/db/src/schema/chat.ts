@@ -52,6 +52,8 @@ export const conversationMembers = sqliteTable(
     /** An unread message mentions the person or @everyone. */
     mentioned: integer("mentioned", { mode: "boolean" }).notNull().default(false),
     muted: integer("muted", { mode: "boolean" }).notNull().default(false),
+    /** What this person is told about: every message, only mentions, replies and DMs (the default), or nothing. `muted` is true exactly when this is "nothing". */
+    notifyLevel: text("notify_level", { enum: ["all", "mentions", "nothing"] }).notNull().$defaultFn(() => "all" as const),
     clearClutter: integer("clear_clutter", { mode: "boolean" }).notNull().default(false),
     joinedAt: integer("joined_at").notNull(),
     leftAt: integer("left_at"),
@@ -79,8 +81,11 @@ export const savedMessages = sqliteTable(
     messageId: text("message_id").notNull(),
     savedAt: integer("saved_at").notNull(),
     deletedAt: integer("deleted_at"),
+    /** The first 200 characters, kept so the Saved list loads from one table. Emptied when the message is deleted. */
+    excerpt: text("excerpt").notNull().default(""),
+    authorName: text("author_name").notNull().default(""),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.messageId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.messageId] }), index("saved_messages_user_idx").on(t.userId, t.savedAt)],
 );
 
 /** A Superadmin's export of a conversation. Written with an audit_log row in the same batch. */
@@ -110,3 +115,95 @@ export const chatCategories = sqliteTable("chat_categories", {
   updatedAt: integer("updated_at").notNull(),
   deletedAt: integer("deleted_at"),
 });
+
+/** How many urgent messages a person sent on a Dhaka day. The limit is 5 a day, so urgent keeps meaning something. */
+export const urgentUses = sqliteTable(
+  "urgent_uses",
+  {
+    userId: text("user_id").notNull(),
+    day: text("day").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);
+
+/** "Remind me": a note, or a message to come back to, at a time. Sent by the 5 minute job, so the time can be a few minutes late. */
+export const chatReminders = sqliteTable(
+  "chat_reminders",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    conversationId: text("conversation_id"),
+    messageId: text("message_id"),
+    note: text("note").notNull().default(""),
+    /** The first 140 characters of the message, kept so the list and the notification need no Durable Object call. */
+    excerpt: text("excerpt").notNull().default(""),
+    remindAt: integer("remind_at").notNull(),
+    sentAt: integer("sent_at"),
+    canceledAt: integer("canceled_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("chat_reminders_due_idx").on(t.sentAt, t.remindAt), index("chat_reminders_user_idx").on(t.userId, t.remindAt)],
+);
+
+/** A message written now and posted later by the 5 minute job (text only). Only its author sees it until it is sent. */
+export const scheduledMessages = sqliteTable(
+  "scheduled_messages",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    conversationId: text("conversation_id").notNull(),
+    text: text("text").notNull(),
+    sendAt: integer("send_at").notNull(),
+    sentAt: integer("sent_at"),
+    canceledAt: integer("canceled_at"),
+    /** Set when it could not be sent (no longer allowed to post, channel archived). `failure` says why. */
+    failedAt: integer("failed_at"),
+    failure: text("failure"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("scheduled_messages_due_idx").on(t.sentAt, t.sendAt), index("scheduled_messages_user_idx").on(t.userId, t.sendAt)],
+);
+
+/** A named set of people that can be mentioned as `@handle` ("leads", "lab-team"). Anyone may create and change groups. */
+export const userGroups = sqliteTable(
+  "user_groups",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** Lowercase, after the "@". Unique among live groups. */
+    handle: text("handle").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
+  },
+  (t) => [uniqueIndex("user_groups_handle_idx").on(t.handle).where(sql`${t.deletedAt} IS NULL`)],
+);
+
+export const userGroupMembers = sqliteTable(
+  "user_group_members",
+  {
+    groupId: text("group_id").notNull(),
+    userId: text("user_id").notNull(),
+    addedAt: integer("added_at").notNull(),
+    /** Set when the person is taken out; a person added again clears it. */
+    removedAt: integer("removed_at"),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.userId] }), index("user_group_members_user_idx").on(t.userId)],
+);
+
+/** What a web address looks like (title, description, site), fetched once by the API and kept 7 days. `found` is 0 for a page with no preview, kept 1 day so it is not asked again. */
+export const linkPreviews = sqliteTable(
+  "link_previews",
+  {
+    url: text("url").primaryKey(),
+    title: text("title"),
+    description: text("description"),
+    siteName: text("site_name"),
+    found: integer("found").notNull(),
+    fetchedAt: integer("fetched_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (t) => [index("link_previews_expires_idx").on(t.expiresAt)],
+);

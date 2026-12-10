@@ -14,6 +14,8 @@ export const projectNotes = sqliteTable(
     pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
     /** The author sets it: other members may edit the text (true) or only read it (false, the default). */
     editableByOthers: integer("editable_by_others", { mode: "boolean" }).notNull().default(false),
+    /** Locked note: JSON array of the member ids who may see it, besides the author. Null: every project member (and Admins). */
+    visibleTo: text("visible_to", { mode: "json" }).$type<string[] | null>(),
     /** Goes up by one on every edit; a stale editor is refused. */
     version: integer("version").notNull().default(1),
     createdBy: text("created_by").notNull(),

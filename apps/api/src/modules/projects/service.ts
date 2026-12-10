@@ -1,5 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
-import { and, asc, between, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, between, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { conflict, forbidden, notFound } from "../../common/errors";
 import { isAdmin } from "../../common/permissions";
 import type { Viewer } from "../../common/session";
@@ -87,6 +87,64 @@ export async function cardsCompletedBy(db: Db, userId: string, fromMs: number, t
     .orderBy(asc(schema.cards.completedAt))
     .all();
   return rows;
+}
+
+/** Where a card stands in the usual flow: worked on, waiting for a Lead or Overseer, or approved. */
+export type CardStage = "progress" | "review" | "done";
+
+/** To do (and any lane that is neither working, review nor done) gives null: it is not work yet. */
+export function stageOfLane(lane: { name: string; isDone: boolean }): CardStage | null {
+  if (lane.isDone) return "done";
+  if (/review/i.test(lane.name)) return "review";
+  if (/progress|doing|working/i.test(lane.name)) return "progress";
+  return null;
+}
+
+export interface LogBookCard {
+  reference: string;
+  title: string;
+  projectName: string;
+  stage: CardStage;
+  /** Who moved a Done card out of review, as the card records it. Null unless the stage is done. */
+  approvedBy: string | null;
+}
+
+/**
+ * The cards a person is assigned to that are in progress, in review or done, for the Log Book import. Done cards
+ * count in the week they were approved; the others as long as they existed by the end of that week. To do is left out.
+ */
+export async function cardsForLogBook(db: Db, userId: string, fromMs: number, toMs: number): Promise<LogBookCard[]> {
+  const rows = await db
+    .select({
+      reference: schema.cards.reference,
+      title: schema.cards.title,
+      projectName: schema.projects.name,
+      laneName: schema.lists.name,
+      isDone: schema.lists.isDone,
+      completedBy: schema.cards.completedBy,
+    })
+    .from(schema.cards)
+    .innerJoin(schema.cardAssignees, and(eq(schema.cardAssignees.cardId, schema.cards.id), eq(schema.cardAssignees.userId, userId)))
+    .innerJoin(schema.lists, eq(schema.lists.id, schema.cards.listId))
+    .innerJoin(schema.projects, eq(schema.projects.id, schema.cards.projectId))
+    .where(
+      and(
+        isNull(schema.cards.archivedAt),
+        lte(schema.cards.createdAt, toMs),
+        or(and(eq(schema.lists.isDone, true), between(schema.cards.completedAt, fromMs, toMs)), eq(schema.lists.isDone, false)),
+      ),
+    )
+    .orderBy(asc(schema.cards.completedAt), asc(schema.cards.updatedAt))
+    .limit(60)
+    .all();
+  const names = await userStatuses(db, rows.flatMap((r) => (r.completedBy ? [r.completedBy] : [])));
+  const out: LogBookCard[] = [];
+  for (const r of rows) {
+    const stage = stageOfLane({ name: r.laneName, isDone: r.isDone });
+    if (!stage) continue;
+    out.push({ reference: r.reference, title: r.title, projectName: r.projectName, stage, approvedBy: stage === "done" && r.completedBy ? (names.get(r.completedBy)?.name ?? null) : null });
+  }
+  return out;
 }
 
 // ---------- Internal helpers for this module's routes ----------

@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { ArrowLeft, ChevronDown, CircleAlert, Copy, Ellipsis, History, List, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
 import { formatDateTime, formatRelative } from "@big-brain/shared";
-import type { ProjectNote } from "@big-brain/types";
+import type { PersonRef, ProjectNote } from "@big-brain/types";
 import { Avatar, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, useToast } from "@big-brain/ui";
 import { ApiError } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
@@ -9,7 +9,9 @@ import { useResource } from "@/shared/data/use-resource";
 import { toggleTask } from "@/shared/markdown/markdown-toggle";
 import { outline } from "@/shared/markdown/markdown-outline";
 import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
+import { LockControl, LockedBadge } from "./note-lock";
 import { ShareBadge, ShareMenu } from "./note-meta";
+import { useViewer } from "@/shared/session/viewer";
 import { withoutLeadingTitle } from "./note-text";
 
 export interface ReaderProps {
@@ -23,6 +25,8 @@ export interface ReaderProps {
   /** The note changed here (pin, share, task tick): the list should refresh. */
   onChanged: () => void;
   onDeleted: (note: ProjectNote) => void;
+  /** The project's members, for choosing who can see a locked note. */
+  people: PersonRef[];
 }
 
 function TableOfContents({ source }: { source: string }) {
@@ -59,8 +63,9 @@ function TableOfContents({ source }: { source: string }) {
   );
 }
 
-export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHistory, onChanged, onDeleted }: ReaderProps) {
+export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHistory, onChanged, onDeleted, people }: ReaderProps) {
   const { toast } = useToast();
+  const viewerId = useViewer().viewer.id;
   const res = useResource(() => api.projects.notes.get(projectId, noteId), [projectId, noteId, refreshKey]);
   const saving = useRef(false);
 
@@ -91,7 +96,7 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
   }
   const note = res.data;
 
-  async function patch(change: { pinned?: boolean; editableByOthers?: boolean }, onFail?: () => void) {
+  async function patch(change: { pinned?: boolean; editableByOthers?: boolean; visibleTo?: string[] | null }, onFail?: () => void) {
     try {
       const updated = await api.projects.notes.update(projectId, note.id, { ...change, expectedVersion: note.version });
       res.setData(updated);
@@ -155,6 +160,11 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
           Back to notes
         </Button>
         {note.canManage ? <ShareMenu editableByOthers={note.editableByOthers} onChange={(others) => void patch({ editableByOthers: others })} /> : <ShareBadge note={note} />}
+        {note.author.id === viewerId ? (
+          <LockControl note={note} people={people} onChange={(visibleTo) => patch({ visibleTo })} />
+        ) : note.locked ? (
+          <LockedBadge />
+        ) : null}
         <span className="ml-auto" />
         <ReaderActions note={note} onEdit={() => onEdit(note)} onCopy={copy} onHistory={() => onHistory(note)} onPin={() => patch({ pinned: !note.pinned })} onDelete={remove} />
       </div>

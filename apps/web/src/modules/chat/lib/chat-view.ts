@@ -55,6 +55,8 @@ export interface PendingMessage {
   poll?: SendPollInput;
   /** Secret message: who can see it. */
   secretTo?: string[];
+  /** Urgent: notifies everyone who can see it. */
+  urgent?: boolean;
 }
 
 export const DELETED_TEXT = "Message deleted";

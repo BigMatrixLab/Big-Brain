@@ -1,4 +1,5 @@
 import { chunk } from "../modules/chat/ids";
+import type { DoSearchFilter } from "../modules/chat/do-types";
 
 /*
  * SQL for one conversation's Durable Object storage (docs/08-database, "Chat").
@@ -25,6 +26,8 @@ export type MessageRow = {
   created_at: number;
   /** Secret messages: JSON array of the person ids who can see it (the author included). Null for everyone. */
   audience: string | null;
+  /** 1 when the author marked it urgent: it reaches everyone however they set notifications. */
+  urgent: number;
 };
 
 export type ReactionRow = { message_id: string; user_id: string; emoji: string; reacted_at: number };
@@ -35,7 +38,7 @@ CREATE TABLE IF NOT EXISTS messages (
   body TEXT NOT NULL, mentions TEXT NOT NULL DEFAULT '[]', mentions_everyone INTEGER NOT NULL DEFAULT 0,
   is_emoji_only INTEGER NOT NULL DEFAULT 0, is_bot INTEGER NOT NULL DEFAULT 0, media TEXT,
   attachments TEXT NOT NULL DEFAULT '[]', thread_root_id TEXT, also_in_channel INTEGER NOT NULL DEFAULT 0,
-  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL, audience TEXT
+  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL, audience TEXT, urgent INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS messages_created_idx ON messages (created_at, id);
 CREATE INDEX IF NOT EXISTS messages_thread_idx ON messages (thread_root_id, created_at);
@@ -57,7 +60,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 const COLUMNS =
-  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at, audience";
+  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at, audience, urgent";
 
 const IN_CHANNEL = "(thread_root_id IS NULL OR also_in_channel = 1)";
 
@@ -87,6 +90,7 @@ export class ConversationStore {
     // Older conversations were created before secret messages.
     const columns = this.sql.exec<{ name: string }>("PRAGMA table_info(messages)").toArray();
     if (!columns.some((c) => c.name === "audience")) this.sql.exec("ALTER TABLE messages ADD COLUMN audience TEXT");
+    if (!columns.some((c) => c.name === "urgent")) this.sql.exec("ALTER TABLE messages ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0");
   }
 
   getMeta(key: string): string | null {
@@ -116,9 +120,9 @@ export class ConversationStore {
 
   insert(m: MessageRow, emojiOnly: boolean): void {
     this.sql.exec(
-      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(19)})`,
+      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(20)})`,
       m.id, m.author_id, m.client_id, m.kind, m.system_event, m.body, m.mentions, m.mentions_everyone, m.is_bot,
-      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at, m.audience,
+      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at, m.audience, m.urgent,
       emojiOnly ? 1 : 0,
     );
   }
@@ -152,14 +156,57 @@ export class ConversationStore {
     return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} ORDER BY created_at DESC, id DESC LIMIT 1`, viewerId).toArray()[0];
   }
 
-  /** Case-insensitive text search, newest first. Deleted messages and system lines never match. */
-  search(q: string, limit: number, viewerId: string): MessageRow[] {
-    const like = `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
-    return this.sql
-      .exec<MessageRow>(
-        `SELECT ${COLUMNS} FROM messages WHERE deleted_at IS NULL AND kind != 'system' AND body LIKE ? ESCAPE '\\' AND ${VISIBLE} ORDER BY created_at DESC, id DESC LIMIT ?`,
-        like, viewerId, limit,
+  /** For "Mark as unread": the visible channel message before `row`, and how many from other people are at or after it. */
+  unreadFrom(row: MessageRow, viewerId: string): { previousId: string | null; count: number } {
+    const previous = this.sql
+      .exec<{ id: string }>(
+        `SELECT id FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT 1`,
+        viewerId, row.created_at, row.created_at, row.id,
       )
+      .toArray()[0];
+    const counted = this.sql
+      .exec<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM messages WHERE ${IN_CHANNEL} AND ${VISIBLE} AND deleted_at IS NULL AND kind != 'system' AND (author_id IS NULL OR author_id != ?) AND (created_at > ? OR (created_at = ? AND id >= ?))`,
+        viewerId, viewerId, row.created_at, row.created_at, row.id,
+      )
+      .toArray()[0];
+    return { previousId: previous?.id ?? null, count: counted?.n ?? 0 };
+  }
+
+  /**
+   * Case-insensitive text search, newest first, narrowed by the filters (who wrote it, what it has, when).
+   * Deleted messages and system lines never match. With no text, only the filters apply.
+   */
+  search(q: string, limit: number, viewerId: string, filter: DoSearchFilter = {}): MessageRow[] {
+    const where = ["deleted_at IS NULL", "kind != 'system'", VISIBLE];
+    const args: (string | number)[] = [viewerId];
+    if (q) {
+      where.push("body LIKE ? ESCAPE '\\'");
+      args.push(`%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
+    }
+    if (filter.authorIds) {
+      where.push(`author_id IN (${marks(filter.authorIds.length || 1)})`);
+      args.push(...(filter.authorIds.length ? filter.authorIds : [""]));
+    }
+    for (const has of filter.has ?? []) {
+      if (has === "file") where.push("attachments != '[]'");
+      else if (has === "image") where.push("attachments LIKE '%\"mimeType\":\"image/%'");
+      else if (has === "document") where.push("EXISTS (SELECT 1 FROM json_each(messages.attachments) WHERE json_extract(value, '$.mimeType') NOT LIKE 'image/%')");
+      else if (has === "link") where.push("(body LIKE '%http://%' OR body LIKE '%https://%')");
+      else if (has === "pinned") where.push("EXISTS (SELECT 1 FROM pins WHERE pins.message_id = messages.id AND pins.unpinned_at IS NULL)");
+      else where.push(`media LIKE '%"kind":"${has}"%'`);
+    }
+    if (filter.urgent) where.push("urgent = 1");
+    if (filter.afterMs !== undefined) {
+      where.push("created_at >= ?");
+      args.push(filter.afterMs);
+    }
+    if (filter.beforeMs !== undefined) {
+      where.push("created_at < ?");
+      args.push(filter.beforeMs);
+    }
+    return this.sql
+      .exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE ${where.join(" AND ")} ORDER BY created_at DESC, id DESC LIMIT ?`, ...args, limit)
       .toArray();
   }
 

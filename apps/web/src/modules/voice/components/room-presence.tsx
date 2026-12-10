@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Headphones, MicOff, Phone, Video } from "lucide-react";
 import type { VoicePresencePerson, VoiceRoomSummary } from "@big-brain/types";
-import { IconButton } from "@big-brain/ui";
+import { Button, IconButton } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
@@ -111,21 +111,42 @@ export function RoomPresence({ conversationId, summary }: { conversationId: stri
   );
 }
 
-/**
- * The conversation header's call buttons, for direct messages only. Text channels have no
- * room of their own: voice lives in the Voice channels list (Discord style, decided 25 Nov 2026).
- */
+/** How many people are in a channel's huddle, as last listed. Zero when none. Channels register through `useRoomPresence`. */
+export function useHuddleCount(conversationId: string): number {
+  return useSyncExternalStore(subscribe, () => rooms.get(conversationId)?.people.length ?? 0, () => 0);
+}
+
+/** The conversation header's call buttons: Start a call in a DM, Start or Join a huddle in a channel. */
 export function VoiceHeaderButtons({ conversationId, kind, archived }: { conversationId: string; kind: "project" | "company" | "private" | "dm"; archived: boolean }) {
-  const { snap, startCall } = useVoice();
+  const { snap, startCall, joinRoom, status } = useVoice();
   const router = useRouter();
-  if (archived || kind !== "dm") return null;
+  const huddle = kind !== "dm";
+  const listed = useRoomPresence([conversationId], huddle && !archived && !!status?.configured);
+  const waiting = listed.get(conversationId)?.people.length ?? 0;
+  if (archived) return null;
+  if (huddle && !status?.configured) return null;
   const inThisRoom = snap.roomId === conversationId && snap.phase !== "idle";
   if (inThisRoom) {
     return (
-      <Link className="bb-btn bb-btn--icon bb-btn--ghost" href={routes.voice(conversationId)} aria-label="Open the call" title="Open the call">
+      <Link className="bb-btn bb-btn--icon bb-btn--ghost" href={routes.voice(conversationId)} aria-label={huddle ? "Open the huddle" : "Open the call"} title={huddle ? "Open the huddle" : "Open the call"}>
         <Headphones className="bb-ico" aria-hidden />
       </Link>
     );
+  }
+  if (huddle) {
+    const go = () => {
+      router.push(routes.voice(conversationId), { scroll: false });
+      void joinRoom(conversationId);
+    };
+    if (waiting > 0) {
+      const people = `${waiting} ${waiting === 1 ? "person" : "people"}`;
+      return (
+        <Button size="sm" variant="secondary" icon={Headphones} aria-label={`Huddle in progress, ${people}. Join`} onClick={go}>
+          <span className="hidden sm:inline">Huddle, {people}. </span>Join
+        </Button>
+      );
+    }
+    return <IconButton label="Start a huddle" tooltip="Start a huddle: a voice room for this channel." icon={Headphones} onClick={go} />;
   }
   // One button for voice and video: the call starts with the camera off, and the camera button inside turns it on.
   // It opens the call at once, as the profile's Call button and Instant meeting do.
