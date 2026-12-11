@@ -222,6 +222,13 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-weeknav__step { padding-right: 8px; gap: 6px; }
   .bb-weeknav__step--next { padding: 6px 6px 6px 8px; }
   .bb-weeknav__dates { white-space: normal; }
+  /* The title and dates take a row of their own, so a long label (badge, dates) never runs under the step buttons. */
+  .bb-weeknav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .bb-weeknav__now { grid-column: 1 / -1; grid-row: 1; padding: 4px 4px 2px; }
+  .bb-weeknav__title { flex-wrap: wrap; justify-content: center; white-space: normal; }
+  .bb-weeknav__step { grid-row: 2; }
+  .bb-weeknav__step--prev { justify-self: stretch; }
+  .bb-weeknav__step--next { justify-self: stretch; justify-content: flex-end; }
 }
 [data-theme="fui"] .bb-weeknav { border-radius: 0; background: var(--hud-panel-raised); box-shadow: inset 3px 0 0 var(--accent); }
 [data-theme="fui"] .bb-weeknav__title { text-transform: uppercase; letter-spacing: 0.04em; font-weight: 640; }

@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Log Book: on phones the week switcher no longer overlaps. The week title and dates sit on their own row, with Previous and Next side by side below.
 - Chat: review fixes. Saving a channel from Export this channel is now recorded in the audit log, a very long channel says the file holds only the newest part, and CSV files open correctly in Excel with Bangla text. A secret reply no longer changes a public thread's reply count. A solo huddle no longer posts an end line, and a deleted channel's huddle cannot be joined.
 - Chat: new slash commands /remind (a reminder with a note), /meeting and /card (project channels), and a Commands item in the + menu that opens the list. The list now shows every command and scrolls. Notes: a new note can be locked from the editor's bar, not only after it is saved.
 - Chat: the empty message box now says "Type / for commands: poll, meme, gif, schedule" instead of repeating the channel name, and there is a new /meme command that opens the meme picker. /gif now opens the same picker for GIFs.
