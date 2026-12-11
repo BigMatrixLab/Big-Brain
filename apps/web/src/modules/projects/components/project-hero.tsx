@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import type { AnchorHTMLAttributes } from "react";
-import { AlarmClock, BookOpen, Calendar, CircleCheck, Columns3, FileText, History, LayoutDashboard, ListChecks, MessageSquare, ScrollText, Settings, Users, Wallet } from "lucide-react";
+import { AlarmClock, BookOpen, Calendar, CircleCheck, Columns3, FileText, History, LayoutDashboard, ListChecks, MessageSquare, ScrollText, Settings, UserCheck, Users, Wallet } from "lucide-react";
 
 import type { Board, CardSummary, Project } from "@big-brain/types";
-import { LinkTabs, MiniBars, MiniRanks, MiniSplit, StatCard, StatusTag, type LinkTabItem } from "@big-brain/ui";
+import { LinkTabs, MiniBars, MiniSplit, StatCard, StatusTag, type LinkTabItem } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageHeader, type PageCrumb } from "@/shell/page-header";
@@ -89,7 +89,7 @@ export function ProjectHeader({ project, current }: { project: Project; current:
 
 /**
  * The Overview tab's four stat cards, as on the Dashboard: Open cards by lane,
- * Overdue against on time, Done with a progress bar, Team by project role.
+ * Overdue against on time, Done with a progress bar, Your cards (yours, others', no owner).
  * Without a board it falls back to the project's own counts.
  */
 export function ProjectStats({ project, board }: { project: Project; board: Board | null }) {
@@ -101,12 +101,11 @@ export function ProjectStats({ project, board }: { project: Project; board: Boar
   const open = board ? total - done : project.openCardCount;
   const overdue = board ? cards.filter((c) => !isDone(c) && c.dueOn !== null && daysUntil(c.dueOn) < 0).length : project.overdueCardCount;
   const openLanes = (board?.lanes ?? []).filter((l) => !l.done);
-  const roles = (["lead", "overseer", "member"] as const).map((role) => ({
-    id: role,
-    label: role === "member" ? "Members" : role === "lead" ? "Leads" : "Overseer",
-    value: project.members.filter((m) => m.projectRole === role).length,
-    tone: role === "lead" ? ("attention" as const) : role === "overseer" ? ("success" as const) : ("muted" as const),
-  }));
+  // Open cards that are the viewer's, and open cards nobody owns yet. The Team section below already lists the people.
+  const { viewer } = useViewer();
+  const openCards = cards.filter((c) => !isDone(c));
+  const mine = openCards.filter((c) => c.assignees.some((a) => a.id === viewer.id)).length;
+  const unassigned = openCards.filter((c) => c.assignees.length === 0).length;
 
   return (
       <section aria-label="At a glance" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
@@ -173,12 +172,28 @@ export function ProjectStats({ project, board }: { project: Project; board: Boar
           }
         />
         <StatCard
-          label="Team"
-          value={project.members.length}
-          icon={Users}
+          label="Your cards"
+          value={mine}
+          icon={UserCheck}
           tone="muted"
-          footer={<span className="bb-muted">{plural(project.members.length, "person", "people")}</span>}
-          chart={<MiniRanks keepOrder showMore={false} max={project.members.length} label="Team by project role" rows={roles} />}
+          href={project.boards[0] ? projectSectionHref(project, "board") : undefined}
+          footer={
+            <span className="bb-muted">
+              {!board ? "No board yet" : unassigned > 0 ? `${unassigned} open ${unassigned === 1 ? "card has" : "cards have"} no owner` : "Every open card has an owner"}
+            </span>
+          }
+          chart={
+            open > 0 ? (
+              <MiniSplit
+                cells={20}
+                parts={[
+                  { id: "mine", label: "Yours", value: mine, tone: "success" },
+                  { id: "others", label: "Others", value: open - mine - unassigned, tone: "muted" },
+                  { id: "none", label: "No owner", value: unassigned, tone: "attention" },
+                ]}
+              />
+            ) : null
+          }
         />
       </section>
   );

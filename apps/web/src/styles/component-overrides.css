@@ -2436,3 +2436,15 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 @media (min-width: 768px) { .bb-rich--doc .bb-rich__bar { position: sticky; top: calc(var(--notes-stick, 0px) + var(--notes-bar)); z-index: 4; } }
 
 @media (prefers-reduced-motion: reduce) { .bb-notes__titlefield { transition: none; } }
+
+/* Phones: the page scrolls under the top bar. The Standard bar is clear at rest and nothing marks it
+   scrolled, so a long page title showed through the bar's own title and icons. Keep it frosted. */
+@media (max-width: 767px) {
+  .bb-statusbar {
+    /* !important: the theme's clear-at-rest toolbar rule sits in a later layer. */
+    background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    backdrop-filter: blur(16px) !important;
+    box-shadow: 0 0.5px 0 color-mix(in srgb, var(--text) 9%, transparent) !important;
+  }
+}
