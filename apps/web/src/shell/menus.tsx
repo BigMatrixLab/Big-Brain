@@ -9,6 +9,7 @@ import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { useShell } from "./shell-context";
 import { SHELL_KEYS } from "./storage";
+import { useInstallApp } from "@/shared/pwa/use-install-app";
 
 /** Placeholder until the feedback address is decided (HANDOFF.md, Still open). */
 export const FEEDBACK_MAILTO = "mailto:feedback@big-matrix.com?subject=Big-Matrix%20Ops%20feedback";
@@ -116,17 +117,18 @@ export function ProfileMenu({ variant = "full", className }: ProfileMenuProps) {
   return <Menu label={label} items={items} trigger={trigger} header={<AccountCard />} className="bb-menu--account" align={variant === "full" ? "start" : "end"} />;
 }
 
-/** Keyboard shortcuts, Install on iPhone, Send feedback. */
+/** Keyboard shortcuts, Install app, Send feedback. */
 export function HelpMenu() {
   const router = useRouter();
   const { open } = useShell();
+  const { installed, install } = useInstallApp();
   return (
     <Menu
       label="Help"
       align="end"
       items={[
         { id: "shortcuts", label: "Keyboard shortcuts", icon: Command, shortcut: "?", onSelect: () => open("shortcuts") },
-        { id: "install", label: "Install on iPhone", icon: Smartphone, description: "Needed for notifications on iPhone", onSelect: () => router.push(routes.installGuide) },
+        ...(installed ? [] : [{ id: "install", label: "Install app", icon: Smartphone, description: "Add it to your home screen. Needed for notifications on iPhone", onSelect: () => void install().then((done) => (done ? undefined : router.push(routes.installGuide))) }]),
         { id: "feedback", label: "Send feedback", icon: Mail, onSelect: () => window.location.assign(FEEDBACK_MAILTO) },
         ...(api.mode === "mock"
           ? [

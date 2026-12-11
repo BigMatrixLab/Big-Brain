@@ -12,6 +12,8 @@ import { FEEDBACK_MAILTO } from "./menus";
 import { useShell } from "./shell-context";
 import { Sheet } from "./sheet";
 import { useNavCount } from "./sidebar";
+import { getInstallPrompt } from "@/shared/pwa/install-prompt";
+import { useInstallApp } from "@/shared/pwa/use-install-app";
 
 /** Labels that get their own tab on phones, in order. The rest go under More. */
 const TAB_LABELS = ["Home", "Projects", "Chat", "Log Book"];
@@ -94,6 +96,7 @@ export function MoreSheet({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname() ?? "/";
   const { overlay, close } = useShell();
   const { more } = splitTabs(nav);
+  const { installed, install } = useInstallApp();
   const listRef = useRef<HTMLDivElement>(null);
   useGlide(listRef, ".bb-nav", overlay === "more");
 
@@ -110,10 +113,23 @@ export function MoreSheet({ nav }: { nav: NavItem[] }) {
       <div className="mx-4 border-t border-separator" />
       <ul className="m-0 flex list-none flex-col gap-0.5 p-2">
         <li>
-          <Link className="bb-nav" href={routes.installGuide} onClick={close}>
-            <Smartphone className="bb-ico" aria-hidden />
-            Install on iPhone
-          </Link>
+          {installed ? null : (
+            <Link
+              className="bb-nav"
+              href={routes.installGuide}
+              onClick={(e) => {
+                close();
+                // Android and desktop browsers install in one tap; iPhone follows the link to the guide.
+                if (getInstallPrompt()) {
+                  e.preventDefault();
+                  void install();
+                }
+              }}
+            >
+              <Smartphone className="bb-ico" aria-hidden />
+              Install app
+            </Link>
+          )}
         </li>
         <li>
           <a className="bb-nav" href={FEEDBACK_MAILTO}>
