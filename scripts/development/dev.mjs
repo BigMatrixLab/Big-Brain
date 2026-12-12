@@ -27,15 +27,21 @@ const vars = Object.fromEntries(
     .map((m) => [m[1], m[2]]),
 );
 
+// Windows sometimes reserves a port range that holds 8787 (Hyper-V, WSL; see `netsh interface ipv4 show
+// excludedportrange protocol=tcp`), and wrangler then says "Address already in use". BB_API_PORT=8899 pnpm dev
+// runs the API on another port; its own links (APP_URL) follow.
+const apiPort = process.env.BB_API_PORT ?? "8787";
+const apiArgs = ["exec", "wrangler", "dev", "--port", apiPort, ...(apiPort === "8787" ? [] : ["--var", `APP_URL:http://localhost:${apiPort}`])];
+
 const children = [
-  spawn(pnpm, ["exec", "wrangler", "dev", "--port", "8787"], { cwd: api, stdio: "inherit", shell: isWin }),
+  spawn(pnpm, apiArgs, { cwd: api, stdio: "inherit", shell: isWin }),
   spawn(pnpm, ["dev"], {
     cwd: web,
     stdio: "inherit",
     shell: isWin,
     env: {
       ...process.env,
-      NEXT_PUBLIC_API_URL: "http://localhost:8787/api",
+      NEXT_PUBLIC_API_URL: `http://localhost:${apiPort}/api`,
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: vars.VAPID_PUBLIC_KEY ?? "",
     },
   }),
