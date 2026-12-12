@@ -2437,7 +2437,6 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 
 @media (prefers-reduced-motion: reduce) { .bb-notes__titlefield { transition: none; } }
 
-<<<<<<< HEAD
 /* ---------- Settings > Signature (modules/settings/components/signature-section.tsx) ----------
    The signature on a sheet of paper as it prints (signing line, name and title under it), next to what it is for
    and the actions. The paper is always white with dark ink in both themes and modes, like the printed document. */
@@ -2484,7 +2483,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-sig__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
 
 @media (prefers-reduced-motion: reduce) { .bb-sig__paper, .bb-sig__drop { transition: none; } }
-=======
+
 /* Phones: the page scrolls under the top bar. The Standard bar is clear at rest and nothing marks it
    scrolled, so a long page title showed through the bar's own title and icons. Keep it frosted. */
 @media (max-width: 767px) {
@@ -2496,4 +2495,3 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
     box-shadow: 0 0.5px 0 color-mix(in srgb, var(--text) 9%, transparent) !important;
   }
 }
->>>>>>> 5968cd71c90c698c9bd49793772cc88d70cc63a9
