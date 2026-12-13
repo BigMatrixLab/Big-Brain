@@ -83,6 +83,8 @@ export type NavSection = "Workspace" | "Operations" | "Admin" | "Account";
 
 export interface NavItem {
   label: string;
+  /** A shorter name where space is tight (the phone tab bar). Defaults to `label`. */
+  shortLabel?: string;
   href: string;
   icon: LucideIcon;
   /** The sidebar group the item sits in. */
@@ -101,7 +103,7 @@ export const mainNav: NavItem[] = [
   { label: "Dashboard", href: routes.dashboard, icon: LayoutDashboard, minLevel: "admin", section: "Workspace" },
   { label: "Approvals", href: routes.approvals, icon: ListChecks, minLevel: "superadmin", match: ["/approvals/"], section: "Workspace" },
   { label: "Projects", href: routes.projects, icon: FolderKanban, section: "Workspace" },
-  { label: "Chat", href: routes.chat(), icon: MessageSquare, section: "Workspace" },
+  { label: "Communications", shortLabel: "Chat", href: routes.chat(), icon: MessageSquare, section: "Workspace" },
   { label: "Meetings", href: routes.meetings, icon: Calendar, section: "Workspace" },
   { label: "Log Book", href: routes.logBook, icon: BookOpen, match: ["/logbook/"], section: "Operations" },
   { label: "Leave Request", href: routes.leave, icon: CalendarCheck, match: ["/leave/"], section: "Operations" },

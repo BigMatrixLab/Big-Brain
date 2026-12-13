@@ -4,7 +4,7 @@
 export const GO_TO_KEYS: Record<string, string> = {
   h: "Home",
   p: "Projects",
-  c: "Chat",
+  c: "Communications",
   l: "Log Book",
 };
 

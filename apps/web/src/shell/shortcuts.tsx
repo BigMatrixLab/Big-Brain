@@ -88,7 +88,7 @@ const GROUPS: { title: string; rows: ShortcutRow[] }[] = [
     rows: [
       { label: "Home", sequence: ["G", "H"] },
       { label: "Projects", sequence: ["G", "P"] },
-      { label: "Chat", sequence: ["G", "C"] },
+      { label: "Communications", sequence: ["G", "C"] },
       { label: "Log Book", sequence: ["G", "L"] },
     ],
   },
