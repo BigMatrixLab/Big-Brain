@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Columns3, List, Plus, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Columns3, List, Plus, Undo2, UserCog } from "lucide-react";
 import type { FundOpportunity } from "@big-brain/types";
 import { dhakaDayKey, FUND_STAGE_HINT, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
 import { Button, EmptyState, type KanbanCardData, KanbanLane, type KanbanLaneAction, type KanbanLaneRef, Note, SegmentedControl, useLaneReorder, useToast } from "@big-brain/ui";
@@ -11,7 +11,10 @@ import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
-import { NoAccess, PageError, RequireLevel } from "@/shell/states";
+import { NoAccess, PageError } from "@/shell/states";
+import { canUseFundTracker } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
+import { AccessDialog } from "../components/access-dialog";
 import { ApproveModal, RejectModal } from "../components/decision-modals";
 import { OpportunityFormModal } from "../components/opportunity-form-modal";
 import { OpportunitySheet } from "../components/opportunity-sheet";
@@ -20,18 +23,18 @@ import { byLane, laneTotal, summarize } from "../lib/tracker-view";
 import { useAppearance } from "@/shared/theme/theme-provider";
 import { useQueryParams } from "@/shared/nav/use-query-params";
 
-/** Fund tracker: funding calls from Found to Approved (opens a fund in Finance) or Rejected. Superadmin only. */
+/**
+ * Fund tracker: funding calls from Found to Approved (opens a fund in Finance) or Rejected. Superadmins, and the
+ * people a Superadmin gives it to with Access; approving stays with Superadmins.
+ */
 export default function FundTrackerPage() {
-  return (
-    <RequireLevel level="superadmin" fallback={<TrackerNoAccess />}>
-      <Tracker />
-    </RequireLevel>
-  );
+  const { viewer } = useViewer();
+  return canUseFundTracker(viewer) ? <Tracker /> : <TrackerNoAccess />;
 }
 
 function TrackerNoAccess() {
   usePageTitle("Fund tracker");
-  return <NoAccess>The Fund tracker is limited to Superadmins.</NoAccess>;
+  return <NoAccess>The Fund tracker is for Superadmins and the people they give it to. Ask a Superadmin if you need it.</NoAccess>;
 }
 
 type View = "board" | "table";
@@ -73,6 +76,9 @@ function Tracker() {
   const openCard = (id: string | null) => updateParams({ card: id });
   const [sheetVersion, setSheetVersion] = useState(0);
   const fui = useAppearance().theme === "fui";
+  // Superadmins approve calls and choose who else uses the tracker.
+  const superadmin = useViewer().can("superadmin");
+  const [accessOpen, setAccessOpen] = useState(false);
   const [view, setView] = useState<View>("board");
   useEffect(() => setView(readView()), []);
   const changeView = (next: View) => {
@@ -130,7 +136,11 @@ function Tracker() {
       toast({ tone: "info", title: "This call is approved", description: "Its fund is open in Finance. Close the fund there instead." });
       return;
     }
-    if (toLane === "approved") return setApproving(card);
+    if (toLane === "approved") {
+      if (superadmin) return setApproving(card);
+      toast({ tone: "info", title: "A Superadmin approves calls", description: "Approving opens a fund in Finance. Move it to Applied and let a Superadmin know." });
+      return;
+    }
     if (toLane === "rejected" && card.stage !== "rejected") return setRejecting(card);
     try {
       replace(await api.fundTracker.move(card.id, { stage: toLane as "found" | "applying" | "applied" | "rejected", index }));
@@ -168,9 +178,26 @@ function Tracker() {
         breadcrumbs={[{ label: "Finance", href: routes.finance }]}
         description="Funding calls from found to approved. Approving a call opens it as a fund in Finance."
         actions={
-          <Button variant="solid" icon={Plus} onClick={() => setEditing("new")}>
-            Add call
-          </Button>
+          <>
+            {superadmin ? (
+              <Button icon={UserCog} onClick={() => setAccessOpen(true)}>
+                Access
+              </Button>
+            ) : null}
+            <Button variant="solid" icon={Plus} onClick={() => setEditing("new")}>
+              Add call
+            </Button>
+          </>
+        }
+      />
+      <AccessDialog
+        open={accessOpen}
+        onClose={() => setAccessOpen(false)}
+        onSaved={(next) =>
+          toast({
+            tone: "success",
+            title: next.people.length ? `${next.people.length} ${next.people.length === 1 ? "person has" : "people have"} access` : "Only Superadmins have access",
+          })
         }
       />
       {board.status === "error" ? (

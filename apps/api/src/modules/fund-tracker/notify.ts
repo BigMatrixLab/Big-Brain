@@ -5,8 +5,8 @@ import type { Env } from "../../env";
 
 /**
  * Notification, email and push rows telling one person funding calls were handed to them: one row each of
- * them, however many calls (1 query, for their email). Nothing when they gave it to themselves. Only
- * Superadmins can open the Fund tracker, so anyone else gets the news with no link.
+ * them, however many calls (1 query, for their email). Nothing when they gave it to themselves. Someone who
+ * cannot open the Fund tracker (access.ts) gets the news with no link.
  */
 export async function fundCallAssignedItems(
   db: Db,

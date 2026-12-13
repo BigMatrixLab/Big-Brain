@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import { kickDispatcher, notifyItems } from "../../common/notify";
 import type { AppEnv } from "../../env";
 import { registerJob } from "../jobs/routes";
+import { opensTracker } from "./access";
 
 /*
  * Deadline reminders for funding calls (job "fund-deadlines", every 5 minutes from apps/worker).
@@ -62,11 +63,12 @@ export async function fundDeadlines(c: Context<AppEnv>): Promise<Record<string, 
   // Everyone on these calls' teams, and every Superadmin, in one query: active people only.
   const teamOf = (o: (typeof due)[number]["o"]) => [...new Set([o.ownerId ?? "", ...(o.assigneeIds ?? [])].filter(Boolean))];
   const people = await db
-    .select({ id: schema.users.id, level: schema.users.permissionLevel })
+    .select({ id: schema.users.id, level: schema.users.permissionLevel, access: schema.users.fundTrackerAccess })
     .from(schema.users)
     .where(and(eq(schema.users.status, "active"), or(eq(schema.users.permissionLevel, "superadmin"), inArray(schema.users.id, due.flatMap(({ o }) => teamOf(o))))))
     .all();
   const levelOf = new Map(people.map((p) => [p.id, p.level]));
+  const opens = new Set(people.filter((p) => opensTracker(p.level, p.access)).map((p) => p.id));
   const superadmins = people.filter((p) => p.level === "superadmin").map((p) => p.id);
 
   const items: BatchItem<"sqlite">[] = [];
@@ -77,10 +79,10 @@ export async function fundDeadlines(c: Context<AppEnv>): Promise<Record<string, 
     const link = `/fund-tracker/?card=${encodeURIComponent(o.id)}`;
     const body = `${o.funder} · ${formatTaka(o.amountPoisha)} · closes ${formatDayKey(o.closesOn ?? today)}`;
     const text = `${title}.\n\n${body}\nStage: ${o.stage === "found" ? "Found" : "Applying"}\n`;
-    // Only Superadmins can open the Fund tracker; everyone else gets the reminder without the link.
+    // People who can open the Fund tracker get the link; everyone else gets the reminder without it.
     const groups = [
-      { ids: recipients.filter((id) => levelOf.get(id) === "superadmin"), link, text: `${text}\nOpen it: ${c.env.APP_URL ?? ""}${link}\n` },
-      { ids: recipients.filter((id) => levelOf.get(id) !== "superadmin"), link: null, text },
+      { ids: recipients.filter((id) => opens.has(id)), link, text: `${text}\nOpen it: ${c.env.APP_URL ?? ""}${link}\n` },
+      { ids: recipients.filter((id) => !opens.has(id)), link: null, text },
     ];
     for (const g of groups) {
       if (!g.ids.length) continue;

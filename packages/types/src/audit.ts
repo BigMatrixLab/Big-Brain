@@ -33,6 +33,7 @@ export type AuditAction =
   | "finance.fund_created"
   | "finance.fund_edited"
   | "finance.opportunity_approved"
+  | "finance.fund_tracker_access_changed"
   | "finance.transaction_created"
   | "finance.transaction_edited"
   | "finance.transaction_voided"
@@ -97,7 +98,7 @@ export type AuditAction =
 /** The area an action belongs to, for the action filter. */
 export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "leave" | "documents" | "other";
 
-export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "user_group" | "voice_room" | "clip" | "project_file" | "project_folder" | "project_note" | "trash" | "audit";
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "user_group" | "voice_room" | "clip" | "fund_tracker" | "project_file" | "project_folder" | "project_note" | "trash" | "audit";
 
 export interface AuditTarget {
   type: AuditTargetType;

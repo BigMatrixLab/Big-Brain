@@ -33,6 +33,8 @@ export const users = sqliteTable(
     avatarFileId: text("avatar_file_id"),
     /** A Superadmin's uploaded signature image (a file id). Null when none. */
     signatureFileId: text("signature_file_id"),
+    /** A Superadmin let this person use the Fund tracker (Superadmins always can). Migration 0037. */
+    fundTrackerAccess: integer("fund_tracker_access", { mode: "boolean" }).notNull().default(false),
     roleId: text("role_id").notNull(),
     permissionLevel: text("permission_level", { enum: ["member", "admin", "superadmin"] }).notNull(),
     status: text("status", { enum: ["invited", "active", "deactivated"] }).notNull(),

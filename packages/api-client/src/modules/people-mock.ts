@@ -3,6 +3,7 @@ import type { AppearancePrefs, NotificationChannel, Role } from "@big-brain/type
 import { entities } from "../mock/fixtures";
 import { conflict, invalid, mockList, mockRead, mockShellRead, mockWrite, newId, notFound, nowIso } from "../mock/transport";
 import { recordAudit } from "./audit";
+import { mockFundTrackerGranted } from "./fund-tracker";
 import { mockOffboarding, mockRunScheduledDeactivations } from "./people-offboarding";
 import { mockPeopleHub, type PeopleMockInternals } from "./people-hub";
 import type { PeopleApi } from "./people";
@@ -71,7 +72,11 @@ export function mockPeopleApi(): PeopleApi {
   return {
     ...mockPeopleHub(hubInternals()),
     ...mockOffboarding(hubInternals()),
-    me: () => mockShellRead(() => toPerson(me())),
+    me: () =>
+      mockShellRead(() => {
+        const person = toPerson(me());
+        return mockFundTrackerGranted(person.id) && person.level !== "superadmin" ? { ...person, fundTrackerAccess: true } : person;
+      }),
     list: () => mockList(() => live().map(toPerson), () => []),
     get: (id) => mockRead(() => toPerson(find(id))),
     entities: () => mockList(() => entities, () => []),

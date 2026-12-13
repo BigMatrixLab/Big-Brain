@@ -118,3 +118,15 @@ export interface AddFundOpportunityFileInput {
   /** The uploaded file. `file` (a Blob) is uploaded by the client first and never sent as JSON. */
   file: { name: string; sizeBytes: number; contentType: string; fileId?: string; file?: Blob };
 }
+
+/** Who uses the Fund tracker besides Superadmins (GET and PUT /v1/fund-tracker/access, Superadmins only). */
+export interface FundTrackerAccess {
+  /** People a Superadmin gave the Fund tracker to, by name. */
+  people: PersonRef[];
+  /** Everyone it can be given to: active Members and Admins, by name. Superadmins always have it. */
+  candidates: PersonRef[];
+}
+
+export interface FundTrackerAccessInput {
+  userIds: string[];
+}

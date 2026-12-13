@@ -108,7 +108,8 @@ export const mainNav: NavItem[] = [
   { label: "Log Book", href: routes.logBook, icon: BookOpen, match: ["/logbook/"], section: "Operations" },
   { label: "Leave Request", href: routes.leave, icon: CalendarCheck, match: ["/leave/"], section: "Operations" },
   { label: "Finance", href: routes.finance, icon: Wallet, match: ["/finance/"], section: "Operations" },
-  { label: "Fund tracker", href: routes.fundTracker, icon: PiggyBank, minLevel: "superadmin", match: ["/fund-tracker/"], section: "Operations" },
+  // Superadmins, and the people a Superadmin gives it to (see navFor).
+  { label: "Fund tracker", href: routes.fundTracker, icon: PiggyBank, match: ["/fund-tracker/"], section: "Operations" },
   { label: "Documents", href: routes.documents, icon: FileText, match: ["/documents/"], section: "Operations" },
   { label: "People", href: routes.people, icon: Users, minLevel: "admin", match: ["/people/"], section: "Admin" },
   { label: "Audit log", href: routes.audit, icon: History, minLevel: "superadmin", section: "Admin" },
@@ -128,7 +129,13 @@ export function navFor(person: Person): NavItem[] {
       if (item.label === "Log Book" && person.logBookExempt) return { ...item, href: routes.logBookTeam };
       return item;
     })
-    .filter((item) => !(item.label === "Log Book" && person.logBookExempt && !hasLevel(person, "admin")));
+    .filter((item) => !(item.label === "Log Book" && person.logBookExempt && !hasLevel(person, "admin")))
+    .filter((item) => item.label !== "Fund tracker" || canUseFundTracker(person));
+}
+
+/** Superadmins, and anyone a Superadmin gave the Fund tracker to. The API checks it again on every call. */
+export function canUseFundTracker(person: Person): boolean {
+  return hasLevel(person, "superadmin") || person.fundTrackerAccess === true;
 }
 
 /** True when `pathname` belongs to the nav item. */

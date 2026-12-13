@@ -67,6 +67,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "finance.fund_created": { label: "Fund added", icon: Landmark, category: "finance" },
   "finance.fund_edited": { label: "Fund details changed", icon: Pencil, category: "finance" },
   "finance.opportunity_approved": { label: "Funding call approved", icon: Landmark, category: "finance" },
+  "finance.fund_tracker_access_changed": { label: "Fund tracker access changed", icon: Landmark, category: "finance" },
   "finance.transaction_created": { label: "Transaction added", icon: Wallet, category: "finance" },
   "finance.transaction_edited": { label: "Transaction edited", icon: Pencil, category: "finance" },
   "finance.transaction_voided": { label: "Transaction voided", icon: CircleX, category: "finance" },

@@ -22,6 +22,7 @@ const viewerOf = async (id: string): Promise<Viewer> => {
     twoFactorEnabled: u.twoFactorEnabled,
     mustChangePassword: false,
     logbookExempt: false,
+    fundTrackerAccess: u.fundTrackerAccess,
   };
 };
 

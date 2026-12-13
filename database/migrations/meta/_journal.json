@@ -260,6 +260,13 @@
       "when": 1797709873216,
       "tag": "0036_project_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1797796273216,
+      "tag": "0037_fund_tracker_access",
+      "breakpoints": true
     }
   ]
 }

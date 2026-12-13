@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Fund tracker: Superadmins choose who else uses it. Access on the Fund tracker page lists the Members and Admins who have it; add or remove people and save. Those people see Fund tracker in their sidebar and can add calls, edit them, move them between lanes, attach files and archive them; their reminders and handover notices now link to the call. Approving a call (it opens a fund in Finance) and choosing who has access stay with Superadmins. Changes are in the audit log. New column `user.fund_tracker_access` (migration 0037).
 - Layout: on phones the top bar now has a frosted background, so a long page title no longer shows through it while you scroll.
 - Projects: the Overview no longer shows a Team card (the Team section below lists the people). It now shows Your cards: how many open cards are yours, others', or have no owner.
 - Install: the menu item is now "Install app" instead of "Install on iPhone". On Android and in Chrome or Edge it opens the browser's install prompt in one tap; on iPhone it opens the step by step guide. It is hidden once the app is installed.

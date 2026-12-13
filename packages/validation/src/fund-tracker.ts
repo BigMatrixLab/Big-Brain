@@ -69,3 +69,8 @@ export const addFundOpportunityFileInput = z.object({
     fileId: idString.optional(),
   }),
 });
+
+/** Who may use the Fund tracker besides Superadmins: the whole list, replacing the old one. */
+export const fundTrackerAccessInput = z.object({
+  userIds: z.array(idString).max(200, "Give access to at most 200 people."),
+});
