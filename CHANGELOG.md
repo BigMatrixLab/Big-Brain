@@ -3,6 +3,8 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Layout: on phones the colour above the top bar and the amber strip under the bottom bar now match the bars (white in light mode, near black in dark mode). On an installed app the new colour appears after the app refreshes or is installed again.
+- Projects: deleting a Files folder no longer removes the folder record. It is marked deleted (with who and when) and hidden, like everything else. Apply migration 0038 on deploy.
 - Projects: on phones and tablets the Members list in Settings shows every person on the page instead of scrolling inside the card.
 - Projects: a new project's In progress lane no longer starts with a limit of 4 cards, so the lane count shows just the number of cards. A limit can still be set from the lane menu, and cleared by leaving it blank. Lanes in existing projects keep whatever limit they have.
 - Projects: Settings no longer breaks on phones. In Members, the project role select sits on its own row under the name instead of covering it, and the Archive project text and button stack with the button full width.

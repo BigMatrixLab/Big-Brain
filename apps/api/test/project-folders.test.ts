@@ -153,6 +153,11 @@ describe("deleting a folder", () => {
     const docs = await folder(KARIM, "Agreements");
     await json("POST", `/api/v1/projects/${P}/explorer/place`, { as: KARIM, body: { items: [{ kind: "document", id: "lib_03" }], folderId: docs.id } });
     expect(await json<ProjectFolderDeleted>("DELETE", `/api/v1/projects/${P}/folders/${docs.id}`, { as: KARIM })).toEqual({ folders: 1, files: 0, documents: 1 });
+    // Soft delete: the row stays, marked with who and when, and the folder is gone from the API.
+    const kept = await db().select().from(schema.projectFolders).where(eq(schema.projectFolders.id, docs.id)).get();
+    expect(kept?.deletedAt).toBeGreaterThan(0);
+    expect(kept?.deletedBy).toBe(KARIM);
+    expect((await call("PATCH", `/api/v1/projects/${P}/folders/${docs.id}`, { as: KARIM, body: { name: "Back" } })).status).toBe(404);
 
     const theirs = await folder(MISBAH, "Misbah's");
     await upload(MISBAH, "notes.txt", theirs.id);

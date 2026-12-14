@@ -131,7 +131,7 @@ routes.post("/v1/projects/:id/folders", async (c) => {
   const name = input.name.trim();
   assertNameFree(folders, parentId, name);
   const now = Date.now();
-  const row: FolderRow = { id: newId("pfd", now), projectId: access.projectId, parentId, name, createdBy: viewer.id, createdAt: now, updatedAt: now };
+  const row: FolderRow = { id: newId("pfd", now), projectId: access.projectId, parentId, name, createdBy: viewer.id, createdAt: now, updatedAt: now, deletedAt: null, deletedBy: null };
   await db.insert(schema.projectFolders).values(row);
   return c.json(folderView(row, { files: 0, documents: 0 }, 0), 201);
 });
@@ -239,7 +239,7 @@ routes.delete("/v1/projects/:id/folders/:folderId", async (c) => {
       IN_CHUNK,
     ).map((part) => db.update(schema.cardAttachments).set({ deletedAt: now }).where(inArray(schema.cardAttachments.id, part))),
     ...chunks(ids, IN_CHUNK).map((part) => db.delete(schema.projectFolderItems).where(and(eq(schema.projectFolderItems.projectId, access.projectId), inArray(schema.projectFolderItems.folderId, part)))),
-    ...chunks(ids, IN_CHUNK).map((part) => db.delete(schema.projectFolders).where(and(eq(schema.projectFolders.projectId, access.projectId), inArray(schema.projectFolders.id, part)))),
+    ...chunks(ids, IN_CHUNK).map((part) => db.update(schema.projectFolders).set({ deletedAt: now, deletedBy: viewer.id }).where(and(eq(schema.projectFolders.projectId, access.projectId), inArray(schema.projectFolders.id, part)))),
   ];
   if (files.length > 0) {
     const names = files.map((f) => f.name);

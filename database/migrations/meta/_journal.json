@@ -267,6 +267,13 @@
       "when": 1797796273216,
       "tag": "0037_fund_tracker_access",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1797882673216,
+      "tag": "0038_project_folders_soft_delete",
+      "breakpoints": true
     }
   ]
 }

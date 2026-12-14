@@ -190,6 +190,8 @@ export const projectFolders = sqliteTable(
     createdBy: text("created_by").notNull(),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
   },
   (t) => [index("project_folders_project_idx").on(t.projectId, t.parentId)],
 );
