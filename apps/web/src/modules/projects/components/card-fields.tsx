@@ -7,6 +7,8 @@ import { formatTime } from "@big-brain/shared";
 import { Avatar, Button, Chip, cx, DateField, dueStatus, Menu, Note, Select, StatusTag, TextArea } from "@big-brain/ui";
 import { dueOnToIso } from "../lib/board";
 import { PersonLink } from "@/shared/people/person-link";
+import { MarkdownField } from "@/shared/markdown/markdown-field";
+import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
 
 export type SaveCard = (input: CardUpdateInput) => Promise<CardDetail>;
 
@@ -297,7 +299,7 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
       <div className="flex flex-col gap-2">
         <span className="bb-label">Description</span>
         {card.description ? (
-          <p className="m-0 whitespace-pre-line text-[14px] leading-6">{card.description}</p>
+          <LazyMarkdownView source={card.description} />
         ) : (
           <Note size="small">No description.</Note>
         )}
@@ -306,12 +308,10 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
   }
 
   return (
-    <TextArea
+    <MarkdownField
       label="Description"
       placeholder="Add details, links and what done looks like"
       value={value}
-      rows={4}
-      maxRows={14}
       limit={10_000}
       onValueChange={(v) => {
         setValue(v);

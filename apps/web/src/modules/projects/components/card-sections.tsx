@@ -23,6 +23,9 @@ import { PersonLink } from "@/shared/people/person-link";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
 import { useDownloadFile } from "@/shared/files/use-download-file";
+import { FilePreviewDrawer } from "@/shared/files/file-preview-drawer";
+import { isPreviewableImage } from "@/shared/files/read-image-size";
+import { CardImageTile } from "./card-attachment-images";
 import { FileIcon } from "./bits";
 import { CardFilesPicker } from "./card-files-picker";
 import { useUploadQueue } from "./upload-queue";
@@ -230,6 +233,11 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
   const { toast } = useToast();
   const [picking, setPicking] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<CardDetail["attachments"][number] | null>(null);
+  // Pictures show as previews; every other kind of file stays in the list below them.
+  const images = card.attachments.filter((a) => a.fileId && isPreviewableImage(a.mimeType, a.name));
+  const others = card.attachments.filter((a) => !images.includes(a));
+  const downloadOf = (a: CardDetail["attachments"][number]) => void download(a.id, a.name, () => api.files.url(a.fileId as string, { download: true }));
   // The bytes go to a signed URL first, then the card records the file (and the project's Files with it).
   const queue = useUploadQueue(async (file) => {
     setCard(await api.projects.addAttachment(cardRef.current, { name: file.name, sizeBytes: file.size, mimeType: file.type, file }));
@@ -269,9 +277,31 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
           }}
         />
       ) : null}
-      {card.attachments.length ? (
+      {images.length ? (
+        <ul aria-label="Pictures" className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3">
+          {images.map((a) => (
+            <CardImageTile
+              key={a.id}
+              attachment={a}
+              onOpen={() => setViewing(a)}
+              onDownload={() => downloadOf(a)}
+              downloading={downloading === a.id}
+              onRemove={editable ? () => remove(a.id, a.name) : undefined}
+              removing={removing === a.id}
+            />
+          ))}
+        </ul>
+      ) : null}
+      <FilePreviewDrawer
+        open={viewing !== null}
+        onClose={() => setViewing(null)}
+        file={viewing?.fileId ? { id: viewing.fileId, name: viewing.name, mimeType: viewing.mimeType, sizeBytes: viewing.sizeBytes } : null}
+        getUrl={() => api.files.url(viewing?.fileId ?? "")}
+        onDownload={() => (viewing ? downloadOf(viewing) : undefined)}
+      />
+      {others.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {card.attachments.map((a) => (
+          {others.map((a) => (
             <li key={a.id} className="flex items-center gap-3 rounded-control border border-separator p-2">
               <FileIcon mimeType={a.mimeType} name={a.name} />
               <span className="flex min-w-0 flex-1 flex-col">
@@ -314,7 +344,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
             </li>
           ))}
         </ul>
-      ) : !editable ? (
+      ) : !editable && images.length === 0 ? (
         <Note size="small">No files.</Note>
       ) : null}
       {editable ? <FileDrop title="Drop files here to attach them" multiple maxSize={MAX_BYTES} {...queue} /> : null}
