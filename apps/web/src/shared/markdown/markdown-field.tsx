@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Bold, Code, Hash, Italic, Link as LinkIcon, List, ListOrdered, Quote, type LucideIcon } from "lucide-react";
 import { Tooltip, TextArea } from "@big-brain/ui";
 import { LazyMarkdownView } from "./markdown-view.lazy";
@@ -33,11 +33,10 @@ export interface MarkdownFieldProps {
 }
 
 /**
- * A Markdown text box: Write (with a formatting row and the same shortcuts: Ctrl or Cmd with B, I and K) and Preview,
+ * A Markdown text box with a formatting row (and Ctrl or Cmd with B, I and K) and a live preview under it,
  * which shows the text as it will read once saved. The stored value is plain Markdown.
  */
 export function MarkdownField({ label, value, onValueChange, onBlur, placeholder, limit, error, saved, rows = 5, maxRows = 16 }: MarkdownFieldProps) {
-  const [mode, setMode] = useState<"write" | "preview">("write");
   const area = useRef<HTMLTextAreaElement>(null);
 
   const run = (action: MarkdownAction) => {
@@ -60,36 +59,11 @@ export function MarkdownField({ label, value, onValueChange, onBlur, placeholder
     run(action);
   };
 
-  const switcher = (
-    <div role="group" aria-label={`${label} view`} className="flex gap-1">
-      {(["write", "preview"] as const).map((m) => (
-        <button key={m} type="button" className={`bb-btn bb-btn--sm ${mode === m ? "bb-btn--secondary" : "bb-btn--ghost"}`} aria-pressed={mode === m} onClick={() => setMode(m)}>
-          {m === "write" ? "Write" : "Preview"}
-        </button>
-      ))}
-    </div>
-  );
-
-  if (mode === "preview") {
-    return (
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="bb-label">{label}</span>
-          {switcher}
-        </div>
-        <div className="min-h-24 rounded-control border border-separator p-3" aria-live="polite">
-          {value.trim() ? <LazyMarkdownView source={value} /> : <p className="bb-muted m-0 text-[14px]">Nothing to preview yet.</p>}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-1.5">
       <TextArea
         ref={area}
         label={label}
-        labelAction={switcher}
         placeholder={placeholder}
         value={value}
         rows={rows}
@@ -111,6 +85,14 @@ export function MarkdownField({ label, value, onValueChange, onBlur, placeholder
           </Tooltip>
         ))}
       </div>
+      {value.trim() ? (
+        <div className="mt-1 flex flex-col gap-1.5">
+          <span className="bb-label">Preview</span>
+          <div className="rounded-control border border-separator p-3" aria-live="off">
+            <LazyMarkdownView source={value} />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
