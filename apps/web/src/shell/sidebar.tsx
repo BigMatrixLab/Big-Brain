@@ -26,7 +26,7 @@ export function useSidebarMode(): [SidebarMode, (mode: SidebarMode) => void] {
 /** Unread count for a nav item, if it has one. */
 export function useNavCount(item: NavItem): number | null {
   const { unread } = useShell();
-  if (item.label === "Chat") return unread.chat;
+  if (item.label === "Communications") return unread.chat;
   if (item.label === "Notifications") return unread.notifications;
   if (item.label === "Approvals") return unread.approvals;
   return null;

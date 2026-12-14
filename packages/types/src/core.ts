@@ -41,6 +41,11 @@ export interface Person {
    * on. The app sends them to /welcome/ until they do. Absent for everyone else.
    */
   setupPending?: boolean;
+  /**
+   * True when a Superadmin let this person use the Fund tracker (add, edit and move calls; approving stays with
+   * Superadmins). Absent otherwise. Superadmins always have the Fund tracker, so it is never set for them.
+   */
+  fundTrackerAccess?: boolean;
 }
 
 /** A compact reference to a person, embedded in other records. */

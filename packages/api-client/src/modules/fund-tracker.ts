@@ -12,8 +12,10 @@ import type {
   FundOpportunityQuery,
   FundOpportunityStage,
   FundOpportunityType,
+  FundTrackerAccess,
   MoveFundOpportunityInput,
 } from "@big-brain/types";
+import { ApiError } from "../errors";
 import { addDayKeys, dhakaDayKey, FUND_STAGE_LABEL, FUND_STAGES, fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
@@ -25,7 +27,8 @@ import { mockFinanceApi } from "./finance";
 
 /**
  * Fund tracker: funding calls on a board, Found, Applying, Applied, then Approved (opens a fund
- * in Finance) or Rejected. Superadmins only. Archiving hides a card; Undo restores it.
+ * in Finance) or Rejected. Superadmins, and the people a Superadmin gives it to (`setAccess`); approving
+ * stays with Superadmins. Archiving hides a card; Undo restores it.
  */
 export interface FundTrackerApi {
   /** Every card that is not archived, by stage and position. */
@@ -45,11 +48,36 @@ export interface FundTrackerApi {
   /** Detaches a file; `restoreFile` undoes it. Files are never deleted. */
   removeFile(id: string, fileId: string): Promise<FundOpportunityDetail>;
   restoreFile(id: string, fileId: string): Promise<FundOpportunityDetail>;
+  /** Superadmins: who uses the Fund tracker besides Superadmins, and who it can be given to. */
+  access(): Promise<FundTrackerAccess>;
+  /** Superadmins: replaces that list. Takes effect at once. */
+  setAccess(userIds: string[]): Promise<FundTrackerAccess>;
 }
 
 const FILE_KIND_LABEL: Record<FundOpportunityFileKind, string> = { call: "call document", draft: "draft", submitted: "submitted application", other: "file" };
 
-const ONLY = "Only Superadmins can use the Fund tracker.";
+const TRACKER_ONLY = "You do not have access to the Fund tracker. Ask a Superadmin to give it to you.";
+const APPROVE_ONLY = "Only Superadmins can approve a call, because approving opens a fund in Finance.";
+const MANAGE_ONLY = "Only Superadmins can choose who uses the Fund tracker.";
+
+/** People a Superadmin gave the Fund tracker to (same rules as apps/api/src/modules/fund-tracker/access.ts). */
+let granted = new Set<string>();
+
+/** Whether a Superadmin gave this person the Fund tracker in the mock (People's `me` reports it). */
+export function mockFundTrackerGranted(userId: string): boolean {
+  return granted.has(userId);
+}
+
+function requireTracker(): void {
+  const me = viewer();
+  if (me.level !== "superadmin" && !granted.has(me.id)) throw new ApiError("forbidden", TRACKER_ONLY, 403);
+}
+
+function accessView(): FundTrackerAccess {
+  const candidates = people.filter((p) => p.status === "active" && p.level !== "superadmin").map((p) => personRef(p.id));
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  return { people: candidates.filter((p) => granted.has(p.id)).sort(byName), candidates: candidates.sort(byName) };
+}
 
 // ---------- Fixtures ----------
 
@@ -143,6 +171,7 @@ export function resetMockFundTracker(): void {
   store = null;
   events = new Map();
   attachments = new Map();
+  granted = new Set();
 }
 
 function publicCard(row: OpportunityRow): FundOpportunity {
@@ -197,17 +226,17 @@ export function mockFundTrackerApi(): FundTrackerApi {
     list: (query = {}) =>
       mockList(
         () => {
-          requireLevel("superadmin", ONLY);
+          requireTracker();
           return sorted(db().filter((r) => !r.archivedAt && (!query.entity || query.entity === "all" || r.entityId === query.entity))).map(publicCard);
         },
         () => {
-          requireLevel("superadmin", ONLY);
+          requireTracker();
           return [];
         },
       ),
     create: (input) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         checkInput(input);
         const stage = input.stage ?? "found";
         const r: OpportunityRow = {
@@ -240,7 +269,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
       }),
     update: (id, input) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         const r = row(id);
         checkInput(input);
         applyInput(r, input);
@@ -249,7 +278,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
       }),
     move: (id, input) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         const r = row(id);
         if (r.stage === "approved") conflict("This call is approved and its fund is open. Close the fund in Finance instead.");
         if (!["found", "applying", "applied", "rejected"].includes(input.stage)) invalid("Pick Found, Applying, Applied or Rejected.", { stage: "invalid" });
@@ -269,7 +298,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
       }),
     approve: async (id, input) => {
       const r = await mockRead(() => {
-        requireLevel("superadmin", ONLY);
+        requireLevel("superadmin", APPROVE_ONLY);
         const found = row(id);
         if (found.stage === "approved") conflict("This call is already approved.");
         return found;
@@ -299,14 +328,14 @@ export function mockFundTrackerApi(): FundTrackerApi {
     },
     archive: (id) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         const r = row(id);
         r.archivedAt = nowIso();
         log(r, "archived", "Archived");
       }),
     restore: (id) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         const r = db().find((x) => x.id === id) ?? notFound("That funding call");
         r.archivedAt = null;
         log(r, "restored", "Restored");
@@ -314,12 +343,12 @@ export function mockFundTrackerApi(): FundTrackerApi {
       }),
     detail: (id) =>
       mockRead(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         return detailOf(row(id));
       }),
     addFile: (id, input) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         const r = row(id);
         if (!input.file.name.trim()) invalid("Attach a file.", { file: "required" });
         const { file: blob, ...meta } = input.file;
@@ -341,7 +370,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
       }),
     removeFile: (id, fileId) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         const r = row(id);
         const f = (attachments.get(r.id) ?? []).find((x) => x.id === fileId) ?? notFound("That file");
         if (!f.removed) {
@@ -352,7 +381,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
       }),
     restoreFile: (id, fileId) =>
       mockWrite(() => {
-        requireLevel("superadmin", ONLY);
+        requireTracker();
         const r = row(id);
         const f = (attachments.get(r.id) ?? []).find((x) => x.id === fileId) ?? notFound("That file");
         if (f.removed) {
@@ -360,6 +389,22 @@ export function mockFundTrackerApi(): FundTrackerApi {
           log(r, "file_added", `Added ${FILE_KIND_LABEL[f.kind]}: ${f.name}`);
         }
         return detailOf(r);
+      }),
+    access: () =>
+      mockRead(() => {
+        requireLevel("superadmin", MANAGE_ONLY);
+        return accessView();
+      }),
+    setAccess: (userIds) =>
+      mockWrite(() => {
+        requireLevel("superadmin", MANAGE_ONLY);
+        const wanted = [...new Set(userIds)];
+        for (const id of wanted) {
+          const p = people.find((x) => x.id === id && x.status === "active") ?? notFound("That person");
+          if (p.level === "superadmin") invalid(`${p.name} is a Superadmin and always has the Fund tracker.`, { userIds: id });
+        }
+        granted = new Set(wanted);
+        return accessView();
       }),
   };
 }
@@ -378,6 +423,8 @@ export function httpFundTrackerApi(http: Http): FundTrackerApi {
     archive: (id) => http.delete(`/v1/fund-opportunities/${enc(id)}`),
     restore: (id) => http.post(`/v1/fund-opportunities/${enc(id)}/restore`),
     detail: (id) => http.get(`/v1/fund-opportunities/${enc(id)}`),
+    access: () => http.get("/v1/fund-tracker/access"),
+    setAccess: (userIds) => http.put("/v1/fund-tracker/access", { userIds }),
     addFile: async (id, input) => {
       // The bytes go to storage first through a signed link; the API then attaches the stored file.
       const { file: blob, ...meta } = input.file;

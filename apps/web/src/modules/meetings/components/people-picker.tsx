@@ -20,6 +20,8 @@ export interface PeoplePickerProps {
   label?: string;
   /** Shown while nobody is picked. */
   emptyHint?: string;
+  /** The word after the count of chosen people: "3 invited" by default. */
+  countWord?: string;
 }
 
 /**
@@ -27,7 +29,18 @@ export interface PeoplePickerProps {
  * people as removable chips, and an avatar stack summary. The Menu keeps
  * keyboard support (arrows, type to search, Space to toggle, Escape).
  */
-export function PeoplePicker({ candidates, value, onChange, everyone, error, onBlur, id, label = "Invitees", emptyHint = "Nobody yet. Invitees get an email and a message from you." }: PeoplePickerProps) {
+export function PeoplePicker({
+  candidates,
+  value,
+  onChange,
+  everyone,
+  error,
+  onBlur,
+  id,
+  label = "Invitees",
+  emptyHint = "Nobody yet. Invitees get an email and a message from you.",
+  countWord = "invited",
+}: PeoplePickerProps) {
   const autoId = useId();
   const baseId = id ?? autoId;
   const chosen = useMemo(() => value.map((v) => candidates.find((c) => c.id === v)).filter((p): p is PersonRef => Boolean(p)), [value, candidates]);
@@ -64,14 +77,14 @@ export function PeoplePicker({ candidates, value, onChange, everyone, error, onB
               noun="invitees"
             />
             <span className="bb-muted type-meta" aria-hidden>
-              {chosen.length} invited
+              {chosen.length} {countWord}
             </span>
           </span>
         )}
       </div>
 
       {chosen.length > 0 ? (
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={`${chosen.length} invited`}>
+        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={`${chosen.length} ${countWord}`}>
           {chosen.map((person) => (
             <li key={person.id}>
               <Chip label={person.name} swatch={person.role.color} onRemove={() => toggle(person.id)} removeLabel={`Remove ${person.name}`} />

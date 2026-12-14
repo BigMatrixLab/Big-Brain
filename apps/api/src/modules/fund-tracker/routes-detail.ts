@@ -7,20 +7,19 @@ import { Hono, type Context } from "hono";
 import { invalid, notFound } from "../../common/errors";
 import { registerFileAccess } from "../../common/files";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
-import { isSuperadmin } from "../../common/permissions";
-import { requireLevel } from "../../common/session";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
+import { canUseTracker, requireTracker } from "./access";
 import { loadOpportunity } from "./queries";
 import { history, liveRow } from "./routes";
 // Registers the "fund-deadlines" job.
 import "./jobs";
 
-// A funding call's detail panel: its files and history (docs/07-api, "Fund tracker"). Superadmin only.
+// A funding call's detail panel: its files and history (docs/07-api, "Fund tracker"). Superadmins and the people
+// they give the Fund tracker to (access.ts).
 export const routes = new Hono<AppEnv>();
 
-const ONLY = "Only Superadmins can use the Fund tracker.";
 const FILE_KIND_LABEL: Record<FundOpportunityFileKind, string> = { call: "Call document", draft: "Draft", submitted: "Submitted application", other: "File" };
 const FIELD_LABEL: Record<string, string> = {
   title: "title",
@@ -36,8 +35,8 @@ const FIELD_LABEL: Record<string, string> = {
   notes: "notes",
 };
 
-// Files on a call are read by Superadmins only, through short-lived signed links.
-registerFileAccess("fund_call", async (_c, viewer) => isSuperadmin(viewer));
+// Files on a call are read by the people who use the Fund tracker, through short-lived signed links.
+registerFileAccess("fund_call", async (_c, viewer) => canUseTracker(viewer));
 
 type Json = Record<string, unknown> | null;
 
@@ -115,12 +114,12 @@ async function detailOf(db: Db, c: Context<AppEnv>, id: string): Promise<FundOpp
 }
 
 routes.get("/v1/fund-opportunities/:id", async (c) => {
-  requireLevel(c, "superadmin", ONLY);
+  requireTracker(c);
   return c.json(await detailOf(c.var.db, c, c.req.param("id")));
 });
 
 routes.post("/v1/fund-opportunities/:id/files", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const card = await liveRow(db, c.req.param("id"));
   const { kind, file } = await parseBody(c, addFundOpportunityFileInput);
@@ -157,7 +156,7 @@ async function attachment(db: Db, cardId: string, id: string) {
 }
 
 routes.delete("/v1/fund-opportunities/:id/files/:fileId", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const card = await liveRow(db, c.req.param("id"));
   const { a, name } = await attachment(db, card.id, c.req.param("fileId"));
@@ -172,7 +171,7 @@ routes.delete("/v1/fund-opportunities/:id/files/:fileId", async (c) => {
 });
 
 routes.post("/v1/fund-opportunities/:id/files/:fileId/restore", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const card = await liveRow(db, c.req.param("id"));
   const { a, name } = await attachment(db, card.id, c.req.param("fileId"));

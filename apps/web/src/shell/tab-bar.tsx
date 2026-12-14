@@ -16,7 +16,7 @@ import { getInstallPrompt } from "@/shared/pwa/install-prompt";
 import { useInstallApp } from "@/shared/pwa/use-install-app";
 
 /** Labels that get their own tab on phones, in order. The rest go under More. */
-const TAB_LABELS = ["Home", "Projects", "Chat", "Log Book"];
+const TAB_LABELS = ["Home", "Projects", "Communications", "Log Book"];
 
 export function splitTabs(nav: NavItem[]): { tabs: NavItem[]; more: NavItem[] } {
   const tabs = TAB_LABELS.map((label) => nav.find((item) => item.label === label)).filter((item): item is NavItem => Boolean(item));
@@ -85,7 +85,7 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
           </span>
         ) : null}
       </span>
-      <span className={labelClass}>{item.label}</span>
+      <span className={labelClass}>{item.shortLabel ?? item.label}</span>
       {count ? <span className="bb-sr">, {count} unread</span> : null}
     </Link>
   );

@@ -25,8 +25,24 @@ beforeEach(() => {
 afterEach(() => resetMockSettings());
 
 describe("fund tracker (mock)", () => {
-  it("is for Superadmins only", async () => {
+  it("is closed to people a Superadmin has not given it to", async () => {
     setMockSettings({ viewerId: "usr_farhan" });
+    expect(await code(api.fundTracker.list())).toBe("forbidden");
+  });
+
+  it("opens to the people a Superadmin chooses, who cannot approve or change the list", async () => {
+    const view = await api.fundTracker.setAccess(["usr_misbah"]);
+    expect(view.people.map((p) => p.id)).toEqual(["usr_misbah"]);
+    expect(await code(api.fundTracker.setAccess(["usr_monir"]))).toBe("invalid_input");
+    setMockSettings({ viewerId: "usr_misbah" });
+    expect((await api.people.me()).fundTrackerAccess).toBe(true);
+    const [first] = await api.fundTracker.list();
+    if (!first) throw new Error("the mock has no calls");
+    expect(await code(api.fundTracker.approve(first.id, { totalPoisha: 1, startsOn: "2026-12-01", endsOn: "2027-11-30" }))).toBe("forbidden");
+    expect(await code(api.fundTracker.access())).toBe("forbidden");
+    setMockSettings({ viewerId: "usr_tanvir" });
+    await api.fundTracker.setAccess([]);
+    setMockSettings({ viewerId: "usr_misbah" });
     expect(await code(api.fundTracker.list())).toBe("forbidden");
   });
 

@@ -355,21 +355,23 @@ Client module: `finance`. Finance records are never deleted or silently overwrit
 
 ### Fund tracker
 
-All Superadmin only (`forbidden` otherwise). Cards are archived, never deleted; every change writes `fund_opportunity_history`.
+**T** below means Superadmins and the people a Superadmin gave the Fund tracker to (`user.fund_tracker_access`, set with the access routes below); everyone else gets `forbidden`. Approving stays Superadmin only (**S**), because it opens a fund in Finance. Cards are archived, never deleted; every change writes `fund_opportunity_history`.
 
-Notification kind `fund_call_assigned` (no settings row, always on): "Misbah Khan handed you the funding call ICT Innovation Fund", with an email and a push. It is sent when the owner changes (tracker edit) and when offboarding hands a call over. Nothing is sent when you give a call to yourself. The link is `/fund-tracker/?card=<id>`; a new owner who is not a Superadmin cannot open the tracker, so they get the news with no link.
+Notification kind `fund_call_assigned` (no settings row, always on): "Misbah Khan handed you the funding call ICT Innovation Fund", with an email and a push. It is sent when the owner changes (tracker edit) and when offboarding hands a call over. Nothing is sent when you give a call to yourself. The link is `/fund-tracker/?card=<id>`; a new owner who cannot open the tracker gets the news with no link. Deadline reminders (`fund_deadline`) follow the same rule.
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
-| GET | `/api/v1/fund-opportunities?entity=` | S | Every card not archived, by stage (`found`, `applying`, `applied`, `approved`, `rejected`) then position |
-| POST | `/api/v1/fund-opportunities` | S | Body `{ title, funder, type, entityId, amountPoisha, closesOn?, link?, ownerId?, projectId?, notes?, stage? }`. `type`: `grant`, `fellowship`, `award`, `investment`, `contract`, `other`. Starts in Found |
-| PATCH | `/api/v1/fund-opportunities/:id` | S | Same body, changes the details. A new `ownerId` (not yourself) notifies the new owner with `fund_call_assigned`, in the same batch |
-| POST | `/api/v1/fund-opportunities/:id/move` | S | Body `{ stage, index?, reason? }`. Not to Approved; an approved card cannot move (`conflict`). Applied stamps `appliedOn`; Rejected keeps `reason` |
+| GET | `/api/v1/fund-opportunities?entity=` | T | Every card not archived, by stage (`found`, `applying`, `applied`, `approved`, `rejected`) then position |
+| POST | `/api/v1/fund-opportunities` | T | Body `{ title, funder, type, entityId, amountPoisha, closesOn?, link?, ownerId?, projectId?, notes?, stage? }`. `type`: `grant`, `fellowship`, `award`, `investment`, `contract`, `other`. Starts in Found |
+| PATCH | `/api/v1/fund-opportunities/:id` | T | Same body, changes the details. A new `ownerId` (not yourself) notifies the new owner with `fund_call_assigned`, in the same batch |
+| POST | `/api/v1/fund-opportunities/:id/move` | T | Body `{ stage, index?, reason? }`. Not to Approved; an approved card cannot move (`conflict`). Applied stamps `appliedOn`; Rejected keeps `reason` |
 | POST | `/api/v1/fund-opportunities/:id/approve` | S | Body `{ name?, totalPoisha, startsOn, endsOn, code? }`. Opens the fund in Finance and approves the card in one batch. A taken code is `conflict` and nothing changes. *Audited* (`finance.opportunity_approved`) |
-| DELETE / POST | `/api/v1/fund-opportunities/:id`, `.../restore` | S | Archive and Undo |
-| GET | `/api/v1/fund-opportunities/:id` | S | The card with `files` (not removed, newest first) and `history` (last 50, newest first, each `{ action, summary, actor, at }` with the summary in words) |
-| POST | `/api/v1/fund-opportunities/:id/files` | S | Body `{ kind, file: { name, sizeBytes, contentType, fileId? } }`. `kind`: `call`, `draft`, `submitted`, `other`. `fileId` is the viewer's own upload from `POST /api/v1/files/upload-url` with `ownerModule: "fund_call"` (25 MB), else `invalid`. Returns the detail |
-| DELETE / POST | `/api/v1/fund-opportunities/:id/files/:fileId`, `.../restore` | S | Removes a file from the call (kept in storage) and Undo. `:fileId` is the attachment id from the detail. Returns the detail |
+| DELETE / POST | `/api/v1/fund-opportunities/:id`, `.../restore` | T | Archive and Undo |
+| GET | `/api/v1/fund-opportunities/:id` | T | The card with `files` (not removed, newest first) and `history` (last 50, newest first, each `{ action, summary, actor, at }` with the summary in words) |
+| POST | `/api/v1/fund-opportunities/:id/files` | T | Body `{ kind, file: { name, sizeBytes, contentType, fileId? } }`. `kind`: `call`, `draft`, `submitted`, `other`. `fileId` is the viewer's own upload from `POST /api/v1/files/upload-url` with `ownerModule: "fund_call"` (25 MB), else `invalid`. Returns the detail |
+| DELETE / POST | `/api/v1/fund-opportunities/:id/files/:fileId`, `.../restore` | T | Removes a file from the call (kept in storage) and Undo. `:fileId` is the attachment id from the detail. Returns the detail |
+| GET | `/api/v1/fund-tracker/access` | S | `{ people, candidates }`: the Members and Admins who have the Fund tracker, and every active Member and Admin it can be given to, by name. Superadmins always have it and are not listed |
+| PUT | `/api/v1/fund-tracker/access` | S | Body `{ userIds }` (up to 200) replaces the list. Takes effect on the next request. A Superadmin in the list is `invalid`; an unknown or inactive person is `not_found`. *Audited* (`finance.fund_tracker_access_changed`, who was added and removed). Returns the same as GET |
 
 ### Document Hub
 

@@ -6,8 +6,12 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { invalid } from "../../common/errors";
 import type { Env } from "../../env";
 import { newId } from "../../lib/ids";
+import { opensTracker } from "./access";
 import { fundCallAssignedItems } from "./notify";
 import { snapshot } from "./queries";
+
+// Who may use the Fund tracker, for other modules (search).
+export { canUseTracker } from "./access";
 
 /*
  * Exported services of the Fund tracker for the person hub (profile Work tab and offboarding).
@@ -52,7 +56,11 @@ export async function reassignFundCallItems(
   const owned = new Map((await fundCallsOfPerson(db, input.fromId)).filter((c) => c.role === "owner").map((c) => [c.id, c]));
   const rows = await db.select().from(opp).where(inArray(opp.id, input.handovers.map((h) => h.id))).all();
   const targetIds = input.handovers.map((h) => h.ownerId ?? "");
-  const users = await db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.status, level: schema.users.permissionLevel }).from(schema.users).where(inArray(schema.users.id, targetIds)).all();
+  const users = await db
+    .select({ id: schema.users.id, name: schema.users.name, status: schema.users.status, level: schema.users.permissionLevel, access: schema.users.fundTrackerAccess })
+    .from(schema.users)
+    .where(inArray(schema.users.id, targetIds))
+    .all();
   const user = new Map(users.map((u) => [u.id, u]));
   const items: BatchItem<"sqlite">[] = [];
   const lines: string[] = [];
@@ -80,7 +88,7 @@ export async function reassignFundCallItems(
   }
   // One notice per new owner, however many calls they get: queries stay at one per person, not per call.
   for (const [toId, calls] of received) {
-    items.push(...(await fundCallAssignedItems(db, input.env, { toId, canOpenTracker: user.get(toId)?.level === "superadmin", calls, actor: { id: input.actorId, name: input.actorName } })));
+    items.push(...(await fundCallAssignedItems(db, input.env, { toId, canOpenTracker: opensTracker(user.get(toId)?.level ?? "member", user.get(toId)?.access ?? false), calls, actor: { id: input.actorId, name: input.actorName } })));
   }
   return { items, lines };
 }

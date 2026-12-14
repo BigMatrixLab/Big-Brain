@@ -37,7 +37,8 @@ beforeAll(async () => {
 });
 
 describe("fund tracker", () => {
-  it("is for Superadmins only", async () => {
+  // Members and Admins a Superadmin gave it to are covered in fund-tracker-access.test.ts.
+  it("is closed to Members and Admins without access", async () => {
     for (const as of [MISBAH, FARHAN]) {
       expect((await call("GET", "/api/v1/fund-opportunities", { as })).status).toBe(403);
       expect((await call("POST", "/api/v1/fund-opportunities", { as, body: card })).status).toBe(403);

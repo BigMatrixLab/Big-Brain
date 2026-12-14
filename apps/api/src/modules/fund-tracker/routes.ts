@@ -6,21 +6,22 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { kickDispatcher } from "../../common/notify";
-import { requireLevel, type Viewer } from "../../common/session";
+import type { Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { createFundStatements } from "../finance/service";
 import { todayDhaka } from "../finance/rules";
+import { opensTracker, requireApprover, requireTracker } from "./access";
 import { fundCallAssignedItems } from "./notify";
 import { lanePositions, loadOpportunities, loadOpportunity, snapshot, type OpportunityRow } from "./queries";
 
-// Fund tracker (docs/07-api, "Fund tracker"). Superadmin only, checked on every route.
+// Fund tracker (docs/07-api, "Fund tracker"). Superadmins and the people they give it to (access.ts), checked on
+// every route; approving stays with Superadmins.
 // Every change writes a history row in the same batch; approving opens a fund and is audited.
 export const routes = new Hono<AppEnv>();
 
 const opp = schema.fundOpportunities;
-const ONLY = "Only Superadmins can use the Fund tracker.";
 
 type Body = ReturnType<typeof fundOpportunityInput.parse>;
 
@@ -77,13 +78,13 @@ export function history(db: Db, viewer: Viewer, opportunityId: string, action: H
 }
 
 routes.get("/v1/fund-opportunities", async (c) => {
-  requireLevel(c, "superadmin", ONLY);
+  requireTracker(c);
   const { entity } = parseQuery(c, fundOpportunityQuery);
   return c.json(await loadOpportunities(c.var.db, c, entity && entity !== "all" ? eq(opp.entityScope, entity) : undefined));
 });
 
 routes.post("/v1/fund-opportunities", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const input = await parseBody(c, fundOpportunityInput);
   await checkRefs(db, input);
@@ -107,15 +108,21 @@ routes.post("/v1/fund-opportunities", async (c) => {
 });
 
 routes.patch("/v1/fund-opportunities/:id", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const old = await liveRow(db, c.req.param("id"));
   const input = await parseBody(c, fundOpportunityInput);
   await checkRefs(db, input);
   const now = Date.now();
   const next = columns(input);
-  const newOwner = input.ownerId && input.ownerId !== old.ownerId ? await db.select({ level: schema.users.permissionLevel }).from(schema.users).where(eq(schema.users.id, input.ownerId)).get() : undefined;
-  const handed = input.ownerId && newOwner ? await fundCallAssignedItems(db, c.env, { toId: input.ownerId, canOpenTracker: newOwner.level === "superadmin", calls: [{ id: old.id, title: input.title }], actor: viewer }) : [];
+  const newOwner =
+    input.ownerId && input.ownerId !== old.ownerId
+      ? await db.select({ level: schema.users.permissionLevel, access: schema.users.fundTrackerAccess }).from(schema.users).where(eq(schema.users.id, input.ownerId)).get()
+      : undefined;
+  const handed =
+    input.ownerId && newOwner
+      ? await fundCallAssignedItems(db, c.env, { toId: input.ownerId, canOpenTracker: opensTracker(newOwner.level, newOwner.access), calls: [{ id: old.id, title: input.title }], actor: viewer })
+      : [];
   await db.batch([
     db.update(opp).set({ ...next, updatedAt: now }).where(eq(opp.id, old.id)),
     history(db, viewer, old.id, "edited", snapshot(old), snapshot({ ...old, ...next }), now),
@@ -126,7 +133,7 @@ routes.patch("/v1/fund-opportunities/:id", async (c) => {
 });
 
 routes.post("/v1/fund-opportunities/:id/move", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const old = await liveRow(db, c.req.param("id"));
   if (old.stage === "approved") conflict("This call is approved and its fund is open. Close the fund in Finance instead.");
@@ -149,7 +156,7 @@ routes.post("/v1/fund-opportunities/:id/move", async (c) => {
 });
 
 routes.post("/v1/fund-opportunities/:id/approve", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireApprover(c);
   const db = c.var.db;
   const old = await liveRow(db, c.req.param("id"));
   if (old.stage === "approved") conflict("This call is already approved.");
@@ -186,7 +193,7 @@ routes.post("/v1/fund-opportunities/:id/approve", async (c) => {
 });
 
 routes.delete("/v1/fund-opportunities/:id", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const old = await liveRow(db, c.req.param("id"));
   const now = Date.now();
@@ -195,7 +202,7 @@ routes.delete("/v1/fund-opportunities/:id", async (c) => {
 });
 
 routes.post("/v1/fund-opportunities/:id/restore", async (c) => {
-  const viewer = requireLevel(c, "superadmin", ONLY);
+  const viewer = requireTracker(c);
   const db = c.var.db;
   const row = await db.select().from(opp).where(eq(opp.id, c.req.param("id"))).get();
   if (!row) notFound("That funding call");

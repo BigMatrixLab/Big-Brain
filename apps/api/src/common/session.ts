@@ -39,6 +39,8 @@ export interface Viewer {
   twoFactorEnabled: boolean;
   mustChangePassword: boolean;
   logbookExempt: boolean;
+  /** A Superadmin gave this person the Fund tracker (Superadmins always have it; see fund-tracker/access.ts). */
+  fundTrackerAccess: boolean;
 }
 
 /**
@@ -79,6 +81,7 @@ export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
         twoFactorEnabled: row.u.twoFactorEnabled,
         mustChangePassword: row.u.mustChangePassword,
         logbookExempt: row.exempt,
+        fundTrackerAccess: row.u.fundTrackerAccess,
       });
       if (row.s.stage === "active" && now - row.s.lastActiveAt > TOUCH_EVERY_MS) {
         c.executionCtx.waitUntil(

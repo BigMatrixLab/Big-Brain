@@ -9,7 +9,7 @@ import { parseQuery } from "../../common/validate";
 import { searchChannels } from "../chat/service";
 import { searchDocuments } from "../documents/service";
 import { searchFunds } from "../finance/service";
-import { searchFundCalls } from "../fund-tracker/service";
+import { canUseTracker, searchFundCalls } from "../fund-tracker/service";
 import { searchMeetings } from "../meetings/service";
 import { searchPeople } from "../people/service";
 import { searchCards, searchProjects } from "../projects/service";
@@ -35,7 +35,7 @@ routes.get("/v1/search", async (c) => {
     ...(await searchChannels(db, viewer, q, n)),
     ...(await searchDocuments(db, viewer, q, n)),
     ...(money ? await searchFunds(db, q, n) : []),
-    ...(money ? await searchFundCalls(db, q, n) : []),
+    ...(canUseTracker(viewer) ? await searchFundCalls(db, q, n) : []),
   ];
   return c.json(results);
 });
