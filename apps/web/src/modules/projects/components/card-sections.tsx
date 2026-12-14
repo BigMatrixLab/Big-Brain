@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUp, Download, Ellipsis, FolderOpen, ListChecks, MessageCircle, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
-import type { CardDetail, ChecklistItem } from "@big-brain/types";
+import type { CardDetail, ChecklistItem, PersonRef } from "@big-brain/types";
+import { MentionComposer } from "@/shared/mentions/mention-composer";
 import { formatDateTime, formatRelative, formatShortDate } from "@big-brain/shared";
 import {
   Avatar,
   Button,
   Checkbox,
-  Composer,
   FileDrop,
   IconButton,
   Menu,
@@ -324,7 +324,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
 
 // ---------- Comments ----------
 
-export function CardComments({ card, setCard }: { card: CardDetail; setCard: SetCard }) {
+export function CardComments({ card, setCard, people }: { card: CardDetail; setCard: SetCard; people: readonly PersonRef[] }) {
   const { viewer } = useViewer();
   const editable = card.permissions.canEdit && !card.archivedAt;
   const [editing, setEditing] = useState<string | null>(null);
@@ -378,9 +378,11 @@ export function CardComments({ card, setCard }: { card: CardDetail; setCard: Set
         ))}
       </ol>
       {editable ? (
-        <Composer
+        <MentionComposer
+          people={people}
+          excludeId={viewer.id}
           label="Write a comment"
-          placeholder="Write a comment. Type @ and a first name to mention someone."
+          placeholder="Write a comment. Type @ to mention someone."
           formatBar="never"
           maxRows={8}
           onSend={(text) => send(text)}

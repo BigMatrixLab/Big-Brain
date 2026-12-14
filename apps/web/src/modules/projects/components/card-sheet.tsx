@@ -205,7 +205,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
           <DescriptionField key={res.data.id} card={res.data} onSave={save} />
           <CardChecklist card={res.data} setCard={setCard} />
           <CardAttachments card={res.data} setCard={setCard} />
-          <CardComments card={res.data} setCard={setCard} />
+          <CardComments card={res.data} setCard={setCard} people={board.project.members.map((m) => m.person)} />
           <CardChatMentions card={res.data} projectId={board.project.id} />
           <CardHistory card={res.data} projectId={board.project.id} />
         </div>

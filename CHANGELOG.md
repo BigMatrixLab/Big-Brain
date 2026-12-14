@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: typing @ in a card comment now shows the project's people to pick from, as in chat. Arrow keys and Enter work, and the list filters as you type.
 - Layout: on phones the top bar now has a frosted background, so a long page title no longer shows through it while you scroll.
 - Projects: the Overview no longer shows a Team card (the Team section below lists the people). It now shows Your cards: how many open cards are yours, others', or have no owner.
 - Install: the menu item is now "Install app" instead of "Install on iPhone". On Android and in Chrome or Edge it opens the browser's install prompt in one tap; on iPhone it opens the step by step guide. It is hidden once the app is installed.
