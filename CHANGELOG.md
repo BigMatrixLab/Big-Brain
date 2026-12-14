@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: a new project's In progress lane no longer starts with a limit of 4 cards, so the lane count shows just the number of cards. A limit can still be set from the lane menu, and cleared by leaving it blank. Lanes in existing projects keep whatever limit they have.
 - Projects: Settings no longer breaks on phones. In Members, the project role select sits on its own row under the name instead of covering it, and the Archive project text and button stack with the button full width.
 - Projects: pictures attached to a card now show as previews inside the card. Click one to open it larger, with Open file and Download file. Other files stay in a list and can still be downloaded.
 - Projects: the card description is now a Markdown editor, with a live preview under the box and a row for headings, bold, italic, lists, quotes, links and code. Ctrl or Cmd with B, I and K work too. The saved description shows formatted for everyone who opens the card.

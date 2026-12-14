@@ -1,7 +1,7 @@
 /** Lanes and labels for a new project's first board (the same as the api-client mock). */
 export const NEW_PROJECT_LANES: { name: string; wipLimit?: number; done?: boolean }[] = [
   { name: "To do" },
-  { name: "In progress", wipLimit: 4 },
+  { name: "In progress" },
   { name: "Review" },
   { name: "Done", done: true },
 ];
