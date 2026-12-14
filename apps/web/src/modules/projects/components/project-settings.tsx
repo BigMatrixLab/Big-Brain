@@ -155,7 +155,7 @@ function MembersPanel({ project, onChange }: ProjectSettingsProps) {
       icon={Users}
       headingLevel={2}
       meta={plural(project.members.length, "person", "people")}
-      className="lg:row-span-2 lg:self-start"
+      className="bb-fill-below-lg lg:row-span-2 lg:self-start"
       bodyClassName="standard:p-0"
       fit={wide ? "viewport" : undefined}
       actions={

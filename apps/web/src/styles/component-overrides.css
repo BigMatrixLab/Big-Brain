@@ -572,6 +572,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 /* Side-by-side cards that share a row keep filling it instead of capping. */
 @media (min-width: 1024px) { .bb-fill-lg .bb-cardscroll { max-height: none; } }
 @media (min-width: 1280px) { .bb-fill-xl .bb-cardscroll { max-height: none; } }
+/* A list that must show in full below 1024px (phones, tablets) and keeps the cap beside its neighbour on wide screens. */
+@media (max-width: 1023px) { .bb-fill-below-lg .bb-cardscroll { max-height: none; } }
 /* ---------- Chart readouts (ChartReadouts in packages/ui) ----------
    The big figures over a chart: label on top, figure under it, split by hairlines. */
 .bb-readouts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); margin: 0 0 14px; }
