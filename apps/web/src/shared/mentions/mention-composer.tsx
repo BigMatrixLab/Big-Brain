@@ -69,6 +69,7 @@ export const MentionComposer = forwardRef<ComposerHandle, MentionComposerProps>(
       <Composer
         {...rest}
         ref={setRef}
+        hideMentionButton
         onMentionQuery={(q) => {
           setQuery(q);
           setActive(0);

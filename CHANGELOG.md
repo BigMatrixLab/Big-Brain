@@ -5,7 +5,7 @@ All notable changes to Big Brain are recorded here, newest first.
 ## Unreleased
 - Projects: pictures attached to a card now show as previews inside the card. Click one to open it larger, with Open file and Download file. Other files stay in a list and can still be downloaded.
 - Projects: the card description is now a Markdown editor, with a live preview under the box and a row for headings, bold, italic, lists, quotes, links and code. Ctrl or Cmd with B, I and K work too. The saved description shows formatted for everyone who opens the card.
-- Projects: typing @ in a card comment now shows the project's people to pick from, as in chat. Arrow keys and Enter work, and the list filters as you type.
+- Projects: typing @ in a card comment now shows the project's people to pick from, as in chat. Arrow keys and Enter work, and the list filters as you type. The comment box has no separate @ button.
 - Fund tracker: Superadmins choose who else uses it. Access on the Fund tracker page lists the Members and Admins who have it; add or remove people and save. Those people see Fund tracker in their sidebar and can add calls, edit them, move them between lanes, attach files and archive them; their reminders and handover notices now link to the call. Approving a call (it opens a fund in Finance) and choosing who has access stay with Superadmins. Changes are in the audit log. New column `user.fund_tracker_access` (migration 0037).
 - Layout: on phones the top bar now has a frosted background, so a long page title no longer shows through it while you scroll.
 - Projects: the Overview no longer shows a Team card (the Team section below lists the people). It now shows Your cards: how many open cards are yours, others', or have no owner.
