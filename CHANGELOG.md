@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Settings: on phones and tablets each Settings card shows all of its content on the page instead of scrolling inside the card, and the "Saved" note in Theme and mode no longer gets cut off.
 - Layout: on phones the colour above the top bar and the amber strip under the bottom bar now match the bars (white in light mode, near black in dark mode). On an installed app the new colour appears after the app refreshes or is installed again.
 - Projects: deleting a Files folder no longer removes the folder record. It is marked deleted (with who and when) and hidden, like everything else. Apply migration 0038 on deploy.
 - Projects: on phones and tablets the Members list in Settings shows every person on the page instead of scrolling inside the card.
