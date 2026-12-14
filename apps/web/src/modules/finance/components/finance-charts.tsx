@@ -62,7 +62,15 @@ export function Charts({ data, onRetry }: { data: FinanceOverview | null; onRetr
   }
 
   const net = totalIncome - totalExpense;
-  const range = first && last ? `${monthShort(first.month)} to ${monthShort(last.month)}, ${monthOnly(last.month)} so far` : "By month";
+  const range =
+    first && last ? (
+      <>
+        {monthShort(first.month)} to {monthShort(last.month)}
+        <span className="max-sm:hidden">, {monthOnly(last.month)} so far</span>
+      </>
+    ) : (
+      "By month"
+    );
 
   return (
     <Panel title="Income and expense" headingLevel={2} icon={TrendingUp} meta={range} className="bb-chartcard min-w-0">

@@ -582,6 +582,11 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-readouts dt { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-muted); }
 .bb-readouts dd { display: flex; align-items: baseline; gap: 6px; max-width: 100%; margin: 0; }
 .bb-readouts__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+/* Phones: three readouts share one row, so the figures shrink and show in full instead of ending in an ellipsis. */
+@media (max-width: 519px) {
+  .bb-readouts__item { padding: 2px 6px; }
+  .bb-readouts__value { overflow: visible; text-overflow: clip; font-size: 16px; line-height: 22px; }
+}
 .bb-readouts small { font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .bb-readouts__item.is-success .bb-readouts__value { color: var(--success); }
 .bb-readouts__item.is-danger .bb-readouts__value { color: var(--danger); }
