@@ -352,7 +352,7 @@ function DeleteFileDialog({ project, file, onClose, onDeleted }: { project: Proj
 
 /**
  * Every file of the project: uploaded here or on a card, each with the cards it sits on. One file can be on many
- * cards; a card picks it with "Add from Files". People who can edit the project upload here; the uploader, Admins
+ * cards; a card picks it with "Add from project files". People who can edit the project upload here; the uploader, Admins
  * and Superadmins delete.
  */
 export function FilesTab({ project }: { project: Project }) {

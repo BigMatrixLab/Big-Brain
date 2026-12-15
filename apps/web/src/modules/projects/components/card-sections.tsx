@@ -222,7 +222,7 @@ export function CardChecklist({ card, setCard }: { card: CardDetail; setCard: Se
 const MAX_BYTES = 25 * 1024 * 1024;
 
 /**
- * The card's files. A file dropped here is uploaded to the project's Files too; "Add from Files" puts files already
+ * The card's files. A file dropped here is uploaded to the project's Files too; "Add from project files" puts files already
  * in the project on the card. One file can sit on many cards; removing it here leaves it in Files and on the others.
  */
 export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: SetCard }) {
@@ -263,7 +263,7 @@ export function CardAttachments({ card, setCard }: { card: CardDetail; setCard: 
         </SectionHeading>
         {editable ? (
           <Button size="sm" variant="secondary" icon={FolderOpen} onClick={() => setPicking(true)}>
-            Add from Files
+            Add from project files
           </Button>
         ) : null}
       </div>

@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: the card button "Add from Files" is now "Add from project files".
 - Projects: cards have a Priority of Low, Medium or High instead of labels. The top bar of each card on the board is softly tinted (green, amber, red) and names the level; set it in the card, from the List view, and filter by it. Labels are no longer shown (their data is kept). Needs D1 migration 0042.
 - Projects: on a phone, the card reference (such as BMO-19) on the board no longer sits under the card's menu button.
 - Guest meetings: a Delete button on each meeting in the list (host or Superadmin). A running meeting is ended for everyone first, the link stops working, and the deletion is audited. The meeting stays in the database and usage totals.

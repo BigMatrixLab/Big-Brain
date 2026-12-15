@@ -13,7 +13,7 @@ import { FileIcon } from "./bits";
 const MAX_PICK = 20;
 
 /**
- * "Add from Files": the project's files not on this card yet, to tick and attach. A file can sit on many cards, so
+ * "Add from project files": the project's files not on this card yet, to tick and attach. A file can sit on many cards, so
  * attaching one here leaves it on the others.
  */
 export function CardFilesPicker({ card, onClose, onAttached }: { card: CardDetail; onClose: () => void; onAttached: (card: CardDetail) => void }) {
