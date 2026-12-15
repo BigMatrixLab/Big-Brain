@@ -34,10 +34,10 @@ export function ChannelRow({ channel, active }: { channel: ChannelSummary; activ
       <span className="bb-sr">{kindWord}: </span>
       <span className={cx("min-w-0 flex-1 truncate", unread && !channel.muted && "font-semibold")}>{channel.name}</span>
       {huddle > 0 && (
-        <span title={`Huddle in progress, ${huddle} ${huddle === 1 ? "person" : "people"}`} className="inline-flex items-center gap-0.5 text-accent-text">
+        <span title={`Meeting in progress, ${huddle} ${huddle === 1 ? "person" : "people"}`} className="inline-flex items-center gap-0.5 text-accent-text">
           <Headphones className="bb-ico" aria-hidden />
           <span className="type-meta">{huddle}</span>
-          <span className="bb-sr"> in a huddle</span>
+          <span className="bb-sr"> in a meeting</span>
         </span>
       )}
       {channel.archived && (

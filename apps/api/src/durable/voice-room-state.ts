@@ -342,12 +342,12 @@ export function callLine(lengthMs: number): string {
 
 /** The line posted in a channel when its huddle starts. */
 export function huddleStartLine(name: string): string {
-  return `${name} started a huddle`;
+  return `${name} started a meeting`;
 }
 
-/** The line posted in a channel when its huddle ends: "Huddle ended, 12 minutes". */
+/** The line posted in a channel when its huddle ends: "Meeting ended, 12 minutes". */
 export function huddleEndLine(lengthMs: number): string {
-  return callLine(lengthMs).replace(/^Call,/, "Huddle ended,");
+  return callLine(lengthMs).replace(/^Call,/, "Meeting ended,");
 }
 
 // ---------- Voice channel chat ----------

@@ -128,7 +128,7 @@ export function VoiceHeaderButtons({ conversationId, kind, archived }: { convers
   const inThisRoom = snap.roomId === conversationId && snap.phase !== "idle";
   if (inThisRoom) {
     return (
-      <Link className="bb-btn bb-btn--icon bb-btn--ghost" href={routes.voice(conversationId)} aria-label={huddle ? "Open the huddle" : "Open the call"} title={huddle ? "Open the huddle" : "Open the call"}>
+      <Link className="bb-btn bb-btn--icon bb-btn--ghost" href={routes.voice(conversationId)} aria-label={huddle ? "Open the meeting" : "Open the call"} title={huddle ? "Open the meeting" : "Open the call"}>
         <Headphones className="bb-ico" aria-hidden />
       </Link>
     );
@@ -141,12 +141,12 @@ export function VoiceHeaderButtons({ conversationId, kind, archived }: { convers
     if (waiting > 0) {
       const people = `${waiting} ${waiting === 1 ? "person" : "people"}`;
       return (
-        <Button size="sm" variant="secondary" icon={Headphones} aria-label={`Huddle in progress, ${people}. Join`} onClick={go}>
-          <span className="hidden sm:inline">Huddle, {people}. </span>Join
+        <Button size="sm" variant="secondary" icon={Headphones} aria-label={`Meeting in progress, ${people}. Join`} onClick={go}>
+          <span className="hidden sm:inline">Meeting, {people}. </span>Join
         </Button>
       );
     }
-    return <IconButton label="Start a huddle" tooltip="Start a huddle: a voice room for this channel." icon={Headphones} onClick={go} />;
+    return <IconButton label="Start a meeting" tooltip="Start a meeting: a voice room for this channel." icon={Headphones} onClick={go} />;
   }
   // One button for voice and video: the call starts with the camera off, and the camera button inside turns it on.
   // It opens the call at once, as the profile's Call button and Instant meeting do.

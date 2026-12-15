@@ -19,7 +19,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { id: "remind", name: "remind", help: "Set a reminder for yourself" },
   { id: "meeting", name: "meeting", help: "Schedule a meeting with this channel's people" },
   { id: "card", name: "card", help: "Create a card on this project's board" },
-  { id: "huddle", name: "huddle", help: "Start a huddle or join the one in progress" },
+  { id: "huddle", name: "huddle", help: "Start a voice meeting or join the one in progress" },
   { id: "urgent", name: "urgent", help: "Notify everyone about your next message, even if they muted this" },
 ];
 

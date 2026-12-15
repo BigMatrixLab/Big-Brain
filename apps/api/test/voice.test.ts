@@ -152,11 +152,11 @@ describe("Voice: joining a project's voice channel", () => {
     await join("ch_scriptor", "usr_farhan", second);
     const lines = async () =>
       (await vj<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", "usr_misbah")).items.filter((m) => m.kind === "system").map((m) => m.text);
-    expect((await lines()).filter((t) => t.endsWith("started a huddle"))).toHaveLength(1);
-    expect((await lines()).find((t) => t.endsWith("started a huddle"))).toBe("Misbah Khan started a huddle");
+    expect((await lines()).filter((t) => t.endsWith("started a meeting"))).toHaveLength(1);
+    expect((await lines()).find((t) => t.endsWith("started a meeting"))).toBe("Misbah Khan started a meeting");
     await vj("POST", "/api/v1/voice/rooms/ch_scriptor/leave", "usr_misbah", { deviceId: first, everywhere: true });
     await vj("POST", "/api/v1/voice/rooms/ch_scriptor/leave", "usr_farhan", { deviceId: second, everywhere: true });
-    expect((await lines()).some((t) => t.startsWith("Huddle ended, "))).toBe(true);
+    expect((await lines()).some((t) => t.startsWith("Meeting ended, "))).toBe(true);
   });
 
   it("keeps a private channel's huddle to its members", async () => {
