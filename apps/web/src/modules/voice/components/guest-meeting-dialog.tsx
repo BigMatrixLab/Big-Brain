@@ -90,21 +90,19 @@ export function GuestMeetingDialog({ open, onClose, onCreated, onOpenRoom }: Gue
         }
       >
         <div className="flex flex-col gap-4">
-          <TextField label="Meeting link" value={link} readOnly icon={LinkIcon} onFocus={(e) => e.currentTarget.select()} />
-          {made.password ? <TextField label="Password" value={made.password} readOnly inputClassName="bb-mono" onFocus={(e) => e.currentTarget.select()} /> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button icon={Copy} onClick={() => copy(link, "Link")}>
-              Copy link
-            </Button>
-            {made.password ? (
-              <Button icon={Copy} onClick={() => copy(made.password as string, "Password")}>
-                Copy password
-              </Button>
-            ) : null}
-            <Button icon={Copy} onClick={() => copy(inviteText(made, link), "Invite")}>
-              Copy invite
-            </Button>
+          <div className="flex items-end gap-2">
+            <TextField className="min-w-0 flex-1" label="Meeting link" value={link} readOnly icon={LinkIcon} onFocus={(e) => e.currentTarget.select()} />
+            <Button icon={Copy} aria-label="Copy link" title="Copy link" onClick={() => copy(link, "Link")} />
           </div>
+          {made.password ? (
+            <div className="flex items-end gap-2">
+              <TextField className="min-w-0 flex-1" label="Password" value={made.password} readOnly inputClassName="bb-mono" onFocus={(e) => e.currentTarget.select()} />
+              <Button icon={Copy} aria-label="Copy password" title="Copy password" onClick={() => copy(made.password as string, "Password")} />
+            </div>
+          ) : null}
+          <Button icon={Copy} onClick={() => copy(inviteText(made, link), "Invite")}>
+            Copy invite
+          </Button>
           <Note size="small">
             {made.accessMode === "approval" ? "Guests wait in a lobby until you let them in. " : "Anyone with the link can join. "}
             {made.endsAt ? "The link stops working when the end time passes. " : "The link stays open until you end the meeting. "}
