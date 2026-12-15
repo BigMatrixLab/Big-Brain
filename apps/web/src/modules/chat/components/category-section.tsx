@@ -187,7 +187,7 @@ function Row({ item, label, categoryId, first, last, actions, children }: { item
 }
 
 /** Direct messages, last, collapsible like a category. Collapsed, it keeps the open one and unread ones. */
-export function DirectSection({ channels, collapsed, onToggle, activeId, row }: { channels: ChannelSummary[]; collapsed: boolean; onToggle: () => void; activeId: string | null; row: (channel: ChannelSummary) => ReactNode }) {
+export function DirectSection({ channels, collapsed, onToggle, activeId, row, onNew }: { channels: ChannelSummary[]; collapsed: boolean; onToggle: () => void; activeId: string | null; row: (channel: ChannelSummary) => ReactNode; onNew?: () => void }) {
   const shown = collapsed ? channels.filter((c) => c.id === activeId || c.mentioned || (c.unreadCount > 0 && !c.muted)) : channels;
   return (
     <section aria-labelledby="chat-section-direct" className="bb-chatcat">
@@ -198,6 +198,11 @@ export function DirectSection({ channels, collapsed, onToggle, activeId, row }: 
             <ChevronDown className={cx("bb-ico bb-chatcat__chev", collapsed && "is-collapsed")} aria-hidden />
           </button>
         </h3>
+        {onNew ? (
+          <span className="bb-chatcat__tools">
+            <IconButton label="New message" tooltip="New message" icon={Plus} size="sm" onClick={onNew} />
+          </span>
+        ) : null}
       </div>
       {shown.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">

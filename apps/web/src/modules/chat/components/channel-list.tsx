@@ -215,16 +215,6 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, savedActiv
     <nav aria-label="Conversations" className="bb-chatlist flex h-full min-h-0 flex-col">
       <div className="flex flex-col gap-2 border-b border-separator p-3">
         <SearchField label="Find a conversation" placeholder="Find a conversation" value={query} onValueChange={setQuery} className="w-full" />
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" icon={MessageSquare} onClick={onNewMessage} className="flex-1">
-            New message
-          </Button>
-          {groups.canCreateChannel && (
-            <Button size="sm" variant="secondary" icon={Hash} onClick={() => onNewChannel()} className="flex-1">
-              New channel
-            </Button>
-          )}
-        </div>
       </div>
 
       {/* Same 12px side inset as the search and the buttons above, so the rows line up with them. */}
@@ -268,11 +258,12 @@ export function ChannelList({ groups, activeId, activeVoiceId = null, savedActiv
                 actions={actions}
               />
             ))}
-            {shown.direct.length > 0 ? (
+            {shown.direct.length > 0 || !searching ? (
               <DirectSection
                 channels={shown.direct}
                 collapsed={!searching && collapsed.has(DM_SECTION)}
                 onToggle={() => toggleCollapsed(DM_SECTION)}
+                onNew={searching ? undefined : onNewMessage}
                 activeId={activeId}
                 row={(channel) => (
                   <>
