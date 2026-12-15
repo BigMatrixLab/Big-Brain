@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Calendar, Gauge, Plus, Users } from "lucide-react";
 import type { Board, Lane } from "@big-brain/types";
-import { Avatar, Button, FilterChips, Menu, Modal, SearchField, TextField, type ActiveFilter } from "@big-brain/ui";
+import { Avatar, Button, Checkbox, FilterChips, FilterSheet, Menu, Modal, RadioGroup, Radio, SearchField, TextField, type ActiveFilter } from "@big-brain/ui";
 import type { BoardFilters, DueFilter } from "../lib/board";
 import { PRIORITIES, priorityLabel } from "../lib/priority";
 
@@ -57,6 +57,8 @@ export function BoardFilterBar({
     else if (id.startsWith("p:")) onChange({ ...filters, priorities: filters.priorities.filter((x) => x !== id.slice(2)) });
   };
 
+  const clearAll = () => onChange({ search: "", assignees: [], priorities: [], due: "any" });
+
   const count = (n: number) => (n ? ` (${n})` : "");
 
   return (
@@ -67,8 +69,43 @@ export function BoardFilterBar({
           placeholder="Search cards"
           value={filters.search}
           onValueChange={(search) => onChange({ ...filters, search })}
-          className="w-full sm:w-60"
+          className="min-w-0 flex-1 sm:w-60 sm:flex-none"
         />
+        <FilterSheet activeCount={active.filter((f) => f.id !== "search").length} onClear={clearAll}>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="type-label mb-1 text-text-muted">Assignee</legend>
+            {members.map((m) => (
+              <Checkbox
+                key={m.person.id}
+                label={m.person.id === viewerId ? `Me (${m.person.name})` : m.person.name}
+                checked={filters.assignees.includes(m.person.id)}
+                onChange={() => onChange({ ...filters, assignees: toggle(filters.assignees, m.person.id) })}
+              />
+            ))}
+            <Checkbox
+              label="Nobody assigned"
+              checked={filters.assignees.includes("unassigned")}
+              onChange={() => onChange({ ...filters, assignees: toggle(filters.assignees, "unassigned") })}
+            />
+          </fieldset>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="type-label mb-1 text-text-muted">Priority</legend>
+            {PRIORITIES.map((p) => (
+              <Checkbox
+                key={p.value}
+                label={p.label}
+                checked={filters.priorities.includes(p.value)}
+                onChange={() => onChange({ ...filters, priorities: toggle(filters.priorities, p.value) })}
+              />
+            ))}
+          </fieldset>
+          <RadioGroup legend="Due date" value={filters.due} onValueChange={(v) => onChange({ ...filters, due: v as DueFilter })}>
+            {DUE_OPTIONS.map((o) => (
+              <Radio key={o.value} value={o.value} label={o.label} />
+            ))}
+          </RadioGroup>
+        </FilterSheet>
+        <span className="hidden items-center gap-2 sm:flex">
         <Menu
           label="Filter by assignee"
           searchPlaceholder="Search members"
@@ -126,17 +163,18 @@ export function BoardFilterBar({
             </Button>
           }
         />
+        </span>
         {active.length > 0 ? (
           <span className="type-meta text-text-muted" role="status">
             Showing {shown} of {total} cards
           </span>
         ) : null}
-        {actions ? <span className="ml-auto flex items-center gap-2">{actions}</span> : null}
+        {actions ? <span className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-start">{actions}</span> : null}
       </div>
       <FilterChips
         filters={active}
         onRemove={remove}
-        onClearAll={() => onChange({ search: "", assignees: [], priorities: [], due: "any" })}
+        onClearAll={clearAll}
         label="Active card filters"
       />
     </div>

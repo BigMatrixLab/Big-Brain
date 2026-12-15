@@ -36,6 +36,10 @@ Audited at 390 px wide (phone) on all 24 signed-in pages. No page scrolls sidewa
 | Fund tracker, Finance | Fine; titles truncate in the top bar | Pattern 5 |
 | Chat, Settings, Log Book, Projects list | Good | No change |
 
+## Progress
+
+- Done: shared `FilterSheet` in `packages/ui`, used on the Tasks board; phone lanes fill the screen.
+
 ## Build order
 
 1. Shared pieces in `packages/ui`: `FilterBar` plus sheet, `TabStrip`, `RowActions` (stacked on phone). One pull request.

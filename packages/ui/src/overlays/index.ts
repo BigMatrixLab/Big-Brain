@@ -15,3 +15,4 @@ export { placePopover } from "./position";
 export type { Box, PlaceOptions, PopoverPlacement } from "./position";
 export { getPageItems, describeRange } from "./page-items";
 export type { PageItem } from "./page-items";
+export * from "./filter-sheet";

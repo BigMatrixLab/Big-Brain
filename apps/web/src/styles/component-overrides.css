@@ -2637,3 +2637,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   border-radius: 4px;
   background: color-mix(in oklab, var(--role, var(--accent)) 14%, transparent);
 }
+
+/* Phones: a lane fills the screen so one column reads at a time, with a sliver of the next as a hint. */
+@media (max-width: 639px) {
+  [data-theme] .bb-boardrow > .bb-lane:not(.w-auto) { width: calc(100vw - 56px); scroll-snap-align: start; }
+}

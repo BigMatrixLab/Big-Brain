@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Mobile: on phones the Tasks board keeps search and one Filters button (assignee, priority, due date open in a bottom sheet) instead of four rows of dropdowns, and each lane fills the screen width. Desktop is unchanged. First step of the mobile polish plan.
 - Writing helper: the sparkles button now works in one press, shows a pulsing "Improving..." state while it runs, and the card description fixes itself in place. In chat, start a message with `/improve` to have it fixed and polished, then sent.
 - Projects: a new card's priority is Low. The card's top bar is now tinted a softer green, amber or red by priority, set on the card itself so it shows even before the theme stylesheet refreshes.
 - Projects: the card button "Add from Files" is now "Add from project files".
