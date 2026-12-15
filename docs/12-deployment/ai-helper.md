@@ -15,7 +15,7 @@ A secret applies at once; no deploy is needed. Until it is set the button is hid
 
 ## Models
 
-The Worker tries these free models in order and moves on when one is rate limited, fails, times out (12 seconds) or answers with nothing:
+The Worker tries these free models in order and moves on when one is rate limited, fails, times out (60 seconds, 90 seconds for all models together) or answers with nothing:
 
 1. `openrouter/free`
 2. `nvidia/nemotron-3.5-lightning:free`

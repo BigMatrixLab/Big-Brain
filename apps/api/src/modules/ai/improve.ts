@@ -13,9 +13,9 @@ export const DEFAULT_MODELS = [
 
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 /** Per model, so a hung one does not eat the whole request. */
-const TIMEOUT_MS = 9_000;
+const TIMEOUT_MS = 60_000;
 /** All models together, so a slow chain ends with our own error before any gateway gives up. */
-const TOTAL_MS = 24_000;
+const TOTAL_MS = 90_000;
 
 const BASE = [
   "You edit short workplace text (chat messages, task descriptions).",
