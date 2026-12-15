@@ -503,6 +503,7 @@ function toEntry(person: Person, week: LogWeek, entry: StoredEntry | undefined, 
     submittedAt: entry?.submittedAt ?? null,
     savedAt: entry?.savedAt ?? null,
     editCount: editCountOf(entry),
+    autoFilled: false,
     editable: own && !person.logBookExempt && person.status === "active",
     firstWeekId: firstWeekFor(person).id,
     now: now.toISOString(),
@@ -570,7 +571,7 @@ function suggestionsFor(person: Person, week: LogWeek): LogBookSuggestion[] {
   const start = hash(`${person.id}${week.id}`) % pool.length;
   const count = Math.min(3, pool.length);
   // A mix, as the real flow gives: approved, waiting for review, and still in progress.
-  const stages = ["done", "review", "progress"] as const;
+  const stages = ["done", "review", "progress", "todo"] as const;
   return Array.from({ length: count }, (_, i) => {
     const { card, projectName } = pool[(start + i) % pool.length]!;
     const [cardId = card, ...title] = card.split(" ");

@@ -104,18 +104,22 @@ export interface LogBookCard {
   reference: string;
   title: string;
   projectName: string;
-  stage: CardStage;
+  stage: CardStage | "todo";
   /** Who moved a Done card out of review, as the card records it. Null unless the stage is done. */
   approvedBy: string | null;
 }
 
 /**
- * The cards a person is assigned to that are in progress, in review or done, for the Log Book import. Done cards
- * count in the week they were approved; the others as long as they existed by the end of that week. To do is left out.
+ * The cards people are assigned to, for the Log Book import: in progress, in review or done, and (with `withTodo`)
+ * still to do. Done cards count in the week they were approved; the others as long as they existed by the end of
+ * that week. One query for everyone, at most 60 cards each, grouped by person.
  */
-export async function cardsForLogBook(db: Db, userId: string, fromMs: number, toMs: number): Promise<LogBookCard[]> {
+export async function cardsForLogBookMany(db: Db, userIds: readonly string[], fromMs: number, toMs: number, withTodo = false): Promise<Map<string, LogBookCard[]>> {
+  const out = new Map<string, LogBookCard[]>();
+  if (userIds.length === 0) return out;
   const rows = await db
     .select({
+      userId: schema.cardAssignees.userId,
       reference: schema.cards.reference,
       title: schema.cards.title,
       projectName: schema.projects.name,
@@ -124,7 +128,7 @@ export async function cardsForLogBook(db: Db, userId: string, fromMs: number, to
       completedBy: schema.cards.completedBy,
     })
     .from(schema.cards)
-    .innerJoin(schema.cardAssignees, and(eq(schema.cardAssignees.cardId, schema.cards.id), eq(schema.cardAssignees.userId, userId)))
+    .innerJoin(schema.cardAssignees, and(eq(schema.cardAssignees.cardId, schema.cards.id), inArray(schema.cardAssignees.userId, [...userIds])))
     .innerJoin(schema.lists, eq(schema.lists.id, schema.cards.listId))
     .innerJoin(schema.projects, eq(schema.projects.id, schema.cards.projectId))
     .where(
@@ -135,16 +139,23 @@ export async function cardsForLogBook(db: Db, userId: string, fromMs: number, to
       ),
     )
     .orderBy(asc(schema.cards.completedAt), asc(schema.cards.updatedAt))
-    .limit(60)
+    .limit(1500)
     .all();
   const names = await userStatuses(db, rows.flatMap((r) => (r.completedBy ? [r.completedBy] : [])));
-  const out: LogBookCard[] = [];
   for (const r of rows) {
-    const stage = stageOfLane({ name: r.laneName, isDone: r.isDone });
+    const stage = stageOfLane({ name: r.laneName, isDone: r.isDone }) ?? (withTodo ? "todo" : null);
     if (!stage) continue;
-    out.push({ reference: r.reference, title: r.title, projectName: r.projectName, stage, approvedBy: stage === "done" && r.completedBy ? (names.get(r.completedBy)?.name ?? null) : null });
+    const mine = out.get(r.userId) ?? [];
+    if (mine.length >= 60) continue;
+    mine.push({ reference: r.reference, title: r.title, projectName: r.projectName, stage, approvedBy: stage === "done" && r.completedBy ? (names.get(r.completedBy)?.name ?? null) : null });
+    out.set(r.userId, mine);
   }
   return out;
+}
+
+/** One person's cards for the Log Book import (see cardsForLogBookMany). */
+export async function cardsForLogBook(db: Db, userId: string, fromMs: number, toMs: number, withTodo = false): Promise<LogBookCard[]> {
+  return (await cardsForLogBookMany(db, [userId], fromMs, toMs, withTodo)).get(userId) ?? [];
 }
 
 // ---------- Internal helpers for this module's routes ----------

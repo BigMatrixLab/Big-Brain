@@ -45,6 +45,8 @@ export interface LogBookEntry extends LogBookWeek {
   savedAt: string | null;
   /** Edits after the first submission. Each is a version in the history. */
   editCount: number;
+  /** True when the Thursday job filled this entry from the person's cards. */
+  autoFilled: boolean;
   /** True when the signed-in person may write this entry: their own, and not exempt. */
   editable: boolean;
   /** The earliest week this person must log (the Log Book start or their first week), for week navigation. */
@@ -148,7 +150,7 @@ export interface LogBookRemindResult {
 
 /** A line suggested from a card the person moved to Done that week. */
 /** Where a card stands when the Log Book imports it. To do cards are not imported. */
-export type LogBookCardStage = "progress" | "review" | "done";
+export type LogBookCardStage = "todo" | "progress" | "review" | "done";
 
 export interface LogBookSuggestion {
   text: string;

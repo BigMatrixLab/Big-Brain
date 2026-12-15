@@ -115,7 +115,7 @@ Inside each conversation's Durable Object (SQLite):
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `logbook_entries` | `id`, `user_id`, `week_start_on` (the Sunday, Dhaka), `bullets` (JSON array of `{ id, text, day? }`), `status` (`draft`, `submitted`), `submitted_at`, `edit_count`, `is_late`, `saved_at`, `created_at`, `updated_at` | Unique on (`user_id`, `week_start_on`). Late = submitted after Thursday 23:59:59 Dhaka of that week. `edit_count` counts saved versions after the first submission (saves merged into one version count once). `saved_at` is the last save of the lines. |
+| `logbook_entries` | `id`, `user_id`, `week_start_on` (the Sunday, Dhaka), `bullets` (JSON array of `{ id, text, day? }`), `status` (`draft`, `submitted`), `submitted_at`, `edit_count`, `is_late`, `auto_filled` (true when the Thursday job filled the week from cards; migration `0041_logbook_auto_fill`), `saved_at`, `created_at`, `updated_at` | Unique on (`user_id`, `week_start_on`). Late = submitted after Thursday 23:59:59 Dhaka of that week. `edit_count` counts saved versions after the first submission (saves merged into one version count once). `saved_at` is the last save of the lines. |
 | `logbook_entry_history` | `id`, `entry_id`, `kind` (`submitted`, `edited`), `bullets` (JSON array of text), `edited_by`, `edited_at` | Stores every submitted version: the first submission and each edit after it. Visible to the writer and Admins. |
 | `logbook_reminders` | `user_id`, `week_start_on`, `emailed_at` | One Friday email per missing week. |
 

@@ -5,6 +5,7 @@ import type { AppEnv } from "../../env";
 import { notFound } from "../../common/errors";
 import { kickDispatcher } from "../../common/notify";
 import { safeEqual } from "../../lib/crypto";
+import { autoFillLogBook } from "../logbook/auto-fill";
 import { cardDue, chatReminders, logbookReminder, meetingAlerts, meetingReminders, scheduledMessages } from "./tasks";
 
 /*
@@ -17,6 +18,8 @@ export type Job = (c: Context<AppEnv>) => Promise<Record<string, number>>;
 
 const jobs: Record<string, Job> = {
   "logbook-reminder": logbookReminder,
+  /** Thursday 18:00 Dhaka: fill each person's Log Book week from their cards. */
+  "logbook-autofill": async (c) => autoFillLogBook(c.var.db, Date.now()),
   "meeting-reminders": meetingReminders,
   "meeting-alerts": meetingAlerts,
   "card-due": cardDue,

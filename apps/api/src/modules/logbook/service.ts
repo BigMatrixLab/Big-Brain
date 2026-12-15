@@ -108,6 +108,7 @@ export function toEntry(viewerId: string, person: Person, week: LogWeek, entry: 
     submittedAt: entry?.submittedAt ? new Date(entry.submittedAt).toISOString() : null,
     savedAt: entry ? new Date(entry.savedAt).toISOString() : null,
     editCount: entry?.editCount ?? 0,
+    autoFilled: entry?.autoFilled ?? false,
     editable: person.id === viewerId && writesLogBook(person),
     firstWeekId: firstWeekFor(person).id,
     now: new Date(nowMs).toISOString(),

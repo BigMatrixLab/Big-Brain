@@ -4,6 +4,7 @@ import type { LogBookEntry, LogBookTeam, LogBookVersion, LogBookWeek, LogBookWee
 import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seed as logbookSeed } from "../src/modules/logbook/seed";
+import { autoFillLogBook } from "../src/modules/logbook/auto-fill";
 import { logBookGrid, missingWeeksFor, weekStateFor } from "../src/modules/logbook/service";
 import { seed as projectsSeed } from "../src/modules/projects/seed";
 import { call, db, json, seedModule, seedPeople } from "./helpers";
@@ -143,7 +144,7 @@ describe("log book: reading", () => {
     const lines = async () => (await json<{ text: string; cardId: string; status: string }[]>("GET", "/api/v1/me/logbook/current/suggestions", { as: "usr_misbah" })).filter((s) => s.cardId === card.ref);
     const move = (as: string, listId: string) => json("POST", `/api/v1/cards/${card.id}/move`, { as, body: { listId, position: 0 } });
 
-    expect(await lines()).toEqual([]); // To do is not work yet
+    expect(await lines()).toEqual([expect.objectContaining({ status: "todo", text: `To do: ${card.ref} Flow card (Scriptor)` })]);
     await move("usr_misbah", "lane_scriptor_2");
     expect(await lines()).toEqual([expect.objectContaining({ status: "progress", text: `In progress: ${card.ref} Flow card (Scriptor)` })]);
     await move("usr_misbah", "lane_scriptor_3");
@@ -211,5 +212,41 @@ describe("log book: reminders", () => {
     expect(rows.length).toBeGreaterThanOrEqual(1);
     const none = await json<{ sent: number }>("POST", "/api/v1/logbook/reminders", { as: "usr_tanvir", body: { entity: "lab" } });
     expect(none.sent).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("log book: Thursday auto-fill from cards", () => {
+  const THURSDAY = Date.parse("2026-11-19T12:00:00Z");
+
+  it("fills people who wrote nothing, leaves written weeks and the CEO alone, and is safe to run twice", async () => {
+    const before = await db().select().from(schema.logbookEntries).where(eq(schema.logbookEntries.weekStartOn, "2026-11-15")).all();
+    const submittedBefore = new Map(before.filter((e) => e.submittedAt).map((e) => [e.userId, e.bullets]));
+    const first = await autoFillLogBook(db(), THURSDAY);
+    const after = await db().select().from(schema.logbookEntries).where(eq(schema.logbookEntries.weekStartOn, "2026-11-15")).all();
+    const filled = after.filter((e) => e.autoFilled);
+    expect(first.filled).toBe(filled.length);
+    for (const e of filled) {
+      expect(e.status).toBe("submitted");
+      expect(e.isLate).toBe(false);
+      expect(submittedBefore.has(e.userId)).toBe(false);
+      expect(e.userId).not.toBe("usr_monir");
+    }
+    for (const [userId, bullets] of submittedBefore) expect(after.find((e) => e.userId === userId)?.bullets).toEqual(bullets);
+    expect(first.filled).toBeGreaterThan(0);
+    // Imran has cards and wrote nothing: done and review first, then To do; one history row, on time.
+    const imran = filled.find((e) => e.userId === "usr_imran");
+    expect(imran?.bullets[0]?.text).toMatch(/^Done/);
+    expect(imran?.bullets.some((b) => b.text.startsWith("To do: "))).toBe(true);
+    const versions = await db().select().from(schema.logbookEntryHistory).where(eq(schema.logbookEntryHistory.entryId, imran?.id as string)).all();
+    expect(versions.map((v) => v.kind)).toEqual(["submitted"]);
+    // The person sees it as submitted and auto-filled, and can still edit it (kept in the history).
+    const mine = await json<LogBookEntry>("GET", "/api/v1/me/logbook/2026-11-15", { as: "usr_imran" });
+    expect(mine.autoFilled).toBe(true);
+    const edited = await json<LogBookEntry>("PUT", "/api/v1/me/logbook/2026-11-15", { as: "usr_imran", body: { lines: [...mine.lines, { id: "mine", text: "Paired on onboarding" }], submit: false } });
+    expect(edited.autoFilled).toBe(true);
+    expect(edited.editCount).toBe(1);
+    const again = await autoFillLogBook(db(), THURSDAY);
+    expect(again.filled).toBe(0);
+    expect((await db().select().from(schema.logbookEntries).where(eq(schema.logbookEntries.weekStartOn, "2026-11-15")).all()).length).toBe(after.length);
   });
 });

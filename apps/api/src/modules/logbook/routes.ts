@@ -101,12 +101,12 @@ routes.get("/v1/me/logbook/:week/history", (c) => historyResponse(c, undefined, 
 
 async function suggestions(c: Context<AppEnv>, userId: string, week: LogWeek): Promise<LogBookSuggestion[]> {
   const from = week.start.getTime();
-  const cards = await cardsForLogBook(c.var.db, userId, from, from + 7 * DAY_MS - 1);
+  const cards = await cardsForLogBook(c.var.db, userId, from, from + 7 * DAY_MS - 1, true);
   // Approved work first, then what waits for review, then what is under way.
-  const order = { done: 0, review: 1, progress: 2 } as const;
+  const order = { done: 0, review: 1, progress: 2, todo: 3 } as const;
   return cards
     .sort((a, b) => order[a.stage] - order[b.stage])
-    .slice(0, 10)
+    .slice(0, 20)
     .map((card) => ({ cardId: card.reference, projectName: card.projectName, status: card.stage, text: suggestionText(card) }));
 }
 

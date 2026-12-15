@@ -6,6 +6,7 @@ The scheduler. It only holds the Cron Triggers: on each one it calls a job in th
 
 | Cron | Dhaka time | Jobs called |
 | --- | --- | --- |
+| `0 12 * * 4` | Thursday 18:00 | `logbook-autofill` |
 | `0 4 * * 5` | Friday 10:00 | `logbook-reminder` |
 | `* * * * *` | every minute | `meeting-alerts` |
 | `*/5 * * * *` | every 5 minutes | `meeting-reminders`, `chat-reminders`, `scheduled-messages`, `card-due` |

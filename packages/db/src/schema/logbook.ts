@@ -24,6 +24,8 @@ export const logbookEntries = sqliteTable(
     /** Saved versions after the first submission (saves merged into one version count once). */
     editCount: integer("edit_count").notNull().default(0),
     isLate: integer("is_late", { mode: "boolean" }).notNull().default(false),
+    /** True when the Thursday job filled this entry from the person's cards (they can still edit it). */
+    autoFilled: integer("auto_filled", { mode: "boolean" }).notNull().default(false),
     /** Last save of the lines (draft or edit). */
     savedAt: integer("saved_at").notNull(),
     createdAt: integer("created_at").notNull(),

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dhakaDayKey, formatShortDate, formatShortDayKey } from "@big-brain/shared";
 import type { LogBookEntry, LogBookLine } from "@big-brain/types";
-import { LogEntry, useToast, type LogSaveState } from "@big-brain/ui";
+import { LogEntry, Note, useToast, type LogSaveState } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { weekName } from "../lib/week-format";
@@ -135,7 +135,7 @@ export function WeekEditor({ entry, onEntryChange, onPreviousWeek, onNextWeek, o
     const have = new Set(latest.current.map((line) => line.text.trim().toLowerCase()));
     const fresh = suggestions.filter((s) => !have.has(s.text.toLowerCase()));
     if (fresh.length === 0) {
-      toast({ title: "No new cards to import", description: "Cards you are on that are in progress, in review or done show up here." });
+      toast({ title: "No new cards to import", description: "Cards you are on, to do, in progress, in review or done this week, show up here." });
       return;
     }
     const before = latest.current;
@@ -189,6 +189,9 @@ export function WeekEditor({ entry, onEntryChange, onPreviousWeek, onNextWeek, o
       <span className="bb-sr" aria-live="polite">
         {announcement}
       </span>
+      {meta.autoFilled ? (
+        <Note size="small">This week was filled from your cards on Thursday. Edit, add or remove lines as you like, or use Import from my cards to add cards that changed since.</Note>
+      ) : null}
       <div ref={editorRef}>
         <LogEntry
           week={entry.weekId}

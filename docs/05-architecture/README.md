@@ -99,6 +99,7 @@ The free plan allows 5 Cron Triggers per account and 10 ms CPU per run, so each 
 
 | Cron (UTC) | Dhaka time | Job |
 | --- | --- | --- |
+| `0 12 * * 4` | Thursday 18:00 | Log Book auto-fill: for each active member (not exempt, not on leave all week) with no submitted entry and no lines of their own, write the week from their cards (To do, In progress, In review, Done this week) as a submitted, on-time entry. |
 | `0 4 * * 5` | Friday 10:00 | Log Book reminder: find active members (not exempt) with no entry for the week that just ended, queue one email each, mark the reminder as sent. |
 | `*/5 * * * *` | Every 5 minutes | Meeting reminders (15 minutes before), card due-soon and overdue notifications, next occurrence of recurring meetings. |
 | `0 18 * * *` | Daily 00:00 | Housekeeping: expire invites, setup links and temporary passwords; remove expired sessions and stale push subscriptions. |

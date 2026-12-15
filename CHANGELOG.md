@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Log Book: on Thursday at 18:00 (Dhaka) each week is filled in from the person's cards (To do, In progress, In review and Done this week), so nobody has to write it. It counts as submitted on time and can still be edited; weeks already written are left alone. "Import from my cards" now includes To do cards. Home shows My cards first, then the Log Book. Apply migration 0041 on deploy.
 - Chat: the channel "huddle" is now called a meeting (button, tooltips, channel list and the start and end lines).
 - Meetings: guest meetings, part 3. Email the link to up to 20 people (with an Add to Google Calendar link), change or remove the password, make a new link, check the camera and microphone before joining, "Join as staff" for signed-in staff who open a guest link, and a Superadmin usage line. Optional Turnstile on the public join call (`TURNSTILE_SECRET`, `TURNSTILE_SITE_KEY`). Apply migration 0040 on deploy.
 - Meetings: host controls for guest meetings. In the room, **Manage meeting** lists everyone with Mute, Spotlight, Make co-host, Remove and Block. The host can also mute all, admit all waiting guests, lock the meeting to new guests, and turn screen sharing, chat, guest microphones and guest cameras on or off. A spotlighted person shows large to everyone, and co-hosts can run the controls too. The meeting room enforces all of it, so changing a page cannot get around it.

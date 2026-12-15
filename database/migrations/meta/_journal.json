@@ -288,6 +288,13 @@
       "when": 1798055473216,
       "tag": "0040_guest_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1798141873216,
+      "tag": "0041_logbook_auto_fill",
+      "breakpoints": true
     }
   ]
 }

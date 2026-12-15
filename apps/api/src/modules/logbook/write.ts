@@ -73,7 +73,7 @@ async function saveDraftEntry(db: Db, userId: string, week: LogWeek, existing: E
     await db.update(schema.logbookEntries).set({ bullets: lines, savedAt: nowMs, updatedAt: nowMs }).where(eq(schema.logbookEntries.id, existing.id));
     return next;
   }
-  const row: EntryRow = { id: newId("lbe", nowMs), userId, weekStartOn: week.id, bullets: lines, status: "draft", submittedAt: null, editCount: 0, isLate: false, savedAt: nowMs, createdAt: nowMs, updatedAt: nowMs };
+  const row: EntryRow = { id: newId("lbe", nowMs), userId, weekStartOn: week.id, bullets: lines, status: "draft", submittedAt: null, editCount: 0, isLate: false, autoFilled: false, savedAt: nowMs, createdAt: nowMs, updatedAt: nowMs };
   await db.insert(schema.logbookEntries).values(row);
   return row;
 }
@@ -89,6 +89,7 @@ async function submitEntry(db: Db, userId: string, week: LogWeek, existing: Entr
     submittedAt: nowMs,
     editCount: 0,
     isLate: late,
+    autoFilled: existing?.autoFilled ?? false,
     savedAt: nowMs,
     createdAt: existing?.createdAt ?? nowMs,
     updatedAt: nowMs,

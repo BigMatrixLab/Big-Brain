@@ -279,9 +279,18 @@ Everyone except the CEO writes a weekly log of what they did, as bullet points, 
 - Admins and Superadmins can read every member's Log Book.
 - A grid of people by weeks shows each week as submitted, late or missing (red).
 
+**Auto-fill from cards**
+
+- On Thursday at 18:00 (Dhaka) the week is filled in for everyone who has not written it: every card assigned to the person that is Done this week, in review, in progress or to do becomes a line ("Done and approved by ...: SCR-42 Title (Project)", "In progress: ...", "To do: ...").
+- The entry counts as submitted on time, so no Friday reminder. It is marked auto-filled, and the person sees a note saying so.
+- It can still be edited, added to or deleted like any entry (edits are kept in the history). Writing the week yourself earlier is still fine: the job leaves a week alone if it is already submitted or has lines in it.
+- The CEO, people on leave all week and people with no cards are skipped.
+- A card assigned or moved after Thursday 18:00 is not added by itself; "Import from my cards" adds the new ones.
+- Home shows My cards first, then the Log Book.
+
 **Recommendations**
 
-- An "Import from my cards" button that suggests bullets from cards the person moved to Done that week.
+- An "Import from my cards" button that suggests bullets from the person's cards (Done this week, in review, in progress, to do).
 - Drafts save automatically, so nothing is lost if the tab closes.
 
 ## Finance

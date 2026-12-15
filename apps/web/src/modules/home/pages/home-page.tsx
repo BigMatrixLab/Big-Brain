@@ -32,11 +32,11 @@ export default function HomePage() {
       ) : (
         // bb-home scopes Home's Standard look (v4/home.css); FUI has no rule for it.
         <div className="bb-home flex flex-col gap-6">
-          {home.data.logBook ? <LogBookPanel log={home.data.logBook} /> : null}
           {/* Each column keeps its own height: a card never grows or shrinks to match the one beside it. */}
           <div className="bb-home__grid grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <div className="bb-home__main flex min-w-0 flex-col gap-6 lg:col-span-2">
               <MyCardsPanel cards={home.data.myCards} now={now} />
+              {home.data.logBook ? <LogBookPanel log={home.data.logBook} /> : null}
               <MeetingsPanel today={home.data.meetingsToday} upcoming={home.data.meetingsUpcoming} now={now} />
             </div>
             <div className="flex min-w-0 flex-col gap-6">
@@ -54,7 +54,6 @@ export default function HomePage() {
 function HomeSkeleton({ withLog }: { withLog: boolean }) {
   return (
     <LoadingRegion label="Loading your Home" className="flex flex-col gap-6">
-      {withLog ? <Skeleton shape="block" height={132} /> : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <div className="flex flex-col gap-5 rounded-card border border-separator bg-surface p-4">
@@ -63,6 +62,7 @@ function HomeSkeleton({ withLog }: { withLog: boolean }) {
               <SkeletonItem key={i} />
             ))}
           </div>
+          {withLog ? <Skeleton shape="block" height={132} /> : null}
           <Skeleton shape="block" height={220} />
         </div>
         <div className="flex flex-col gap-5 rounded-card border border-separator bg-surface p-4">
