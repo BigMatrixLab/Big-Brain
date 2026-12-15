@@ -5,7 +5,8 @@ import type { AppEnv } from "../../env";
 import { HttpError, forbidden } from "../../common/errors";
 import { requireViewer } from "../../common/session";
 import { originAllowed } from "../chat/ws";
-import { directoryStub, lineStub, requireRoom, roomStub } from "./access";
+import { directoryStub, lineStub, roomStub } from "./access";
+import { requireRoomActor } from "./actor";
 import { visibleChannels } from "./channel-routes";
 import { requireVoiceConfig } from "./realtime";
 import { verifySocketToken } from "./token";
@@ -26,17 +27,17 @@ function assertUpgrade(upgrade: string | undefined): void {
 voiceWsRoutes.get("/ws/voice/rooms/:id", async (c) => {
   assertUpgrade(c.req.header("upgrade"));
   if (!originAllowed(c)) forbidden("This connection must come from Big Brain itself.");
-  const viewer = requireViewer(c);
-  requireVoiceConfig(c.env);
   const deviceId = c.req.query("device") ?? "";
   const token = c.req.query("token") ?? "";
-  const access = await requireRoom(c, viewer, c.req.param("id"));
-  if (!(await verifySocketToken(c.env.AUTH_SECRET, token, access.meta.roomId, viewer.id, deviceId))) {
+  const actor = await requireRoomActor(c, c.req.param("id"));
+  requireVoiceConfig(c.env);
+  const { access } = actor;
+  if (!(await verifySocketToken(c.env.AUTH_SECRET, token, access.meta.roomId, actor.userId, deviceId))) {
     forbidden("This room link expired. Join the room again.");
   }
   const headers = new Headers(c.req.raw.headers);
   // Set by the Worker only: the Durable Object trusts these, never the browser's own.
-  headers.set("x-user-id", viewer.id);
+  headers.set("x-user-id", actor.userId);
   headers.set("x-device-id", deviceId);
   return roomStub(c.env, access.meta.roomId).fetch(new Request(c.req.url, { method: "GET", headers }));
 });

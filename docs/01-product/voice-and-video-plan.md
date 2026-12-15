@@ -60,7 +60,7 @@ The feature plan currently lists "Voice and video calls" as out of scope and say
 - Recording of calls, meetings or streams, and transcripts (owner: not needed).
 - Join and leave history (owner: not needed).
 - End-to-end encryption of calls (media is encrypted in transit with DTLS-SRTP, the WebRTC standard, but Cloudflare's SFU can technically see it; this matches chat's "encrypted, not end-to-end" decision 0002).
-- Public or guest rooms. Accounts stay invite-only.
+- Public rooms. Accounts stay invite-only. Guests can join one meeting through a link a staff member made (decision 0021, "Guest meetings" in the feature plan); they get no account.
 
 ## 3. Product rules
 

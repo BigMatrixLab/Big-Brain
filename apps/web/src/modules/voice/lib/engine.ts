@@ -420,12 +420,17 @@ export class VoiceEngine {
         }
         return;
       case "closed":
-        if (this.snap.phase !== "idle" && event.reason === "disabled") {
+        if (this.snap.phase !== "idle" && (event.reason === "disabled" || event.reason === "ended")) {
           this.teardown();
           this.stopLocal();
-          this.set({ ...IDLE, deviceId: this.snap.deviceId, notice: "This voice room was switched off." });
+          this.set({ ...IDLE, deviceId: this.snap.deviceId, notice: event.reason === "ended" ? "This meeting has ended." : "This voice room was switched off." });
         }
         return;
+      case "ending": {
+        const minutes = Math.max(1, Math.round((Date.parse(event.at) - Date.now()) / 60_000));
+        this.set({ notice: `This meeting ends in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.` });
+        return;
+      }
     }
   }
 

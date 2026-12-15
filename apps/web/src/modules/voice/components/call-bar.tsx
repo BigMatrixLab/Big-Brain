@@ -38,7 +38,7 @@ export interface CallBarProps {
  * the stage, settings) sits in "More".
  */
 export function CallBar({ room, myId, canModerate, summary, onSummary, view, onView, panel, onPanel, manyDevices, full, onFull }: CallBarProps) {
-  const { engine, snap, toggleShare } = useVoice();
+  const { engine, snap, toggleShare, guest } = useVoice();
   const canShare = useCanShareScreen();
   const router = useRouter();
   const { toast } = useToast();
@@ -87,7 +87,7 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
       }),
     ),
     { kind: "separator", id: "sep-tools" },
-    { id: "sounds", label: panel === "sounds" ? "Hide soundboard" : "Soundboard", icon: AudioLines, onSelect: () => onPanel(panel === "sounds" ? null : "sounds") },
+    ...(guest ? [] : [{ id: "sounds", label: panel === "sounds" ? "Hide soundboard" : "Soundboard", icon: AudioLines, onSelect: () => onPanel(panel === "sounds" ? null : "sounds") } as MenuEntry]),
     { id: "connection", label: panel === "connection" ? "Hide connection" : "Connection", icon: Gauge, onSelect: () => onPanel(panel === "connection" ? null : "connection") },
     ...(lounge && canModerate && room
       ? [
@@ -103,7 +103,7 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
     ...(manyDevices ? [{ id: "leave-all", label: "Leave on all devices", icon: LogOut, onSelect: () => void engine.leave(true) }] : []),
     ...(summary?.canManage ? ([{ kind: "separator", id: "sep-room" }, ...roomSettingsItems(summary, saveRoom)] as MenuEntry[]) : []),
     { kind: "separator", id: "sep-settings" },
-    { id: "settings", label: "Voice and video settings", icon: Settings, onSelect: () => router.push(routes.settings("voice")) },
+    ...(guest ? [] : [{ id: "settings", label: "Voice and video settings", icon: Settings, onSelect: () => router.push(routes.settings("voice")) } as MenuEntry]),
   ];
 
   return (

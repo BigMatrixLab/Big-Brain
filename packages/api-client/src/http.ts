@@ -22,6 +22,20 @@ export function apiUrl(baseUrl: string, path: string): URL {
   return new URL(`${prefix}${path.startsWith("/") ? path : `/${path}`}`, base.origin);
 }
 
+let guestToken: string | null = null;
+
+/**
+ * A guest meeting's token (decision 0021). While set, every API call carries it in X-Guest-Token and room sockets
+ * add it to their address. Set by the public join page; guests have no session cookie.
+ */
+export function setGuestToken(token: string | null): void {
+  guestToken = token;
+}
+
+export function getGuestToken(): string | null {
+  return guestToken;
+}
+
 /** Calls apps/api with the session cookie and turns error responses into ApiError. */
 export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, path: string, body?: unknown): Promise<T> {
   const doFetch = options.fetch ?? globalThis.fetch;
@@ -31,7 +45,11 @@ export async function httpRequest<T>(options: HttpOptions, method: HttpMethod, p
     const init = {
       method,
       credentials: "include",
-      headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
+      headers: {
+        accept: "application/json",
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...(guestToken ? { "x-guest-token": guestToken } : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     } as RequestInit;
     response = await doFetch(apiUrl(options.baseUrl, path), init);

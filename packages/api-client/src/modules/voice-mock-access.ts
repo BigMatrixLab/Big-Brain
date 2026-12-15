@@ -3,6 +3,7 @@ import { ApiError } from "../errors";
 import { people, personRef, projectSeeds } from "../mock/fixtures";
 import { hasLevel, notFound, viewer } from "../mock/transport";
 import { CHANNEL_SEEDS } from "./chat";
+import { mockGuestIdentity, mockMeetingRoom } from "./guest-meetings-mock";
 import { PROJECT_EXTRAS } from "./projects-seed";
 import { VOICE_CHANNEL_SEEDS, type VoiceChannelSeed } from "./voice-channels-seed";
 import { voiceChannelCategory } from "@big-brain/shared";
@@ -98,6 +99,13 @@ export function removeChannel(id: string): void {
 }
 
 export function access(roomId: string, who: Person = viewer()): MockAccess {
+  if (roomId.startsWith("gmt_")) {
+    const meeting = mockMeetingRoom(roomId);
+    if (!meeting) notFound("That meeting");
+    // A guest (a token, no account) cannot moderate; the host and Superadmins can.
+    const staff = !mockGuestIdentity() && (meeting.hostId === who.id || who.level === "superadmin");
+    return { name: meeting.title, kind: "guest", conversationId: null, projectId: null, canUse: true, canManage: staff, canModerate: staff, defaultOn: true, moved: false };
+  }
   const channel = findChannel(roomId);
   if (channel) {
     if (!canSeeChannel(channel, who)) {

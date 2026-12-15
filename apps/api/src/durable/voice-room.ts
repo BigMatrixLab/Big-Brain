@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import type { VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
+import type { GuestWaiting, VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
 import { voiceClientMessage } from "@big-brain/validation";
 import type { Env } from "../env";
 import { presence } from "./voice-directory";
@@ -56,11 +56,20 @@ export interface RoomMeta {
   mode: VoiceRoomMode;
   conversationId: string | null;
   projectId: string | null;
+  /** Guest meetings: when the room closes for everyone (Unix ms), and whether guests may chat. */
+  endsAt?: number | null;
+  guestChat?: boolean;
 }
 
 interface SocketInfo {
   deviceId: string;
   userId: string;
+}
+
+interface WaitRoom {
+  waiting: GuestWaiting[];
+  admitted: string[];
+  denied: string[];
 }
 
 export type RoomResult<T> = { ok: true; value: T } | { ok: false; status: number; code: "not_found" | "forbidden" | "conflict"; message: string };
@@ -84,6 +93,10 @@ export class VoiceRoom extends DurableObject<Env> {
   private lastPresence = "";
   /** Voice channels: this call's chat. Kept in storage (key "chat") and deleted when the call ends. */
   private chat: VoiceChatMessage[] = [];
+  /** Guest meetings: guests waiting to be let in, and the ones already decided. Storage key "waitroom". */
+  private waitroom: WaitRoom = { waiting: [], admitted: [], denied: [] };
+  /** The end time the room has already warned about (storage key "endwarn"). */
+  private warnedFor = 0;
   /** Chat rate limit per device. In memory only, like the soundboard's. */
   private readonly lastChat = new Map<string, number>();
   /** A pending speaking push to the directory (at most one every SPEAKING_PUSH_MS). */
@@ -95,6 +108,8 @@ export class VoiceRoom extends DurableObject<Env> {
       this.data = normalizeRoom(await ctx.storage.get<RoomData>("room"));
       this.meta = (await ctx.storage.get<RoomMeta>("meta")) ?? null;
       this.chat = (await ctx.storage.get<VoiceChatMessage[]>("chat")) ?? [];
+      this.waitroom = (await ctx.storage.get<WaitRoom>("waitroom")) ?? { waiting: [], admitted: [], denied: [] };
+      this.warnedFor = (await ctx.storage.get<number>("endwarn")) ?? 0;
     });
     // Browsers ping every 15 seconds; the runtime answers without waking the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -186,10 +201,49 @@ export class VoiceRoom extends DurableObject<Env> {
     return ok(this.state());
   }
 
+  // ---------- Guest meetings: the waiting room ----------
+
+  /** A guest asks to come in (approval meetings). Idempotent: a reload keeps their place. */
+  async wait(meta: RoomMeta, guestId: string, name: string): Promise<"waiting" | "admitted" | "denied"> {
+    await this.setMeta(meta);
+    if (this.waitroom.admitted.includes(guestId)) return "admitted";
+    if (this.waitroom.denied.includes(guestId)) return "denied";
+    if (!this.waitroom.waiting.some((w) => w.guestId === guestId)) {
+      this.waitroom.waiting.push({ guestId, name, at: new Date().toISOString() });
+      await this.saveWaitroom();
+    }
+    return "waiting";
+  }
+
+  async waitStatus(guestId: string): Promise<"waiting" | "admitted" | "denied" | "unknown"> {
+    if (this.waitroom.admitted.includes(guestId)) return "admitted";
+    if (this.waitroom.denied.includes(guestId)) return "denied";
+    return this.waitroom.waiting.some((w) => w.guestId === guestId) ? "waiting" : "unknown";
+  }
+
+  async waiting(): Promise<GuestWaiting[]> {
+    return this.waitroom.waiting;
+  }
+
+  /** The host's decision on one waiting guest. */
+  async decide(guestId: string, decision: "admit" | "deny"): Promise<RoomResult<GuestWaiting[]>> {
+    const entry = this.waitroom.waiting.find((w) => w.guestId === guestId);
+    if (!entry) return { ok: false, status: 404, code: "not_found", message: "That guest is not waiting any more." };
+    this.waitroom.waiting = this.waitroom.waiting.filter((w) => w.guestId !== guestId);
+    (decision === "admit" ? this.waitroom.admitted : this.waitroom.denied).push(guestId);
+    await this.saveWaitroom();
+    return ok(this.waitroom.waiting);
+  }
+
+  private async saveWaitroom(): Promise<void> {
+    await this.ctx.storage.put("waitroom", this.waitroom);
+  }
+
   /** The room was switched off: everyone leaves. */
-  async shutDown(): Promise<number> {
+  async shutDown(reason: "disabled" | "ended" = "disabled"): Promise<number> {
     const devices = this.data.devices.map((d) => d.deviceId);
-    this.closeSockets(devices, "disabled");
+    this.closeSockets(devices, reason);
+    if (reason === "ended") await this.clearWaitroom();
     this.data.devices = [];
     this.data.people = {};
     await this.commit();
@@ -280,7 +334,7 @@ export class VoiceRoom extends DurableObject<Env> {
 
   /** Only voice channels have a chat; a DM call has its own conversation. */
   private get hasChat(): boolean {
-    return this.meta?.kind === "lounge";
+    return this.meta?.kind === "lounge" || (this.meta?.kind === "guest" && this.meta.guestChat !== false);
   }
 
   /** Tells the presence sockets who is speaking, once the burst settles (trailing, so the last state always goes out). */
@@ -329,6 +383,7 @@ export class VoiceRoom extends DurableObject<Env> {
       const at = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime();
       if (at !== undefined) lastPing.set(info.deviceId, Math.max(lastPing.get(info.deviceId) ?? 0, at));
     }
+    if (await this.checkEnd(now)) return;
     const before = this.data.devices.length;
     const lastUser = this.data.devices[0]?.userId;
     const removed = sweep(this.data, now, lastPing);
@@ -380,7 +435,29 @@ export class VoiceRoom extends DurableObject<Env> {
     }
   }
 
-  private closeSockets(deviceIds: string[], reason: "left" | "disabled"): void {
+  private async clearWaitroom(): Promise<void> {
+    this.waitroom = { waiting: [], admitted: [], denied: [] };
+    await this.ctx.storage.delete(["waitroom", "endwarn"]);
+    this.warnedFor = 0;
+  }
+
+  /** Guest meetings: warn five minutes before the end time, then close the room for everyone. */
+  private async checkEnd(now: number): Promise<boolean> {
+    const endsAt = this.meta?.kind === "guest" ? (this.meta.endsAt ?? null) : null;
+    if (endsAt === null) return false;
+    if (now >= endsAt) {
+      await this.shutDown("ended");
+      return true;
+    }
+    if (now >= endsAt - 5 * 60 * 1000 && this.warnedFor !== endsAt) {
+      this.warnedFor = endsAt;
+      await this.ctx.storage.put("endwarn", endsAt);
+      this.broadcast({ type: "ending", at: new Date(endsAt).toISOString() });
+    }
+    return false;
+  }
+
+  private closeSockets(deviceIds: string[], reason: "left" | "disabled" | "ended" | "removed"): void {
     if (deviceIds.length === 0) return;
     this.send(deviceIds, { type: "closed", reason });
     for (const { ws, info } of this.sockets()) {

@@ -60,6 +60,10 @@ Then merge the change into `main`; the Deploy workflow puts it live. The Durable
 
 Set `"VOICE_ENABLED": "false"` in `apps/api/wrangler.backend.jsonc` and merge into `main`. Rooms show "Voice is not set up yet" again; nothing else changes. To remove the secrets as well: `npx tsx scripts/backend-setup.ts wrangler secret delete REALTIME_APP_TOKEN --config wrangler.backend.jsonc` (and the other two).
 
+## Guest meetings
+
+Guest meetings (decision 0021) use the same Realtime and TURN setup, with no extra secrets. Two endpoints are public (`/api/v1/guest-meetings/info` and `/join`); they are rate limited, but they count toward the Worker's daily request limit. A guest hour on camera costs the same bandwidth as a staff hour (about 5 to 8 GB an hour for 6 people on camera), so keep an eye on the usage page below. If the public endpoints are abused, add Cloudflare Turnstile in front of `join`.
+
 ## Usage and cost
 
 Realtime usage is under **Realtime, Analytics** in the dashboard. The expected daily roundup (4 people, 2 hours, screens shared) is about 265 GB a month, a quarter of the free allowance. Each extra 1,000 GB is $50.

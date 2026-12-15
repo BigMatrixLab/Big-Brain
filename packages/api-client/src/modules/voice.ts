@@ -20,7 +20,7 @@ import type {
   VoiceTrackKind,
 } from "@big-brain/types";
 import type { Http } from "../http";
-import { qs } from "../http";
+import { getGuestToken, qs } from "../http";
 import { mockVoiceApi } from "./voice-mock";
 
 /*
@@ -232,7 +232,7 @@ export function httpVoiceApi(http: Http): VoiceApi {
     },
     setDoNotDisturb: async (on) => (await http.put<{ doNotDisturb: boolean }>("/v1/voice/me", { doNotDisturb: on })).doNotDisturb,
     connectRoom: (id, deviceId, token, handlers) => {
-      const url = wsUrl(http.baseUrl, `/ws/voice/rooms/${encodeURIComponent(id)}?device=${encodeURIComponent(deviceId)}&token=${encodeURIComponent(token)}`);
+      const url = wsUrl(http.baseUrl, `/ws/voice/rooms/${encodeURIComponent(id)}?device=${encodeURIComponent(deviceId)}&token=${encodeURIComponent(token)}${getGuestToken() ? `&guest=${encodeURIComponent(getGuestToken() as string)}` : ""}`);
       const socket = keepOpen(
         url,
         (data) => {

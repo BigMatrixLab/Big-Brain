@@ -88,6 +88,9 @@ export type AuditAction =
   | "voice.person_moved"
   | "voice.person_disconnected"
   | "voice.share_stopped"
+  | "guest_meeting.created"
+  | "guest_meeting.ended"
+  | "guest_meeting.guest_decided"
   | "project.file_deleted"
   | "project.folder_deleted"
   | "project.note_deleted"
@@ -98,7 +101,7 @@ export type AuditAction =
 /** The area an action belongs to, for the action filter. */
 export type AuditCategory = "people" | "sessions" | "roles" | "security" | "finance" | "leave" | "documents" | "other";
 
-export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "user_group" | "voice_room" | "clip" | "fund_tracker" | "project_file" | "project_folder" | "project_note" | "trash" | "audit";
+export type AuditTargetType = "person" | "role" | "session" | "fund" | "expense" | "month" | "leave" | "document" | "conversation" | "user_group" | "voice_room" | "guest_meeting" | "clip" | "fund_tracker" | "project_file" | "project_folder" | "project_note" | "trash" | "audit";
 
 export interface AuditTarget {
   type: AuditTargetType;

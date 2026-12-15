@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings: guest meetings. **Guest meeting** on the Meetings page makes a link for clients and partners with no account. Set a title, an optional start and end time, an optional password, "anyone with the link" or a waiting room, a size limit, guest chat and "guests join muted". Guests open the link, enter a name and the password, and join; the host can admit or deny waiting guests, mute or remove a guest, copy a ready-made invite and end the meeting for everyone. After the end time the link says the meeting has ended. Guests see nothing else in Big Brain. Apply migration 0039 on deploy (decision 0021).
 - Finance: on phones the Income and expense figures show in full instead of ending in dots, the chart's date note is shorter, and the month-end closing notes no longer run into the amounts (the "by name" part shows on wider screens).
 - Settings: on phones and tablets each Settings card shows all of its content on the page instead of scrolling inside the card, and the "Saved" note in Theme and mode no longer gets cut off.
 - Layout: on phones the colour above the top bar and the amber strip under the bottom bar now match the bars (white in light mode, near black in dark mode). On an installed app the new colour appears after the app refreshes or is installed again.

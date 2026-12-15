@@ -2,16 +2,19 @@ import { schema } from "@big-brain/db";
 import type { VoiceJoinResult, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
 import { voiceJoinInput, voiceLeaveInput, voiceModerationInput, voiceRoomPatch, voiceRoomsQuery, voiceStageInput } from "@big-brain/validation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
 import { auditInsert } from "../../common/audit";
-import { forbidden, invalid, notFound } from "../../common/errors";
+import { conflict, forbidden, invalid, notFound } from "../../common/errors";
 import { isSuperadmin } from "../../common/permissions";
 import { requireLevel, requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import { canRead } from "../chat/access";
+import { actorPerson, requireRoomActor } from "./actor";
+import { isGuestId, meetingById } from "./guest";
 import { announceVoiceChannels, assertCanJoin, describeConversationRoom, lineStub, loadSettings, requireRoom, roomStub } from "./access";
 import { accessRoutes } from "./access-routes";
+import { guestRoutes } from "./guest-routes";
 import { callRoutes } from "./call-routes";
 import { channelRoutes } from "./channel-routes";
 import { channelMeetings } from "./meetings";
@@ -58,9 +61,8 @@ routes.get("/v1/voice/rooms", async (c) => {
 
 /** One room: who is in it and on which devices. The room page and the pre-join check read this. */
 routes.get("/v1/voice/rooms/:id", async (c) => {
-  const viewer = requireViewer(c);
-  const access = await requireRoom(c, viewer, c.req.param("id"));
-  const [state, meetings] = await Promise.all([roomStub(c.env, access.meta.roomId).snapshot(access.meta), access.meta.kind === "lounge" ? channelMeetings(c.var.db, viewer, [access.meta.roomId]) : Promise.resolve(new Map())]);
+  const { access, viewer } = await requireRoomActor(c, c.req.param("id"));
+  const [state, meetings] = await Promise.all([roomStub(c.env, access.meta.roomId).snapshot(access.meta), access.meta.kind === "lounge" && viewer ? channelMeetings(c.var.db, viewer, [access.meta.roomId]) : Promise.resolve(new Map())]);
   return c.json({ summary: toSummary(access, presence(state)), room: state, joinProblem: access.joinProblem, meeting: meetings.get(access.meta.roomId) ?? null });
 });
 
@@ -102,22 +104,32 @@ routes.patch("/v1/voice/rooms/:id", async (c) => {
  * their place with microphone and sound off (the two-device rule).
  */
 routes.post("/v1/voice/rooms/:id/join", async (c) => {
-  const viewer = requireViewer(c);
-  const config = requireVoiceConfig(c.env);
   const input = await parseBody(c, voiceJoinInput);
-  const access = await requireRoom(c, viewer, c.req.param("id"));
+  const actor = await requireRoomActor(c, c.req.param("id"));
+  const config = requireVoiceConfig(c.env);
+  const { access } = actor;
   assertCanJoin(access);
-  const [sessionId, ice, person] = await Promise.all([newSession(config), iceServers(config), voicePerson(c, viewer.id)]);
-  const { room, handedOff } = await roomStub(c.env, access.meta.roomId).admit(access.meta, { person, deviceId: input.deviceId, kind: input.kind, sessionId, muted: input.muted, status: input.status });
-  const socketToken = await signSocketToken(c.env.AUTH_SECRET, access.meta.roomId, viewer.id, input.deviceId);
+  const stub = roomStub(c.env, access.meta.roomId);
+  let muted = input.muted;
+  if (access.meta.kind === "guest") {
+    const meeting = await meetingById(c.var.db, access.meta.roomId);
+    if (!meeting) notFound("That meeting");
+    // The room's size limit counts people, not devices; someone already in may add a device.
+    const current = await stub.snapshot(access.meta);
+    if (!current.people.some((p) => p.id === actor.userId) && current.people.length >= meeting.maxPeople) conflict("This meeting is full.");
+    // Guests can be set to join muted; the host and staff are not forced to.
+    if (actor.guest && meeting.joinMuted) muted = true;
+  }
+  const [sessionId, ice, person] = await Promise.all([newSession(config), iceServers(config), actorPerson(c, actor)]);
+  const { room, handedOff } = await stub.admit(access.meta, { person, deviceId: input.deviceId, kind: input.kind, sessionId, muted, status: input.status });
+  const socketToken = await signSocketToken(c.env.AUTH_SECRET, access.meta.roomId, actor.userId, input.deviceId);
   return c.json<VoiceJoinResult>({ room, deviceId: input.deviceId, sessionId, iceServers: ice, socketToken, handedOff });
 });
 
 routes.post("/v1/voice/rooms/:id/leave", async (c) => {
-  const viewer = requireViewer(c);
   const { deviceId, everywhere } = await parseBody(c, voiceLeaveInput);
-  const access = await requireRoom(c, viewer, c.req.param("id"));
-  const room = unwrap(await roomStub(c.env, access.meta.roomId).leave(viewer.id, deviceId, everywhere));
+  const actor = await requireRoomActor(c, c.req.param("id"));
+  const room = unwrap(await roomStub(c.env, actor.access.meta.roomId).leave(actor.userId, deviceId, everywhere));
   return c.json({ room });
 });
 
@@ -126,13 +138,18 @@ routes.post("/v1/voice/rooms/:id/leave", async (c) => {
  * meeting rooms; Superadmins in a DM call they are in (no move). Audited.
  */
 routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
-  const viewer = requireViewer(c);
   const input = await parseBody(c, voiceModerationInput);
-  const access = await requireRoom(c, viewer, c.req.param("id"));
+  const actor = await requireRoomActor(c, c.req.param("id"));
+  const { access } = actor;
+  const viewer = actor.viewer;
+  if (!viewer) forbidden("Only the host moderates this meeting.");
   if (!access.canModerate) forbidden(access.meta.kind === "dm" ? "Only Superadmins moderate a call." : "Only Admins, Superadmins and the project's lead moderate this room.");
   if (input.userId === viewer.id) invalid("Use your own controls to mute or leave.");
   const db = c.var.db;
-  const target = await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(eq(schema.users.id, input.userId)).get();
+  // A guest is not in the users table: the room knows their name.
+  const target = isGuestId(input.userId)
+    ? await guestTarget(c, access.meta.roomId, input.userId)
+    : await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(eq(schema.users.id, input.userId)).get();
   if (!target) notFound("That person");
   let toName: string | undefined;
   if (input.action === "move" && access.meta.kind !== "lounge") invalid("People can be moved only out of a meeting room.");
@@ -143,7 +160,7 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
     toName = dest.meta.name;
   }
   const count = unwrap(await roomStub(c.env, access.meta.roomId).moderate(input.action, input.userId, viewer.name, input.toRoomId));
-  const where = access.meta.kind === "lounge" ? access.meta.name : access.meta.kind === "dm" ? `a call with ${access.meta.name}` : `#${access.meta.name}`;
+  const where = access.meta.kind === "lounge" || access.meta.kind === "guest" ? access.meta.name : access.meta.kind === "dm" ? `a call with ${access.meta.name}` : `#${access.meta.name}`;
   const action = (
     { mute: "voice.person_muted", move: "voice.person_moved", disconnect: "voice.person_disconnected", stop_share: "voice.share_stopped" } as const
   )[input.action];
@@ -188,7 +205,15 @@ routes.post("/v1/voice/rooms/:id/stage", async (c) => {
   return c.json({ room });
 });
 
+/** A guest in the room, as { id, name }. */
+async function guestTarget(c: Context<AppEnv>, roomId: string, guestId: string): Promise<{ id: string; name: string } | undefined> {
+  const state = await roomStub(c.env, roomId).snapshot((await requireRoomActor(c, roomId)).access.meta);
+  const person = state.people.find((p) => p.id === guestId);
+  return person ? { id: person.id, name: person.name } : undefined;
+}
+
 routes.route("/", channelRoutes);
 routes.route("/", accessRoutes);
 routes.route("/", trackRoutes);
 routes.route("/", callRoutes);
+routes.route("/", guestRoutes);

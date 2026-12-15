@@ -51,6 +51,8 @@ interface VoiceContextValue {
   declineCall: () => Promise<void>;
   startCall: (conversationId: string, video: boolean) => Promise<void>;
   setDoNotDisturb: (on: boolean) => Promise<void>;
+  /** True on the public guest page: a guest has no account, so no DM line, soundboard or voice settings. */
+  guest: boolean;
   /** Share a screen, window or tab: the browser's picker opens straight away. Or stop the share running. */
   toggleShare: () => void;
 }
@@ -63,7 +65,7 @@ function engineInstance(): VoiceEngine {
   return singleton;
 }
 
-export function VoiceProvider({ children }: { children: ReactNode }) {
+export function VoiceProvider({ children, guest = false }: { children: ReactNode; guest?: boolean }) {
   const engine = engineInstance();
   const snap = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot);
   const { viewer } = useViewer();
@@ -76,6 +78,13 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   useVoiceShortcuts(engine, snap);
 
   useEffect(() => {
+    // A guest cannot read the voice status; the room's own join says when voice is not set up.
+    if (guest) {
+      const s: VoiceStatusInfo = { configured: true, setupUrl: null, doNotDisturb: false };
+      statusRef.current = s;
+      setStatus(s);
+      return;
+    }
     let live = true;
     api.voice
       .status()
@@ -88,16 +97,16 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [viewer.id]);
+  }, [viewer.id, guest]);
 
   // The DM line: incoming calls ring on every device of the person.
   useEffect(() => {
-    if (!status?.configured) return;
+    if (!status?.configured || guest) return;
     return api.voice.connectLine((event) => {
       if (event.type === "ring") setIncoming({ roomId: event.roomId, caller: event.caller, video: event.video });
       else setIncoming((cur) => (cur?.roomId === event.roomId ? null : cur));
     });
-  }, [status?.configured]);
+  }, [status?.configured, guest]);
 
   // Ring while a call is waiting, for at most 30 seconds.
   useEffect(() => {
@@ -170,6 +179,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       snap,
       status,
       notSetUp,
+      guest,
       closeNotSetUp: () => setNotSetUp(false),
       joinRoom,
       prejoin,
@@ -227,7 +237,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         });
       },
     }),
-    [engine, snap, status, notSetUp, joinRoom, prejoin, join, incoming, viewer.id, toast],
+    [engine, snap, status, notSetUp, guest, joinRoom, prejoin, join, incoming, viewer.id, toast],
   );
   return <VoiceContext.Provider value={value}>{children}</VoiceContext.Provider>;
 }

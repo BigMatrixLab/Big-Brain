@@ -14,6 +14,7 @@ import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
+import { httpGuestMeetingsApi, mockGuestMeetingsApi, type GuestMeetingsApi } from "./modules/guest-meetings";
 import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
 import { httpSearchApi, mockSearchApi, type SearchApi } from "./modules/search";
 import { httpClipsApi, mockClipsApi, type ClipsApi } from "./modules/clips";
@@ -40,6 +41,8 @@ export interface ApiClient {
   audit: AuditApi;
   /** Voice rooms, DM calls and their sockets. */
   voice: VoiceApi;
+  /** Guest meetings: links for people outside Big Brain, and the public join calls. */
+  guestMeetings: GuestMeetingsApi;
   /** Global search across modules, for the command menu. */
   search: SearchApi;
   /** Activity timelines of a person and of a project, merged from the modules' history. */
@@ -68,6 +71,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       dashboard: mockDashboardApi(),
       audit: mockAuditApi(),
       voice: mockVoiceApi(),
+      guestMeetings: mockGuestMeetingsApi(),
       search: mockSearchApi(),
       timeline: mockTimelineApi(),
       clips: mockClipsApi(),
@@ -91,6 +95,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     dashboard: httpDashboardApi(http),
     audit: httpAuditApi(http),
     voice: httpVoiceApi(http),
+    guestMeetings: httpGuestMeetingsApi(http),
     search: httpSearchApi(http),
     timeline: httpTimelineApi(http),
     clips: httpClipsApi(http),

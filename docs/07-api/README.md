@@ -455,6 +455,23 @@ Client modules: `notifications` (the notification center) and `people` (preferen
 | PUT | `/api/v1/me/notification-settings` | M | Quiet hours for push. *Planned* |
 | GET | `/api/v1/push/public-key` | M | VAPID public key. *Planned*: the web app reads it from `NEXT_PUBLIC_VAPID_PUBLIC_KEY` |
 
+### Guest meetings
+
+Links for people outside Big Brain (decision 0021). Two routes are public (no session): they are rate limited by IP and by meeting through `login_throttle`. A guest's token comes from `join` and goes in the `X-Guest-Token` header on room calls and in `?guest=` on the room socket. The room routes under `/v1/voice/rooms/:id/*` (read, join, leave, tracks, moderation) accept either a guest token for that meeting or a signed-in person; a guest cannot moderate, and a waiting guest (token with `a = 0`) is refused with 403 until admitted.
+
+| Method and path | Who | What |
+| --- | --- | --- |
+| `GET /v1/guest-meetings/info?code=` | Public | `{ title, hostName (first name), needsPassword, accessMode, startsAt, endsAt, state }`; `state` is `open`, `early` (before the 10-minute window) or `ended`. 404 for an unknown code. 90 requests per IP per 10 minutes |
+| `POST /v1/guest-meetings/join` `{ code, name, password?, guestToken? }` | Public | `{ status: waiting or admitted or denied, guestToken, guestId, name, roomId, title }`. First call checks the password (403 wrong, 429 after 8 wrong tries per IP and meeting or 40 per meeting; 409 if ended or not yet open). Calling again with `guestToken` keeps the guest and returns the host's answer |
+| `POST /v1/guest-meetings` `{ title, startsAt?, endsAt?, password?, accessMode, maxPeople, guestChat, joinMuted }` | Any signed-in account | 201 `GuestMeeting` with `joinUrl` and the password. 400 if the end is past or before the start. Audited (`guest_meeting.created`) |
+| `GET /v1/guest-meetings` | Any signed-in account | The viewer's meetings (every meeting for a Superadmin); ended ones stay a day |
+| `GET /v1/guest-meetings/:id` | Host, Superadmin | One meeting; 404 for anyone else |
+| `POST /v1/guest-meetings/:id/end` | Host, Superadmin | Ends it and sends everyone out. 409 if already ended. Audited (`guest_meeting.ended`) |
+| `GET /v1/guest-meetings/:id/waiting` | Host, Superadmin | `{ items: { guestId, name, at }[] }` |
+| `POST /v1/guest-meetings/:id/waiting` `{ guestId, decision: admit or deny }` | Host, Superadmin | The updated waiting list; 404 if the guest left. Audited (`guest_meeting.guest_decided`) |
+
+The room joins like any other: `POST /v1/voice/rooms/:id/join` with the meeting id (`gmt_...`). It answers 409 "This meeting is full." at the size limit and 409 when ended or not yet open (the host and Superadmins may enter early). A room socket may close with reason `ended` and sends `{ type: "ending", at }` 5 minutes before the end time.
+
 ### Voice
 
 Voice channels and DM calls (decision 0016). Every route needs a signed-in session. A room id is a voice channel id (`lng_...`) or a DM conversation id. Voice channels are separate from text channels and made by Admins: a project's voice channel is for the project's members plus Admins and Superadmins (403 for anyone else); one without a project is for every active person in its entity (`entityScope` `solutions` or `lab`), or everyone when `entityScope` is null. DM and group DM calls follow the DM: members only, Superadmins included. A text channel has a huddle: an ad hoc room whose id is the channel id (`ch_...`), always on, for whoever can read and post in the channel (private channels: members only, Superadmins get nothing extra). It exists while someone is in it. The first person in posts the system line "Name started a huddle"; when the last person leaves, the line "Huddle ended, 12 minutes". A huddle has no settings and no moderation. While voice is not set up (`VOICE_ENABLED` and the four Realtime and TURN values), join, track, call and socket routes answer `409 conflict` with `details.reason = "not_configured"`.

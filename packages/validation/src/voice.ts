@@ -136,3 +136,41 @@ export const voiceClientMessage = z.discriminatedUnion("type", [
 
 /** The soundboard's built-in sounds (short, made in the browser). */
 export const VOICE_SOUND_IDS = ["chime", "pop", "drum", "tada", "boo", "applause"] as const;
+
+// ---------- Guest meetings (decision 0021) ----------
+
+const guestCode = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, "That meeting link is not valid.");
+const guestName = z
+  .string()
+  .trim()
+  .min(1, "Enter your name.")
+  .max(60, "Use 60 characters or fewer.");
+const meetingTime = z.number().int().min(0).max(8_640_000_000_000_000);
+
+export const guestMeetingCreate = z
+  .object({
+    title: z.string().trim().min(1, "Give the meeting a title.").max(120, "Use 120 characters or fewer."),
+    startsAt: meetingTime.nullish(),
+    endsAt: meetingTime.nullish(),
+    /** null or omitted: no password. A string: that password. */
+    password: z.string().min(4, "Use at least 4 characters.").max(64, "Use 64 characters or fewer.").nullish(),
+    accessMode: z.enum(["anyone", "approval"]).default("anyone"),
+    maxPeople: z.number().int().min(2).max(25).default(10),
+    guestChat: z.boolean().default(true),
+    joinMuted: z.boolean().default(false),
+  })
+  .refine((v) => !v.startsAt || !v.endsAt || v.endsAt > v.startsAt, { message: "The end must be after the start.", path: ["endsAt"] });
+export type GuestMeetingCreateInput = z.infer<typeof guestMeetingCreate>;
+
+export const guestInfoQuery = z.object({ code: guestCode });
+
+export const guestJoinInput = z.object({
+  code: guestCode,
+  name: guestName,
+  password: z.string().max(64).optional(),
+  /** Set when the guest is already waiting or admitted (a retry or a reload); omitted for a first request. */
+  guestToken: z.string().max(600).optional(),
+});
+export type GuestJoinInput = z.infer<typeof guestJoinInput>;
+
+export const guestDecisionInput = z.object({ guestId: z.string().min(1).max(100), decision: z.enum(["admit", "deny"]) });

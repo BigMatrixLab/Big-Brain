@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, Headphones, History, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
+import { Calendar, Headphones, History, Link as LinkIcon, ListFilter, Plus, RotateCcw, SearchX } from "lucide-react";
 import type { MeetingPlanningOptions, MeetingSummary } from "@big-brain/types";
 import { displayDayKey, displayHour, formatShortDate } from "@big-brain/shared";
 import {
@@ -29,6 +29,7 @@ import { useViewer } from "@/shared/session/viewer";
 import { useEntityFilter } from "@/shell/entity-filter";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
+import { GuestMeetingsSection } from "@/modules/voice/components/guest-meetings-section";
 import { InstantMeetingDialog } from "../components/instant-meeting-dialog";
 import { MeetingFormSheet } from "../components/meeting-form-sheet";
 import { MeetingPlace, MeetingRow } from "../components/meeting-row";
@@ -57,6 +58,7 @@ export default function MeetingsPage() {
   const now = useNow();
   const [creating, setCreating] = useState(false);
   const [meetingNow, setMeetingNow] = useState(false);
+  const [guestOpen, setGuestOpen] = useState(false);
   const { viewer } = useViewer();
 
   const setParams = (next: { view?: View; project?: string; filter?: null }) => {
@@ -103,6 +105,9 @@ export default function MeetingsPage() {
             <Button variant="secondary" icon={Headphones} disabled={!planning} onClick={() => setMeetingNow(true)}>
               Meet now
             </Button>
+            <Button variant="secondary" icon={LinkIcon} onClick={() => setGuestOpen(true)}>
+              Guest meeting
+            </Button>
             {canCreate ? (
               <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>
                 New meeting
@@ -114,6 +119,8 @@ export default function MeetingsPage() {
 
       <div className="flex flex-col gap-6">
         <TodaySection today={today} now={now} />
+
+        <GuestMeetingsSection creating={guestOpen} onCreatingChange={setGuestOpen} />
 
         <section aria-labelledby="meetings-list-heading" className="flex flex-col gap-4">
           <h2 id="meetings-list-heading" className="bb-sr">

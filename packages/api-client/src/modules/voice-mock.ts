@@ -4,6 +4,7 @@ import { people as mockPeople, personRef, projectSeeds } from "../mock/fixtures"
 import { conflict, invalid, mockList, mockRead, mockWrite, notFound, viewer } from "../mock/transport";
 import { CHANNEL_SEEDS } from "./chat";
 import type { VoiceApi } from "./voice";
+import { mockGuestIdentity, mockGuestName } from "./guest-meetings-mock";
 import { voiceChannelCategory } from "@big-brain/shared";
 import { mockVoiceCategory } from "./chat-categories-mock";
 import { CHANNEL_ROOMS_MOVED, access, addChannel, canSeeChannel, findChannel, projectNameOf, removeChannel, resetMockChannels, visibleChannels } from "./voice-mock-access";
@@ -42,7 +43,10 @@ export function resetMockVoice(): void {
   doNotDisturb = false;
 }
 
+const meId = (): string => mockGuestIdentity()?.id ?? viewer().id;
+
 const vp = (id: string): VoicePerson => {
+  if (id.startsWith("gst_")) return { id, name: mockGuestName(id) ?? "Guest" };
   const p = personRef(id);
   return { id: p.id, name: p.name, ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}) };
 };
@@ -216,7 +220,7 @@ function startDemoSpeaking(): void {
 /** Dev and e2e: the viewer "joins on their phone" in a room they are in on this device. */
 export function mockJoinFromPhone(roomId: string): void {
   const room = roomOf(roomId);
-  const me = viewer().id;
+  const me = meId();
   for (const d of room.state.devices) if (d.userId === me) d.soundElsewhere = true;
   room.state.devices.push(device(me, `demo-phone-${Date.now()}`, { kind: "phone", joinedAt: new Date().toISOString() }));
   emit(roomId);
@@ -335,7 +339,7 @@ export function mockVoiceApi(): VoiceApi {
         const room = roomOf(id);
         if (!a.canUse) throw new ApiError("forbidden", "You cannot post here, so you cannot join its room.", 403);
         if (!room.enabled) conflict("This voice channel is switched off. An Admin can switch it on.");
-        const me = viewer().id;
+        const me = meId();
         room.state.devices = room.state.devices.filter((d) => d.deviceId !== input.deviceId);
         const handedOff: string[] = [];
         for (const d of room.state.devices) {
@@ -352,7 +356,7 @@ export function mockVoiceApi(): VoiceApi {
     leave: (id, deviceId, everywhere = false) =>
       mockWrite(() => {
         const room = roomOf(id);
-        const me = viewer().id;
+        const me = meId();
         room.state.devices = room.state.devices.filter((d) => (everywhere ? d.userId !== me : d.deviceId !== deviceId));
         const mine = room.state.devices.filter((d) => d.userId === me);
         if (mine.length > 0 && mine.every((d) => d.soundElsewhere)) (mine[mine.length - 1] as VoiceDevice).soundElsewhere = false;
@@ -501,7 +505,7 @@ export function mockVoiceApi(): VoiceApi {
         if (!a.canModerate) throw new ApiError("forbidden", "Only Admins, Superadmins and the project's lead run the stage.", 403);
         const s = roomOf(id).state;
         if (s.devices.length === 0) conflict("Nobody is in the call.");
-        const me = viewer().id;
+        const me = meId();
         const mute = (uid: string) => {
           for (const d of s.devices) if (d.userId === uid) Object.assign(d, { muted: true, speaking: false });
         };

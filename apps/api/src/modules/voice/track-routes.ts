@@ -2,9 +2,9 @@ import type { SessionDescriptionInit, VoicePullResult, VoiceTrackKind } from "@b
 import { voiceCloseInput, voiceLayerInput, voicePublishInput, voicePullInput, voiceRenegotiateInput } from "@big-brain/validation";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
-import { requireViewer } from "../../common/session";
 import { parseBody } from "../../common/validate";
-import { assertCanJoin, requireRoom, roomStub } from "./access";
+import { requireRoomActor } from "./actor";
+import { assertCanJoin, roomStub } from "./access";
 import { closeTracks, publishTracks, pullTracks, renegotiate, requireVoiceConfig, setLayer } from "./realtime";
 import { unwrap } from "./service";
 
@@ -17,11 +17,11 @@ import { unwrap } from "./service";
 export const trackRoutes = new Hono<AppEnv>();
 
 async function context(c: Context<AppEnv>) {
-  const viewer = requireViewer(c);
+  const actor = await requireRoomActor(c, c.req.param("id") ?? "");
   const config = requireVoiceConfig(c.env);
-  const access = await requireRoom(c, viewer, c.req.param("id") ?? "");
-  assertCanJoin(access);
-  return { viewer, config, room: roomStub(c.env, access.meta.roomId) };
+  assertCanJoin(actor.access);
+  // "viewer" is whoever is calling: a person, or a guest (only id is used below).
+  return { viewer: { id: actor.userId }, config, room: roomStub(c.env, actor.access.meta.roomId) };
 }
 
 trackRoutes.post("/v1/voice/rooms/:id/tracks/publish", async (c) => {

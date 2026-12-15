@@ -6,9 +6,10 @@ import type { PersonRef } from "./core";
 /**
  * "lounge" is a voice channel: a standalone room an Admin makes, for one project or
  * for an entity's people (id "lng_..."). "dm" is a DM or group DM call. "channel" is
- * a text channel's room from before voice channels; those can no longer be joined.
+ * a text channel's room from before voice channels; those can no longer be joined. "guest" is a guest meeting
+ * (id "gmt_..."): staff and outside guests who joined with a link (decision 0021).
  */
-export type VoiceRoomKind = "channel" | "dm" | "lounge";
+export type VoiceRoomKind = "channel" | "dm" | "lounge" | "guest";
 /** Who a voice channel without a project is for; null means everyone. */
 export type VoiceEntityScope = "solutions" | "lab";
 /** "music" sends 128 kbps stereo with echo cancellation and noise removal off. */
@@ -73,6 +74,9 @@ export interface VoiceRoomState {
   mode: VoiceRoomMode;
   conversationId: string | null;
   projectId: string | null;
+  /** Guest meetings: when the room closes for everyone (Unix ms), and whether guests may chat. */
+  endsAt?: number | null;
+  guestChat?: boolean;
   /** When the first person joined; null while empty. */
   startedAt: string | null;
   people: VoicePerson[];
@@ -257,7 +261,9 @@ export type VoiceRoomEvent =
   | { type: "speaking"; deviceId: string; speaking: boolean }
   | { type: "sound"; deviceId: string; userId: string; soundId: string }
   | { type: "moderated"; action: VoiceModerationAction; byName: string; toRoomId?: string }
-  | { type: "closed"; reason: "left" | "disabled" }
+  | { type: "closed"; reason: "left" | "disabled" | "ended" | "removed" }
+  /** Guest meetings: the end time is near; the room closes for everyone at `at` (ISO 8601). */
+  | { type: "ending"; at: string }
   /** Voice channels: a new chat message, and the whole chat so far when this socket opens. */
   | { type: "chat"; message: VoiceChatMessage }
   | { type: "chat_history"; messages: VoiceChatMessage[] };
@@ -275,3 +281,59 @@ export type VoiceClientMessage =
 export type VoiceLineEvent =
   | { type: "ring"; roomId: string; conversationId: string; caller: VoicePerson; video: boolean; startedAt: string }
   | { type: "ring_ended"; roomId: string; reason: "answered" | "declined" | "cancelled" | "missed" };
+
+// ---------- Guest meetings (decision 0021) ----------
+
+export type GuestAccessMode = "anyone" | "approval";
+/** "upcoming": before its start time. "live": open now. "ended": the host ended it or its end time passed. */
+export type GuestMeetingState = "upcoming" | "live" | "ended";
+
+/** What the public join page shows before anyone enters a name. No host details beyond a first name. */
+export interface GuestMeetingInfo {
+  title: string;
+  hostName: string;
+  needsPassword: boolean;
+  accessMode: GuestAccessMode;
+  startsAt: string | null;
+  endsAt: string | null;
+  /** "open": can join now (or wait to be admitted). "early": the host has not opened it yet. "ended": the link is closed. */
+  state: "open" | "early" | "ended";
+}
+
+/** What the host and Superadmins see. */
+export interface GuestMeeting {
+  id: string;
+  title: string;
+  hostId: string;
+  hostName: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  accessMode: GuestAccessMode;
+  maxPeople: number;
+  guestChat: boolean;
+  joinMuted: boolean;
+  /** The password, for the host to copy. Null when the meeting has none. */
+  password: string | null;
+  /** The shareable link, with the password left out. */
+  joinUrl: string;
+  state: GuestMeetingState;
+  createdAt: string;
+}
+
+/** A guest in the waiting room. */
+export interface GuestWaiting {
+  guestId: string;
+  name: string;
+  at: string;
+}
+
+/** POST /v1/guest-meetings/join. The token goes in the X-Guest-Token header on room calls and in ?guest= on the socket. */
+export interface GuestJoinResult {
+  status: "waiting" | "admitted" | "denied";
+  guestToken: string;
+  guestId: string;
+  name: string;
+  /** The room to join with /v1/voice/rooms/:roomId/join (admitted only). */
+  roomId: string;
+  title: string;
+}

@@ -17,6 +17,7 @@ import { CallBar, FullScreenButton, type CallPanel, type CallView } from "./call
 import { ConnectionPanel, Soundboard } from "./room-extras";
 import { RoomSkeleton } from "./room-skeleton";
 import { MeetingLayout, VoiceGrid } from "./room-stage";
+import { GuestHostBar } from "./guest-host-bar";
 import { StreamStage } from "./stream-stage";
 import { SoundElsewhereBanner } from "./voice-controls";
 import { VoiceChatButton, VoiceChatPanel } from "./voice-chat-panel";
@@ -126,7 +127,7 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
   const meeting = detail.status === "ready" ? detail.data.meeting : null;
   const poster = meeting && posterPhase(meeting.start, now).phase === "countdown" ? <MeetingPoster meeting={meeting} inRoom={people.map((p) => p.person)} myId={viewer.id} /> : null;
   // A meeting room's chat, for the people in the meeting. DM calls have their own conversation.
-  const chatHere = joined && room?.kind === "lounge";
+  const chatHere = joined && (room?.kind === "lounge" || (room?.kind === "guest" && room.guestChat !== false));
   const toggleFull = () => {
     if (full) return exitFull();
     setFull(true);
@@ -164,13 +165,14 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
           {detail.status === "ready" && detail.data.meeting ? <MeetingChip meeting={detail.data.meeting} /> : null}
           {joined ? <SoundElsewhereBanner /> : null}
           <span className="bb-vc-top__acts">
-            {room?.kind === "lounge" ? <VoiceChatButton engine={engine} open={chatHere && chatOpen} disabled={!chatHere} onToggle={() => setChatOpen((o) => !o)} /> : null}
+            {room?.kind === "lounge" || room?.kind === "guest" ? <VoiceChatButton engine={engine} open={chatHere && chatOpen} disabled={!chatHere} onToggle={() => setChatOpen((o) => !o)} /> : null}
           </span>
         </header>
 
         {joined ? (
           <>
             {poster ? <div className="p-4">{poster}</div> : null}
+            {room?.kind === "guest" && canModerate ? <GuestHostBar roomId={roomId} /> : null}
             <div className="bb-vc-notices empty:hidden">
               {room?.kind === "lounge" ? <StageBar room={room} myId={viewer.id} canModerate={canModerate} /> : null}
             </div>

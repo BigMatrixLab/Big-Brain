@@ -62,3 +62,34 @@ export const voiceRoomPeople = sqliteTable(
   },
   (t) => [uniqueIndex("voice_room_people_room_user_idx").on(t.roomId, t.userId), index("voice_room_people_user_idx").on(t.userId)],
 );
+
+/**
+ * Guest meetings (decision 0021): a room staff open for people outside Big Brain, joined with a link
+ * (and optionally a password). Only the settings live here. Guests are never stored: they exist inside the
+ * room's Durable Object while they are in the meeting. The password is kept encrypted so the host can read it
+ * again; the link code is random and long.
+ */
+export const guestMeetings = sqliteTable(
+  "guest_meetings",
+  {
+    id: id(),
+    code: text("code").notNull(),
+    title: text("title").notNull(),
+    hostId: text("host_id").notNull(),
+    /** Optional window, Unix ms in UTC. After ends_at the link says the meeting has ended. */
+    startsAt: integer("starts_at"),
+    endsAt: integer("ends_at"),
+    /** AES-GCM text from encryptString; null means no password. */
+    passwordEnc: text("password_enc"),
+    /** "anyone": link (and password) is enough. "approval": a waiting room, the host admits each guest. */
+    accessMode: text("access_mode", { enum: ["anyone", "approval"] }).notNull().default("anyone"),
+    maxPeople: integer("max_people").notNull().default(10),
+    guestChat: integer("guest_chat", { mode: "boolean" }).notNull().default(true),
+    joinMuted: integer("join_muted", { mode: "boolean" }).notNull().default(false),
+    /** Set when the host (or a Superadmin) ends it. */
+    endedAt: integer("ended_at"),
+    ...stamps,
+    ...softDelete,
+  },
+  (t) => [uniqueIndex("guest_meetings_code_idx").on(t.code), index("guest_meetings_host_idx").on(t.hostId)],
+);
