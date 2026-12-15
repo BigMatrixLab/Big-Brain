@@ -13,7 +13,9 @@ export const DEFAULT_MODELS = [
 
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 /** Per model, so a hung one does not eat the whole request. */
-const TIMEOUT_MS = 12_000;
+const TIMEOUT_MS = 9_000;
+/** All models together, so a slow chain ends with our own error before any gateway gives up. */
+const TOTAL_MS = 24_000;
 
 const BASE = [
   "You edit short workplace text (chat messages, task descriptions).",
@@ -54,7 +56,10 @@ export async function improveText(
   mode: AiImproveMode,
   fetcher: typeof fetch = fetch,
 ): Promise<{ text: string; model: string } | null> {
+  const deadline = Date.now() + TOTAL_MS;
   for (const model of models) {
+    const left = deadline - Date.now();
+    if (left < 2_000) break;
     try {
       const res = await fetcher(ENDPOINT, {
         method: "POST",
@@ -69,9 +74,13 @@ export async function improveText(
             { role: "user", content: text },
           ],
         }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, left)),
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        // Status only, never the text: `wrangler tail` shows which models are failing.
+        console.warn(`ai: ${model} answered ${res.status}`);
+        continue;
+      }
       const body = (await res.json()) as { choices?: Choice[] };
       const out = cleanReply(body.choices?.[0]?.message?.content ?? "");
       if (out) return { text: out, model };

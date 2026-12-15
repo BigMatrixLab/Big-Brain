@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Writing helper: the whole model chain now stops after 24 seconds with a clear "busy" message instead of running long, and logs which model failed (status only) for `wrangler tail`.
 - Mobile: second pass over the other pages. Fund tracker filters move into a Filters sheet and its board lanes fill the screen; Filters sheets now also show on tablets where the dropdowns were hidden (People, Audit log, Document Hub); project Due soon rows keep the card title readable; smaller profile photos on phones; My salary months show net pay and status only.
 - Mobile: the Log Book grid's Weeks switch no longer overlaps the Role label on phones; the filters stack cleanly and the grid shows five weeks beside a narrower name column.
 - Projects: a project card names only its entity (Company, Lab), no longer "Member", "You lead" or "You oversee".
