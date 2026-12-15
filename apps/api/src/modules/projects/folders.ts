@@ -1,6 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
 import type { ProjectEntryKind } from "@big-brain/types";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { conflict, notFound } from "../../common/errors";
 
 /*
@@ -18,7 +18,7 @@ export const ENTRY_LIMIT = 300;
 export type FolderRow = typeof schema.projectFolders.$inferSelect;
 
 export async function foldersOf(db: Db, projectId: string): Promise<FolderRow[]> {
-  return db.select().from(schema.projectFolders).where(eq(schema.projectFolders.projectId, projectId)).all();
+  return db.select().from(schema.projectFolders).where(and(eq(schema.projectFolders.projectId, projectId), isNull(schema.projectFolders.deletedAt))).all();
 }
 
 /** A folder of this project, or 404. */
@@ -26,7 +26,7 @@ export async function folderOf(db: Db, projectId: string, id: string): Promise<F
   const row = await db
     .select()
     .from(schema.projectFolders)
-    .where(and(eq(schema.projectFolders.id, id), eq(schema.projectFolders.projectId, projectId)))
+    .where(and(eq(schema.projectFolders.id, id), eq(schema.projectFolders.projectId, projectId), isNull(schema.projectFolders.deletedAt)))
     .get();
   return row ?? notFound("That folder");
 }

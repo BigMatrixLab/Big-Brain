@@ -204,7 +204,7 @@ function SaveStatus({ busy, error, saved, onRetry }: { busy: boolean; error?: st
   return (
     <span role="status" className="inline-flex items-center gap-1">
       <CloudCheck className="bb-ico" aria-hidden />
-      Saved to your profile
+      Saved<span className="max-sm:hidden"> to your profile</span>
     </span>
   );
 }

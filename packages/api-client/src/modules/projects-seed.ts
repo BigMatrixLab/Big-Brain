@@ -402,7 +402,7 @@ export const PROJECT_EXTRAS: Record<string, ProjectExtraSeed> = {
 /** Lanes and labels for a new project's first board. */
 export const NEW_PROJECT_LANES: LaneSeed[] = [
   { name: "To do" },
-  { name: "In progress", wipLimit: 4 },
+  { name: "In progress" },
   { name: "Review" },
   { name: "Done", done: true },
 ];

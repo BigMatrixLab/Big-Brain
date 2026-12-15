@@ -97,7 +97,12 @@ export function MonthStatusPanel({ months, onChanged }: MonthStatusPanelProps) {
           <span className="font-semibold">{monthLabel(m.month)}</span>
           <span className="bb-muted type-meta">
             {m.status === "closed" && m.closedAt
-              ? `Closed ${formatDate(m.closedAt)}${m.closedBy ? ` by ${m.closedBy.name}` : ""}`
+              ? (
+                <>
+                  Closed {formatDate(m.closedAt)}
+                  {m.closedBy ? <span className="max-sm:hidden"> by {m.closedBy.name}</span> : null}
+                </>
+              )
               : m.reopenedAt && m.reopenReason
                 ? `Reopened: ${m.reopenReason}`
                 : m.current

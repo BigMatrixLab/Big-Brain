@@ -74,6 +74,8 @@ export interface ComposerProps {
   accept?: string;
   /** Called with the text after "@" while someone types a mention, and null when they stop. Shows Mention someone. */
   onMentionQuery?: (query: string | null) => void;
+  /** Hides the Mention someone button; typing @ still opens the list. For small boxes such as card comments. */
+  hideMentionButton?: boolean;
   /** Called with the text after ":" while someone types an emoji name, and null when they stop. */
   onEmojiQuery?: (query: string | null) => void;
   /** True while the page shows a mention or emoji menu: arrow keys, Enter, Tab and Escape go to `onSuggestionKey`. */
@@ -126,6 +128,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     onRemoveAttachment,
     accept,
     onMentionQuery,
+    hideMentionButton,
     onEmojiQuery,
     suggestionsOpen,
     onSuggestionKey,
@@ -491,7 +494,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             />
           </>
         )}
-        {onMentionQuery && (
+        {onMentionQuery && !hideMentionButton && (
           <IconButton label="Mention someone" icon={AtSign} size="sm" disabled={disabled} onClick={startMention} />
         )}
         {onEmoji && <IconButton label="Emoji" icon={SmilePlus} size="sm" disabled={disabled} onClick={onEmoji} />}

@@ -109,6 +109,7 @@ describe("projects: creating and managing", () => {
     ]);
     const board = await json<Board>("GET", `/api/v1/boards/${made.boards[0]!.id}`, { as: "usr_misbah" });
     expect(board.lanes.map((l) => l.name)).toEqual(["To do", "In progress", "Review", "Done"]);
+    expect(board.lanes.every((l) => l.wipLimit === null)).toBe(true);
     expect(board.labels).toHaveLength(5);
     expect((await call("POST", "/api/v1/projects", { as: "usr_farhan", body })).status).toBe(409);
     expect((await call("POST", "/api/v1/projects", { as: "usr_farhan", body: { ...body, name: "", leadId: "" } })).status).toBe(400);

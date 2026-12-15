@@ -99,7 +99,7 @@ export default function SettingsPage() {
           </ul>
         </nav>
 
-        <section aria-labelledby="settings-section-title" className={cx("flex min-w-0 flex-col gap-4", chosen === null && "max-md:hidden")}>
+        <section aria-labelledby="settings-section-title" className={cx("bb-fill-below-lg flex min-w-0 flex-col gap-4", chosen === null && "max-md:hidden")}>
           <Link href={routes.settings()} className="bb-link inline-flex items-center gap-1.5 self-start md:hidden">
             <ArrowLeft className="bb-ico" aria-hidden />
             All settings
