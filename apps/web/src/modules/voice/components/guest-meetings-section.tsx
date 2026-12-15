@@ -27,7 +27,13 @@ export function GuestMeetingsSection({ creating, onCreatingChange }: GuestMeetin
   const { can } = useViewer();
   return (
     <>
-      <Panel title="Guest meetings" headingLevel={2} icon={LinkIcon} meta="For people outside Big Brain">
+      <Panel
+        title="Guest meetings"
+        headingLevel={2}
+        icon={LinkIcon}
+        meta="For people outside Big Brain"
+        actions={<Button size="sm" icon={Plus} aria-label="New guest meeting" title="New guest meeting" onClick={() => onCreatingChange(true)} />}
+      >
         {list.status === "loading" ? (
           <LoadingRegion label="Loading guest meetings" className="flex flex-col gap-3">
             <Skeleton shape="block" height={48} />

@@ -12,6 +12,7 @@ import {
   EmptyState,
   FilterChips,
   LoadingRegion,
+  Menu,
   Note,
   Panel,
   SegmentedControl,
@@ -101,18 +102,24 @@ export default function MeetingsPage() {
         description="Meetings you are invited to or organise. Times are Dhaka time."
         actions={
           <>
-            {/* Meet now: anyone can call people straight away; nothing is scheduled. */}
-            <Button variant="secondary" icon={Headphones} disabled={!planning} onClick={() => setMeetingNow(true)}>
-              Meet now
-            </Button>
             <Button variant="secondary" icon={LinkIcon} onClick={() => setGuestOpen(true)}>
               Guest meeting
             </Button>
-            {canCreate ? (
-              <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>
-                New meeting
-              </Button>
-            ) : null}
+            {/* New meeting: Meet now needs no scheduling and is open to anyone; scheduling needs permission. */}
+            <Menu
+              label="New meeting"
+              align="start"
+              trigger={
+                <Button variant="solid" icon={Plus}>
+                  New meeting
+                </Button>
+              }
+              items={[
+                { id: "now", label: "Meet now", icon: Headphones, description: "Call people straight away", disabled: !planning, onSelect: () => setMeetingNow(true) },
+                ...(canCreate ? [{ id: "schedule", label: "Schedule a meeting", icon: Calendar, description: "Pick a time and invite people", onSelect: () => setCreating(true) }] : []),
+                { id: "guest", label: "Guest meeting", icon: LinkIcon, description: "A link for people outside Big Brain", onSelect: () => setGuestOpen(true) },
+              ]}
+            />
           </>
         }
       />
