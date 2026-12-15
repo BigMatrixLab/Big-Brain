@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { EntityId } from "@big-brain/types";
-import { Button, Menu, SegmentedControl } from "@big-brain/ui";
+import { Building2 } from "lucide-react";
+import { Button, IconButton, Menu, SegmentedControl } from "@big-brain/ui";
 import { useViewer } from "@/shared/session/viewer";
 import { SHELL_KEYS, useStoredValue } from "./storage";
 
@@ -81,11 +82,29 @@ export function EntityFilterControl() {
             onSelect: () => setEntity(option.value),
           }))}
           trigger={
-            <Button variant="ghost" size="sm" menu aria-label={`Entity: ${currentLabel}`}>
+            <Button variant="ghost" size="sm" menu aria-label={`Entity: ${currentLabel}`} className="max-sm:hidden">
               {currentLabel}
             </Button>
           }
         />
+      </span>
+      {/* Phones: an icon button, so the title keeps the room. A dot shows when Company or Lab is picked. */}
+      <span className="relative inline-flex sm:hidden">
+        <Menu
+          label="Entity"
+          align="end"
+          items={ENTITY_FILTER_OPTIONS.map((option) => ({
+            id: option.value,
+            kind: "radio" as const,
+            label: option.value === "all" ? "All entities" : option.label,
+            checked: option.value === entity,
+            onSelect: () => setEntity(option.value),
+          }))}
+          trigger={<IconButton label={`Entity: ${currentLabel}`} icon={Building2} />}
+        />
+        {entity !== "all" ? (
+          <span aria-hidden className="pointer-events-none absolute right-1.5 top-1.5 size-2 rounded-pill bg-accent" />
+        ) : null}
       </span>
     </>
   );
