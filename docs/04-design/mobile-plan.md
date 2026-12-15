@@ -39,7 +39,8 @@ Audited at 390 px wide (phone) on all 24 signed-in pages. No page scrolls sidewa
 ## Progress
 
 - Done: shared `FilterSheet` in `packages/ui`, used on the Tasks board; phone lanes fill the screen.
-- Done: top bar, Approvals, Document Hub, Audit log, People.
+- Done: top bar, Approvals, Document Hub, Audit log, People, Notifications, guest meetings.
+- Left: kanban table-to-card mode for wide tables, dashboard tile density, tab labels on Leave and Expense requests.
 
 ## Build order
 

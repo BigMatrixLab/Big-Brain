@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, Clock, Copy, KeyRound, Mail, PhoneOff, Link as LinkIcon, Plus, RefreshCw, RotateCcw, Trash2, Video } from "lucide-react";
+import { CircleCheck, Clock, Copy, Ellipsis, KeyRound, Mail, PhoneOff, Link as LinkIcon, Plus, RefreshCw, RotateCcw, Trash2, Video } from "lucide-react";
 import { formatDateTime } from "@big-brain/shared";
 import type { GuestMeeting } from "@big-brain/types";
-import { Button, EmptyState, LoadingRegion, Modal, Panel, Skeleton, StatusTag, useToast } from "@big-brain/ui";
+import { Button, EmptyState, LoadingRegion, Menu, Modal, Panel, Skeleton, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -140,7 +140,41 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
           {meeting.accessMode === "approval" ? " · Lobby" : ""}
         </span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      {/* Phones: Open room, Copy invite and a More menu on one row. */}
+      <div className="flex w-full items-center gap-2 sm:hidden">
+        {ended ? null : (
+          <>
+            <Button size="sm" variant="solid" icon={Video} onClick={onOpen}>
+              Open room
+            </Button>
+            <Button size="sm" icon={Copy} onClick={() => copy(inviteText(meeting, link), "Invite")}>
+              Copy invite
+            </Button>
+          </>
+        )}
+        <Menu
+          label="More actions"
+          align="end"
+          items={[
+            ...(ended
+              ? []
+              : [
+                  { id: "link", label: "Copy link", icon: Copy, onSelect: () => copy(link, "Link") },
+                  { id: "email", label: "Invite by email", icon: Mail, onSelect: () => setDialog("invite") },
+                  { id: "password", label: "Password", icon: KeyRound, onSelect: () => setDialog("password") },
+                  { id: "new", label: "New link", icon: RefreshCw, onSelect: () => setDialog("link") },
+                  { id: "end", label: "End meeting", icon: PhoneOff, onSelect: () => void end() },
+                ]),
+            { id: "delete", label: "Delete", icon: Trash2, onSelect: () => setConfirming(true) },
+          ]}
+          trigger={
+            <Button size="sm" icon={Ellipsis} aria-label="More actions">
+              More
+            </Button>
+          }
+        />
+      </div>
+      <div className="hidden flex-wrap gap-2 sm:flex">
       {ended ? null : (
         <>
           <Button size="sm" icon={Copy} onClick={() => copy(inviteText(meeting, link), "Invite")}>
