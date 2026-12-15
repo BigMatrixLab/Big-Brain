@@ -307,7 +307,7 @@ export function KanbanCard({
   const labels = card.labels ?? [];
   const priorityWord = card.priority ? PRIORITY_WORDS[card.priority] : null;
   const priorityStyle = card.priority
-    ? ({ "--cl-soft": `color-mix(in srgb, ${PRIORITY_TONE[card.priority]} 20%, var(--surface))` } as CSSProperties)
+    ? ({ "--cl-soft": `color-mix(in srgb, ${PRIORITY_TONE[card.priority]} 10%, var(--surface))` } as CSSProperties)
     : undefined;
   const assignees = card.assignees ?? [];
   const shownAssignees = assignees.slice(0, maxAssignees);
