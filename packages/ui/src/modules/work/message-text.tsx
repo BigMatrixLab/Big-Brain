@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Check, Columns3 } from "lucide-react";
 import { parseMessageText, type MessageBlock, type MessageInline } from "@big-brain/shared";
 import { cx } from "../../lib/cx";
@@ -8,6 +8,8 @@ export interface MessageMention {
   id: string;
   handle: string;
   name?: string;
+  /** Role colour of the person. Used with `fullNames`. */
+  color?: string;
 }
 
 /** A card named in a message, drawn as a chip that opens it. Keyed by upper case reference ("SCR-42"). */
@@ -88,11 +90,13 @@ export interface MessageTextProps {
   onMentionClick?: (mention: MessageMention) => void;
   /** Card references found in the text, drawn as chips. References not listed stay plain text. */
   cards?: Record<string, MessageCard>;
+  /** Show a mention as the person's full name in their role colour, instead of the typed "@Handle". */
+  fullNames?: boolean;
 }
 
 /** Message text, Discord style: formatting, links and mentions. Nothing is parsed as HTML, so it is safe to render. */
-export function MessageText({ text, mentions, currentUserId, onMentionClick, cards }: MessageTextProps) {
-  const ctx: RenderContext = { mentions: mentions ?? [], currentUserId, onMentionClick, cards };
+export function MessageText({ text, mentions, currentUserId, onMentionClick, cards, fullNames }: MessageTextProps) {
+  const ctx: RenderContext = { mentions: mentions ?? [], currentUserId, onMentionClick, cards, fullNames };
   return <>{parseMessageText(text).map((block, i) => renderBlock(block, ctx, `b${i}`))}</>;
 }
 
@@ -101,6 +105,7 @@ interface RenderContext {
   currentUserId?: string;
   onMentionClick?: (mention: MessageMention) => void;
   cards?: Record<string, MessageCard>;
+  fullNames?: boolean;
 }
 
 function renderBlock(block: MessageBlock, ctx: RenderContext, key: string): ReactNode {
@@ -174,9 +179,10 @@ function renderMentions(text: string, ctx: RenderContext, key: string): ReactNod
     if (token.type === "text") return renderCards(token.text, ctx, `${key}.t${i}`);
     if (token.type === "link") return token.href;
     const me = token.mention.id === ctx.currentUserId;
+    const full = ctx.fullNames && token.mention.name ? token.mention : null;
     const content = (
       <>
-        {token.text}
+        {full ? `@${full.name}` : token.text}
         {me && <span className="bb-sr"> (you)</span>}
       </>
     );
@@ -185,13 +191,19 @@ function renderMentions(text: string, ctx: RenderContext, key: string): ReactNod
         key={`${key}.m${i}`}
         type="button"
         data-me={me || undefined}
-        className="bb-mention cursor-pointer border-0 font-[inherit]"
+        className={cx("bb-mention cursor-pointer border-0 font-[inherit]", full && "bb-name bb-mention--person")}
+        style={full?.color ? ({ "--role": full.color } as CSSProperties) : undefined}
         onClick={() => ctx.onMentionClick?.(token.mention)}
       >
         {content}
       </button>
     ) : (
-      <span key={`${key}.m${i}`} className="bb-mention" data-me={me || undefined}>
+      <span
+        key={`${key}.m${i}`}
+        className={cx("bb-mention", full && "bb-name bb-mention--person")}
+        style={full?.color ? ({ "--role": full.color } as CSSProperties) : undefined}
+        data-me={me || undefined}
+      >
         {content}
       </span>
     );

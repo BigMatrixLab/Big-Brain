@@ -393,7 +393,12 @@ export function CardComments({ card, setCard, people }: { card: CardDetail; setC
                 />
               ) : (
                 <p className="m-0 whitespace-pre-line break-words text-[14px] leading-6">
-                  <MessageText text={c.text} mentions={c.mentions} currentUserId={viewer.id} />
+                  <MessageText
+                    text={c.text}
+                    mentions={c.mentions.map((m) => ({ ...m, color: people.find((p) => p.id === m.id)?.role.color }))}
+                    currentUserId={viewer.id}
+                    fullNames
+                  />
                 </p>
               )}
               {editable && c.author.id === viewer.id && editing !== c.id ? (
