@@ -2648,3 +2648,9 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   [data-theme="standard"] .bb-tabs > .bb-tab { padding-inline: 10px; font-size: 13px; gap: 4px; }
   [data-theme="standard"] .bb-tabs > .bb-tab .bb-ico { width: 14px; height: 14px; }
 }
+
+/* Phones: project cards are shorter, so more fit per screen. */
+@media (max-width: 639px) {
+  .bb-projcard .bb-projfig { padding: 6px 8px; }
+  .bb-projcard .bb-projfig dd { font-size: 20px; line-height: 24px; }
+}

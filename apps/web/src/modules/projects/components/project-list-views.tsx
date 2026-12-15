@@ -96,7 +96,7 @@ export function ProjectCard({ project }: { project: Project }) {
         </span>
       </div>
       <div className="bb-panel__body flex flex-1 flex-col gap-3">
-        <p className="bb-projcard__desc bb-muted m-0 line-clamp-2 text-[14px]">{project.description || "No description yet."}</p>
+        <p className={cx("bb-projcard__desc bb-muted m-0 line-clamp-2 text-[14px] max-sm:line-clamp-1", !project.description && "max-sm:hidden")}>{project.description || "No description yet."}</p>
         <dl className="bb-projcard__figs m-0">
           <div className="bb-projfig">
             <dt>
@@ -124,7 +124,7 @@ export function ProjectCard({ project }: { project: Project }) {
         </dl>
         {open > 0 ? (
           <MiniSplit
-            className="bb-projcard__split mt-auto"
+            className="bb-projcard__split mt-auto max-sm:hidden"
             cells={20}
             label={`${open - overdue} of ${plural(open, "open card")} on time, ${overdue} overdue`}
             parts={[

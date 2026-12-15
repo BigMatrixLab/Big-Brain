@@ -86,7 +86,7 @@ export default function ProjectsListPage() {
         }
       />
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-5 sm:gap-3">
         <SearchField
           label="Search projects"
           placeholder="Search projects"
@@ -97,6 +97,7 @@ export default function ProjectsListPage() {
         />
         <SegmentedControl<ProjectStatus>
           label="Project status"
+          size="sm"
           value={status}
           onValueChange={setStatus}
           options={[
@@ -106,6 +107,7 @@ export default function ProjectsListPage() {
         />
         <SegmentedControl<View>
           className="ml-auto"
+          size="sm"
           label="View"
           value={view}
           onValueChange={changeView}
