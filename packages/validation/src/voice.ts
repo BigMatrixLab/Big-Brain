@@ -155,7 +155,7 @@ export const guestMeetingCreate = z
     /** null or omitted: no password. A string: that password. */
     password: z.string().min(4, "Use at least 4 characters.").max(64, "Use 64 characters or fewer.").nullish(),
     accessMode: z.enum(["anyone", "approval"]).default("anyone"),
-    maxPeople: z.number().int().min(2).max(25).default(10),
+    maxPeople: z.number().int().min(2).max(100).default(10),
     guestChat: z.boolean().default(true),
     joinMuted: z.boolean().default(false),
   })

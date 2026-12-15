@@ -155,7 +155,7 @@ A project's Leads and Overseer can call a meeting. Each invitee gets an email an
 **Guest meetings (outside collaborators)**
 
 - **Guest meeting** on the Meetings page makes a link for people with no account (decision 0021). Every staff account can host.
-- The host sets a title, an optional start and end time (Dhaka time), a password or none, "anyone with the link can join" or a waiting room, the most people (5, 10, 15 or 25; default 10), guest chat, and "guests join muted".
+- The host sets a title, an optional start and end time (Dhaka time), a password or none, "anyone with the link can join" or a waiting room, the most people (10, 25, 50 or 100; default 10), guest chat, and "guests join muted".
 - The link opens a public page: the guest enters a name (and the password), then joins the room. With a waiting room, the host admits or denies each guest from the room. Guests see only the meeting, never chat, files or people.
 - Guests can come in 10 minutes before the start. At the end time the room closes for everyone, with a warning 5 minutes before, and the link says the meeting has ended. With no times it stays open until the host ends it.
 - The host (and Superadmins) can mute or remove a guest, end the meeting for everyone, and copy the link or a ready-made invite. The Meetings page lists your guest meetings.

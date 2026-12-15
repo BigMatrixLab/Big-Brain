@@ -8,7 +8,7 @@ import { dhakaInputToIso } from "@/modules/meetings/lib/time";
  * and the invite text a host copies. Times are typed in Dhaka time.
  */
 
-export const GUEST_PEOPLE_OPTIONS = [5, 10, 15, 25] as const;
+export const GUEST_PEOPLE_OPTIONS = [10, 25, 50, 100] as const;
 
 export interface GuestMeetingDraft {
   title: string;
