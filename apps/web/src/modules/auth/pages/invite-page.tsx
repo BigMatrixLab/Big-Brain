@@ -6,6 +6,7 @@ import { ArrowLeft, CircleAlert, CircleCheck, Clock, Mail, RotateCcw, User } fro
 import { ApiError } from "@big-brain/api-client";
 import { formatDate } from "@big-brain/shared";
 import type { Invite, InviteProblem } from "@big-brain/types";
+import { PhotoCropDialog } from "@/shared/forms/photo-crop-dialog";
 import { Alert, Button, FileDrop, Note, Stepper, TextField, type FileDropItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -25,8 +26,8 @@ const STEPS = [
   { id: "two-factor", label: "Two-step sign-in" },
 ];
 
-/** The API takes profile photos up to 2 MB. */
-const MAX_PHOTO = 2 * 1024 * 1024;
+/** The chosen photo may be large: it is cut down to a small square before it uploads. */
+const MAX_PHOTO = 12 * 1024 * 1024;
 
 const LEVEL_NAME = { member: "Member", admin: "Admin", superadmin: "Superadmin" } as const;
 
@@ -131,6 +132,7 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
   const title = useField("", () => undefined);
   // The chosen photo as a drop-zone row: ready, then uploading with its real progress, then done or failed.
   const [photoRow, setPhotoRow] = useState<FileDropItem | null>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
   const [phase, setPhase] = useState<"account" | "photo">("account");
   // A second submit while one is running (a double click) must not accept the invite twice.
   const running = useRef(false);
@@ -269,12 +271,17 @@ function InviteSetup({ token, invite }: { token: string; invite: Invite }) {
               aria-label="Profile photo"
               disabled={busy}
               files={photoRow ? [photoRow] : []}
-              onFiles={(files) => {
-                const file = files[0];
-                setPhotoRow(file ? { id: `photo-${file.name}-${file.size}`, name: file.name, size: file.size, type: file.type, status: "ready", file } : null);
-              }}
+              onFiles={(files) => setCropping(files[0] ?? null)}
               onRemove={() => setPhotoRow(null)}
               onRetry={() => void createAccount()}
+            />
+            <PhotoCropDialog
+              file={cropping}
+              onCancel={() => setCropping(null)}
+              onCropped={(file) => {
+                setCropping(null);
+                setPhotoRow({ id: `photo-${file.name}-${file.size}`, name: file.name, size: file.size, type: file.type, status: "ready", file });
+              }}
             />
             <span className="type-meta text-text-muted">
               {photoRow?.status === "error"

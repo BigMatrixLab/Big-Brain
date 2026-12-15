@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Profile photos: after choosing a photo you place it in a circle (drag and zoom) before it is saved, so your face is centred everywhere it shows. This applies to Settings and to the invite page. Photos up to 12 MB can be chosen; they are cut to a small square first. Existing photos stay as they are until you choose them again.
 - Meetings: a guest meeting can hold 10, 25, 50 or 100 people (was 5 to 25).
 - Log Book: on Thursday at 18:00 (Dhaka) each week is filled in from the person's cards (To do, In progress, In review and Done this week), so nobody has to write it. It counts as submitted on time and can still be edited; weeks already written are left alone. "Import from my cards" now includes To do cards. Home shows My cards first, then the Log Book. Apply migration 0041 on deploy.
 - Chat: the channel "huddle" is now called a meeting (button, tooltips, channel list and the start and end lines).

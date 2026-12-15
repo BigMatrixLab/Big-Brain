@@ -13,9 +13,11 @@ import { PageError } from "@/shell/states";
 import { EntityList, LevelLabel } from "@/modules/people/components/person-badges";
 import { MetaChip } from "@/modules/logbook/components/meta-chip";
 import { PhoneField } from "@/shared/forms/phone-field";
+import { PhotoCropDialog } from "@/shared/forms/photo-crop-dialog";
 
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
-const MAX_PHOTO = 2 * 1024 * 1024;
+/** The chosen photo may be large: it is cut down to a small square before it is uploaded. */
+const MAX_PHOTO = 12 * 1024 * 1024;
 
 interface Draft {
   name: string;
@@ -68,6 +70,7 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
   const [save, saving] = useAction((d: Draft) => api.people.updateProfile({ name: d.name, phone: d.phone, title: d.title }));
   const [upload, uploading] = useAction((input: { file: File | null; onProgress?: (percent: number) => void }) => api.people.setAvatar(input.file, input.onProgress));
   const [photoRow, setPhotoRow] = useState<FileDropItem | null>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
 
   useEffect(() => setDraft(draftOf(person)), [person]);
 
@@ -154,12 +157,20 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
               maxSize={MAX_PHOTO}
               browseLabel="Choose a photo"
               files={photoRow ? [photoRow] : []}
-              onFiles={(files) => void choosePhoto(files)}
+              onFiles={(files) => setCropping(files[0] ?? null)}
               onRemove={() => setPhotoRow(null)}
               onRetry={() => photoRow?.file && void choosePhoto([photoRow.file])}
             />
           </div>
         </div>
+        <PhotoCropDialog
+          file={cropping}
+          onCancel={() => setCropping(null)}
+          onCropped={(cut) => {
+            setCropping(null);
+            void choosePhoto([cut]);
+          }}
+        />
       </Panel>
 
       <Panel title="Details" icon={User} headingLevel={3}>
