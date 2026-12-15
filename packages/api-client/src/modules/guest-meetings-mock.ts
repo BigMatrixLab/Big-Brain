@@ -210,6 +210,13 @@ export function mockGuestMeetings(): GuestMeetingsApi {
         if (stateOf(m.meeting) === "ended") conflict("This meeting has already ended.");
         m.meeting.state = "ended";
       }),
+    remove: (id) =>
+      mockWrite(() => {
+        const m = meetings.get(id);
+        if (!m) notFound("That meeting");
+        canManage(m);
+        meetings.delete(id);
+      }),
     waiting: (id) =>
       mockRead(() => {
         const m = meetings.get(id);

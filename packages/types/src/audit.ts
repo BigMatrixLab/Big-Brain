@@ -90,6 +90,7 @@ export type AuditAction =
   | "voice.share_stopped"
   | "guest_meeting.created"
   | "guest_meeting.ended"
+  | "guest_meeting.deleted"
   | "guest_meeting.guest_decided"
   | "guest_meeting.controls_changed"
   | "guest_meeting.updated"

@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Guest meetings: a Delete button on each meeting in the list (host or Superadmin). A running meeting is ended for everyone first, the link stops working, and the deletion is audited. The meeting stays in the database and usage totals.
 - Chat: a deleted message now just disappears from the conversation and from threads, as in Slack. If it has replies, it stays as "Message deleted" so the thread still has something to open.
 - Chat: on a phone, an activity line with a card chip (such as "moved PS-1 from To do to In progress") no longer makes the message list scroll sideways. The card reference stays on one line and the title is cut short.
 - Projects: a person mentioned in a card comment now shows with their full name in their role colour (for example @Nishan Ahmed), not just the typed first name.

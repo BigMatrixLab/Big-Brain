@@ -467,6 +467,7 @@ Links for people outside Big Brain (decision 0021). Two routes are public (no se
 | `GET /v1/guest-meetings` | Admin, Superadmin | The viewer's meetings (every meeting for a Superadmin); ended ones stay a day |
 | `GET /v1/guest-meetings/:id` | Host, Superadmin | One meeting; 404 for anyone else |
 | `POST /v1/guest-meetings/:id/end` | Host, Superadmin | Ends it and sends everyone out. 409 if already ended. Audited (`guest_meeting.ended`) |
+| `DELETE /v1/guest-meetings/:id` | Host, Superadmin | Removes it from the list (soft delete). A running meeting is ended for everyone first. Audited (`guest_meeting.deleted`). The link then answers "not found" |
 | `GET /v1/guest-meetings/:id/waiting` | Host, Superadmin | `{ items: { guestId, name, at }[] }` |
 | `POST /v1/guest-meetings/:id/waiting` `{ guestId, decision: admit or deny }` | Host, Superadmin | The updated waiting list; 404 if the guest left. Audited (`guest_meeting.guest_decided`) |
 

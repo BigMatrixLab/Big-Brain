@@ -121,6 +121,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "voice.share_stopped": { label: "Screen share stopped by a moderator", icon: ScreenShareOff, category: "other" },
   "guest_meeting.created": { label: "Guest meeting created", icon: Headphones, category: "other" },
   "guest_meeting.ended": { label: "Guest meeting ended", icon: LogOut, category: "other" },
+  "guest_meeting.deleted": { label: "Guest meeting deleted", icon: Trash2, category: "other" },
   "guest_meeting.guest_decided": { label: "Guest let in or turned away", icon: Headphones, category: "other" },
   "guest_meeting.updated": { label: "Guest meeting link or password changed", icon: Headphones, category: "other" },
   "guest_meeting.controls_changed": { label: "Guest meeting controls changed", icon: Headphones, category: "other" },

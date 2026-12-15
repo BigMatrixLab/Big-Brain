@@ -292,6 +292,22 @@ describe("Guest meetings: ending", () => {
     expect(audit.map((a) => a.action).sort()).toEqual(["guest_meeting.created", "guest_meeting.ended"]);
   });
 
+  it("deletes a meeting: host or Superadmin only, the link stops working, and it is audited", async () => {
+    const m = await create("usr_farhan");
+    const path = `/api/v1/guest-meetings/${m.id}`;
+    expect((await v("DELETE", path, { user: "usr_nadia" })).status).toBe(404);
+    expect((await v("DELETE", path, { user: "usr_rafi" })).status).toBe(404);
+    expect((await v("DELETE", path, { user: "usr_farhan" })).status).toBe(200);
+    expect((await v("GET", `/api/v1/guest-meetings/info?code=${code(m)}`, {})).status).toBe(404);
+    const mine = await vj<{ items: GuestMeeting[] }>("GET", "/api/v1/guest-meetings", { user: "usr_farhan" });
+    expect(mine.items.some((x) => x.id === m.id)).toBe(false);
+    expect((await v("DELETE", path, { user: "usr_farhan" })).status).toBe(404);
+    const audit = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, m.id)).all();
+    expect(audit.map((a) => a.action)).toContain("guest_meeting.deleted");
+    const other = await create("usr_farhan");
+    expect((await v("DELETE", `/api/v1/guest-meetings/${other.id}`, { user: "usr_tanvir" })).status).toBe(200);
+  });
+
   it("lets a Superadmin end another person's meeting", async () => {
     const m = await create("usr_farhan");
     expect((await v("POST", `/api/v1/guest-meetings/${m.id}/end`, { user: "usr_tanvir" })).status).toBe(200);

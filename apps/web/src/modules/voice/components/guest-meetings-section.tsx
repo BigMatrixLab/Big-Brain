@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, Clock, Copy, KeyRound, Mail, PhoneOff, Link as LinkIcon, Plus, RefreshCw, RotateCcw, Video } from "lucide-react";
+import { CircleCheck, Clock, Copy, KeyRound, Mail, PhoneOff, Link as LinkIcon, Plus, RefreshCw, RotateCcw, Trash2, Video } from "lucide-react";
 import { formatDateTime } from "@big-brain/shared";
 import type { GuestMeeting } from "@big-brain/types";
-import { Button, EmptyState, LoadingRegion, Panel, Skeleton, StatusTag, useToast } from "@big-brain/ui";
+import { Button, EmptyState, LoadingRegion, Modal, Panel, Skeleton, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -96,9 +96,23 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
   const { toast } = useToast();
   const copy = useCopy();
   const [ending, setEnding] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [dialog, setDialog] = useState<"password" | "link" | "invite" | null>(null);
   const link = absoluteLink(meeting.joinUrl, window.location.origin);
   const ended = meeting.state === "ended";
+
+  const remove = async () => {
+    setRemoving(true);
+    try {
+      await api.guestMeetings.remove(meeting.id);
+      onChanged();
+      toast({ title: `Deleted ${meeting.title}`, description: ended ? undefined : "It was ended for everyone first." });
+    } catch (e) {
+      toast({ title: e instanceof Error ? e.message : "Could not delete the meeting.", tone: "danger" });
+      setRemoving(false);
+    }
+  };
 
   const end = async () => {
     setEnding(true);
@@ -126,8 +140,9 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
           {meeting.accessMode === "approval" ? " · Lobby" : ""}
         </span>
       </div>
+      <div className="flex flex-wrap gap-2">
       {ended ? null : (
-        <div className="flex flex-wrap gap-2">
+        <>
           <Button size="sm" icon={Copy} onClick={() => copy(inviteText(meeting, link), "Invite")}>
             Copy invite
           </Button>
@@ -149,8 +164,38 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
           <Button size="sm" icon={PhoneOff} busy={ending} busyLabel="Ending..." onClick={() => void end()}>
             End meeting
           </Button>
-        </div>
+        </>
       )}
+        <Button size="sm" icon={Trash2} busy={removing} busyLabel="Deleting..." onClick={() => setConfirming(true)}>
+          Delete
+        </Button>
+      </div>
+      <Modal
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        role="alertdialog"
+        icon={Trash2}
+        title="Delete this guest meeting?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Keep meeting
+            </Button>
+            <Button
+              variant="danger"
+              icon={Trash2}
+              onClick={() => {
+                setConfirming(false);
+                void remove();
+              }}
+            >
+              Delete meeting
+            </Button>
+          </>
+        }
+      >
+        <p className="m-0">{ended ? "It leaves your list. The link already stopped working." : "It ends for everyone in the room now, and the link stops working."}</p>
+      </Modal>
       {ended ? null : (
         <>
           <ChangePasswordDialog meeting={meeting} open={dialog === "password"} onClose={() => setDialog(null)} onChanged={onChanged} />

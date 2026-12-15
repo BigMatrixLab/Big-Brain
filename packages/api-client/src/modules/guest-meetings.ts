@@ -45,6 +45,8 @@ export interface GuestMeetingsApi {
   /** Superadmins: this month's guest meeting totals. */
   usage(): Promise<GuestUsage>;
   end(id: string): Promise<void>;
+  /** Removes it from the list (host or Superadmin). A running meeting is ended for everyone first. */
+  remove(id: string): Promise<void>;
   /** Host controls: mute all, lock, switches, spotlight, co-hosts, block, admit all. The room enforces them. */
   control(id: string, input: GuestControlInput): Promise<void>;
   waiting(id: string): Promise<GuestWaiting[]>;
@@ -63,6 +65,9 @@ export function httpGuestMeetingsApi(http: Http): GuestMeetingsApi {
     get: (id) => http.get<GuestMeeting>(`/v1/guest-meetings/${encodeURIComponent(id)}`),
     control: async (id, input) => {
       await http.post(`/v1/guest-meetings/${encodeURIComponent(id)}/controls`, input);
+    },
+    remove: async (id) => {
+      await http.delete(`/v1/guest-meetings/${encodeURIComponent(id)}`);
     },
     end: async (id) => {
       await http.post(`/v1/guest-meetings/${encodeURIComponent(id)}/end`);

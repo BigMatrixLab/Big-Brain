@@ -294,6 +294,21 @@ guestRoutes.post("/v1/guest-meetings/:id/end", async (c) => {
   return c.json({ ok: true });
 });
 
+/** Remove a meeting from the list. A running one is ended for everyone first. Soft delete: the row and its usage totals stay. */
+guestRoutes.delete("/v1/guest-meetings/:id", async (c) => {
+  const viewer = requireViewer(c);
+  const row = await managedMeeting(c, viewer);
+  const db = c.var.db;
+  const now = Date.now();
+  const wasLive = meetingState(row) !== "ended";
+  await db.batch([
+    db.update(schema.guestMeetings).set({ endedAt: row.endedAt ?? now, deletedAt: now, deletedBy: viewer.id, updatedAt: now }).where(eq(schema.guestMeetings.id, row.id)),
+    auditInsert(db, c, { actorId: viewer.id, action: "guest_meeting.deleted", target: { type: "guest_meeting", id: row.id, label: row.title }, details: `Deleted the guest meeting "${row.title}"` }),
+  ]);
+  if (wasLive) await roomStub(c.env, row.id).shutDown("ended");
+  return c.json({ ok: true });
+});
+
 guestRoutes.get("/v1/guest-meetings/:id/waiting", async (c) => {
   const { row } = await controller(c);
   return c.json<{ items: GuestWaiting[] }>({ items: await roomStub(c.env, row.id).waiting() });
