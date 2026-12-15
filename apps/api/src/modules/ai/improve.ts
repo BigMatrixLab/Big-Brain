@@ -5,17 +5,17 @@ import type { AiImproveMode } from "@big-brain/types";
  * ordered list and move on when one is busy or answers with nothing. The text is never logged.
  */
 export const DEFAULT_MODELS = [
+  "openrouter/free",
+  "nvidia/nemotron-3.5-lightning:free",
   "google/gemma-4-31b-it:free",
   "google/gemma-4-26b-a4b-it:free",
-  "nvidia/nemotron-3.5-lightning:free",
-  "openrouter/free",
 ];
 
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 /** Per model, so a hung one does not eat the whole request. */
-const TIMEOUT_MS = 9_000;
+const TIMEOUT_MS = 60_000;
 /** All models together, so a slow chain ends with our own error before any gateway gives up. */
-const TOTAL_MS = 24_000;
+const TOTAL_MS = 90_000;
 
 const BASE = [
   "You edit short workplace text (chat messages, task descriptions).",
@@ -63,7 +63,7 @@ export async function improveText(
     try {
       const res = await fetcher(ENDPOINT, {
         method: "POST",
-        headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-title": "Big Brain" },
+        headers: { authorization: `Bearer ${key.trim()}`, "content-type": "application/json", "x-title": "Big Brain" },
         body: JSON.stringify({
           model,
           temperature: 0.2,
@@ -84,8 +84,9 @@ export async function improveText(
       const body = (await res.json()) as { choices?: Choice[] };
       const out = cleanReply(body.choices?.[0]?.message?.content ?? "");
       if (out) return { text: out, model };
-    } catch {
-      // Timeout or network error: try the next model.
+    } catch (err) {
+      // Timeout, network error or a bad key header: log the kind only, never the text, and try the next model.
+      console.warn(`ai: ${model} failed (${err instanceof Error ? err.name : "error"})`);
     }
   }
   return null;
