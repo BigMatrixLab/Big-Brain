@@ -39,6 +39,7 @@ Audited at 390 px wide (phone) on all 24 signed-in pages. No page scrolls sidewa
 ## Progress
 
 - Done: shared `FilterSheet` in `packages/ui`, used on the Tasks board; phone lanes fill the screen.
+- Done: top bar, Approvals, Document Hub, Audit log, People.
 
 ## Build order
 
