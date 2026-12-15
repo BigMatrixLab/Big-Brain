@@ -62,7 +62,7 @@ Set `"VOICE_ENABLED": "false"` in `apps/api/wrangler.backend.jsonc` and merge in
 
 ## Guest meetings
 
-Guest meetings (decision 0021) use the same Realtime and TURN setup, with no extra secrets. Two endpoints are public (`/api/v1/guest-meetings/info` and `/join`); they are rate limited, but they count toward the Worker's daily request limit. A guest hour on camera costs the same bandwidth as a staff hour (about 5 to 8 GB an hour for 6 people on camera), so keep an eye on the usage page below. If the public endpoints are abused, add Cloudflare Turnstile in front of `join`.
+Guest meetings (decision 0021) use the same Realtime and TURN setup, with no extra secrets. Two endpoints are public (`/api/v1/guest-meetings/info` and `/join`); they are rate limited, but they count toward the Worker's daily request limit. A guest hour on camera costs the same bandwidth as a staff hour (about 5 to 8 GB an hour for 6 people on camera), so keep an eye on the usage page below. If the public endpoints are abused, switch on Cloudflare Turnstile: create a widget in the Cloudflare dashboard, then set the Worker secret `TURNSTILE_SECRET` and the variable `TURNSTILE_SITE_KEY`. With both set, the join page shows the human check and `join` rejects a missing or failed token. Leave them unset to run without it. Migration `0040_guest_usage` must be applied; Superadmins then see this month's guest meetings, hours and an estimate of the video traffic on the Meetings page.
 
 ## Usage and cost
 

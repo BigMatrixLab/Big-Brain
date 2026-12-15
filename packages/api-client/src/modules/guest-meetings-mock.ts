@@ -1,4 +1,4 @@
-import type { GuestJoinResult, GuestMeeting, GuestMeetingInfo, GuestWaiting } from "@big-brain/types";
+import type { GuestUsage, GuestJoinResult, GuestMeeting, GuestMeetingInfo, GuestWaiting } from "@big-brain/types";
 import { ApiError } from "../errors";
 import { getGuestToken } from "../http";
 import { conflict, mockRead, mockWrite, notFound, viewer } from "../mock/transport";
@@ -100,6 +100,8 @@ export function mockGuestMeetings(): GuestMeetingsApi {
         const state = stateOf(meeting);
         const early = state === "upcoming" && meeting.startsAt !== null && Date.parse(meeting.startsAt) - 10 * 60_000 > Date.now();
         return {
+          id: meeting.id,
+          turnstileSiteKey: null,
           title: meeting.title,
           hostName: meeting.hostName.split(" ")[0] ?? meeting.hostName,
           needsPassword: meeting.password !== null,
@@ -179,6 +181,26 @@ export function mockGuestMeetings(): GuestMeetingsApi {
         if (!m) notFound("That meeting");
         canManage(m);
       }),
+    update: (id, input) =>
+      mockWrite(() => {
+        const m = meetings.get(id);
+        if (!m) notFound("That meeting");
+        canManage(m);
+        if (input.password !== undefined) m.meeting.password = input.password;
+        if (input.regenerateLink) {
+          m.code = `mockcode${String(++counter).padStart(8, "0")}${"y".repeat(16)}`;
+          m.meeting.joinUrl = `/join/?c=${m.code}`;
+        }
+        return { ...m.meeting };
+      }),
+    invite: (id, input) =>
+      mockWrite(() => {
+        const m = meetings.get(id);
+        if (!m) notFound("That meeting");
+        canManage(m);
+        return input.emails.length;
+      }),
+    usage: () => mockRead(() => ({ month: "2026-12", meetings: 6, hours: 9.5, personHours: 31, estimatedGb: 40, freeGb: 1000 }) satisfies GuestUsage),
     end: (id) =>
       mockWrite(() => {
         const m = meetings.get(id);

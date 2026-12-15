@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absoluteLink, draftErrors, draftToInput, emptyDraft, generatePassword, inviteText } from "./guest-meeting-form";
+import { absoluteLink, draftErrors, draftToInput, emptyDraft, generatePassword, inviteText, parseEmails, passwordError } from "./guest-meeting-form";
 
 const NOW = Date.parse("2026-12-15T05:00:00Z");
 
@@ -48,5 +48,18 @@ describe("guest meeting form", () => {
     const meeting = { title: "Roadmap", hostName: "Misbah Khan", startsAt: null, endsAt: null, password: null, accessMode: "anyone" as const };
     expect(inviteText(meeting, "https://x.test/j")).toBe('Misbah Khan invited you to "Roadmap".\n\nJoin: https://x.test/j');
     expect(inviteText({ ...meeting, password: "abcd-efgh", accessMode: "approval" }, "https://x.test/j")).toContain("Password: abcd-efgh");
+  });
+});
+
+
+describe("parseEmails and passwordError", () => {
+  it("splits, lowercases and drops repeats, and keeps bad addresses apart", () => {
+    expect(parseEmails("A@x.com, b@y.org;\n a@X.com nope")).toEqual({ valid: ["a@x.com", "b@y.org"], invalid: ["nope"] });
+    expect(parseEmails("  ")).toEqual({ valid: [], invalid: [] });
+  });
+  it("checks the password length", () => {
+    expect(passwordError("abc")).toBeDefined();
+    expect(passwordError("abcd")).toBeUndefined();
+    expect(passwordError("x".repeat(65))).toBeDefined();
   });
 });

@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import { createDb, schema } from "@big-brain/db";
+import { sql } from "drizzle-orm";
 import type { GuestControls, GuestWaiting, VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
 import { voiceClientMessage } from "@big-brain/validation";
 import type { Env } from "../env";
@@ -466,6 +468,7 @@ export class VoiceRoom extends DurableObject<Env> {
       const { lengthMs, peak } = reset(this.data, Date.now());
       // The call ended: its chat goes with it.
       await this.clearChat();
+      if (this.meta?.kind === "guest") await this.recordUsage(lengthMs, peak);
       if (this.meta?.kind === "dm" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, callLine(lengthMs));
       // A huddle in a channel: say how long it lasted (not when someone was alone in it).
       if (this.meta?.kind === "channel" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, huddleEndLine(lengthMs));
@@ -475,6 +478,24 @@ export class VoiceRoom extends DurableObject<Env> {
     this.broadcast({ type: "room", room: state });
     await this.publishPresence(state);
     if ((!isEmpty(this.data) || this.data.ring) && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+  }
+
+  /** Adds this meeting to the month's totals. Never fails the leave. */
+  private async recordUsage(lengthMs: number, peak: number): Promise<void> {
+    try {
+      const month = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 7);
+      const minutes = Math.round(lengthMs / 60_000);
+      const db = createDb(this.env.DB);
+      await db
+        .insert(schema.guestUsage)
+        .values({ month, meetings: 1, minutes, personMinutes: minutes * peak })
+        .onConflictDoUpdate({
+          target: schema.guestUsage.month,
+          set: { meetings: sql`${schema.guestUsage.meetings} + 1`, minutes: sql`${schema.guestUsage.minutes} + ${minutes}`, personMinutes: sql`${schema.guestUsage.personMinutes} + ${minutes * peak}` },
+        });
+    } catch (e) {
+      console.error("Guest usage failed", e instanceof Error ? e.message : "unknown");
+    }
   }
 
   private async clearChat(): Promise<void> {

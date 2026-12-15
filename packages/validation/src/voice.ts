@@ -168,6 +168,8 @@ export const guestJoinInput = z.object({
   code: guestCode,
   name: guestName,
   password: z.string().max(64).optional(),
+  /** Cloudflare Turnstile's answer, when the meeting page showed the check. */
+  turnstileToken: z.string().max(2048).optional(),
   /** Set when the guest is already waiting or admitted (a retry or a reload); omitted for a first request. */
   guestToken: z.string().max(600).optional(),
 });
@@ -184,3 +186,18 @@ export const guestControlInput = z.discriminatedUnion("action", [
 ]);
 
 export const guestDecisionInput = z.object({ guestId: z.string().min(1).max(100), decision: z.enum(["admit", "deny"]) });
+
+export const guestMeetingPatch = z
+  .object({
+    /** A new password, or null to remove it. */
+    password: z.string().min(4, "Use at least 4 characters.").max(64, "Use 64 characters or fewer.").nullable().optional(),
+    /** A new link: the old one stops working. */
+    regenerateLink: z.boolean().optional(),
+  })
+  .refine((v) => v.password !== undefined || v.regenerateLink === true, { message: "Choose what to change." });
+
+export const guestInviteInput = z.object({
+  emails: z.array(z.string().trim().toLowerCase().email("Enter a valid email address.").max(200)).min(1, "Add at least one email address.").max(20, "Invite up to 20 people at a time."),
+  includePassword: z.boolean().default(true),
+  note: z.string().trim().max(500, "Use 500 characters or fewer.").optional(),
+});

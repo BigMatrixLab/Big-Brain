@@ -34,6 +34,9 @@ export interface Env {
   /** Set to "off" to turn link previews off for everyone. */
   LINK_PREVIEWS?: string;
   BREVO_API_KEY?: string;
+  /** Cloudflare Turnstile for the public guest join call: both set turns the check on. */
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_SITE_KEY?: string;
   /** Mailtrap sending API token. Used instead of Brevo when set. */
   MAILTRAP_API_KEY?: string;
   /** Shared with the web app's proxy Worker on the other account (decision 0019). Unset: no proxy check. */

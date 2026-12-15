@@ -96,3 +96,25 @@ export function inviteText(meeting: Pick<GuestMeeting, "title" | "hostName" | "s
   if (meeting.accessMode === "approval") lines.push("The host will let you in when you ask to join.");
   return lines.join("\n");
 }
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Splits pasted addresses (commas, semicolons, spaces, new lines), lowercases, drops repeats, and reports the ones that are not emails. */
+export function parseEmails(text: string): { valid: string[]; invalid: string[] } {
+  const valid: string[] = [];
+  const invalid: string[] = [];
+  for (const raw of text.split(/[\s,;]+/)) {
+    const item = raw.trim().toLowerCase();
+    if (!item) continue;
+    const list = EMAIL.test(item) ? valid : invalid;
+    if (!list.includes(item)) list.push(item);
+  }
+  return { valid, invalid };
+}
+
+/** Why a new password is not acceptable, or undefined. */
+export function passwordError(password: string): string | undefined {
+  if (password.length < 4) return "Use at least 4 characters.";
+  if (password.length > 64) return "Use 64 characters or fewer.";
+  return undefined;
+}

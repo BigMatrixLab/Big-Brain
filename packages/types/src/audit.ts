@@ -92,6 +92,7 @@ export type AuditAction =
   | "guest_meeting.ended"
   | "guest_meeting.guest_decided"
   | "guest_meeting.controls_changed"
+  | "guest_meeting.updated"
   | "project.file_deleted"
   | "project.folder_deleted"
   | "project.note_deleted"

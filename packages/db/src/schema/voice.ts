@@ -93,3 +93,14 @@ export const guestMeetings = sqliteTable(
   },
   (t) => [uniqueIndex("guest_meetings_code_idx").on(t.code), index("guest_meetings_host_idx").on(t.hostId)],
 );
+
+/**
+ * Guest meeting usage per Dhaka month, as totals only (decision 0021): no join or leave history. Added to when a
+ * guest meeting's room empties. person_minutes is the room's busiest moment times its length, an upper estimate.
+ */
+export const guestUsage = sqliteTable("guest_usage", {
+  month: text("month").primaryKey(),
+  meetings: integer("meetings").notNull().default(0),
+  minutes: integer("minutes").notNull().default(0),
+  personMinutes: integer("person_minutes").notNull().default(0),
+});

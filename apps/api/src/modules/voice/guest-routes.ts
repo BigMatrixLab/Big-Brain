@@ -1,6 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
-import type { GuestJoinResult, GuestMeeting, GuestMeetingInfo, GuestWaiting } from "@big-brain/types";
-import { guestControlInput, guestDecisionInput, guestInfoQuery, guestJoinInput, guestMeetingCreate } from "@big-brain/validation";
+import type { GuestJoinResult, GuestMeeting, GuestUsage, GuestMeetingInfo, GuestWaiting } from "@big-brain/types";
+import { guestControlInput, guestInviteInput, guestMeetingPatch, guestDecisionInput, guestInfoQuery, guestJoinInput, guestMeetingCreate } from "@big-brain/validation";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
@@ -8,6 +8,8 @@ import { auditInsert } from "../../common/audit";
 import { conflict, forbidden, invalid, notFound, rateLimited } from "../../common/errors";
 import { isSuperadmin } from "../../common/permissions";
 import { clientIp } from "../../common/proxy";
+import { kickDispatcher } from "../../common/notify";
+import { newId } from "../../lib/ids";
 import { requireViewer, type Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import { decryptString, encryptString, safeEqual } from "../../lib/crypto";
@@ -117,6 +119,29 @@ async function controller(c: Context<AppEnv>): Promise<{ row: MeetingRow; viewer
   return { row, viewer, userId: viewer.id, name: viewer.name };
 }
 
+/** Turnstile is on when both its keys are set. */
+function turnstileOn(c: Context<AppEnv>): boolean {
+  return !!c.env.TURNSTILE_SECRET && !!c.env.TURNSTILE_SITE_KEY;
+}
+
+/** One subrequest to Cloudflare. A failed call counts as not passed. */
+async function turnstilePassed(c: Context<AppEnv>, token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const body = new URLSearchParams({ secret: c.env.TURNSTILE_SECRET as string, response: token });
+    const ip = clientIp(c);
+    if (ip) body.set("remoteip", ip);
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
+    return ((await res.json()) as { success?: boolean }).success === true;
+  } catch {
+    return false;
+  }
+}
+
+function forbid403(message: string): never {
+  return forbidden(message);
+}
+
 // ---------- Public ----------
 
 guestRoutes.get("/v1/guest-meetings/info", async (c) => {
@@ -131,6 +156,8 @@ guestRoutes.get("/v1/guest-meetings/info", async (c) => {
   const state = meetingState(row, now);
   c.header("cache-control", "no-store");
   return c.json<GuestMeetingInfo>({
+    id: row.id,
+    turnstileSiteKey: turnstileOn(c) ? (c.env.TURNSTILE_SITE_KEY as string) : null,
     title: row.title,
     hostName: host,
     needsPassword: row.passwordEnc !== null,
@@ -163,6 +190,7 @@ guestRoutes.post("/v1/guest-meetings/join", async (c) => {
   if (claims && claims.m === row.id) {
     guest = { id: claims.g, name: claims.n };
   } else {
+    if (turnstileOn(c) && !(await turnstilePassed(c, input.turnstileToken))) forbid403("Confirm you are not a robot, then try again.");
     const ipKey = `guestpw:${clientIp(c) ?? "unknown"}:${row.id}`;
     const meetingKey = `guestpw:${row.id}`;
     const [ipLock, meetingLock] = await Promise.all([lockedUntil(db, ipKey, now), lockedUntil(db, meetingKey, now)]);
@@ -232,6 +260,17 @@ guestRoutes.get("/v1/guest-meetings", async (c) => {
   const visible = rows.filter((r) => meetingState(r) !== "ended" || (r.endedAt ?? r.endsAt ?? r.createdAt) > dayAgo);
   const names = await hostNames(db, [...new Set(visible.map((r) => r.hostId))]);
   return c.json<{ items: GuestMeeting[] }>({ items: await Promise.all(visible.map((r) => toMeeting(c, r, names.get(r.hostId) ?? "Someone"))) });
+});
+
+/** This month's guest meeting totals against the free Realtime allowance. Superadmins. */
+guestRoutes.get("/v1/guest-meetings/usage", async (c) => {
+  const viewer = requireViewer(c);
+  if (!isSuperadmin(viewer)) forbidden("Only Superadmins see usage.");
+  const month = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 7);
+  const row = await c.var.db.select().from(schema.guestUsage).where(eq(schema.guestUsage.month, month)).get();
+  const personHours = Math.round(((row?.personMinutes ?? 0) / 60) * 10) / 10;
+  // About 1.3 GB per person-hour on camera (5 to 8 GB an hour for 6 people).
+  return c.json<GuestUsage>({ month, meetings: row?.meetings ?? 0, hours: Math.round(((row?.minutes ?? 0) / 60) * 10) / 10, personHours, estimatedGb: Math.round(personHours * 1.3), freeGb: 1000 });
 });
 
 guestRoutes.get("/v1/guest-meetings/:id", async (c) => {
@@ -323,4 +362,59 @@ guestRoutes.post("/v1/guest-meetings/:id/controls", async (c) => {
 
 function forbid(): never {
   return forbidden("Only the host can do that.");
+}
+
+/** A new password or a new link. The old link stops working at once; people already in the room stay. */
+guestRoutes.patch("/v1/guest-meetings/:id", async (c) => {
+  const viewer = requireViewer(c);
+  const row = await managedMeeting(c, viewer);
+  const input = await parseBody(c, guestMeetingPatch);
+  if (meetingState(row) === "ended") conflict("This meeting has ended.");
+  const db = c.var.db;
+  const now = Date.now();
+  const set: Partial<MeetingRow> = { updatedAt: now };
+  if (input.password !== undefined) set.passwordEnc = input.password === null ? null : await encryptString(c.env.AUTH_SECRET, input.password);
+  if (input.regenerateLink) set.code = newMeetingCode();
+  const changes = [input.password === undefined ? null : input.password === null ? "removed the password" : "changed the password", input.regenerateLink ? "made a new link" : null].filter((x) => x !== null);
+  await db.batch([
+    db.update(schema.guestMeetings).set(set).where(eq(schema.guestMeetings.id, row.id)),
+    auditInsert(db, c, { actorId: viewer.id, action: "guest_meeting.updated", target: { type: "guest_meeting", id: row.id, label: row.title }, details: `Guest meeting "${row.title}": ${changes.join(" and ")}` }),
+  ]);
+  const next = { ...row, ...set } as MeetingRow;
+  const host = (await hostNames(db, [row.hostId])).get(row.hostId) ?? "Someone";
+  return c.json<GuestMeeting>(await toMeeting(c, next, host));
+});
+
+/** Emails the link to up to 20 people through the outbox (Brevo or Mailtrap). The password is included unless the host says not. */
+guestRoutes.post("/v1/guest-meetings/:id/invite", async (c) => {
+  const viewer = requireViewer(c);
+  const row = await managedMeeting(c, viewer);
+  const input = await parseBody(c, guestInviteInput);
+  if (meetingState(row) === "ended") conflict("This meeting has ended.");
+  const password = await passwordOf(c, row);
+  const when = row.startsAt ? ` It starts ${new Date(row.startsAt + 6 * 3_600_000).toISOString().replace("T", " ").slice(0, 16)} (Dhaka time).` : "";
+  const text = [
+    `${viewer.name} invited you to "${row.title}".${when}`,
+    ...(input.note ? ["", input.note] : []),
+    "",
+    `Join: ${joinUrl(c, row.code)}`,
+    ...(password && input.includePassword ? [`Password: ${password}`] : password ? ["The password comes from the host separately."] : []),
+    ...(row.accessMode === "approval" ? ["", "The host will let you in when you ask to join."] : []),
+    ...(row.startsAt ? ["", `Add to Google Calendar: ${calendarLink(row)}`] : []),
+  ].join("\n");
+  const db = c.var.db;
+  const now = Date.now();
+  const emails = [...new Set(input.emails)];
+  await db.insert(schema.outbox).values(emails.map((to) => ({ id: newId("out"), channel: "email" as const, recipient: to, payload: { subject: `${viewer.name} invited you to a meeting: ${row.title}`, text }, status: "pending" as const, attempts: 0, nextAttemptAt: now, createdAt: now })));
+  kickDispatcher(c.env, c.executionCtx);
+  return c.json({ sent: emails.length });
+});
+
+/** A Google Calendar "add event" link, so no file attachment is needed. */
+function calendarLink(row: MeetingRow): string {
+  const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const start = row.startsAt as number;
+  const end = row.endsAt ?? start + 3_600_000;
+  const params = new URLSearchParams({ action: "TEMPLATE", text: row.title, dates: `${stamp(start)}/${stamp(end)}` });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }

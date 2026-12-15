@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, Clock, Copy, PhoneOff, Link as LinkIcon, Plus, RotateCcw, Video } from "lucide-react";
+import { CircleCheck, Clock, Copy, KeyRound, Mail, PhoneOff, Link as LinkIcon, Plus, RefreshCw, RotateCcw, Video } from "lucide-react";
 import { formatDateTime } from "@big-brain/shared";
 import type { GuestMeeting } from "@big-brain/types";
 import { Button, EmptyState, LoadingRegion, Panel, Skeleton, StatusTag, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
+import { useViewer } from "@/shared/session/viewer";
 import { absoluteLink, inviteText } from "../lib/guest-meeting-form";
 import { GuestMeetingDialog, useCopy } from "./guest-meeting-dialog";
+import { ChangePasswordDialog, InviteDialog, NewLinkDialog } from "./guest-meeting-manage";
 
 export interface GuestMeetingsSectionProps {
   /** Opens the dialog from outside (the page header's button). */
@@ -22,6 +24,7 @@ export interface GuestMeetingsSectionProps {
 export function GuestMeetingsSection({ creating, onCreatingChange }: GuestMeetingsSectionProps) {
   const router = useRouter();
   const list = useResource(() => api.guestMeetings.list(), []);
+  const { can } = useViewer();
   return (
     <>
       <Panel title="Guest meetings" headingLevel={2} icon={LinkIcon} meta="For people outside Big Brain">
@@ -58,9 +61,22 @@ export function GuestMeetingsSection({ creating, onCreatingChange }: GuestMeetin
             ))}
           </ul>
         )}
+        {can("superadmin") ? <UsageLine /> : null}
       </Panel>
       <GuestMeetingDialog open={creating} onClose={() => onCreatingChange(false)} onCreated={() => list.reload()} onOpenRoom={(m) => router.push(routes.voice(m.id))} />
     </>
+  );
+}
+
+/** Superadmin only: this month's guest calls against the free video allowance (decision 0016). */
+function UsageLine() {
+  const usage = useResource(() => api.guestMeetings.usage(), []);
+  if (usage.status !== "ready") return null;
+  const u = usage.data;
+  return (
+    <p className="bb-muted m-0 mt-4 border-t border-separator pt-3 type-meta">
+      This month: {u.meetings} {u.meetings === 1 ? "meeting" : "meetings"}, {u.hours} hours, about {u.estimatedGb} GB of {u.freeGb} GB free.
+    </p>
   );
 }
 
@@ -74,6 +90,7 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
   const { toast } = useToast();
   const copy = useCopy();
   const [ending, setEnding] = useState(false);
+  const [dialog, setDialog] = useState<"password" | "link" | "invite" | null>(null);
   const link = absoluteLink(meeting.joinUrl, window.location.origin);
   const ended = meeting.state === "ended";
 
@@ -111,6 +128,15 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
           <Button size="sm" icon={Copy} onClick={() => copy(link, "Link")}>
             Copy link
           </Button>
+          <Button size="sm" icon={Mail} onClick={() => setDialog("invite")}>
+            Invite by email
+          </Button>
+          <Button size="sm" icon={KeyRound} onClick={() => setDialog("password")}>
+            Password
+          </Button>
+          <Button size="sm" icon={RefreshCw} onClick={() => setDialog("link")}>
+            New link
+          </Button>
           <Button size="sm" variant="solid" icon={Video} onClick={onOpen}>
             Open room
           </Button>
@@ -118,6 +144,13 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
             End meeting
           </Button>
         </div>
+      )}
+      {ended ? null : (
+        <>
+          <ChangePasswordDialog meeting={meeting} open={dialog === "password"} onClose={() => setDialog(null)} onChanged={onChanged} />
+          <NewLinkDialog meeting={meeting} open={dialog === "link"} onClose={() => setDialog(null)} onChanged={onChanged} />
+          <InviteDialog meeting={meeting} open={dialog === "invite"} onClose={() => setDialog(null)} />
+        </>
       )}
     </li>
   );

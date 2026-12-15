@@ -96,7 +96,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export function joinErrorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message;
   if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError")) return "Allow the microphone for Big Brain in your browser, then join again.";
-  if (e instanceof DOMException && e.name === "NotFoundError") return "No microphone was found. Plug one in or choose another in Settings.";
+  if (e instanceof DOMException && e.name === "NotFoundError") return "No microphone was found. Plug one in, then join again.";
   return "Could not join the room. Check your connection and try again.";
 }
 
@@ -350,7 +350,7 @@ export class VoiceEngine {
       await this.transport?.replace("mic", track);
       if (this.transport) this.startMeter();
     } catch {
-      this.set({ notice: "Your microphone stopped. Check it, or choose another in Settings, then join again." });
+      this.set({ notice: "Your microphone stopped. Check it, then join again." });
     } finally {
       this.recoveringMic = false;
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, Clock, PhoneOff, KeyRound, Video } from "lucide-react";
 import { formatDateTime } from "@big-brain/shared";
 import { ApiError, setGuestToken } from "@big-brain/api-client";
@@ -10,6 +10,9 @@ import { Button, EmptyState, LoadingRegion, Skeleton, TextField, ToastProvider }
 import { MockPanel } from "@/dev/mock-panel";
 import { api } from "@/shared/api/client";
 import { ViewerProvider } from "@/shared/session/viewer";
+import { routes } from "@/shared/nav/routes";
+import { GuestDeviceCheck } from "../components/guest-device-check";
+import { Turnstile } from "../components/turnstile";
 import { VoiceOverlays } from "../components/voice-overlays";
 import { VoiceProvider } from "../components/voice-provider";
 import { VoiceRoomView } from "../components/voice-room-view";
@@ -177,6 +180,31 @@ export default function GuestJoinPage() {
   );
 }
 
+/** A signed-in staff member who opened a guest link joins as themselves, not as a guest. */
+function StaffNote({ roomId }: { roomId: string }) {
+  const router = useRouter();
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.people.me().then(
+      (me) => live && setName(me.name),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!name) return null;
+  return (
+    <div className="bb-panel bb-cut flex flex-wrap items-center justify-between gap-3 p-4">
+      <p className="m-0 type-ui">You are signed in as {name}.</p>
+      <Button variant="solid" icon={Video} onClick={() => router.push(routes.voice(roomId))}>
+        Join as staff
+      </Button>
+    </div>
+  );
+}
+
 function JoinForm({ code, meeting, onResult }: { code: string; meeting: GuestMeetingInfo; onResult: (result: GuestJoinResult) => void }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -184,6 +212,7 @@ function JoinForm({ code, meeting, onResult }: { code: string; meeting: GuestMee
   const [passwordError, setPasswordError] = useState<string | undefined>();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -195,10 +224,14 @@ function JoinForm({ code, meeting, onResult }: { code: string; meeting: GuestMee
       document.getElementById(n ? "guest-name" : "guest-password")?.focus();
       return;
     }
+    if (meeting.turnstileSiteKey && !token) {
+      setProblem("Complete the human check above, then join.");
+      return;
+    }
     setBusy(true);
     setProblem(null);
     try {
-      onResult(await api.guestMeetings.join({ code, name: name.trim(), ...(meeting.needsPassword ? { password } : {}) }));
+      onResult(await api.guestMeetings.join({ code, name: name.trim(), ...(meeting.needsPassword ? { password } : {}), ...(token ? { turnstileToken: token } : {}) }));
     } catch (e) {
       const message = e instanceof ApiError ? e.message : "Could not join. Check your connection and try again.";
       if (e instanceof ApiError && e.status === 403) setPasswordError(message);
@@ -220,6 +253,7 @@ function JoinForm({ code, meeting, onResult }: { code: string; meeting: GuestMee
           {meeting.hostName} invited you.{meeting.endsAt ? ` It ends ${formatDateTime(meeting.endsAt)}.` : ""}
         </p>
       </header>
+      <StaffNote roomId={meeting.id} />
       <form onSubmit={submit} noValidate className="bb-panel bb-cut flex flex-col gap-4 p-5 sm:p-6">
         <TextField
           id="guest-name"
@@ -253,6 +287,8 @@ function JoinForm({ code, meeting, onResult }: { code: string; meeting: GuestMee
         {meeting.accessMode === "approval" ? (
           <p className="bb-muted m-0 type-meta">The host will let you in after you ask to join.</p>
         ) : null}
+        {meeting.turnstileSiteKey ? <Turnstile siteKey={meeting.turnstileSiteKey} onToken={setToken} /> : null}
+        <GuestDeviceCheck />
         {problem ? (
           <p role="alert" className="m-0 type-ui text-danger">
             {problem}

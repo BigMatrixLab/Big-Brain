@@ -400,3 +400,76 @@ describe("Guest meetings: host controls", () => {
     expect(audit.map((x) => x.action)).toContain("guest_meeting.controls_changed");
   });
 });
+
+describe("Guest meetings: link, password, invite and usage", () => {
+  it("gives the room id in the public info", async () => {
+    const m = await create("usr_misbah");
+    const info = await vj<GuestMeetingInfo>("GET", `/api/v1/guest-meetings/info?code=${code(m)}`, {});
+    expect(info.id).toBe(m.id);
+    expect(info.turnstileSiteKey).toBeNull();
+  });
+
+  it("changes the password, and a new link stops the old one", async () => {
+    const m = await create("usr_misbah");
+    expect((await v("PATCH", `/api/v1/guest-meetings/${m.id}`, { user: "usr_nadia" }, { password: "another-1" })).status).toBe(404);
+    expect((await v("PATCH", `/api/v1/guest-meetings/${m.id}`, { user: "usr_misbah" }, {})).status).toBe(400);
+    const changed = await vj<GuestMeeting>("PATCH", `/api/v1/guest-meetings/${m.id}`, { user: "usr_misbah" }, { password: "another-1" });
+    expect(changed.password).toBe("another-1");
+    expect((await enter(m, "Guest", "open-sesame")).status).toBe(403);
+    expect((await enter(m, "Guest", "another-1")).status).toBe(200);
+    const renewed = await vj<GuestMeeting>("PATCH", `/api/v1/guest-meetings/${m.id}`, { user: "usr_misbah" }, { regenerateLink: true });
+    expect(code(renewed)).not.toBe(code(m));
+    expect((await enter(m, "Guest", "another-1")).status).toBe(404);
+    expect((await enter(renewed, "Guest", "another-1")).status).toBe(200);
+    const none = await vj<GuestMeeting>("PATCH", `/api/v1/guest-meetings/${m.id}`, { user: "usr_misbah" }, { password: null });
+    expect(none.password).toBeNull();
+  });
+
+  it("queues invite emails for the host only, and rejects bad addresses", async () => {
+    const m = await create("usr_misbah", { startsAt: Date.now() + 2 * 3_600_000 });
+    const body = { emails: ["Client@Example.com", "client@example.com", "other@example.com"], includePassword: true, note: "See you then" };
+    expect((await v("POST", `/api/v1/guest-meetings/${m.id}/invite`, { user: "usr_nadia" }, body)).status).toBe(404);
+    expect((await v("POST", `/api/v1/guest-meetings/${m.id}/invite`, { user: "usr_misbah" }, { emails: ["nope"] })).status).toBe(400);
+    expect((await v("POST", `/api/v1/guest-meetings/${m.id}/invite`, { user: "usr_misbah" }, { emails: [] })).status).toBe(400);
+    expect(await vj<{ sent: number }>("POST", `/api/v1/guest-meetings/${m.id}/invite`, { user: "usr_misbah" }, body)).toEqual({ sent: 2 });
+    const rows = await db().select().from(schema.outbox).where(eq(schema.outbox.recipient, "client@example.com")).all();
+    const text = (rows.at(-1)?.payload as { text: string }).text;
+    expect(text).toContain(code(m));
+    expect(text).toContain("Password: open-sesame");
+    expect(text).toContain("See you then");
+    expect(text).toContain("calendar.google.com");
+    // Without the password line when the host leaves it out.
+    await vj("POST", `/api/v1/guest-meetings/${m.id}/invite`, { user: "usr_misbah" }, { emails: ["quiet@example.com"], includePassword: false });
+    const quiet = (await db().select().from(schema.outbox).where(eq(schema.outbox.recipient, "quiet@example.com")).all())[0];
+    expect((quiet?.payload as { text: string }).text).not.toContain("open-sesame");
+  });
+
+  it("shows usage to Superadmins only, and counts a meeting when its room empties", async () => {
+    stubRealtime();
+    expect((await v("GET", "/api/v1/guest-meetings/usage", { user: "usr_misbah" })).status).toBe(403);
+    const before = await vj<{ meetings: number }>("GET", "/api/v1/guest-meetings/usage", { user: "usr_tanvir" });
+    const m = await create("usr_misbah");
+    const { g, j } = await (async () => {
+      const g = await admitted(m, "Pat");
+      const j = await vj<VoiceJoinResult>("POST", `/api/v1/voice/rooms/${m.id}/join`, { guest: g.guestToken }, { deviceId: device(), kind: "laptop" });
+      return { g, j };
+    })();
+    await vj("POST", `/api/v1/voice/rooms/${m.id}/leave`, { guest: g.guestToken }, { deviceId: j.deviceId, everywhere: true });
+    const after = await vj<{ meetings: number; freeGb: number }>("GET", "/api/v1/guest-meetings/usage", { user: "usr_tanvir" });
+    expect(after.meetings).toBe(before.meetings + 1);
+    expect(after.freeGb).toBe(1000);
+  });
+
+  it("asks for Turnstile when it is switched on", async () => {
+    const m = await create("usr_misbah");
+    const ctx = createExecutionContext();
+    const withTurnstile = { ...voiceEnv, TURNSTILE_SECRET: "s", TURNSTILE_SITE_KEY: "site" };
+    const res = await worker.fetch(new Request("https://brain.test/api/v1/guest-meetings/join", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: code(m), name: "Pat", password: "open-sesame" }) }), withTurnstile as typeof env, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(res.status).toBe(403);
+    const ctx2 = createExecutionContext();
+    const info = await worker.fetch(new Request(`https://brain.test/api/v1/guest-meetings/info?code=${code(m)}`), withTurnstile as typeof env, ctx2);
+    await waitOnExecutionContext(ctx2);
+    expect(((await info.json()) as GuestMeetingInfo).turnstileSiteKey).toBe("site");
+  });
+});

@@ -292,6 +292,10 @@ export type GuestMeetingState = "upcoming" | "live" | "ended";
 
 /** What the public join page shows before anyone enters a name. No host details beyond a first name. */
 export interface GuestMeetingInfo {
+  /** The room id. Lets a signed-in staff member go to the room instead of joining as a guest. */
+  id: string;
+  /** Cloudflare Turnstile's public site key when the check is on; the join page shows the widget. */
+  turnstileSiteKey: string | null;
   title: string;
   hostName: string;
   needsPassword: boolean;
@@ -370,3 +374,15 @@ export type GuestControlInput =
   | { action: "spotlight"; userId: string | null }
   | { action: "cohost"; userId: string; on: boolean }
   | { action: "block"; userId: string };
+
+/** GET /v1/guest-meetings/usage (Superadmins): this month's guest meetings, to compare with the free Realtime allowance. */
+export interface GuestUsage {
+  /** "2026-12", Dhaka month. */
+  month: string;
+  meetings: number;
+  hours: number;
+  /** An upper estimate: the busiest moment of each meeting times its length. */
+  personHours: number;
+  estimatedGb: number;
+  freeGb: number;
+}
