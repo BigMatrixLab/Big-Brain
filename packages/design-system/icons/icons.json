@@ -499,6 +499,10 @@
         "meaning": "Board view"
       },
       {
+        "name": "square-kanban",
+        "meaning": "A project's tasks (board and list)"
+      },
+      {
         "name": "message-circle",
         "meaning": "Comment"
       },

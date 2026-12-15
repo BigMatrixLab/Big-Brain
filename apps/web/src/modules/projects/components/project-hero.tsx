@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { AnchorHTMLAttributes } from "react";
-import { AlarmClock, BookOpen, Calendar, CircleCheck, Columns3, FileText, History, LayoutDashboard, ListChecks, MessageSquare, ScrollText, Settings, UserCheck, Users, Wallet } from "lucide-react";
+import { AlarmClock, BookOpen, Calendar, CircleCheck, FileText, History, LayoutDashboard, ListChecks, MessageSquare, ScrollText, Settings, SquareKanban, UserCheck, Users, Wallet } from "lucide-react";
 
 import type { Board, CardSummary, Project } from "@big-brain/types";
 import { LinkTabs, MiniBars, MiniSplit, StatCard, StatusTag, type LinkTabItem } from "@big-brain/ui";
@@ -12,7 +12,7 @@ import { PageHeader, type PageCrumb } from "@/shell/page-header";
 import { daysUntil } from "../lib/board";
 import { entityLabel, joinNames, leadsOf, plural } from "../lib/project";
 
-/** Sections of a project. Overview, Chat, Files, Meetings, Log Book, Money (Superadmins), Activity and Settings live on the project page; Board is its own page. */
+/** Sections of a project. Overview, Chat, Files, Meetings, Log Book, Money (Superadmins), Activity and Settings live on the project page; Tasks (the board, as lanes or a list) is its own page. */
 export type ProjectSection = "overview" | "board" | "chat" | "files" | "notes" | "meetings" | "logbook" | "money" | "activity" | "settings";
 
 /** Tab links keep the scroll position; the page below changes, not the header. */
@@ -54,7 +54,7 @@ export function ProjectHeader({ project, current }: { project: Project; current:
   const boardId = project.boards[0]?.id;
   const tabs: LinkTabItem[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard, href: projectSectionHref(project, "overview") },
-    ...(boardId ? [{ id: "board", label: "Board", icon: Columns3, href: projectSectionHref(project, "board") }] : []),
+    ...(boardId ? [{ id: "board", label: "Tasks", icon: SquareKanban, href: projectSectionHref(project, "board") }] : []),
     { id: "chat", label: "Chat", icon: MessageSquare, href: projectSectionHref(project, "chat") },
     { id: "files", label: "Files", icon: FileText, href: projectSectionHref(project, "files") },
     { id: "notes", label: "Notes", icon: ScrollText, href: projectSectionHref(project, "notes") },
@@ -69,7 +69,7 @@ export function ProjectHeader({ project, current }: { project: Project; current:
     <>
       <PageHeader
         title={project.name}
-        navTitle={onBoard ? "Board" : undefined}
+        navTitle={onBoard ? "Tasks" : undefined}
         breadcrumbs={onBoard ? [...CRUMBS, { label: project.name, href: routes.project(project.id) }] : CRUMBS}
         description={[
           ...projectSubtitleParts(project),

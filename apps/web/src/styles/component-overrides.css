@@ -2502,3 +2502,131 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
     box-shadow: 0 0.5px 0 color-mix(in srgb, var(--text) 9%, transparent) !important;
   }
 }
+
+/* ---------- Grouped list (GroupedTable in packages/ui): the project Cards tab's and the Fund tracker's List view ----------
+   One table card; each lane or stage is a <tbody>: a gap, a tinted header band with a toggle, count and meta, then its rows.
+   The group's colour (--gtable-tone, from its StatusTag tone) edges the band and runs down its rows, and the rows sit
+   indented under the group name, so it is clear which rows belong to which group. Cells that edit in place are
+   buttons (.bb-gtable__cell); the rest of a row opens the card. */
+.bb-gtable__group { --gtable-tone: var(--text-muted); }
+/* The same colours as the StatusTag tones in each theme. */
+.bb-gtable__group--amber { --gtable-tone: var(--warning, var(--attention)); }
+.bb-gtable__group--signal { --gtable-tone: var(--ink, var(--accent-text)); }
+[data-theme="fui"] .bb-gtable__group--amber { --gtable-tone: var(--attention); }
+[data-theme="fui"] .bb-gtable__group--signal { --gtable-tone: var(--accent-text); }
+.bb-gtable__group--done { --gtable-tone: var(--success); }
+.bb-gtable__group--red { --gtable-tone: var(--danger); }
+/* Lane colours, for groups with no status meaning (a project's lanes, in board order). Green and red stay for Done
+   and for danger, so lanes never look finished or late. */
+:root { --lane-1: #2f80ed; --lane-2: #8b5cf6; --lane-3: #d97706; --lane-4: #0e9fb0; --lane-5: #db2777; --lane-6: #4f46e5; }
+:root[data-mode="dark"]:not([data-theme="fui"]) { --lane-1: #5b9dff; --lane-2: #a78bfa; --lane-3: #fbbf24; --lane-4: #22d3ee; --lane-5: #f472b6; --lane-6: #8e8cff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]):not([data-mode="dark"]):not([data-theme="fui"]) { --lane-1: #5b9dff; --lane-2: #a78bfa; --lane-3: #fbbf24; --lane-4: #22d3ee; --lane-5: #f472b6; --lane-6: #8e8cff; }
+}
+[data-theme="fui"] { --lane-1: #6f9ce8; --lane-2: #a593e0; --lane-3: var(--attention); --lane-4: #5ec8d8; --lane-5: #d77fa1; --lane-6: #8e8cff; }
+.bb-gtable__group--lane-1 { --gtable-tone: var(--lane-1); }
+.bb-gtable__group--lane-2 { --gtable-tone: var(--lane-2); }
+.bb-gtable__group--lane-3 { --gtable-tone: var(--lane-3); }
+.bb-gtable__group--lane-4 { --gtable-tone: var(--lane-4); }
+.bb-gtable__group--lane-5 { --gtable-tone: var(--lane-5); }
+.bb-gtable__group--lane-6 { --gtable-tone: var(--lane-6); }
+
+.bb-table .bb-gtable__head > th {
+  position: static; height: auto; padding: 8px var(--space-4, 16px); border: 0;
+  background: color-mix(in srgb, var(--gtable-tone) 9%, var(--surface));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 3px 0 0 var(--gtable-tone), inset 0 0.5px 0 var(--separator), inset 0 -0.5px 0 var(--separator);
+  text-align: left; white-space: nowrap;
+  font: 600 14px/20px var(--font-body); letter-spacing: normal; text-transform: none; color: var(--text);
+}
+.bb-gtable__headrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.bb-gtable__toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 30px; margin-left: -6px; padding: 0 8px 0 6px;
+  border: 0; border-radius: var(--radius-md, 8px); background: transparent; color: inherit;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer;
+}
+.bb-gtable__toggle:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.bb-gtable__toggle:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+.bb-gtable__toggle > .bb-ico:first-child { width: 16px; height: 16px; color: var(--gtable-tone); }
+.bb-gtable__count {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px;
+  border-radius: var(--radius-pill, 999px); background: color-mix(in srgb, var(--text) 9%, transparent);
+  font: 600 12px/16px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-muted);
+}
+.bb-gtable__meta { font: 500 12px/16px var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.bb-gtable__over { color: var(--danger); font-weight: 600; }
+.bb-gtable__complete { color: var(--success); }
+
+/* The gap before each group; the first one parts the column headers from the first group header. */
+.bb-table tbody tr.bb-gtable__gap > td { height: 14px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.bb-table tr.bb-gtable__gap:hover > td { background: transparent; }
+.bb-table tbody tr.bb-gtable__gap.is-first > td { height: 10px; }
+
+/* Rows: indented under the group name (past the chevron), with the group's colour down their left edge. */
+.bb-gtable .bb-table thead th:first-child { padding-left: 42px; }
+.bb-table .bb-gtable__group > :is(.bb-gtable__row, .bb-gtable__empty, .bb-gtable__foot) > td:first-child {
+  padding-left: 42px; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--gtable-tone) 35%, transparent);
+}
+.bb-table .bb-gtable__group > .bb-gtable__row.is-selected > td:first-child { box-shadow: inset 3px 0 0 var(--gtable-tone); }
+.bb-table .bb-gtable__row > td { padding-top: 8px; padding-bottom: 8px; }
+.bb-table .bb-gtable__empty > td, .bb-table .bb-gtable__foot > td { padding-top: 6px; padding-bottom: 6px; background: transparent; }
+.bb-table tr.bb-gtable__empty:hover > td, .bb-table tr.bb-gtable__foot:hover > td { background: transparent; }
+.bb-table .bb-gtable__group > tr:last-child > td { border-bottom: 0; }
+
+/* A cell that edits in place: looks like its content, outlines on hover so it reads as a control. */
+.bb-gtable__cell {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 30px; margin: -4px -8px; padding: 4px 8px;
+  border: 0; border-radius: var(--radius-md, 8px); background: transparent; color: inherit;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer;
+}
+.bb-gtable__cell:hover, .bb-gtable__cell[aria-expanded="true"] { background: color-mix(in srgb, var(--text) 6%, transparent); box-shadow: inset 0 0 0 1px var(--separator); }
+
+/* "Add card": a full-width dashed bar in the group's colour at the foot of the group. */
+.bb-gtable__add {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 12px;
+  border: 1px dashed color-mix(in srgb, var(--gtable-tone) 55%, transparent); border-radius: var(--radius-md, 8px);
+  background: color-mix(in srgb, var(--gtable-tone) 6%, transparent); color: var(--text);
+  font: 600 13px/18px var(--font-body); cursor: pointer;
+  transition: background var(--dur, 150ms) var(--ease, ease), border-color var(--dur, 150ms) var(--ease, ease);
+}
+.bb-gtable__add > .bb-ico { width: 16px; height: 16px; color: var(--gtable-tone); }
+.bb-gtable__add:hover { border-style: solid; border-color: var(--gtable-tone); background: color-mix(in srgb, var(--gtable-tone) 13%, transparent); }
+.bb-table .bb-gtable__foot > td { padding-top: 8px; padding-bottom: 10px; }
+
+/* Phones (Standard turns table rows into two-line cards): group rows stay full-width bands; the edge moves to the row. */
+@media (max-width: 640px) {
+  .bb-tablecard .bb-table tbody tr:is(.bb-gtable__head, .bb-gtable__empty, .bb-gtable__foot, .bb-gtable__gap) { display: block; min-height: 0; padding: 0; box-shadow: none; }
+  .bb-tablecard .bb-table tbody tr:is(.bb-gtable__head, .bb-gtable__empty, .bb-gtable__foot, .bb-gtable__gap)::after { content: none; }
+  .bb-tablecard .bb-table tbody tr.bb-gtable__gap > td { display: block; height: 10px; }
+  .bb-tablecard .bb-table tbody tr.bb-gtable__head > th { display: block; padding: 8px 16px; }
+  .bb-tablecard .bb-table tbody tr:is(.bb-gtable__empty, .bb-gtable__foot) > td { display: block; padding: 6px 16px 10px 28px; font: 400 13px/18px var(--font-body); }
+  .bb-tablecard .bb-table tbody .bb-gtable__group > tr.bb-gtable__row { padding-left: 28px; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--gtable-tone) 35%, transparent), inset 0 -0.5px 0 var(--separator); }
+  .bb-tablecard .bb-table tbody .bb-gtable__group > tr:is(.bb-gtable__row, .bb-gtable__empty, .bb-gtable__foot) > td:first-child { padding-left: 0; box-shadow: none; }
+  .bb-tablecard .bb-table tbody .bb-gtable__group > tr:is(.bb-gtable__empty, .bb-gtable__foot) > td:first-child { padding-left: 28px; }
+}
+
+/* FUI: square controls, condensed uppercase group names, a HUD band with the tone edge. */
+[data-theme="fui"] .bb-table .bb-gtable__head > th {
+  padding: 7px var(--space-3, 12px);
+  background: color-mix(in srgb, var(--gtable-tone) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--gtable-tone);
+  font-family: var(--font-display); font-size: 13px; font-weight: 600; font-stretch: 88%;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--hud-text, var(--text));
+}
+[data-theme="fui"] .bb-gtable .bb-table thead th:first-child,
+[data-theme="fui"] .bb-table .bb-gtable__group > :is(.bb-gtable__row, .bb-gtable__empty, .bb-gtable__foot) > td:first-child { padding-left: 38px; }
+[data-theme="fui"] .bb-gtable__toggle { border-radius: 0; }
+[data-theme="fui"] .bb-gtable__toggle:hover { background: var(--hud-btn); }
+[data-theme="fui"] .bb-gtable__count { border-radius: 0; background: var(--hud-chip); color: var(--hud-chip-text, var(--text-muted)); font-family: var(--font-display); font-size: 11px; }
+[data-theme="fui"] .bb-gtable__meta { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-label); }
+[data-theme="fui"] .bb-gtable__cell { border-radius: 0; }
+[data-theme="fui"] .bb-gtable__cell:hover, [data-theme="fui"] .bb-gtable__cell[aria-expanded="true"] { background: var(--hud-btn); box-shadow: inset 0 0 0 1px var(--hud-line); }
+[data-theme="fui"] .bb-gtable__add { border-radius: 0; font-family: var(--font-display); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hud-text, var(--text)); }
+[data-theme="fui"] .bb-table .bb-gtable__row > td { padding-top: 6px; padding-bottom: 6px; }
+
+/* FUI board lanes: wide enough for a card's foot with a long due tag ("Overdue 19 days") and four avatar
+   tiles, which overflowed the 280px lane by up to 27px. If a foot still runs out of room, the avatars wrap
+   to their own line at the right instead of spilling past the card. */
+[data-theme="fui"] .bb-lane { width: 312px; }
+.bb-kcard__foot { flex-wrap: wrap; row-gap: 6px; }
+.bb-kcard__foot > .bb-avatars { margin-left: auto; }

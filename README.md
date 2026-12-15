@@ -88,3 +88,10 @@ The demo password is public in this repository, so do not put real data on the p
 - [HANDOFF.md](HANDOFF.md): what is built and what is still open
 - [docs/12-deployment](docs/12-deployment/README.md): how to deploy to Cloudflare
 - [Feature plan](docs/01-product/feature-plan.md) · [Docs index](docs/README.md) · [Changelog](CHANGELOG.md)
+
+
+
+
+
+- there should be bit of a space between the title divider and the group header and rename Cards to Tasks
+- The lane width should be adequate to fit all the content within the card
