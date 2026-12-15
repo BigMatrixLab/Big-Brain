@@ -243,7 +243,7 @@ export function RequestsBanner({ requests, onIssue, onDeclined }: { requests: Do
             const mine = r.person.id === viewer.id;
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 flex-1 basis-60 flex-col">
                   <span>
                     <b className="font-semibold">{mine ? "You" : r.person.name}</b> asked for {article(r.typeName)}
                     <span className="bb-muted"> · {formatRelative(r.requestedAt)}</span>

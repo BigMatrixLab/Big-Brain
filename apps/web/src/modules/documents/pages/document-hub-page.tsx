@@ -13,6 +13,7 @@ import {
   LoadMoreBar,
   Menu,
   Modal,
+  FilterSheet,
   SearchField,
   Select,
   StatusTag,
@@ -201,6 +202,7 @@ function DocumentHub() {
     updateParams(patch);
   };
   const filtered = !!(filters.q || filters.categoryId || filters.personId || filters.tag || filters.kind || filters.status || view !== "all");
+  const sheetCount = [view !== "all", filters.categoryId, filters.kind, filters.status, filters.tag, filters.sort && filters.sort !== "newest"].filter(Boolean).length;
   const clear = () => {
     set({ view: null, cat: null, person: null, tag: null, kind: null, status: null, q: null });
     setSearchKey((k) => k + 1);
@@ -400,8 +402,8 @@ function DocumentHub() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
-          {/* Phones and tablets: the rail as pickers. */}
-          <div className="grid grid-cols-2 gap-3 xl:hidden">
+          {/* Tablets: the rail as pickers. Phones: the same pickers inside the Filters sheet. */}
+          <div className="hidden grid-cols-2 gap-3 md:grid xl:hidden">
             <Select
               label="View"
               value={view}
@@ -412,20 +414,41 @@ function DocumentHub() {
           </div>
 
           <section aria-label="Filters" className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:items-end">
-            <div className="bb-field col-span-2 md:col-span-1">
-              <label className="bb-label" htmlFor="hub-search">
-                Search
-              </label>
-              <SearchField
-                key={searchKey}
-                id="hub-search"
-                label="Search documents"
-                placeholder="Title, reference, person, counterparty, tag"
-                defaultValue={filters.q ?? ""}
-                onSearch={(q) => set({ q: q || null })}
-                shortcut="/"
-              />
+            <div className="col-span-2 flex items-end gap-2 md:col-span-1 md:block">
+              <div className="bb-field min-w-0 flex-1">
+                <label className="bb-label" htmlFor="hub-search">
+                  Search
+                </label>
+                <SearchField
+                  key={searchKey}
+                  id="hub-search"
+                  label="Search documents"
+                  placeholder="Title, reference, person, counterparty, tag"
+                  defaultValue={filters.q ?? ""}
+                  onSearch={(q) => set({ q: q || null })}
+                  shortcut="/"
+                />
+              </div>
+              <FilterSheet activeCount={sheetCount} onClear={clear}>
+                <div className="flex flex-col gap-3">
+                  <Select
+                    label="View"
+                    value={view}
+                    options={(superadmin ? (["all", "drafts", "expiring", "confidential", "archived"] as HubView[]) : (["all", "drafts", "expiring", "archived"] as HubView[])).map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
+                    onChange={(e) => set({ view: e.target.value === "all" ? null : e.target.value })}
+                  />
+                  <Select label="Category" value={filters.categoryId ?? ""} placeholder="All categories" options={categoryOptions(cats)} onChange={(e) => set({ cat: e.target.value || null })} />
+                <Select label="Kind" value={filters.kind ?? ""} placeholder="All kinds" options={KIND_OPTIONS} onChange={(e) => set({ kind: e.target.value || null, status: null })} />
+                {filters.kind === "issued" || view === "drafts" ? (
+                  <Select label="Status" value={filters.status ?? ""} placeholder="All statuses" options={STATUS_OPTIONS} onChange={(e) => set({ status: e.target.value || null })} />
+                ) : (
+                  <Select label="Tag" value={filters.tag ?? ""} options={tagOptions} onChange={(e) => set({ tag: e.target.value || null })} />
+                )}
+                <Select label="Sort" value={filters.sort ?? "newest"} options={SORT_OPTIONS} onChange={(e) => set({ sort: e.target.value === "newest" ? null : e.target.value })} />
+                </div>
+              </FilterSheet>
             </div>
+            <div className="hidden md:contents">
             <Select label="Kind" value={filters.kind ?? ""} placeholder="All kinds" options={KIND_OPTIONS} onChange={(e) => set({ kind: e.target.value || null, status: null })} />
             {filters.kind === "issued" || view === "drafts" ? (
               <Select label="Status" value={filters.status ?? ""} placeholder="All statuses" options={STATUS_OPTIONS} onChange={(e) => set({ status: e.target.value || null })} />
@@ -433,6 +456,7 @@ function DocumentHub() {
               <Select label="Tag" value={filters.tag ?? ""} options={tagOptions} onChange={(e) => set({ tag: e.target.value || null })} />
             )}
             <Select label="Sort" value={filters.sort ?? "newest"} options={SORT_OPTIONS} onChange={(e) => set({ sort: e.target.value === "newest" ? null : e.target.value })} />
+            </div>
           </section>
 
           {/* Standard puts this head inside the table card (title, titleMeta, titleActions). */}

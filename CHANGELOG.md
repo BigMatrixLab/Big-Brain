@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Mobile: Approvals rows keep Approve and a More menu on one line; the Document Hub's waiting requests use the full width with Issue and Decline below, and its pickers move into a Filters sheet beside the search box.
 - Mobile: the top bar on phones gives the page title more room. The Company/Lab filter is an icon (with a dot when one is picked) and the buttons sit closer, so titles like "Expense requests" no longer cut off.
 - Mobile: on phones the Tasks board keeps search and one Filters button (assignee, priority, due date open in a bottom sheet) instead of four rows of dropdowns, and each lane fills the screen width. Desktop is unchanged. First step of the mobile polish plan.
 - Writing helper: the sparkles button now works in one press, shows a pulsing "Improving..." state while it runs, and the card description fixes itself in place. In chat, start a message with `/improve` to have it fixed and polished, then sent.

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, Check, CircleCheck, CircleX, ReceiptText } from "lucide-react";
+import { Banknote, Check, CircleCheck, CircleX, Ellipsis, ReceiptText } from "lucide-react";
 import type { ExpenseRequest } from "@big-brain/types";
 import { formatShortDate, formatTaka } from "@big-brain/shared";
-import { Avatar, Button, EmptyState, Table, useToast, type TableColumn } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, Menu, Table, useToast, type TableColumn } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { PersonLink } from "@/shared/people/person-link";
 import { useViewer } from "@/shared/session/viewer";
@@ -133,8 +133,35 @@ export function ExpenseQueue({ mode, requests, onRetry, onOpen, onChanged }: Exp
             </span>
           );
         }
+        const more = [
+          ...(can.canReject ? [{ id: "decline", label: "Decline...", icon: CircleX, onSelect: () => setDeclining(r) }] : []),
+          ...(can.canPayNow ? [{ id: "pay", label: "Approve and pay...", icon: Banknote, onSelect: () => setPaying(r) }] : []),
+        ];
         return (
-          <span className="flex flex-wrap items-center justify-end gap-2">
+          <>
+            {/* Phones: Approve and a More menu share one row, instead of three buttons wrapping to two. */}
+            <span className="flex items-center justify-end gap-2 sm:hidden">
+              {can.canApprove ? (
+                <Button size="sm" icon={CircleCheck} disabled={busy} aria-label={`Approve ${r.reference} from ${r.requester.name}`} onClick={() => void approveOne(r)}>
+                  Approve
+                </Button>
+              ) : (
+                <span className="bb-muted type-meta text-right">Your own request: another Superadmin approves it</span>
+              )}
+              {more.length > 0 ? (
+                <Menu
+                  label={`More actions for ${r.reference}`}
+                  align="end"
+                  items={more}
+                  trigger={
+                    <Button size="sm" variant="secondary" icon={Ellipsis} disabled={busy} aria-label={`More actions for ${r.reference}`}>
+                      More
+                    </Button>
+                  }
+                />
+              ) : null}
+            </span>
+          <span className="hidden flex-wrap items-center justify-end gap-2 sm:flex">
             {can.canApprove ? (
               <Button size="sm" icon={CircleCheck} disabled={busy} aria-label={`Approve ${r.reference} from ${r.requester.name}`} onClick={() => void approveOne(r)}>
                 Approve
@@ -153,6 +180,7 @@ export function ExpenseQueue({ mode, requests, onRetry, onOpen, onChanged }: Exp
               </Button>
             ) : null}
           </span>
+          </>
         );
       },
     },
