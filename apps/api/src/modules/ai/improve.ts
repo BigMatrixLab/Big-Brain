@@ -63,7 +63,7 @@ export async function improveText(
     try {
       const res = await fetcher(ENDPOINT, {
         method: "POST",
-        headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-title": "Big Brain" },
+        headers: { authorization: `Bearer ${key.trim()}`, "content-type": "application/json", "x-title": "Big Brain" },
         body: JSON.stringify({
           model,
           temperature: 0.2,
@@ -84,8 +84,9 @@ export async function improveText(
       const body = (await res.json()) as { choices?: Choice[] };
       const out = cleanReply(body.choices?.[0]?.message?.content ?? "");
       if (out) return { text: out, model };
-    } catch {
-      // Timeout or network error: try the next model.
+    } catch (err) {
+      // Timeout, network error or a bad key header: log the kind only, never the text, and try the next model.
+      console.warn(`ai: ${model} failed (${err instanceof Error ? err.name : "error"})`);
     }
   }
   return null;
