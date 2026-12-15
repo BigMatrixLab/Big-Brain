@@ -116,6 +116,14 @@ describe("room people", () => {
     const people = roomPeople(room([device("me", "a", { speaking: true }), device("ann", "b", { camera: true }), device("bob", "c", { speaking: true, camera: true })]), "me");
     expect(mainSpeaker(people)?.person.id).toBe("bob");
   });
+
+  it("shows the spotlit person large, even over a speaker, and ignores a spotlight on someone who left", () => {
+    const people = roomPeople(room([device("me", "a"), device("ann", "b"), device("bob", "c", { speaking: true, camera: true })]), "me");
+    expect(mainSpeaker(people, "ann")?.person.id).toBe("ann");
+    expect(mainSpeaker(people, "me")?.person.id).toBe("me");
+    expect(mainSpeaker(people, "gone")?.person.id).toBe("bob");
+    expect(mainSpeaker(people, null)?.person.id).toBe("bob");
+  });
 });
 
 describe("media helpers", () => {

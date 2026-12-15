@@ -58,7 +58,10 @@ export function personLine(p: RoomPerson): string {
 }
 
 /** The person to show large: whoever speaks, else the first camera, else the first person. */
-export function mainSpeaker(people: RoomPerson[]): RoomPerson | null {
+export function mainSpeaker(people: RoomPerson[], spotlightId?: string | null): RoomPerson | null {
+  // A spotlight (guest meetings) beats everything: the host chose who everyone sees large.
+  const spotlit = spotlightId ? people.find((p) => p.person.id === spotlightId) : undefined;
+  if (spotlit) return spotlit;
   return people.find((p) => p.speaking && !p.isMe && p.cameraDevice) ?? people.find((p) => p.speaking && !p.isMe) ?? people.find((p) => p.cameraDevice && !p.isMe) ?? people.find((p) => !p.isMe) ?? people[0] ?? null;
 }
 

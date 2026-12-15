@@ -173,4 +173,14 @@ export const guestJoinInput = z.object({
 });
 export type GuestJoinInput = z.infer<typeof guestJoinInput>;
 
+export const guestControlInput = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("mute_all") }),
+  z.object({ action: z.literal("admit_all") }),
+  z.object({ action: z.literal("lock"), on: z.boolean() }),
+  z.object({ action: z.literal("switch"), name: z.enum(["share", "chat", "guestMics", "guestCams"]), allowed: z.boolean() }),
+  z.object({ action: z.literal("spotlight"), userId: z.string().min(1).max(100).nullable() }),
+  z.object({ action: z.literal("cohost"), userId: z.string().min(1).max(100), on: z.boolean() }),
+  z.object({ action: z.literal("block"), userId: z.string().min(1).max(100) }),
+]);
+
 export const guestDecisionInput = z.object({ guestId: z.string().min(1).max(100), decision: z.enum(["admit", "deny"]) });

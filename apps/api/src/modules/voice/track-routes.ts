@@ -2,6 +2,7 @@ import type { SessionDescriptionInit, VoicePullResult, VoiceTrackKind } from "@b
 import { voiceCloseInput, voiceLayerInput, voicePublishInput, voicePullInput, voiceRenegotiateInput } from "@big-brain/validation";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
+import { forbidden } from "../../common/errors";
 import { parseBody } from "../../common/validate";
 import { requireRoomActor } from "./actor";
 import { assertCanJoin, roomStub } from "./access";
@@ -28,6 +29,8 @@ trackRoutes.post("/v1/voice/rooms/:id/tracks/publish", async (c) => {
   const { viewer, config, room } = await context(c);
   const input = await parseBody(c, voicePublishInput);
   unwrap(await room.checkDevice(viewer.id, input.deviceId, input.sessionId));
+  const refused = await room.shareBlocked(viewer.id, input.tracks.map((t) => t.name));
+  if (refused) forbidden(refused);
   const answer = await publishTracks(config, input.sessionId, input.offer, input.tracks);
   unwrap(await room.publish(viewer.id, input.deviceId, input.sessionId, input.tracks.map((t) => ({ name: t.name, kind: t.name as VoiceTrackKind }))));
   return c.json<{ answer: SessionDescriptionInit }>({ answer });

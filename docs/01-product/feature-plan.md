@@ -159,6 +159,7 @@ A project's Leads and Overseer can call a meeting. Each invitee gets an email an
 - The link opens a public page: the guest enters a name (and the password), then joins the room. With a waiting room, the host admits or denies each guest from the room. Guests see only the meeting, never chat, files or people.
 - Guests can come in 10 minutes before the start. At the end time the room closes for everyone, with a warning 5 minutes before, and the link says the meeting has ended. With no times it stays open until the host ends it.
 - The host (and Superadmins) can mute or remove a guest, end the meeting for everyone, and copy the link or a ready-made invite. The Meetings page lists your guest meetings.
+- Host controls, like Google Meet: **Manage meeting** in the room lists everyone with Mute, Spotlight, Make co-host, Remove and Block (guests). The host can mute all (people can unmute themselves again), admit all waiting guests, lock the meeting to new guests, and switch screen sharing, chat, guest microphones and guest cameras on or off. A spotlighted person is shown large to everyone. Co-hosts can do all of this except make co-hosts; the host cannot be muted, removed or blocked. A blocked guest cannot come back with the same token (a new link visit with a new name is a new guest).
 - No recording, transcript or join history. The audit log records creating and ending a meeting and each admit or deny.
 
 **Creating a meeting**

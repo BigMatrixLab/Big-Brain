@@ -470,6 +470,10 @@ Links for people outside Big Brain (decision 0021). Two routes are public (no se
 | `GET /v1/guest-meetings/:id/waiting` | Host, Superadmin | `{ items: { guestId, name, at }[] }` |
 | `POST /v1/guest-meetings/:id/waiting` `{ guestId, decision: admit or deny }` | Host, Superadmin | The updated waiting list; 404 if the guest left. Audited (`guest_meeting.guest_decided`) |
 
+| `POST /v1/guest-meetings/:id/controls` `{ action ... }` | Host, Superadmin, co-host | One of `mute_all`, `admit_all`, `lock {on}`, `switch {name: share or chat or guestMics or guestCams, allowed}`, `spotlight {userId or null}`, `cohost {userId, on}` (host and Superadmin only), `block {userId}`. Returns `{ room }` with `room.guest` (the live controls). 404 if the person is not in the room. Staff changes are audited (`guest_meeting.controls_changed`). Co-hosts are guests or staff the host promoted; they may also use `end`, `waiting` and `moderation` |
+
+Controls live in the room: while `shareHostOnly`, publishing a `screen` or `screen_audio` track by anyone but the host or a co-host is 403; while `guestCamsOff`, guests cannot publish `camera`; `guestMicsOff` keeps guests muted; `chatOff` drops chat from everyone but the host and co-hosts. A locked meeting answers new guests at `join` with 409. A blocked guest id gets 403 at room join and `denied` at `join`. The host cannot be moderated or blocked (403).
+
 The room joins like any other: `POST /v1/voice/rooms/:id/join` with the meeting id (`gmt_...`). It answers 409 "This meeting is full." at the size limit and 409 when ended or not yet open (the host and Superadmins may enter early). A room socket may close with reason `ended` and sends `{ type: "ending", at }` 5 minutes before the end time.
 
 ### Voice

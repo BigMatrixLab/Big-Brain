@@ -77,6 +77,8 @@ export interface VoiceRoomState {
   /** Guest meetings: when the room closes for everyone (Unix ms), and whether guests may chat. */
   endsAt?: number | null;
   guestChat?: boolean;
+  /** Guest meetings: the host's switches and who runs the meeting. Absent in other rooms. */
+  guest?: GuestControls;
   /** When the first person joined; null while empty. */
   startedAt: string | null;
   people: VoicePerson[];
@@ -337,3 +339,34 @@ export interface GuestJoinResult {
   roomId: string;
   title: string;
 }
+
+/** Live controls of a guest meeting, kept in its room (decision 0021). */
+export interface GuestControls {
+  hostId: string;
+  /** Co-hosts: people (staff or guests) the host gave the same controls, except ending the meeting for others' links. */
+  coHosts: string[];
+  /** New guests are turned away at the link. */
+  locked: boolean;
+  /** Only the host and co-hosts may share a screen. */
+  shareHostOnly: boolean;
+  /** Chat is off for everyone except the host and co-hosts. */
+  chatOff: boolean;
+  /** Guests cannot unmute. */
+  guestMicsOff: boolean;
+  /** Guests cannot turn their camera on. */
+  guestCamsOff: boolean;
+  /** One person shown large to everyone. */
+  spotlightId: string | null;
+}
+
+export type GuestControlSwitch = "share" | "chat" | "guestMics" | "guestCams";
+
+/** POST /v1/guest-meetings/:id/controls */
+export type GuestControlInput =
+  | { action: "mute_all" }
+  | { action: "admit_all" }
+  | { action: "lock"; on: boolean }
+  | { action: "switch"; name: GuestControlSwitch; allowed: boolean }
+  | { action: "spotlight"; userId: string | null }
+  | { action: "cohost"; userId: string; on: boolean }
+  | { action: "block"; userId: string };

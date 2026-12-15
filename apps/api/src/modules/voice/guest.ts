@@ -71,7 +71,7 @@ export function describeGuestRoom(row: MeetingRow, who: { host: boolean; moderat
   const open = who.host || who.moderator || openForOthers(row, now);
   const problem = state === "ended" ? "This meeting has ended." : open ? null : "This meeting has not opened yet.";
   return {
-    meta: { roomId: row.id, kind: "guest", name: row.title, mode: "voice", conversationId: null, projectId: null, endsAt: row.endsAt, guestChat: row.guestChat },
+    meta: { roomId: row.id, kind: "guest", name: row.title, mode: "voice", conversationId: null, projectId: null, endsAt: row.endsAt, guestChat: row.guestChat, hostId: row.hostId },
     enabled: true,
     canUse: true,
     joinProblem: problem,

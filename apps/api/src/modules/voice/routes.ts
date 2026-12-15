@@ -115,6 +115,7 @@ routes.post("/v1/voice/rooms/:id/join", async (c) => {
     const meeting = await meetingById(c.var.db, access.meta.roomId);
     if (!meeting) notFound("That meeting");
     // The room's size limit counts people, not devices; someone already in may add a device.
+    if ((await stub.blockedIds()).includes(actor.userId)) forbidden("The host removed you from this meeting.");
     const current = await stub.snapshot(access.meta);
     if (!current.people.some((p) => p.id === actor.userId) && current.people.length >= meeting.maxPeople) conflict("This meeting is full.");
     // Guests can be set to join muted; the host and staff are not forced to.
@@ -142,9 +143,11 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
   const actor = await requireRoomActor(c, c.req.param("id"));
   const { access } = actor;
   const viewer = actor.viewer;
-  if (!viewer) forbidden("Only the host moderates this meeting.");
-  if (!access.canModerate) forbidden(access.meta.kind === "dm" ? "Only Superadmins moderate a call." : "Only Admins, Superadmins and the project's lead moderate this room.");
-  if (input.userId === viewer.id) invalid("Use your own controls to mute or leave.");
+  const coHost = access.meta.kind === "guest" && !access.canModerate && (await roomStub(c.env, access.meta.roomId).isCoHost(actor.userId));
+  if (!viewer && !coHost) forbidden("Only the host moderates this meeting.");
+  if (!access.canModerate && !coHost) forbidden(access.meta.kind === "dm" ? "Only Superadmins moderate a call." : "Only Admins, Superadmins and the project's lead moderate this room.");
+  if (input.userId === actor.userId) invalid("Use your own controls to mute or leave.");
+  if (access.meta.kind === "guest" && input.userId === access.meta.hostId) forbidden("The host cannot be moderated.");
   const db = c.var.db;
   // A guest is not in the users table: the room knows their name.
   const target = isGuestId(input.userId)
@@ -154,12 +157,13 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
   let toName: string | undefined;
   if (input.action === "move" && access.meta.kind !== "lounge") invalid("People can be moved only out of a meeting room.");
   if (input.action === "move") {
+    if (!viewer) forbidden("Only staff move people.");
     const dest = await requireRoom(c, viewer, input.toRoomId ?? "");
     if (dest.meta.roomId === access.meta.roomId) invalid("Choose a different room.");
     if (!dest.enabled || dest.meta.kind !== "lounge") invalid("Move people to a voice channel that is switched on.");
     toName = dest.meta.name;
   }
-  const count = unwrap(await roomStub(c.env, access.meta.roomId).moderate(input.action, input.userId, viewer.name, input.toRoomId));
+  const count = unwrap(await roomStub(c.env, access.meta.roomId).moderate(input.action, input.userId, actor.name, input.toRoomId));
   const where = access.meta.kind === "lounge" || access.meta.kind === "guest" ? access.meta.name : access.meta.kind === "dm" ? `a call with ${access.meta.name}` : `#${access.meta.name}`;
   const action = (
     { mute: "voice.person_muted", move: "voice.person_moved", disconnect: "voice.person_disconnected", stop_share: "voice.share_stopped" } as const
@@ -170,7 +174,7 @@ routes.post("/v1/voice/rooms/:id/moderation", async (c) => {
     disconnect: `Disconnected from ${where}`,
     stop_share: `Stopped their screen share in ${where}`,
   }[input.action];
-  await auditInsert(db, c, { actorId: viewer.id, action, target: { type: "person", id: target.id, label: target.name }, details, metadata: { roomId: access.meta.roomId, devices: count } });
+  if (viewer) await auditInsert(db, c, { actorId: viewer.id, action, target: { type: "person", id: target.id, label: target.name }, details, metadata: { roomId: access.meta.roomId, devices: count } });
   return c.json({ devices: count });
 });
 

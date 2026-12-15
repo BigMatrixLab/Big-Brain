@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { CircleAlert, Clock, DoorClosed, Hourglass, KeyRound, Link2Off, Video } from "lucide-react";
+import { CircleAlert, Clock, PhoneOff, KeyRound, Video } from "lucide-react";
 import { formatDateTime } from "@big-brain/shared";
 import { ApiError, setGuestToken } from "@big-brain/api-client";
 import type { GuestJoinResult, GuestMeetingInfo } from "@big-brain/types";
@@ -86,7 +86,7 @@ export default function GuestJoinPage() {
   if (!code) {
     return (
       <Frame>
-        <Centered icon={Link2Off} title="This meeting link is incomplete">
+        <Centered icon={CircleAlert} title="This meeting link is incomplete">
           Open the full link the host sent you. It looks like a long address ending in a code.
         </Centered>
       </Frame>
@@ -122,7 +122,7 @@ export default function GuestJoinPage() {
     const missing = info.error.status === 404 || info.error.status === 400;
     return (
       <Frame>
-        <Centered icon={missing ? Link2Off : CircleAlert} title={missing ? "This meeting link is not valid" : "Could not open this meeting"}>
+        <Centered icon={missing ? CircleAlert : CircleAlert} title={missing ? "This meeting link is not valid" : "Could not open this meeting"}>
           {missing ? "Check the link with the host. It may have been copied without its last characters." : info.error.message}
           {missing ? null : (
             <div className="mt-3">
@@ -139,7 +139,7 @@ export default function GuestJoinPage() {
   if (stage === "ended") {
     return (
       <Frame>
-        <Centered icon={DoorClosed} title="This meeting has ended">
+        <Centered icon={PhoneOff} title="This meeting has ended">
           The host closed it. Ask them for a new link if you still need to meet.
         </Centered>
       </Frame>
@@ -157,7 +157,7 @@ export default function GuestJoinPage() {
   if (phase.name === "denied") {
     return (
       <Frame>
-        <Centered icon={DoorClosed} title="The host did not let you in">
+        <Centered icon={PhoneOff} title="The host did not let you in">
           If this is a mistake, ask the host to send you the link again.
         </Centered>
       </Frame>
@@ -283,7 +283,7 @@ function Waiting({ code, result, title, onChange }: { code: string; result: Gues
     };
   }, [code, result.name, result.guestToken, onChange]);
   return (
-    <Centered icon={Hourglass} title="Waiting for the host to let you in">
+    <Centered icon={Clock} title="Waiting for the host to let you in">
       <span role="status">{title}. You can keep this page open. It joins by itself once the host admits you.</span>
     </Centered>
   );

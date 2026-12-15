@@ -1,4 +1,4 @@
-import type { GuestAccessMode, GuestJoinResult, GuestMeeting, GuestMeetingInfo, GuestWaiting } from "@big-brain/types";
+import type { GuestAccessMode, GuestControlInput, GuestJoinResult, GuestMeeting, GuestMeetingInfo, GuestWaiting } from "@big-brain/types";
 import type { Http } from "../http";
 import { qs } from "../http";
 import { mockGuestMeetings } from "./guest-meetings-mock";
@@ -37,6 +37,8 @@ export interface GuestMeetingsApi {
   list(): Promise<GuestMeeting[]>;
   get(id: string): Promise<GuestMeeting>;
   end(id: string): Promise<void>;
+  /** Host controls: mute all, lock, switches, spotlight, co-hosts, block, admit all. The room enforces them. */
+  control(id: string, input: GuestControlInput): Promise<void>;
   waiting(id: string): Promise<GuestWaiting[]>;
   decide(id: string, guestId: string, decision: "admit" | "deny"): Promise<GuestWaiting[]>;
 }
@@ -48,6 +50,9 @@ export function httpGuestMeetingsApi(http: Http): GuestMeetingsApi {
     create: (input) => http.post<GuestMeeting>("/v1/guest-meetings", input),
     list: async () => (await http.get<{ items: GuestMeeting[] }>("/v1/guest-meetings")).items,
     get: (id) => http.get<GuestMeeting>(`/v1/guest-meetings/${encodeURIComponent(id)}`),
+    control: async (id, input) => {
+      await http.post(`/v1/guest-meetings/${encodeURIComponent(id)}/controls`, input);
+    },
     end: async (id) => {
       await http.post(`/v1/guest-meetings/${encodeURIComponent(id)}/end`);
     },

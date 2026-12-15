@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, Clock, Copy, DoorClosed, Link as LinkIcon, Plus, RotateCcw, Video } from "lucide-react";
+import { CircleCheck, Clock, Copy, PhoneOff, Link as LinkIcon, Plus, RotateCcw, Video } from "lucide-react";
 import { formatDateTime } from "@big-brain/shared";
 import type { GuestMeeting } from "@big-brain/types";
 import { Button, EmptyState, LoadingRegion, Panel, Skeleton, StatusTag, useToast } from "@big-brain/ui";
@@ -65,7 +65,7 @@ export function GuestMeetingsSection({ creating, onCreatingChange }: GuestMeetin
 }
 
 function StateTag({ meeting }: { meeting: GuestMeeting }) {
-  if (meeting.state === "ended") return <StatusTag tone="neutral" icon={DoorClosed}>Ended</StatusTag>;
+  if (meeting.state === "ended") return <StatusTag tone="neutral" icon={PhoneOff}>Ended</StatusTag>;
   if (meeting.state === "upcoming") return <StatusTag tone="amber" icon={Clock}>Upcoming</StatusTag>;
   return <StatusTag tone="done" icon={CircleCheck}>Open</StatusTag>;
 }
@@ -114,7 +114,7 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
           <Button size="sm" variant="solid" icon={Video} onClick={onOpen}>
             Open room
           </Button>
-          <Button size="sm" icon={DoorClosed} busy={ending} busyLabel="Ending..." onClick={() => void end()}>
+          <Button size="sm" icon={PhoneOff} busy={ending} busyLabel="Ending..." onClick={() => void end()}>
             End meeting
           </Button>
         </div>

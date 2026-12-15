@@ -170,7 +170,7 @@ export function MeetingLayout({ people, canModerate }: { people: RoomPerson[]; c
   const trackOf = useCardTrack();
   const now = useNow(1000);
   const [menu, setMenu] = useState<MenuState | null>(null);
-  const main = mainSpeaker(people);
+  const main = mainSpeaker(people, snap.room?.guest?.spotlightId);
   const rest = people.filter((p) => p !== main);
   const mainTrack = main ? trackOf(main) : null;
   const mainCamera = main?.cameraDevice && !main.isMe ? main.cameraDevice : null;

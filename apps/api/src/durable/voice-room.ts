@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import type { GuestWaiting, VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
+import type { GuestControls, GuestWaiting, VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
 import { voiceClientMessage } from "@big-brain/validation";
 import type { Env } from "../env";
 import { presence } from "./voice-directory";
@@ -59,12 +59,27 @@ export interface RoomMeta {
   /** Guest meetings: when the room closes for everyone (Unix ms), and whether guests may chat. */
   endsAt?: number | null;
   guestChat?: boolean;
+  hostId?: string;
 }
 
 interface SocketInfo {
   deviceId: string;
   userId: string;
 }
+
+/** The host's switches (guest meetings). Storage key "controls". */
+interface Controls {
+  coHosts: string[];
+  locked: boolean;
+  shareHostOnly: boolean;
+  chatOff: boolean;
+  guestMicsOff: boolean;
+  guestCamsOff: boolean;
+  spotlightId: string | null;
+  blocked: string[];
+}
+
+const NO_CONTROLS: Controls = { coHosts: [], locked: false, shareHostOnly: false, chatOff: false, guestMicsOff: false, guestCamsOff: false, spotlightId: null, blocked: [] };
 
 interface WaitRoom {
   waiting: GuestWaiting[];
@@ -94,6 +109,7 @@ export class VoiceRoom extends DurableObject<Env> {
   /** Voice channels: this call's chat. Kept in storage (key "chat") and deleted when the call ends. */
   private chat: VoiceChatMessage[] = [];
   /** Guest meetings: guests waiting to be let in, and the ones already decided. Storage key "waitroom". */
+  private controlsData: Controls = { ...NO_CONTROLS };
   private waitroom: WaitRoom = { waiting: [], admitted: [], denied: [] };
   /** The end time the room has already warned about (storage key "endwarn"). */
   private warnedFor = 0;
@@ -109,6 +125,7 @@ export class VoiceRoom extends DurableObject<Env> {
       this.meta = (await ctx.storage.get<RoomMeta>("meta")) ?? null;
       this.chat = (await ctx.storage.get<VoiceChatMessage[]>("chat")) ?? [];
       this.waitroom = (await ctx.storage.get<WaitRoom>("waitroom")) ?? { waiting: [], admitted: [], denied: [] };
+      this.controlsData = { ...NO_CONTROLS, ...((await ctx.storage.get<Controls>("controls")) ?? {}) };
       this.warnedFor = (await ctx.storage.get<number>("endwarn")) ?? 0;
     });
     // Browsers ping every 15 seconds; the runtime answers without waking the object.
@@ -206,6 +223,7 @@ export class VoiceRoom extends DurableObject<Env> {
   /** A guest asks to come in (approval meetings). Idempotent: a reload keeps their place. */
   async wait(meta: RoomMeta, guestId: string, name: string): Promise<"waiting" | "admitted" | "denied"> {
     await this.setMeta(meta);
+    if (this.controlsData.blocked.includes(guestId)) return "denied";
     if (this.waitroom.admitted.includes(guestId)) return "admitted";
     if (this.waitroom.denied.includes(guestId)) return "denied";
     if (!this.waitroom.waiting.some((w) => w.guestId === guestId)) {
@@ -216,6 +234,7 @@ export class VoiceRoom extends DurableObject<Env> {
   }
 
   async waitStatus(guestId: string): Promise<"waiting" | "admitted" | "denied" | "unknown"> {
+    if (this.controlsData.blocked.includes(guestId)) return "denied";
     if (this.waitroom.admitted.includes(guestId)) return "admitted";
     if (this.waitroom.denied.includes(guestId)) return "denied";
     return this.waitroom.waiting.some((w) => w.guestId === guestId) ? "waiting" : "unknown";
@@ -233,6 +252,125 @@ export class VoiceRoom extends DurableObject<Env> {
     (decision === "admit" ? this.waitroom.admitted : this.waitroom.denied).push(guestId);
     await this.saveWaitroom();
     return ok(this.waitroom.waiting);
+  }
+
+  // ---------- Guest meetings: host controls ----------
+
+  /** The host or a co-host: the people the switches never limit. */
+  private privileged(userId: string): boolean {
+    return userId === this.meta?.hostId || this.controlsData.coHosts.includes(userId);
+  }
+
+  async isCoHost(userId: string): Promise<boolean> {
+    return this.controlsData.coHosts.includes(userId);
+  }
+
+  async blockedIds(): Promise<string[]> {
+    return this.controlsData.blocked;
+  }
+
+  async lockedNow(): Promise<boolean> {
+    return this.controlsData.locked;
+  }
+
+  private async saveControls(): Promise<void> {
+    await this.ctx.storage.put("controls", this.controlsData);
+    await this.commit();
+  }
+
+  /** Mute everyone but the person asking. They can unmute themselves again. */
+  async muteAll(exceptId: string, byName: string): Promise<number> {
+    const targets = [...new Set(this.data.devices.filter((d) => d.userId !== exceptId && !d.muted).map((d) => d.userId))];
+    for (const id of targets) {
+      this.send(this.data.devices.filter((d) => d.userId === id).map((d) => d.deviceId), { type: "moderated", action: "mute", byName });
+      muteForRoom(this.data, id);
+    }
+    if (targets.length > 0) await this.commit();
+    return targets.length;
+  }
+
+  async setLocked(on: boolean): Promise<void> {
+    this.controlsData.locked = on;
+    await this.saveControls();
+  }
+
+  /** "share", "chat", "guestMics" or "guestCams" on or off. Turning guest microphones off mutes the guests now. */
+  async setSwitch(name: "share" | "chat" | "guestMics" | "guestCams", allowed: boolean, byName: string): Promise<void> {
+    if (name === "share") this.controlsData.shareHostOnly = !allowed;
+    else if (name === "chat") this.controlsData.chatOff = !allowed;
+    else if (name === "guestMics") this.controlsData.guestMicsOff = !allowed;
+    else this.controlsData.guestCamsOff = !allowed;
+    if (name === "guestMics" && !allowed) {
+      for (const id of new Set(this.data.devices.filter((d) => d.userId.startsWith("gst_") && !d.muted).map((d) => d.userId))) {
+        this.send(this.data.devices.filter((d) => d.userId === id).map((d) => d.deviceId), { type: "moderated", action: "mute", byName });
+        muteForRoom(this.data, id);
+      }
+    }
+    await this.saveControls();
+  }
+
+  async spotlight(userId: string | null): Promise<RoomResult<true>> {
+    if (userId && !this.data.devices.some((d) => d.userId === userId)) return { ok: false, status: 404, code: "not_found", message: "That person is not in the room any more." };
+    this.controlsData.spotlightId = userId;
+    await this.saveControls();
+    return ok(true);
+  }
+
+  async setCoHost(userId: string, on: boolean): Promise<RoomResult<true>> {
+    if (userId === this.meta?.hostId) return { ok: false, status: 409, code: "conflict", message: "The host already has every control." };
+    if (on && !this.data.devices.some((d) => d.userId === userId)) return { ok: false, status: 404, code: "not_found", message: "That person is not in the room any more." };
+    const rest = this.controlsData.coHosts.filter((id) => id !== userId);
+    this.controlsData.coHosts = on ? [...rest, userId] : rest;
+    await this.saveControls();
+    return ok(true);
+  }
+
+  /** Removes a guest and keeps them out: their token no longer joins or waits. */
+  async block(userId: string, byName: string): Promise<RoomResult<true>> {
+    if (userId === this.meta?.hostId) return { ok: false, status: 403, code: "forbidden", message: "The host cannot be blocked." };
+    const devices = this.data.devices.filter((d) => d.userId === userId).map((d) => d.deviceId);
+    const waiting = this.waitroom.waiting.some((w) => w.guestId === userId);
+    if (devices.length === 0 && !waiting) return { ok: false, status: 404, code: "not_found", message: "That person is not here any more." };
+    if (!this.controlsData.blocked.includes(userId)) this.controlsData.blocked.push(userId);
+    this.controlsData.coHosts = this.controlsData.coHosts.filter((id) => id !== userId);
+    if (this.controlsData.spotlightId === userId) this.controlsData.spotlightId = null;
+    if (waiting) {
+      this.waitroom.waiting = this.waitroom.waiting.filter((w) => w.guestId !== userId);
+      this.waitroom.denied.push(userId);
+      await this.saveWaitroom();
+    }
+    if (devices.length > 0) {
+      this.send(devices, { type: "moderated", action: "disconnect", byName });
+      leaveEverywhere(this.data, userId);
+      this.closeSockets(devices, "removed");
+    }
+    await this.saveControls();
+    return ok(true);
+  }
+
+  async admitAll(): Promise<GuestWaiting[]> {
+    this.waitroom.admitted.push(...this.waitroom.waiting.map((w) => w.guestId));
+    this.waitroom.waiting = [];
+    await this.saveWaitroom();
+    return this.waitroom.waiting;
+  }
+
+  /** Drops the parts of a device's own state change that the host's switches forbid. */
+  private allowedPatch<T extends { muted?: boolean; camera?: boolean; sharing?: unknown }>(userId: string, patch: T): T {
+    if (this.meta?.kind !== "guest" || this.privileged(userId)) return patch;
+    const next = { ...patch };
+    const guest = userId.startsWith("gst_");
+    if (guest && this.controlsData.guestMicsOff && next.muted === false) delete next.muted;
+    if (guest && this.controlsData.guestCamsOff && next.camera === true) delete next.camera;
+    if (this.controlsData.shareHostOnly && next.sharing) delete next.sharing;
+    return next;
+  }
+
+  async shareBlocked(userId: string, names: string[]): Promise<string | null> {
+    if (this.meta?.kind !== "guest" || this.privileged(userId)) return null;
+    if (this.controlsData.shareHostOnly && names.some((n) => n === "screen" || n === "screen_audio")) return "The host turned screen sharing off for everyone else.";
+    if (userId.startsWith("gst_") && this.controlsData.guestCamsOff && names.includes("camera")) return "The host turned guest cameras off.";
+    return null;
   }
 
   private async saveWaitroom(): Promise<void> {
@@ -301,6 +439,20 @@ export class VoiceRoom extends DurableObject<Env> {
         tracks: d.tracks,
         joinedAt: new Date(d.joinedAt).toISOString(),
       })),
+      ...(this.meta?.kind === "guest" && this.meta.hostId
+        ? ({
+            guest: {
+              hostId: this.meta.hostId,
+              coHosts: this.controlsData.coHosts,
+              locked: this.controlsData.locked,
+              shareHostOnly: this.controlsData.shareHostOnly,
+              chatOff: this.controlsData.chatOff,
+              guestMicsOff: this.controlsData.guestMicsOff,
+              guestCamsOff: this.controlsData.guestCamsOff,
+              spotlightId: this.controlsData.spotlightId,
+            } satisfies GuestControls,
+          })
+        : {}),
       ring: this.data.ring,
       stage: this.data.stage,
       speakerIds: this.data.speakers,
@@ -437,7 +589,8 @@ export class VoiceRoom extends DurableObject<Env> {
 
   private async clearWaitroom(): Promise<void> {
     this.waitroom = { waiting: [], admitted: [], denied: [] };
-    await this.ctx.storage.delete(["waitroom", "endwarn"]);
+    this.controlsData = { ...NO_CONTROLS };
+    await this.ctx.storage.delete(["waitroom", "endwarn", "controls"]);
     this.warnedFor = 0;
   }
 
@@ -522,10 +675,11 @@ export class VoiceRoom extends DurableObject<Env> {
         }
         return;
       case "state": {
-        const { type: _type, ...patch } = msg;
+        const { type: _type, ...asked } = msg;
+        const patch = this.allowedPatch(me.userId, asked);
         if (patchDevice(this.data, me.deviceId, patch)) await this.commit();
         // Refused (an unmute from the audience): tell the device, so it goes back to muted.
-        else if (patch.muted === false) ws.send(JSON.stringify({ type: "room", room: this.state() } satisfies VoiceRoomEvent));
+        else if (asked.muted === false || asked.camera === true || asked.sharing) ws.send(JSON.stringify({ type: "room", room: this.state() } satisfies VoiceRoomEvent));
         return;
       }
       case "hand":
@@ -543,7 +697,7 @@ export class VoiceRoom extends DurableObject<Env> {
         return;
       }
       case "chat": {
-        if (!this.hasChat || !canChat(this.data, me.deviceId, me.userId, now, this.lastChat.get(me.deviceId))) return;
+        if (!this.hasChat || (this.controlsData.chatOff && !this.privileged(me.userId)) || !canChat(this.data, me.deviceId, me.userId, now, this.lastChat.get(me.deviceId))) return;
         this.lastChat.set(me.deviceId, now);
         const person = this.data.people[me.userId];
         const message: VoiceChatMessage = {

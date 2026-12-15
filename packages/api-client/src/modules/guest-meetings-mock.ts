@@ -172,6 +172,13 @@ export function mockGuestMeetings(): GuestMeetingsApi {
         canManage(m);
         return { ...m.meeting, state: stateOf(m.meeting) };
       }),
+    // The mock room keeps no switches: the demo only shows the controls, the server enforces them.
+    control: (id) =>
+      mockWrite(() => {
+        const m = meetings.get(id);
+        if (!m) notFound("That meeting");
+        canManage(m);
+      }),
     end: (id) =>
       mockWrite(() => {
         const m = meetings.get(id);

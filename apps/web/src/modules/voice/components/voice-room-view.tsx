@@ -123,7 +123,9 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
   // Watching a share that is still on: the shares take the stage, inside the meeting area.
   const watching = joined && snap.watching.some((id) => streams.some((s) => s.deviceId === id));
   const joinProblem = detail.status === "ready" ? detail.data.joinProblem : null;
-  const canModerate = summary?.canModerate ?? false;
+  // A co-host (made by the host) moderates like the host; the server checks it again.
+  const coHost = !!room?.guest?.coHosts.includes(viewer.id);
+  const canModerate = (summary?.canModerate ?? false) || coHost;
   const meeting = detail.status === "ready" ? detail.data.meeting : null;
   const poster = meeting && posterPhase(meeting.start, now).phase === "countdown" ? <MeetingPoster meeting={meeting} inRoom={people.map((p) => p.person)} myId={viewer.id} /> : null;
   // A meeting room's chat, for the people in the meeting. DM calls have their own conversation.
@@ -172,14 +174,14 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
         {joined ? (
           <>
             {poster ? <div className="p-4">{poster}</div> : null}
-            {room?.kind === "guest" && canModerate ? <GuestHostBar roomId={roomId} /> : null}
+            {room?.kind === "guest" && canModerate ? <GuestHostBar roomId={roomId} room={room} myId={viewer.id} /> : null}
             <div className="bb-vc-notices empty:hidden">
               {room?.kind === "lounge" ? <StageBar room={room} myId={viewer.id} canModerate={canModerate} /> : null}
             </div>
             <div className="bb-vc-room__main">
               {watching ? (
                 <StreamStage people={people} streams={streams} />
-              ) : view === "speaker" ? (
+              ) : view === "speaker" || room?.guest?.spotlightId ? (
                 <MeetingLayout people={people} canModerate={canModerate} />
               ) : (
                 <VoiceGrid people={people} streams={streams} canModerate={canModerate} />

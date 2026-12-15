@@ -291,3 +291,112 @@ describe("Guest meetings: ending", () => {
     expect((await v("POST", `/api/v1/guest-meetings/${m.id}/end`, { user: "usr_tanvir" })).status).toBe(200);
   });
 });
+
+describe("Guest meetings: host controls", () => {
+  const ctl = (m: GuestMeeting, who: As, body: unknown) => v("POST", `/api/v1/guest-meetings/${m.id}/controls`, who, body);
+
+  async function inRoom(m: GuestMeeting, name: string) {
+    const g = await admitted(m, name);
+    const j = await vj<VoiceJoinResult>("POST", `/api/v1/voice/rooms/${m.id}/join`, { guest: g.guestToken }, { deviceId: device(), kind: "laptop" });
+    return { g, j };
+  }
+
+  it("lets only the host and Superadmins run the controls; guests and other members cannot", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    const { g } = await inRoom(m, "Pat");
+    expect((await ctl(m, { guest: g.guestToken }, { action: "lock", on: true })).status).toBe(403);
+    expect((await ctl(m, { user: "usr_nadia" }, { action: "lock", on: true })).status).toBe(404);
+    expect((await ctl(m, {}, { action: "lock", on: true })).status).toBe(401);
+    expect((await ctl(m, { user: "usr_tanvir" }, { action: "lock", on: true })).status).toBe(200);
+  });
+
+  it("locks the meeting to new guests but lets a guest with a token back in", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    const first = await admitted(m, "Early");
+    await ctl(m, { user: "usr_misbah" }, { action: "lock", on: true });
+    expect((await enter(m, "Late")).status).toBe(409);
+    expect((await enter(m, "Early", undefined, first.guestToken)).status).toBe(200);
+    await ctl(m, { user: "usr_misbah" }, { action: "lock", on: false });
+    expect((await enter(m, "Late")).status).toBe(200);
+  });
+
+  it("mutes everyone but the host", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    await inRoom(m, "A");
+    await vj("POST", `/api/v1/voice/rooms/${m.id}/join`, { user: "usr_misbah" }, { deviceId: device(), kind: "laptop" });
+    const res = await vj<{ room: { devices: { userId: string; muted: boolean }[] } }>("POST", `/api/v1/guest-meetings/${m.id}/controls`, { user: "usr_misbah" }, { action: "mute_all" });
+    expect(res.room.devices.find((d) => d.userId === "usr_misbah")?.muted).toBe(false);
+    expect(res.room.devices.filter((d) => d.userId.startsWith("gst_")).every((d) => d.muted)).toBe(true);
+  });
+
+  it("makes a co-host, who can then mute and remove people but not make more co-hosts", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    const a = await inRoom(m, "Ann");
+    const b = await inRoom(m, "Bo");
+    expect((await ctl(m, { user: "usr_misbah" }, { action: "cohost", userId: a.g.guestId, on: true })).status).toBe(200);
+    expect((await ctl(m, { guest: a.g.guestToken }, { action: "cohost", userId: b.g.guestId, on: true })).status).toBe(403);
+    expect((await v("POST", `/api/v1/voice/rooms/${m.id}/moderation`, { guest: a.g.guestToken }, { action: "mute", userId: b.g.guestId })).status).toBe(200);
+    expect((await ctl(m, { guest: a.g.guestToken }, { action: "mute_all" })).status).toBe(200);
+    // Nobody can moderate the host.
+    await vj("POST", `/api/v1/voice/rooms/${m.id}/join`, { user: "usr_misbah" }, { deviceId: device(), kind: "laptop" });
+    expect((await v("POST", `/api/v1/voice/rooms/${m.id}/moderation`, { guest: a.g.guestToken }, { action: "disconnect", userId: "usr_misbah" })).status).toBe(403);
+    // Taking the role away takes the power away.
+    await ctl(m, { user: "usr_misbah" }, { action: "cohost", userId: a.g.guestId, on: false });
+    expect((await v("POST", `/api/v1/voice/rooms/${m.id}/moderation`, { guest: a.g.guestToken }, { action: "mute", userId: b.g.guestId })).status).toBe(403);
+  });
+
+  it("removes and blocks a guest: their token no longer joins or waits", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    const a = await inRoom(m, "Ann");
+    expect((await ctl(m, { user: "usr_misbah" }, { action: "block", userId: a.g.guestId })).status).toBe(200);
+    expect((await v("POST", `/api/v1/voice/rooms/${m.id}/join`, { guest: a.g.guestToken }, { deviceId: device(), kind: "laptop" })).status).toBe(403);
+    const again = (await (await enter(m, "Ann", undefined, a.g.guestToken)).json()) as GuestJoinResult;
+    expect(again.status).toBe("denied");
+  });
+
+  it("turns off screen sharing, guest cameras and chat for the people the host chooses", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    const a = await inRoom(m, "Ann");
+    await ctl(m, { user: "usr_misbah" }, { action: "switch", name: "share", allowed: false });
+    await ctl(m, { user: "usr_misbah" }, { action: "switch", name: "guestCams", allowed: false });
+    const publish = (tracks: string[]) =>
+      v("POST", `/api/v1/voice/rooms/${m.id}/tracks/publish`, { guest: a.g.guestToken }, { deviceId: a.j.deviceId, sessionId: a.j.sessionId, offer: { type: "offer", sdp: "x" }, tracks: tracks.map((name, i) => ({ mid: String(i), name })) });
+    expect((await publish(["screen"])).status).toBe(403);
+    expect((await publish(["camera"])).status).toBe(403);
+    expect((await publish(["mic"])).status).not.toBe(403);
+    const room = await vj<{ room: { guest: { shareHostOnly: boolean; guestCamsOff: boolean; chatOff: boolean } } }>("POST", `/api/v1/guest-meetings/${m.id}/controls`, { user: "usr_misbah" }, { action: "switch", name: "chat", allowed: false });
+    expect(room.room.guest).toMatchObject({ shareHostOnly: true, guestCamsOff: true, chatOff: true });
+  });
+
+  it("spotlights someone in the room and rejects someone who is not", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    const a = await inRoom(m, "Ann");
+    const res = await vj<{ room: { guest: { spotlightId: string | null } } }>("POST", `/api/v1/guest-meetings/${m.id}/controls`, { user: "usr_misbah" }, { action: "spotlight", userId: a.g.guestId });
+    expect(res.room.guest.spotlightId).toBe(a.g.guestId);
+    expect((await ctl(m, { user: "usr_misbah" }, { action: "spotlight", userId: "gst_nobody" })).status).toBe(404);
+  });
+
+  it("admits every waiting guest at once", async () => {
+    const m = await create("usr_misbah", { accessMode: "approval" });
+    const a = (await (await enter(m, "Ann")).json()) as GuestJoinResult;
+    const b = (await (await enter(m, "Bo")).json()) as GuestJoinResult;
+    await ctl(m, { user: "usr_misbah" }, { action: "admit_all" });
+    expect(((await (await enter(m, "Ann", undefined, a.guestToken)).json()) as GuestJoinResult).status).toBe("admitted");
+    expect(((await (await enter(m, "Bo", undefined, b.guestToken)).json()) as GuestJoinResult).status).toBe("admitted");
+  });
+
+  it("audits staff control changes", async () => {
+    stubRealtime();
+    const m = await create("usr_misbah");
+    await ctl(m, { user: "usr_misbah" }, { action: "lock", on: true });
+    const audit = await db().select().from(schema.auditLog).where(eq(schema.auditLog.targetId, m.id)).all();
+    expect(audit.map((x) => x.action)).toContain("guest_meeting.controls_changed");
+  });
+});
