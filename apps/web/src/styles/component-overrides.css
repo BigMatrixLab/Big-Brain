@@ -2675,3 +2675,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-tablecard .bb-table .bb-gtable__group > tr.bb-gtable__row > td:last-child { position: absolute; top: 6px; right: 6px; order: 0; }
   .bb-bigcardcell, .bb-gtable__row .bb-cardcell { min-width: 0 !important; }
 }
+
+/* Phones: a viewport-fitted list (Notifications) grows with the page instead of scrolling inside its card. */
+@media (max-width: 640px) {
+  .bb-cardscroll.bb-cardscroll--fit { max-height: none !important; overflow-y: visible; }
+}
