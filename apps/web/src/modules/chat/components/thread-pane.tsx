@@ -167,9 +167,9 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
                   : `${thread.data.replies.length} ${thread.data.replies.length === 1 ? "reply" : "replies"}`}
               </span>
             </div>
-            {thread.data.replies.map((reply, i) => {
+            {thread.data.replies.filter((r) => !r.deletedAt).map((reply, i, shown) => {
               const view = toViewMessage(reply, viewerId);
-              const prev = thread.data.replies[i - 1];
+              const prev = shown[i - 1];
               return (
                 <MessageRow
                   key={reply.id}

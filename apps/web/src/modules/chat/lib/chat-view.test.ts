@@ -154,6 +154,18 @@ describe("toViewMessage", () => {
   });
 });
 
+describe("buildTimeline deleted messages", () => {
+  it("drops a deleted message, but keeps one that still has replies", () => {
+    const gone = view(record("m1", "2026-11-20T04:00:00.000Z", { deletedAt: "2026-11-20T05:00:00.000Z" }));
+    const root = view(record("m2", "2026-11-20T04:10:00.000Z", { deletedAt: "2026-11-20T05:00:00.000Z", replyCount: 2 }));
+    const keep = view(record("m3", "2026-11-20T04:20:00.000Z"));
+    const keys = buildTimeline([gone, root, keep], { viewerId: "usr_misbah", group: sameAuthor })
+      .filter((e) => e.type === "message")
+      .map((e) => e.key);
+    expect(keys).toEqual(["m2", "m3"]);
+  });
+});
+
 describe("buildTimeline", () => {
   const messages = [
     record("a", "2026-11-17T04:00:00Z"),

@@ -174,6 +174,8 @@ export function buildTimeline(messages: ViewMessage[], options: TimelineOptions)
   };
 
   for (const message of messages) {
+    // A deleted message just disappears, as in Slack. One with replies stays as a line, so its thread still has a root.
+    if (message.deleted && !(message.data.replyCount ?? 0)) continue;
     const d = displayDayKey(message.data.createdAt);
     if (d !== day) {
       flushRun();
