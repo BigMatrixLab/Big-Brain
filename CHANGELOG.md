@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: on phones the New project button is a plus beside the search box, and the "Company and Lab, Every project" line under the title is gone.
 - Mobile: the Projects page keeps Active, Archived, Grid and Table on one row, and its cards are shorter on phones (smaller figures, one-line description, no progress bar), so about twice as many fit on a screen.
 - Mobile: the Dashboard's summary tiles swipe sideways on phones (one and a bit at a time) instead of stacking into a long page; tabs are tighter on small phones so more fit.
 - Mobile: a guest meeting on the Meetings page shows Open room, Copy invite and a More menu on one row on phones instead of six buttons over three rows.

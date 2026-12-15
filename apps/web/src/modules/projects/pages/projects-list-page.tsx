@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, FolderKanban, LayoutGrid, List, MessageSquare, Plus, SearchX, X } from "lucide-react";
 import type { Project, ProjectStatus } from "@big-brain/types";
-import { Button, EmptyState, SearchField, SegmentedControl, useToast } from "@big-brain/ui";
+import { Button, EmptyState, IconButton, SearchField, SegmentedControl, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -73,13 +73,9 @@ export default function ProjectsListPage() {
     <>
       <PageHeader
         title="Projects"
-        description={[
-          entity === "all" ? "Company and Lab" : entity === "solutions" ? "Company" : "Lab",
-          canCreate ? "Every project" : "Projects you belong to",
-        ]}
         actions={
           canCreate ? (
-            <Button variant="solid" icon={Plus} onClick={() => setCreating(true)}>
+            <Button variant="solid" icon={Plus} className="max-sm:hidden" onClick={() => setCreating(true)}>
               New project
             </Button>
           ) : undefined
@@ -87,14 +83,22 @@ export default function ProjectsListPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-5 sm:gap-3">
-        <SearchField
-          label="Search projects"
-          placeholder="Search projects"
-          value={search}
-          onValueChange={setSearch}
-          onSearch={setQuery}
-          className="w-full sm:w-72"
-        />
+        {/* Phones: search and a plus-only New project button share a row. */}
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <SearchField
+            label="Search projects"
+            placeholder="Search projects"
+            value={search}
+            onValueChange={setSearch}
+            onSearch={setQuery}
+            className="min-w-0 flex-1 sm:w-72 sm:flex-none"
+          />
+          {canCreate ? (
+            <span className="sm:hidden">
+              <IconButton label="New project" icon={Plus} variant="solid" onClick={() => setCreating(true)} />
+            </span>
+          ) : null}
+        </div>
         <SegmentedControl<ProjectStatus>
           label="Project status"
           size="sm"
