@@ -494,7 +494,7 @@ function ConversationReady({
                 tabIndex={0}
                 role="region"
                 aria-label={`Message history of ${title}`}
-                className="h-full overflow-y-auto overscroll-contain pt-2 pb-3 outline-none focus-visible:shadow-focus"
+                className="h-full overflow-y-auto overflow-x-hidden overscroll-contain pt-2 pb-3 outline-none focus-visible:shadow-focus"
               >
                 <MessageHistory
                   detail={detail}

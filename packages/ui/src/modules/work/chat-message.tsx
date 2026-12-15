@@ -195,8 +195,8 @@ export function ChatMessage({
             <SystemIcon className="bb-ico" aria-hidden />
           </span>
         </span>
-        <div className="bb-msg__main flex-row flex-wrap items-baseline gap-x-2">
-          <span className="bb-muted text-[13px]">
+        <div className="bb-msg__main min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-2">
+          <span className="bb-muted min-w-0 max-w-full text-[13px] [overflow-wrap:anywhere]">
             <MessageText text={message.text} mentions={message.mentions} currentUserId={currentUserId} cards={cards} />
           </span>
           {time}

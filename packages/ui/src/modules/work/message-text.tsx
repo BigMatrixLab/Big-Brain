@@ -230,7 +230,7 @@ function renderCards(text: string, ctx: RenderContext, key: string): ReactNode {
         className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded-card border border-separator bg-surface-raised px-1.5 align-baseline text-[0.92em] text-text no-underline hover:border-accent-text"
       >
         <Columns3 className="bb-ico shrink-0" aria-hidden />
-        <span className="font-medium">{ref}</span>
+        <span className="shrink-0 whitespace-nowrap font-medium">{ref}</span>
         <span className="truncate text-text-muted">{card.title}</span>
         {card.done ? (
           <>

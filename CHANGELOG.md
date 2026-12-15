@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: on a phone, an activity line with a card chip (such as "moved PS-1 from To do to In progress") no longer makes the message list scroll sideways. The card reference stays on one line and the title is cut short.
 - Projects: a person mentioned in a card comment now shows with their full name in their role colour (for example @Nishan Ahmed), not just the typed first name.
 - Projects: a card description now reads rendered (bold, lists, links, code) as soon as you click out of the box. Click the text, or press Enter on it, to edit again.
 - Meetings: on a phone, leaving the call window (switching tab or app) no longer leaves you silent when you come back. The call is registered with the phone as live media (lock screen mute and hang up buttons, which also helps Chrome on Android keep the microphone running in the background), and when you return the microphone is checked and opened again if the browser stopped it. Some phones still pause the microphone while the page is hidden; on those you are heard again as soon as you return.
