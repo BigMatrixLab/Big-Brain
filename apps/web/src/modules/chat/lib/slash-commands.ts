@@ -1,6 +1,6 @@
 /** Chat slash commands: typing "/" at the start of an empty-looking message opens this list. */
 
-export type SlashCommandId = "poll" | "gif" | "meme" | "secret" | "urgent" | "schedule" | "groups" | "huddle" | "remind" | "meeting" | "card";
+export type SlashCommandId = "poll" | "gif" | "meme" | "secret" | "urgent" | "schedule" | "groups" | "huddle" | "remind" | "meeting" | "card" | "improve";
 
 export interface SlashCommand {
   id: SlashCommandId;
@@ -20,6 +20,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { id: "meeting", name: "meeting", help: "Schedule a meeting with this channel's people" },
   { id: "card", name: "card", help: "Create a card on this project's board" },
   { id: "huddle", name: "huddle", help: "Start a voice meeting or join the one in progress" },
+  { id: "improve", name: "improve", help: "Fix the grammar and polish your message, then send it" },
   { id: "urgent", name: "urgent", help: "Notify everyone about your next message, even if they muted this" },
 ];
 
@@ -31,4 +32,10 @@ export function slashQuery(text: string): string | null {
 
 export function matchCommands(query: string, available: ReadonlySet<SlashCommandId>): SlashCommand[] {
   return SLASH_COMMANDS.filter((c) => available.has(c.id) && c.name.startsWith(query));
+}
+
+/** "/improve hello wrold" gives "hello wrold": the message to fix and polish before it is sent. Null when the text does not start with the command. */
+export function improveBody(text: string): string | null {
+  const match = /^\/improve\s+([\s\S]*\S)\s*$/i.exec(text);
+  return match ? (match[1] ?? null) : null;
 }

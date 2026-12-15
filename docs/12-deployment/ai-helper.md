@@ -29,3 +29,8 @@ To change the list, set the plain variable `AI_MODELS` to a comma separated list
 - Each person may make 40 calls an hour (counted in `login_throttle` under `ai:<userId>`); the text limit is 4,000 characters.
 - One call is one subrequest per model tried, at most four, and no work is done in the Worker, so it fits the free plan.
 - The text is sent to OpenRouter and the model provider. Free models may keep prompts and use them for training, so the menu says "Your text is sent to an AI service". The helper is off for `/secret` messages. The Worker never logs the text.
+
+## Where it appears
+
+- The sparkles button under the chat box and in the card description runs one polish pass (grammar plus wording) and offers Undo.
+- In chat, typing `/improve your message` fixes and polishes the text, then sends it. If the helper fails, the message is sent as written. Secret messages are never sent to the helper.

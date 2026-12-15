@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bold, Code, Hash, Italic, Link as LinkIcon, List, ListOrdered, Quote, type LucideIcon } from "lucide-react";
 import { Tooltip, TextArea } from "@big-brain/ui";
 import { applyMarkdown, type MarkdownAction } from "./markdown-format";
@@ -30,7 +30,7 @@ export interface MarkdownFieldProps {
   rows?: number;
   maxRows?: number;
   /** Extra buttons at the end of the formatting row, such as the writing helper. */
-  extraTools?: ReactNode;
+  extraTools?: (controls: { setBusy: (busy: boolean) => void }) => ReactNode;
   /** Put the cursor in the box when it appears (used when a click on the rendered text opens it). */
   autoFocus?: boolean;
 }
@@ -41,6 +41,8 @@ export interface MarkdownFieldProps {
  */
 export function MarkdownField({ label, value, onValueChange, onBlur, placeholder, limit, error, saved, rows = 5, maxRows = 16, extraTools, autoFocus }: MarkdownFieldProps) {
   const area = useRef<HTMLTextAreaElement>(null);
+  /** The text is being rewritten: a soft pulse over the box says so. */
+  const [working, setWorking] = useState(false);
   useEffect(() => {
     const el = area.current;
     if (autoFocus && el) {
@@ -71,6 +73,7 @@ export function MarkdownField({ label, value, onValueChange, onBlur, placeholder
 
   return (
     <div className="flex flex-col gap-1.5">
+      <div className={working ? "[&_textarea]:animate-pulse [&_textarea]:bg-accent-soft" : undefined} aria-busy={working || undefined}>
       <TextArea
         ref={area}
         label={label}
@@ -85,7 +88,9 @@ export function MarkdownField({ label, value, onValueChange, onBlur, placeholder
         error={error}
         saved={saved}
         hint="Markdown works: # headings, **bold**, *italic*, - lists, [links](https://...) and ``` code blocks."
+        readOnly={working}
       />
+      </div>
       <div role="toolbar" aria-label="Markdown formatting" className="flex flex-wrap items-center gap-0.5">
         {TOOLS.map((tool) => (
           <Tooltip key={tool.action} content={tool.label} describe={false}>
@@ -94,7 +99,7 @@ export function MarkdownField({ label, value, onValueChange, onBlur, placeholder
             </button>
           </Tooltip>
         ))}
-        {extraTools}
+        {extraTools?.({ setBusy: setWorking })}
       </div>
     </div>
   );

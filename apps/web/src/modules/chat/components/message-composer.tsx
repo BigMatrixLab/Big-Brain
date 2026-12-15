@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { CircleAlert, Lock, Quote, Video, X } from "lucide-react";
+import { CircleAlert, Lock, Quote, Sparkles, Video, X } from "lucide-react";
 import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
@@ -10,9 +10,11 @@ import { useComposerPreference } from "../lib/composer-preference";
 import { searchEmoji } from "../lib/emoji";
 import { useEmojiGroups } from "../lib/emoji-full";
 import type { FormatResult } from "../lib/format-text";
-import { matchCommands, slashQuery, type SlashCommand, type SlashCommandId } from "../lib/slash-commands";
+import { improveBody, matchCommands, slashQuery, type SlashCommand, type SlashCommandId } from "../lib/slash-commands";
 import { useFormatShortcuts } from "../lib/use-format-shortcuts";
 import { useIsDesktop } from "../lib/use-is-desktop";
+import { useAiReady } from "@/shared/ai/ai-improve-button";
+import { api } from "@/shared/api/client";
 import { ClipsPicker } from "@/shared/clips/clips-picker";
 import { CreatePollDialog } from "./create-poll-dialog";
 import { SecretDialog } from "./secret-dialog";
@@ -118,6 +120,8 @@ export function MessageComposer({
   className,
 }: MessageComposerProps) {
   const { toast } = useToast();
+  const aiReady = useAiReady();
+  const [improving, setImproving] = useState(false);
   const listId = useId();
   const isDesktop = useIsDesktop();
   const preference = useComposerPreference();
@@ -184,6 +188,7 @@ export function MessageComposer({
   }
   if (allowSecret) available.add("secret");
   available.add("urgent");
+  if (aiReady && !secret) available.add("improve");
   if (onSchedule) available.add("schedule");
   if (onGroups) available.add("groups");
   if (onHuddle) available.add("huddle");
@@ -199,6 +204,16 @@ export function MessageComposer({
   const open = shown.length > 0;
 
   const runCommand = (id: SlashCommandId) => {
+    if (id === "improve") {
+      // Not run now: it waits for the message. "/improve " stays in the box and the message is fixed when it is sent.
+      if (plain) plainComposer.current?.applyEdit({ value: "/improve ", selectionStart: 9, selectionEnd: 9 });
+      else {
+        richComposer.current?.clear();
+        richComposer.current?.insertText("/improve ");
+      }
+      setDraftText("/improve ");
+      return;
+    }
     clearText();
     if (id === "poll") setPollOpen(true);
     else if (id === "gif" || id === "meme") setClipsOpen(true);
@@ -296,6 +311,30 @@ export function MessageComposer({
   };
 
   const send = (text: string, ids: string[]) => {
+    const body = improveBody(text);
+    if (body !== null) return improveThenSend(body, ids);
+    return sendNow(text, ids);
+  };
+
+  /** "/improve ..." in front of a message: fix and polish it first, then send. If the helper fails, the message goes as written. */
+  const improveThenSend = async (body: string, ids: string[]) => {
+    if (secret) {
+      toast({ title: "Sent as written", description: "The writing helper is off for secret messages.", tone: "info" });
+      return sendNow(body, ids);
+    }
+    setImproving(true);
+    try {
+      const { text } = await api.ai.improve({ text: body, mode: "polish" });
+      return await sendNow(text, ids);
+    } catch (e) {
+      toast({ title: "Sent as written", description: e instanceof Error ? e.message : "The writing helper did not answer.", tone: "info" });
+      return await sendNow(body, ids);
+    } finally {
+      setImproving(false);
+    }
+  };
+
+  const sendNow = (text: string, ids: string[]) => {
     const chosen = files
       .filter((f) => ids.includes(f.id))
       .map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file }));
@@ -377,6 +416,12 @@ export function MessageComposer({
           <span>Urgent: everyone who can see your next message is notified, even if they muted this. 5 a day.</span>
           <IconButton label="Send as a normal message" icon={X} size="sm" onClick={() => setUrgent(false)} />
         </div>
+      ) : null}
+      {improving ? (
+        <p role="status" className="type-meta m-0 flex items-center gap-1.5 px-3 pb-1 text-text-muted">
+          <Sparkles className="bb-ico animate-pulse text-accent-text" aria-hidden />
+          Improving your message, then sending...
+        </p>
       ) : null}
       {secret ? (
         <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">

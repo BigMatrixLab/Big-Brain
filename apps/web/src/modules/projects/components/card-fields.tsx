@@ -295,6 +295,8 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
   };
 
   const change = (v: string) => {
+    // Typing keeps the box open: it only turns into the rendered text when focus leaves it.
+    setEditing(true);
     setValue(v);
     if (state.kind === "error") setState({ kind: "idle" });
     window.clearTimeout(timer.current);
@@ -350,7 +352,7 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
       value={value}
       limit={10_000}
       onValueChange={change}
-      extraTools={<AiImproveButton getText={() => latest.current} apply={change} />}
+      extraTools={({ setBusy }) => <AiImproveButton getText={() => latest.current} apply={change} onBusyChange={setBusy} />}
       onBlur={() => {
         void save();
         setEditing(false);

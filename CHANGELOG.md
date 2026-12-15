@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Writing helper: the sparkles button now works in one press, shows a pulsing "Improving..." state while it runs, and the card description fixes itself in place. In chat, start a message with `/improve` to have it fixed and polished, then sent.
 - Projects: a new card's priority is Low. The card's top bar is now tinted a softer green, amber or red by priority, set on the card itself so it shows even before the theme stylesheet refreshes.
 - Projects: the card button "Add from Files" is now "Add from project files".
 - Projects: cards have a Priority of Low, Medium or High instead of labels. The top bar of each card on the board is softly tinted (green, amber, red) and names the level; set it in the card, from the List view, and filter by it. Labels are no longer shown (their data is kept). Needs D1 migration 0042.
