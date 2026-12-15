@@ -533,6 +533,10 @@ Short MP4 clips with sound for Chat and Meetings (`docs/01-product/clips-plan.md
 
 Chat: `POST /conversations/:id/messages` accepts `clipId` (see Chat). Voice: a meeting sound id may be `clip:<id>`; the room does not look clips up, the clients play them.
 
+### Push payload
+
+Web Push payloads are `{ title, body, url }`. A chat push for a direct message, mention or channel message adds `reply: { conversationId, replies: [string, string] }`. The service worker (`apps/web/public/sw.js`) turns it into action buttons and answers with a normal `POST /api/v1/conversations/:id/messages` using the person's session cookie. Left off for secret messages, thread replies, urgent messages and messages with no text.
+
 ### AI writing helper
 
 | Method | Path | Level | Notes |

@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat notifications: push notifications for chat messages now have reply buttons. Chrome on Android shows a Reply box; every device with action buttons shows two quick answers chosen from the message (Yes or No for a question, You're welcome for thanks, Okay or Thanks otherwise). Tapping one sends it without opening the app. Not on secret, thread or urgent messages. Installed apps pick up the new service worker on their next visit.
 - Writing helper: a sparkles button in the card description box and under the chat message box fixes grammar or polishes the wording with a free OpenRouter model, then offers Undo. It is hidden until the Worker secret `OPENROUTER_API_KEY` is set, and off for `/secret` messages. New `GET /api/v1/ai` and `POST /api/v1/ai/improve` (40 a hour per person). See `docs/12-deployment/ai-helper.md`.
 - Profile photos: "Adjust photo" in Settings and in the edit-profile window reopens the saved photo so you can move or zoom it again. Choosing a new photo in the edit-profile window also opens the placement step.
 - Meetings: only Admins and Superadmins can call a meeting, make a guest meeting or use Meet now (members and project Leads join what they are invited to). The New meeting and Guest meeting buttons are hidden from everyone else.

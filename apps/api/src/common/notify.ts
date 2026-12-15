@@ -89,7 +89,7 @@ export interface NotifyInput {
   /** Plain-text email. Omit to send no email. */
   email?: { subject: string; text: string };
   /** Omit to send no push. Title and body default to the notification's. */
-  push?: { title?: string; body?: string } | true;
+  push?: { title?: string; body?: string; reply?: { conversationId: string; replies: string[] } } | true;
   /** Never notify the actor about their own action (default true). */
   skipActor?: boolean;
   /** Show it in the bell for everyone, even where the event has no in-app setting. Push still follows each person's setting. */
@@ -134,6 +134,7 @@ export async function notifyItems(db: Db, env: Env, input: NotifyInput): Promise
           title: (input.push !== true && input.push.title) || input.title,
           body: (input.push !== true && input.push.body) || input.body || "",
           url: input.link ?? "/",
+          ...(input.push !== true && input.push.reply ? { reply: input.push.reply } : {}),
         };
   for (const userId of ids) {
     if (input.inAppAlways || enabled(defaults.inApp, stored(userId, "inApp"))) {

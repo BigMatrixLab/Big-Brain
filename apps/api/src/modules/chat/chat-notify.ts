@@ -1,3 +1,4 @@
+import { quickReplies } from "./quick-replies";
 import type { Db } from "@big-brain/db";
 import type { BatchItem } from "drizzle-orm/batch";
 import { schema } from "@big-brain/db";
@@ -53,9 +54,14 @@ export async function messageNotifications(
   }
   const mentioned = new Set(open(mentionAudience));
   const items: BatchItem<"sqlite">[] = [];
+  // Reply buttons on the push: only for messages in the channel itself (a reply would land in the channel, not a thread),
+  // never for secret messages, and never when the text is empty (a file or media only).
+  const canReply = meta.inChannel && !audience && meta.text.trim().length > 0;
+  const reply = canReply ? { conversationId: conv.id, replies: quickReplies(meta.text) } : undefined;
   const send = async (kind: "mention" | "thread_reply" | "direct_message" | "channel_message" | "urgent_message", recipients: string[], title: string) => {
     if (recipients.length === 0) return;
-    items.push(...(await notifyItems(db, env, { recipientIds: recipients, kind, title, body, link, actorId: author.id, push: true })));
+    const push = reply && kind !== "thread_reply" && kind !== "urgent_message" ? { reply } : true;
+    items.push(...(await notifyItems(db, env, { recipientIds: recipients, kind, title, body, link, actorId: author.id, push })));
   };
 
   // Urgent goes to everyone who can see the message and ignores their level and mute. They get this one notification instead of the usual ones.

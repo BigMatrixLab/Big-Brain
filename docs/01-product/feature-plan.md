@@ -209,6 +209,7 @@ Chat is a Slack clone: channels, direct messages and threads. Messages are encry
 - GIFs, stickers and sound effects; a sound effect plays only when someone taps it
 - Unread markers, typing indicator, online or away status
 - Search across every message the person is allowed to see
+- Push notifications for chat messages have reply buttons: a Reply box where the device supports it (Chrome on Android) and two quick answers (such as Yes and No, or Okay and Thanks) picked by simple rules from the message. The answer is sent as the person without opening the app. Not on secret messages, thread replies or urgent messages. If sending fails the notification says so and opens the chat
 - Writing helper: a button under the message box (and in the card description) fixes grammar or polishes the wording with a free AI model, with Undo. Off for secret messages
 - Names shown in their role color
 - Voice rooms, DM calls and screen streaming (see Voice, Video and Streaming)
