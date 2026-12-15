@@ -40,7 +40,8 @@ Audited at 390 px wide (phone) on all 24 signed-in pages. No page scrolls sidewa
 
 - Done: shared `FilterSheet` in `packages/ui`, used on the Tasks board; phone lanes fill the screen.
 - Done: top bar, Approvals, Document Hub, Audit log, People, Notifications, guest meetings.
-- Left: kanban table-to-card mode for wide tables, dashboard tile density, tab labels on Leave and Expense requests.
+- Done: Dashboard tiles swipe on phones; tighter tabs on small phones.
+- Left: table-to-card mode for the widest tables, My salary month rows, 360 and 430 px checks in all themes, an e2e check for sideways scroll.
 
 ## Build order
 

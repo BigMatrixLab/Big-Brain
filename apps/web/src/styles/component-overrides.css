@@ -2642,3 +2642,9 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 @media (max-width: 639px) {
   [data-theme] .bb-boardrow > .bb-lane:not(.w-auto) { width: calc(100vw - 56px); scroll-snap-align: start; }
 }
+
+/* Small phones: tighter tabs so a row of three or four fits without clipping the last one. */
+@media (max-width: 479px) {
+  [data-theme="standard"] .bb-tabs > .bb-tab { padding-inline: 10px; font-size: 13px; gap: 4px; }
+  [data-theme="standard"] .bb-tabs > .bb-tab .bb-ico { width: 14px; height: 14px; }
+}
