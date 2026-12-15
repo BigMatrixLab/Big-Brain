@@ -3,7 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
-- Mobile: the Notifications list grows with the page on phones instead of scrolling inside a short box; Load more appears under the last row.
+- Mobile: cards, tables and lists (Notifications, Audit log, Document Hub, expenses, sessions and more) grow with the page on phones instead of scrolling inside a short box; Load more appears under the last row.
 - Projects: a card in a Review lane now counts as complete, the same as Done, in progress, overdue reminders, dashboards and profiles. Done stays the approval lane.
 - Mobile: the Tasks list view keeps each row menu at the top right on phones, and the checklist column is removed from the list (the checklist stays in the card details).
 - Writing helper: the whole model chain now stops after 24 seconds with a clear "busy" message instead of running long, and logs which model failed (status only) for `wrangler tail`.
