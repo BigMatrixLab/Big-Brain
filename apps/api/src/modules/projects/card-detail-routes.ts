@@ -9,6 +9,7 @@ import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { cardLink, cardOr404, editableCard } from "./card-routes";
+import { cardActivity } from "./chat-activity";
 import { ctx } from "./context";
 import { fileForUpload, ownUpload, type ProjectFileRow } from "./file-routes";
 import { activityItems } from "./history";
@@ -157,6 +158,8 @@ routes.post("/v1/cards/:idOrRef/attachments", async (c) => {
     placeOnCard(x.db, card.id, projectFile, x.viewer.id, now),
     ...activityItems(x.db, { projectId: card.projectId, cardId: card.id, actorId: x.viewer.id, now, events: [{ kind: "attachment_added", summary: `attached ${projectFile.name}` }] }),
   ]);
+  // A new upload from the card is a new project file; a file already in Files is just placed.
+  if (!existing) await cardActivity(c, x.viewer, card, `uploaded ${projectFile.name} to`);
   return c.json(await detail(c, card.id), 201);
 });
 

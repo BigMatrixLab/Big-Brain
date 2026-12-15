@@ -47,7 +47,8 @@ export const originGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
     return c.json({ error: { code: "forbidden", message: "This request must come from Big-Matrix Ops itself.", details: {} } }, 403);
   }
   await next();
-  if (ok && origin !== own) {
+  // A WebSocket upgrade (101) needs no CORS headers, and its headers cannot be changed: setting them throws.
+  if (ok && origin !== own && c.res.status !== 101) {
     c.res.headers.set("access-control-allow-origin", origin);
     c.res.headers.set("access-control-allow-credentials", "true");
     c.res.headers.append("vary", "Origin");

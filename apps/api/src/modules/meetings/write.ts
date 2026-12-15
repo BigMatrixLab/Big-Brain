@@ -1,5 +1,5 @@
 import { schema } from "@big-brain/db";
-import { dhakaDayKey } from "@big-brain/shared";
+import { dhakaDayKey, formatDate, formatTime } from "@big-brain/shared";
 import type { Meeting, MeetingInput, MeetingRecurrence, MeetingScope } from "@big-brain/types";
 import type { MeetingInputBody, MeetingPatchBody } from "@big-brain/validation";
 import { and, eq, gt, gte, isNull } from "drizzle-orm";
@@ -10,6 +10,7 @@ import { apiOrigin } from "../../common/people";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
+import { postProjectActivity } from "../chat/service";
 import { seriesFirst, seriesRule, virtualFromSeries } from "./load";
 import { canManage, toMeeting } from "./model";
 import { endSeriesBefore, messageInvitees, noticeItems, persistMeeting, runBatch, seriesRowFor, seriesValues, type NoticeKind } from "./persist";
@@ -77,6 +78,11 @@ export async function createMeeting(c: Context<AppEnv>, viewer: Viewer, pathProj
   items.push(...(await noticeItems(c, viewer, "invited", rec, clean.inviteeIds)));
   await runBatch(db, items);
   await afterWrite(c, viewer, "invited", rec, clean.inviteeIds);
+  // The project's channel shows who scheduled it, in order with the project's other activity.
+  if (rec.projectId) {
+    const when = `${formatDate(rec.start)}, ${formatTime(rec.start)}${series ? ", repeating" : ""}`;
+    await postProjectActivity(c, viewer.id, { projectId: rec.projectId, head: `${viewer.name} scheduled the meeting "${rec.title}" for ${when}` });
+  }
   return respond(c, viewer, rec, series, resolver, nowMs);
 }
 

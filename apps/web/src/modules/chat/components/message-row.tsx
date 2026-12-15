@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { Trash2, Volume2 } from "lucide-react";
+import { History, Trash2, Volume2 } from "lucide-react";
 import { formatDateTime, formatTime } from "@big-brain/shared";
 import { Avatar, Button, ChatMessage, cx, type MessageMention, type WorkAttachment } from "@big-brain/ui";
 import type { ViewMessage } from "../lib/chat-view";
@@ -152,6 +152,7 @@ export const MessageRow = memo(function MessageRow({
         own={own}
         currentUserId={viewerId}
         cards={cards}
+        systemIcon={record?.systemEvent === "activity" ? History : undefined}
         onToggleReaction={live && canReact ? handlers.onToggleReaction : undefined}
         onAddReaction={live && canReact ? handlers.onAddReaction : undefined}
         onReply={live && handlers.onReply ? handlers.onReply : undefined}

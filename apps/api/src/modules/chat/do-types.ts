@@ -20,6 +20,11 @@ export type DoOp =
   | { op: "messages"; before?: string }
   | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[]; urgent?: boolean }
   | { op: "system"; event: ChatSystemEvent; text: string }
+  /**
+   * A project activity line: "Farhan Mahmud updated SCR-42 Fix login: set the due date to 20 Nov 2026". With `mergeKey`,
+   * a new detail joins the line that key made last, when that line is the newest in the channel and under 5 minutes old.
+   */
+  | { op: "activity"; head: string; detail?: string; mergeKey?: string }
   | { op: "edit"; messageId: string; text: string }
   | { op: "delete"; messageId: string }
   | { op: "restore"; messageId: string }

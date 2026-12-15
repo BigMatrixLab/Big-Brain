@@ -2,7 +2,7 @@ import type { ActivityKind, Board, CardCreateInput, CardSummary, EntityId, Lane,
 import { ApiError } from "../errors";
 import { people } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, notFound, nowIso, viewer } from "../mock/transport";
-import { mockReadableChannel } from "./chat";
+import { mockPostProjectActivity, mockReadableChannel } from "./chat";
 import { NEW_PROJECT_LABELS, NEW_PROJECT_LANES } from "./projects-seed";
 import { type BoardRow, type CardRow, type LaneRow, type ProjectRow, db, findPerson, labelFrom, laneFrom, nextId, placeAt, projectKey, roleWord } from "./projects-mock-data";
 import { boardLanes, boardRow, cardSummary, laneCards, laneRow, laneView, projectRow, projectView, requireEdit, requireManage, requireSee } from "./projects-mock-views";
@@ -14,6 +14,24 @@ export function record(p: ProjectRow, kind: ActivityKind, summary: string, card:
   db().events.push({ id: nextId("evt"), projectId: p.id, cardId: card?.id ?? null, kind, actorId: viewer().id, summary, at });
   p.updatedAt = at;
   if (card) card.updatedAt = at;
+  announce(p, kind, summary, card);
+}
+
+/** Card changes whose lines in the project channel merge per person and card (as the API does). */
+const EDIT_KINDS: ReadonlySet<ActivityKind> = new Set(["card_updated", "card_dates", "card_assigned", "card_labels"]);
+/** What the API announces in the project channel (chat/project-activity.ts); the rest stays in the Activity tab. */
+const ANNOUNCED: ReadonlySet<ActivityKind> = new Set(["card_created", "card_moved", "card_archived", "card_restored", "file_added", "file_deleted", ...EDIT_KINDS]);
+
+/** The project channel's event line for an activity, near enough the API's wording for the mock. */
+function announce(p: ProjectRow, kind: ActivityKind, summary: string, card: CardRow | null): void {
+  if (!ANNOUNCED.has(kind)) return;
+  const name = viewer().name;
+  // The card is named by its reference: the channel draws it as a chip with the title.
+  if (card && EDIT_KINDS.has(kind)) {
+    mockPostProjectActivity(p.id, `${name} updated ${card.ref}`, summary.replace("this card", "it"), `card:${card.id}:${viewer().id}`);
+    return;
+  }
+  mockPostProjectActivity(p.id, `${name} ${card ? summary.replace("this card", card.ref) : summary}`);
 }
 
 export function cleanName(raw: string | undefined, what: string, max = 80): string {

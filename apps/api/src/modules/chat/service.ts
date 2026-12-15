@@ -15,6 +15,7 @@ import { postMessage } from "./post";
 
 export { projectConversationId };
 export { mentionsOfReference, postToProjectChannel, readableConversation } from "./cross-module";
+export { postProjectActivity, type ProjectActivity } from "./project-activity";
 
 /** "Ledger Mobile" -> "ledger-mobile": the channel name of a project. */
 export function channelNameOf(projectName: string): string {

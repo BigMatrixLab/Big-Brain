@@ -10,6 +10,7 @@ import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newCardItems, touchProject } from "./card-create";
 import { checkedSource } from "./card-source";
+import { cardActivity, cardEditActivity } from "./chat-activity";
 import { ctx, type Ctx } from "./context";
 import { activityItems, type ActivityDraft } from "./history";
 import { assertEditable, projectAccess, projectMemberIds, type ProjectAccess } from "./service";
@@ -87,7 +88,9 @@ routes.post("/v1/lists/:id/cards", async (c) => {
   const id = made.id;
   const items: BatchItem<"sqlite">[] = [...made.items, touchProject(db, board.projectId, now)];
   await runBatch(db, items);
-  return c.json(await cardSummary(db, origin, viewer, id), 201);
+  const summary = await cardSummary(db, origin, viewer, id);
+  await cardActivity(c, viewer, { projectId: board.projectId, reference: summary.ref }, "created", ` in ${list.name}`);
+  return c.json(summary, 201);
 });
 
 routes.patch("/v1/cards/:idOrRef", async (c) => {
@@ -181,6 +184,7 @@ routes.patch("/v1/cards/:idOrRef", async (c) => {
     }
     await runBatch(db, items);
     if (addedAssignees.length) kickDispatcher(c.env, c.executionCtx);
+    await cardEditActivity(c, viewer, card, events.map((e) => e.summary));
   }
   const fresh = await cardOr404(db, card.id);
   return c.json(await cardDetail(db, origin, viewer, fresh, access));
@@ -215,6 +219,7 @@ routes.post("/v1/cards/:idOrRef/move", async (c) => {
     items.push(...activityItems(db, { projectId: card.projectId, cardId: card.id, actorId: viewer.id, now, events: [{ kind: "card_moved", summary: `moved this card from ${from.name} to ${target.name}` }] }));
   }
   await runBatch(db, items);
+  if (from.id !== target.id) await cardActivity(c, viewer, card, "moved", ` from ${from.name} to ${target.name}`);
   return c.json(await cardSummary(db, origin, viewer, card.id));
 });
 
@@ -232,6 +237,7 @@ async function setArchived(c: Context<AppEnv>, archived: boolean) {
         events: [{ kind: archived ? "card_archived" : "card_restored", summary: archived ? "archived this card" : "restored this card" }],
       }),
     ]);
+    await cardActivity(c, x.viewer, card, archived ? "archived" : "restored");
   }
   return c.json(await cardSummary(x.db, x.origin, x.viewer, card.id));
 }

@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
 import type { Viewer } from "../../common/session";
 import type { AppEnv } from "../../env";
+import { postProjectActivity } from "../chat/service";
 import { assertEditable, cardRefs, cardTarget, newCardItems, projectAccess, projectMemberIds, touchProject } from "../projects/service";
 import { runBatch } from "./persist";
 import { ProjectResolver, visibleMeeting } from "./service";
@@ -72,6 +73,7 @@ export async function makeCardFromItem(c: Context<AppEnv>, viewer: Viewer, id: s
   const made = itemToCard(c, { rec, row, projectId, target, memberIds, actorId: viewer.id, nowMs });
   await runBatch(db, [...made.items, touchProject(db, projectId, nowMs)]);
   const card = (await cardRefs(db, [made.id])).get(made.id);
+  if (card) await announceCards(c, viewer, projectId, rec.title, [{ reference: card.reference, text: row.text }]);
   return { itemId: row.id, cardId: made.id, reference: card?.reference ?? "", projectId };
 }
 
@@ -86,5 +88,26 @@ export async function makeCardsFromAllItems(c: Context<AppEnv>, viewer: Viewer, 
   const made = rows.map((row) => ({ row, ...itemToCard(c, { rec, row, projectId, target, memberIds, actorId: viewer.id, nowMs }) }));
   await runBatch(db, [...made.flatMap((m) => m.items), touchProject(db, projectId, nowMs)]);
   const cards = await cardRefs(db, made.map((m) => m.id));
+  await announceCards(
+    c,
+    viewer,
+    projectId,
+    rec.title,
+    made.flatMap((m) => {
+      const card = cards.get(m.id);
+      return card ? [{ reference: card.reference, text: m.row.text }] : [];
+    }),
+  );
   return made.map((m) => ({ itemId: m.row.id, cardId: m.id, reference: cards.get(m.id)?.reference ?? "", projectId }));
+}
+
+/** The project channel's event line: 'Farhan Mahmud created SCR-51 from the meeting "Sprint review"' (the chip shows the title). */
+async function announceCards(c: Context<AppEnv>, viewer: Viewer, projectId: string, meetingTitle: string, cards: { reference: string; text: string }[]): Promise<void> {
+  if (cards.length === 0) return;
+  const [first] = cards;
+  const head =
+    cards.length === 1 && first
+      ? `${viewer.name} created ${first.reference} from the meeting "${meetingTitle}"`
+      : `${viewer.name} created ${cards.length} cards from the meeting "${meetingTitle}": ${cards.map((x) => x.reference).join(", ")}`;
+  await postProjectActivity(c, viewer.id, { projectId, head });
 }

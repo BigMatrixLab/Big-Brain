@@ -211,7 +211,8 @@ export interface ChatMention {
   name: string;
 }
 
-export type ChatSystemEvent = "joined" | "left" | "renamed" | "created" | "archived" | "restored" | "call";
+/** "activity": something a person did in the channel's project (a card made or changed, a file, a meeting, a note). */
+export type ChatSystemEvent = "joined" | "left" | "renamed" | "created" | "archived" | "restored" | "call" | "activity";
 
 export interface ChatMessageRecord {
   id: string;

@@ -232,5 +232,6 @@ function renderCards(text: string, ctx: RenderContext, key: string): ReactNode {
   }
   if (out.length === 0) return text;
   if (last < text.length) out.push(text.slice(last));
-  return <>{out}</>;
+  // Keyed: renderMentions returns these in a list.
+  return <Fragment key={key}>{out}</Fragment>;
 }
