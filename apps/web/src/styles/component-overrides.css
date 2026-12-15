@@ -2681,3 +2681,10 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-cardscroll, .bb-cardscroll.bb-cardscroll--fit { max-height: none !important; overflow-y: visible; }
   .bb-cardscroll__arrow { display: none !important; }
 }
+
+/* Phones: expense request cards in lists are short, with a smaller amount. */
+@media (max-width: 640px) {
+  .bb-expensecard .bb-amount { font-size: 28px; line-height: 32px; }
+  .bb-expensecard .bb-amount small { font-size: 16px; }
+  .bb-expensecard .bb-panel__head { padding-bottom: 8px; }
+}

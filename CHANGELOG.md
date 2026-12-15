@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Mobile: expense request cards in lists are about half as tall on phones, with the details on one line.
 - Mobile: Meetings rows keep the time on one line and the guest meeting buttons stay inside their card on phones.
 - Mobile: cards, tables and lists (Notifications, Audit log, Document Hub, expenses, sessions and more) grow with the page on phones instead of scrolling inside a short box; Load more appears under the last row.
 - Projects: a card in a Review lane now counts as complete, the same as Done, in progress, overdue reminders, dashboards and profiles. Done stays the approval lane.

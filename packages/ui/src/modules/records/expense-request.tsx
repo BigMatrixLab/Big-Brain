@@ -293,11 +293,15 @@ export function ExpenseRequest({
 
   if (variant === "card") {
     return (
-      <section className={cx("bb-panel bb-cut relative", className)} style={CARD_CODE} aria-label={sectionLabel}>
+      <section className={cx("bb-panel bb-cut bb-expensecard relative", className)} style={CARD_CODE} aria-label={sectionLabel}>
         <ShellHead request={r} />
-        <div className="bb-panel__body flex flex-wrap items-start justify-between gap-4">
+        <div className="bb-panel__body flex flex-wrap items-start justify-between gap-4 max-sm:gap-1.5">
           <Amount poisha={r.amountPoisha} />
-          {details}
+          <div className="min-w-0 max-sm:hidden">{details}</div>
+          {/* Phones: the details as one short line instead of a list. */}
+          <p className="bb-muted m-0 w-full type-meta sm:hidden">
+            {[r.requester.name, r.project?.name, r.category, formatShortDate(r.submittedAt)].filter(Boolean).join(" · ")}
+          </p>
         </div>
         {href && (
           <a
