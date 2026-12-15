@@ -17,8 +17,8 @@ A secret applies at once; no deploy is needed. Until it is set the button is hid
 
 The Worker tries these free models in order and moves on when one is rate limited, fails, times out (12 seconds) or answers with nothing:
 
-1. `nvidia/nemotron-3.5-lightning:free`
-2. `openrouter/free`
+1. `openrouter/free`
+2. `nvidia/nemotron-3.5-lightning:free`
 3. `google/gemma-4-31b-it:free`
 4. `google/gemma-4-26b-a4b-it:free`
 

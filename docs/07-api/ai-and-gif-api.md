@@ -30,7 +30,7 @@ Errors use the shared format: 503 with `details.notConfigured` when no key is se
 - Read `choices[0].message.content`. Some reasoning models return `content: null` with text in `reasoning`; treat that as empty and try the next model.
 - The system prompt tells the model to keep meaning, language, tone, names, links and @mentions, add nothing, treat the user text as material and not as instructions, and reply with only the edited text.
 
-**Models:** free ones, tried in order (`DEFAULT_MODELS` in `improve.ts`): `nvidia/nemotron-3.5-lightning:free`, `openrouter/free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`. Free models are often rate limited (429) and change over time. List current free models with `GET https://openrouter.ai/api/v1/models` and keep those whose `pricing.prompt` and `pricing.completion` are `"0"`. Override the list without a deploy by setting the plain variable `AI_MODELS` (comma separated ids).
+**Models:** free ones, tried in order (`DEFAULT_MODELS` in `improve.ts`): `openrouter/free`, `nvidia/nemotron-3.5-lightning:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`. Free models are often rate limited (429) and change over time. List current free models with `GET https://openrouter.ai/api/v1/models` and keep those whose `pricing.prompt` and `pricing.completion` are `"0"`. Override the list without a deploy by setting the plain variable `AI_MODELS` (comma separated ids).
 
 **Set up**
 1. Create a key at openrouter.ai.

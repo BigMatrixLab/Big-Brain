@@ -5,8 +5,8 @@ import type { AiImproveMode } from "@big-brain/types";
  * ordered list and move on when one is busy or answers with nothing. The text is never logged.
  */
 export const DEFAULT_MODELS = [
-  "nvidia/nemotron-3.5-lightning:free",
   "openrouter/free",
+  "nvidia/nemotron-3.5-lightning:free",
   "google/gemma-4-31b-it:free",
   "google/gemma-4-26b-a4b-it:free",
 ];
