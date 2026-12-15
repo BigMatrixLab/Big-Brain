@@ -20,6 +20,8 @@ import {
   type MenuEntry,
 } from "@big-brain/ui";
 import { dueOnToIso } from "../lib/board";
+import { PRIORITIES, priorityLabel } from "../lib/priority";
+import { PriorityDot } from "./priority-dot";
 import { DueTag } from "./card-fields";
 
 export interface BoardListProps {
@@ -43,7 +45,7 @@ const CELL = "bb-gtable__cell focus-visible:shadow-focus";
 
 /**
  * The board as a list: a group per lane (Done lanes start closed), a row per card. A click on a row
- * opens the card; a click on its assignees, labels or due date edits that in place.
+ * opens the card; a click on its assignees, priority or due date edits that in place.
  */
 export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen, onSave, onMove, onAddCard }: BoardListProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -64,7 +66,7 @@ export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen
       ),
     },
     { id: "assignees", header: "Assignees", width: "160px", cell: (c) => <AssigneesCell card={c} members={members} hiddenIds={hiddenIds} editable={canEdit} onSave={onSave} /> },
-    { id: "labels", header: "Labels", cell: (c) => <LabelsCell card={c} board={board} editable={canEdit} onSave={onSave} /> },
+    { id: "priority", header: "Priority", cell: (c) => <PriorityCell card={c} editable={canEdit} onSave={onSave} /> },
     { id: "due", header: "Due date", width: "150px", cell: (c) => <DueCell card={c} editable={canEdit} onSave={onSave} /> },
     { id: "checklist", header: "Checklist", width: "100px", cell: (c) => <ChecklistCell card={c} /> },
     {
@@ -182,36 +184,27 @@ function AssigneesCell({
   );
 }
 
-function LabelsCell({ card, board, editable, onSave }: { card: CardSummary; board: Board; editable: boolean; onSave: BoardListProps["onSave"] }) {
-  const ids = card.labels.map((l) => l.id);
-  const content =
-    card.labels.length === 0 ? (
-      <span className="bb-muted inline-flex items-center gap-1.5">
-        {editable ? <Tag className="bb-ico" aria-hidden /> : null}
-        {editable ? "Add label" : "None"}
-      </span>
-    ) : (
-      <span className="flex min-w-[13rem] flex-wrap items-center gap-1">
-        {card.labels.map((l) => (
-          <Chip key={l.id} label={l.name} swatch={l.color} />
-        ))}
-      </span>
-    );
-  if (!editable || board.labels.length === 0) return content;
-  const list = card.labels.map((l) => l.name).join(", ");
+function PriorityCell({ card, editable, onSave }: { card: CardSummary; editable: boolean; onSave: BoardListProps["onSave"] }) {
+  const content = (
+    <span className="inline-flex items-center gap-1.5">
+      <PriorityDot priority={card.priority} />
+      {priorityLabel(card.priority)}
+    </span>
+  );
+  if (!editable) return content;
   return (
     <Menu
-      label={`Labels of ${card.ref}`}
-      items={board.labels.map((l) => ({
-        id: l.id,
-        kind: "checkbox" as const,
-        label: l.name,
-        leading: <span className="bb-chip__swatch" style={{ "--chip": l.color } as CSSProperties} aria-hidden />,
-        checked: ids.includes(l.id),
-        onSelect: () => onSave(card, { labelIds: ids.includes(l.id) ? ids.filter((x) => x !== l.id) : [...ids, l.id] }),
+      label={`Priority of ${card.ref}`}
+      items={PRIORITIES.map((p) => ({
+        id: p.value,
+        kind: "radio" as const,
+        label: p.label,
+        description: p.hint,
+        checked: card.priority === p.value,
+        onSelect: () => onSave(card, { priority: p.value }),
       }))}
       trigger={
-        <button type="button" className={CELL} aria-label={`Labels of ${card.ref}: ${list || "none"}. Change`}>
+        <button type="button" className={CELL} aria-label={`Priority of ${card.ref}: ${priorityLabel(card.priority)}. Change`}>
           {content}
         </button>
       }

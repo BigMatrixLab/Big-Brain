@@ -1,4 +1,4 @@
-import type { ActivityKind, CardLabel, EntityId, Person, ProjectRole } from "@big-brain/types";
+import type { ActivityKind, CardLabel, CardPriority, EntityId, Person, ProjectRole } from "@big-brain/types";
 import { dhakaDayKey, formatDate } from "@big-brain/shared";
 import { hoursFromNow, people, projectSeeds } from "../mock/fixtures";
 import { hasLevel } from "../mock/transport";
@@ -136,6 +136,7 @@ export interface CardRow {
   title: string;
   description: string;
   labelIds: string[];
+  priority: CardPriority;
   assigneeIds: string[];
   startOn: string | null;
   dueOn: string | null;
@@ -268,6 +269,7 @@ export function seed(): State {
         title: c.title,
         description: c.desc ?? "",
         labelIds: (c.labels ?? []).map((k) => `lbl_${base.id.slice(4)}_${k}`),
+        priority: c.pri ?? "medium",
         assigneeIds: c.who ?? [],
         startOn: c.start === undefined ? null : dayFromNow(c.start),
         dueOn: c.due === undefined ? null : dayFromNow(c.due),

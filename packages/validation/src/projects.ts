@@ -64,6 +64,7 @@ export const cardUpdateBody = z.object({
   description: z.string().max(10_000, "Keep the description to 10,000 characters or fewer.").optional(),
   startOn: optionalDay,
   dueOn: optionalDay,
+  priority: z.enum(["low", "medium", "high"], { message: "Choose Low, Medium or High." }).optional(),
   labelIds: z.array(idString).max(50).optional(),
   assigneeIds: z.array(idString).max(50).optional(),
 });

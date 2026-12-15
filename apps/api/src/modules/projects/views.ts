@@ -191,6 +191,7 @@ export async function cardSummaries(db: Db, origin: string, viewer: Viewer, cond
     laneId: r.card.listId,
     title: r.card.title,
     labels: labels.filter((l) => l.cardId === r.card.id).map((l) => ({ id: l.id, name: l.name, color: l.color })),
+    priority: r.card.priority,
     assignees: assignees.filter((a) => a.cardId === r.card.id).map((a) => refOrPlaceholder(refs, a.userId)),
     startOn: r.card.startOn,
     dueOn: r.card.dueOn,

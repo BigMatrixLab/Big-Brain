@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { AlarmClock, Calendar, CircleCheck, Clock, Tag, UserPlus } from "lucide-react";
+import { AlarmClock, Calendar, Check, CircleCheck, Clock, Tag, UserPlus } from "lucide-react";
 import type { Board, CardDetail, CardUpdateInput } from "@big-brain/types";
 import { formatTime } from "@big-brain/shared";
 import { Avatar, Button, Chip, cx, DateField, dueStatus, Menu, Note, Select, StatusTag, TextArea } from "@big-brain/ui";
 import { dueOnToIso } from "../lib/board";
+import { PRIORITIES } from "../lib/priority";
+import { PriorityDot } from "./priority-dot";
 import { PersonLink } from "@/shared/people/person-link";
 import { AiImproveButton } from "@/shared/ai/ai-improve-button";
 import { MarkdownField } from "@/shared/markdown/markdown-field";
@@ -154,36 +156,31 @@ export function AssigneesField({ card, board, onSave, hiddenIds }: { card: CardD
   );
 }
 
-export function LabelsField({ card, board, onSave }: { card: CardDetail; board: Board; onSave: SaveCard }) {
+export function PriorityField({ card, onSave }: { card: CardDetail; onSave: SaveCard }) {
   const editable = card.permissions.canEdit && !card.archivedAt;
-  const ids = card.labels.map((l) => l.id);
-  const toggle = (id: string) => void onSave({ labelIds: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] }).catch(() => undefined);
   return (
-    <div className="flex flex-col gap-2" role="group" aria-labelledby="card-labels-label">
-      <FieldLabel id="card-labels-label">Labels</FieldLabel>
+    <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby="card-priority-label">
+      <FieldLabel id="card-priority-label">Priority</FieldLabel>
       <div className="flex flex-wrap items-center gap-1.5">
-        {card.labels.length === 0 ? <span className="bb-muted text-[14px]">No labels</span> : null}
-        {card.labels.map((l) => (
-          <Chip key={l.id} label={l.name} swatch={l.color} onRemove={editable ? () => toggle(l.id) : undefined} removeLabel={`Remove label ${l.name}`} />
-        ))}
-        {editable ? (
-          <Menu
-            label="Labels"
-            items={board.labels.map((l) => ({
-              id: l.id,
-              kind: "checkbox" as const,
-              label: l.name,
-              leading: <span className="bb-chip__swatch" style={{ "--chip": l.color } as CSSProperties} aria-hidden />,
-              checked: ids.includes(l.id),
-              onSelect: () => toggle(l.id),
-            }))}
-            trigger={
-              <Button size="sm" variant="ghost" icon={Tag} aria-label={card.labels.length ? "Change labels" : "Add a label"}>
-                {card.labels.length ? "Change" : "Add label"}
-              </Button>
-            }
-          />
-        ) : null}
+        {PRIORITIES.map((p) => {
+          const on = card.priority === p.value;
+          return (
+            <button
+              key={p.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={!editable}
+              title={p.hint}
+              className={`bb-btn bb-btn--sm ${on ? "bb-btn--secondary" : "bb-btn--ghost"} inline-flex items-center gap-1.5`}
+              onClick={() => void onSave({ priority: p.value }).catch(() => undefined)}
+            >
+              <PriorityDot priority={p.value} />
+              {p.label}
+              {on ? <Check className="bb-ico" aria-hidden /> : null}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

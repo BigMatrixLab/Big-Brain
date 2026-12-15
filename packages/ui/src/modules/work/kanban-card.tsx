@@ -44,12 +44,16 @@ export interface KanbanLabel {
   color: string;
 }
 
+const PRIORITY_WORDS = { low: "Low", medium: "Medium", high: "High" } as const;
+
 export interface KanbanCardData {
   id: string;
   /** Human-facing reference: "SCR-42". */
   ref?: string;
   title: string;
   labels?: KanbanLabel[];
+  /** Tints the top bar of the card and names the level in it. */
+  priority?: "low" | "medium" | "high";
   /** Due date as an ISO timestamp (UTC). */
   dueAt?: string | null;
   /** The card is finished; the due date then reads "Done". */
@@ -298,12 +302,14 @@ export function KanbanCard({
   };
 
   const labels = card.labels ?? [];
+  const priorityWord = card.priority ? PRIORITY_WORDS[card.priority] : null;
   const assignees = card.assignees ?? [];
   const shownAssignees = assignees.slice(0, maxAssignees);
   const hiddenAssignees = assignees.length - shownAssignees.length;
   const checklist = card.checklist && card.checklist.total > 0 ? card.checklist : undefined;
 
   const summary = [
+    priorityWord && `${priorityWord} priority`,
     labels.length > 0 && `Labels: ${labels.map((l) => l.name).join(", ")}`,
     checklist && `${checklist.done} of ${plural(checklist.total, "checklist item")} done`,
     card.commentCount ? plural(card.commentCount, "comment") : null,
@@ -328,6 +334,7 @@ export function KanbanCard({
     <article
       ref={ref}
       data-card-id={card.id}
+      data-priority={card.priority}
       tabIndex={0}
       aria-label={due ? `${card.title}, ${due.label}` : card.title}
       aria-describedby={helpId}
@@ -350,7 +357,12 @@ export function KanbanCard({
       )}
       style={selectedStyle}
     >
-      {labels.length > 0 && (
+      {priorityWord && (
+        <div className="bb-kcard__labels">
+          <span className="bb-kcard__label bb-kcard__priority">{priorityWord}</span>
+        </div>
+      )}
+      {!priorityWord && labels.length > 0 && (
         <div className={cx("bb-kcard__labels", movable && "pr-7")}>
           {labels.map((label) => (
             <span

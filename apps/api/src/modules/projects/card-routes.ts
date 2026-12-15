@@ -130,6 +130,11 @@ routes.patch("/v1/cards/:idOrRef", async (c) => {
     events.push({ kind: "card_dates", summary: dueOn ? `set the due date to ${dateWords(dueOn)}` : "removed the due date" });
   }
 
+  if (body.priority !== undefined && body.priority !== card.priority) {
+    set.priority = body.priority;
+    events.push({ kind: "card_updated", summary: `set the priority to ${body.priority === "high" ? "High" : body.priority === "low" ? "Low" : "Medium"}` });
+  }
+
   let addedAssignees: string[] = [];
   if (body.assigneeIds !== undefined) {
     const next = [...new Set(body.assigneeIds)];

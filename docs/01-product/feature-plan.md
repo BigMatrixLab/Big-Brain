@@ -131,7 +131,7 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 **Trello features to match**
 
 - Boards, lists and cards with drag and drop
-- Card details: description, assignees, start and due dates, labels, checklists, attachments, cover image, comments and activity history
+- Card details: description, assignees, start and due dates, priority (Low, Medium or High: the top bar of the card on the board is tinted by it and names it; filter and list column too; labels are no longer shown), checklists, attachments, cover image, comments and activity history
 - Watching cards, filters, search, card and board templates
 - Archive and restore for cards, lists and boards
 

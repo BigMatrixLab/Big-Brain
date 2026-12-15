@@ -96,6 +96,8 @@ export interface CardLabel {
   color: string;
 }
 
+export type CardPriority = "low" | "medium" | "high";
+
 export interface CardSummary {
   id: string;
   /** Human reference: "SCR-42". */
@@ -105,6 +107,7 @@ export interface CardSummary {
   laneId: string;
   title: string;
   labels: CardLabel[];
+  priority: CardPriority;
   assignees: PersonRef[];
   /** Calendar dates in Dhaka, "YYYY-MM-DD". */
   startOn: string | null;
@@ -245,6 +248,7 @@ export interface CardUpdateInput {
   description?: string;
   startOn?: string | null;
   dueOn?: string | null;
+  priority?: CardPriority;
   labelIds?: string[];
   assigneeIds?: string[];
 }

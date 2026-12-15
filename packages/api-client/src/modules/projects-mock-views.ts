@@ -111,6 +111,7 @@ export function cardSummary(c: CardRow): CardSummary {
     laneId: c.laneId,
     title: c.title,
     labels: board.labels.filter((l) => c.labelIds.includes(l.id)),
+    priority: c.priority,
     assignees: c.assigneeIds.map(personRef),
     startOn: c.startOn,
     dueOn: c.dueOn,

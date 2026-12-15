@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Calendar, Plus, Tag, Users } from "lucide-react";
+import { Calendar, Gauge, Plus, Users } from "lucide-react";
 import type { Board, Lane } from "@big-brain/types";
 import { Avatar, Button, FilterChips, Menu, Modal, SearchField, TextField, type ActiveFilter } from "@big-brain/ui";
 import type { BoardFilters, DueFilter } from "../lib/board";
+import { PRIORITIES, priorityLabel } from "../lib/priority";
 
 const DUE_OPTIONS: { value: DueFilter; label: string }[] = [
   { value: "any", label: "Any due date" },
@@ -13,7 +14,7 @@ const DUE_OPTIONS: { value: DueFilter; label: string }[] = [
   { value: "none", label: "No due date" },
 ];
 
-const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+const toggle = <T extends string>(list: T[], id: T) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** Search, Assignee, Label and Due filters, with the active ones as removable chips. */
 export function BoardFilterBar({
@@ -43,7 +44,7 @@ export function BoardFilterBar({
   const active: ActiveFilter[] = [
     ...(filters.search.trim() ? [{ id: "search", field: "Search", value: filters.search.trim() }] : []),
     ...filters.assignees.map((id) => ({ id: `a:${id}`, field: "Assignee", value: nameOf(id), icon: Users })),
-    ...filters.labels.map((id) => ({ id: `l:${id}`, field: "Label", value: board.labels.find((l) => l.id === id)?.name ?? id, icon: Tag })),
+    ...filters.priorities.map((p) => ({ id: `p:${p}`, field: "Priority", value: priorityLabel(p), icon: Gauge })),
     ...(filters.due !== "any"
       ? [{ id: "due", field: "Due", value: DUE_OPTIONS.find((o) => o.value === filters.due)?.label ?? "", icon: Calendar }]
       : []),
@@ -53,7 +54,7 @@ export function BoardFilterBar({
     if (id === "search") onChange({ ...filters, search: "" });
     else if (id === "due") onChange({ ...filters, due: "any" });
     else if (id.startsWith("a:")) onChange({ ...filters, assignees: filters.assignees.filter((x) => x !== id.slice(2)) });
-    else if (id.startsWith("l:")) onChange({ ...filters, labels: filters.labels.filter((x) => x !== id.slice(2)) });
+    else if (id.startsWith("p:")) onChange({ ...filters, priorities: filters.priorities.filter((x) => x !== id.slice(2)) });
   };
 
   const count = (n: number) => (n ? ` (${n})` : "");
@@ -96,18 +97,17 @@ export function BoardFilterBar({
           }
         />
         <Menu
-          label="Filter by label"
-          items={board.labels.map((l) => ({
-            id: l.id,
+          label="Filter by priority"
+          items={PRIORITIES.map((p) => ({
+            id: p.value,
             kind: "checkbox" as const,
-            label: l.name,
-            leading: <span className="bb-chip__swatch" style={{ ["--chip" as string]: l.color }} aria-hidden />,
-            checked: filters.labels.includes(l.id),
-            onSelect: () => onChange({ ...filters, labels: toggle(filters.labels, l.id) }),
+            label: p.label,
+            checked: filters.priorities.includes(p.value),
+            onSelect: () => onChange({ ...filters, priorities: toggle(filters.priorities, p.value) }),
           }))}
           trigger={
-            <Button size="sm" variant="secondary" icon={Tag} menu>
-              {`Label${count(filters.labels.length)}`}
+            <Button size="sm" variant="secondary" icon={Gauge} menu>
+              {`Priority${count(filters.priorities.length)}`}
             </Button>
           }
         />
@@ -136,7 +136,7 @@ export function BoardFilterBar({
       <FilterChips
         filters={active}
         onRemove={remove}
-        onClearAll={() => onChange({ search: "", assignees: [], labels: [], due: "any" })}
+        onClearAll={() => onChange({ search: "", assignees: [], priorities: [], due: "any" })}
         label="Active card filters"
       />
     </div>

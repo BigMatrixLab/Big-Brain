@@ -177,7 +177,7 @@ function BoardView({
     }
   };
 
-  /** A change from the list (assignees, labels, due date). Optimistic, like moves; on error the card goes back. */
+  /** A change from the list (assignees, priority, due date). Optimistic, like moves; on error the card goes back. */
   const saveCard = async (card: CardSummary, input: CardUpdateInput) => {
     const before = latest.current.cards.find((c) => c.id === card.id);
     setBoard((b) => ({ ...b, cards: b.cards.map((c) => (c.id === card.id ? patchCard(c, input, b) : c)) }));
@@ -430,7 +430,7 @@ function patchCard(card: CardSummary, input: CardUpdateInput, board: Board): Car
       return person ? [person] : [];
     });
   }
-  if (input.labelIds) next.labels = input.labelIds.flatMap((id) => board.labels.filter((l) => l.id === id));
+  if (input.priority) next.priority = input.priority;
   if (input.dueOn !== undefined) next.dueOn = input.dueOn;
   return next;
 }
@@ -445,6 +445,7 @@ function summaryOf(card: CardSummary | CardDetail): CardSummary {
     laneId: card.laneId,
     title: card.title,
     labels: card.labels,
+    priority: card.priority,
     assignees: card.assignees,
     startOn: card.startOn,
     dueOn: card.dueOn,

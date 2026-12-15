@@ -226,6 +226,19 @@ describe("projects: boards and cards", () => {
     expect(await cardsCompletedBy(db(), "usr_misbah", t0, Date.now() + 1000)).toEqual([]);
   });
 
+  it("sets a card's priority: three levels, history, and a bad level is refused", async () => {
+    const before = await json<CardDetail>("GET", "/api/v1/cards/crd_scr43", { as: "usr_misbah" });
+    expect(before.priority).toBe("medium");
+    const high = await json<CardDetail>("PATCH", "/api/v1/cards/crd_scr43", { as: "usr_misbah", body: { priority: "high" } });
+    expect(high.priority).toBe("high");
+    expect(high.history.some((h) => h.summary === "set the priority to High")).toBe(true);
+    const board = await json<Board>("GET", "/api/v1/boards/brd_scriptor", { as: "usr_misbah" });
+    expect(board.cards.find((c) => c.id === "crd_scr43")?.priority).toBe("high");
+    expect((await call("PATCH", "/api/v1/cards/crd_scr43", { as: "usr_misbah", body: { priority: "urgent" } })).status).toBe(400);
+    expect((await call("PATCH", "/api/v1/cards/crd_scr43", { as: "usr_nadia", body: { priority: "low" } })).status).toBeGreaterThanOrEqual(403);
+    await json<CardDetail>("PATCH", "/api/v1/cards/crd_scr43", { as: "usr_misbah", body: { priority: "medium" } });
+  });
+
   it("edits a card: title, dates, labels, assignees, with history and a notification", async () => {
     const body = { title: "Export to DOCX (styles)", dueOn: "2026-12-01", startOn: "2026-11-25", labelIds: ["lbl_scriptor_docs"], assigneeIds: ["usr_misbah", "usr_imran"] };
     const card = await json<CardDetail>("PATCH", "/api/v1/cards/crd_scr43", { as: "usr_misbah", body });

@@ -292,6 +292,7 @@ export function createCard(boardId: string, input: CardCreateInput): CardSummary
     title,
     description: input.description ?? "",
     labelIds: [],
+    priority: "medium",
     assigneeIds: [],
     startOn: null,
     dueOn: null,

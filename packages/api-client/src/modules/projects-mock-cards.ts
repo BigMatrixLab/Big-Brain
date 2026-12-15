@@ -105,6 +105,10 @@ export function updateCard(cardId: string, input: CardUpdateInput): CardDetail {
     // Assignees watch the card so they hear about changes.
     for (const id of added) if (!card.watcherIds.includes(id)) card.watcherIds.push(id);
   }
+  if (input.priority !== undefined && input.priority !== card.priority) {
+    card.priority = input.priority;
+    log("card_updated", `set the priority to ${input.priority === "high" ? "High" : input.priority === "low" ? "Low" : "Medium"}`);
+  }
   if (input.labelIds !== undefined) {
     const board = boardRow(card.boardId);
     const next = [...new Set(input.labelIds)];

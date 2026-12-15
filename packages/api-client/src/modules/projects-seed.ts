@@ -29,6 +29,8 @@ export interface CardSeed {
   /** Index into the project's lanes. */
   lane: number;
   labels?: string[];
+  /** Defaults to medium. */
+  pri?: "low" | "medium" | "high";
   who?: string[];
   /** Due date, in days from FIXTURE_NOW. */
   due?: number;
@@ -212,7 +214,7 @@ export const PROJECT_EXTRAS: Record<string, ProjectExtraSeed> = {
     cards: [
       { n: 8, title: "Offline mode for entering vouchers", lane: 0, labels: ["sync"], created: 24 * 50 },
       { n: 11, title: "VAT summary report", lane: 0, created: 24 * 33 },
-      { n: 12, title: "Scan receipts with the camera", lane: 1, labels: ["android", "ios"], who: ["usr_misbah"], due: 10, created: 24 * 18 },
+      { n: 12, title: "Scan receipts with the camera", lane: 1, labels: ["android", "ios"], pri: "high", who: ["usr_misbah"], due: 10, created: 24 * 18 },
       { n: 18, title: "Trial balance export to Excel", lane: 1, who: ["usr_rafi"], due: 14, files: [["trial-balance-sample.xlsx", 38, XLSX, "usr_rafi", 70]], created: 24 * 4 },
       {
         n: 14,
@@ -241,9 +243,9 @@ export const PROJECT_EXTRAS: Record<string, ProjectExtraSeed> = {
         created: 24 * 10,
       },
       { n: 16, title: "Taka amounts with lakh grouping", lane: 3, who: ["usr_misbah"], due: 0, created: 24 * 8 },
-      { n: 17, title: "App icon and splash screen", lane: 3, labels: ["design"], who: ["usr_karim"], due: 3, created: 24 * 9 },
+      { n: 17, title: "App icon and splash screen", lane: 3, labels: ["design"], pri: "low", who: ["usr_karim"], due: 3, created: 24 * 9 },
       { n: 9, title: "Chart of accounts import", lane: 4, who: ["usr_misbah"], due: -12, created: 24 * 40 },
-      { n: 10, title: "PIN lock on app open", lane: 4, labels: ["android", "ios"], who: ["usr_misbah"], due: -8, created: 24 * 36 },
+      { n: 10, title: "PIN lock on app open", lane: 4, labels: ["android", "ios"], pri: "high", who: ["usr_misbah"], due: -8, created: 24 * 36 },
       { n: 13, title: "Crash on Android 11 when opening a ledger", lane: 4, labels: ["android", "bug"], who: ["usr_rafi"], created: 24 * 20 },
     ],
   },
