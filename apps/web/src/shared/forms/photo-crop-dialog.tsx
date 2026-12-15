@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Check, ZoomIn } from "lucide-react";
+import { Check, Image as ImageIcon } from "lucide-react";
 import { Button, Modal } from "@big-brain/ui";
 import { AVATAR_PX, MAX_ZOOM, cropRect, dragView, startView, zoomView, type CropView } from "./photo-crop";
 
@@ -87,7 +87,7 @@ export function PhotoCropDialog({ file, onCancel, onCropped }: PhotoCropDialogPr
     <Modal
       open={file !== null}
       onClose={onCancel}
-      icon={ZoomIn}
+      icon={ImageIcon}
       title="Place your photo"
       className="w-[400px]!"
       footer={

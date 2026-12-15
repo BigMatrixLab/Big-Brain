@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Profile photos: "Adjust photo" in Settings and in the edit-profile window reopens the saved photo so you can move or zoom it again. Choosing a new photo in the edit-profile window also opens the placement step.
 - Meetings: only Admins and Superadmins can call a meeting, make a guest meeting or use Meet now (members and project Leads join what they are invited to). The New meeting and Guest meeting buttons are hidden from everyone else.
 - Chat: in a project's meeting, a Lead or Overseer (or an Admin) can invite any active colleague, even someone outside the project. The colleague gets a notification and can use that meeting only; the invite ends with the meeting.
 - Profile photos: after choosing a photo you place it in a circle (drag and zoom) before it is saved, so your face is centred everywhere it shows. This applies to Settings and to the invite page. Photos up to 12 MB can be chosen; they are cut to a small square first. Existing photos stay as they are until you choose them again.

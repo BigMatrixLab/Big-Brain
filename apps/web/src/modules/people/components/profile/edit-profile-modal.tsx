@@ -7,10 +7,13 @@ import { Alert, Avatar, Button, FileDrop, Modal, TextField, useToast, type FileD
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
 import { PhoneField } from "@/shared/forms/phone-field";
+import { PhotoCropDialog } from "@/shared/forms/photo-crop-dialog";
+import { loadPhotoFile } from "@/shared/forms/photo-file";
 import { shortName } from "../../lib/labels";
 
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
-const MAX_PHOTO = 2 * 1024 * 1024;
+/** The chosen photo may be large: it is cut down to a small square before it is uploaded. */
+const MAX_PHOTO = 12 * 1024 * 1024;
 
 interface Draft {
   name: string;
@@ -43,6 +46,7 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [photoRow, setPhotoRow] = useState<FileDropItem | null>(null);
   const [photoUrl, setPhotoUrl] = useState(person.avatarUrl);
+  const [cropping, setCropping] = useState<File | null>(null);
   const [save, saving] = useAction((d: Draft) => api.people.editProfile(person.id, { name: d.name.trim(), title: d.title.trim(), phone: d.phone.trim() }));
   const [upload, uploading] = useAction((file: File | null) => api.people.setPersonAvatar(person.id, file));
 
@@ -51,6 +55,7 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
     setDraft(draftOf(person));
     setErrors({});
     setPhotoRow(null);
+    setCropping(null);
     setPhotoUrl(person.avatarUrl);
     // Only when the modal opens: a reload behind it must not wipe what is being typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,6 +96,15 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
     }
   };
 
+  const adjustPhoto = async () => {
+    if (!photoUrl) return;
+    try {
+      setCropping(await loadPhotoFile(photoUrl));
+    } catch {
+      toast({ title: "Could not open the photo", description: "Choose it again with Choose a photo.", tone: "danger" });
+    }
+  };
+
   const removePhoto = async () => {
     const next = await upload(null);
     if (!next) return;
@@ -103,6 +117,7 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
   const serverField = saving.error?.details.field as Field | undefined;
 
   return (
+    <>
     <Modal
       open={open}
       onClose={onClose}
@@ -128,6 +143,11 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
         <div className="flex items-center gap-3">
           <Avatar name={draft.name || person.name} color={person.role.color} src={photoUrl} size="lg" decorative={false} />
           {photoUrl ? (
+            <Button size="sm" variant="ghost" icon={Pencil} onClick={() => void adjustPhoto()}>
+              Adjust photo
+            </Button>
+          ) : null}
+          {photoUrl ? (
             <Button size="sm" variant="ghost" icon={Trash2} busy={uploading.busy} busyLabel="Removing..." onClick={() => void removePhoto()}>
               Remove photo
             </Button>
@@ -141,7 +161,7 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
           maxSize={MAX_PHOTO}
           browseLabel="Choose a photo"
           files={photoRow ? [photoRow] : []}
-          onFiles={(files) => void choosePhoto(files)}
+          onFiles={(files) => setCropping(files[0] ?? null)}
           onRemove={() => setPhotoRow(null)}
           onRetry={() => photoRow?.file && void choosePhoto([photoRow.file])}
         />
@@ -165,5 +185,14 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
         </div>
       </form>
     </Modal>
+    <PhotoCropDialog
+      file={cropping}
+      onCancel={() => setCropping(null)}
+      onCropped={(cut) => {
+        setCropping(null);
+        void choosePhoto([cut]);
+      }}
+    />
+    </>
   );
 }

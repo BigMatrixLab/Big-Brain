@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ChevronRight, Lock, Mail, Trash2, User } from "lucide-react";
+import { ChevronRight, Lock, Mail, Pencil, Trash2, User } from "lucide-react";
 import type { Person } from "@big-brain/types";
 import { Alert, Avatar, Button, FileDrop, LoadingRegion, Panel, RoleBadge, RoleName, Skeleton, SkeletonText, TextField, useToast, type FileDropItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -14,6 +14,7 @@ import { EntityList, LevelLabel } from "@/modules/people/components/person-badge
 import { MetaChip } from "@/modules/logbook/components/meta-chip";
 import { PhoneField } from "@/shared/forms/phone-field";
 import { PhotoCropDialog } from "@/shared/forms/photo-crop-dialog";
+import { loadPhotoFile } from "@/shared/forms/photo-file";
 
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 /** The chosen photo may be large: it is cut down to a small square before it is uploaded. */
@@ -111,6 +112,16 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
     }
   };
 
+  /** Opens the saved photo in the crop dialog, to move or zoom it. */
+  const adjustPhoto = async () => {
+    if (!person.avatarUrl) return;
+    try {
+      setCropping(await loadPhotoFile(person.avatarUrl));
+    } catch {
+      toast({ title: "Could not open your photo", description: "Choose it again with Choose a photo.", tone: "danger" });
+    }
+  };
+
   const removePhoto = async () => {
     const next = await upload({ file: null });
     if (!next) return;
@@ -130,9 +141,14 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
         headingLevel={3}
         actions={
           person.avatarUrl ? (
-            <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void removePhoto()} busy={uploading.busy} busyLabel="Removing...">
-              Remove photo
-            </Button>
+            <>
+              <Button size="sm" variant="ghost" icon={Pencil} onClick={() => void adjustPhoto()}>
+                Adjust photo
+              </Button>
+              <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void removePhoto()} busy={uploading.busy} busyLabel="Removing...">
+                Remove photo
+              </Button>
+            </>
           ) : undefined
         }
       >
