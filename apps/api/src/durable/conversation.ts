@@ -24,6 +24,13 @@ import { ConversationStore, canSee, type MessageRow } from "./conversation-store
  */
 
 const PAGE_SIZE = 30;
+/** Changes under one merge key (one person, one card) within this long join one activity line. */
+const ACTIVITY_MERGE_MS = 5 * 60_000;
+
+/** An activity line stays within the message limit: long merged lines end in an ellipsis. */
+function clipActivity(text: string): string {
+  return text.length <= MESSAGE_MAX_CHARS ? text : `${text.slice(0, MESSAGE_MAX_CHARS - 3)}...`;
+}
 
 interface SocketInfo {
   viewerId: string;
@@ -77,6 +84,8 @@ export class Conversation extends DurableObject<Env> {
         return this.send(req);
       case "system":
         return this.system(req);
+      case "activity":
+        return this.activity(req);
       case "edit":
         return this.edit(req, req.messageId, req.text);
       case "delete":
@@ -236,6 +245,57 @@ export class Conversation extends DurableObject<Env> {
       urgent: 0,
     };
     this.store.insert(row, false);
+    await this.broadcast(req, [row], "message");
+    return { record: await this.one(req, row), meta: this.meta(row, true) };
+  }
+
+  /**
+   * A project activity line. Repeated changes under one `mergeKey` (one person, one card) join the line they made
+   * last while it is the newest line in the channel and under ACTIVITY_MERGE_MS old, so the channel keeps one line
+   * per burst of edits and the order of who did what stays true.
+   */
+  private async activity(req: Extract<DoRequest, { op: "activity" }>): Promise<DoWriteResult> {
+    const now = this.stamp();
+    const detail = req.detail?.trim() || null;
+    const text = (head: string, details: string[]) => clipActivity(details.length ? `${head}: ${details.join("; ")}` : head);
+    if (req.mergeKey) {
+      const saved = this.store.getMeta(`merge:${req.mergeKey}`);
+      const last = saved ? (JSON.parse(saved) as { id: string; at: number; details: string[] }) : null;
+      const row = last ? this.store.get(last.id) : undefined;
+      const newest = this.store.latestInChannel(req.viewerId);
+      if (last && row && !row.deleted_at && newest?.id === row.id && now - last.at <= ACTIVITY_MERGE_MS) {
+        const details = detail && !last.details.includes(detail) ? [...last.details, detail] : last.details;
+        this.store.setBody(row.id, text(req.head, details));
+        this.store.setMeta(`merge:${req.mergeKey}`, JSON.stringify({ id: row.id, at: now, details }));
+        const fresh = this.require(row.id, req.viewerId);
+        await this.broadcast(req, [fresh], "message_updated");
+        return { record: await this.one(req, fresh), meta: this.meta(fresh, false) };
+      }
+    }
+    const details = detail ? [detail] : [];
+    const row: MessageRow = {
+      id: newMessageId(req.conversationId, now),
+      author_id: null,
+      client_id: null,
+      kind: "system",
+      system_event: "activity",
+      body: text(req.head, details),
+      mentions: "[]",
+      mentions_everyone: 0,
+      is_bot: 0,
+      media: null,
+      attachments: "[]",
+      thread_root_id: null,
+      also_in_channel: 0,
+      edited_at: null,
+      deleted_at: null,
+      deleted_by: null,
+      created_at: now,
+      audience: null,
+      urgent: 0,
+    };
+    this.store.insert(row, false);
+    if (req.mergeKey) this.store.setMeta(`merge:${req.mergeKey}`, JSON.stringify({ id: row.id, at: now, details }));
     await this.broadcast(req, [row], "message");
     return { record: await this.one(req, row), meta: this.meta(row, true) };
   }

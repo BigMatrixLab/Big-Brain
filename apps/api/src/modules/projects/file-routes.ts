@@ -13,6 +13,7 @@ import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { ctx } from "./context";
+import { projectActivity } from "./chat-activity";
 import { folderOf, placeStatement } from "./folders";
 import { activityItems } from "./history";
 import { assertEditable, projectAccess, type ProjectAccess } from "./service";
@@ -137,6 +138,8 @@ routes.post("/v1/projects/:id/files", async (c) => {
     ...(folderId ? [placeStatement(db, access.projectId, "file", row.id, folderId)] : []),
     ...activityItems(db, { projectId: access.projectId, actorId: viewer.id, now, events: [{ kind: "file_added", summary: `uploaded ${row.name} to Files` }] }),
   ]);
+  const folder = folderId ? await folderOf(db, access.projectId, folderId) : null;
+  await projectActivity(c, viewer, access.projectId, `uploaded ${row.name} to Files${folder ? ` (${folder.name})` : ""}`);
   return c.json((await views(db, origin, viewer, access, [row], row.id))[0], 201);
 });
 
@@ -181,5 +184,6 @@ routes.delete("/v1/projects/:id/files/:fileId", async (c) => {
     items.push(...activityItems(db, { projectId: access.projectId, cardId, actorId: viewer.id, now, events: [{ kind: "attachment_removed", summary: `removed ${row.name} (deleted from Files)` }] }));
   }
   await runBatch(db, items);
+  await projectActivity(c, viewer, access.projectId, `deleted ${row.name} from Files${refs.length > 0 ? ` (it came off ${refs.join(", ")})` : ""}`);
   return c.body(null, 204);
 });

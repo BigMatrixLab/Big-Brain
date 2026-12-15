@@ -210,6 +210,11 @@ export class ConversationStore {
       .toArray();
   }
 
+  /** Rewrites a system line in place (a merged activity line): no edit history, no "edited" mark. */
+  setBody(id: string, body: string): void {
+    this.sql.exec("UPDATE messages SET body = ? WHERE id = ? AND kind = 'system'", body, id);
+  }
+
   updateBody(id: string, body: string, mentions: string, everyone: boolean, emojiOnly: boolean, oldBody: string, at: number): void {
     this.sql.exec("INSERT INTO message_edits (message_id, old_body, edited_at) VALUES (?, ?, ?)", id, oldBody, at);
     this.sql.exec(

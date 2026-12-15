@@ -197,7 +197,7 @@ export function ChatMessage({
         </span>
         <div className="bb-msg__main flex-row flex-wrap items-baseline gap-x-2">
           <span className="bb-muted text-[13px]">
-            <MessageText text={message.text} mentions={message.mentions} currentUserId={currentUserId} />
+            <MessageText text={message.text} mentions={message.mentions} currentUserId={currentUserId} cards={cards} />
           </span>
           {time}
         </div>

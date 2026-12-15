@@ -11,6 +11,7 @@ import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import { parseBody } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
+import { projectActivity } from "./chat-activity";
 import { ctx } from "./context";
 import { activityItems } from "./history";
 import { clock } from "../finance/rules";
@@ -127,6 +128,8 @@ routes.post("/v1/projects/:id/notes", async (c) => {
     deletedBy: null,
   };
   await runBatch(db, [db.insert(schema.projectNotes).values(row), historyRow(db, row, viewer.id, now, "created"), ...activity(db, access, viewer.id, now, `added the note "${row.title}" to Notes`)]);
+  // A note only some people may see is not announced: its title would show to the whole channel.
+  if (row.visibleTo === null) await projectActivity(c, viewer, access.projectId, `added the note "${row.title}" to Notes`);
   return respond(c, access, row, 201);
 });
 

@@ -11,6 +11,7 @@ import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { projectDocuments } from "../documents/service";
+import { projectActivity } from "./chat-activity";
 import { ctx } from "./context";
 import { views, type ProjectFileRow } from "./file-routes";
 import { assertNameFree, depthOf, descendantsOf, ENTRY_LIMIT, folderOf, foldersOf, MAX_DEPTH, MAX_FOLDERS, placeStatement, type FolderRow } from "./folders";
@@ -277,6 +278,9 @@ routes.delete("/v1/projects/:id/folders/:folderId", async (c) => {
     }
   }
   await runBatch(db, items);
+  if (files.length > 0) {
+    await projectActivity(c, viewer, access.projectId, `deleted the folder ${folder.name} from Files with ${files.length === 1 ? `the file ${files[0]?.name}` : `${files.length} files`} in it`);
+  }
   const out: ProjectFolderDeleted = { folders: ids.length, files: files.length, documents };
   return c.json(out);
 });

@@ -641,6 +641,50 @@ export function mockProjectChannelId(projectId: string): string | null {
   return state.channels.find((c) => c.kind === "project" && c.projectId === projectId)?.id ?? null;
 }
 
+/** Merge state of project activity lines: key to { message id, when, details }. Same rules as the conversation object. */
+const activityMerges = new Map<string, { id: string; at: number; details: string[] }>();
+const ACTIVITY_MERGE_MS = 5 * 60_000;
+
+/**
+ * A project activity event line in the project's channel ("Misbah Khan created SCR-42 Fix login"), as the API posts
+ * after a project change. With `mergeKey`, a detail joins the line that key made last while it is the newest in the
+ * channel and under 5 minutes old. No unread counts, no notifications.
+ */
+export function mockPostProjectActivity(projectId: string, head: string, detail?: string, mergeKey?: string): void {
+  const channel = state.channels.find((c) => c.kind === "project" && c.projectId === projectId);
+  if (!channel || channel.archived) return;
+  const now = Date.now();
+  const text = (details: string[]) => (details.length ? `${head}: ${details.join("; ")}` : head);
+  const newest = state.messages.filter((m) => m.channelId === channel.id && !m.threadRootId).at(-1);
+  const last = mergeKey ? activityMerges.get(mergeKey) : undefined;
+  if (mergeKey && last && newest?.id === last.id && !newest.deletedAt && now - last.at <= ACTIVITY_MERGE_MS) {
+    const details = detail && !last.details.includes(detail) ? [...last.details, detail] : last.details;
+    newest.text = text(details);
+    activityMerges.set(mergeKey, { id: newest.id, at: now, details });
+    return;
+  }
+  const details = detail ? [detail] : [];
+  const id = newId("msg");
+  state.messages.push({
+    id,
+    channelId: channel.id,
+    threadRootId: null,
+    alsoInChannel: false,
+    kind: "system",
+    systemEvent: "activity",
+    authorId: null,
+    text: text(details),
+    attachments: [],
+    media: null,
+    reactions: [],
+    pinned: false,
+    createdAt: stamp(),
+    editedAt: null,
+    deletedAt: null,
+  });
+  if (mergeKey) activityMerges.set(mergeKey, { id, at: now, details });
+}
+
 /** A channel the signed-in person may read, or null (the card source check in the projects mock). */
 export function mockReadableChannel(channelId: string): { id: string; name: string; projectId: string | null } | null {
   const channel = state.channels.find((c) => c.id === channelId);

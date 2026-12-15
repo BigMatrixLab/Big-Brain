@@ -3,6 +3,8 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: what people do in a project now shows in its channel, in order, as event lines: a card created, moved, archived or restored, a card's details changed, a file uploaded to Files or a card, a file or a folder with files deleted, a note added, and a meeting scheduled or cards made from a meeting. Each line names the person ("Misbah Khan moved SCR-42 from To do to Review") and the card shows as a chip. One person's edits to one card within 5 minutes join one line. Event lines notify nobody and do not count as unread. Notes only some people may see are not announced. It starts from now; earlier activity stays in the Activity tab.
+- Local development: chat's live updates work again when the web app runs on another port (the API no longer adds CORS headers to the WebSocket upgrade).
 - Fund tracker: Superadmins choose who else uses it. Access on the Fund tracker page lists the Members and Admins who have it; add or remove people and save. Those people see Fund tracker in their sidebar and can add calls, edit them, move them between lanes, attach files and archive them; their reminders and handover notices now link to the call. Approving a call (it opens a fund in Finance) and choosing who has access stay with Superadmins. Changes are in the audit log. New column `user.fund_tracker_access` (migration 0037).
 - Layout: on phones the top bar now has a frosted background, so a long page title no longer shows through it while you scroll.
 - Projects: the Overview no longer shows a Team card (the Team section below lists the people). It now shows Your cards: how many open cards are yours, others', or have no owner.
