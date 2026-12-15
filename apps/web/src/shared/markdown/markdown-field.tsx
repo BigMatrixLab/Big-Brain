@@ -3,7 +3,6 @@
 import { useRef, type ReactNode } from "react";
 import { Bold, Code, Hash, Italic, Link as LinkIcon, List, ListOrdered, Quote, type LucideIcon } from "lucide-react";
 import { Tooltip, TextArea } from "@big-brain/ui";
-import { LazyMarkdownView } from "./markdown-view.lazy";
 import { applyMarkdown, type MarkdownAction } from "./markdown-format";
 
 const TOOLS: { action: MarkdownAction; label: string; icon?: LucideIcon }[] = [
@@ -35,8 +34,8 @@ export interface MarkdownFieldProps {
 }
 
 /**
- * A Markdown text box with a formatting row (and Ctrl or Cmd with B, I and K) and a live preview under it,
- * which shows the text as it will read once saved. The stored value is plain Markdown.
+ * A Markdown text box with a formatting row (and Ctrl or Cmd with B, I and K) The stored value is plain Markdown.
+ * The saved text is shown rendered by the page around it, so there is no preview here.
  */
 export function MarkdownField({ label, value, onValueChange, onBlur, placeholder, limit, error, saved, rows = 5, maxRows = 16, extraTools }: MarkdownFieldProps) {
   const area = useRef<HTMLTextAreaElement>(null);
@@ -88,14 +87,6 @@ export function MarkdownField({ label, value, onValueChange, onBlur, placeholder
         ))}
         {extraTools}
       </div>
-      {value.trim() ? (
-        <div className="mt-1 flex flex-col gap-1.5">
-          <span className="bb-label">Preview</span>
-          <div className="rounded-control border border-separator p-3" aria-live="off">
-            <LazyMarkdownView source={value} />
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
