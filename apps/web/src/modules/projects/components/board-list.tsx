@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from "react";
-import { Calendar, CircleAlert, Ellipsis, ListChecks, Maximize2, Plus, Tag, UserPlus } from "lucide-react";
+import { Calendar, CircleAlert, Ellipsis, Maximize2, Plus, Tag, UserPlus } from "lucide-react";
 import type { Board, CardSummary, CardUpdateInput } from "@big-brain/types";
 import { dhakaDayKey, formatDayKey, formatShortDate } from "@big-brain/shared";
 import {
@@ -68,7 +68,6 @@ export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen
     { id: "assignees", header: "Assignees", width: "160px", cell: (c) => <AssigneesCell card={c} members={members} hiddenIds={hiddenIds} editable={canEdit} onSave={onSave} /> },
     { id: "priority", header: "Priority", cell: (c) => <PriorityCell card={c} editable={canEdit} onSave={onSave} /> },
     { id: "due", header: "Due date", width: "150px", cell: (c) => <DueCell card={c} editable={canEdit} onSave={onSave} /> },
-    { id: "checklist", header: "Checklist", width: "100px", cell: (c) => <ChecklistCell card={c} /> },
     {
       id: "actions",
       header: "Actions",
@@ -264,22 +263,6 @@ function DueCell({ card, editable, onSave }: { card: CardSummary; editable: bool
         />
       ) : null}
     </>
-  );
-}
-
-function ChecklistCell({ card }: { card: CardSummary }) {
-  const { done, total } = card.checklist;
-  if (total === 0) return <span className="bb-muted">None</span>;
-  return (
-    <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums", done === total && "bb-gtable__complete")}>
-      <ListChecks className="bb-ico" aria-hidden />
-      <span aria-hidden>
-        {done}/{total}
-      </span>
-      <span className="bb-sr">
-        {done} of {total} done
-      </span>
-    </span>
   );
 }
 

@@ -1,3 +1,4 @@
+import { laneFinished } from "./finished";
 import { schema, type Db } from "@big-brain/db";
 import { dhakaDayKey } from "@big-brain/shared";
 import type { ActivityEvent, ActivityKind, Board, CardDetail, CardLabel, CardSummary, EntityId, Lane, PersonRef, Project, ProjectMember, ProjectPermissions, ProjectRole } from "@big-brain/types";
@@ -52,14 +53,14 @@ export async function projectViews(db: Db, origin: string, viewer: Viewer, rows:
       .select({
         projectId: schema.cards.projectId,
         boardId: schema.cards.boardId,
-        done: schema.lists.isDone,
+        done: laneFinished,
         n: sql<number>`count(*)`,
         overdue: sql<number>`coalesce(sum(case when ${schema.cards.dueOn} is not null and ${schema.cards.dueOn} < ${today} then 1 else 0 end), 0)`,
       })
       .from(schema.cards)
       .innerJoin(schema.lists, eq(schema.lists.id, schema.cards.listId))
       .where(and(inArray(schema.cards.projectId, ids), isNull(schema.cards.archivedAt)))
-      .groupBy(schema.cards.projectId, schema.cards.boardId, schema.lists.isDone)
+      .groupBy(schema.cards.projectId, schema.cards.boardId, laneFinished)
       .all(),
     projectExtras(db, viewer, ids),
   ]);
@@ -152,7 +153,7 @@ export async function cardSummaries(db: Db, origin: string, viewer: Viewer, cond
   const rows = await db
     .select({
       card: cards,
-      done: schema.lists.isDone,
+      done: laneFinished,
       checklistTotal: sql<number>`(select count(*) from checklist_items i where i.card_id = ${cards.id} and i.deleted_at is null)`,
       checklistDone: sql<number>`(select count(*) from checklist_items i where i.card_id = ${cards.id} and i.deleted_at is null and i.done_at is not null)`,
       comments: sql<number>`(select count(*) from card_comments m where m.card_id = ${cards.id} and m.deleted_at is null)`,

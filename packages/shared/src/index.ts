@@ -12,3 +12,4 @@ export * from "./chat-search-query";
 export * from "./message-text";
 export * from "./poll";
 export * from "./log-book-suggestion";
+export * from "./lanes";

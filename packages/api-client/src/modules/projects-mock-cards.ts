@@ -1,5 +1,5 @@
 import type { ChatCardLink, ActivityEvent, ActivityKind, AttachmentInput, CardDetail, CardMoveInput, CardSummary, CardUpdateInput, Project, ProjectFile, ProjectListQuery } from "@big-brain/types";
-import { formatDate } from "@big-brain/shared";
+import { formatDate, isFinishedLane } from "@big-brain/shared";
 import { ApiError } from "../errors";
 import { rememberBlob } from "../mock/blobs";
 import { people, personRef } from "../mock/fixtures";
@@ -396,6 +396,6 @@ export function mockCardLinks(refs: string[]): ChatCardLink[] {
     const p = db().projects.find((x) => x.id === card.projectId);
     const lane = db().lanes.find((l) => l.id === card.laneId);
     if (!wanted.has(card.ref.toUpperCase()) || card.archivedAt || !p || !lane || !permissionsFor(p).canSee) return [];
-    return [{ reference: card.ref, title: card.title, projectId: p.id, projectName: p.name, listName: lane.name, done: lane.done }];
+    return [{ reference: card.ref, title: card.title, projectId: p.id, projectName: p.name, listName: lane.name, done: isFinishedLane(lane) }];
   });
 }

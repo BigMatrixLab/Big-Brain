@@ -2667,3 +2667,11 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-profile--edit .bb-profile__photo .bb-avatar { width: 104px; height: 104px; font-size: 34px; }
   .bb-profile--edit .bb-profile__photo { padding: 8px; }
 }
+
+/* Phones, grouped list (project Tasks list view): the row menu sits at the top right of the row, so it never
+   wraps onto a line of its own below the chips. */
+@media (max-width: 640px) {
+  .bb-tablecard .bb-table .bb-gtable__group > tr.bb-gtable__row { position: relative; padding-right: 52px; }
+  .bb-tablecard .bb-table .bb-gtable__group > tr.bb-gtable__row > td:last-child { position: absolute; top: 6px; right: 6px; order: 0; }
+  .bb-bigcardcell, .bb-gtable__row .bb-cardcell { min-width: 0 !important; }
+}

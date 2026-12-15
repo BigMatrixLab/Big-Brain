@@ -1,3 +1,4 @@
+import { laneFinished } from "./finished";
 import { schema } from "@big-brain/db";
 import { CARD_LOOKUP_MAX, type ChatCardLink } from "@big-brain/types";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -20,7 +21,7 @@ routes.get("/v1/cards/lookup", async (c) => {
   const refs = [...new Set((c.req.query("refs") ?? "").split(",").map((r) => r.trim().toUpperCase()).filter((r) => REFERENCE.test(r)))].slice(0, CARD_LOOKUP_MAX);
   if (refs.length === 0) return c.json([] satisfies ChatCardLink[]);
   const rows = await db
-    .select({ reference: schema.cards.reference, title: schema.cards.title, projectId: schema.cards.projectId, projectName: schema.projects.name, listName: schema.lists.name, done: schema.lists.isDone })
+    .select({ reference: schema.cards.reference, title: schema.cards.title, projectId: schema.cards.projectId, projectName: schema.projects.name, listName: schema.lists.name, done: laneFinished })
     .from(schema.cards)
     .innerJoin(schema.projects, eq(schema.projects.id, schema.cards.projectId))
     .innerJoin(schema.lists, eq(schema.lists.id, schema.cards.listId))

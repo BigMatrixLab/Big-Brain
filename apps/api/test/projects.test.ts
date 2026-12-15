@@ -86,6 +86,19 @@ describe("projects: reading", () => {
     expect(detail.permissions.canEdit).toBe(true);
   });
 
+  it("counts cards in the Review lane as finished, like Done", async () => {
+    const board = await json<Board>("GET", "/api/v1/boards/brd_scriptor", { as: "usr_misbah" });
+    const lane = (name: string) => board.lanes.find((l) => l.name === name)!.id;
+    const inLane = (name: string) => board.cards.filter((c) => c.laneId === lane(name));
+    expect(inLane("Review").length).toBeGreaterThan(0);
+    expect(inLane("Review").every((c) => c.done)).toBe(true);
+    expect(inLane("Done").every((c) => c.done)).toBe(true);
+    expect(inLane("In progress").every((c) => !c.done)).toBe(true);
+    const p = await json<Project>("GET", "/api/v1/projects/prj_scriptor", { as: "usr_misbah" });
+    const unfinished = board.cards.filter((c) => !c.done).length;
+    expect(p.openCardCount).toBe(unfinished);
+  });
+
   it("lists activity and files newest first", async () => {
     const act = await json<{ items: { at: string }[] }>("GET", "/api/v1/projects/prj_scriptor/activity", { as: "usr_misbah" });
     expect(act.items.length).toBeGreaterThan(5);

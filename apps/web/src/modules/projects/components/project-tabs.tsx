@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, type CSSProperties } from "react";
 import type { CardSummary, HubItem, Project, ProjectExplorerEntry, ProjectExplorerView, ProjectFile } from "@big-brain/types";
-import { formatDateTime, formatRelative, formatShortDate, formatShortDayKey, formatTime } from "@big-brain/shared";
+import { isFinishedLane, formatDateTime, formatRelative, formatShortDate, formatShortDayKey, formatTime } from "@big-brain/shared";
 import {
   Alert,
   Button,
@@ -131,7 +131,7 @@ export function OverviewTab({ project }: { project: Project }) {
   }
 
   const total = data.cards.length;
-  const doneLanes = new Set(data.lanes.filter((l) => l.done).map((l) => l.id));
+  const doneLanes = new Set(data.lanes.filter(isFinishedLane).map((l) => l.id));
   const isDone = (c: CardSummary) => c.done || doneLanes.has(c.laneId);
   const attention = data.cards
     .filter((c) => c.dueOn && !isDone(c) && daysUntil(c.dueOn) <= 2)

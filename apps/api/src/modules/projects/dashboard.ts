@@ -1,3 +1,4 @@
+import { laneFinished } from "./finished";
 import { schema, type Db } from "@big-brain/db";
 import { dhakaToUtc } from "@big-brain/shared";
 import type { DashboardCard, DashboardEntityFilter, DashboardProject, DashboardProjectStatus, EntityId } from "@big-brain/types";
@@ -64,7 +65,7 @@ async function cardsOf(db: Db, projectIds: readonly string[]): Promise<OpenCard[
       projectId: schema.cards.projectId,
       laneName: schema.lists.name,
       dueOn: schema.cards.dueOn,
-      done: schema.lists.isDone,
+      done: laneFinished,
     })
     .from(schema.cards)
     .innerJoin(schema.lists, eq(schema.lists.id, schema.cards.listId))

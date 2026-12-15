@@ -1,6 +1,7 @@
+import { laneFinished } from "./finished";
 import { schema, type Db } from "@big-brain/db";
 import type { PersonRef, ProjectRole } from "@big-brain/types";
-import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { conflict, invalid } from "../../common/errors";
 import { loadPersonRefs } from "../../common/people";
@@ -89,7 +90,7 @@ export async function openCardsOfPerson(db: Db, userId: string, projectIds?: rea
     .where(
       and(
         eq(schema.cardAssignees.userId, userId),
-        eq(schema.lists.isDone, false),
+        sql`not ${laneFinished}`,
         isNull(schema.cards.archivedAt),
         eq(schema.projects.status, "active"),
         projectIds ? inArray(schema.cards.projectId, [...projectIds]) : undefined,

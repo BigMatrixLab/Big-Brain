@@ -3,6 +3,8 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: a card in a Review lane now counts as complete, the same as Done, in progress, overdue reminders, dashboards and profiles. Done stays the approval lane.
+- Mobile: the Tasks list view keeps each row menu at the top right on phones, and the checklist column is removed from the list (the checklist stays in the card details).
 - Writing helper: the whole model chain now stops after 24 seconds with a clear "busy" message instead of running long, and logs which model failed (status only) for `wrangler tail`.
 - Mobile: second pass over the other pages. Fund tracker filters move into a Filters sheet and its board lanes fill the screen; Filters sheets now also show on tablets where the dropdowns were hidden (People, Audit log, Document Hub); project Due soon rows keep the card title readable; smaller profile photos on phones; My salary months show net pay and status only.
 - Mobile: the Log Book grid's Weeks switch no longer overlaps the Role label on phones; the filters stack cleanly and the grid shows five weeks beside a narrower name column.

@@ -1,3 +1,4 @@
+import { isFinishedLane } from "@big-brain/shared";
 import type { ActivityEvent, CardDetail, CardSummary, EntityId, Lane, Person, Project, ProjectPermissions } from "@big-brain/types";
 import { ApiError } from "../errors";
 import { personRef } from "../mock/fixtures";
@@ -57,7 +58,7 @@ export function projectView(p: ProjectRow): Project {
   const s = db();
   const today = todayKey();
   const open = s.cards.filter((c) => c.projectId === p.id && !c.archivedAt);
-  const doneLanes = new Set(s.lanes.filter((l) => l.done).map((l) => l.id));
+  const doneLanes = new Set(s.lanes.filter(isFinishedLane).map((l) => l.id));
   const unfinished = open.filter((c) => !doneLanes.has(c.laneId));
   const me = viewer();
   return {
@@ -115,7 +116,7 @@ export function cardSummary(c: CardRow): CardSummary {
     assignees: c.assigneeIds.map(personRef),
     startOn: c.startOn,
     dueOn: c.dueOn,
-    done: lane.done,
+    done: isFinishedLane(lane),
     checklist: { done: items.filter((i) => i.done).length, total: items.length },
     commentCount: c.comments.length,
     attachmentCount: c.attachments.length,
@@ -259,7 +260,7 @@ export function mockCardsSnapshot(): MockCardSnapshot[] {
           projectId: c.projectId,
           boardId: c.boardId,
           laneName: lane.name,
-          done: lane.done,
+          done: isFinishedLane(lane),
           dueOn: c.dueOn,
           assigneeIds: [...c.assigneeIds],
           checklist: { done: items.filter((i) => i.done).length, total: items.length },

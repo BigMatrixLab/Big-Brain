@@ -1,5 +1,6 @@
 "use client";
 
+import { isFinishedLane } from "@big-brain/shared";
 import Link from "next/link";
 import type { AnchorHTMLAttributes } from "react";
 import { AlarmClock, BookOpen, Calendar, CircleCheck, FileText, History, LayoutDashboard, ListChecks, MessageSquare, ScrollText, Settings, SquareKanban, UserCheck, Users, Wallet } from "lucide-react";
@@ -93,14 +94,14 @@ export function ProjectHeader({ project, current }: { project: Project; current:
  * Without a board it falls back to the project's own counts.
  */
 export function ProjectStats({ project, board }: { project: Project; board: Board | null }) {
-  const doneLanes = new Set((board?.lanes ?? []).filter((l) => l.done).map((l) => l.id));
+  const doneLanes = new Set((board?.lanes ?? []).filter(isFinishedLane).map((l) => l.id));
   const cards = board?.cards ?? [];
   const isDone = (c: CardSummary) => c.done || doneLanes.has(c.laneId);
   const total = cards.length;
   const done = cards.filter(isDone).length;
   const open = board ? total - done : project.openCardCount;
   const overdue = board ? cards.filter((c) => !isDone(c) && c.dueOn !== null && daysUntil(c.dueOn) < 0).length : project.overdueCardCount;
-  const openLanes = (board?.lanes ?? []).filter((l) => !l.done);
+  const openLanes = (board?.lanes ?? []).filter((l) => !isFinishedLane(l));
   // Open cards that are the viewer's, and open cards nobody owns yet. The Team section below already lists the people.
   const { viewer } = useViewer();
   const openCards = cards.filter((c) => !isDone(c));

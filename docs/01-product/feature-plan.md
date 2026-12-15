@@ -475,6 +475,7 @@ One dashboard covers both entities, with an entity filter (All, Company, Lab) an
 
 - Active projects with status, Leads and Overseer
 - Overdue cards per project
+- A card counts as finished when it sits in the Done lane or in a lane whose name contains "Review". Finished cards are not overdue, not "open" in counts and progress, and not listed as open work on a profile. Done stays the approval lane: it alone records who completed the card.
 - This week's Log Book status, with missing weeks in red
 - Upcoming meetings
 - Team members and their roles
