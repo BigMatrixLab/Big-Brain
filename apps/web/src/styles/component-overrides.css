@@ -1345,11 +1345,11 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-chart > :not(.bb-sr):has(+ .bb-sr + .bb-chart__toggle) { margin-bottom: var(--bb-gap, 6px) !important; }
 
 /* Notification rows: inline actions (Mark read) at the row's end, centred. */
-.bb-notif:has(> .bb-notif__actions--end) { align-items: center; }
-.bb-notif__actions.bb-notif__actions--end { flex: none; margin: 0 0 0 auto; align-self: center; }
+.bb-notif:has(> .bb-notif__actions--end) { align-items: center; flex-wrap: nowrap; }
+.bb-notif__actions.bb-notif__actions--end { flex: none; margin: 0 0 0 auto; align-self: center; width: auto; }
 @media (max-width: 479px) {
-  .bb-notif:has(> .bb-notif__actions--end) { flex-wrap: wrap; }
-  .bb-notif__actions.bb-notif__actions--end { width: 100%; justify-content: flex-end; }
+  /* Phones: a quiet action shrinks to its icon (see NotificationFeed), so it stays at the row's end. */
+  .bb-notif__actions.bb-notif__actions--end { margin-right: 14px; }
 }
 
 /* FUI stat cards that need attention: no tape on the left; the frame's own

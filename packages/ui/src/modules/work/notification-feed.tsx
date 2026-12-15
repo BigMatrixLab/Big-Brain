@@ -353,8 +353,10 @@ function NotificationRow({ item, now, onOpen, onAction, busyAction, renderActor 
               busyLabel={`${action.label}...`}
               disabled={Boolean(busyAction) && busyAction !== action.id}
               onClick={() => onAction(action)}
+              aria-label={action.label}
             >
-              {action.label}
+              {/* Phones: a quiet action with an icon shrinks to the icon, so the row stays one line tall. */}
+              {action.icon && !action.primary ? <span className="max-sm:sr-only">{action.label}</span> : action.label}
             </Button>
           ))}
         </div>

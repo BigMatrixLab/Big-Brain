@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Mobile: notification rows stay one line tall on phones; Mark read is a check button at the row's end.
 - Mobile: Audit log and People keep search and one Filters button on phones, with the dropdowns and dates in a sheet.
 - Mobile: Approvals rows keep Approve and a More menu on one line; the Document Hub's waiting requests use the full width with Issue and Decline below, and its pickers move into a Filters sheet beside the search box.
 - Mobile: the top bar on phones gives the page title more room. The Company/Lab filter is an icon (with a dot when one is picked) and the buttons sit closer, so titles like "Expense requests" no longer cut off.
