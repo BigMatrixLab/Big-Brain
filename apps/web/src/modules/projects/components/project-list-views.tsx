@@ -44,7 +44,6 @@ function Overdue({ count }: { count: number }) {
   );
 }
 
-const ROLE_WORD: Record<NonNullable<Project["myRole"]>, string> = { lead: "You lead", overseer: "You oversee", member: "Member" };
 
 /**
  * One project as a card: the name on the header band with its overdue state,
@@ -60,7 +59,6 @@ export function ProjectCard({ project }: { project: Project }) {
   const info = [
     project.entityIds.includes("solutions") ? "Company" : null,
     project.entityIds.includes("lab") ? "Lab" : null,
-    project.myRole ? ROLE_WORD[project.myRole] : null,
     project.status === "archived" ? "Archived" : null,
   ]
     .filter(Boolean)
