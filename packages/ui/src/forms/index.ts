@@ -18,4 +18,5 @@ export { SearchField, type SearchFieldProps } from "./search-field";
 export { MoneyField, type BudgetRemaining, type MoneyFieldProps } from "./money-field";
 export { amountInWords } from "./money-words";
 export { DateField, type DateFieldProps, type DateQuickPick } from "./date-field";
+export { DateCalendar, type DateCalendarProps } from "./date-calendar";
 export { DurationField, formatDuration, type DurationFieldProps } from "./duration-field";

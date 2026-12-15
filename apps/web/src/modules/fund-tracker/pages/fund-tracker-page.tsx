@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Columns3, List, Plus, Undo2, UserCog } from "lucide-react";
-import type { FundOpportunity } from "@big-brain/types";
+import type { FundOpportunity, Person, PersonRef } from "@big-brain/types";
 import { dhakaDayKey, FUND_STAGE_HINT, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
 import { Button, EmptyState, type KanbanCardData, KanbanLane, type KanbanLaneAction, type KanbanLaneRef, Note, SegmentedControl, useLaneReorder, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -18,8 +18,9 @@ import { AccessDialog } from "../components/access-dialog";
 import { ApproveModal, RejectModal } from "../components/decision-modals";
 import { OpportunityFormModal } from "../components/opportunity-form-modal";
 import { OpportunitySheet } from "../components/opportunity-sheet";
-import { boardCard, filterCalls, isFiltered, NO_CALL_FILTERS, TrackerFilters, TrackerStats, TrackerTable, type CallFilters } from "../components/tracker-views";
-import { byLane, laneTotal, summarize } from "../lib/tracker-view";
+import { TrackerList, type CallEdit } from "../components/tracker-list";
+import { boardCard, filterCalls, NO_CALL_FILTERS, TrackerFilters, TrackerStats, type CallFilters } from "../components/tracker-views";
+import { byLane, laneTotal, opportunityDraft, opportunityInput, summarize, type OpportunityDraft } from "../lib/tracker-view";
 import { useAppearance } from "@/shared/theme/theme-provider";
 import { useQueryParams } from "@/shared/nav/use-query-params";
 
@@ -37,7 +38,7 @@ function TrackerNoAccess() {
   return <NoAccess>The Fund tracker is for Superadmins and the people they give it to. Ask a Superadmin if you need it.</NoAccess>;
 }
 
-type View = "board" | "table";
+type View = "board" | "list";
 const VIEW_KEY = "bb.fundTracker.view";
 const LANES_KEY = "bb.fundTracker.lanes";
 type FundStage = (typeof FUND_STAGES)[number];
@@ -55,7 +56,9 @@ function readLaneOrder(): FundStage[] {
 
 function readView(): View {
   try {
-    return globalThis.localStorage?.getItem(VIEW_KEY) === "table" ? "table" : "board";
+    // "table" is the view this replaced: people who chose it get the list.
+    const saved = globalThis.localStorage?.getItem(VIEW_KEY);
+    return saved === "list" || saved === "table" ? "list" : "board";
   } catch {
     return "board";
   }
@@ -92,7 +95,6 @@ function Tracker() {
 
   const cards = useMemo(() => (board.status === "ready" ? board.data : []), [board.status, board.data]);
   const [filters, setFilters] = useState<CallFilters>(NO_CALL_FILTERS);
-  const filtered = isFiltered(filters);
   // Filters narrow the board and the table; the KPI cards always count every call.
   const shown = useMemo(() => filterCalls(cards, filters), [cards, filters]);
   const lanes = byLane(shown);
@@ -128,6 +130,40 @@ function Tracker() {
   const summary = summarize(cards, today);
 
   const replace = (updated: FundOpportunity) => board.setData((rows) => [...rows.filter((r) => r.id !== updated.id), updated]);
+
+  // The list's owner and team pickers offer active people, as the call form does.
+  const people = useResource(() => (view === "list" ? api.people.list().then((list) => list.filter((p) => p.status === "active")) : Promise.resolve<Person[]>([])), [view]);
+  /** Edits in flight per call, so an older answer does not undo a newer change made in the list. */
+  const pendingEdits = useRef(new Map<string, number>());
+
+  /** An owner, team or deadline change from the list. Optimistic; on error the call goes back and says so. */
+  const editCall = async (card: FundOpportunity, edit: CallEdit) => {
+    const draft: OpportunityDraft = { ...opportunityDraft(card, ""), ...edit };
+    const input = opportunityInput(draft);
+    const known = people.status === "ready" ? people.data : [];
+    const personRef = (id: string): PersonRef | null => {
+      const p = known.find((x) => x.id === id) ?? [card.owner, ...card.assignees].find((x) => x?.id === id);
+      return p ? { id: p.id, name: p.name, role: p.role, avatarUrl: p.avatarUrl } : null;
+    };
+    replace({
+      ...card,
+      closesOn: input.closesOn ?? null,
+      owner: input.ownerId ? personRef(input.ownerId) : null,
+      assignees: (input.assigneeIds ?? []).flatMap((id) => personRef(id) ?? []),
+    });
+    const counts = pendingEdits.current;
+    counts.set(card.id, (counts.get(card.id) ?? 0) + 1);
+    try {
+      const saved = await api.fundTracker.update(card.id, input);
+      const left = (counts.get(card.id) ?? 1) - 1;
+      counts.set(card.id, left);
+      if (left === 0) replace(saved);
+    } catch (error) {
+      counts.set(card.id, (counts.get(card.id) ?? 1) - 1);
+      replace(card);
+      toast({ tone: "danger", title: `${card.title} not saved`, description: error instanceof Error ? error.message : "Try again in a moment." });
+    }
+  };
 
   const move = async (cardId: string, toLane: string, index: number) => {
     const card = cards.find((c) => c.id === cardId);
@@ -218,7 +254,7 @@ function Tracker() {
                 onValueChange={changeView}
                 options={[
                   { value: "board", label: "Board", icon: Columns3 },
-                  { value: "table", label: "Table", icon: List },
+                  { value: "list", label: "List", icon: List },
                 ]}
               />
             }
@@ -236,8 +272,17 @@ function Tracker() {
             >
               Add a grant, fellowship or tender you might apply for, then move it along as the application goes.
             </EmptyState>
-          ) : view === "table" ? (
-            <TrackerTable cards={shown} loading={board.status === "loading"} today={today} onOpen={(c) => openCard(c.id)} filtered={filtered} onClearFilters={() => setFilters(NO_CALL_FILTERS)} />
+          ) : view === "list" ? (
+            <TrackerList
+              lanes={lanes}
+              order={laneOrder}
+              loading={board.status === "loading"}
+              today={today}
+              people={people.status === "ready" ? people.data : []}
+              onOpen={openCard}
+              onEdit={(card, edit) => void editCall(card, edit)}
+              onMove={(card, stage) => void move(card.id, stage, lanes[stage].filter((c) => c.id !== card.id).length)}
+            />
           ) : fui ? (
             // FUI: the project board's lane row, without lane hints.
             <div

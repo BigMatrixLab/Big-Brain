@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Banknote, CalendarClock, CircleCheck, CircleDashed, CircleX, Clock, Landmark, Search, SearchX, Send, Target, X, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarClock, CircleCheck, CircleDashed, CircleX, Clock, Landmark, Search, Send, Target, X, type LucideIcon } from "lucide-react";
 import type { FundOpportunity, FundOpportunityStage, FundOpportunityType } from "@big-brain/types";
 import { deadlineState, dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
 import type { ReactNode } from "react";
-import { Avatar, Button, EmptyState, MiniRanks, MiniSplit, SearchField, Select, StatCard, StatusTag, Table, type KanbanCardData, type StatusTone, type TableColumn } from "@big-brain/ui";
+import { Button, MiniRanks, MiniSplit, SearchField, Select, StatCard, StatusTag, type KanbanCardData, type StatusTone } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
-import { PersonLink } from "@/shared/people/person-link";
 import type { TrackerSummary } from "../lib/tracker-view";
 
 /*
  * The Fund tracker's views, for both themes: the KPI row, the board card as on a project board,
- * and the table view.
+ * and the list view's cells.
  */
 
 const TYPE_COLOR: Record<FundOpportunityType, string> = {
@@ -29,7 +28,7 @@ const ENTITY_COLOR = { lab: "var(--chart-5)", solutions: "var(--accent)" } as co
 export const STAGE_TONE: Record<FundOpportunityStage, StatusTone> = { found: "neutral", applying: "amber", applied: "signal", approved: "done", rejected: "red" };
 export const STAGE_ICON: Record<FundOpportunityStage, LucideIcon> = { found: Search, applying: CircleDashed, applied: Send, approved: CircleCheck, rejected: CircleX };
 
-const entityName = (c: FundOpportunity) => (c.entityId === "lab" ? "Lab" : "Company");
+export const entityName = (c: FundOpportunity) => (c.entityId === "lab" ? "Lab" : "Company");
 
 /** Everyone on a call for the card avatars: the owner first, then the assignees. */
 export function team(c: FundOpportunity) {
@@ -208,8 +207,8 @@ export function TrackerStats({ cards, summary, loading, today }: { cards: readon
   );
 }
 
-/** Deadline, applied date or decision, for the table. */
-function DateCell({ c, today }: { c: FundOpportunity; today: string }) {
+/** Deadline, applied date or decision, for the list. */
+export function DateCell({ c, today }: { c: FundOpportunity; today: string }) {
   if (c.stage === "approved" || c.stage === "rejected") return <CardOutcome card={c} />;
   if (c.stage === "applied") return c.appliedOn ? <span className="whitespace-nowrap">Applied {formatDayKey(c.appliedOn)}</span> : <span className="bb-muted">Applied</span>;
   if (!c.closesOn) return <span className="bb-muted">No deadline</span>;
@@ -260,7 +259,7 @@ export function TrackerFilters({
   onChange: (next: CallFilters) => void;
   /** Calls left after filtering. */
   shown: number;
-  /** The Board / Table switch. */
+  /** The Board / List switch. */
   view: ReactNode;
 }) {
   const owners = [...new Map(cards.flatMap((c) => [...(c.owner ? [c.owner] : []), ...c.assignees]).map((p) => [p.id, p.name])).entries()]
@@ -297,7 +296,7 @@ export function TrackerFilters({
         />
         <div className="col-span-2 flex justify-end lg:col-span-1">{view}</div>
       </div>
-      {/* Only while filtering, so the filters sit close to the board or table otherwise. */}
+      {/* Only while filtering, so the filters sit close to the board or list otherwise. */}
       <p className="bb-sr" aria-live="polite">
         {filtered ? `${shown} of ${cards.length} ${cards.length === 1 ? "call" : "calls"} match` : ""}
       </p>
@@ -311,101 +310,5 @@ export function TrackerFilters({
         </div>
       ) : null}
     </div>
-  );
-}
-
-const STAGE_ORDER = Object.fromEntries(FUND_STAGES.map((s, i) => [s, i])) as Record<FundOpportunityStage, number>;
-
-/** Every call in one table card: stage, type, entity, amount, deadline and owner. A row opens the call. */
-export function TrackerTable({
-  cards,
-  loading,
-  today,
-  onOpen,
-  filtered = false,
-  onClearFilters,
-}: {
-  cards: readonly FundOpportunity[];
-  loading: boolean;
-  today: string;
-  onOpen: (c: FundOpportunity) => void;
-  filtered?: boolean;
-  onClearFilters?: () => void;
-}) {
-  const total = cards.reduce((n, c) => n + c.amountPoisha, 0);
-  const columns: TableColumn<FundOpportunity>[] = [
-    {
-      id: "title",
-      header: "Call",
-      sortValue: (c) => c.title.toLowerCase(),
-      firstSortDirection: "ascending",
-      cell: (c) => (
-        <span className="flex min-w-[14rem] flex-col">
-          <span className="text-text">{c.title}</span>
-          <span className="bb-muted type-meta">{c.funder}</span>
-        </span>
-      ),
-    },
-    { id: "stage", header: "Stage", sortValue: (c) => STAGE_ORDER[c.stage], cell: (c) => <StatusTag tone={STAGE_TONE[c.stage]} icon={STAGE_ICON[c.stage]}>{FUND_STAGE_LABEL[c.stage]}</StatusTag> },
-    { id: "type", header: "Type", sortValue: (c) => c.type, cell: (c) => <span className="whitespace-nowrap">{FUND_OPPORTUNITY_TYPE_LABEL[c.type]}</span> },
-    { id: "entity", header: "Entity", sortValue: (c) => c.entityId, cell: entityName },
-    { id: "amount", header: "Expected", numeric: true, sortValue: (c) => c.amountPoisha, cell: (c) => formatTaka(c.amountPoisha) },
-    { id: "date", header: "Deadline or decision", sortValue: (c) => c.closesOn ?? c.appliedOn ?? "", cell: (c) => <DateCell c={c} today={today} /> },
-    {
-      id: "owner",
-      header: "Owner",
-      sortValue: (c) => c.owner?.name ?? "",
-      cell: (c) =>
-        c.owner ? (
-          <span className="inline-flex items-center gap-2 whitespace-nowrap">
-            <Avatar name={c.owner.name} color={c.owner.role.color} src={c.owner.avatarUrl} size="sm" />
-            <PersonLink person={c.owner} colored />
-          </span>
-        ) : (
-          <span className="bb-muted">Nobody</span>
-        ),
-    },
-    {
-      id: "assignees",
-      header: "Assignees",
-      sortValue: (c) => c.assignees.length,
-      cell: (c) =>
-        c.assignees.length === 0 ? (
-          <span className="bb-muted">None</span>
-        ) : (
-          // Relative, so the screen-reader names stay inside the cell (and the table's scroll), not out past the window.
-          <span className="bb-avatars relative" title={c.assignees.map((p) => p.name).join(", ")}>
-            <span className="bb-sr">{c.assignees.map((p) => p.name).join(", ")}</span>
-            {c.assignees.slice(0, 3).map((p) => (
-              <Avatar key={p.id} name={p.name} color={p.role.color} src={p.avatarUrl} size="sm" aria-hidden />
-            ))}
-            {c.assignees.length > 3 ? <span className="bb-muted type-meta ml-1" aria-hidden>+{c.assignees.length - 3}</span> : null}
-          </span>
-        ),
-    },
-  ];
-  return (
-    <Table
-      caption="Funding calls"
-      columns={columns}
-      rows={[...cards].sort((a, b) => STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage] || a.position - b.position)}
-      getRowId={(c) => c.id}
-      onRowClick={onOpen}
-      status={loading ? "loading" : "ready"}
-      loadingRows={6}
-      meta={loading ? undefined : `${cards.length} ${cards.length === 1 ? "call" : "calls"} · ${formatTakaCompact(total)} expected`}
-      // Standard's card head, like the other table cards (FUI names the card from the caption and meta).
-      title="Funding calls"
-      titleMeta={loading ? undefined : `${cards.length} ${cards.length === 1 ? "call" : "calls"} · ${formatTakaCompact(total)} expected`}
-      empty={
-        filtered ? (
-          <EmptyState icon={SearchX} title="No calls match these filters" action={onClearFilters ? <Button icon={X} onClick={onClearFilters}>Clear filters</Button> : undefined}>
-            Try another search, stage, type or person.
-          </EmptyState>
-        ) : (
-          <EmptyState icon={Landmark} title="No funding calls yet">Add a grant, fellowship or tender you might apply for.</EmptyState>
-        )
-      }
-    />
   );
 }

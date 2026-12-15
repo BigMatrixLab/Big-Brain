@@ -3,17 +3,20 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Archive, ChevronLeft, ChevronRight, ListChecks, Pencil } from "lucide-react";
+import { Archive, ChevronLeft, ChevronRight, Columns3, List, ListChecks, Pencil } from "lucide-react";
 import { ApiError } from "@big-brain/api-client";
-import type { Board, CardDetail, CardSummary } from "@big-brain/types";
-import { Alert, KanbanLane, LoadingRegion, Skeleton, useLaneReorder, useToast, type KanbanLaneAction } from "@big-brain/ui";
+import type { Board, CardDetail, CardSummary, CardUpdateInput } from "@big-brain/types";
+import { Alert, KanbanLane, LoadingRegion, SegmentedControl, Skeleton, useLaneReorder, useToast, type KanbanLaneAction } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
+import { useStoredValue } from "@/shell/storage";
 import { AddLane, BoardFilterBar, LaneDialog, type LaneDialogMode } from "../components/board-parts";
+import { BoardList } from "../components/board-list";
 import { ProjectHeader } from "../components/project-hero";
 import { CardSheet } from "../components/card-sheet";
 import {
@@ -30,6 +33,11 @@ import {
 } from "../lib/board";
 
 const CRUMBS = [{ label: "Projects", href: routes.projects }];
+
+/** Board (lanes side by side) or List (a group per lane); the choice is kept in this browser. */
+type BoardLayout = "board" | "list";
+const LAYOUT_KEY = "bb.projects.board.view";
+const parseLayout = (raw: string | null): BoardLayout => (raw === "list" ? "list" : "board");
 
 
 /** HANDOFF page 10: `/projects/board/?id=<project>&board=<board>&card=<ref>`. */
@@ -50,7 +58,7 @@ export default function BoardPage() {
   if (board.status === "error") {
     return (
       <>
-        <PageHeader title="Board" breadcrumbs={CRUMBS} />
+        <PageHeader title="Tasks" breadcrumbs={CRUMBS} />
         <PageError error={board.error} onRetry={board.reload} title="Could not load the board" />
       </>
     );
@@ -69,7 +77,7 @@ export default function BoardPage() {
 function BoardSkeleton() {
   return (
     <>
-      <PageHeader title="Board" breadcrumbs={CRUMBS} compact />
+      <PageHeader title="Tasks" breadcrumbs={CRUMBS} compact />
       <LoadingRegion label="Loading the board" className="flex flex-col gap-3">
         <div className="flex gap-2">
           <Skeleton shape="block" width={240} height={36} />
@@ -105,12 +113,22 @@ function BoardView({
   const [filters, setFilters] = useState<BoardFilters>(() => ({ ...NO_FILTERS, due: parseDueFilter(filterParam) }));
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [laneDialog, setLaneDialog] = useState<{ laneId: string; mode: LaneDialogMode } | null>(null);
+  const [layout, setLayout] = useStoredValue<BoardLayout>(LAYOUT_KEY, parseLayout, "board");
   const latest = useRef(board);
   latest.current = board;
+  /** Saves in flight per card, so an older answer does not undo a newer change made in the list. */
+  const pending = useRef(new Map<string, number>());
 
   const project = board.project;
   const fullProject = useResource(() => api.projects.get(project.id), [project.id]);
   const canEdit = project.permissions.canEdit;
+  // The list's assignee picker leaves out deactivated members, as the card sheet does.
+  const leave = useLeaveWarnings({
+    people: [],
+    day: null,
+    alsoCheck: project.members.map((m) => m.person.id),
+    enabled: canEdit && layout === "list",
+  });
   const filtering = hasFilters(filters);
   const visible = useMemo(() => board.cards.filter((c) => matchesFilters(c, filters)), [board.cards, filters]);
   const refs = laneRefs(board.lanes, visible);
@@ -157,6 +175,29 @@ function BoardView({
       });
       return false;
     }
+  };
+
+  /** A change from the list (assignees, labels, due date). Optimistic, like moves; on error the card goes back. */
+  const saveCard = async (card: CardSummary, input: CardUpdateInput) => {
+    const before = latest.current.cards.find((c) => c.id === card.id);
+    setBoard((b) => ({ ...b, cards: b.cards.map((c) => (c.id === card.id ? patchCard(c, input, b) : c)) }));
+    pending.current.set(card.id, (pending.current.get(card.id) ?? 0) + 1);
+    try {
+      const next = await api.projects.updateCard(card.id, input);
+      const left = (pending.current.get(card.id) ?? 1) - 1;
+      pending.current.set(card.id, left);
+      if (left === 0 && latest.current.cards.some((c) => c.id === next.id)) replaceCard(next);
+    } catch (err) {
+      pending.current.set(card.id, (pending.current.get(card.id) ?? 1) - 1);
+      if (before) setBoard((b) => ({ ...b, cards: b.cards.map((c) => (c.id === card.id ? before : c)) }));
+      toast({ tone: "danger", title: `${card.ref} not saved`, description: err instanceof Error ? err.message : "Try again in a moment." });
+    }
+  };
+
+  const moveFromList = async (card: CardSummary, laneId: string) => {
+    const lane = board.lanes.find((l) => l.id === laneId);
+    const moved = await moveCard(card.id, laneId, board.cards.filter((c) => c.laneId === laneId && c.id !== card.id).length);
+    if (moved && lane) toast({ title: `Moved ${card.ref} to ${lane.name}` });
   };
 
   const onMove = (cardId: string, laneId: string, visibleIndex: number) => {
@@ -268,7 +309,7 @@ function BoardView({
       {fullProject.status === "ready" ? (
         <ProjectHeader project={fullProject.data} current="board" />
       ) : (
-        <PageHeader title={project.name} navTitle="Board" breadcrumbs={[...CRUMBS, { label: project.name, href: routes.project(project.id) }]} />
+        <PageHeader title={project.name} navTitle="Tasks" breadcrumbs={[...CRUMBS, { label: project.name, href: routes.project(project.id) }]} />
       )}
       <div className="flex flex-col gap-3">
         <BoardFilterBar
@@ -278,7 +319,21 @@ function BoardView({
           viewerId={viewer.id}
           shown={visible.length}
           total={board.cards.length}
-          actions={canEdit ? <AddLane onAdd={addLane} /> : undefined}
+          actions={
+            <>
+              <SegmentedControl<BoardLayout>
+                label="View"
+                size="sm"
+                value={layout}
+                onValueChange={setLayout}
+                options={[
+                  { value: "board", label: "Board", icon: Columns3 },
+                  { value: "list", label: "List", icon: List },
+                ]}
+              />
+              {canEdit ? <AddLane onAdd={addLane} /> : null}
+            </>
+          }
         />
         {project.status === "archived" ? (
           <Alert tone="attention" icon={Archive} title="This project is archived">
@@ -286,36 +341,50 @@ function BoardView({
           </Alert>
         ) : null}
 
-        <div
-          className="bb-boardrow -mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto overflow-y-hidden px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-8 md:snap-none md:px-8"
-          role="region"
-          aria-label={`${project.name} lanes`}
-          {...laneReorder.rowProps}
-        >
-          {laneReorder.withGap(
-            board.lanes.map((lane, i) => ({
-              id: lane.id,
-              node: (
-                <KanbanLane
-                  key={lane.id}
-                  className="max-w-[calc(100vw-48px)] snap-start"
-                  {...laneReorder.laneProps(lane.id)}
-                  lane={lane}
-                  cards={visible.filter((c) => c.laneId === lane.id).map(toKanbanCard)}
-                  lanes={refs}
-                  onMove={canEdit ? onMove : undefined}
-                  onOpenCard={openCard}
-                  selectedCardId={selected?.id}
-                  onAddCard={canEdit ? addCard : undefined}
-                  collapsed={collapsed[lane.id]}
-                  onCollapsedChange={(value) => setCollapsed((c) => ({ ...c, [lane.id]: value }))}
-                  actions={laneActions(i)}
-                  onAction={onLaneAction}
-                />
-              ),
-            })),
-          )}
-        </div>
+        {layout === "list" ? (
+          <BoardList
+            board={board}
+            cards={visible}
+            canEdit={canEdit}
+            selectedId={selected?.id}
+            hiddenIds={leave.inactiveIds}
+            onOpen={openCard}
+            onSave={(card, input) => void saveCard(card, input)}
+            onMove={(card, laneId) => void moveFromList(card, laneId)}
+            onAddCard={addCard}
+          />
+        ) : (
+          <div
+            className="bb-boardrow -mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto overflow-y-hidden px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-8 md:snap-none md:px-8"
+            role="region"
+            aria-label={`${project.name} lanes`}
+            {...laneReorder.rowProps}
+          >
+            {laneReorder.withGap(
+              board.lanes.map((lane, i) => ({
+                id: lane.id,
+                node: (
+                  <KanbanLane
+                    key={lane.id}
+                    className="max-w-[calc(100vw-48px)] snap-start"
+                    {...laneReorder.laneProps(lane.id)}
+                    lane={lane}
+                    cards={visible.filter((c) => c.laneId === lane.id).map(toKanbanCard)}
+                    lanes={refs}
+                    onMove={canEdit ? onMove : undefined}
+                    onOpenCard={openCard}
+                    selectedCardId={selected?.id}
+                    onAddCard={canEdit ? addCard : undefined}
+                    collapsed={collapsed[lane.id]}
+                    onCollapsedChange={(value) => setCollapsed((c) => ({ ...c, [lane.id]: value }))}
+                    actions={laneActions(i)}
+                    onAction={onLaneAction}
+                  />
+                ),
+              })),
+            )}
+          </div>
+        )}
       </div>
 
       {cardParam ? (
@@ -350,6 +419,20 @@ function BoardView({
       ) : null}
     </>
   );
+}
+
+/** The card as it will be once `input` saves, for the list's optimistic edits. */
+function patchCard(card: CardSummary, input: CardUpdateInput, board: Board): CardSummary {
+  const next = { ...card };
+  if (input.assigneeIds) {
+    next.assignees = input.assigneeIds.flatMap((id) => {
+      const person = board.project.members.find((m) => m.person.id === id)?.person ?? card.assignees.find((a) => a.id === id);
+      return person ? [person] : [];
+    });
+  }
+  if (input.labelIds) next.labels = input.labelIds.flatMap((id) => board.labels.filter((l) => l.id === id));
+  if (input.dueOn !== undefined) next.dueOn = input.dueOn;
+  return next;
 }
 
 /** The CardSummary fields of a card, so a CardDetail does not bloat the board. */
