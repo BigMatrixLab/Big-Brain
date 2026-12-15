@@ -347,13 +347,13 @@ function TeamLogBook() {
       {/* Same split as the Dashboard: the side card takes one third, as wide as Team. */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <Panel className="lg:col-span-2" title="People by week" icon={Users} meta={scope}>
-          <div className="bb-gridtools mb-4 flex flex-wrap items-end gap-3">
+          <div className="bb-gridtools mb-4 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
             {/* Same structure as Role and Search (a bb-field with its label), so the labels and controls line up. */}
-            <div className="bb-field">
+            <div className="bb-field justify-self-start">
               <span className="bb-label" aria-hidden>
                 Weeks
               </span>
-              <SegmentedControl<Range> label="Weeks shown" value={range} onValueChange={setRange} options={RANGE_OPTIONS} />
+              <SegmentedControl<Range> label="Weeks shown" size="sm" value={range} onValueChange={setRange} options={RANGE_OPTIONS} />
             </div>
             <Select
               label="Role"
@@ -373,7 +373,7 @@ function TeamLogBook() {
             weeks={matrixWeeks}
             people={rows.map(toMatrixPerson)}
             status={data ? "ready" : "loading"}
-            nameWidth="clamp(120px, 34vw, 190px)"
+            nameWidth="clamp(104px, 30vw, 190px)"
             renderName={(p) => <PersonLink person={{ id: p.id, name: p.name }} />}
             onCellActivate={(person, week, state) => {
               if (state === "future" || state === "exempt") return;
