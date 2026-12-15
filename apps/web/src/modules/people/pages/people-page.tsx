@@ -264,7 +264,7 @@ function People() {
           </label>
           <SearchField id="people-search" label="Search people" placeholder="Name, email or title" value={search} onValueChange={setSearch} className="w-full" />
           </div>
-          <FilterSheet activeCount={[filters.roleId, filters.level, filters.status].filter(Boolean).length} onClear={clearFilters}>
+          <FilterSheet className="md:hidden" activeCount={[filters.roleId, filters.level, filters.status].filter(Boolean).length} onClear={clearFilters}>
             <div className="flex flex-col gap-3">{filterFields}</div>
           </FilterSheet>
         </div>

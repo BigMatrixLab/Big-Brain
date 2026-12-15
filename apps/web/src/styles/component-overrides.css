@@ -2654,3 +2654,16 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-projcard .bb-projfig { padding: 6px 8px; }
   .bb-projcard .bb-projfig dd { font-size: 20px; line-height: 24px; }
 }
+
+/* Phones: a smaller profile photo, and no date range crowding the Grant details heading. */
+@media (max-width: 639px) {
+  .bb-profile:not(.bb-profile--edit) .bb-profile__photo .bb-avatar { width: 84px; height: 84px; font-size: 28px; }
+  .bb-grant .bb-panel__meta { display: none !important; }
+  [data-theme] [aria-label="Fund tracker board"] > * > .bb-lane { width: 100%; }
+}
+
+/* Phones: the Settings profile photo is smaller. */
+@media (max-width: 639px) {
+  .bb-profile--edit .bb-profile__photo .bb-avatar { width: 104px; height: 104px; font-size: 34px; }
+  .bb-profile--edit .bb-profile__photo { padding: 8px; }
+}

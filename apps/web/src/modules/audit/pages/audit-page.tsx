@@ -135,7 +135,7 @@ function AuditLog() {
           </label>
           <SearchField id="audit-search" label="Search the audit log" placeholder="Name, target or IP" defaultValue="" onSearch={setSearch} className="w-full" />
           </div>
-          <FilterSheet activeCount={[filters.actorId, filters.action, filters.from, filters.to].filter(Boolean).length} onClear={clearFilters}>
+          <FilterSheet className="md:hidden" activeCount={[filters.actorId, filters.action, filters.from, filters.to].filter(Boolean).length} onClear={clearFilters}>
             <div className="flex flex-col gap-3">{filterFields}</div>
           </FilterSheet>
         </div>

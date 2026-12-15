@@ -14,8 +14,8 @@ import { monthLabel, salaryTotals, salaryYears } from "../lib/finance-view";
 
 const columns: TableColumn<SalaryMonth>[] = [
   { id: "month", header: "Month", sortValue: (m) => m.month, firstSortDirection: "descending", cell: (m) => <span className="whitespace-nowrap font-semibold text-text">{monthLabel(m.month)}</span> },
-  { id: "gross", header: "Gross", numeric: true, sortValue: (m) => m.grossPoisha, cell: (m) => formatTaka(m.grossPoisha) },
-  { id: "deductions", header: "Deductions", numeric: true, sortValue: (m) => m.deductionsPoisha, cell: (m) => formatTaka(m.deductionsPoisha) },
+  { id: "gross", header: "Gross", numeric: true, cellClassName: "max-sm:hidden", sortValue: (m) => m.grossPoisha, cell: (m) => formatTaka(m.grossPoisha) },
+  { id: "deductions", header: "Deductions", numeric: true, cellClassName: "max-sm:hidden", sortValue: (m) => m.deductionsPoisha, cell: (m) => formatTaka(m.deductionsPoisha) },
   { id: "net", header: "Net pay", numeric: true, sortValue: (m) => m.netPoisha, cell: (m) => <span className="font-semibold">{formatTaka(m.netPoisha)}</span> },
   {
     id: "status",

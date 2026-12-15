@@ -168,7 +168,7 @@ export function OverviewTab({ project }: { project: Project }) {
                       href={routes.board(project.id, card.ref)}
                       className={cx(ROW_LINK, due.overdue ? "is-overdue" : "is-due-soon", "flex-wrap")}
                     >
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
                         <span className="bb-row__title type-ui truncate">
                           <span className="font-semibold">{card.title}</span>
                         </span>

@@ -429,7 +429,7 @@ function DocumentHub() {
                   shortcut="/"
                 />
               </div>
-              <FilterSheet activeCount={sheetCount} onClear={clear}>
+              <FilterSheet className="md:hidden" activeCount={sheetCount} onClear={clear}>
                 <div className="flex flex-col gap-3">
                   <Select
                     label="View"

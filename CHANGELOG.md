@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Mobile: second pass over the other pages. Fund tracker filters move into a Filters sheet and its board lanes fill the screen; Filters sheets now also show on tablets where the dropdowns were hidden (People, Audit log, Document Hub); project Due soon rows keep the card title readable; smaller profile photos on phones; My salary months show net pay and status only.
 - Mobile: the Log Book grid's Weeks switch no longer overlaps the Role label on phones; the filters stack cleanly and the grid shows five weeks beside a narrower name column.
 - Projects: a project card names only its entity (Company, Lab), no longer "Member", "You lead" or "You oversee".
 - Chat: the New message and New channel buttons above the list are gone. Start a message with the + beside Direct messages; new channels use the + beside each category, as before.

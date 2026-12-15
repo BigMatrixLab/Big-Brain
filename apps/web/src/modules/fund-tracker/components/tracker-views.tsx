@@ -5,7 +5,7 @@ import { Banknote, CalendarClock, CircleCheck, CircleDashed, CircleX, Clock, Lan
 import type { FundOpportunity, FundOpportunityStage, FundOpportunityType } from "@big-brain/types";
 import { deadlineState, dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
 import type { ReactNode } from "react";
-import { Button, MiniRanks, MiniSplit, SearchField, Select, StatCard, StatusTag, type KanbanCardData, type StatusTone } from "@big-brain/ui";
+import { Button, FilterSheet, MiniRanks, MiniSplit, SearchField, Select, StatCard, StatusTag, type KanbanCardData, type StatusTone } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import type { TrackerSummary } from "../lib/tracker-view";
 
@@ -267,15 +267,8 @@ export function TrackerFilters({
     .sort((a, b) => a.label.localeCompare(b.label));
   const set = <K extends keyof CallFilters>(key: K, value: CallFilters[K]) => onChange({ ...filters, [key]: value });
   const filtered = isFiltered(filters);
-  return (
-    <div className="flex flex-col gap-1">
-      <div role="search" aria-label="Filter funding calls" className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_auto]">
-        <div className="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
-          <label htmlFor="calls-search" className="bb-label">
-            Search
-          </label>
-          <SearchField id="calls-search" label="Search funding calls" placeholder="Call, funder or notes" value={filters.q} onValueChange={(v) => set("q", v)} className="w-full" />
-        </div>
+  const filterFields = (
+    <>
         <Select
           label="Stage"
           value={filters.stage}
@@ -294,6 +287,23 @@ export function TrackerFilters({
           onChange={(e) => set("owner", e.currentTarget.value)}
           options={[{ value: "", label: "Anyone" }, ...owners, { value: "none", label: "No owner" }]}
         />
+    </>
+  );
+  return (
+    <div className="flex flex-col gap-1">
+      <div role="search" aria-label="Filter funding calls" className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_auto]">
+        <div className="col-span-2 flex items-end gap-2 lg:col-span-1 lg:block">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <label htmlFor="calls-search" className="bb-label">
+            Search
+          </label>
+          <SearchField id="calls-search" label="Search funding calls" placeholder="Call, funder or notes" value={filters.q} onValueChange={(v) => set("q", v)} className="w-full" />
+          </div>
+          <FilterSheet activeCount={[filters.stage, filters.type, filters.owner].filter(Boolean).length} onClear={() => onChange(NO_CALL_FILTERS)} className="md:hidden">
+            <div className="flex flex-col gap-3">{filterFields}</div>
+          </FilterSheet>
+        </div>
+        <div className="hidden md:contents">{filterFields}</div>
         <div className="col-span-2 flex justify-end lg:col-span-1">{view}</div>
       </div>
       {/* Only while filtering, so the filters sit close to the board or list otherwise. */}

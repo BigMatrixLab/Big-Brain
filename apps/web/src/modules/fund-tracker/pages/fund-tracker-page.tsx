@@ -313,13 +313,13 @@ function Tracker() {
               )}
             </div>
           ) : (
-            <div className="flex items-start gap-3 overflow-x-auto pb-2" aria-label="Fund tracker board" {...laneReorder.rowProps}>
+            <div className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto pb-2 md:snap-none" aria-label="Fund tracker board" {...laneReorder.rowProps}>
               {laneReorder.withGap(
                 laneOrder.map((stage, i) => ({
                   id: stage,
                   node: (
                     // data-lane-id: the row finds its lanes by it when working out where a dragged lane lands.
-                    <div key={stage} data-lane-id={stage} className="flex w-[272px] flex-none flex-col gap-2">
+                    <div key={stage} data-lane-id={stage} className="flex w-[272px] flex-none snap-start flex-col gap-2 max-sm:w-[calc(100vw-56px)]">
                       <KanbanLane
                         {...laneReorder.laneProps(stage)}
                         lane={{ id: stage, name: FUND_STAGE_LABEL[stage], meta: laneTotal(lanes[stage]) }}
