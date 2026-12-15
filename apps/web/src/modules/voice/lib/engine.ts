@@ -1,5 +1,6 @@
 "use client";
 
+import { keepCallAlive, micNeedsRecovery } from "./background";
 import type { VoiceChatMessage, VoiceJoinResult, VoiceRoomEvent, VoiceRoomState, VoiceShareMode, VoiceTrackKind } from "@big-brain/types";
 import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
 import { ApiError } from "@big-brain/api-client";
@@ -108,6 +109,7 @@ export class VoiceEngine {
   private readonly playback = new Playback();
   private plan = new Map<TrackKey, PlannedTrack>();
   private mic: MediaStreamTrack | null = null;
+  private stopBackground: (() => void) | undefined;
   private meter: LevelMeter | null = null;
   private meterTimer: ReturnType<typeof setInterval> | undefined;
   private lastLoud = 0;
@@ -194,6 +196,15 @@ export class VoiceEngine {
         this.set({ muted: true, notice: joinErrorMessage(e) });
       }
       await this.connect(roomId);
+      this.stopBackground?.();
+      this.stopBackground = keepCallAlive({
+        title: "In a call",
+        onReturn: () => {
+          if (micNeedsRecovery(this.mic)) void this.recoverMic();
+        },
+        onToggleMic: () => this.setMuted(!this.snap.muted),
+        onHangUp: () => void this.leave(),
+      });
       if (options.camera) await this.setCamera(true);
       if (getPrefs().joinSounds) playJoin();
       return true;
@@ -291,6 +302,8 @@ export class VoiceEngine {
   }
 
   private teardown(): void {
+    this.stopBackground?.();
+    this.stopBackground = undefined;
     this.socket?.close();
     this.socket = null;
     this.transport?.close();
