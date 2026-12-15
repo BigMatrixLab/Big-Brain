@@ -17,10 +17,10 @@ A secret applies at once; no deploy is needed. Until it is set the button is hid
 
 The Worker tries these free models in order and moves on when one is rate limited, fails, times out (12 seconds) or answers with nothing:
 
-1. `google/gemma-4-31b-it:free`
-2. `google/gemma-4-26b-a4b-it:free`
-3. `nvidia/nemotron-3.5-lightning:free`
-4. `openrouter/free`
+1. `nvidia/nemotron-3.5-lightning:free`
+2. `openrouter/free`
+3. `google/gemma-4-31b-it:free`
+4. `google/gemma-4-26b-a4b-it:free`
 
 To change the list, set the plain variable `AI_MODELS` to a comma separated list of OpenRouter model ids. Free models change often; check openrouter.ai/models and filter by free.
 
