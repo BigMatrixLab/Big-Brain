@@ -141,7 +141,7 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
         </span>
       </div>
       {/* Phones: Open room, Copy invite and a More menu on one row. */}
-      <div className="flex w-full items-center gap-2 sm:hidden">
+      <div className="flex w-full min-w-0 items-center gap-2 sm:hidden">
         {ended ? null : (
           <>
             <Button size="sm" variant="solid" icon={Video} onClick={onOpen}>
@@ -168,8 +168,8 @@ function GuestMeetingRow({ meeting, onChanged, onOpen }: { meeting: GuestMeeting
             { id: "delete", label: "Delete", icon: Trash2, onSelect: () => setConfirming(true) },
           ]}
           trigger={
-            <Button size="sm" icon={Ellipsis} aria-label="More actions">
-              More
+            <Button size="sm" icon={Ellipsis} aria-label="More actions" className="ml-auto">
+              <span className="max-[400px]:hidden">More</span>
             </Button>
           }
         />

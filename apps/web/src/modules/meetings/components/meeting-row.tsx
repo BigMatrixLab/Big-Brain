@@ -37,7 +37,7 @@ export function MeetingRow({ meeting, now, past = false }: MeetingRowProps) {
   return (
     <li className="flex flex-col gap-3 border-t border-separator px-4 py-3.5 first:border-t-0 md:flex-row md:items-center md:gap-4">
       <div className="flex min-w-0 flex-1 gap-4">
-        <p className={cx("m-0 w-[52px] shrink-0 pt-px text-text", cancelled && "text-text-muted line-through")}>
+        <p className={cx("m-0 w-[64px] whitespace-nowrap shrink-0 pt-px text-text", cancelled && "text-text-muted line-through")}>
           <span className="block type-ui font-semibold">{formatTime(meeting.start)}</span>
           <span className="block type-meta text-text-muted">{formatTime(meeting.end)}</span>
           <span className="bb-sr">Dhaka time</span>
@@ -64,7 +64,7 @@ export function MeetingRow({ meeting, now, past = false }: MeetingRowProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pl-[68px] md:shrink-0 md:justify-end md:pl-0">
+      <div className="flex flex-wrap items-center gap-2 pl-[80px] md:shrink-0 md:justify-end md:pl-0">
         <AvatarStack people={people} size="sm" max={4} noun="people" className="max-sm:hidden" />
         {meeting.isOrganizer && <OrganizerTag onPanel />}
         {past && meeting.hasNotes && (
