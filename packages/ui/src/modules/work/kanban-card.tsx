@@ -44,6 +44,9 @@ export interface KanbanLabel {
   color: string;
 }
 
+/** Set inline so the tint does not depend on the theme stylesheet being fresh. */
+const PRIORITY_TONE = { low: "var(--success)", medium: "var(--warning)", high: "var(--danger)" } as const;
+
 const PRIORITY_WORDS = { low: "Low", medium: "Medium", high: "High" } as const;
 
 export interface KanbanCardData {
@@ -303,6 +306,9 @@ export function KanbanCard({
 
   const labels = card.labels ?? [];
   const priorityWord = card.priority ? PRIORITY_WORDS[card.priority] : null;
+  const priorityStyle = card.priority
+    ? ({ "--cl-soft": `color-mix(in srgb, ${PRIORITY_TONE[card.priority]} 20%, var(--surface))` } as CSSProperties)
+    : undefined;
   const assignees = card.assignees ?? [];
   const shownAssignees = assignees.slice(0, maxAssignees);
   const hiddenAssignees = assignees.length - shownAssignees.length;
@@ -355,11 +361,13 @@ export function KanbanCard({
         !movable && "cursor-pointer",
         className,
       )}
-      style={selectedStyle}
+      style={priorityStyle ? { ...selectedStyle, ...priorityStyle } : selectedStyle}
     >
       {priorityWord && (
         <div className="bb-kcard__labels">
-          <span className="bb-kcard__label bb-kcard__priority">{priorityWord}</span>
+          <span className="bb-kcard__label bb-kcard__priority" style={{ "--chip": card.priority ? PRIORITY_TONE[card.priority] : undefined } as CSSProperties}>
+            {priorityWord}
+          </span>
         </div>
       )}
       {!priorityWord && labels.length > 0 && (

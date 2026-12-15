@@ -65,7 +65,7 @@ export function newCardItems(db: Db, input: NewCardInput): { id: string; items: 
       select ${id}, p.id, ${target.boardId}, ${target.listId}, p.key || '-' || p.next_card_number, p.next_card_number, ${input.title}, ${input.description ?? ""},
         coalesce((select max(position) from cards o where o.list_id = ${target.listId} and o.archived_at is null), 0) + ${POSITION_STEP},
         null, ${input.dueOn ?? null}, null, null, ${actorId}, ${now}, ${now}, null, null,
-        ${input.source?.conversationId ?? null}, ${input.source?.messageId ?? null}, 'medium'
+        ${input.source?.conversationId ?? null}, ${input.source?.messageId ?? null}, 'low'
       from projects p where p.id = ${projectId}`),
     db.update(schema.projects).set({ nextCardNumber: sql`${schema.projects.nextCardNumber} + 1` }).where(eq(schema.projects.id, projectId)),
     db.insert(schema.cardWatchers).values(watchers.map((userId) => ({ cardId: id, userId }))),

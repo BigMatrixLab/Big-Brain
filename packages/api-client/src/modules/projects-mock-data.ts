@@ -269,7 +269,7 @@ export function seed(): State {
         title: c.title,
         description: c.desc ?? "",
         labelIds: (c.labels ?? []).map((k) => `lbl_${base.id.slice(4)}_${k}`),
-        priority: c.pri ?? "medium",
+        priority: c.pri ?? "low",
         assigneeIds: c.who ?? [],
         startOn: c.start === undefined ? null : dayFromNow(c.start),
         dueOn: c.due === undefined ? null : dayFromNow(c.due),

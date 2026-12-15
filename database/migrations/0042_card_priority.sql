@@ -1,1 +1,1 @@
-ALTER TABLE `cards` ADD `priority` text DEFAULT 'medium' NOT NULL;
+ALTER TABLE `cards` ADD `priority` text DEFAULT 'low' NOT NULL;

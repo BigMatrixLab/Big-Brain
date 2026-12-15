@@ -22,7 +22,7 @@ function card(id: string, laneId: string, extra: Partial<CardSummary> = {}): Car
     laneId,
     title: `Card ${id}`,
     labels: [],
-    priority: "medium",
+    priority: "low",
     assignees: [],
     startOn: null,
     dueOn: null,
@@ -94,7 +94,7 @@ describe("filters", () => {
     const high = card("1", "a", { priority: "high" });
     expect(matchesFilters(high, { ...NO_FILTERS, priorities: ["high", "low"] }, NOW)).toBe(true);
     expect(matchesFilters(high, { ...NO_FILTERS, priorities: ["low"] }, NOW)).toBe(false);
-    expect(matchesFilters(card("2", "a"), { ...NO_FILTERS, priorities: ["medium"] }, NOW)).toBe(true);
+    expect(matchesFilters(card("2", "a"), { ...NO_FILTERS, priorities: ["low"] }, NOW)).toBe(true);
   });
 
   it("matches due states and ignores finished cards for overdue", () => {

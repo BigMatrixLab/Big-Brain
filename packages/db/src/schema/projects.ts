@@ -105,7 +105,7 @@ export const cards = sqliteTable(
     sourceConversationId: text("source_conversation_id"),
     sourceMessageId: text("source_message_id"),
     /** How urgent the card is. The board tints the top of the card by it. Last column: card-create.ts selects in this order. */
-    priority: text("priority", { enum: ["low", "medium", "high"] }).notNull().default("medium"),
+    priority: text("priority", { enum: ["low", "medium", "high"] }).notNull().default("low"),
   },
   (t) => [
     uniqueIndex("cards_reference_idx").on(t.reference),

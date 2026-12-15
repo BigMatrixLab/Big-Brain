@@ -29,7 +29,7 @@ export interface CardSeed {
   /** Index into the project's lanes. */
   lane: number;
   labels?: string[];
-  /** Defaults to medium. */
+  /** Defaults to low. */
   pri?: "low" | "medium" | "high";
   who?: string[];
   /** Due date, in days from FIXTURE_NOW. */
