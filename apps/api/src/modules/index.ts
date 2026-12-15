@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { AppEnv } from "../env";
+import { routes as ai } from "./ai/routes";
 import { routes as audit } from "./audit/routes";
 import { routes as auth } from "./auth/routes";
 import { routes as chat } from "./chat/routes";
@@ -26,4 +27,4 @@ import { routes as search } from "./search/routes";
 import { routes as voice } from "./voice/routes";
 
 /** Every module's routes, mounted under /api. Paths inside start with /v1 or /auth. */
-export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, clips, meetings, leave, leaveDecide, leaveAdmin, logbook, finance, fundTracker, fundTrackerDetail, fundTrackerAccess, documents, notifications, dashboards, search, audit, voice, jobs, dev];
+export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, clips, meetings, leave, leaveDecide, leaveAdmin, logbook, finance, fundTracker, fundTrackerDetail, fundTrackerAccess, documents, notifications, dashboards, search, audit, voice, ai, jobs, dev];

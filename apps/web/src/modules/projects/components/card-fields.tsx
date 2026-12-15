@@ -7,6 +7,7 @@ import { formatTime } from "@big-brain/shared";
 import { Avatar, Button, Chip, cx, DateField, dueStatus, Menu, Note, Select, StatusTag, TextArea } from "@big-brain/ui";
 import { dueOnToIso } from "../lib/board";
 import { PersonLink } from "@/shared/people/person-link";
+import { AiImproveButton } from "@/shared/ai/ai-improve-button";
 import { MarkdownField } from "@/shared/markdown/markdown-field";
 import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
 
@@ -294,6 +295,13 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
     }
   };
 
+  const change = (v: string) => {
+    setValue(v);
+    if (state.kind === "error") setState({ kind: "idle" });
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void save(), 1000);
+  };
+
   if (!editable) {
     return (
       <div className="flex flex-col gap-2">
@@ -313,12 +321,8 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
       placeholder="Add details, links and what done looks like"
       value={value}
       limit={10_000}
-      onValueChange={(v) => {
-        setValue(v);
-        if (state.kind === "error") setState({ kind: "idle" });
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => void save(), 1000);
-      }}
+      onValueChange={change}
+      extraTools={<AiImproveButton getText={() => latest.current} apply={change} />}
       onBlur={() => void save()}
       error={state.kind === "error" ? state.message : undefined}
       saved={state.kind === "saving" ? "Saving..." : state.kind === "saved" ? `Saved ${formatTime(state.at)}` : undefined}

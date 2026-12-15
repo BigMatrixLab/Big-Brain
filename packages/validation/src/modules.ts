@@ -18,3 +18,4 @@ export * from "./search";
 export * from "./timeline";
 export * from "./project-notes";
 export * from "./clips";
+export * from "./ai";

@@ -533,6 +533,13 @@ Short MP4 clips with sound for Chat and Meetings (`docs/01-product/clips-plan.md
 
 Chat: `POST /conversations/:id/messages` accepts `clipId` (see Chat). Voice: a meeting sound id may be `clip:<id>`; the room does not look clips up, the clients play them.
 
+### AI writing helper
+
+| Method | Path | Level | Notes |
+|---|---|---|---|
+| GET | `/api/v1/ai` | M | `AiStatus { configured }`. False until the Worker secret `OPENROUTER_API_KEY` is set; the web app hides the button then |
+| POST | `/api/v1/ai/improve` | M | `{ text (1 to 4000), mode: "fix" or "polish" }` returns `{ text, model }`. Tries the free models in order (`AI_MODELS` or the built-in list). 503 `server_error` with `details.notConfigured` with no key, 502 when every model is busy, 429 `rate_limited` past 40 calls an hour per person. The text is never logged |
+
 ### Audit log
 
 Client module: `audit`. Append-only.

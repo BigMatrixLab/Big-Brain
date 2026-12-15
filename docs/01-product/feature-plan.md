@@ -209,6 +209,7 @@ Chat is a Slack clone: channels, direct messages and threads. Messages are encry
 - GIFs, stickers and sound effects; a sound effect plays only when someone taps it
 - Unread markers, typing indicator, online or away status
 - Search across every message the person is allowed to see
+- Writing helper: a button under the message box (and in the card description) fixes grammar or polishes the wording with a free AI model, with Undo. Off for secret messages
 - Names shown in their role color
 - Voice rooms, DM calls and screen streaming (see Voice, Video and Streaming)
 

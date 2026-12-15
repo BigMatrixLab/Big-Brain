@@ -31,6 +31,10 @@ export interface Env {
   TOTP_ENCRYPTION_KEY: string;
   /** GIF library key (giphy.com/developers). Unset: the GIF tab says it is not set up. */
   GIPHY_API_KEY?: string;
+  /** OpenRouter key for the writing helper. Unset: the helper says it is not set up. */
+  OPENROUTER_API_KEY?: string;
+  /** Comma separated OpenRouter model ids to try in order. Unset: the built-in free list. */
+  AI_MODELS?: string;
   /** Set to "off" to turn link previews off for everyone. */
   LINK_PREVIEWS?: string;
   BREVO_API_KEY?: string;

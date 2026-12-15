@@ -13,6 +13,7 @@ import { httpLeaveApi, mockLeaveApi, type LeaveApi } from "./modules/leave";
 import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules/documents";
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
+import { httpAiApi, mockAiApi, type AiApi } from "./modules/ai";
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
 import { httpGuestMeetingsApi, mockGuestMeetingsApi, type GuestMeetingsApi } from "./modules/guest-meetings";
 import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
@@ -49,6 +50,8 @@ export interface ApiClient {
   timeline: TimelineApi;
   /** The Clips library: short MP4 clips with sound for chat and meetings. */
   clips: ClipsApi;
+  /** The writing helper (fix grammar, polish) for card descriptions and chat messages. */
+  ai: AiApi;
   /** Download links for stored files (card attachments, chat files, receipts). */
   files: FilesApi;
 }
@@ -75,6 +78,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       search: mockSearchApi(),
       timeline: mockTimelineApi(),
       clips: mockClipsApi(),
+      ai: mockAiApi(),
       files: mockFilesApi(),
     };
   }
@@ -99,6 +103,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     search: httpSearchApi(http),
     timeline: httpTimelineApi(http),
     clips: httpClipsApi(http),
+    ai: httpAiApi(http),
     files: httpFilesApi(http),
   };
 }

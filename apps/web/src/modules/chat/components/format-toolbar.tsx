@@ -3,6 +3,7 @@
 import type { RefObject } from "react";
 import { Bold, Code, Italic, Link as LinkIcon, List, Quote, Strikethrough, type LucideIcon } from "lucide-react";
 import { Tooltip, type ComposerHandle } from "@big-brain/ui";
+import { AiImproveButton } from "@/shared/ai/ai-improve-button";
 import { applyFormat, type FormatAction } from "../lib/format-text";
 
 interface Tool {
@@ -27,11 +28,13 @@ const TOOLS: Tool[] = [
 export interface FormatToolbarProps {
   composer: RefObject<ComposerHandle | null>;
   disabled?: boolean;
+  /** A /secret message is being written: it stays off the outside AI service. */
+  noAi?: boolean;
   className?: string;
 }
 
 /** Slim formatting row under the message box. Buttons never take focus from the text, so the selection stays. */
-export function FormatToolbar({ composer, disabled, className }: FormatToolbarProps) {
+export function FormatToolbar({ composer, disabled, noAi, className }: FormatToolbarProps) {
   const run = (action: FormatAction) => {
     const handle = composer.current;
     const current = handle?.getSelection();
@@ -57,6 +60,13 @@ export function FormatToolbar({ composer, disabled, className }: FormatToolbarPr
             </button>
           </Tooltip>
         ))}
+        {!noAi && (
+          <AiImproveButton
+            disabled={disabled}
+            getText={() => composer.current?.getSelection()?.value ?? ""}
+            apply={(text) => composer.current?.applyEdit({ value: text, selectionStart: text.length, selectionEnd: text.length })}
+          />
+        )}
       </div>
     </div>
   );

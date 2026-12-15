@@ -20,3 +20,4 @@ export * from "./projects-hub";
 export * from "./cross-module";
 export * from "./search";
 export * from "./timeline";
+export * from "./ai";

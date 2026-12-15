@@ -415,7 +415,7 @@ export function MessageComposer({
             draftHint={hint}
             className="w-full"
           />
-          {isDesktop && !disabled && <FormatToolbar composer={plainComposer} />}
+          {isDesktop && !disabled && <FormatToolbar composer={plainComposer} noAi={secret !== null} />}
           {onSendClip && !disabled && (
             <div className="flex justify-end pt-1">
               <IconButton label="Send a clip" icon={Video} size="sm" onClick={() => setClipsOpen(true)} />

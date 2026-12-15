@@ -30,13 +30,15 @@ export interface MarkdownFieldProps {
   saved?: ReactNode;
   rows?: number;
   maxRows?: number;
+  /** Extra buttons at the end of the formatting row, such as the writing helper. */
+  extraTools?: ReactNode;
 }
 
 /**
  * A Markdown text box with a formatting row (and Ctrl or Cmd with B, I and K) and a live preview under it,
  * which shows the text as it will read once saved. The stored value is plain Markdown.
  */
-export function MarkdownField({ label, value, onValueChange, onBlur, placeholder, limit, error, saved, rows = 5, maxRows = 16 }: MarkdownFieldProps) {
+export function MarkdownField({ label, value, onValueChange, onBlur, placeholder, limit, error, saved, rows = 5, maxRows = 16, extraTools }: MarkdownFieldProps) {
   const area = useRef<HTMLTextAreaElement>(null);
 
   const run = (action: MarkdownAction) => {
@@ -84,6 +86,7 @@ export function MarkdownField({ label, value, onValueChange, onBlur, placeholder
             </button>
           </Tooltip>
         ))}
+        {extraTools}
       </div>
       {value.trim() ? (
         <div className="mt-1 flex flex-col gap-1.5">
