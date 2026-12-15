@@ -1,10 +1,11 @@
 import { schema } from "@big-brain/db";
 import type { VoiceJoinResult, VoiceRoomSummary, VoiceStatusInfo } from "@big-brain/types";
-import { voiceJoinInput, voiceLeaveInput, voiceModerationInput, voiceRoomPatch, voiceRoomsQuery, voiceStageInput } from "@big-brain/validation";
+import { voiceInviteInput, voiceJoinInput, voiceLeaveInput, voiceModerationInput, voiceRoomPatch, voiceRoomsQuery, voiceStageInput } from "@big-brain/validation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
 import { auditInsert } from "../../common/audit";
+import { kickDispatcher, notifyItems } from "../../common/notify";
 import { conflict, forbidden, invalid, notFound } from "../../common/errors";
 import { isSuperadmin } from "../../common/permissions";
 import { requireLevel, requireViewer } from "../../common/session";
@@ -221,3 +222,37 @@ routes.route("/", accessRoutes);
 routes.route("/", trackRoutes);
 routes.route("/", callRoutes);
 routes.route("/", guestRoutes);
+
+/**
+ * A project's Lead or Overseer (or an Admin) invites any active person into the project channel's running meeting,
+ * even someone outside the project. The person can use this meeting room only, not the channel. The invite ends when
+ * the meeting does (the room clears it when it empties). Nobody outside Big Brain gets in this way.
+ */
+routes.post("/v1/voice/rooms/:id/invite", async (c) => {
+  const viewer = requireViewer(c);
+  const { userId } = await parseBody(c, voiceInviteInput);
+  const access = await requireRoom(c, viewer, c.req.param("id"));
+  if (!access.canInvite) forbidden("Only the project's Leads and Overseer, Admins and Superadmins can invite someone into this meeting.");
+  if (userId === viewer.id) invalid("You are already in this meeting.");
+  const db = c.var.db;
+  const roomId = access.meta.roomId;
+  const people = presence(await roomStub(c.env, roomId).snapshot(access.meta));
+  if (people.length === 0) conflict("Start the meeting first, then invite people into it.");
+  const target = await db.select({ id: schema.users.id, status: schema.users.status }).from(schema.users).where(eq(schema.users.id, userId)).get();
+  if (!target || target.status !== "active") notFound("That person");
+  const now = Date.now();
+  const items = await notifyItems(db, c.env, {
+    recipientIds: [userId],
+    kind: "meeting_started",
+    title: `${viewer.name} invited you to a meeting in ${access.meta.name}`,
+    body: "Open it to join.",
+    link: `/chat/?v=${encodeURIComponent(roomId)}`,
+    actorId: viewer.id,
+    push: true,
+    inAppAlways: true,
+  });
+  const [first, ...rest] = [db.insert(schema.voiceRoomPeople).values({ roomId, userId, rule: "allow", createdAt: now, createdBy: viewer.id }).onConflictDoNothing(), ...items];
+  await db.batch([first as (typeof items)[number], ...rest]);
+  kickDispatcher(c.env, c.executionCtx);
+  return c.json({ invited: true });
+});

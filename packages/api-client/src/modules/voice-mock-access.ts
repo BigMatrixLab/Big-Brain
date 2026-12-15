@@ -27,15 +27,20 @@ export interface MockAccess {
   canUse: boolean;
   canManage: boolean;
   canModerate: boolean;
+  canInvite: boolean;
   defaultOn: boolean;
   /** A text channel's old room. */
   moved: boolean;
 }
 
+/** People a project's lead invited into a channel meeting: room id to user ids. */
+export const invitedToMeeting = new Map<string, Set<string>>();
+
 let channels: VoiceChannelSeed[] = VOICE_CHANNEL_SEEDS.map((c) => ({ ...c }));
 
 /** Tests: back to the demo voice channels. */
 export function resetMockChannels(): void {
+  invitedToMeeting.clear();
   channels = VOICE_CHANNEL_SEEDS.map((c) => ({ ...c }));
 }
 
@@ -104,7 +109,7 @@ export function access(roomId: string, who: Person = viewer()): MockAccess {
     if (!meeting) notFound("That meeting");
     // A guest (a token, no account) cannot moderate; the host and Superadmins can.
     const staff = !mockGuestIdentity() && (meeting.hostId === who.id || who.level === "superadmin");
-    return { name: meeting.title, kind: "guest", conversationId: null, projectId: null, canUse: true, canManage: staff, canModerate: staff, defaultOn: true, moved: false };
+    return { name: meeting.title, kind: "guest", conversationId: null, projectId: null, canUse: true, canManage: staff, canModerate: staff, canInvite: false, defaultOn: true, moved: false };
   }
   const channel = findChannel(roomId);
   if (channel) {
@@ -120,14 +125,15 @@ export function access(roomId: string, who: Person = viewer()): MockAccess {
     }
     const lead = projectSeeds.find((p) => p.id === channel.projectId)?.leadId === who.id;
     const admin = hasLevel("admin", who);
-    return { name: channel.name, kind: "lounge", conversationId: null, projectId: channel.projectId, canUse: who.status === "active", canManage: admin, canModerate: admin || lead, defaultOn: true, moved: false };
+    return { name: channel.name, kind: "lounge", conversationId: null, projectId: channel.projectId, canUse: who.status === "active", canManage: admin, canModerate: admin || lead, canInvite: false, defaultOn: true, moved: false };
   }
   if (roomId.startsWith("lng_")) notFound("That voice channel");
   const ch = CHANNEL_SEEDS.find((c) => c.id === roomId);
   if (!ch) notFound("That voice room");
   const project = projectSeeds.find((p) => p.id === ch.projectId);
   const members: string[] = ch.memberIds ?? (project ? [...project.memberIds] : people.filter((p) => p.status === "active").map((p) => p.id));
-  const readable = ch.kind === "dm" || ch.kind === "private" ? members.includes(who.id) : ch.kind === "project" ? members.includes(who.id) || hasLevel("admin", who) : true;
+  const invited = (invitedToMeeting.get(roomId) ?? new Set<string>()).has(who.id);
+  const readable = ch.kind === "dm" || ch.kind === "private" ? members.includes(who.id) : ch.kind === "project" ? members.includes(who.id) || hasLevel("admin", who) || invited : true;
   if (!readable) throw new ApiError("forbidden", "You are not a member of this conversation.", 403);
   const isDm = ch.kind === "dm";
   const name = isDm ? members.filter((id) => id !== who.id).map((id) => personRef(id).name).join(", ") : ch.name;
@@ -140,6 +146,7 @@ export function access(roomId: string, who: Person = viewer()): MockAccess {
     canManage: false,
     // As the server: a Superadmin in a DM call moderates it (no move).
     canModerate: isDm && !ch.archived && who.level === "superadmin",
+    canInvite: ch.kind === "project" && !ch.archived && (hasLevel("admin", who) || project?.leadId === who.id),
     defaultOn: true,
     moved: false,
   };

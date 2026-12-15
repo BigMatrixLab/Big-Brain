@@ -111,14 +111,9 @@ export async function meetingsInRange(db: Db, fromMs: number, toMs: number, enti
   return recs.map((r) => toSummary(r, viewer ?? null, lk));
 }
 
-/** True when the viewer may call a meeting for at least one project (or outside any project). */
-async function canCallAnyMeeting(db: Db, viewer: Viewer, resolver: ProjectResolver): Promise<boolean> {
-  if (isAdmin(viewer)) return true;
-  for (const id of await visibleProjects(db, viewer)) {
-    const p = await resolver.get(id);
-    if (p && !p.archived && p.canManage) return true;
-  }
-  return false;
+/** Only Admins and Superadmins call meetings. */
+async function canCallAnyMeeting(_db: Db, viewer: Viewer, _resolver: ProjectResolver): Promise<boolean> {
+  return isAdmin(viewer);
 }
 
 /** GET /me/meetings/options. About 2 queries per visible project. */
@@ -129,7 +124,7 @@ export async function planningOptions(c: Context<AppEnv>, viewer: Viewer): Promi
   for (const id of await visibleProjects(db, viewer)) {
     const p = await resolver.get(id);
     if (!p || p.archived) continue;
-    projects.push({ id: p.id, name: p.name, entityId: p.entityId, memberIds: await memberIdsOf(db, id), canCreate: p.canManage });
+    projects.push({ id: p.id, name: p.name, entityId: p.entityId, memberIds: await memberIdsOf(db, id), canCreate: isAdmin(viewer) });
   }
   projects.sort((a, b) => a.name.localeCompare(b.name));
   const canCreateWithoutProject = isAdmin(viewer);

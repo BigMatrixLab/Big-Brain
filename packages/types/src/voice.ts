@@ -145,6 +145,8 @@ export interface VoiceRoomSummary {
   /** The viewer may switch the room on or off, change its mode, and moderate. */
   canManage: boolean;
   canModerate: boolean;
+  /** The viewer may invite any active person into this channel meeting (a project's Lead or Overseer, Admins). */
+  canInvite: boolean;
 }
 
 /** GET /v1/voice/channels: one voice channel and who is in it. */

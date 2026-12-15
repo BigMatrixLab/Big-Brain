@@ -137,6 +137,7 @@ export function mockGuestMeetings(): GuestMeetingsApi {
     create: (input) =>
       mockWrite(() => {
         const me = viewer();
+        if (me.level === "member") throw new ApiError("forbidden", "Only Admins and Superadmins can make a guest meeting.", 403);
         const id = `gmt_mock${++counter}`;
         const code = `mockcode${String(counter).padStart(8, "0")}${"x".repeat(16)}`;
         const meeting: GuestMeeting = {

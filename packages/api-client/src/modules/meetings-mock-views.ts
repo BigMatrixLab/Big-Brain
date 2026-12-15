@@ -103,10 +103,10 @@ export function canManage(m: StoredMeeting, who: Person): boolean {
   return m.organizerId === who.id || projectOf(m.projectId)?.leadId === who.id || hasLevel("admin", who);
 }
 
-/** Leads call meetings for their projects; Admins and Superadmins for any project. */
+/** Only Admins and Superadmins call meetings; members and project leads join them. */
 export function canCreateFor(project: ProjectRow, who: Person): boolean {
   if (isArchived(project)) return false;
-  return project.leadId === who.id || hasLevel("admin", who);
+  return hasLevel("admin", who);
 }
 
 export function permissionsFor(m: StoredMeeting, who: Person): MeetingPermissions {

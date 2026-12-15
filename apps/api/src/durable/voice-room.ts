@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { createDb, schema } from "@big-brain/db";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { GuestControls, GuestWaiting, VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
 import { voiceClientMessage } from "@big-brain/validation";
 import type { Env } from "../env";
@@ -468,6 +468,8 @@ export class VoiceRoom extends DurableObject<Env> {
       const { lengthMs, peak } = reset(this.data, Date.now());
       // The call ended: its chat goes with it.
       await this.clearChat();
+      // A project lead's invites last as long as the meeting.
+      if (this.meta?.kind === "channel") await this.clearInvites();
       if (this.meta?.kind === "guest") await this.recordUsage(lengthMs, peak);
       if (this.meta?.kind === "dm" && peak >= 2 && this.meta.conversationId && lastUserId) await this.postCallLine(this.meta.conversationId, lastUserId, callLine(lengthMs));
       // A huddle in a channel: say how long it lasted (not when someone was alone in it).
@@ -481,6 +483,15 @@ export class VoiceRoom extends DurableObject<Env> {
   }
 
   /** Adds this meeting to the month's totals. Never fails the leave. */
+  private async clearInvites(): Promise<void> {
+    if (!this.meta) return;
+    try {
+      await createDb(this.env.DB).delete(schema.voiceRoomPeople).where(eq(schema.voiceRoomPeople.roomId, this.meta.roomId));
+    } catch {
+      // The invite is harmless once the meeting ends: it only opens this room, and the next meeting clears it.
+    }
+  }
+
   private async recordUsage(lengthMs: number, peak: number): Promise<void> {
     try {
       const month = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 7);

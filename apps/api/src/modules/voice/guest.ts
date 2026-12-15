@@ -77,6 +77,7 @@ export function describeGuestRoom(row: MeetingRow, who: { host: boolean; moderat
     joinProblem: problem,
     canManage: who.host || who.moderator,
     canModerate: who.host || who.moderator,
+    canInvite: false,
   };
 }
 

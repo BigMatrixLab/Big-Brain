@@ -7,7 +7,7 @@ import type { VoiceApi } from "./voice";
 import { mockGuestIdentity, mockGuestName } from "./guest-meetings-mock";
 import { voiceChannelCategory } from "@big-brain/shared";
 import { mockVoiceCategory } from "./chat-categories-mock";
-import { CHANNEL_ROOMS_MOVED, access, addChannel, canSeeChannel, findChannel, projectNameOf, removeChannel, resetMockChannels, visibleChannels } from "./voice-mock-access";
+import { CHANNEL_ROOMS_MOVED, access, addChannel, canSeeChannel, findChannel, invitedToMeeting, projectNameOf, removeChannel, resetMockChannels, visibleChannels } from "./voice-mock-access";
 import type { VoiceChannelSeed } from "./voice-channels-seed";
 
 /*
@@ -125,6 +125,7 @@ function summary(roomId: string): VoiceRoomSummary {
     conversationId: a.conversationId,
     canManage: a.canManage,
     canModerate: a.canModerate,
+    canInvite: a.canInvite,
     people: enabled
       ? state.people.map((p) => {
           const mine = state.devices.filter((d) => d.userId === p.id);
@@ -380,6 +381,14 @@ export function mockVoiceApi(): VoiceApi {
         return null;
       }),
     setLayer: () => mockWrite(() => undefined),
+    invite: (id, userId) =>
+      mockWrite(() => {
+        if (!access(id).canInvite) throw new ApiError("forbidden", "Only the project's Leads and Overseer, Admins and Superadmins can invite someone into this meeting.", 403);
+        if (roomOf(id).state.people.length === 0) conflict("Start the meeting first, then invite people into it.");
+        const set = invitedToMeeting.get(id) ?? new Set<string>();
+        set.add(userId);
+        invitedToMeeting.set(id, set);
+      }),
     moderate: (id, action, userId, toRoomId) =>
       mockWrite(() => {
         if (!access(id).canModerate) throw new ApiError("forbidden", "Only Admins, Superadmins and the project's lead moderate this room.", 403);

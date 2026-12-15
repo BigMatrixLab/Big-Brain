@@ -60,7 +60,7 @@ export default function MeetingsPage() {
   const [creating, setCreating] = useState(false);
   const [meetingNow, setMeetingNow] = useState(false);
   const [guestOpen, setGuestOpen] = useState(false);
-  const { viewer } = useViewer();
+  const { viewer, can } = useViewer();
 
   const setParams = (next: { view?: View; project?: string; filter?: null }) => {
     const search = new URLSearchParams(params.toString());
@@ -102,23 +102,28 @@ export default function MeetingsPage() {
         description="Meetings you are invited to or organise. Times are Dhaka time."
         actions={
           <>
-            <Button variant="secondary" icon={LinkIcon} onClick={() => setGuestOpen(true)}>
-              Guest meeting
-            </Button>
-            {/* New meeting: Meet now needs no scheduling and is open to anyone; scheduling needs permission. */}
-            <Menu
-              label="New meeting"
-              align="start"
-              trigger={
-                <Button variant="solid" icon={Plus}>
-                  New meeting
+            {/* Only Admins and Superadmins make meetings and guest links; everyone else joins what they are invited to. */}
+            {can("admin") ? (
+              <>
+                <Button variant="secondary" icon={LinkIcon} onClick={() => setGuestOpen(true)}>
+                  Guest meeting
                 </Button>
-              }
-              items={[
-                { id: "now", label: "Meet now", icon: Headphones, description: "Call people straight away", disabled: !planning, onSelect: () => setMeetingNow(true) },
-                ...(canCreate ? [{ id: "schedule", label: "Schedule a meeting", icon: Calendar, description: "Pick a time and invite people", onSelect: () => setCreating(true) }] : []),
-              ]}
-            />
+                {/* New meeting: Meet now calls people straight away; Schedule picks a time. */}
+                <Menu
+                  label="New meeting"
+                  align="start"
+                  trigger={
+                    <Button variant="solid" icon={Plus}>
+                      New meeting
+                    </Button>
+                  }
+                  items={[
+                    { id: "now", label: "Meet now", icon: Headphones, description: "Call people straight away", disabled: !planning, onSelect: () => setMeetingNow(true) },
+                    ...(canCreate ? [{ id: "schedule", label: "Schedule a meeting", icon: Calendar, description: "Pick a time and invite people", onSelect: () => setCreating(true) }] : []),
+                  ]}
+                />
+              </>
+            ) : null}
           </>
         }
       />
@@ -126,7 +131,7 @@ export default function MeetingsPage() {
       <div className="flex flex-col gap-6">
         <TodaySection today={today} now={now} />
 
-        <GuestMeetingsSection creating={guestOpen} onCreatingChange={setGuestOpen} />
+        {can("admin") ? <GuestMeetingsSection creating={guestOpen} onCreatingChange={setGuestOpen} /> : null}
 
         <section aria-labelledby="meetings-list-heading" className="flex flex-col gap-4">
           <h2 id="meetings-list-heading" className="bb-sr">

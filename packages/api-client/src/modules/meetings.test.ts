@@ -230,10 +230,12 @@ describe("meeting detail access (mock)", () => {
 });
 
 describe("creating meetings (mock)", () => {
-  it("lets a project Lead create a meeting for their project", async () => {
+  it("lets an Admin create a meeting for a project, and refuses a project Lead", async () => {
     as("usr_ayesha");
+    await expect(api.meetings.create(draft({ projectId: "prj_monsoon", inviteeIds: ["usr_nadia"] }))).rejects.toMatchObject({ status: 403 });
+    as("usr_farhan");
     const m = await api.meetings.create(draft({ projectId: "prj_monsoon", inviteeIds: ["usr_nadia", "usr_tahmina"] }));
-    expect(m.organizer.id).toBe("usr_ayesha");
+    expect(m.organizer.id).toBe("usr_farhan");
     expect(m.invitees.map((i) => i.person.id)).toEqual(["usr_nadia", "usr_tahmina"]);
     expect(m.series).toBeNull();
     as("usr_nadia");
@@ -275,11 +277,13 @@ describe("creating meetings (mock)", () => {
 
   it("lists projects and people for the form", async () => {
     as("usr_ayesha");
+    const lead = await api.meetings.options();
+    expect(lead.canCreate).toBe(false);
+    expect(lead.projects.find((p) => p.id === "prj_monsoon")?.canCreate).toBe(false);
+    as("usr_farhan");
     const options = await api.meetings.options();
-    expect(options.canCreateWithoutProject).toBe(false);
+    expect(options.canCreateWithoutProject).toBe(true);
     expect(options.projects.find((p) => p.id === "prj_monsoon")?.canCreate).toBe(true);
-    expect(options.projects.find((p) => p.id === "prj_bangla_nlp")?.canCreate).toBe(false);
-    expect(options.projects.some((p) => p.id === "prj_website")).toBe(false);
     expect(options.people.some((p) => p.id === "usr_jamal")).toBe(false);
   });
 });
@@ -287,10 +291,7 @@ describe("creating meetings (mock)", () => {
 describe("busy invitees (mock)", () => {
   it("reports clashes with occurrences, naming them only when the viewer may see them", async () => {
     as("usr_ayesha");
-    const busy = await api.meetings.busy({ personIds: ["usr_misbah", "usr_nadia"], start: "2026-11-25T10:15:00Z", end: "2026-11-25T11:00:00Z" });
-    expect(busy).toHaveLength(1);
-    expect(busy[0]!.person.id).toBe("usr_misbah");
-    expect(busy[0]!.title).toBeNull(); // Ledger check-in next week: Ayesha is not in Ledger Mobile
+    await expect(api.meetings.busy({ personIds: ["usr_misbah"], start: "2026-11-25T10:15:00Z", end: "2026-11-25T11:00:00Z" })).rejects.toMatchObject({ status: 403 });
     as("usr_rafi");
     const asAdmin = await api.meetings.busy({ personIds: ["usr_misbah"], start: "2026-11-25T10:15:00Z", end: "2026-11-25T11:00:00Z" });
     expect(asAdmin[0]!.title).toBe("Ledger Mobile check-in");

@@ -46,10 +46,10 @@ export function validateInput(input: MeetingInput, who: Person, existing?: Store
   const project = input.projectId ? projectOf(input.projectId) : undefined;
   if (input.projectId && !project) fields.projectId = "Choose one of your projects.";
   if (project && !canCreateFor(project, who) && existing?.projectId !== project.id) {
-    forbidden("Only the project's Leads and Overseer, Admins and Superadmins can call its meetings.");
+    forbidden("Only Admins and Superadmins can call a meeting.");
   }
   if (!input.projectId && !hasLevel("admin", who) && !existing) {
-    forbidden("Choose a project. Only Admins and Superadmins can call a meeting outside a project.");
+    forbidden("Only Admins and Superadmins can call a meeting.");
   }
 
   const organizerId = existing?.organizerId ?? who.id;

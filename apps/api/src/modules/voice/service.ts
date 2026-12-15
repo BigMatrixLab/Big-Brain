@@ -25,6 +25,7 @@ export function toSummary(access: RoomAccess, people: VoicePresencePerson[] | nu
     people: access.enabled ? (people ?? []) : [],
     canManage: access.canManage,
     canModerate: access.canModerate,
+    canInvite: access.canInvite,
   };
 }
 

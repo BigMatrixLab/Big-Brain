@@ -26,13 +26,15 @@ beforeAll(async () => {
 });
 
 describe("meetings: creating", () => {
-  it("needs a Lead, Overseer or Admin", async () => {
+  it("needs an Admin or Superadmin: members and project leads join meetings, they do not call them", async () => {
     const t = future(3);
     const body = { title: "Scriptor chat", ...t, ...room, inviteeIds: ["usr_imran"] };
     expect((await call("POST", "/api/v1/projects/prj_scriptor/meetings", { as: "usr_misbah", body })).status).toBe(403);
     expect((await call("POST", "/api/v1/projects/prj_scriptor/meetings", { as: "usr_nadia", body })).status).toBe(403);
     expect((await call("POST", "/api/v1/meetings", { as: "usr_ayesha", body: { ...body, inviteeIds: ["usr_nadia"] } })).status).toBe(403);
-    const lead = await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", { as: "usr_ayesha", body: { ...body, title: "Lead call", inviteeIds: ["usr_nadia"] } });
+    // A project's Lead is still not enough.
+    expect((await call("POST", "/api/v1/projects/prj_monsoon/meetings", { as: "usr_ayesha", body: { ...body, title: "Lead call", inviteeIds: ["usr_nadia"] } })).status).toBe(403);
+    const lead = await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", { as: "usr_farhan", body: { ...body, title: "Project call", inviteeIds: ["usr_nadia"] } });
     expect(lead.isOrganizer).toBe(true);
     expect(lead.project?.id).toBe("prj_monsoon");
     expect(lead.permissions.canEdit).toBe(true);
@@ -113,7 +115,9 @@ describe("meetings: reading", () => {
     const member = await json<MeetingPlanningOptions>("GET", "/api/v1/me/meetings/options", { as: "usr_misbah" });
     expect(member.canCreate).toBe(false);
     const lead = await json<MeetingPlanningOptions>("GET", "/api/v1/me/meetings/options", { as: "usr_ayesha" });
-    expect(lead.projects.find((p) => p.id === "prj_monsoon")?.canCreate).toBe(true);
+    expect(lead.canCreate).toBe(false);
+    expect(lead.projects.find((p) => p.id === "prj_monsoon")?.canCreate).toBe(false);
+    expect(admin.projects.find((p) => p.id === "prj_monsoon")?.canCreate).toBe(true);
   });
 });
 
@@ -135,7 +139,7 @@ describe("meetings: recurrence", () => {
   it("creates a series that opens on its first occurrence, with occurrence ids", async () => {
     const t = future(3);
     const first = await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", {
-      as: "usr_ayesha",
+      as: "usr_farhan",
       body: { title: "Weekly lab call", ...t, kind: "online", link: "https://meet.google.com/abc-defg-hij", inviteeIds: ["usr_nadia"], recurrence: { frequency: "weekly", interval: 1, until: null, count: 3 } },
     });
     expect(first.id).toMatch(/^mts_.+__\d{4}-\d{2}-\d{2}$/);
@@ -248,11 +252,11 @@ describe("meetings: notes, action items and attendance", () => {
 describe("meetings: busy check", () => {
   it("lists invitees with a clashing meeting, and the title only to people who may see it", async () => {
     const t = future(7, 14);
-    await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", { as: "usr_ayesha", body: { title: "Busy block", ...t, ...room, inviteeIds: ["usr_nadia"] } });
+    await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", { as: "usr_farhan", body: { title: "Busy block", ...t, ...room, inviteeIds: ["usr_nadia"] } });
     const hits = await json<MeetingConflict[]>("POST", "/api/v1/meetings/busy", { as: "usr_farhan", body: { personIds: ["usr_nadia", "usr_misbah"], start: t.start, end: t.end } });
     expect(hits.map((h) => h.person.id)).toEqual(["usr_nadia"]);
     expect(hits[0]?.title).toBe("Busy block");
-    const anon = await json<MeetingConflict[]>("POST", "/api/v1/meetings/busy", { as: "usr_ayesha", body: { personIds: ["usr_nadia"], start: t.start, end: t.end } });
+    const anon = await json<MeetingConflict[]>("POST", "/api/v1/meetings/busy", { as: "usr_rafi", body: { personIds: ["usr_nadia"], start: t.start, end: t.end } });
     expect(anon).toHaveLength(1);
     expect((await call("POST", "/api/v1/meetings/busy", { as: "usr_misbah", body: { personIds: ["usr_nadia"], start: t.start, end: t.end } })).status).toBe(403);
   });

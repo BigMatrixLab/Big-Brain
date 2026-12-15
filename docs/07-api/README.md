@@ -195,7 +195,7 @@ No RSVP (feature plan): invitees are told by email and a message from the organi
 | GET | `/api/v1/me/meetings?range=&from=&to=&entity=&show=` | M | Meetings I am invited to or organize. `range` is `upcoming` (default), `past` or `week`; `from` and `to` (ISO) override it. `show=all` (Admins and Superadmins only, ignored for others) lists every meeting in the window, as the Dashboard's Meetings number counts them |
 | GET | `/api/v1/projects/:id/meetings?range=&from=&to=` | P | Every meeting of the project, invited or not |
 | GET | `/api/v1/meetings/:id` | Invitee, P, A | One meeting or occurrence, with notes, action items and the viewer's permissions. A series id opens its next occurrence |
-| POST | `/api/v1/projects/:id/meetings` | Lead, Overseer, A | Create, with optional `recurrence` (notifies invitees) |
+| POST | `/api/v1/projects/:id/meetings` | A | Create, with optional `recurrence` (notifies invitees) |
 | POST | `/api/v1/meetings` | A | Create a meeting outside any project (a town hall) |
 | PATCH | `/api/v1/meetings/:id?scope=` | Organizer, Lead, Overseer, A | Change this meeting, or this and following occurrences; a new `recurrence` (or `null` to stop repeating) applies with `following` (notifies invitees) |
 | POST | `/api/v1/meetings/:id/cancel` | Organizer, Lead, Overseer, A | Body `{ reason?, scope? }`. Cancel this meeting, or this and following (notifies invitees). It stays on record |
@@ -463,8 +463,8 @@ Links for people outside Big Brain (decision 0021). Two routes are public (no se
 | --- | --- | --- |
 | `GET /v1/guest-meetings/info?code=` | Public | `{ id, title, hostName (first name), needsPassword, accessMode, startsAt, endsAt, state, turnstileSiteKey }`; `state` is `open`, `early` (before the 10-minute window) or `ended`. 404 for an unknown code. 90 requests per IP per 10 minutes |
 | `POST /v1/guest-meetings/join` `{ code, name, password?, guestToken? }` | Public | `{ status: waiting or admitted or denied, guestToken, guestId, name, roomId, title }`. First call checks the password (403 wrong, 429 after 8 wrong tries per IP and meeting or 40 per meeting; 409 if ended or not yet open). Calling again with `guestToken` keeps the guest and returns the host's answer. When `TURNSTILE_SECRET` and `TURNSTILE_SITE_KEY` are set, the first call needs `turnstileToken` (403 without a valid one) |
-| `POST /v1/guest-meetings` `{ title, startsAt?, endsAt?, password?, accessMode, maxPeople, guestChat, joinMuted }` | Any signed-in account | 201 `GuestMeeting` with `joinUrl` and the password. 400 if the end is past or before the start. Audited (`guest_meeting.created`) |
-| `GET /v1/guest-meetings` | Any signed-in account | The viewer's meetings (every meeting for a Superadmin); ended ones stay a day |
+| `POST /v1/guest-meetings` `{ title, startsAt?, endsAt?, password?, accessMode, maxPeople, guestChat, joinMuted }` | Admin, Superadmin | 201 `GuestMeeting` with `joinUrl` and the password. 400 if the end is past or before the start. Audited (`guest_meeting.created`) |
+| `GET /v1/guest-meetings` | Admin, Superadmin | The viewer's meetings (every meeting for a Superadmin); ended ones stay a day |
 | `GET /v1/guest-meetings/:id` | Host, Superadmin | One meeting; 404 for anyone else |
 | `POST /v1/guest-meetings/:id/end` | Host, Superadmin | Ends it and sends everyone out. 409 if already ended. Audited (`guest_meeting.ended`) |
 | `GET /v1/guest-meetings/:id/waiting` | Host, Superadmin | `{ items: { guestId, name, at }[] }` |
@@ -502,6 +502,7 @@ Voice channels and DM calls (decision 0016). Every route needs a signed-in sessi
 | `POST /v1/voice/rooms/:id/tracks/renegotiate` `{ deviceId, sessionId, answer }` | The device's person | Completes a pull |
 | `POST /v1/voice/rooms/:id/tracks/close` `{ deviceId, sessionId, mids, unpublish, offer? }` | The device's person | `{ answer }` |
 | `POST /v1/voice/rooms/:id/tracks/layer` `{ deviceId, sessionId, mid, rid }` | The device's person | Switches a pulled simulcast layer (`f`, `h`, `q`, `p` preview) |
+| `POST /v1/voice/rooms/:id/invite` `{ userId }` | A project's Lead or Overseer, Admin, Superadmin (the project channel's meeting only; `summary.canInvite` says who) | Lets any active person into the channel's running meeting, even outside the project, and notifies them with a link. They can use that meeting room only, never the channel. The invite ends when the meeting empties. 409 before the meeting has started, 404 for an unknown or inactive person, 400 for yourself, 403 for everyone else. Nobody outside Big Brain gets in this way |
 | `POST /v1/voice/rooms/:id/moderation` `{ action: mute or stop_share or move or disconnect, userId, toRoomId? }` | Meeting rooms: Admin, Superadmin, the project's leads in its voice channel. DM calls: a Superadmin who is in the DM | Audited (`voice.person_muted`, `voice.share_stopped`, `voice.person_moved`, `voice.person_disconnected`); `stop_share` ends the person's screen share (409 when they are not sharing; they can share again); `move` only out of a meeting room, to a voice channel that is on; 404 when the person is not in the room |
 | `POST /v1/voice/calls` `{ conversationId, video }` | DM members | Rings the others (line sockets and Web Push) unless they have Do not disturb on; `{ room, ringing, doNotDisturb }` |
 | `POST /v1/voice/calls/:id/answer`, `.../decline` | Someone being rung | Stops the ring on their other devices; 409 when it is no longer ringing |

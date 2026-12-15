@@ -93,6 +93,8 @@ export interface VoiceApi {
   closeTracks(roomId: string, s: DeviceSession, mids: string[], unpublish: VoiceTrackKind[], offer?: SessionDescriptionInit): Promise<SessionDescriptionInit | null>;
   setLayer(roomId: string, s: DeviceSession, mid: string, rid: "f" | "h" | "q" | "p"): Promise<void>;
   moderate(roomId: string, action: VoiceModerationAction, userId: string, toRoomId?: string): Promise<void>;
+  /** A project's Lead or Overseer (or an Admin) invites any active person into the channel's running meeting. */
+  invite(roomId: string, userId: string): Promise<void>;
   call(conversationId: string, video: boolean): Promise<{ room: VoiceRoomState; ringing: string[]; doNotDisturb: string[] }>;
   answer(roomId: string): Promise<void>;
   decline(roomId: string): Promise<void>;
@@ -219,6 +221,9 @@ export function httpVoiceApi(http: Http): VoiceApi {
     },
     moderate: async (id, action, userId, toRoomId) => {
       await http.post(`${room(id)}/moderation`, { action, userId, ...(toRoomId ? { toRoomId } : {}) });
+    },
+    invite: async (id, userId) => {
+      await http.post(`${room(id)}/invite`, { userId });
     },
     call: (conversationId, video) => http.post("/v1/voice/calls", { conversationId, video }),
     answer: async (id) => {

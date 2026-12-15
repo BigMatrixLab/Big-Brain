@@ -40,6 +40,8 @@ export interface RoomAccess {
   joinProblem: string | null;
   canManage: boolean;
   canModerate: boolean;
+  /** A project's Lead or Overseer (or an Admin) may invite any active person into its channel meeting. */
+  canInvite: boolean;
 }
 
 export type SettingsRow = typeof schema.voiceRooms.$inferSelect;
@@ -166,9 +168,17 @@ async function dmName(db: Db, conversationId: string, viewerId: string): Promise
 }
 
 /** A DM room, or a text channel's huddle. */
-export function describeConversationRoom(conv: ConversationRow, member: MemberRow | null, viewer: Viewer, settings: SettingsRow | undefined, name: string): RoomAccess {
+export function describeConversationRoom(
+  conv: ConversationRow,
+  member: MemberRow | null,
+  viewer: Viewer,
+  settings: SettingsRow | undefined,
+  name: string,
+  extra: { invited?: boolean; leads?: boolean } = {},
+): RoomAccess {
   const kind = roomKindOf(conv);
-  const canUse = viewer.status === "active" && canRead(conv, member, viewer) && postRestrictionFor(conv, viewer) === null;
+  // A person a project's lead invited into the running meeting may use this room only; the channel itself stays closed to them.
+  const canUse = viewer.status === "active" && (canRead(conv, member, viewer) || extra.invited === true) && postRestrictionFor(conv, viewer) === null;
   // A huddle is always available; only a DM's call can be switched off.
   const enabled = kind === "dm" ? (settings ? settings.enabled : defaultEnabled(conv)) : true;
   let joinProblem: string | null = null;
@@ -182,6 +192,7 @@ export function describeConversationRoom(conv: ConversationRow, member: MemberRo
     canManage: false,
     // A Superadmin in a DM call (they must be a member of the DM to be in it) can mute, disconnect and stop shares.
     canModerate: kind === "dm" && canUse && isSuperadmin(viewer),
+    canInvite: conv.kind === "project" && canUse && (isAdmin(viewer) || extra.leads === true),
   };
 }
 
@@ -197,6 +208,7 @@ export function describeVoiceChannel(row: SettingsRow, cv: ChannelViewer): RoomA
     joinProblem: !canUse ? "You cannot use this voice channel." : row.enabled ? null : "This voice channel is switched off. An Admin can switch it on.",
     canManage: isAdmin(viewer),
     canModerate: isAdmin(viewer) || leads,
+    canInvite: false,
   };
 }
 
@@ -220,10 +232,29 @@ export async function requireRoom(c: Context<AppEnv>, viewer: Viewer, roomId: st
     .from(schema.conversationMembers)
     .where(and(eq(schema.conversationMembers.conversationId, roomId), eq(schema.conversationMembers.userId, viewer.id), isNull(schema.conversationMembers.leftAt)))
     .get()) ?? null;
-  if (!canRead(conv, member, viewer)) forbidden("You are not a member of this conversation.");
+  // A project's meeting is for its members and Admins. A Lead or Overseer can invite someone else for the running meeting.
+  const extra: { invited?: boolean; leads?: boolean } = {};
+  if (conv.kind === "project" && conv.projectId) {
+    if (member === null && !isAdmin(viewer)) {
+      const rule = await db
+        .select({ rule: schema.voiceRoomPeople.rule })
+        .from(schema.voiceRoomPeople)
+        .where(and(eq(schema.voiceRoomPeople.roomId, conv.id), eq(schema.voiceRoomPeople.userId, viewer.id)))
+        .get();
+      extra.invited = rule?.rule === "allow";
+    } else if (!isAdmin(viewer)) {
+      const role = await db
+        .select({ role: schema.projectMembers.projectRole })
+        .from(schema.projectMembers)
+        .where(and(eq(schema.projectMembers.projectId, conv.projectId), eq(schema.projectMembers.userId, viewer.id), isNull(schema.projectMembers.removedAt)))
+        .get();
+      extra.leads = role?.role === "lead" || role?.role === "overseer";
+    }
+  }
+  if (!canRead(conv, member, viewer) && !extra.invited) forbidden("You are not a member of this conversation.");
   const settings = (await loadSettings(db, [roomId])).get(roomId);
   const name = conv.kind === "dm" ? await dmName(db, conv.id, viewer.id) : conv.name;
-  return describeConversationRoom(conv, member, viewer, settings, name);
+  return describeConversationRoom(conv, member, viewer, settings, name, extra);
 }
 
 /** Throws unless the viewer may join now. */

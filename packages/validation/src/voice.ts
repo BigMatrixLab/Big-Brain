@@ -59,6 +59,9 @@ export const voiceLayerInput = z.object({ deviceId, sessionId, mid: z.string().m
 
 export const voiceLeaveInput = z.object({ deviceId, everywhere: z.boolean().default(false) });
 
+/** A project lead inviting a person into the channel's running meeting. */
+export const voiceInviteInput = z.object({ userId: z.string().min(1).max(64) });
+
 export const voiceModerationInput = z
   .object({
     action: z.enum(["mute", "disconnect", "move", "stop_share"]),

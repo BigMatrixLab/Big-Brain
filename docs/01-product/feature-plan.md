@@ -144,17 +144,22 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 
 ## Meetings
 
-A project's Leads and Overseer can call a meeting. Each invitee gets an email and a personal message from the organizer.
+Only Admins and Superadmins can call a meeting (for a project or outside one). Members and project Leads join the meetings they are invited to. Each invitee gets an email and a personal message from the organizer.
 
 **Meet now (instant meeting)**
 
-- Anyone can press **Meet now** on the Meetings page, pick up to 8 people and start a call at once, with or without their camera. Nothing is scheduled.
+- Admins and Superadmins press **Meet now** (in the **New meeting** menu on the Meetings page), pick up to 8 people and start a call at once, with or without their camera. Nothing is scheduled.
 - It opens (or reuses) the group message with those people, rings each of them on every device (with a push notification) unless they have Do not disturb on, and puts the caller in that group's voice room. The call shows in the group message when it ends.
 - For more than 9 people, use a project or channel room.
 
+**Project channel meeting**
+
+- The meeting button in a project's chat starts or joins a voice room for that project. Only the project's members (and Admins and Superadmins) can join; nobody outside Big Brain can.
+- A project's Lead or Overseer (and Admins) can **Invite** any active colleague into the running meeting, even someone who is not in the project. The colleague is notified with a link and can use that meeting only, not the project's channel. The invite ends when the meeting does.
+
 **Guest meetings (outside collaborators)**
 
-- **Guest meeting** on the Meetings page makes a link for people with no account (decision 0021). Every staff account can host.
+- **Guest meeting** on the Meetings page makes a link for people with no account (decision 0021). Only Admins and Superadmins can make one. Members do not see the button.
 - The host sets a title, an optional start and end time (Dhaka time), a password or none, "anyone with the link can join" or a waiting room, the most people (10, 25, 50 or 100; default 10), guest chat, and "guests join muted".
 - The link opens a public page: the guest enters a name (and the password), then joins the room. With a waiting room, the host admits or denies each guest from the room. Guests see only the meeting, never chat, files or people.
 - Guests can come in 10 minutes before the start. At the end time the room closes for everyone, with a warning 5 minutes before, and the link says the meeting has ended. With no times it stays open until the host ends it.

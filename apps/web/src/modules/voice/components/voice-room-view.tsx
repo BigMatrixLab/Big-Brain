@@ -18,6 +18,7 @@ import { ConnectionPanel, Soundboard } from "./room-extras";
 import { RoomSkeleton } from "./room-skeleton";
 import { MeetingLayout, VoiceGrid } from "./room-stage";
 import { GuestHostBar } from "./guest-host-bar";
+import { InviteToMeeting } from "./invite-to-meeting";
 import { StreamStage } from "./stream-stage";
 import { SoundElsewhereBanner } from "./voice-controls";
 import { VoiceChatButton, VoiceChatPanel } from "./voice-chat-panel";
@@ -167,6 +168,7 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
           {detail.status === "ready" && detail.data.meeting ? <MeetingChip meeting={detail.data.meeting} /> : null}
           {joined ? <SoundElsewhereBanner /> : null}
           <span className="bb-vc-top__acts">
+            {room?.kind === "channel" && summary?.canInvite && joined ? <InviteToMeeting roomId={roomId} room={room} /> : null}
             {room?.kind === "lounge" || room?.kind === "guest" ? <VoiceChatButton engine={engine} open={chatHere && chatOpen} disabled={!chatHere} onToggle={() => setChatOpen((o) => !o)} /> : null}
           </span>
         </header>

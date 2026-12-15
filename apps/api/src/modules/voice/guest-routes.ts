@@ -6,7 +6,7 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
 import { auditInsert } from "../../common/audit";
 import { conflict, forbidden, invalid, notFound, rateLimited } from "../../common/errors";
-import { isSuperadmin } from "../../common/permissions";
+import { assertLevel, isSuperadmin } from "../../common/permissions";
 import { clientIp } from "../../common/proxy";
 import { kickDispatcher } from "../../common/notify";
 import { newId } from "../../lib/ids";
@@ -215,6 +215,7 @@ guestRoutes.post("/v1/guest-meetings/join", async (c) => {
 
 guestRoutes.post("/v1/guest-meetings", async (c) => {
   const viewer = requireViewer(c);
+  assertLevel(viewer, "admin", "Only Admins and Superadmins can make a guest meeting.");
   const input = await parseBody(c, guestMeetingCreate);
   const now = Date.now();
   if (input.endsAt && input.endsAt <= now) invalid("The end time has already passed.", { endsAt: "Choose an end time in the future." });

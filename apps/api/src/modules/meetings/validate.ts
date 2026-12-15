@@ -28,8 +28,8 @@ export interface CleanInput {
   recurrence: MeetingRecurrence | null | undefined;
 }
 
-/** A project's Leads and Overseer, Admins and Superadmins call its meetings; archived projects take none. */
-const canCreateFor = (project: ProjectCtx): boolean => !project.archived && project.canManage;
+/** Only Admins and Superadmins call meetings (decision: members and project leads join, they do not create); archived projects take none. */
+const canCreateFor = (project: ProjectCtx, viewer: Viewer): boolean => !project.archived && isAdmin(viewer);
 
 /** The input with the existing meeting's values filling what the patch leaves out. */
 export function mergeInput(patch: Partial<MeetingInput> & { place?: string | null; link?: string | null; agenda?: string | null }, rec: MeetingRec): MeetingInput {
@@ -80,11 +80,11 @@ export async function validateInput(
   if (input.projectId) {
     project = await resolver.get(input.projectId);
     if (!project) await resolver.access(input.projectId); // throws the module's not_found or forbidden
-    if (project && !canCreateFor(project) && existing?.projectId !== project.id) {
-      forbidden("Only the project's Leads and Overseer, Admins and Superadmins can call its meetings.");
+    if (project && !canCreateFor(project, viewer) && existing?.projectId !== project.id) {
+      forbidden("Only Admins and Superadmins can call a meeting.");
     }
   } else if (!isAdmin(viewer) && !existing) {
-    forbidden("Choose a project. Only Admins and Superadmins can call a meeting outside a project.");
+    forbidden("Only Admins and Superadmins can call a meeting.");
   }
 
   const organizerId = existing?.organizerId ?? viewer.id;

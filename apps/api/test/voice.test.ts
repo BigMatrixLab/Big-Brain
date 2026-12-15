@@ -159,6 +159,37 @@ describe("Voice: joining a project's voice channel", () => {
     expect((await lines()).some((t) => t.startsWith("Meeting ended, "))).toBe(true);
   });
 
+  it("keeps a project's meeting to its members, and lets a Lead or Admin invite a colleague for that meeting only", async () => {
+    stubRealtime();
+    // Nadia is not in Scriptor: she cannot see or join its meeting.
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/join", "usr_nadia", { deviceId: newDevice(), kind: "laptop" })).status).toBe(403);
+    // Nothing to invite into until the meeting has started.
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/invite", "usr_farhan", { userId: "usr_nadia" })).status).toBe(409);
+    const d1 = newDevice();
+    await join("ch_scriptor", "usr_misbah", d1);
+    // A plain member cannot invite; nor can someone outside the project.
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/invite", "usr_misbah", { userId: "usr_nadia" })).status).toBe(403);
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/invite", "usr_nadia", { userId: "usr_nadia" })).status).toBe(403);
+    // The room says who may invite.
+    expect((await vj<{ summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/ch_scriptor", "usr_farhan")).summary.canInvite).toBe(true);
+    expect((await vj<{ summary: VoiceRoomSummary }>("GET", "/api/v1/voice/rooms/ch_scriptor", "usr_misbah")).summary.canInvite).toBe(false);
+    // Bad targets.
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/invite", "usr_farhan", { userId: "usr_farhan" })).status).toBe(400);
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/invite", "usr_farhan", { userId: "usr_jamal" })).status).toBe(404);
+    // The lead invites Nadia: she can join this meeting, but still cannot read the channel.
+    expect(await vj("POST", "/api/v1/voice/rooms/ch_scriptor/invite", "usr_farhan", { userId: "usr_nadia" })).toEqual({ invited: true });
+    expect((await v("GET", "/api/v1/conversations/ch_scriptor/messages", "usr_nadia")).status).toBe(403);
+    const d2 = newDevice();
+    await join("ch_scriptor", "usr_nadia", d2);
+    // Someone else outside the project is still out.
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/join", "usr_ayesha", { deviceId: newDevice(), kind: "laptop" })).status).toBe(403);
+    // The invite ends with the meeting.
+    await vj("POST", "/api/v1/voice/rooms/ch_scriptor/leave", "usr_nadia", { deviceId: d2, everywhere: true });
+    await vj("POST", "/api/v1/voice/rooms/ch_scriptor/leave", "usr_misbah", { deviceId: d1, everywhere: true });
+    expect((await v("POST", "/api/v1/voice/rooms/ch_scriptor/join", "usr_nadia", { deviceId: newDevice(), kind: "laptop" })).status).toBe(403);
+    expect(await db().select().from(schema.voiceRoomPeople).where(eq(schema.voiceRoomPeople.roomId, "ch_scriptor")).all()).toEqual([]);
+  });
+
   it("keeps a private channel's huddle to its members", async () => {
     stubRealtime();
     expect((await v("POST", "/api/v1/voice/rooms/ch_lab_hiring/join", "usr_misbah", { deviceId: newDevice(), kind: "laptop" })).status).toBe(403);
