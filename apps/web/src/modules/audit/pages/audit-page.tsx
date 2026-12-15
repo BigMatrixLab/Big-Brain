@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Download, History, SearchX } from "lucide-react";
 import type { AuditAction, AuditEntry, AuditQuery, Page } from "@big-brain/types";
 import { dhakaDayKey } from "@big-brain/shared";
-import { Button, DateField, EmptyState, SearchField, Select, Table, useToast, LoadMoreBar } from "@big-brain/ui";
+import { Button, FilterSheet, DateField, EmptyState, SearchField, Select, Table, useToast, LoadMoreBar } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { PageHeader } from "@/shell/page-header";
@@ -85,30 +85,8 @@ function AuditLog() {
   const total = log.status === "ready" ? (log.data.total ?? shown) : 0;
   const countText = log.status === "ready" && total > 0 ? `Showing ${shown} of ${total} ${total === 1 ? "entry" : "entries"}${filtered ? " that match" : ""}` : "";
 
-  return (
+  const filterFields = (
     <>
-      <PageHeader
-        title="Audit log"
-        description="Sensitive actions, newest first: who, what, when and from where. Nobody can edit it."
-        actions={
-          <Button variant="secondary" icon={Download} onClick={() => void onExport()} busy={exporting.busy} busyLabel="Exporting..." disabled={log.status !== "ready" || total === 0}>
-            Export CSV
-          </Button>
-        }
-      />
-      {exporting.error ? (
-        <p role="alert" className="type-ui m-0 mb-3 text-danger">
-          Could not export: {exporting.error.message}
-        </p>
-      ) : null}
-
-      <div role="search" aria-label="Filter the audit log" className="mb-4 grid grid-cols-2 items-start gap-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
-        <div className="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
-          <label htmlFor="audit-search" className="bb-label">
-            Search
-          </label>
-          <SearchField id="audit-search" label="Search the audit log" placeholder="Name, target or IP" defaultValue="" onSearch={setSearch} className="w-full" />
-        </div>
         <Select
           label="Actor"
           value={filters.actorId}
@@ -129,6 +107,39 @@ function AuditLog() {
         </Select>
         <DateField label="From" value={filters.from} max={filters.to || today} onValueChange={(v) => setFilter("from", v)} error={rangeError} />
         <DateField label="To" value={filters.to} min={filters.from || undefined} max={today} onValueChange={(v) => setFilter("to", v)} />
+    </>
+  );
+
+  return (
+    <>
+      <PageHeader
+        title="Audit log"
+        description="Sensitive actions, newest first: who, what, when and from where. Nobody can edit it."
+        actions={
+          <Button variant="secondary" icon={Download} onClick={() => void onExport()} busy={exporting.busy} busyLabel="Exporting..." disabled={log.status !== "ready" || total === 0}>
+            Export CSV
+          </Button>
+        }
+      />
+      {exporting.error ? (
+        <p role="alert" className="type-ui m-0 mb-3 text-danger">
+          Could not export: {exporting.error.message}
+        </p>
+      ) : null}
+
+      <div role="search" aria-label="Filter the audit log" className="mb-4 grid grid-cols-2 items-start gap-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+        <div className="col-span-2 flex items-end gap-2 md:col-span-1 md:block">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <label htmlFor="audit-search" className="bb-label">
+            Search
+          </label>
+          <SearchField id="audit-search" label="Search the audit log" placeholder="Name, target or IP" defaultValue="" onSearch={setSearch} className="w-full" />
+          </div>
+          <FilterSheet activeCount={[filters.actorId, filters.action, filters.from, filters.to].filter(Boolean).length} onClear={clearFilters}>
+            <div className="flex flex-col gap-3">{filterFields}</div>
+          </FilterSheet>
+        </div>
+        <div className="hidden md:contents">{filterFields}</div>
       </div>
 
       {/* Standard from 768px: the count and Clear filters sit in the table card's head instead. */}

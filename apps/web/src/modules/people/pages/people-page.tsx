@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, Mail, SearchX, Tag, Trash2, UserPlus, UserX, Users } from "lucide-react";
 import type { Level, PeopleQuery, PersonAccount, PersonStatus } from "@big-brain/types";
 import { formatRelative } from "@big-brain/shared";
-import { Avatar, Button, EmptyState, LoadingRegion, RoleBadge, RoleName, SearchField, Select, SkeletonItem, Table, cx, useToast, type TableColumn } from "@big-brain/ui";
+import { Avatar, Button, EmptyState, FilterSheet, LoadingRegion, RoleBadge, RoleName, SearchField, Select, SkeletonItem, Table, cx, useToast, type TableColumn } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -209,6 +209,29 @@ function People() {
             </EmptyState>
           );
 
+  const filterFields = (
+    <>
+        <Select
+          label="Role"
+          value={filters.roleId}
+          onChange={(e) => setFilter("roleId", e.currentTarget.value)}
+          options={[{ value: "", label: "All roles" }, ...roleList.map((r) => ({ value: r.id, label: r.name }))]}
+        />
+        <Select
+          label="Level"
+          value={filters.level}
+          onChange={(e) => setFilter("level", e.currentTarget.value as Filters["level"])}
+          options={[{ value: "", label: "All levels" }, ...LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))]}
+        />
+        <Select
+          label="Status"
+          value={filters.status}
+          onChange={(e) => setFilter("status", e.currentTarget.value as Filters["status"])}
+          options={[{ value: "", label: "Any status" }, ...(["active", "invited", "deactivated"] as const).map((s) => ({ value: s, label: STATUS_LABEL[s] }))]}
+        />
+    </>
+  );
+
   return (
     <>
       <PageHeader
@@ -234,30 +257,18 @@ function People() {
       />
 
       <div role="search" aria-label="Filter people" className="mb-4 grid grid-cols-2 items-end gap-3 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-        <div className="col-span-2 flex flex-col gap-1.5 md:col-span-1">
-          <label htmlFor="people-search" className="bb-label">
+        <div className="col-span-2 flex items-end gap-2 md:col-span-1 md:block">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <label htmlFor="people-search" className="bb-label">
             Search
           </label>
           <SearchField id="people-search" label="Search people" placeholder="Name, email or title" value={search} onValueChange={setSearch} className="w-full" />
+          </div>
+          <FilterSheet activeCount={[filters.roleId, filters.level, filters.status].filter(Boolean).length} onClear={clearFilters}>
+            <div className="flex flex-col gap-3">{filterFields}</div>
+          </FilterSheet>
         </div>
-        <Select
-          label="Role"
-          value={filters.roleId}
-          onChange={(e) => setFilter("roleId", e.currentTarget.value)}
-          options={[{ value: "", label: "All roles" }, ...roleList.map((r) => ({ value: r.id, label: r.name }))]}
-        />
-        <Select
-          label="Level"
-          value={filters.level}
-          onChange={(e) => setFilter("level", e.currentTarget.value as Filters["level"])}
-          options={[{ value: "", label: "All levels" }, ...LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))]}
-        />
-        <Select
-          label="Status"
-          value={filters.status}
-          onChange={(e) => setFilter("status", e.currentTarget.value as Filters["status"])}
-          options={[{ value: "", label: "Any status" }, ...(["active", "invited", "deactivated"] as const).map((s) => ({ value: s, label: STATUS_LABEL[s] }))]}
-        />
+        <div className="hidden md:contents">{filterFields}</div>
       </div>
 
       {/* Standard from 768px: the count and Clear filters sit in the table card's head instead (as on the Audit log). */}
