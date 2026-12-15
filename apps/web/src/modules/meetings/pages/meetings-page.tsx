@@ -117,7 +117,6 @@ export default function MeetingsPage() {
               items={[
                 { id: "now", label: "Meet now", icon: Headphones, description: "Call people straight away", disabled: !planning, onSelect: () => setMeetingNow(true) },
                 ...(canCreate ? [{ id: "schedule", label: "Schedule a meeting", icon: Calendar, description: "Pick a time and invite people", onSelect: () => setCreating(true) }] : []),
-                { id: "guest", label: "Guest meeting", icon: LinkIcon, description: "A link for people outside Big Brain", onSelect: () => setGuestOpen(true) },
               ]}
             />
           </>
