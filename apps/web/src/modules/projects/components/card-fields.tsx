@@ -274,6 +274,8 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
   const editable = card.permissions.canEdit && !card.archivedAt;
   const [value, setValue] = useState(card.description);
   const [state, setState] = useState<SaveState>({ kind: "idle" });
+  // Text that is saved reads rendered. Clicking it (or Enter on it) opens the box; leaving the box shows it rendered again.
+  const [editing, setEditing] = useState(false);
   const saved = useRef(card.description);
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef(value);
@@ -315,15 +317,47 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
     );
   }
 
+  if (!editing && value.trim() && state.kind !== "error") {
+    return (
+      <div className="flex flex-col gap-2">
+        <span className="bb-label">Description</span>
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Edit description"
+          title="Click to edit"
+          className="cursor-text rounded-control border border-transparent p-2 -m-2 hover:border-separator focus-visible:border-separator"
+          onClick={(e) => {
+            // Links inside the text still open; anything else starts editing.
+            if ((e.target as HTMLElement).closest("a")) return;
+            setEditing(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setEditing(true);
+            }
+          }}
+        >
+          <LazyMarkdownView source={value} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <MarkdownField
+      autoFocus={editing}
       label="Description"
       placeholder="Add details, links and what done looks like"
       value={value}
       limit={10_000}
       onValueChange={change}
       extraTools={<AiImproveButton getText={() => latest.current} apply={change} />}
-      onBlur={() => void save()}
+      onBlur={() => {
+        void save();
+        setEditing(false);
+      }}
       error={state.kind === "error" ? state.message : undefined}
       saved={state.kind === "saving" ? "Saving..." : state.kind === "saved" ? `Saved ${formatTime(state.at)}` : undefined}
     />

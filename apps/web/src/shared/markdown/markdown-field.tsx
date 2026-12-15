@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Bold, Code, Hash, Italic, Link as LinkIcon, List, ListOrdered, Quote, type LucideIcon } from "lucide-react";
 import { Tooltip, TextArea } from "@big-brain/ui";
 import { applyMarkdown, type MarkdownAction } from "./markdown-format";
@@ -31,14 +31,23 @@ export interface MarkdownFieldProps {
   maxRows?: number;
   /** Extra buttons at the end of the formatting row, such as the writing helper. */
   extraTools?: ReactNode;
+  /** Put the cursor in the box when it appears (used when a click on the rendered text opens it). */
+  autoFocus?: boolean;
 }
 
 /**
  * A Markdown text box with a formatting row (and Ctrl or Cmd with B, I and K) The stored value is plain Markdown.
  * The saved text is shown rendered by the page around it, so there is no preview here.
  */
-export function MarkdownField({ label, value, onValueChange, onBlur, placeholder, limit, error, saved, rows = 5, maxRows = 16, extraTools }: MarkdownFieldProps) {
+export function MarkdownField({ label, value, onValueChange, onBlur, placeholder, limit, error, saved, rows = 5, maxRows = 16, extraTools, autoFocus }: MarkdownFieldProps) {
   const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = area.current;
+    if (autoFocus && el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  }, [autoFocus]);
 
   const run = (action: MarkdownAction) => {
     const el = area.current;
