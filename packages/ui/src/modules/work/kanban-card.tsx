@@ -429,7 +429,7 @@ export function KanbanCard({
         </div>
       )}
       {card.extra ? <div className="bb-kcard__extra flex min-w-0 flex-wrap items-center gap-2">{card.extra}</div> : null}
-      {card.ref && <span className="bb-kcard__id">{card.ref}</span>}
+      {card.ref && <span className={cx("bb-kcard__id", movable && "pr-8 [@media(hover:none)]:pr-14")}>{card.ref}</span>}
       <span id={helpId} className="bb-sr">
         {[summary, help].filter(Boolean).join(". ")}
       </span>
