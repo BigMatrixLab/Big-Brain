@@ -1,0 +1,183 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { AudioLines, GripVertical, MicOff, Minimize } from "lucide-react";
+import { cx } from "@big-brain/ui";
+import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, FLOAT_KEY, nudge, parseFloatState, snapToEdge, type FloatState, type Point } from "../lib/float-position";
+
+/*
+ * The meeting card when the sidebar is folded to a rail: free to move around the window (drag the grip, or focus it
+ * and use the arrow keys), and it can shrink to a bubble, like a chat head. The bubble moves too and slides to the
+ * nearer side edge when dropped. Where it sits is remembered in this browser. The docked card in the full sidebar
+ * does not move.
+ */
+
+const listeners = new Set<() => void>();
+let cached: { raw: string | null; state: FloatState } | null = null;
+
+function read(): FloatState {
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(FLOAT_KEY);
+  } catch {
+    // Storage blocked: the card still moves, it just forgets.
+  }
+  if (!cached || cached.raw !== raw) cached = { raw, state: parseFloatState(raw) };
+  return cached.state;
+}
+
+function write(state: FloatState): void {
+  try {
+    window.localStorage.setItem(FLOAT_KEY, JSON.stringify(state));
+  } catch {
+    cached = { raw: JSON.stringify(state), state };
+  }
+  for (const l of listeners) l();
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+function useFloatState(): [FloatState, (next: FloatState) => void] {
+  const state = useSyncExternalStore(subscribe, read, () => DEFAULT_FLOAT);
+  return [state, write];
+}
+
+const view = () => ({ w: window.innerWidth, h: window.innerHeight });
+
+export interface FloatingDockProps {
+  /** Spoken name of the room, for the bubble. */
+  name: string;
+  /** "Connected" and the like, for the bubble's name. */
+  stateWord: string;
+  muted: boolean;
+  /** The full card. */
+  children: ReactNode;
+  className?: string;
+}
+
+export function FloatingDock({ name, stateWord, muted, children, className }: FloatingDockProps) {
+  const [float, setFloat] = useFloatState();
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; start: Point; origin: Point; moved: boolean } | null>(null);
+  const [live, setLive] = useState<Point | null>(null);
+  const bubble = float.mode === "bubble";
+  const place = live ?? float.pos;
+
+  const sizeOf = useCallback(() => {
+    const r = box.current?.getBoundingClientRect();
+    return { w: r?.width ?? (bubble ? BUBBLE_SIZE : 272), h: r?.height ?? (bubble ? BUBBLE_SIZE : 130) };
+  }, [bubble]);
+
+  // A saved place can fall outside a smaller window: bring it back in.
+  useEffect(() => {
+    const fit = () => {
+      if (!float.pos) return;
+      const next = clampPoint(float.pos, sizeOf(), view());
+      if (next.x !== float.pos.x || next.y !== float.pos.y) setFloat({ ...float, pos: next });
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [float, setFloat, sizeOf]);
+
+  const down = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || !box.current) return;
+    const r = box.current.getBoundingClientRect();
+    drag.current = { id: event.pointerId, start: { x: event.clientX, y: event.clientY }, origin: { x: r.left, y: r.top }, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const move = (event: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    const dx = event.clientX - d.start.x;
+    const dy = event.clientY - d.start.y;
+    if (!d.moved && Math.hypot(dx, dy) < 4) return;
+    d.moved = true;
+    setLive(clampPoint({ x: d.origin.x + dx, y: d.origin.y + dy }, sizeOf(), view()));
+  };
+  const up = (event: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || d.id !== event.pointerId) return;
+    if (d.moved && live) setFloat({ ...float, pos: bubble ? snapToEdge(live, sizeOf(), view()) : live });
+    setLive(null);
+    // A click that did not move the bubble opens the card again (handled by onClick through `moved`).
+    if (d.moved) suppressClick.current = true;
+  };
+  const suppressClick = useRef(false);
+
+  const onKeys = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Home") {
+      event.preventDefault();
+      setFloat({ ...float, pos: null });
+      return;
+    }
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    const next = nudge(float.pos ?? { x: r.left, y: r.top }, event.key, event.shiftKey);
+    if (!next) return;
+    event.preventDefault();
+    setFloat({ ...float, pos: clampPoint(next, sizeOf(), view()) });
+  };
+
+  const style = place ? { left: place.x, top: place.y, bottom: "auto" } : undefined;
+
+  if (bubble) {
+    return (
+      <div ref={box} className={cx("bb-vc-dock bb-vc-dock--floating bb-vc-bubble hidden md:flex", live && "is-dragging", className)} style={style} role="region" aria-label="Voice connection">
+        <button
+          type="button"
+          className="bb-vc-bubble__btn"
+          aria-label={`${stateWord}, ${name}. Expand the meeting card. Drag to move it, or use the arrow keys.`}
+          title="Expand meeting"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onKeyDown={onKeys}
+          onClick={() => {
+            if (suppressClick.current) {
+              suppressClick.current = false;
+              return;
+            }
+            setFloat({ ...float, mode: "card" });
+          }}
+        >
+          <AudioLines className="bb-ico" aria-hidden />
+          {muted ? (
+            <span className="bb-vc-bubble__badge" aria-hidden>
+              <MicOff className="bb-ico" />
+            </span>
+          ) : null}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={box} className={cx("bb-vc-dock bb-vc-dock--floating hidden md:flex", live && "is-dragging", className)} style={style} role="region" aria-label="Voice connection">
+      <div className="bb-vc-dock__bar">
+        <button
+          type="button"
+          className="bb-vc-dock__grip"
+          aria-label="Move the meeting card. Drag it, or use the arrow keys. Home puts it back."
+          title="Drag to move"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onKeyDown={onKeys}
+        >
+          <GripVertical className="bb-ico" aria-hidden />
+        </button>
+        <button type="button" className="bb-vc-dock__min" aria-label="Minimize to a bubble" title="Minimize" onClick={() => setFloat({ ...float, mode: "bubble" })}>
+          <Minimize className="bb-ico" aria-hidden />
+        </button>
+      </div>
+      {children}
+    </div>
+  );
+}

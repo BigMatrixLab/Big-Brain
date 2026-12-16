@@ -2688,3 +2688,20 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 
 /* Side sheets: a footer given as content keeps its buttons on the right, like the action slot. */
 .bb-sheet--right > .bb-sheet__foot:not(.bb-sheet__actions) > :is(div, span):not(.justify-between) { justify-content: flex-end; }
+
+/* The floating meeting card (folded sidebar): a grip to move it, a minimize button, and the bubble. */
+.bb-vc-dock__bar { display: flex; align-items: center; justify-content: space-between; margin: -4px -4px 0; touch-action: none; }
+.bb-vc-dock__grip, .bb-vc-dock__min { display: inline-grid; place-items: center; width: 28px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.bb-vc-dock__grip { flex: 1; cursor: grab; touch-action: none; }
+.bb-vc-dock__grip:active { cursor: grabbing; }
+.bb-vc-dock__grip .bb-ico, .bb-vc-dock__min .bb-ico { width: 16px; height: 16px; }
+.bb-vc-dock__grip:hover, .bb-vc-dock__min:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.bb-vc-dock__grip:focus-visible, .bb-vc-dock__min:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-vc-dock--floating.bb-vc-bubble { width: 56px; height: 56px; padding: 0; border-radius: 50%; overflow: visible; }
+.bb-vc-bubble__btn { position: relative; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: grab; touch-action: none; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-vc-bubble__btn:active { cursor: grabbing; }
+.bb-vc-bubble__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+.bb-vc-bubble__btn .bb-ico { width: 24px; height: 24px; color: var(--accent-text, var(--text)); }
+.bb-vc-bubble__badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--danger); color: #fff; }
+.bb-vc-bubble__badge .bb-ico { width: 12px; height: 12px; color: #fff; }
+@media (prefers-reduced-motion: no-preference) { .bb-vc-dock--floating { transition: left 160ms ease, top 160ms ease; } .bb-vc-dock--floating.is-dragging { transition: none; } }

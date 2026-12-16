@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { FloatingDock } from "./floating-dock";
 import { SoundElsewhereBanner, VoiceControls } from "./voice-controls";
 import { useVoice } from "./voice-provider";
 
@@ -34,8 +35,8 @@ export function VoiceDock({ placement }: { placement: "panel" | "sidebar" | "pho
     phone: "bb-vc-dock bb-vc-dock--phone md:hidden",
     floating: "bb-vc-dock bb-vc-dock--floating hidden md:flex",
   }[placement];
-  return (
-    <div className={where} role="region" aria-label="Voice connection">
+  const head = (
+    <>
       {/* The whole head goes back to the meeting. */}
       <Link href={routes.voice(snap.roomId)} className="bb-vc-dock__head bb-vc-dock__back" aria-label={`${state}, ${name}. Back to the meeting`} title="Back to the meeting">
         <div>
@@ -58,6 +59,19 @@ export function VoiceDock({ placement }: { placement: "panel" | "sidebar" | "pho
       <div className="bb-vc-dock__row" role="toolbar" aria-label="Voice controls">
         <VoiceControls look="dock" />
       </div>
+    </>
+  );
+  // Folded sidebar: the card moves around the window and can shrink to a bubble.
+  if (placement === "floating") {
+    return (
+      <FloatingDock name={name} stateWord={state} muted={snap.muted}>
+        {head}
+      </FloatingDock>
+    );
+  }
+  return (
+    <div className={where} role="region" aria-label="Voice connection">
+      {head}
     </div>
   );
 }

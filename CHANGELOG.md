@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings: when the sidebar is folded, the meeting card can be dragged anywhere on the screen (grip, or arrow keys; Home resets it) and minimized to a bubble that snaps to a screen edge, like a chat head. It is hidden while you are in the meeting view. Its place is remembered.
 - Meetings: leaving a meeting now removes you at once for everyone. The leave request goes first and is retried, the room socket says it was a deliberate leave (no 30 second grace), closing the tab leaves too, and the lists on screen drop you immediately.
 - Side sheets: action buttons are right aligned everywhere (file preview footer, Storage downloads and export, document edit Save, card Discuss).
 - Projects: labels are back next to priority on the card sheet, the board card, the list view and the board filters.
