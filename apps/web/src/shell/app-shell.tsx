@@ -20,6 +20,7 @@ import { useInAppLinks } from "./in-app-links";
 import { NotificationPanel } from "./notification-panel";
 import { PageTitleProvider } from "./page-header";
 import { ShellProvider } from "./shell-context";
+import { FeedbackDialog } from "./feedback-dialog";
 import { ShortcutsDialog, useGlobalShortcuts } from "./shortcuts";
 import { Sidebar } from "./sidebar";
 import { SignInPrompts } from "./sign-in-prompts";
@@ -121,6 +122,7 @@ function Frame({ children }: { children: ReactNode }) {
       <CommandMenu />
       <NotificationPanel />
       <ShortcutsDialog />
+      <FeedbackDialog />
       <SignInPrompts />
       <MockPanel trigger="menu" />
     </div>

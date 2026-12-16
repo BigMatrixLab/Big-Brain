@@ -19,6 +19,7 @@
     "@big-brain/shared": "workspace:*",
     "@big-brain/types": "workspace:*",
     "@big-brain/ui": "workspace:*",
+    "@big-brain/validation": "workspace:*",
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
     "@fontsource/inter": "5.3.0",

@@ -141,6 +141,8 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 - Link a card inside chat and see a live preview (title, status, assignees).
 - Notify assignees when a due date is close or passed.
 - Projects are archived, never deleted.
+- Cards carry labels (coloured, per board) and a priority (Low, Medium, High). Both show on the card sheet, the board card, the list and the filters.
+- **Send feedback** (Help menu, and More on phones) opens a short form: type (Bug, Idea, Other), title and details. Each one becomes a card in the To do lane of the project Big-Matrix OPS Development, created by the sender. A person can send 5 an hour.
 
 ## Meetings
 

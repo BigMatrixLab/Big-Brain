@@ -14,6 +14,7 @@ import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
 import { httpDashboardApi, mockDashboardApi, type DashboardApi } from "./modules/dashboard";
 import { httpAiApi, mockAiApi, type AiApi } from "./modules/ai";
+import { httpFeedbackApi, mockFeedbackApi, type FeedbackApi } from "./modules/feedback";
 import { httpAuditApi, mockAuditApi, type AuditApi } from "./modules/audit";
 import { httpGuestMeetingsApi, mockGuestMeetingsApi, type GuestMeetingsApi } from "./modules/guest-meetings";
 import { httpVoiceApi, mockVoiceApi, type VoiceApi } from "./modules/voice";
@@ -52,6 +53,8 @@ export interface ApiClient {
   clips: ClipsApi;
   /** The writing helper (fix grammar, polish) for card descriptions and chat messages. */
   ai: AiApi;
+  /** The feedback form: each send becomes a card in the development project. */
+  feedback: FeedbackApi;
   /** Download links for stored files (card attachments, chat files, receipts). */
   files: FilesApi;
 }
@@ -79,6 +82,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       timeline: mockTimelineApi(),
       clips: mockClipsApi(),
       ai: mockAiApi(),
+      feedback: mockFeedbackApi(),
       files: mockFilesApi(),
     };
   }
@@ -104,6 +108,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     timeline: httpTimelineApi(http),
     clips: httpClipsApi(http),
     ai: httpAiApi(http),
+    feedback: httpFeedbackApi(http),
     files: httpFilesApi(http),
   };
 }

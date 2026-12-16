@@ -8,7 +8,6 @@ import { openMockPanel } from "@/dev/mock-panel";
 import { api } from "@/shared/api/client";
 import { cx, RollingNumber, useGlide } from "@big-brain/ui";
 import { isCurrent, routes, secondaryNav, type NavItem } from "@/shared/nav/routes";
-import { FEEDBACK_MAILTO } from "./menus";
 import { useShell } from "./shell-context";
 import { Sheet } from "./sheet";
 import { useNavCount } from "./sidebar";
@@ -94,7 +93,7 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
 /** The "More" sheet: every page that has no tab, plus help links. */
 export function MoreSheet({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname() ?? "/";
-  const { overlay, close } = useShell();
+  const { overlay, open, close } = useShell();
   const { more } = splitTabs(nav);
   const { installed, install } = useInstallApp();
   const listRef = useRef<HTMLDivElement>(null);
@@ -132,10 +131,16 @@ export function MoreSheet({ nav }: { nav: NavItem[] }) {
           )}
         </li>
         <li>
-          <a className="bb-nav" href={FEEDBACK_MAILTO}>
+          <button
+            type="button"
+            className="bb-nav w-full"
+            onClick={() => {
+              open("feedback");
+            }}
+          >
             <Mail className="bb-ico" aria-hidden />
             Send feedback
-          </a>
+          </button>
         </li>
         {api.mode === "mock" && (
           <li>

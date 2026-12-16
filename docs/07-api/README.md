@@ -545,6 +545,12 @@ Web Push payloads are `{ title, body, url }`. A chat push for a direct message, 
 | GET | `/api/v1/ai` | M | `AiStatus { configured }`. False until the Worker secret `OPENROUTER_API_KEY` is set; the web app hides the button then |
 | POST | `/api/v1/ai/improve` | M | `{ text (1 to 4000), mode: "fix" or "polish" }` returns `{ text, model }`. Tries the free models in order (`AI_MODELS` or the built-in list). 503 `server_error` with `details.notConfigured` with no key, 502 when every model is busy, 429 `rate_limited` past 40 calls an hour per person. The text is never logged |
 
+### Feedback
+
+| Method | Path | Level | Notes |
+|---|---|---|---|
+| POST | `/api/v1/feedback` | M | `{ kind: "bug" or "idea" or "other", title (3 to 120), details (up to 4000), page? }` returns `{ ref }` (201). Adds a card to the To do lane (else the first lane) of the project named Big-Matrix OPS Development, found by name ignoring case. The sender need not be a member and becomes the card's creator. The description holds the type, sender and page. A board label named like the kind is added when it exists. 409 `conflict` when the project does not exist, 429 `rate_limited` past 5 a person an hour |
+
 ### Audit log
 
 Client module: `audit`. Append-only.

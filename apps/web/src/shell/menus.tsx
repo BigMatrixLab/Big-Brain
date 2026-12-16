@@ -12,7 +12,6 @@ import { SHELL_KEYS } from "./storage";
 import { useInstallApp } from "@/shared/pwa/use-install-app";
 
 /** Placeholder until the feedback address is decided (HANDOFF.md, Still open). */
-export const FEEDBACK_MAILTO = "mailto:feedback@big-matrix.com?subject=Big-Matrix%20Ops%20feedback";
 
 function useSignOut(): () => void {
   const router = useRouter();
@@ -129,7 +128,7 @@ export function HelpMenu() {
       items={[
         { id: "shortcuts", label: "Keyboard shortcuts", icon: Command, shortcut: "?", onSelect: () => open("shortcuts") },
         ...(installed ? [] : [{ id: "install", label: "Install app", icon: Smartphone, description: "Add it to your home screen. Needed for notifications on iPhone", onSelect: () => void install().then((done) => (done ? undefined : router.push(routes.installGuide))) }]),
-        { id: "feedback", label: "Send feedback", icon: Mail, onSelect: () => window.location.assign(FEEDBACK_MAILTO) },
+        { id: "feedback", label: "Send feedback", icon: Mail, onSelect: () => open("feedback") },
         ...(api.mode === "mock"
           ? [
               { kind: "separator" as const, id: "sep-mock" },

@@ -6,7 +6,7 @@ import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
 
 /** Overlays the shell owns. Toolbar buttons, menus and shortcuts open them through this. */
-export type ShellOverlay = "command" | "notifications" | "shortcuts" | "more" | null;
+export type ShellOverlay = "command" | "notifications" | "shortcuts" | "more" | "feedback" | null;
 
 interface ShellContextValue {
   overlay: ShellOverlay;

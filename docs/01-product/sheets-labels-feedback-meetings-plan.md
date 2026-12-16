@@ -1,6 +1,6 @@
 # Plan: sheet buttons, card labels, feedback, meeting presence, movable meeting card
 
-Written 16 Dec 2026. Five issues from the owner, planned together, built in this order.
+Written 16 Dec 2026. Built the same day. Five issues from the owner, planned together, built in this order.
 
 ## 1. Buttons in side sheets are all right aligned
 

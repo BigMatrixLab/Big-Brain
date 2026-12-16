@@ -93,6 +93,9 @@ importers:
       '@big-brain/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@big-brain/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       '@fontsource-variable/geist':
         specifier: 5.3.0
         version: 5.3.0
