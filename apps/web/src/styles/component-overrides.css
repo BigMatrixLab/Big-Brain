@@ -2727,8 +2727,12 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(4) { animation-delay: -0.36s; }
 .bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(5) { animation-delay: -0.48s; }
 @media (prefers-reduced-motion: reduce) { .bb-vc-bubble.is-hearing { animation: none !important; } .bb-vc-bubble.is-hearing .bb-vc-wave i { animation: none !important; } }
-.bb-vc-bubble__badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--danger); color: #fff; }
-.bb-vc-bubble__badge .bb-ico { width: 12px; height: 12px; color: #fff; }
+.bb-vc-bubble__mic { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: inset 0 0 0 1px var(--separator), 0 2px 6px rgba(0, 0, 0, 0.25); }
+.bb-vc-bubble__mic .bb-ico { width: 14px; height: 14px; }
+.bb-vc-bubble__mic.is-muted { background: var(--danger); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.bb-vc-bubble__mic:hover { filter: brightness(1.08); }
+.bb-vc-bubble__mic:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+@media (pointer: coarse) { .bb-vc-bubble__mic { width: 44px; height: 44px; right: -10px; bottom: -10px; } }
 @media (prefers-reduced-motion: no-preference) { .bb-vc-dock--floating { transition: left 160ms ease, top 160ms ease; } .bb-vc-dock--floating.is-dragging { transition: none; } }
 
 /* Standard: the formatting row sits inside the composer, on its own row above the text, instead of floating over the last message. */

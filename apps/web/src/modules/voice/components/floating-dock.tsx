@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { GripVertical, MicOff, Minimize } from "lucide-react";
+import { GripVertical, Mic, MicOff, Minimize } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import { barScale, levelStrength, WAVE_BARS } from "../lib/wave";
 import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, FLOAT_KEY, nudge, parseFloatState, snapToEdge, type FloatState, type Point } from "../lib/float-position";
@@ -58,6 +58,8 @@ export interface FloatingDockProps {
   talking: boolean;
   /** Someone else in the room is talking now. */
   hearing: boolean;
+  /** Mute or unmute without opening the card; undefined when you cannot talk. */
+  onToggleMute?: () => void;
   /** Your microphone level, 0 to 100, read on every frame while you talk. */
   level: () => number;
   /** The full card. */
@@ -65,7 +67,7 @@ export interface FloatingDockProps {
   className?: string;
 }
 
-export function FloatingDock({ name, stateWord, muted, talking, hearing, level, children, className }: FloatingDockProps) {
+export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggleMute, level, children, className }: FloatingDockProps) {
   const [float, setFloat] = useFloatState();
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; start: Point; origin: Point; moved: boolean } | null>(null);
@@ -179,11 +181,17 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, level, 
               <i key={i} />
             ))}
           </span>
-          {muted ? (
-            <span className="bb-vc-bubble__badge" aria-hidden>
-              <MicOff className="bb-ico" />
-            </span>
-          ) : null}
+        </button>
+        {/* Outside the main button (a button cannot hold a button): mute or unmute without opening the card. */}
+        <button
+          type="button"
+          className={cx("bb-vc-bubble__mic", muted && "is-muted")}
+          aria-pressed={muted}
+          aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+          title={muted ? "Unmute" : "Mute"}
+          onClick={onToggleMute}
+        >
+          {muted ? <MicOff className="bb-ico" aria-hidden /> : <Mic className="bb-ico" aria-hidden />}
         </button>
       </div>
     );

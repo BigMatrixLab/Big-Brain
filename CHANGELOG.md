@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings: the minimized bubble has its own mute and unmute button, so you can unmute (and drag it) without opening the card.
 - Meetings: the minimized meeting card is a round bubble with a glowing border. The glow grows with your voice and the wave inside moves with it; when someone else talks the glow trembles and the wave ripples.
 - Feedback: a "Send feedback" button in the sidebar for every role (also in the Help menu).
 - Chat: the formatting row sits inside the message box above the text instead of floating over the last message (Standard theme, also card comments).

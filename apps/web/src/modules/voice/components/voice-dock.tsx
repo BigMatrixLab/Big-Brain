@@ -70,6 +70,7 @@ export function VoiceDock({ placement }: { placement: "panel" | "sidebar" | "pho
         muted={snap.muted}
         talking={snap.talking && !snap.muted}
         hearing={!!snap.room?.devices.some((d) => d.speaking && d.deviceId !== snap.deviceId)}
+        onToggleMute={() => engine.setMuted(!snap.muted)}
         level={() => engine.micLevel()}
       >
         {head}
