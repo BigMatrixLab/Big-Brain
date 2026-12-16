@@ -39,7 +39,7 @@ export function FilePreviewDrawer({ open, onClose, file, getUrl, onDownload }: F
       className="sm:max-w-[720px]! max-sm:top-0! max-sm:h-dvh! max-sm:max-h-none!"
       footer={
         file ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button variant="secondary" icon={ExternalLink} disabled={opening === file.id} onClick={() => void openFile(file.id, file.name, getUrl)}>
               Open file
             </Button>

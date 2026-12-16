@@ -186,7 +186,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
             </p>
             <CardSourceLine card={res.data} />
             {res.data.permissions.canEdit && !res.data.archivedAt ? (
-              <span className="mt-1">
+              <span className="mt-1 self-end">
                 <DiscussButton card={res.data} projectId={board.project.id} />
               </span>
             ) : null}

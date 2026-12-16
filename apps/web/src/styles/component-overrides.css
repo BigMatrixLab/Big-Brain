@@ -2685,3 +2685,6 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 /* A table's scroller is the containing block for its absolutely positioned bits (the screen-reader text and rolling digits in cells).
    Otherwise they sit outside the clip, past the card's right edge, and make the whole page scroll sideways. */
 .bb-tablewrap { position: relative; }
+
+/* Side sheets: a footer given as content keeps its buttons on the right, like the action slot. */
+.bb-sheet--right > .bb-sheet__foot:not(.bb-sheet__actions) > :is(div, span):not(.justify-between) { justify-content: flex-end; }

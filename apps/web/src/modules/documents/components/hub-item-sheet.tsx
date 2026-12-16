@@ -502,7 +502,7 @@ function FilingForm({ item, categories, onSaved }: { item: HubItem; categories: 
           {error}
         </Alert>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button variant="solid" icon={Save} onClick={() => void save()} disabled={!changed} busy={busy} busyLabel="Saving...">
           Save changes
         </Button>

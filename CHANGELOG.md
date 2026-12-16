@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Side sheets: action buttons are right aligned everywhere (file preview footer, Storage downloads and export, document edit Save, card Discuss).
 - Projects: labels are back next to priority on the card sheet, the board card, the list view and the board filters.
 - Projects: the card description and card comments now render as you type, like the chat box (no raw ## or ** marks, no preview). Editing a comment uses the same live editor. The "plain message box" setting still applies to comments.
 - Sidebar account card: a long role name stays on one line with an ellipsis (full name on hover) instead of wrapping inside the badge.

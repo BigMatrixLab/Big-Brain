@@ -121,7 +121,7 @@ function FileList() {
         File list
       </h3>
       <Note>Every stored file with its module, entity, project, owner, date, size, checksum and storage key. The map that makes an export usable elsewhere.</Note>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button icon={FileSpreadsheet} onClick={() => void download("csv")} busy={busy === "csv"} busyLabel="Preparing...">
           Download CSV
         </Button>
@@ -226,7 +226,7 @@ function ExportAll() {
           {!progress.done && progress.current ? <span className="bb-muted truncate type-meta">{progress.current}</span> : null}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button variant="solid" icon={FolderDown} onClick={() => void run()} disabled={!supported || (progress !== null && !progress.done)}>
           {progress?.done ? "Export again" : "Choose a folder and export"}
         </Button>
