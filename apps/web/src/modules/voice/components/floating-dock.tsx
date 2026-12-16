@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { AudioLines, GripVertical, MicOff, Minimize } from "lucide-react";
+import { GripVertical, MicOff, Minimize } from "lucide-react";
 import { cx } from "@big-brain/ui";
+import { barScale, levelStrength, WAVE_BARS } from "../lib/wave";
 import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, FLOAT_KEY, nudge, parseFloatState, snapToEdge, type FloatState, type Point } from "../lib/float-position";
 
 /*
@@ -53,17 +54,44 @@ export interface FloatingDockProps {
   /** "Connected" and the like, for the bubble's name. */
   stateWord: string;
   muted: boolean;
+  /** You are talking now. */
+  talking: boolean;
+  /** Someone else in the room is talking now. */
+  hearing: boolean;
+  /** Your microphone level, 0 to 100, read on every frame while you talk. */
+  level: () => number;
   /** The full card. */
   children: ReactNode;
   className?: string;
 }
 
-export function FloatingDock({ name, stateWord, muted, children, className }: FloatingDockProps) {
+export function FloatingDock({ name, stateWord, muted, talking, hearing, level, children, className }: FloatingDockProps) {
   const [float, setFloat] = useFloatState();
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; start: Point; origin: Point; moved: boolean } | null>(null);
   const [live, setLive] = useState<Point | null>(null);
   const bubble = float.mode === "bubble";
+  const wave = useRef<HTMLSpanElement>(null);
+
+  // While you talk, the glow and the wave follow your voice, frame by frame (written to the element, no re-render).
+  useEffect(() => {
+    const el = box.current;
+    const bars = wave.current ? Array.from(wave.current.children) : [];
+    if (!bubble || !talking || !el) return;
+    let frame = 0;
+    const loop = (ms: number) => {
+      const strength = levelStrength(level());
+      el.style.setProperty("--lvl", strength.toFixed(2));
+      bars.forEach((bar, i) => ((bar as HTMLElement).style.transform = `scaleY(${barScale(strength, ms, i).toFixed(2)})`));
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.style.removeProperty("--lvl");
+      bars.forEach((bar) => ((bar as HTMLElement).style.transform = ""));
+    };
+  }, [bubble, talking, level]);
   const place = live ?? float.pos;
 
   const sizeOf = useCallback(() => {
@@ -127,11 +155,11 @@ export function FloatingDock({ name, stateWord, muted, children, className }: Fl
 
   if (bubble) {
     return (
-      <div ref={box} className={cx("bb-vc-dock bb-vc-dock--floating bb-vc-bubble hidden md:flex", live && "is-dragging", className)} style={style} role="region" aria-label="Voice connection">
+      <div ref={box} className={cx("bb-vc-dock bb-vc-dock--floating bb-vc-bubble hidden md:flex", live && "is-dragging", talking && "is-talking", hearing && "is-hearing", muted && "is-muted", className)} style={style} role="region" aria-label="Voice connection">
         <button
           type="button"
           className="bb-vc-bubble__btn"
-          aria-label={`${stateWord}, ${name}. Expand the meeting card. Drag to move it, or use the arrow keys.`}
+          aria-label={`${stateWord}, ${name}${talking ? ", you are talking" : hearing ? ", someone is talking" : ""}. Expand the meeting card. Drag to move it, or use the arrow keys.`}
           title="Expand meeting"
           onPointerDown={down}
           onPointerMove={move}
@@ -146,7 +174,11 @@ export function FloatingDock({ name, stateWord, muted, children, className }: Fl
             setFloat({ ...float, mode: "card" });
           }}
         >
-          <AudioLines className="bb-ico" aria-hidden />
+          <span ref={wave} className="bb-vc-wave" aria-hidden>
+            {Array.from({ length: WAVE_BARS }, (_, i) => (
+              <i key={i} />
+            ))}
+          </span>
           {muted ? (
             <span className="bb-vc-bubble__badge" aria-hidden>
               <MicOff className="bb-ico" />

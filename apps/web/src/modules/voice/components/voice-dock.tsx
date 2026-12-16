@@ -64,7 +64,14 @@ export function VoiceDock({ placement }: { placement: "panel" | "sidebar" | "pho
   // Folded sidebar: the card moves around the window and can shrink to a bubble.
   if (placement === "floating") {
     return (
-      <FloatingDock name={name} stateWord={state} muted={snap.muted}>
+      <FloatingDock
+        name={name}
+        stateWord={state}
+        muted={snap.muted}
+        talking={snap.talking && !snap.muted}
+        hearing={!!snap.room?.devices.some((d) => d.speaking && d.deviceId !== snap.deviceId)}
+        level={() => engine.micLevel()}
+      >
         {head}
       </FloatingDock>
     );

@@ -2697,12 +2697,37 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-vc-dock__grip .bb-ico, .bb-vc-dock__min .bb-ico { width: 16px; height: 16px; }
 .bb-vc-dock__grip:hover, .bb-vc-dock__min:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
 .bb-vc-dock__grip:focus-visible, .bb-vc-dock__min:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-.bb-vc-dock--floating.bb-vc-bubble { width: 56px; height: 56px; padding: 0; border-radius: 50%; overflow: visible; }
-.bb-vc-bubble__btn { position: relative; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: grab; touch-action: none; box-shadow: inset 0 0 0 1px var(--separator); }
+.bb-vc-dock--floating.bb-vc-bubble { --lvl: 0; width: 64px !important; height: 64px !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; border-radius: 50% !important; clip-path: none !important; overflow: visible !important; background: var(--surface) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 14px 2px color-mix(in srgb, var(--accent) 30%, transparent), var(--elevation-2, 0 12px 30px -16px rgba(0, 0, 0, 0.4)) !important; }
+.bb-vc-dock--floating.bb-vc-bubble::after, .bb-vc-dock--floating.bb-vc-bubble::before { display: none !important; }
+.bb-vc-bubble__btn { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: grab; touch-action: none; }
 .bb-vc-bubble__btn:active { cursor: grabbing; }
 .bb-vc-bubble__btn:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-.bb-vc-bubble__btn .bb-ico { width: 24px; height: 24px; color: var(--accent-text, var(--text)); }
-.bb-vc-bubble__badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--danger); color: #fff; }
+/* The wave: five bars, a small wave at rest, moving with your voice, rippling when someone else talks. */
+.bb-vc-wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 32px; }
+.bb-vc-wave i { display: block; width: 4px; height: 100%; border-radius: 2px; background: var(--accent-text, var(--accent)); transform: scaleY(0.3); transform-origin: center; }
+.bb-vc-wave i:nth-child(1), .bb-vc-wave i:nth-child(5) { transform: scaleY(0.35); }
+.bb-vc-wave i:nth-child(2), .bb-vc-wave i:nth-child(4) { transform: scaleY(0.6); }
+.bb-vc-wave i:nth-child(3) { transform: scaleY(0.85); }
+.bb-vc-bubble.is-muted .bb-vc-wave { opacity: 0.45; }
+/* You talk: the glow grows with the level (--lvl is set on every frame). */
+.bb-vc-dock--floating.bb-vc-bubble.is-talking { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 85%, transparent), 0 0 calc(14px + var(--lvl) * 30px) calc(2px + var(--lvl) * 8px) color-mix(in srgb, var(--accent) calc(35% + var(--lvl) * 45%), transparent), var(--elevation-2, 0 12px 30px -16px rgba(0, 0, 0, 0.4)) !important; }
+/* Someone else talks: the glow trembles and the wave ripples. */
+@keyframes bb-vc-tremble {
+  0%, 100% { transform: translate(0, 0) scale(1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent), 0 0 16px 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+  20% { transform: translate(0.6px, -0.5px) scale(1.04); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 90%, transparent), 0 0 26px 7px color-mix(in srgb, var(--accent) 65%, transparent); }
+  40% { transform: translate(-0.6px, 0.4px) scale(0.98); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 14px 2px color-mix(in srgb, var(--accent) 38%, transparent); }
+  60% { transform: translate(0.4px, 0.6px) scale(1.05); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 92%, transparent), 0 0 30px 8px color-mix(in srgb, var(--accent) 70%, transparent); }
+  80% { transform: translate(-0.5px, -0.4px) scale(1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 78%, transparent), 0 0 20px 4px color-mix(in srgb, var(--accent) 52%, transparent); }
+}
+@keyframes bb-vc-ripple { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+.bb-vc-bubble.is-hearing:not(.is-talking) { animation: bb-vc-tremble 0.55s ease-in-out infinite; }
+.bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i { animation: bb-vc-ripple 0.6s ease-in-out infinite; }
+.bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(2) { animation-delay: -0.12s; }
+.bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(3) { animation-delay: -0.24s; }
+.bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(4) { animation-delay: -0.36s; }
+.bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(5) { animation-delay: -0.48s; }
+@media (prefers-reduced-motion: reduce) { .bb-vc-bubble.is-hearing { animation: none !important; } .bb-vc-bubble.is-hearing .bb-vc-wave i { animation: none !important; } }
+.bb-vc-bubble__badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--danger); color: #fff; }
 .bb-vc-bubble__badge .bb-ico { width: 12px; height: 12px; color: #fff; }
 @media (prefers-reduced-motion: no-preference) { .bb-vc-dock--floating { transition: left 160ms ease, top 160ms ease; } .bb-vc-dock--floating.is-dragging { transition: none; } }
 

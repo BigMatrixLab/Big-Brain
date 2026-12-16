@@ -628,6 +628,11 @@ export class VoiceEngine {
 
   // ---------- Microphone and speaking ----------
 
+  /** The microphone's level right now, 0 to 100 (0 with no microphone). For the minimized bubble's wave. */
+  micLevel(): number {
+    return this.meter && this.mic?.enabled ? this.meter.level() : 0;
+  }
+
   private applyMic(): void {
     if (!this.mic) return;
     const elsewhere = !!myDevice(this.snap.room, this.snap.deviceId)?.soundElsewhere;
