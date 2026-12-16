@@ -15,7 +15,7 @@ export function MessageEditor(props: MessageEditorProps) {
 }
 
 /** Enter saves, Shift+Enter adds a line, Escape cancels. The text is in the saved chat format. */
-function RichMessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
+function RichMessageEditor({ initial, onSave, onCancel, className }: MessageEditorProps) {
   const input = useRef<ChatInputHandle>(null);
   const isDesktop = useIsDesktop();
   const [editor, setEditor] = useState<ChatEditorHandle | null>(null);
@@ -41,7 +41,7 @@ function RichMessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
   saveRef.current = save;
 
   return (
-    <div className="flex max-w-[640px] flex-col gap-2 py-2 pr-3 pl-16">
+    <div className={className ?? "flex max-w-[640px] flex-col gap-2 py-2 pr-3 pl-16"}>
       <span className="bb-label" aria-hidden>
         Edit message
       </span>

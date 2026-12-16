@@ -4,13 +4,14 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { AlarmClock, Calendar, Check, CircleCheck, Clock, Tag, UserPlus } from "lucide-react";
 import type { Board, CardDetail, CardUpdateInput } from "@big-brain/types";
 import { formatTime } from "@big-brain/shared";
-import { Avatar, Button, Chip, cx, DateField, dueStatus, Menu, Note, Select, StatusTag, TextArea } from "@big-brain/ui";
+import { Avatar, Button, Chip, cx, DateField, dueStatus, Menu, Note, Select, StatusTag } from "@big-brain/ui";
 import { dueOnToIso } from "../lib/board";
 import { PRIORITIES } from "../lib/priority";
 import { PriorityDot } from "./priority-dot";
 import { PersonLink } from "@/shared/people/person-link";
 import { AiImproveButton } from "@/shared/ai/ai-improve-button";
-import { MarkdownField } from "@/shared/markdown/markdown-field";
+import { LazyRichEditor } from "@/shared/rich-editor/rich-editor.lazy";
+import type { RichEditorApi } from "@/shared/rich-editor/rich-editor";
 import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
 
 export type SaveCard = (input: CardUpdateInput) => Promise<CardDetail>;
@@ -271,8 +272,9 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
   const editable = card.permissions.canEdit && !card.archivedAt;
   const [value, setValue] = useState(card.description);
   const [state, setState] = useState<SaveState>({ kind: "idle" });
-  // Text that is saved reads rendered. Clicking it (or Enter on it) opens the box; leaving the box shows it rendered again.
-  const [editing, setEditing] = useState(false);
+  const editorApi = useRef<RichEditorApi | null>(null);
+  /** The writing helper is rewriting the text: the editor waits. */
+  const [working, setWorking] = useState(false);
   const saved = useRef(card.description);
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef(value);
@@ -295,8 +297,6 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
   };
 
   const change = (v: string) => {
-    // Typing keeps the box open: it only turns into the rendered text when focus leaves it.
-    setEditing(true);
     setValue(v);
     if (state.kind === "error") setState({ kind: "idle" });
     window.clearTimeout(timer.current);
@@ -316,49 +316,45 @@ export function DescriptionField({ card, onSave }: { card: CardDetail; onSave: S
     );
   }
 
-  if (!editing && value.trim() && state.kind !== "error") {
-    return (
-      <div className="flex flex-col gap-2">
-        <span className="bb-label">Description</span>
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label="Edit description"
-          title="Click to edit"
-          className="cursor-text rounded-control border border-transparent p-2 -m-2 hover:border-separator focus-visible:border-separator"
-          onClick={(e) => {
-            // Links inside the text still open; anything else starts editing.
-            if ((e.target as HTMLElement).closest("a")) return;
-            setEditing(true);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setEditing(true);
-            }
-          }}
-        >
-          <LazyMarkdownView source={value} />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <MarkdownField
-      autoFocus={editing}
-      label="Description"
-      placeholder="Add details, links and what done looks like"
-      value={value}
-      limit={10_000}
-      onValueChange={change}
-      extraTools={({ setBusy }) => <AiImproveButton getText={() => latest.current} apply={change} onBusyChange={setBusy} />}
-      onBlur={() => {
-        void save();
-        setEditing(false);
+    <div
+      className="flex flex-col gap-2"
+      onBlur={(e) => {
+        // Leaving the whole field (not moving inside it, e.g. to the toolbar) saves at once.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void save();
       }}
-      error={state.kind === "error" ? state.message : undefined}
-      saved={state.kind === "saving" ? "Saving..." : state.kind === "saved" ? `Saved ${formatTime(state.at)}` : undefined}
-    />
+    >
+      <span className="bb-label">Description</span>
+      {/* It reads as the finished text while you type, like the chat box. Markdown stays the saved format. */}
+      <LazyRichEditor
+        label="Description"
+        placeholder="Add details, links and what done looks like"
+        initialMarkdown={card.description}
+        resetKey={card.id}
+        readOnly={working}
+        onChange={change}
+        onReady={(api) => {
+          editorApi.current = api;
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <AiImproveButton
+          getText={() => editorApi.current?.getMarkdown() ?? latest.current}
+          apply={(text) => {
+            editorApi.current?.setMarkdown(text);
+            change(text);
+          }}
+          onBusyChange={setWorking}
+        />
+        <span className="type-meta text-text-muted" aria-live="polite">
+          {state.kind === "saving" ? "Saving..." : state.kind === "saved" ? `Saved ${formatTime(state.at)}` : null}
+        </span>
+      </div>
+      {state.kind === "error" ? (
+        <p className="bb-field__error m-0" role="alert">
+          {state.message}
+        </p>
+      ) : null}
+    </div>
   );
 }

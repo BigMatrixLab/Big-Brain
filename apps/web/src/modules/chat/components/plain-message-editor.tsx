@@ -9,10 +9,12 @@ export interface MessageEditorProps {
   initial: string;
   onSave: (text: string) => Promise<boolean>;
   onCancel: () => void;
+  /** Replaces the chat-log padding, for use outside the message list. */
+  className?: string;
 }
 
 /** The plain box for editing a message in place (Settings: "Use the plain message box"). Enter saves, Shift+Enter adds a line, Escape cancels. */
-export function PlainMessageEditor({ initial, onSave, onCancel }: MessageEditorProps) {
+export function PlainMessageEditor({ initial, onSave, onCancel, className }: MessageEditorProps) {
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function PlainMessageEditor({ initial, onSave, onCancel }: MessageEditorP
   };
 
   return (
-    <div className="flex max-w-[640px] flex-col gap-2 py-2 pr-3 pl-16">
+    <div className={className ?? "flex max-w-[640px] flex-col gap-2 py-2 pr-3 pl-16"}>
       <label className="bb-label" htmlFor={fieldId}>
         Edit message
       </label>

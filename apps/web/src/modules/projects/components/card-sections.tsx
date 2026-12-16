@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUp, Download, Ellipsis, FolderOpen, ListChecks, MessageCircle, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { CardDetail, ChecklistItem, PersonRef } from "@big-brain/types";
+import { MessageEditor } from "@/modules/chat/components/message-editor";
 import { MentionComposer } from "@/shared/mentions/mention-composer";
 import { formatDateTime, formatRelative, formatShortDate } from "@big-brain/shared";
 import {
@@ -14,7 +15,6 @@ import {
   Menu,
   MessageText,
   Note,
-  TextArea,
   TextField,
   formatFileSize,
   useToast,
@@ -427,45 +427,21 @@ export function CardComments({ card, setCard, people }: { card: CardDetail; setC
   );
 }
 
+/** Editing a comment uses the same live editor as chat: Enter saves, Escape cancels. */
 function EditComment({ initial, onSave, onCancel }: { initial: string; onSave: (text: string) => Promise<void>; onCancel: () => void }) {
-  const [text, setText] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>();
-
-  const save = async () => {
-    if (!text.trim()) {
-      setError("Write something, or cancel to keep the comment as it was.");
-      return;
-    }
-    setBusy(true);
-    try {
-      await onSave(text);
-    } catch (err) {
-      setError(message(err, "Comment not saved. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div
+    <MessageEditor
+      initial={initial}
       className="flex flex-col gap-2"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onCancel();
+      onCancel={onCancel}
+      onSave={async (text) => {
+        try {
+          await onSave(text);
+          return true;
+        } catch {
+          return false;
         }
       }}
-    >
-      <TextArea label="Edit comment" value={text} onValueChange={setText} error={error} rows={3} maxRows={10} autoFocus />
-      <span className="flex gap-2">
-        <Button size="sm" onClick={() => void save()} busy={busy} busyLabel="Saving...">
-          Save comment
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
-      </span>
-    </div>
+    />
   );
 }

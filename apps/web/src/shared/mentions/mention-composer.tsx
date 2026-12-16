@@ -3,7 +3,14 @@
 import { forwardRef, useCallback, useId, useRef, useState } from "react";
 import type { PersonRef } from "@big-brain/types";
 import { Avatar, Composer, cx, type ComposerHandle, type ComposerProps, type ComposerSuggestionKey } from "@big-brain/ui";
+import { RichComposer } from "@/modules/chat/components/rich-composer";
+import { useComposerPreference } from "@/modules/chat/lib/composer-preference";
 import { matchMentionPeople, mentionHandleFor } from "./mention-people";
+
+/** What both boxes can do for a picked person. */
+interface MentionTarget {
+  completeMention(handle: string): void;
+}
 
 export interface MentionComposerProps extends Omit<ComposerProps, "onMentionQuery" | "suggestionsOpen" | "onSuggestionKey"> {
   /** Who can be mentioned here. Pass the people who can see the place (the project's members, a channel's members). */
@@ -20,12 +27,14 @@ export const MentionComposer = forwardRef<ComposerHandle, MentionComposerProps>(
   const shown = query === null ? [] : matchMentionPeople(people, query, excludeId);
   const open = shown.length > 0;
   // The handle lives in the text, so the ref the caller gave is the one that completes it.
-  const handle = useRef<ComposerHandle | null>(null);
+  const handle = useRef<MentionTarget | null>(null);
+  // Same box as chat: the live editor, or the plain one when Settings asks for it.
+  const rich = useComposerPreference() !== "plain";
   const setRef = useCallback(
-    (value: ComposerHandle | null) => {
+    (value: MentionTarget | null) => {
       handle.current = value;
-      if (typeof ref === "function") ref(value);
-      else if (ref) ref.current = value;
+      if (typeof ref === "function") ref(value as ComposerHandle | null);
+      else if (ref) ref.current = value as ComposerHandle | null;
     },
     [ref],
   );
@@ -66,17 +75,35 @@ export const MentionComposer = forwardRef<ComposerHandle, MentionComposerProps>(
           ))}
         </div>
       ) : null}
-      <Composer
-        {...rest}
-        ref={setRef}
-        hideMentionButton
-        onMentionQuery={(q) => {
-          setQuery(q);
-          setActive(0);
-        }}
-        suggestionsOpen={open}
-        onSuggestionKey={onKey}
-      />
+      {rich ? (
+        <RichComposer
+          ref={setRef}
+          label={rest.label}
+          placeholder={rest.placeholder}
+          onSend={rest.onSend}
+          maxRows={rest.maxRows}
+          disabled={rest.disabled}
+          onMentionQuery={(q) => {
+            setQuery(q);
+            setActive(0);
+          }}
+          suggestionsOpen={open}
+          onSuggestionKey={onKey}
+          className="w-full"
+        />
+      ) : (
+        <Composer
+          {...rest}
+          ref={setRef}
+          hideMentionButton
+          onMentionQuery={(q) => {
+            setQuery(q);
+            setActive(0);
+          }}
+          suggestionsOpen={open}
+          onSuggestionKey={onKey}
+        />
+      )}
     </div>
   );
 });
