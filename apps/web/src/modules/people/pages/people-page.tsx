@@ -285,6 +285,7 @@ function People() {
 
       <PeopleCards
         className="md:hidden"
+        countText={countText}
         status={people.status}
         rows={people.status === "ready" ? people.data : []}
         error={people.status === "error" ? <PageError error={people.error} onRetry={people.reload} title="Could not load people" /> : null}
@@ -394,7 +395,9 @@ function PeopleCards({
   error,
   empty,
   className,
+  countText,
 }: {
+  countText?: string;
   rows: PersonAccount[];
   status: "loading" | "error" | "ready";
   error: ReactNode;
@@ -413,7 +416,24 @@ function PeopleCards({
   if (status === "error") return <div className={className}>{error}</div>;
   if (rows.length === 0) return <div className={cx("rounded-card border border-separator bg-surface", className)}>{empty}</div>;
   return (
-    <ul aria-label="People" className={cx("m-0 flex list-none flex-col overflow-hidden rounded-card border border-separator bg-surface p-0", className)}>
+    <div className={cx("bb-tablecard bb-cut", className)}>
+      <div className="bb-panel__head bb-tablecard__head" aria-hidden>
+        <span>
+          <span className="bb-label block">People</span>
+        </span>
+        {countText ? (
+          <span>
+            <span className="bb-panel__meta">{countText}</span>
+          </span>
+        ) : null}
+      </div>
+      <div className="bb-tablecard__title fui:hidden">
+        <span className="bb-tablecard__name">
+          <h2 className="bb-tablecard__heading">People</h2>
+          {countText ? <span className="bb-tablecard__meta">{countText}</span> : null}
+        </span>
+      </div>
+    <ul aria-label="People" className="m-0 flex list-none flex-col p-0">
       {rows.map((p) => (
         <li key={p.id} className="border-separator not-first:border-t">
           <Link href={routes.person(p.id)} className="flex min-h-14 items-center gap-3 px-4 py-3 text-text no-underline hover:bg-surface-raised focus-visible:shadow-focus">
@@ -431,5 +451,6 @@ function PeopleCards({
         </li>
       ))}
     </ul>
+    </div>
   );
 }

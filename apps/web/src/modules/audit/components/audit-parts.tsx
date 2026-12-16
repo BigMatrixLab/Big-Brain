@@ -102,9 +102,26 @@ export function AuditMiniList({ entries }: { entries: AuditEntry[] }) {
 }
 
 /** Phones: one card per entry with every column as a line. */
-export function AuditCards({ entries, className }: { entries: AuditEntry[]; className?: string }) {
+export function AuditCards({ entries, className, countText }: { entries: AuditEntry[]; className?: string; countText?: string }) {
   return (
-    <ul aria-label="Audit log entries" className={cx("m-0 flex list-none flex-col overflow-hidden rounded-card border border-separator bg-surface p-0", className)}>
+    <div className={cx("bb-tablecard bb-cut", className)}>
+      <div className="bb-panel__head bb-tablecard__head" aria-hidden>
+        <span>
+          <span className="bb-label block">Audit log entries</span>
+        </span>
+        {countText ? (
+          <span>
+            <span className="bb-panel__meta">{countText}</span>
+          </span>
+        ) : null}
+      </div>
+      <div className="bb-tablecard__title fui:hidden">
+        <span className="bb-tablecard__name">
+          <h2 className="bb-tablecard__heading">Entries</h2>
+          {countText ? <span className="bb-tablecard__meta">{countText}</span> : null}
+        </span>
+      </div>
+    <ul aria-label="Audit log entries" className="m-0 flex list-none flex-col p-0">
       {entries.map((entry) => (
         <li key={entry.id} className="flex flex-col gap-1.5 border-separator px-4 py-3 not-first:border-t">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -126,5 +143,6 @@ export function AuditCards({ entries, className }: { entries: AuditEntry[]; clas
         </li>
       ))}
     </ul>
+    </div>
   );
 }

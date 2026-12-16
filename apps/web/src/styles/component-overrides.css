@@ -555,7 +555,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
    fits) must keep scrolling the page, and a card that scrolls hands the
    wheel back to the page at its end. */
 .bb-cardscroll { max-height: var(--bb-fit-max, var(--bb-card-max)); overflow-y: auto; }
-.bb-cardscroll .bb-cardscroll { max-height: none; overflow: visible; }
+/* Only the height is released: a table scroller inside a card body (Settings > Clips) must keep scrolling sideways. */
+.bb-cardscroll .bb-cardscroll { max-height: none; overflow-y: visible; }
 .bb-cardscroll.bb-cardscroll--fit { max-height: var(--bb-fit-max, var(--bb-card-max)); }
 :root:not([data-theme="fui"]) .bb-cardscroll__arrow {
   position: relative; display: block; flex: none; width: calc(100% - 24px); height: 32px; margin: 4px 12px 10px; padding: 0;
@@ -934,6 +935,9 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 @media (max-width: 767px) {
   [data-theme="fui"] .bb-settingsnav__item.is-active { color: #8d9897; }
   [data-theme="fui"] .bb-settingsnav__item.is-active::after { display: none; }
+  [data-theme="fui"] [data-glide] .bb-settingsnav__item.is-active:not(:focus-visible) { background: var(--hud-tab-dim); }
+  [data-theme="fui"] [data-glide] .bb-settingsnav__item.is-active:not(:focus-visible):hover { background: var(--hud-tab-mid); }
+  [data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__code { color: var(--text-label); }
   [data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__tile { background: rgba(150, 175, 175, 0.08); color: #aab5b3; box-shadow: inset -2px 0 0 var(--hud-mark); }
   [data-theme="fui"] .bb-settingsnav__item.is-active .bb-settingsnav__desc { color: var(--text-label); }
 }
@@ -2593,17 +2597,9 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 .bb-gtable__add:hover { border-style: solid; border-color: var(--gtable-tone); background: color-mix(in srgb, var(--gtable-tone) 13%, transparent); }
 .bb-table .bb-gtable__foot > td { padding-top: 8px; padding-bottom: 10px; }
 
-/* Phones (Standard turns table rows into two-line cards): group rows stay full-width bands; the edge moves to the row. */
-@media (max-width: 640px) {
-  .bb-tablecard .bb-table tbody tr:is(.bb-gtable__head, .bb-gtable__empty, .bb-gtable__foot, .bb-gtable__gap) { display: block; min-height: 0; padding: 0; box-shadow: none; }
-  .bb-tablecard .bb-table tbody tr:is(.bb-gtable__head, .bb-gtable__empty, .bb-gtable__foot, .bb-gtable__gap)::after { content: none; }
-  .bb-tablecard .bb-table tbody tr.bb-gtable__gap > td { display: block; height: 10px; }
-  .bb-tablecard .bb-table tbody tr.bb-gtable__head > th { display: block; padding: 8px 16px; }
-  .bb-tablecard .bb-table tbody tr:is(.bb-gtable__empty, .bb-gtable__foot) > td { display: block; padding: 6px 16px 10px 28px; font: 400 13px/18px var(--font-body); }
-  .bb-tablecard .bb-table tbody .bb-gtable__group > tr.bb-gtable__row { padding-left: 28px; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--gtable-tone) 35%, transparent), inset 0 -0.5px 0 var(--separator); }
-  .bb-tablecard .bb-table tbody .bb-gtable__group > tr:is(.bb-gtable__row, .bb-gtable__empty, .bb-gtable__foot) > td:first-child { padding-left: 0; box-shadow: none; }
-  .bb-tablecard .bb-table tbody .bb-gtable__group > tr:is(.bb-gtable__empty, .bb-gtable__foot) > td:first-child { padding-left: 28px; }
-}
+/* The list keeps its readable width and scrolls sideways inside the card (in .bb-tablewrap), like the Projects table;
+the card itself stays the width of the page. Phones too: the rows stay table rows, so the groups line up. */
+.bb-gtable .bb-table { min-width: 860px; }
 
 /* FUI: square controls, condensed uppercase group names, a HUD band with the tone edge. */
 [data-theme="fui"] .bb-table .bb-gtable__head > th {
@@ -2668,14 +2664,6 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-profile--edit .bb-profile__photo { padding: 8px; }
 }
 
-/* Phones, grouped list (project Tasks list view): the row menu sits at the top right of the row, so it never
-   wraps onto a line of its own below the chips. */
-@media (max-width: 640px) {
-  .bb-tablecard .bb-table .bb-gtable__group > tr.bb-gtable__row { position: relative; padding-right: 52px; }
-  .bb-tablecard .bb-table .bb-gtable__group > tr.bb-gtable__row > td:last-child { position: absolute; top: 6px; right: 6px; order: 0; }
-  .bb-bigcardcell, .bb-gtable__row .bb-cardcell { min-width: 0 !important; }
-}
-
 /* Phones: card bodies grow with the page instead of scrolling inside a short box. Load more bars stay under the last row. */
 @media (max-width: 640px) {
   .bb-cardscroll, .bb-cardscroll.bb-cardscroll--fit { max-height: none !important; overflow-y: visible; }
@@ -2688,3 +2676,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-expensecard .bb-amount small { font-size: 16px; }
   .bb-expensecard .bb-panel__head { padding-bottom: 8px; }
 }
+
+/* A table's scroller is the containing block for its absolutely positioned bits (the screen-reader text and rolling digits in cells).
+   Otherwise they sit outside the clip, past the card's right edge, and make the whole page scroll sideways. */
+.bb-tablewrap { position: relative; }

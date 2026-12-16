@@ -154,7 +154,7 @@ function AuditLog() {
         ) : null}
       </div>
 
-      {log.status === "ready" && log.data.items.length > 0 ? <AuditCards entries={log.data.items} className="md:hidden" /> : null}
+      {log.status === "ready" && log.data.items.length > 0 ? <AuditCards entries={log.data.items} countText={countText} className="md:hidden" /> : null}
       <Table
         className={log.status === "ready" && log.data.items.length > 0 ? "max-md:hidden" : undefined}
         caption="Audit log entries"

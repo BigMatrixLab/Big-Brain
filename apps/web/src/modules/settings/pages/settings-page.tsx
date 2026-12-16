@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bell, ChevronRight, Headphones, Monitor, PenLine, Shield, SunMoon, User, Video, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, Headphones, Monitor, PenLine, Shield, SunMoon, User, Video, type LucideIcon } from "lucide-react";
 import { cx, useGlide } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { VoiceSettings } from "@/modules/voice/components/voice-settings";
@@ -68,30 +68,28 @@ export default function SettingsPage() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[248px_minmax(0,1fr)] md:items-start">
         <nav aria-label="Settings sections" className={cx(chosen !== null && "max-md:hidden", "md:sticky md:top-0")}>
           {/* Each section as a tile: its number, icon, name and what is in it. */}
-          <ul ref={sectionsRef} className="bb-settingsnav m-0 flex list-none flex-col gap-0.5 p-0 max-md:overflow-hidden max-md:rounded-card max-md:border max-md:border-separator max-md:bg-surface">
+          <ul ref={sectionsRef} className="bb-settingsnav m-0 flex list-none flex-col gap-0.5 p-0">
             {sections.map((section, index) => {
               const Icon = ICONS[section.id];
               const current = section.id === active;
               return (
-                <li key={section.id} className="max-md:not-first:border-t max-md:border-separator">
+                <li key={section.id}>
                   <Link
                     href={routes.settings(section.id)}
                     aria-current={current ? "page" : undefined}
                     className={cx(
-                      "bb-nav bb-settingsnav__item max-md:rounded-none",
+                      "bb-nav bb-settingsnav__item",
+                      // On phones the list is a menu of its own: the stylesheet quiets the current one.
                       current && "is-active",
-                      // On phones the list is a menu of its own: nothing is "current" yet.
-                      chosen === null && "max-md:[&.is-active]:bg-transparent max-md:[&.is-active]:font-normal max-md:[&.is-active_.bb-ico]:text-text-muted",
                     )}
                   >
                     <span className="bb-settingsnav__tile" aria-hidden>
                       <Icon className="bb-ico" aria-hidden />
                     </span>
                     <span className="bb-settingsnav__name min-w-0 flex-1 truncate">{section.label}</span>
-                    <span className="bb-settingsnav__code max-md:hidden" aria-hidden>
+                    <span className="bb-settingsnav__code" aria-hidden>
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <ChevronRight className="bb-ico md:hidden" aria-hidden />
                   </Link>
                 </li>
               );
