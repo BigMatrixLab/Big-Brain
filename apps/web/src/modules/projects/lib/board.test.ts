@@ -90,6 +90,13 @@ describe("filters", () => {
     expect(matchesFilters(card("2", "a"), { ...NO_FILTERS, assignees: ["unassigned"] }, NOW)).toBe(true);
   });
 
+  it("matches labels", () => {
+    const bug = card("1", "a", { labels: [{ id: "bug", name: "Bug", color: "#dc2626" }] });
+    expect(matchesFilters(bug, { ...NO_FILTERS, labels: ["bug"] }, NOW)).toBe(true);
+    expect(matchesFilters(bug, { ...NO_FILTERS, labels: ["docs"] }, NOW)).toBe(false);
+    expect(matchesFilters(card("2", "a"), { ...NO_FILTERS, labels: ["bug"] }, NOW)).toBe(false);
+  });
+
   it("matches priorities", () => {
     const high = card("1", "a", { priority: "high" });
     expect(matchesFilters(high, { ...NO_FILTERS, priorities: ["high", "low"] }, NOW)).toBe(true);

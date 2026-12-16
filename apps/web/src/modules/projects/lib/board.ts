@@ -36,6 +36,8 @@ export interface BoardFilters {
   /** Person ids; "unassigned" matches cards with nobody on them. */
   assignees: string[];
   priorities: CardPriority[];
+  /** Label ids. */
+  labels: string[];
   due: DueFilter;
 }
 
@@ -44,10 +46,10 @@ export function parseDueFilter(raw: string | null): DueFilter {
   return raw === "overdue" || raw === "soon" || raw === "none" ? raw : "any";
 }
 
-export const NO_FILTERS: BoardFilters = { search: "", assignees: [], priorities: [], due: "any" };
+export const NO_FILTERS: BoardFilters = { search: "", assignees: [], priorities: [], labels: [], due: "any" };
 
 export function hasFilters(f: BoardFilters): boolean {
-  return f.search.trim() !== "" || f.assignees.length > 0 || f.priorities.length > 0 || f.due !== "any";
+  return f.search.trim() !== "" || f.assignees.length > 0 || f.priorities.length > 0 || f.labels.length > 0 || f.due !== "any";
 }
 
 /** True when the card passes every active filter. Due "soon" means today to 7 days ahead. */
@@ -61,6 +63,7 @@ export function matchesFilters(card: CardSummary, f: BoardFilters, now: Date | n
     if (!ok) return false;
   }
   if (f.priorities.length > 0 && !f.priorities.includes(card.priority)) return false;
+  if (f.labels.length > 0 && !f.labels.some((id) => card.labels.some((l) => l.id === id))) return false;
   if (f.due !== "any") {
     if (f.due === "none") return card.dueOn === null;
     if (!card.dueOn || card.done) return false;

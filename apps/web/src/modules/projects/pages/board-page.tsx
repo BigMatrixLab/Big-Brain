@@ -431,6 +431,7 @@ function patchCard(card: CardSummary, input: CardUpdateInput, board: Board): Car
     });
   }
   if (input.priority) next.priority = input.priority;
+  if (input.labelIds) next.labels = input.labelIds.flatMap((id) => board.labels.filter((l) => l.id === id));
   if (input.dueOn !== undefined) next.dueOn = input.dueOn;
   return next;
 }

@@ -13,7 +13,7 @@ import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { routes } from "@/shared/nav/routes";
 import { Sheet } from "@/shell/sheet";
 import { ActivityFeed } from "./activity-feed";
-import { AssigneesField, CardTitle, DatesFields, DescriptionField, LaneField, PriorityField } from "./card-fields";
+import { AssigneesField, CardTitle, DatesFields, DescriptionField, LabelsField, LaneField, PriorityField } from "./card-fields";
 import { CardChatMentions, CardSourceLine, DiscussButton } from "./card-chat-panel";
 import { CardAttachments, CardChecklist, CardComments } from "./card-sections";
 
@@ -195,6 +195,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <LaneField card={res.data} board={board} onMove={(laneId) => void move(laneId)} />
             <PriorityField card={res.data} onSave={save} />
+            <LabelsField card={res.data} board={board} onSave={save} />
             <div className="sm:col-span-2">
               <AssigneesField card={res.data} board={board} onSave={save} hiddenIds={leave.inactiveIds} />
             </div>

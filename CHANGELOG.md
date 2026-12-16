@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: labels are back next to priority on the card sheet, the board card, the list view and the board filters.
 - Projects: the card description and card comments now render as you type, like the chat box (no raw ## or ** marks, no preview). Editing a comment uses the same live editor. The "plain message box" setting still applies to comments.
 - Sidebar account card: a long role name stays on one line with an ellipsis (full name on hover) instead of wrapping inside the badge.
 - Mobile: expense request cards in lists are about half as tall on phones, with the details on one line.

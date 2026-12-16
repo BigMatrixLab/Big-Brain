@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Calendar, Gauge, Plus, Users } from "lucide-react";
+import { Calendar, Gauge, Plus, Tag, Users } from "lucide-react";
 import type { Board, Lane } from "@big-brain/types";
 import { Avatar, Button, Checkbox, FilterChips, FilterSheet, Menu, Modal, RadioGroup, Radio, SearchField, TextField, type ActiveFilter } from "@big-brain/ui";
 import type { BoardFilters, DueFilter } from "../lib/board";
@@ -45,6 +45,7 @@ export function BoardFilterBar({
     ...(filters.search.trim() ? [{ id: "search", field: "Search", value: filters.search.trim() }] : []),
     ...filters.assignees.map((id) => ({ id: `a:${id}`, field: "Assignee", value: nameOf(id), icon: Users })),
     ...filters.priorities.map((p) => ({ id: `p:${p}`, field: "Priority", value: priorityLabel(p), icon: Gauge })),
+    ...filters.labels.map((id) => ({ id: `l:${id}`, field: "Label", value: board.labels.find((l) => l.id === id)?.name ?? id, icon: Tag })),
     ...(filters.due !== "any"
       ? [{ id: "due", field: "Due", value: DUE_OPTIONS.find((o) => o.value === filters.due)?.label ?? "", icon: Calendar }]
       : []),
@@ -55,9 +56,10 @@ export function BoardFilterBar({
     else if (id === "due") onChange({ ...filters, due: "any" });
     else if (id.startsWith("a:")) onChange({ ...filters, assignees: filters.assignees.filter((x) => x !== id.slice(2)) });
     else if (id.startsWith("p:")) onChange({ ...filters, priorities: filters.priorities.filter((x) => x !== id.slice(2)) });
+    else if (id.startsWith("l:")) onChange({ ...filters, labels: filters.labels.filter((x) => x !== id.slice(2)) });
   };
 
-  const clearAll = () => onChange({ search: "", assignees: [], priorities: [], due: "any" });
+  const clearAll = () => onChange({ search: "", assignees: [], priorities: [], labels: [], due: "any" });
 
   const count = (n: number) => (n ? ` (${n})` : "");
 
@@ -99,6 +101,14 @@ export function BoardFilterBar({
               />
             ))}
           </fieldset>
+          {board.labels.length > 0 ? (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="type-label mb-1 text-text-muted">Label</legend>
+              {board.labels.map((l) => (
+                <Checkbox key={l.id} label={l.name} checked={filters.labels.includes(l.id)} onChange={() => onChange({ ...filters, labels: toggle(filters.labels, l.id) })} />
+              ))}
+            </fieldset>
+          ) : null}
           <RadioGroup legend="Due date" value={filters.due} onValueChange={(v) => onChange({ ...filters, due: v as DueFilter })}>
             {DUE_OPTIONS.map((o) => (
               <Radio key={o.value} value={o.value} label={o.label} />
@@ -148,6 +158,24 @@ export function BoardFilterBar({
             </Button>
           }
         />
+        {board.labels.length > 0 ? (
+          <Menu
+            label="Filter by label"
+            items={board.labels.map((l) => ({
+              id: l.id,
+              kind: "checkbox" as const,
+              label: l.name,
+              leading: <span className="bb-chip__swatch" style={{ ["--chip" as string]: l.color }} aria-hidden />,
+              checked: filters.labels.includes(l.id),
+              onSelect: () => onChange({ ...filters, labels: toggle(filters.labels, l.id) }),
+            }))}
+            trigger={
+              <Button size="sm" variant="secondary" icon={Tag} menu>
+                {`Label${count(filters.labels.length)}`}
+              </Button>
+            }
+          />
+        ) : null}
         <Menu
           label="Filter by due date"
           items={DUE_OPTIONS.map((o) => ({

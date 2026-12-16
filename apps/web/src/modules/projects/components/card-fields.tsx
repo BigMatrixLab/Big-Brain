@@ -157,6 +157,41 @@ export function AssigneesField({ card, board, onSave, hiddenIds }: { card: CardD
   );
 }
 
+export function LabelsField({ card, board, onSave }: { card: CardDetail; board: Board; onSave: SaveCard }) {
+  const editable = card.permissions.canEdit && !card.archivedAt;
+  const ids = card.labels.map((l) => l.id);
+  const toggle = (id: string) => void onSave({ labelIds: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] }).catch(() => undefined);
+  return (
+    <div className="flex flex-col gap-2" role="group" aria-labelledby="card-labels-label">
+      <FieldLabel id="card-labels-label">Labels</FieldLabel>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {card.labels.length === 0 ? <span className="bb-muted text-[14px]">No labels</span> : null}
+        {card.labels.map((l) => (
+          <Chip key={l.id} label={l.name} swatch={l.color} onRemove={editable ? () => toggle(l.id) : undefined} removeLabel={`Remove label ${l.name}`} />
+        ))}
+        {editable && board.labels.length > 0 ? (
+          <Menu
+            label="Labels"
+            items={board.labels.map((l) => ({
+              id: l.id,
+              kind: "checkbox" as const,
+              label: l.name,
+              leading: <span className="bb-chip__swatch" style={{ "--chip": l.color } as CSSProperties} aria-hidden />,
+              checked: ids.includes(l.id),
+              onSelect: () => toggle(l.id),
+            }))}
+            trigger={
+              <Button size="sm" variant="ghost" icon={Tag} aria-label={card.labels.length ? "Change labels" : "Add a label"}>
+                {card.labels.length ? "Change" : "Add label"}
+              </Button>
+            }
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function PriorityField({ card, onSave }: { card: CardDetail; onSave: SaveCard }) {
   const editable = card.permissions.canEdit && !card.archivedAt;
   return (

@@ -370,8 +370,8 @@ export function KanbanCard({
           </span>
         </div>
       )}
-      {!priorityWord && labels.length > 0 && (
-        <div className={cx("bb-kcard__labels", movable && "pr-7")}>
+      {labels.length > 0 && (
+        <div className={cx("bb-kcard__labels", movable && !priorityWord && "pr-7")}>
           {labels.map((label) => (
             <span
               key={label.id}
