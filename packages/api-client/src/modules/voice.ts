@@ -20,7 +20,7 @@ import type {
   VoiceTrackKind,
 } from "@big-brain/types";
 import type { Http } from "../http";
-import { getGuestToken, qs } from "../http";
+import { apiUrl, getGuestToken, qs } from "../http";
 import { mockVoiceApi } from "./voice-mock";
 
 /*
@@ -53,7 +53,8 @@ interface DeviceSession {
 /** A live room socket. `send` queues nothing: a message sent while reconnecting is dropped. */
 export interface VoiceRoomConnection {
   send(message: VoiceClientMessage): void;
-  close(): void;
+  /** `LEFT_CLOSE_CODE` (from @big-brain/shared) tells the room the person left on purpose: it removes them at once, with no reconnect grace. */
+  close(code?: number): void;
 }
 
 export interface VoiceRoomHandlers {
@@ -87,6 +88,8 @@ export interface VoiceApi {
   setRoomAccess(roomId: string, input: VoiceRoomAccessInput): Promise<VoiceRoomAccess>;
   join(roomId: string, input: VoiceJoinInput): Promise<VoiceJoinResult>;
   leave(roomId: string, deviceId: string, everywhere?: boolean): Promise<void>;
+  /** Leave sent as the page closes (fetch with keepalive, so it outlives the tab). Fire and forget. */
+  leaveOnUnload(roomId: string, deviceId: string): void;
   publish(roomId: string, s: DeviceSession, offer: SessionDescriptionInit, tracks: { mid: string; name: VoiceTrackKind }[]): Promise<SessionDescriptionInit>;
   pull(roomId: string, s: DeviceSession, tracks: { deviceId: string; name: VoiceTrackKind; rid?: "f" | "h" | "q" | "p" }[]): Promise<VoicePullResult>;
   renegotiate(roomId: string, s: DeviceSession, answer: SessionDescriptionInit): Promise<void>;
@@ -176,11 +179,11 @@ function keepOpen(url: string, onMessage: (data: unknown) => void, onOpen: () =>
     send(data: string) {
       if (socket?.readyState === 1) socket.send(data);
     },
-    stop() {
+    stop(code = 1000) {
       stopped = true;
       if (retry) clearTimeout(retry);
       if (ping) clearInterval(ping);
-      socket?.close(1000);
+      socket?.close(code);
     },
   };
 }
@@ -209,6 +212,19 @@ export function httpVoiceApi(http: Http): VoiceApi {
     join: (id, input) => http.post(`${room(id)}/join`, input),
     leave: async (id, deviceId, everywhere = false) => {
       await http.post(`${room(id)}/leave`, { deviceId, everywhere });
+    },
+    leaveOnUnload: (id, deviceId) => {
+      try {
+        void fetch(apiUrl(http.baseUrl, `${room(id)}/leave`), {
+          method: "POST",
+          credentials: "include",
+          keepalive: true,
+          headers: { "content-type": "application/json", ...(getGuestToken() ? { "x-guest-token": getGuestToken() as string } : {}) },
+          body: JSON.stringify({ deviceId, everywhere: false }),
+        } as RequestInit).catch(() => undefined);
+      } catch {
+        // The page is closing; nothing more to do.
+      }
     },
     publish: async (id, s, offer, tracks) => (await http.post<{ answer: SessionDescriptionInit }>(`${room(id)}/tracks/publish`, { ...s, offer, tracks })).answer,
     pull: (id, s, tracks) => http.post(`${room(id)}/tracks/pull`, { ...s, tracks }),
@@ -252,7 +268,7 @@ export function httpVoiceApi(http: Http): VoiceApi {
           return opened;
         },
       );
-      return { send: (message) => socket.send(JSON.stringify(message)), close: () => socket.stop() };
+      return { send: (message) => socket.send(JSON.stringify(message)), close: (code) => socket.stop(code) };
     },
     stage: async (id, action, userId) => (await http.post<{ room: VoiceRoomState }>(`/v1/voice/rooms/${encodeURIComponent(id)}/stage`, { action, ...(userId ? { userId } : {}) })).room,
     connectPresence: (onEvent, onChannels) => {

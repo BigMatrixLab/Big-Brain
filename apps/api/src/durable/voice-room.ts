@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createDb, schema } from "@big-brain/db";
 import { eq, sql } from "drizzle-orm";
 import type { GuestControls, GuestWaiting, VoiceChatMessage, VoiceModerationAction, VoiceRoomEvent, VoiceStageAction, VoiceRoomKind, VoiceRoomMode, VoiceRoomState, VoiceTrack } from "@big-brain/types";
+import { LEFT_CLOSE_CODE } from "@big-brain/shared";
 import { voiceClientMessage } from "@big-brain/validation";
 import type { Env } from "../env";
 import { presence } from "./voice-directory";
@@ -750,8 +751,12 @@ export class VoiceRoom extends DurableObject<Env> {
 
   override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
     const me = ws.deserializeAttachment() as SocketInfo | null;
+    if (me && code === LEFT_CLOSE_CODE) {
+      // The person pressed Leave: gone at once, no reconnect grace, everyone's list updates now.
+      if (leave(this.data, me.deviceId).length > 0) await this.commit(me.userId);
+    }
     // 4001: replaced by a newer socket for the same device; it is still here.
-    if (me && code !== 4001 && markDisconnected(this.data, me.deviceId, Date.now())) await this.commit();
+    else if (me && code !== 4001 && markDisconnected(this.data, me.deviceId, Date.now())) await this.commit();
     try {
       ws.close(code === 1005 || code === 1006 || code < 1000 ? 1000 : code);
     } catch {

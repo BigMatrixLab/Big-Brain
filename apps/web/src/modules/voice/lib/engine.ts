@@ -4,11 +4,13 @@ import { keepCallAlive, micNeedsRecovery } from "./background";
 import type { VoiceChatMessage, VoiceJoinResult, VoiceRoomEvent, VoiceRoomState, VoiceShareMode, VoiceTrackKind } from "@big-brain/types";
 import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
 import { ApiError } from "@big-brain/api-client";
+import { LEFT_CLOSE_CODE } from "@big-brain/shared";
 import { api } from "@/shared/api/client";
 import { deviceId as localDeviceId, deviceKind } from "./device";
 import { CAMERA_LAYERS, LevelMeter, ShareGovernor, getCamera, getMic, getScreen, screenDegradation, screenLayers, shareConstraints, shareHeight, type ShareResolution } from "./media";
 import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
+import { dropFromPresence } from "./presence";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
 import { clipSoundId, parseClipSoundId, shouldSkipClip } from "./clip-sound";
 import { getPrefs, subscribePrefs, volumeFor } from "./prefs";
@@ -256,11 +258,35 @@ export class VoiceEngine {
     const roomId = this.snap.roomId;
     const deviceId = this.snap.deviceId;
     if (!roomId) return;
-    this.teardown();
+    // Tell the room first and say "left on purpose" on the socket too: whichever arrives first removes this device
+    // at once. The old order closed the socket first, which only started the 30 second reconnect grace.
+    const told = this.tellRoom(roomId, deviceId, everywhere);
+    this.teardown(true);
     this.stopLocal();
     this.set({ ...IDLE, deviceId });
+    // The lists on screen drop this person now; the room's own push confirms it a moment later.
+    if (this.userId) dropFromPresence(roomId, this.userId, everywhere);
     if (getPrefs().joinSounds) playLeave();
-    await api.voice.leave(roomId, deviceId, everywhere).catch(() => undefined);
+    await told;
+  }
+
+  /** The leave request, tried twice: one failed request must not leave the person listed in the room. */
+  private async tellRoom(roomId: string, deviceId: string, everywhere: boolean): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await api.voice.leave(roomId, deviceId, everywhere);
+        return;
+      } catch {
+        await sleep(400);
+      }
+    }
+  }
+
+  /** The tab is closing or going away: leave in a request that outlives the page. */
+  leaveOnUnload(): void {
+    const roomId = this.snap.roomId;
+    if (!roomId || this.snap.phase === "idle") return;
+    api.voice.leaveOnUnload(roomId, this.snap.deviceId);
   }
 
   /**
@@ -301,10 +327,10 @@ export class VoiceEngine {
     }
   }
 
-  private teardown(): void {
+  private teardown(left = false): void {
     this.stopBackground?.();
     this.stopBackground = undefined;
-    this.socket?.close();
+    this.socket?.close(left ? LEFT_CLOSE_CODE : undefined);
     this.socket = null;
     this.transport?.close();
     this.transport = null;

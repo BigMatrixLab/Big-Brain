@@ -354,6 +354,7 @@ export function mockVoiceApi(): VoiceApi {
         emit(id);
         return { room: room.state, deviceId: input.deviceId, sessionId: `mock-${input.deviceId}`, iceServers: [], socketToken: "mock", handedOff };
       }),
+    leaveOnUnload: () => undefined,
     leave: (id, deviceId, everywhere = false) =>
       mockWrite(() => {
         const room = roomOf(id);

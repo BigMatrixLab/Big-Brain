@@ -91,6 +91,24 @@ export function usePresenceFeed(enabled: boolean, roomIds: readonly string[]): v
   }, [enabled, key]);
 }
 
+/**
+ * Takes a person out of a room's pushed list right away (they just left). The room's own push, which follows a
+ * moment later, is the truth and replaces it.
+ */
+export function dropFromPresence(roomId: string, userId: string, everywhere = false): void {
+  const people = rooms.get(roomId);
+  if (!people || !people.some((p) => p.id === userId)) return;
+  const next = new Map(rooms);
+  next.set(roomId, withoutPerson(people, userId, everywhere));
+  rooms = next;
+  emit();
+}
+
+/** The room's people after `userId` left. Another device of theirs may still be there: one fewer device, still listed. */
+export function withoutPerson(people: readonly VoicePresencePerson[], userId: string, everywhere = false): VoicePresencePerson[] {
+  return people.flatMap((p) => (p.id !== userId ? [p] : !everywhere && p.devices > 1 ? [{ ...p, devices: p.devices - 1 }] : []));
+}
+
 /** The pushed people of a room, or undefined while the socket has said nothing about it. */
 export function usePushedPresence(roomId: string): VoicePresencePerson[] | undefined {
   return useSyncExternalStore(

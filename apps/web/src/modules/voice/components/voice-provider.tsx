@@ -99,6 +99,15 @@ export function VoiceProvider({ children, guest = false }: { children: ReactNode
     };
   }, [viewer.id, guest]);
 
+  // Closing the tab leaves the room at once (a request that outlives the page), not after the reconnect grace.
+  useEffect(() => {
+    const onHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) engine.leaveOnUnload();
+    };
+    window.addEventListener("pagehide", onHide);
+    return () => window.removeEventListener("pagehide", onHide);
+  }, [engine]);
+
   // The DM line: incoming calls ring on every device of the person.
   useEffect(() => {
     if (!status?.configured || guest) return;
