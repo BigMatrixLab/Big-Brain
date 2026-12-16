@@ -2705,3 +2705,7 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-vc-bubble__badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--danger); color: #fff; }
 .bb-vc-bubble__badge .bb-ico { width: 12px; height: 12px; color: #fff; }
 @media (prefers-reduced-motion: no-preference) { .bb-vc-dock--floating { transition: left 160ms ease, top 160ms ease; } .bb-vc-dock--floating.is-dragging { transition: none; } }
+
+/* Standard: the formatting row sits inside the composer, on its own row above the text, instead of floating over the last message. */
+:root:not([data-theme="fui"]) .bb-composer:has(> .bb-composer__format) { flex-wrap: wrap; }
+:root:not([data-theme="fui"]) .bb-composer > .bb-composer__format { position: static; left: auto; bottom: auto; flex: 0 0 100%; order: -1; margin: 0; padding: 6px 10px 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
