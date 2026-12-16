@@ -2688,3 +2688,8 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
   .bb-expensecard .bb-amount small { font-size: 16px; }
   .bb-expensecard .bb-panel__head { padding-bottom: 8px; }
 }
+
+/* Sidebar account card: the role badge stays on one line and the role name is cut with an ellipsis. */
+:root:not(#bb-ov) .bb-usercard .bb-role { max-width: 100%; height: 22px; min-height: 0; white-space: nowrap; flex-wrap: nowrap; }
+.bb-usercard .bb-role__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-usercard .bb-role__admin { flex: none; margin-left: auto; }

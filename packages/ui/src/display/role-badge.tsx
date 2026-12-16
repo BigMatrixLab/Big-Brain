@@ -29,7 +29,7 @@ export function RoleBadge({ role, level = "member", className, style }: RoleBadg
   const levelWord = LEVEL_WORD[level];
   return (
     <span className={cx("bb-role", className)} style={roleStyle(role.color, style)}>
-      {role.name}
+      <span className="bb-role__name" title={role.name}>{role.name}</span>
       {levelWord && (
         <span className="bb-role__admin" title={levelWord}>
           <ShieldCheck className="bb-ico" aria-hidden />
