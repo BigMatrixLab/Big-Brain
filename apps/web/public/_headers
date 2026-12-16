@@ -3,3 +3,6 @@
 # Revalidate on every load: the ETag makes an unchanged file a cheap 304.
 /themes/*
   Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache

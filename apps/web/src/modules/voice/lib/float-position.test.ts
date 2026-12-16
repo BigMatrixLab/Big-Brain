@@ -26,11 +26,11 @@ describe("snapToEdge", () => {
   });
 
   it("slides to the right edge from the right half", () => {
-    expect(snapToEdge({ x: 700, y: 120 }, bubble, view)).toEqual({ x: 1000 - 56 - 8, y: 120 });
+    expect(snapToEdge({ x: 700, y: 120 }, bubble, view)).toEqual({ x: 1000 - BUBBLE_SIZE - 8, y: 120 });
   });
 
   it("also keeps it inside vertically", () => {
-    expect(snapToEdge({ x: 700, y: 5000 }, bubble, view)).toEqual({ x: 1000 - 56 - 8, y: 700 - 56 - 8 });
+    expect(snapToEdge({ x: 700, y: 5000 }, bubble, view)).toEqual({ x: 1000 - BUBBLE_SIZE - 8, y: 700 - BUBBLE_SIZE - 8 });
   });
 });
 

@@ -15,7 +15,7 @@ export interface Size {
 /** Gap kept between the card and the window edge. */
 export const FLOAT_MARGIN = 8;
 /** Width and height of the minimized bubble. */
-export const BUBBLE_SIZE = 56;
+export const BUBBLE_SIZE = 64;
 /** How far one arrow key moves the card, and with Shift. */
 export const KEY_STEP = 16;
 export const KEY_STEP_BIG = 64;

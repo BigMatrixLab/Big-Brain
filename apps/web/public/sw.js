@@ -6,7 +6,7 @@
      payload carries reply { conversationId, replies } and shows reply buttons. */
 
 // Bump when the caching rules change: activation deletes every older cache.
-const CACHE = "bb-shell-v4";
+const CACHE = "bb-shell-v5";
 const OFFLINE_URL = "/offline/";
 
 self.addEventListener("install", (event) => {
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit || Response.error())),
+        .catch(() => caches.match(request, { ignoreSearch: true }).then((hit) => hit || Response.error())),
     );
     return;
   }

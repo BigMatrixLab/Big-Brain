@@ -154,10 +154,12 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
   };
 
   const style = place ? { left: place.x, top: place.y, bottom: "auto" } : undefined;
+  // Geometry also inline, so the bubble stays a circle even if the theme stylesheet is an old copy.
+  const bubbleStyle = { width: BUBBLE_SIZE, height: BUBBLE_SIZE, padding: 0, gap: 0, borderRadius: "50%", overflow: "visible" as const, ...style };
 
   if (bubble) {
     return (
-      <div ref={box} className={cx("bb-vc-dock bb-vc-dock--floating bb-vc-bubble hidden md:flex", live && "is-dragging", talking && "is-talking", hearing && "is-hearing", muted && "is-muted", className)} style={style} role="region" aria-label="Voice connection">
+      <div ref={box} className={cx("bb-vc-dock bb-vc-dock--floating bb-vc-bubble hidden md:flex", live && "is-dragging", talking && "is-talking", hearing && "is-hearing", muted && "is-muted", className)} style={bubbleStyle} role="region" aria-label="Voice connection">
         <button
           type="button"
           className="bb-vc-bubble__btn"
@@ -176,9 +178,9 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
             setFloat({ ...float, mode: "card" });
           }}
         >
-          <span ref={wave} className="bb-vc-wave" aria-hidden>
+          <span ref={wave} className="bb-vc-wave" style={{ display: "flex", alignItems: "center", gap: 4, height: 32 }} aria-hidden>
             {Array.from({ length: WAVE_BARS }, (_, i) => (
-              <i key={i} />
+              <i key={i} style={{ display: "block", width: 4, height: "100%", borderRadius: 2 }} />
             ))}
           </span>
         </button>

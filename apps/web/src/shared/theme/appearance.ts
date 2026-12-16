@@ -32,9 +32,10 @@ export const STORAGE_KEYS = {
 export const ACCENTS: Record<Theme, readonly string[]> = { standard: STANDARD_ACCENTS, fui: FUI_ACCENTS };
 
 /** Each theme's stylesheets, copied into public/themes by scripts/sync-themes.mjs. */
+const REV = process.env.NEXT_PUBLIC_THEME_REV ? `?v=${process.env.NEXT_PUBLIC_THEME_REV}` : "";
 export const THEME_STYLESHEETS: Record<Theme, readonly string[]> = {
-  standard: ["/themes/standard/tokens.css", "/themes/standard/components.css"],
-  fui: ["/themes/fui/tokens.css", "/themes/fui/components.css"],
+  standard: [`/themes/standard/tokens.css${REV}`, `/themes/standard/components.css${REV}`],
+  fui: [`/themes/fui/tokens.css${REV}`, `/themes/fui/components.css${REV}`],
 };
 
 export function parseAccents(standard: unknown, fui: unknown): AccentPrefs {

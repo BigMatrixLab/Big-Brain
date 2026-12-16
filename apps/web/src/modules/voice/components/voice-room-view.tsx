@@ -80,10 +80,10 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
     if (detail.status === "ready") setSummary(detail.data.summary);
   }, [detail.status, detail.data]);
 
-  // Not joined: refresh who is inside every 15 seconds, without joining.
+  // Not joined: refresh who is inside every 6 seconds, without joining.
   useEffect(() => {
     if (joined || !roomId) return;
-    const t = setInterval(detail.reload, 15_000);
+    const t = setInterval(detail.reload, 6_000);
     return () => clearInterval(t);
   }, [joined, roomId, detail.reload]);
 
@@ -112,8 +112,28 @@ export function VoiceRoomView({ roomId, onBack, autoJoin }: VoiceRoomViewProps) 
   }, []);
   useEffect(() => () => exitFull(), [exitFull]);
 
+  // Just left: the lobby list was fetched before, so refresh it at once and again a moment later (the room's own
+  // update can land after the first answer), and meanwhile do not list yourself.
+  const wasJoined = useRef(joined);
+  const [leftAt, setLeftAt] = useState<number | null>(null);
+  const reloadRef = useRef(detail.reload);
+  reloadRef.current = detail.reload;
+  useEffect(() => {
+    const reload = () => reloadRef.current();
+    if (wasJoined.current && !joined) {
+      setLeftAt(Date.now());
+      reload();
+      const again = [setTimeout(reload, 1200), setTimeout(reload, 3500), setTimeout(() => setLeftAt(null), 6000)];
+      wasJoined.current = joined;
+      return () => again.forEach(clearTimeout);
+    }
+    if (joined) setLeftAt(null);
+    wasJoined.current = joined;
+  }, [joined]);
+
   const room = joined ? snap.room : detail.status === "ready" ? detail.data.room : null;
-  const people = useMemo(() => roomPeople(room, viewer.id), [room, viewer.id]);
+  const allPeople = useMemo(() => roomPeople(room, viewer.id), [room, viewer.id]);
+  const people = useMemo(() => (leftAt === null ? allPeople : allPeople.filter((p) => !p.isMe)), [allPeople, leftAt]);
 
   if (detail.status === "loading" && !room) return <RoomSkeleton />;
   if (detail.status === "error" && !joined) return <PageError error={detail.error} onRetry={detail.reload} />;
