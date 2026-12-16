@@ -48,7 +48,8 @@ describe("dashboard.home (mock)", () => {
   it("lists my open cards due within 7 days or overdue, soonest first", async () => {
     const home = await api.dashboard.home();
     const refs = home.myCards.map((c) => c.ref);
-    expect(refs).toEqual(["SCR-35", "SCR-40", "SCR-38", "LGR-16", "SCR-42", "LGR-15", "SCR-39", "SCR-33"]);
+    // SCR-38 and LGR-16 sit in Review lanes, which count as finished.
+    expect(refs).toEqual(["SCR-35", "SCR-40", "SCR-42", "LGR-15", "SCR-39", "SCR-33"]);
     expect(home.myCards.every((c) => c.assignees.some((a) => a.id === "usr_misbah"))).toBe(true);
     expect(refs).not.toContain("SCR-34"); // done
     expect(refs).not.toContain("SCR-43"); // due in 12 days
@@ -228,7 +229,7 @@ describe("dashboard.entity (mock)", () => {
       expect(project.overseer?.id).toBe(live.members.find((m) => m.projectRole === "overseer")?.person.id);
     }
     const scriptor = d.projects.find((p) => p.id === "prj_scriptor");
-    expect(scriptor).toMatchObject({ openCards: 14, overdueCards: 2, status: "behind" });
+    expect(scriptor).toMatchObject({ openCards: 12, overdueCards: 2, status: "behind" });
     for (const card of d.overdueCards) {
       expect((await api.projects.card(card.ref)).id).toBe(card.id);
     }
@@ -240,7 +241,7 @@ describe("dashboard.entity (mock)", () => {
     await api.projects.moveCard("crd_scr35", { laneId: "lane_scriptor_4", index: 0 });
     await api.projects.moveCard("crd_scr40", { laneId: "lane_scriptor_4", index: 0 });
     const d = await api.dashboard.entity({ entity: "solutions" });
-    expect(d.projects.find((p) => p.id === "prj_scriptor")).toMatchObject({ openCards: 12, overdueCards: 0, status: "on_track" });
+    expect(d.projects.find((p) => p.id === "prj_scriptor")).toMatchObject({ openCards: 10, overdueCards: 0, status: "on_track" });
     expect(d.overdueCards.map((c) => c.ref)).toEqual(["LGR-14"]);
   });
 

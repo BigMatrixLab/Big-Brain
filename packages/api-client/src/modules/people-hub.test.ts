@@ -164,17 +164,17 @@ describe("offboarding", () => {
   it("refuses rules breaks before changing anything", async () => {
     await expect(api.people.offboard(TANVIR, {})).rejects.toMatchObject({ code: "conflict" });
     await expect(api.people.offboard(KARIM, { deactivateOn: "2020-01-01" })).rejects.toMatchObject({ code: "invalid_input", details: { field: "deactivateOn" } });
-    await expect(api.people.offboard(TAHMINA, { cards: [{ cardId: "crd_bnc15", assignTo: NADIA }], leads: [{ projectId: "prj_bangla_nlp", role: "lead", replaceWith: null }] })).rejects.toMatchObject({ code: "conflict" });
-    await expect(api.people.offboard(TAHMINA, { cards: [{ cardId: "crd_bnc15", assignTo: MISBAH }] })).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(api.people.offboard(TAHMINA, { cards: [{ cardId: "crd_bnc18", assignTo: NADIA }], leads: [{ projectId: "prj_bangla_nlp", role: "lead", replaceWith: null }] })).rejects.toMatchObject({ code: "conflict" });
+    await expect(api.people.offboard(TAHMINA, { cards: [{ cardId: "crd_bnc18", assignTo: MISBAH }] })).rejects.toMatchObject({ code: "invalid_input" });
     await expect(api.people.offboard(AYESHA, { leads: [{ projectId: "prj_bangla_nlp", role: "overseer", replaceWith: null }] })).rejects.toMatchObject({ code: "conflict" });
     expect((await api.people.account(TAHMINA)).status).toBe("active");
-    expect((await api.people.offboarding(TAHMINA)).cards.map((c) => c.id)).toContain("crd_bnc15");
+    expect((await api.people.offboarding(TAHMINA)).cards.map((c) => c.id)).toContain("crd_bnc18");
   });
 
   it("hands over cards, the sole Lead and a funding call, leaves the rest, and deactivates", async () => {
     const before = await api.people.offboarding(TAHMINA);
     const result = await api.people.offboard(TAHMINA, {
-      cards: [{ cardId: "crd_bnc15", assignTo: NADIA }, { cardId: "crd_bnc18", assignTo: null }],
+      cards: [{ cardId: "crd_bnc18", assignTo: null }],
       leads: [{ projectId: "prj_bangla_nlp", role: "lead", replaceWith: NADIA }],
       fundCalls: [{ id: "opp_asr", ownerId: RAFI }],
     });
@@ -182,10 +182,10 @@ describe("offboarding", () => {
     expect(result.person.status).toBe("deactivated");
     expect(result.handedOver).toEqual(expect.arrayContaining(["BNC-18 unassigned", expect.stringContaining("takes over as Lead")]));
     expect(result.skipped).toEqual(["1 open card left as they are"]);
-    expect(before.cards.length).toBe(3);
+    // BNC-15 sits in the Review lane, which counts as finished, so only MON-8 and BNC-18 are open.
+    expect(before.cards.length).toBe(2);
     const nadia = await api.people.profileWork(NADIA);
     expect(nadia.projects.find((p) => p.id === "prj_bangla_nlp")?.role).toBe("lead");
-    expect((await api.people.profileWork(NADIA)).cardsByProject.flatMap((g) => g.cards.map((c) => c.reference))).toContain("BNC-15");
     const audit = (await api.audit.list({ action: "person.offboarded" })).items;
     expect(audit).toHaveLength(1);
     await expect(api.people.offboard(TAHMINA, {})).rejects.toMatchObject({ code: "conflict" });

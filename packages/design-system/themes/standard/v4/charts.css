@@ -297,21 +297,21 @@ a.bb-stat:focus-visible { outline: none; box-shadow: var(--elevation-1), var(--r
 
 /* Phones: two-line rows in one panel. The first column leads, the first number sits right, the rest is line two. */
 @media (max-width: 640px) {
-  .bb-tablecard .bb-table, .bb-tablecard .bb-table tbody { display: block; }
-  .bb-tablecard .bb-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .bb-tablecard .bb-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 62px; padding: 11px 16px; box-shadow: inset 0 -0.5px 0 var(--separator); }
-  .bb-tablecard .bb-table tbody tr:last-child { box-shadow: none; }
-  .bb-tablecard .bb-table tbody tr::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
-  .bb-tablecard .bb-table tbody td { order: 3; display: block; height: auto; padding: 0; border: 0; background: none; box-shadow: none; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-align: left !important; }
-  .bb-tablecard .bb-table tbody td:has(> .bb-check) { order: 0; align-self: center; margin-right: 2px; }
-  .bb-tablecard .bb-table tbody td:first-child:not(:has(> .bb-check)),
-  .bb-tablecard .bb-table tbody td:has(> .bb-check) + td { order: 1; flex: 1 1 0; min-width: 0; font: 500 14px/18px var(--font-body); color: var(--text); }
-  .bb-tablecard .bb-table tbody td.is-num { order: 1; margin-left: auto; font: 500 14px/18px var(--font-body); color: var(--text); text-align: right !important; }
-  .bb-tablecard .bb-table tbody td.is-num ~ td.is-num { order: 3; margin-left: 0; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
-  .bb-tablecard .bb-table tbody td:has(> .bb-rowactions) { order: 1; }
-  .bb-tablecard .bb-table tbody tr:hover td { background: none; }
-  .bb-tablecard .bb-table tbody tr.is-selected { background: color-mix(in srgb, var(--text) 5.5%, var(--surface)); box-shadow: inset 3px 0 0 var(--ink), inset 0 -0.5px 0 var(--separator); }
-  .bb-tablecard .bb-table tbody tr.is-selected td, .bb-tablecard .bb-table tbody tr.is-selected td:first-child { background: none; box-shadow: none; }
+  .bb-tablecard:not(.bb-gtable) .bb-table, .bb-tablecard:not(.bb-gtable) .bb-table tbody { display: block; }
+  .bb-tablecard:not(.bb-gtable) .bb-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 62px; padding: 11px 16px; box-shadow: inset 0 -0.5px 0 var(--separator); }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody tr:last-child { box-shadow: none; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody tr::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody td { order: 3; display: block; height: auto; padding: 0; border: 0; background: none; box-shadow: none; font: 400 12px/16px var(--font-body); color: var(--text-muted); text-align: left !important; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody td:has(> .bb-check) { order: 0; align-self: center; margin-right: 2px; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody td:first-child:not(:has(> .bb-check)),
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody td:has(> .bb-check) + td { order: 1; flex: 1 1 0; min-width: 0; font: 500 14px/18px var(--font-body); color: var(--text); }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody td.is-num { order: 1; margin-left: auto; font: 500 14px/18px var(--font-body); color: var(--text); text-align: right !important; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody td.is-num ~ td.is-num { order: 3; margin-left: 0; font: 400 12px/16px var(--font-body); color: var(--text-muted); }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody td:has(> .bb-rowactions) { order: 1; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody tr:hover td { background: none; }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody tr.is-selected { background: color-mix(in srgb, var(--text) 5.5%, var(--surface)); box-shadow: inset 3px 0 0 var(--ink), inset 0 -0.5px 0 var(--separator); }
+  .bb-tablecard:not(.bb-gtable) .bb-table tbody tr.is-selected td, .bb-tablecard:not(.bb-gtable) .bb-table tbody tr.is-selected td:first-child { background: none; box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

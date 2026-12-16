@@ -22,6 +22,8 @@ import { db, json, seedModule, seedPeople, sessionFor } from "./helpers";
 const voiceEnv = { ...env, VOICE_ENABLED: "true", REALTIME_APP_ID: "app-1", REALTIME_APP_TOKEN: "app-token", TURN_KEY_ID: "turn-1", TURN_KEY_API_TOKEN: "turn-token", CRON_SECRET: "test-cron-secret" };
 const ROOM = "lng_monsoon";
 const LEAD = "usr_ayesha";
+/** Only Admins and Superadmins call meetings; the project lead is invited. */
+const ADMIN = "usr_tanvir";
 const MEMBER = "usr_nadia";
 const OUTSIDER = "usr_misbah";
 
@@ -215,7 +217,7 @@ describe("meetings in voice channels", () => {
     const [y, m, d] = day.split("-").map(Number) as [number, number, number];
     const start = dhakaToUtc(y, m, d, 10);
     const meeting = await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", {
-      as: LEAD,
+      as: ADMIN,
       body: { title: "Sensor standup", start: start.toISOString(), end: new Date(start.getTime() + 30 * 60_000).toISOString(), kind: "online", link: `https://brain.test/voice/?room=${ROOM}`, inviteeIds: [MEMBER] },
     });
     meetingId = meeting.id;
@@ -255,7 +257,7 @@ describe("meeting join alerts", () => {
     const [y, m, d] = day.split("-").map(Number) as [number, number, number];
     const start = dhakaToUtc(y, m, d, 20);
     const meeting = await json<Meeting>("POST", "/api/v1/projects/prj_monsoon/meetings", {
-      as: LEAD,
+      as: ADMIN,
       body: { title: "Full team night", start: start.toISOString(), end: new Date(start.getTime() + 90 * 60_000).toISOString(), kind: "online", link: `https://brain.test/voice/?room=${ROOM}`, inviteeIds: [MEMBER] },
     });
     const run = async () => {

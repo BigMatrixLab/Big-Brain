@@ -57,17 +57,31 @@ export function RequestList({ requests, onRetry, caption, showPerson, onOpen, ac
 
   return (
     <section aria-label={caption} className="flex flex-col gap-3">
-      {/* Phones show the requests as cards, with no table card to carry the head: the title and its button sit above them. */}
-      {hasRows && title ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:hidden fui:hidden">
-          <h2 className="type-section m-0 text-text">{title}</h2>
-          {titleActions}
-        </div>
-      ) : null}
+      {/* Phones show the requests as rows in one card, with the head the table card would have (same markup as GroupedTable's). */}
       {hasRows ? (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:hidden" aria-label={caption}>
+        <div className="bb-tablecard bb-cut sm:hidden">
+          <div className="bb-panel__head bb-tablecard__head" aria-hidden>
+            <span>
+              <span className="bb-label block">{caption}</span>
+            </span>
+            {meta ? (
+              <span>
+                <span className="bb-panel__meta">{meta}</span>
+              </span>
+            ) : null}
+          </div>
+          {title ? (
+            <div className="bb-tablecard__title fui:hidden">
+              <span className="bb-tablecard__name">
+                <h2 className="bb-tablecard__heading">{title}</h2>
+                {titleMeta ? <span className="bb-tablecard__meta">{titleMeta}</span> : null}
+              </span>
+              {titleActions ? <span className="bb-tablecard__actions">{titleActions}</span> : null}
+            </div>
+          ) : null}
+          <ul className="m-0 flex list-none flex-col p-0" aria-label={caption}>
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-col gap-3 rounded-card border border-separator bg-surface p-4 shadow-card">
+            <li key={r.id} className="flex flex-col gap-3 border-t border-separator p-4 first:border-t-0">
               <button type="button" className="flex min-h-11 w-full flex-col gap-2 border-0 bg-transparent p-0 text-left text-text" onClick={() => onOpen(r.id)}>
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   {showPerson ? <PersonLine person={r.person} /> : <span className="type-ui font-semibold">{r.type.name}</span>}
@@ -80,7 +94,8 @@ export function RequestList({ requests, onRetry, caption, showPerson, onOpen, ac
               {actions ? <div className="flex flex-wrap gap-2">{actions(r)}</div> : null}
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       ) : null}
       <Table
         className={hasRows ? "max-sm:hidden" : undefined}

@@ -106,9 +106,18 @@ export function DayList({ month, entries, holidays, today }: MonthGridProps) {
     .filter((d) => d.off.length > 0 || d.holiday);
   if (days.length === 0) return null;
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0 md:hidden" aria-label={`Who is off, ${monthTitle(month)}`}>
+    <div className="bb-tablecard bb-cut md:hidden">
+      <div className="bb-panel__head bb-tablecard__head" aria-hidden>
+        <span>
+          <span className="bb-label block">Who is off</span>
+        </span>
+        <span>
+          <span className="bb-panel__meta">{monthTitle(month)}</span>
+        </span>
+      </div>
+      <ul className="m-0 flex list-none flex-col p-0" aria-label={`Who is off, ${monthTitle(month)}`}>
       {days.map(({ day, off, holiday }) => (
-        <li key={day} className={cx("flex flex-col gap-2 rounded-card border border-separator p-3 shadow-card", holiday ? "bg-attention-soft" : "bg-surface")}>
+        <li key={day} className={cx("flex flex-col gap-2 border-t border-separator p-3 first:border-t-0", holiday && "bg-attention-soft")}>
           <h3 className="type-ui m-0 font-semibold text-text">
             {formatDayKey(day)}
             {day === today ? <span className="bb-muted font-normal"> (today)</span> : null}
@@ -123,6 +132,7 @@ export function DayList({ month, entries, holidays, today }: MonthGridProps) {
           ) : null}
         </li>
       ))}
-    </ul>
+      </ul>
+    </div>
   );
 }

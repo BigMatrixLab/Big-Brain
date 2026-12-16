@@ -8,7 +8,7 @@ import { seeds } from "../src/seed/index";
 import { call, db, json, seedModule, userRow } from "./helpers";
 
 // Offboarding (docs/01-product/connected-plan.md, 1.3). Seeded holdings:
-//   Tahmina: sole Lead of Bangla NLP, cards BNC-15, BNC-18 and MON-8, owns funding call opp_asr.
+//   Tahmina: sole Lead of Bangla NLP, open cards BNC-18 and MON-8 (BNC-15 is in Review, which counts as finished), owns funding call opp_asr.
 //   Ayesha: Lead of Monsoon and Overseer of Bangla NLP, organises the Monsoon weekly call (a series), expense EXP-0204.
 //   Nadia: 7 open cards, expense EXP-0201 and leave lvr_nadia_pending pending.
 //   Rafi: organises two series, leads Ledger Mobile. Karim: nothing that needs a replacement.
@@ -76,17 +76,17 @@ describe("rules before anything is written", () => {
   });
 
   it("refuses to remove the only Lead without a replacement, and writes nothing", async () => {
-    const res = await offboard(TAHMINA, { cards: [{ cardId: "crd_bnc15", assignTo: NADIA }], leads: [{ projectId: "prj_bangla_nlp", role: "lead", replaceWith: null }] });
+    const res = await offboard(TAHMINA, { cards: [{ cardId: "crd_bnc18", assignTo: NADIA }], leads: [{ projectId: "prj_bangla_nlp", role: "lead", replaceWith: null }] });
     expect(res.status).toBe(409);
     expect((await errorOf(res)).message).toMatch(/only Lead of Bangla NLP Corpus/);
     expect((await userRow(TAHMINA))?.status).toBe("active");
-    expect(await assignees("crd_bnc15")).toContain(TAHMINA);
+    expect(await assignees("crd_bnc18")).toContain(TAHMINA);
     expect((await member("prj_bangla_nlp", TAHMINA))?.removedAt).toBeNull();
     expect(await audits("person.offboarded")).toHaveLength(0);
   });
 
   it("refuses a card for someone outside its project, and an Overseer without a replacement", async () => {
-    const outside = await offboard(TAHMINA, { cards: [{ cardId: "crd_bnc15", assignTo: "usr_misbah" }] });
+    const outside = await offboard(TAHMINA, { cards: [{ cardId: "crd_bnc18", assignTo: "usr_misbah" }] });
     expect(outside.status).toBe(400);
     expect((await errorOf(outside)).message).toMatch(/active member of Bangla NLP Corpus/);
     const overseer = await offboard(AYESHA, { leads: [{ projectId: "prj_bangla_nlp", role: "overseer", replaceWith: null }] });
@@ -102,8 +102,7 @@ describe("handing over in one go", () => {
       as: TANVIR,
       body: {
         cards: [
-          { cardId: "crd_bnc15", assignTo: NADIA },
-          { cardId: "crd_bnc18", assignTo: null },
+          { cardId: "crd_bnc18", assignTo: NADIA },
         ],
         leads: [{ projectId: "prj_bangla_nlp", role: "lead", replaceWith: NADIA }],
         fundCalls: [{ id: "opp_asr", ownerId: RAFI }],
@@ -111,12 +110,11 @@ describe("handing over in one go", () => {
     });
     expect(result).toMatchObject({ deactivatedNow: true, scheduledFor: null });
     expect(result.person.status).toBe("deactivated");
-    expect(result.handedOver).toEqual(expect.arrayContaining([expect.stringContaining("BNC-15 given to"), "BNC-18 unassigned", expect.stringContaining("takes over as Lead"), expect.stringContaining("Speech data for Bangla ASR")]));
+    expect(result.handedOver).toEqual(expect.arrayContaining([expect.stringContaining("BNC-18 given to"), expect.stringContaining("takes over as Lead"), expect.stringContaining("Speech data for Bangla ASR")]));
     // Skipped means left as is: MON-8 is still hers.
     expect(result.skipped).toEqual(["1 open card left as they are"]);
     expect(await assignees("crd_mon8")).toEqual([TAHMINA]);
-    expect(await assignees("crd_bnc15")).toEqual([NADIA]);
-    expect(await assignees("crd_bnc18")).toEqual([]);
+    expect(await assignees("crd_bnc18")).toEqual([NADIA]);
     // Nothing hard-deleted: the person, their cards and the project row remain.
     expect((await userRow(TAHMINA))?.status).toBe("deactivated");
     expect(await db().select().from(schema.cards).where(eq(schema.cards.id, "crd_bnc18")).get()).toBeTruthy();
@@ -138,7 +136,7 @@ describe("handing over in one go", () => {
     expect(lines[0]).toMatchObject({ actorId: TANVIR });
     expect(lines[0]?.details).toContain("Left as they were: 1 open card left as they are");
     // The people who received something hear about it.
-    expect((await notices(NADIA, "card_assigned")).some((n) => (n.payload as { title: string }).title.includes("BNC-15"))).toBe(true);
+    expect((await notices(NADIA, "card_assigned")).some((n) => (n.payload as { title: string }).title.includes("BNC-18"))).toBe(true);
     expect((await notices(NADIA, "role_changed")).some((n) => (n.payload as { title: string }).title.includes("a Lead of Bangla NLP Corpus"))).toBe(true);
     // A second run is refused: already deactivated.
     expect((await offboard(TAHMINA, {})).status).toBe(409);
