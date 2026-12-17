@@ -169,7 +169,7 @@ function SidebarFeedback({ rail }: { rail: boolean }) {
   const button = (
     <button
       type="button"
-      className={cx("bb-nav w-full border-0 bg-transparent text-left", rail && "relative")}
+      className={cx("bb-nav bb-nav--button", rail && "relative")}
       onClick={() => open("feedback")}
       aria-label={rail ? "Send feedback" : undefined}
     >

@@ -2738,3 +2738,8 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 /* Standard: the formatting row sits inside the composer, on its own row above the text, instead of floating over the last message. */
 :root:not([data-theme="fui"]) .bb-composer:has(> .bb-composer__format) { flex-wrap: wrap; }
 :root:not([data-theme="fui"]) .bb-composer > .bb-composer__format { position: static; left: auto; bottom: auto; flex: 0 0 100%; order: -1; margin: 0; padding: 6px 10px 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+
+/* A sidebar item that is a button (Send feedback) looks like the links: the same fill and tile, no default button border,
+   and it fills the row between the links' margins, so it never makes the list scroll sideways. */
+.bb-nav.bb-nav--button { box-sizing: border-box; width: -webkit-fill-available; width: stretch; border: 0; font: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.bb-sidebar--rail .bb-nav.bb-nav--button { width: auto; }
