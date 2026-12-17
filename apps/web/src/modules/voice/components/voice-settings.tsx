@@ -162,14 +162,13 @@ export function VoiceSettings() {
             <Select label="Camera, off when joining" value={prefs.cameraId} onChange={(e) => setPrefs({ cameraId: e.target.value })} options={options(cameras, "Camera")} />
             <Select
               label="This computer is shown as"
-              value={computer}
+              value={computer === "desktop" ? "desktop" : "laptop"}
               onChange={(e) => {
-                const next = e.target.value as ComputerKind;
+                const next: ComputerKind = e.target.value === "desktop" ? "desktop" : "laptop";
                 setComputer(next);
                 setComputerKind(next);
               }}
               options={[
-                { value: "auto", label: "Automatic" },
                 { value: "laptop", label: "Laptop" },
                 { value: "desktop", label: "Desktop PC" },
               ]}

@@ -26,7 +26,7 @@ export function deviceId(): string {
   return memory;
 }
 
-/** What the person chose for this computer in Settings > Voice and video: "auto" (the default) guesses. */
+/** What the person chose for this computer in Settings > Voice and video: "auto" (the default) means a laptop. */
 export type ComputerKind = "auto" | "laptop" | "desktop";
 
 const KIND_KEY = "bb.voice.computer";
@@ -49,21 +49,10 @@ export function setComputerKind(kind: ComputerKind): void {
   }
 }
 
-/**
- * A browser cannot tell a desktop PC from a laptop. The Battery API is the nearest hint: a machine with no battery
- * reports "charging, 100 %, never discharges". It is read once at load, so it is ready by the time someone joins.
- * A laptop that is full and plugged in looks the same, which is why Settings can set it by hand.
+/*
+ * A browser cannot tell a desktop PC from a laptop (the battery reading looks the same on a full, plugged-in laptop),
+ * so a computer counts as a laptop until the person marks it as a Desktop PC in Settings > Voice and video.
  */
-let noBattery = false;
-if (typeof navigator !== "undefined") {
-  const getBattery = (navigator as Navigator & { getBattery?: () => Promise<{ charging: boolean; level: number; chargingTime: number; dischargingTime: number }> }).getBattery;
-  void getBattery
-    ?.call(navigator)
-    .then((b) => {
-      noBattery = b.charging && b.level === 1 && b.chargingTime === 0 && b.dischargingTime === Infinity;
-    })
-    .catch(() => undefined);
-}
 
 /** "phone", "tablet", "desktop" or "laptop" from the browser. Labels the device in the room. */
 export function deviceKind(
@@ -74,7 +63,7 @@ export function deviceKind(
   if (/iPad|Tablet/i.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return "tablet";
   if (/Mobi|Android|iPhone/i.test(userAgent)) return "phone";
   if (computer !== "auto") return computer;
-  return noBattery ? "desktop" : "laptop";
+  return "laptop";
 }
 
 /** "phone" in "You're already in this room on your phone." */
