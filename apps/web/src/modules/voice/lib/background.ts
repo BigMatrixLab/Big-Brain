@@ -14,6 +14,8 @@ export interface BackgroundHooks {
   title: string;
   /** The page is visible again (or came back from the back-forward cache). */
   onReturn: () => void;
+  /** The page went to the background. */
+  onHide?: () => void;
   onToggleMic: () => void;
   onHangUp: () => void;
 }
@@ -49,6 +51,7 @@ export function keepCallAlive(hooks: BackgroundHooks): () => void {
   }
   const back = () => {
     if (document.visibilityState === "visible") hooks.onReturn();
+    else hooks.onHide?.();
   };
   const restored = (event: PageTransitionEvent) => {
     if (event.persisted) hooks.onReturn();

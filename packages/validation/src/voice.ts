@@ -135,6 +135,7 @@ export const voiceClientMessage = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("chat"), text: z.string().trim().min(1).max(VOICE_CHAT_MAX_CHARS) }),
   z.object({ type: z.literal("hand"), raised: z.boolean() }),
+  z.object({ type: z.literal("away"), away: z.boolean() }),
 ]);
 
 /** The soundboard's built-in sounds (short, made in the browser). */

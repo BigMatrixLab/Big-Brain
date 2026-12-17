@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AWAY_GRACE_MS,
   RECONNECT_GRACE_MS,
   RING_MS,
   callLine,
@@ -15,6 +16,7 @@ import {
   patchDevice,
   reset,
   resolveTracks,
+  setAway,
   setSpeaking,
   setTracks,
   settleRing,
@@ -197,6 +199,34 @@ describe("VoiceRoom state: timeouts", () => {
     markConnected(room, "dev-silent");
     expect(sweep(room, T0 + 10_000, new Map([["dev-silent", T0]]))).toEqual([]);
     expect(sweep(room, T0 + 31_000, new Map([["dev-silent", T0]])).sort()).toEqual(["dev-never", "dev-silent"]);
+  });
+});
+
+describe("VoiceRoom state: a page in the background", () => {
+  it("keeps a device that said it went to the background, past the normal grace, then removes it", () => {
+    const room = emptyRoom();
+    join(room, input(tanvir, "dev-phone"), T0);
+    join(room, input(farhan, "dev-laptop"), T0);
+    markConnected(room, "dev-phone");
+    markConnected(room, "dev-laptop");
+    expect(setAway(room, "dev-phone", true, T0 + 1000)).toBe(true);
+    expect(setAway(room, "dev-phone", true, T0 + 2000)).toBe(false);
+    // No heartbeat from either for two minutes: the laptop goes, the phone stays.
+    expect(sweep(room, T0 + 120_000, new Map([["dev-phone", T0], ["dev-laptop", T0]]))).toEqual(["dev-laptop"]);
+    expect(sweep(room, T0 + AWAY_GRACE_MS + 1, new Map([["dev-phone", T0]]))).toEqual(["dev-phone"]);
+  });
+
+  it("keeps an away device whose socket closed, and uses the normal grace again once it is back", () => {
+    const room = emptyRoom();
+    join(room, input(tanvir, "dev-phone"), T0);
+    markConnected(room, "dev-phone");
+    setAway(room, "dev-phone", true, T0 + 1000);
+    markDisconnected(room, "dev-phone", T0 + 2000);
+    expect(sweep(room, T0 + 2000 + RECONNECT_GRACE_MS + 1, new Map())).toEqual([]);
+    markConnected(room, "dev-phone");
+    expect(setAway(room, "dev-phone", false, T0 + 60_000)).toBe(true);
+    markDisconnected(room, "dev-phone", T0 + 61_000);
+    expect(sweep(room, T0 + 61_000 + RECONNECT_GRACE_MS + 1, new Map())).toEqual(["dev-phone"]);
   });
 });
 
