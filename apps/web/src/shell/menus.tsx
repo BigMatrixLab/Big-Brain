@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Bell, ChevronUp, CircleHelp, Command, FlaskConical, KeyRound, LogOut, Mail, ShieldCheck, Smartphone, SunMoon, User } from "lucide-react";
+import { Bell, ChevronUp, CircleHelp, Command, FlaskConical, KeyRound, Lightbulb, LogOut, ShieldCheck, Smartphone, SunMoon, User } from "lucide-react";
 import { openMockPanel } from "@/dev/mock-panel";
 import { Avatar, IconButton, Menu, RoleBadge, cx, type MenuEntry } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -128,7 +128,7 @@ export function HelpMenu() {
       items={[
         { id: "shortcuts", label: "Keyboard shortcuts", icon: Command, shortcut: "?", onSelect: () => open("shortcuts") },
         ...(installed ? [] : [{ id: "install", label: "Install app", icon: Smartphone, description: "Add it to your home screen. Needed for notifications on iPhone", onSelect: () => void install().then((done) => (done ? undefined : router.push(routes.installGuide))) }]),
-        { id: "feedback", label: "Send feedback", icon: Mail, onSelect: () => open("feedback") },
+        { id: "feedback", label: "Send feedback", icon: Lightbulb, onSelect: () => open("feedback") },
         ...(api.mode === "mock"
           ? [
               { kind: "separator" as const, id: "sep-mock" },

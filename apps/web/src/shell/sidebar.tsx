@@ -3,7 +3,7 @@
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageSquare, PanelLeft, Search } from "lucide-react";
+import { Lightbulb, PanelLeft, Search } from "lucide-react";
 import { cx, IconButton, Kbd, RollingNumber, useGlide } from "@big-brain/ui";
 import { isCurrent, secondaryNav, type NavItem } from "@/shared/nav/routes";
 import { SidebarClock } from "./dhaka-clock";
@@ -122,14 +122,15 @@ export function Sidebar({ nav }: { nav: NavItem[] }) {
               </li>
             </Fragment>
           ))}
+          {/* Feedback is for every role: the last item of the Account group, after Settings. */}
+          <li>
+            <SidebarFeedback rail={rail} />
+          </li>
         </ul>
       </div>
 
       {/* Chat shows the dock at the foot of its channel column instead (approved voice.html, V6). */}
       {pathname.startsWith("/chat") ? null : rail ? <VoiceDock placement="floating" /> : <VoiceDock placement="sidebar" />}
-
-      {/* Feedback is for every role, so it sits in the sidebar, not deep in a menu. */}
-      <SidebarFeedback rail={rail} />
 
       <SidebarClock compact={rail} className="mt-2" />
 
@@ -168,12 +169,12 @@ function SidebarFeedback({ rail }: { rail: boolean }) {
   const button = (
     <button
       type="button"
-      className={cx("bb-nav mt-2 w-full border-0 bg-transparent text-left", rail && "justify-center")}
+      className={cx("bb-nav w-full border-0 bg-transparent text-left", rail && "relative")}
       onClick={() => open("feedback")}
       aria-label={rail ? "Send feedback" : undefined}
     >
       <span className="bb-navtile" aria-hidden>
-        <MessageSquare className="bb-ico" aria-hidden />
+        <Lightbulb className="bb-ico" aria-hidden />
       </span>
       {rail ? null : <span className="min-w-0 flex-1 truncate">Send feedback</span>}
     </button>

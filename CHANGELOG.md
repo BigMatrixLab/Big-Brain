@@ -7,7 +7,7 @@ All notable changes to Big Brain are recorded here, newest first.
 - Fix: the minimized meeting bubble stays a round bubble even when a browser still holds an old copy of the theme stylesheet. Theme stylesheets are now versioned on every deploy and the service worker cache is renewed.
 - Meetings: the minimized bubble has its own mute and unmute button, so you can unmute (and drag it) without opening the card.
 - Meetings: the minimized meeting card is a round bubble with a glowing border. The glow grows with your voice and the wave inside moves with it; when someone else talks the glow trembles and the wave ripples.
-- Feedback: a "Send feedback" button in the sidebar for every role (also in the Help menu).
+- Feedback: "Send feedback" is the last item of the sidebar menu, after Settings, for every role (also in the Help menu).
 - Chat: the formatting row sits inside the message box above the text instead of floating over the last message (Standard theme, also card comments).
 - Feedback: "Send feedback" in the Help menu opens a form (type, title, details). Each send becomes a card in the To do lane of the project Big-Matrix OPS Development. Five a person an hour.
 - Meetings: when the sidebar is folded, the meeting card can be dragged anywhere on the screen (grip, or arrow keys; Home resets it) and minimized to a bubble that snaps to a screen edge, like a chat head. It is hidden while you are in the meeting view. Its place is remembered.

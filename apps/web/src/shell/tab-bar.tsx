@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ellipsis, FlaskConical, Mail, Smartphone } from "lucide-react";
+import { Ellipsis, FlaskConical, Lightbulb, Smartphone } from "lucide-react";
 import { openMockPanel } from "@/dev/mock-panel";
 import { api } from "@/shared/api/client";
 import { cx, RollingNumber, useGlide } from "@big-brain/ui";
@@ -138,7 +138,7 @@ export function MoreSheet({ nav }: { nav: NavItem[] }) {
               open("feedback");
             }}
           >
-            <Mail className="bb-ico" aria-hidden />
+            <Lightbulb className="bb-ico" aria-hidden />
             Send feedback
           </button>
         </li>
