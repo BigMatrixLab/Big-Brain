@@ -279,7 +279,9 @@ export type VoiceClientMessage =
   | { type: "take_sound" }
   | { type: "sound"; soundId: string }
   | { type: "chat"; text: string }
-  | { type: "hand"; raised: boolean };
+  | { type: "hand"; raised: boolean }
+  /** The page went to the background (true) or came back (false). A phone keeps its place longer while away. */
+  | { type: "away"; away: boolean };
 
 /** Events on the person's own line socket (/ws/voice/line): ringing on every device. */
 export type VoiceLineEvent =

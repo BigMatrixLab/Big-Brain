@@ -9,6 +9,7 @@ import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
 import { deviceId } from "../lib/device";
 import { takeResume } from "../lib/resume";
+import { isTouchDevice } from "../lib/wake-lock";
 import { VoiceEngine, joinErrorMessage, type VoiceSnapshot } from "../lib/engine";
 import { otherDevicesOf } from "../lib/plan";
 import { playRing } from "../lib/sounds";
@@ -103,7 +104,11 @@ export function VoiceProvider({ children, guest = false }: { children: ReactNode
   // Closing the tab leaves the room at once (a request that outlives the page), not after the reconnect grace.
   useEffect(() => {
     const onHide = (event: PageTransitionEvent) => {
-      if (!event.persisted) engine.leaveOnUnload();
+      if (event.persisted) return;
+      // A phone fires this when you switch apps or lock the screen, not only when the tab closes, so it must not end
+      // the call there: the call stays up in the background and the server keeps the device. A computer leaves at once.
+      if (isTouchDevice()) engine.markAway();
+      else engine.leaveOnUnload();
     };
     window.addEventListener("pagehide", onHide);
     return () => window.removeEventListener("pagehide", onHide);

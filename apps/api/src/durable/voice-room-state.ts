@@ -8,6 +8,8 @@ import type { VoiceChatMessage, VoiceDeviceKind, VoicePerson, VoiceRing, VoiceSh
 
 /** A device whose socket closed is kept this long, so a reconnect keeps its place. */
 export const RECONNECT_GRACE_MS = 30_000;
+/** A phone whose page went to the background says so; it keeps its place this long without a heartbeat. */
+export const AWAY_GRACE_MS = 10 * 60_000;
 /** A device must open its socket this soon after joining. */
 export const CONNECT_GRACE_MS = 30_000;
 /** Speaking changes are accepted at most 4 times a second per device. */
@@ -34,6 +36,8 @@ export interface DeviceRecord {
   disconnectedAt: number | null;
   /** Set when the socket first opens. */
   connectedOnce: boolean;
+  /** When the device said its page went to the background (a phone); null while it is in front. Missing in older records. */
+  awayAt?: number | null;
   lastSpeakingAt: number;
 }
 
@@ -275,6 +279,15 @@ export function resolveTracks(data: RoomData, wanted: { deviceId: string; name: 
   });
 }
 
+/** A device says its page went to the background (true) or came back (false). */
+export function setAway(data: RoomData, deviceId: string, away: boolean, now: number): boolean {
+  const d = findDevice(data, deviceId);
+  if (!d) return false;
+  if ((d.awayAt != null) === away) return false;
+  d.awayAt = away ? now : null;
+  return true;
+}
+
 export function markConnected(data: RoomData, deviceId: string): boolean {
   const d = findDevice(data, deviceId);
   if (!d) return false;
@@ -299,10 +312,12 @@ export function markDisconnected(data: RoomData, deviceId: string, now: number):
  */
 export function sweep(data: RoomData, now: number, lastPing: Map<string, number>): string[] {
   return removeWhere(data, (d) => {
-    if (d.disconnectedAt !== null) return now - d.disconnectedAt > RECONNECT_GRACE_MS;
+    // A device in the background (a phone) gets longer: its timers are paused, so no heartbeat is not a leave.
+    const grace = d.awayAt != null ? AWAY_GRACE_MS : RECONNECT_GRACE_MS;
+    if (d.disconnectedAt !== null) return now - d.disconnectedAt > grace;
     if (!d.connectedOnce) return now - d.joinedAt > CONNECT_GRACE_MS;
     const ping = lastPing.get(d.deviceId);
-    return ping !== undefined && now - ping > RECONNECT_GRACE_MS;
+    return ping !== undefined && now - ping > grace;
   });
 }
 

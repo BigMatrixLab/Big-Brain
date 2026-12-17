@@ -25,6 +25,7 @@ import {
   leaveEverywhere,
   markConnected,
   markDisconnected,
+  setAway,
   muteForRoom,
   patchDevice,
   reset,
@@ -715,6 +716,9 @@ export class VoiceRoom extends DurableObject<Env> {
         else if (asked.muted === false || asked.camera === true || asked.sharing) ws.send(JSON.stringify({ type: "room", room: this.state() } satisfies VoiceRoomEvent));
         return;
       }
+      case "away":
+        if (setAway(this.data, me.deviceId, msg.away, now)) await this.ctx.storage.put("room", this.data);
+        return;
       case "hand":
         if (setHand(this.data, me.userId, msg.raised, now)) await this.commit();
         return;

@@ -12,6 +12,7 @@ import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { dropFromPresence } from "./presence";
 import { clearResume, saveResume } from "./resume";
+import { holdScreenAwake } from "./wake-lock";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
 import { clipSoundId, parseClipSoundId, shouldSkipClip } from "./clip-sound";
 import { getPrefs, subscribePrefs, volumeFor } from "./prefs";
@@ -113,6 +114,7 @@ export class VoiceEngine {
   private plan = new Map<TrackKey, PlannedTrack>();
   private mic: MediaStreamTrack | null = null;
   private stopBackground: (() => void) | undefined;
+  private releaseScreen: (() => void) | undefined;
   private meter: LevelMeter | null = null;
   private meterTimer: ReturnType<typeof setInterval> | undefined;
   private lastLoud = 0;
@@ -200,11 +202,15 @@ export class VoiceEngine {
       }
       await this.connect(roomId);
       this.stopBackground?.();
+      this.releaseScreen?.();
+      this.releaseScreen = holdScreenAwake();
       this.stopBackground = keepCallAlive({
         title: "In a call",
         onReturn: () => {
           if (micNeedsRecovery(this.mic)) void this.recoverMic();
+          this.cameBack();
         },
+        onHide: () => this.pageHidden(),
         onToggleMic: () => this.setMuted(!this.snap.muted),
         onHangUp: () => void this.leave(),
       });
@@ -256,6 +262,7 @@ export class VoiceEngine {
           this.rejoins = 0;
           this.set({ phase: "connected" });
           this.send({ type: "state", muted: this.snap.muted, deafened: this.snap.deafened, camera: !!this.snap.camera, sharing: this.snap.sharing });
+          this.send({ type: "away", away: typeof document !== "undefined" && document.visibilityState === "hidden" });
         } else if (status === "lost") this.set({ phase: "reconnecting" });
         else void this.reconnect();
       },
@@ -272,6 +279,8 @@ export class VoiceEngine {
     // Tell the room first and say "left on purpose" on the socket too: whichever arrives first removes this device
     // at once. The old order closed the socket first, which only started the 30 second reconnect grace.
     clearResume();
+    this.releaseScreen?.();
+    this.releaseScreen = undefined;
     const told = this.tellRoom(roomId, deviceId, everywhere);
     this.teardown(true);
     this.stopLocal();
@@ -292,6 +301,35 @@ export class VoiceEngine {
         await sleep(400);
       }
     }
+  }
+
+  /**
+   * The page went to the background (a phone app switch, a locked screen). The call stays: tell the room, so the
+   * server keeps this device through the pause (a phone's timers stop, so its heartbeat does too), and note the room
+   * in case the page is reloaded.
+   */
+  private pageHidden(): void {
+    this.markAway();
+    this.send({ type: "away", away: true });
+  }
+
+  /** Note the room for this tab, without leaving it. A reload of the page then rejoins. */
+  markAway(): void {
+    const roomId = this.snap.roomId;
+    if (!roomId || this.snap.phase === "idle") return;
+    saveResume({ roomId, muted: this.snap.muted, leftAt: Date.now() });
+  }
+
+  /** The page is visible again: it is still our call. Reconnect now if the background cut the connection. */
+  private cameBack(): void {
+    const roomId = this.snap.roomId;
+    if (!roomId || this.snap.phase === "idle") return;
+    saveResume({ roomId, muted: this.snap.muted, leftAt: null });
+    this.send({ type: "away", away: false });
+    if (this.snap.phase === "connected" && this.socket && this.transport) return;
+    if (this.reconnectRun) return;
+    this.rejoins = 0;
+    void this.reconnect();
   }
 
   /** The tab is closing or going away: leave in a request that outlives the page. */
@@ -365,6 +403,8 @@ export class VoiceEngine {
   }
 
   private stopLocal(): void {
+    this.releaseScreen?.();
+    this.releaseScreen = undefined;
     this.stopGovernor();
     this.mic?.stop();
     this.mic = null;
