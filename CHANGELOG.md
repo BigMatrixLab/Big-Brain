@@ -3,6 +3,8 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings: if the page reloads by itself during a call (a new release, a page that failed to load), the app joins the same room again with the same mute state, within 90 seconds. Closing the tab still leaves the call.
+- Meetings: a microphone that the system or another app takes away is opened again after 2 seconds, and a dead microphone is replaced before a reconnect publishes it.
 - Meetings: after you leave, the meeting page stops listing you at once (the list refreshes right away and every 6 seconds while you are outside).
 - Fix: the minimized meeting bubble stays a round bubble even when a browser still holds an old copy of the theme stylesheet. Theme stylesheets are now versioned on every deploy and the service worker cache is renewed.
 - Meetings: the minimized bubble has its own mute and unmute button, so you can unmute (and drag it) without opening the card.

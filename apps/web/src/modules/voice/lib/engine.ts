@@ -11,6 +11,7 @@ import { CAMERA_LAYERS, LevelMeter, ShareGovernor, getCamera, getMic, getScreen,
 import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { dropFromPresence } from "./presence";
+import { clearResume, saveResume } from "./resume";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
 import { clipSoundId, parseClipSoundId, shouldSkipClip } from "./clip-sound";
 import { getPrefs, subscribePrefs, volumeFor } from "./prefs";
@@ -207,6 +208,7 @@ export class VoiceEngine {
         onToggleMic: () => this.setMuted(!this.snap.muted),
         onHangUp: () => void this.leave(),
       });
+      saveResume({ roomId, muted: this.snap.muted, leftAt: null });
       if (options.camera) await this.setCamera(true);
       if (getPrefs().joinSounds) playJoin();
       return true;
@@ -228,6 +230,15 @@ export class VoiceEngine {
     if (this.mic && join.room.mode === "music") {
       this.mic.stop();
       this.useMic(await getMic(prefs, "music"));
+    }
+    // A microphone that died while we were away (a reconnect, a sleeping laptop) is replaced before it is published.
+    if (this.mic && this.mic.readyState === "ended") {
+      try {
+        this.useMic(await getMic(prefs, join.room.mode));
+      } catch {
+        this.mic = null;
+        this.set({ muted: true, notice: "Your microphone stopped. Check it, then unmute." });
+      }
     }
     const outgoing = [
       ...(this.mic ? [{ name: "mic" as const, track: this.mic }] : []),
@@ -260,6 +271,7 @@ export class VoiceEngine {
     if (!roomId) return;
     // Tell the room first and say "left on purpose" on the socket too: whichever arrives first removes this device
     // at once. The old order closed the socket first, which only started the 30 second reconnect grace.
+    clearResume();
     const told = this.tellRoom(roomId, deviceId, everywhere);
     this.teardown(true);
     this.stopLocal();
@@ -286,6 +298,8 @@ export class VoiceEngine {
   leaveOnUnload(): void {
     const roomId = this.snap.roomId;
     if (!roomId || this.snap.phase === "idle") return;
+    // Remember the room: if this page comes straight back (a reload we did not ask for), the app rejoins.
+    saveResume({ roomId, muted: this.snap.muted, leftAt: Date.now() });
     api.voice.leaveOnUnload(roomId, this.snap.deviceId);
   }
 
@@ -362,6 +376,12 @@ export class VoiceEngine {
     this.mic = track;
     track.addEventListener("ended", () => {
       if (this.mic === track) void this.recoverMic();
+    });
+    // The system or another app took the microphone: if it does not come back by itself, open it again.
+    track.addEventListener("mute", () => {
+      setTimeout(() => {
+        if (this.mic === track && micNeedsRecovery(track)) void this.recoverMic();
+      }, 2000);
     });
   }
 

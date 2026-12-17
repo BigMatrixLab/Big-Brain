@@ -8,6 +8,7 @@ import { useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
 import { deviceId } from "../lib/device";
+import { takeResume } from "../lib/resume";
 import { VoiceEngine, joinErrorMessage, type VoiceSnapshot } from "../lib/engine";
 import { otherDevicesOf } from "../lib/plan";
 import { playRing } from "../lib/sounds";
@@ -107,6 +108,15 @@ export function VoiceProvider({ children, guest = false }: { children: ReactNode
     window.addEventListener("pagehide", onHide);
     return () => window.removeEventListener("pagehide", onHide);
   }, [engine]);
+
+  // The page reloaded by itself during a call (a new release, a failed chunk): join the same room again.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || guest || !status?.configured) return;
+    resumed.current = true;
+    const record = takeResume(Date.now());
+    if (record) void engine.join(record.roomId, viewer.id, { muted: record.muted });
+  }, [engine, guest, status?.configured, viewer.id]);
 
   // The DM line: incoming calls ring on every device of the person.
   useEffect(() => {
