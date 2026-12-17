@@ -22,7 +22,7 @@ export const voiceRoomsQuery = z.object({
 
 export const voiceJoinInput = z.object({
   deviceId,
-  kind: z.enum(["laptop", "phone", "tablet"]),
+  kind: z.enum(["laptop", "desktop", "phone", "tablet"]),
   muted: z.boolean().default(false),
   status: z.enum(["online", "idle", "dnd"]).default("online"),
 });

@@ -40,7 +40,7 @@ export interface VoiceRoomDetail {
 
 export interface VoiceJoinInput {
   deviceId: string;
-  kind: "laptop" | "phone" | "tablet";
+  kind: "laptop" | "desktop" | "phone" | "tablet";
   muted: boolean;
   status: "online" | "idle" | "dnd";
 }

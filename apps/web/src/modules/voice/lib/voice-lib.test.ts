@@ -141,6 +141,10 @@ describe("media helpers", () => {
     expect(deviceKind("Mozilla/5.0 (iPad; CPU OS 18_0)")).toBe("tablet");
     expect(deviceKind("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe("tablet");
     expect(deviceKind("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131")).toBe("laptop");
+    // A computer the person marked as a desktop PC, or marked as a laptop; phones and tablets ignore the choice.
+    expect(deviceKind("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131", 0, "desktop")).toBe("desktop");
+    expect(deviceKind("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131", 0, "laptop")).toBe("laptop");
+    expect(deviceKind("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", 5, "desktop")).toBe("phone");
     expect(canShareAudio("Mozilla/5.0 (Windows NT 10.0) Chrome/131 Safari/537.36")).toBe(true);
     expect(canShareAudio("Mozilla/5.0 (Macintosh) Version/18.0 Safari/605.1.15")).toBe(false);
     expect(canShareAudio("Mozilla/5.0 (Windows NT 10.0; rv:133.0) Gecko/20100101 Firefox/133.0")).toBe(false);

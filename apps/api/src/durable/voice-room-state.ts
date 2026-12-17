@@ -74,7 +74,7 @@ export interface JoinResult {
   handedOff: string[];
 }
 
-const DEVICE_LABEL: Record<VoiceDeviceKind, string> = { laptop: "Laptop", phone: "Phone", tablet: "Tablet" };
+const DEVICE_LABEL: Record<VoiceDeviceKind, string> = { laptop: "Laptop", desktop: "Desktop", phone: "Phone", tablet: "Tablet" };
 
 export function deviceLabel(kind: VoiceDeviceKind): string {
   return DEVICE_LABEL[kind];

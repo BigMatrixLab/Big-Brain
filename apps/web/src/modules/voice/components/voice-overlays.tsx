@@ -39,7 +39,7 @@ function NotSetUpDialog() {
 function PrejoinDialog() {
   const { prejoin, confirmPrejoin, cancelPrejoin } = useVoice();
   const word = prejoin ? deviceWord(prejoin.kind) : "phone";
-  const Icon = prejoin?.kind === "laptop" ? Monitor : Smartphone;
+  const Icon = prejoin?.kind === "phone" || prejoin?.kind === "tablet" ? Smartphone : Monitor;
   return (
     <Modal
       open={prejoin !== null}

@@ -57,7 +57,7 @@ function device(userId: string, deviceId: string, extra: Partial<VoiceDevice> = 
     deviceId,
     userId,
     kind,
-    label: kind === "phone" ? "Phone" : kind === "tablet" ? "Tablet" : "Laptop",
+    label: kind === "phone" ? "Phone" : kind === "tablet" ? "Tablet" : kind === "desktop" ? "Desktop" : "Laptop",
     muted: false,
     deafened: false,
     soundElsewhere: false,

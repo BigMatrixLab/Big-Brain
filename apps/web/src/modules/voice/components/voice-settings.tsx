@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AudioLines, BellOff, Headphones, Info, Keyboard, Lock, Mic, MicOff, Music2, Radio, SlidersHorizontal, Square, TriangleAlert, Video, Volume2, type LucideIcon } from "lucide-react";
 import { Button, Panel, Select, SettingRow, useToast } from "@big-brain/ui";
+import { getComputerKind, setComputerKind, type ComputerKind } from "../lib/device";
 import { LevelMeter, getCamera, getMic } from "../lib/media";
 import { setPrefs, useVoicePrefs } from "../lib/prefs";
 import { audioContext } from "../lib/sounds";
@@ -142,6 +143,8 @@ export function VoiceSettings() {
   const prefs = useVoicePrefs();
   const { status, setDoNotDisturb } = useVoice();
   const [refresh, setRefresh] = useState(0);
+  const [computer, setComputer] = useState<ComputerKind>("auto");
+  useEffect(() => setComputer(getComputerKind()), []);
   const mics = useDevices("audioinput", refresh);
   const speakers = useDevices("audiooutput", refresh);
   const cameras = useDevices("videoinput", refresh);
@@ -157,7 +160,21 @@ export function VoiceSettings() {
             <Select label="Microphone" value={prefs.micId} onChange={(e) => setPrefs({ micId: e.target.value })} options={options(mics, "Microphone")} />
             <Select label="Speaker" value={prefs.speakerId} onChange={(e) => setPrefs({ speakerId: e.target.value })} options={options(speakers, "Speaker")} />
             <Select label="Camera, off when joining" value={prefs.cameraId} onChange={(e) => setPrefs({ cameraId: e.target.value })} options={options(cameras, "Camera")} />
-            <Hint icon={Info}>Speaker choice works in Chrome and Edge. Other browsers use the system speaker.</Hint>
+            <Select
+              label="This computer is shown as"
+              value={computer}
+              onChange={(e) => {
+                const next = e.target.value as ComputerKind;
+                setComputer(next);
+                setComputerKind(next);
+              }}
+              options={[
+                { value: "auto", label: "Automatic" },
+                { value: "laptop", label: "Laptop" },
+                { value: "desktop", label: "Desktop PC" },
+              ]}
+            />
+            <Hint icon={Info}>Speaker choice works in Chrome and Edge. Other browsers use the system speaker. The name of this computer in a room changes the next time you join.</Hint>
           </div>
           <CameraPreview />
         </div>

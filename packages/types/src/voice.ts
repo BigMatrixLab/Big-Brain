@@ -14,7 +14,7 @@ export type VoiceRoomKind = "channel" | "dm" | "lounge" | "guest";
 export type VoiceEntityScope = "solutions" | "lab";
 /** "music" sends 128 kbps stereo with echo cancellation and noise removal off. */
 export type VoiceRoomMode = "voice" | "music";
-export type VoiceDeviceKind = "laptop" | "phone" | "tablet";
+export type VoiceDeviceKind = "laptop" | "desktop" | "phone" | "tablet";
 export type VoiceStatus = "online" | "idle" | "dnd";
 export type VoiceTrackKind = "mic" | "camera" | "screen" | "screen_audio";
 /** "detail": 1080p up to 15 fps for text. "motion": 720p at 30 fps for video. */
