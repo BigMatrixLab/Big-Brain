@@ -58,6 +58,7 @@ function columns(input: Body) {
     type: input.type,
     entityScope: input.entityId,
     amountPoisha: input.amountPoisha,
+    currency: input.currency ?? "BDT",
     closesOn: input.closesOn ?? null,
     link: input.link?.trim() || null,
     ownerId: input.ownerId ?? null,

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CircleCheck, CircleX, Info } from "lucide-react";
 import type { FundOpportunity } from "@big-brain/types";
-import { dhakaDayKey, suggestFundCode } from "@big-brain/shared";
+import { dhakaDayKey, formatMoney, suggestFundCode } from "@big-brain/shared";
 import { Alert, Button, DateField, Modal, MoneyField, Note, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction } from "@/shared/data/use-resource";
@@ -24,7 +24,8 @@ export function ApproveModal({ card, onClose, onApproved }: { card: FundOpportun
   useEffect(() => {
     if (!card) return;
     setName(card.title);
-    setTotal(card.amountPoisha);
+    // Funds are kept in taka: a call in another currency leaves the award for the approver to enter in taka.
+    setTotal(card.currency === "BDT" ? card.amountPoisha : null);
     setCode(suggestFundCode(card.title));
     setDates(defaultDates(dhakaDayKey(Date.now())));
     setError(undefined);
@@ -74,7 +75,12 @@ export function ApproveModal({ card, onClose, onApproved }: { card: FundOpportun
           <Note size="body">The fund opens in Finance. Add the PI, RAs and award ID there with Edit details.</Note>
           <TextField label="Project title" value={name} onValueChange={setName} maxLength={120} data-autofocus />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <MoneyField label="Total award amount" value={total} onValueChange={setTotal} hint="From the card. Change it if the award differs." />
+            <MoneyField
+              label="Total award amount"
+              value={total}
+              onValueChange={setTotal}
+              hint={card.currency === "BDT" ? "From the card. Change it if the award differs." : `The call is in ${card.currency} (${formatMoney(card.amountPoisha, card.currency)}). Funds are kept in taka, so enter the award in taka.`}
+            />
             <TextField label="Fund code" optional value={code} onValueChange={(v) => setCode(v.toUpperCase())} hint="Expense IDs start with it." maxLength={8} />
             <DateField label="Starts on" value={dates.startsOn} today={today} onValueChange={(startsOn) => setDates((d) => ({ ...d, startsOn }))} />
             <DateField label="Ends on" value={dates.endsOn} today={today} onValueChange={(endsOn) => setDates((d) => ({ ...d, endsOn }))} />

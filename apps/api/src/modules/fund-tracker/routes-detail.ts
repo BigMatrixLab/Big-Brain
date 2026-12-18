@@ -27,6 +27,7 @@ const FIELD_LABEL: Record<string, string> = {
   type: "type",
   entityScope: "entity",
   amountPoisha: "amount",
+  currency: "currency",
   closesOn: "deadline",
   link: "link",
   ownerId: "owner",

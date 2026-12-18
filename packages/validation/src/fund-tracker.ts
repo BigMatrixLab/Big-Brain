@@ -20,6 +20,12 @@ export const fundOpportunityInput = z.object({
   type: fundOpportunityType,
   entityId,
   amountPoisha: z.number().int("Use whole poisha.").nonnegative("The amount cannot be negative."),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, "Pick a currency from the list.")
+    .optional(),
   closesOn: dayKey.nullish(),
   link: z
     .string()

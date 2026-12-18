@@ -15,6 +15,8 @@ export const fundOpportunities = sqliteTable(
     entityScope: text("entity_scope").notNull(),
     /** Expected amount. */
     amountPoisha: integer("amount_poisha").notNull(),
+    /** ISO 4217 code of the amount. Amounts are never converted, so each call keeps its own. */
+    currency: text("currency").notNull().default("BDT"),
     closesOn: text("closes_on"),
     link: text("link"),
     ownerId: text("owner_id"),

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Archive, CalendarClock, CircleCheck, ExternalLink, FolderKanban, Globe, History, Landmark, Pencil, Send, User, Users } from "lucide-react";
 import type { FundOpportunity, FundOpportunityDetail } from "@big-brain/types";
-import { deadlineState, dhakaDayKey, formatDateTime, formatDayKey, formatRelative, formatTaka, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL } from "@big-brain/shared";
+import { deadlineState, dhakaDayKey, formatDateTime, formatDayKey, currencySymbol, formatMoney, formatRelative, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL } from "@big-brain/shared";
 import { Button, cx, LoadingRegion, Note, Skeleton, SkeletonText, StatusTag } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -121,7 +121,8 @@ function Deadline({ card }: { card: FundOpportunity }) {
 
 /** The amount leads with the stage, then the details as an icon list. Each theme draws it its own way. */
 function ModernFacts({ card, team }: { card: FundOpportunity; team: ReactNode }) {
-  const figure = formatTaka(card.amountPoisha).replace(/^৳\s?/, "");
+  const symbol = currencySymbol(card.currency);
+  const figure = formatMoney(card.amountPoisha, card.currency).replace(symbol, "").trim();
   return (
     <div className="flex flex-col gap-4">
       <div className="bb-callhero">
@@ -134,9 +135,9 @@ function ModernFacts({ card, team }: { card: FundOpportunity; team: ReactNode })
           </span>
         </span>
         <span className="flex flex-col gap-0.5">
-          <span className="bb-callhero__label">Expected amount</span>
+          <span className="bb-callhero__label">Expected amount{card.currency === "BDT" ? "" : ` in ${card.currency}`}</span>
           <span className="bb-callhero__amount">
-            <small>৳</small>
+            <small>{symbol}</small>
             {figure}
           </span>
         </span>

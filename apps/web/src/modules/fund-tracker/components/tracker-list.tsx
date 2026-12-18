@@ -3,7 +3,7 @@
 import { useRef, useState, type MouseEvent } from "react";
 import { Calendar, Ellipsis, Maximize2, UserPlus } from "lucide-react";
 import type { FundOpportunity, FundOpportunityStage, Person } from "@big-brain/types";
-import { dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL } from "@big-brain/shared";
+import { dhakaDayKey, formatDayKey, formatMoney, formatMoneyTotals, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, sumByCurrency } from "@big-brain/shared";
 import { Avatar, DateCalendar, GroupedTable, IconButton, Menu, StatusTag, type GroupedTableColumn, type GroupedTableGroup, type GroupedTableTone, type MenuEntry } from "@big-brain/ui";
 import type { Lanes } from "../lib/tracker-view";
 import { laneTotal } from "../lib/tracker-view";
@@ -40,7 +40,7 @@ export function TrackerList({ lanes, order, loading, today, people, onOpen, onEd
   const closed = Object.fromEntries(order.map((s) => [s, collapsed[s] ?? CLOSED_AT_START[s] ?? false]));
   const sorted = [...people].sort((a, b) => a.name.localeCompare(b.name));
   const count = order.reduce((n, s) => n + lanes[s].length, 0);
-  const total = order.reduce((n, s) => n + lanes[s].reduce((m, c) => m + c.amountPoisha, 0), 0);
+  const total = formatMoneyTotals(sumByCurrency(order.flatMap((s) => lanes[s]), (c) => c.amountPoisha, (c) => c.currency));
 
   const columns: GroupedTableColumn<FundOpportunity>[] = [
     {
@@ -63,7 +63,7 @@ export function TrackerList({ lanes, order, loading, today, people, onOpen, onEd
         </span>
       ),
     },
-    { id: "amount", header: "Expected", numeric: true, cell: (c) => formatTaka(c.amountPoisha) },
+    { id: "amount", header: "Expected", numeric: true, cell: (c) => formatMoney(c.amountPoisha, c.currency) },
     { id: "date", header: "Deadline or decision", cell: (c) => <DeadlineCell card={c} today={today} onEdit={onEdit} /> },
     { id: "owner", header: "Owner", cell: (c) => <OwnerCell card={c} people={sorted} onEdit={onEdit} /> },
     { id: "team", header: "Team", cell: (c) => <TeamCell card={c} people={sorted} onEdit={onEdit} /> },
@@ -88,7 +88,7 @@ export function TrackerList({ lanes, order, loading, today, people, onOpen, onEd
     <GroupedTable
       caption="Funding calls"
       title="Funding calls"
-      titleMeta={loading ? undefined : `${count} ${count === 1 ? "call" : "calls"} · ${formatTakaCompact(total)} expected`}
+      titleMeta={loading ? undefined : `${count} ${count === 1 ? "call" : "calls"} · ${total || formatMoneyTotals([["BDT", 0]])} expected`}
       columns={columns}
       groups={groups}
       countNoun={["call", "calls"]}

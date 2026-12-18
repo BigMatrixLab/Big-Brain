@@ -1,5 +1,5 @@
 import type { DayKey, FundOpportunity, FundOpportunityInput, FundOpportunityStage, FundOpportunityType } from "@big-brain/types";
-import { formatTakaCompact, FUND_STAGES } from "@big-brain/shared";
+import { DEFAULT_CURRENCY, formatMoneyTotals, FUND_STAGES, sumByCurrency } from "@big-brain/shared";
 
 /*
  * Pure helpers for the Fund tracker board: lanes, the summary strip and the card form.
@@ -17,15 +17,15 @@ export function byLane(cards: readonly FundOpportunity[]): Lanes {
 
 /** "৳41.8 lakh" for a lane's expected total, "" for an empty lane. */
 export function laneTotal(cards: readonly FundOpportunity[]): string {
-  const total = cards.reduce((n, c) => n + c.amountPoisha, 0);
-  return cards.length ? formatTakaCompact(total) : "";
+  return cards.length ? formatMoneyTotals(sumByCurrency(cards, (c) => c.amountPoisha, (c) => c.currency)) : "";
 }
 
 export interface TrackerSummary {
-  pipelinePoisha: number;
+  /** Open calls added up per currency: amounts in different currencies are never mixed or converted. */
+  pipelineTotals: [currency: string, poisha: number][];
   pipelineCount: number;
-  /** Approved in the calendar year of `today`. */
-  approvedPoisha: number;
+  /** Approved in the calendar year of `today`, per currency. */
+  approvedTotals: [currency: string, poisha: number][];
   approvedCount: number;
   /** Approved out of decided (approved plus rejected), as a whole percent; null when nothing is decided. */
   successPct: number | null;
@@ -44,9 +44,9 @@ export function summarize(cards: readonly FundOpportunity[], today: DayKey): Tra
     .filter((c) => (c.stage === "found" || c.stage === "applying") && c.closesOn && c.closesOn >= today)
     .sort((a, b) => (a.closesOn ?? "").localeCompare(b.closesOn ?? ""))[0];
   return {
-    pipelinePoisha: open.reduce((n, c) => n + c.amountPoisha, 0),
+    pipelineTotals: sumByCurrency(open, (c) => c.amountPoisha, (c) => c.currency),
     pipelineCount: open.length,
-    approvedPoisha: approvedThisYear.reduce((n, c) => n + c.amountPoisha, 0),
+    approvedTotals: sumByCurrency(approvedThisYear, (c) => c.amountPoisha, (c) => c.currency),
     approvedCount: approvedThisYear.length,
     successPct: decided ? Math.round((approved.length * 100) / decided) : null,
     decided,
@@ -62,6 +62,7 @@ export interface OpportunityDraft {
   type: FundOpportunityType;
   entityId: "solutions" | "lab";
   amountPoisha: number | null;
+  currency: string;
   closesOn: string;
   link: string;
   ownerId: string;
@@ -79,6 +80,7 @@ export function opportunityDraft(card: FundOpportunity | null, viewerId: string)
     type: card?.type ?? "grant",
     entityId: card?.entityId ?? "lab",
     amountPoisha: card ? card.amountPoisha : null,
+    currency: card?.currency ?? DEFAULT_CURRENCY,
     closesOn: card?.closesOn ?? "",
     link: card?.link ?? "",
     ownerId: card ? (card.owner?.id ?? "") : viewerId,
@@ -104,6 +106,7 @@ export function opportunityInput(d: OpportunityDraft): FundOpportunityInput {
     type: d.type,
     entityId: d.entityId,
     amountPoisha: d.amountPoisha ?? 0,
+    currency: d.currency,
     closesOn: d.closesOn || null,
     link: d.link.trim() || null,
     ownerId: d.ownerId || null,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Banknote, CalendarClock, CircleCheck, CircleDashed, CircleX, Clock, Landmark, Search, Send, Target, X, type LucideIcon } from "lucide-react";
 import type { FundOpportunity, FundOpportunityStage, FundOpportunityType } from "@big-brain/types";
-import { deadlineState, dhakaDayKey, formatDayKey, formatTaka, formatTakaCompact, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
+import { deadlineState, dhakaDayKey, formatDayKey, formatMoney, formatMoneyTotals, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
 import type { ReactNode } from "react";
 import { Button, FilterSheet, MiniRanks, MiniSplit, SearchField, Select, StatCard, StatusTag, type KanbanCardData, type StatusTone } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
@@ -99,7 +99,7 @@ export function boardCard(c: FundOpportunity): KanbanCardData {
     id: c.id,
     title: c.title,
     subtitle: c.funder,
-    figure: formatTaka(c.amountPoisha),
+    figure: formatMoney(c.amountPoisha, c.currency),
     ref: `${FUND_OPPORTUNITY_TYPE_LABEL[c.type]} · ${entityName(c)}`,
     labels: [
       { id: `type-${c.type}`, name: FUND_OPPORTUNITY_TYPE_LABEL[c.type], color: TYPE_COLOR[c.type] },
@@ -148,7 +148,7 @@ export function TrackerStats({ cards, summary, loading, today }: { cards: readon
         label="In the pipeline"
         icon={Landmark}
         className="bb-stat--stack"
-        value={formatTakaCompact(summary.pipelinePoisha)}
+        value={formatMoneyTotals(summary.pipelineTotals) || formatMoneyTotals([["BDT", 0]])}
         tabular
         footer={<span className="bb-muted">{summary.pipelineCount} open calls</span>}
         chart={
@@ -172,10 +172,10 @@ export function TrackerStats({ cards, summary, loading, today }: { cards: readon
         icon={Banknote}
         tone="success"
         className="bb-stat--stack"
-        value={formatTakaCompact(summary.approvedPoisha)}
+        value={formatMoneyTotals(summary.approvedTotals) || formatMoneyTotals([["BDT", 0]])}
         tabular
         footer={<span className="bb-muted">{summary.approvedCount === 1 ? "1 fund opened" : `${summary.approvedCount} funds opened`}</span>}
-        chart={funds.length > 0 ? <MiniRanks rows={funds.map((f) => ({ id: f.id, label: f.title, value: Math.round(f.amountPoisha / 1_00_000_00) }))} tone="success" formatValue={(n) => `৳${n} lakh`} label="Approved calls, in lakh" /> : null}
+        chart={funds.some((f) => f.currency === "BDT") ? <MiniRanks rows={funds.filter((f) => f.currency === "BDT").map((f) => ({ id: f.id, label: f.title, value: Math.round(f.amountPoisha / 1_00_000_00) }))} tone="success" formatValue={(n) => `৳${n} lakh`} label="Approved calls, in lakh" /> : null}
       />
       <StatCard
         label="Success rate"

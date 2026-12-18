@@ -2743,3 +2743,12 @@ the card itself stays the width of the page. Phones too: the rows stay table row
    and it fills the row between the links' margins, so it never makes the list scroll sideways. */
 .bb-nav.bb-nav--button { box-sizing: border-box; width: -webkit-fill-available; width: stretch; border: 0; font: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .bb-sidebar--rail .bb-nav.bb-nav--button { width: auto; }
+
+/* Currency picker: the phone field's country button, with the amount beside it; the menu is wider for currency names. */
+.bb-moneyrow { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.bb-moneyrow > .bb-affix { flex: 1; min-width: 0; }
+.bb-currency__menu { width: min(300px, calc(100vw - 24px)); }
+.bb-moneyrow .bb-moneyfield__cur { display: none; }
+.bb-moneyrow .bb-affix > .bb-input { padding-right: 12px; }
+.bb-moneyrow .bb-affix { padding-right: 12px; }
+.bb-moneyfield .bb-moneyrow > .bb-affix, :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield .bb-moneyrow > .bb-affix { padding-right: 12px; }

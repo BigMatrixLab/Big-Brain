@@ -9,6 +9,7 @@ const card = (id: string, stage: FundOpportunity["stage"], amount: number, extra
   type: "grant",
   entityId: "lab",
   amountPoisha: amount,
+  currency: "BDT",
   closesOn: null,
   link: null,
   owner: null,
@@ -45,8 +46,14 @@ describe("fund tracker board", () => {
 
   it("sums the pipeline, this year's approvals, the success rate and the next deadline", () => {
     const s = summarize(cards, "2026-11-23");
-    expect(s).toMatchObject({ pipelinePoisha: 35_00_000_00, pipelineCount: 3, approvedPoisha: 10_00_000_00, approvedCount: 1, successPct: 67, decided: 3 });
+    expect(s).toMatchObject({ pipelineTotals: [["BDT", 35_00_000_00]], pipelineCount: 3, approvedTotals: [["BDT", 10_00_000_00]], approvedCount: 1, successPct: 67, decided: 3 });
     expect(s.next).toEqual({ title: "b", closesOn: "2026-11-25" });
+  });
+
+  it("keeps each currency apart: totals are per currency and nothing is converted", () => {
+    const mixed = [card("a", "found", 10_00_000_00), card("b", "found", 5_000_00, { currency: "USD" }), card("c", "applying", 2_000_00, { currency: "USD" })];
+    expect(summarize(mixed, "2026-11-23").pipelineTotals).toEqual([["BDT", 10_00_000_00], ["USD", 7_000_00]]);
+    expect(laneTotal(mixed)).toMatch(/৳.*\+ \$7/);
   });
 
   it("validates the card form and builds the API body", () => {
@@ -54,7 +61,8 @@ describe("fund tracker board", () => {
     expect(draft.ownerId).toBe("usr_tanvir");
     expect(Object.keys(validateOpportunity(draft)).sort()).toEqual(["amountPoisha", "funder", "title"]);
     expect(validateOpportunity({ ...draft, title: "Call", funder: "F", amountPoisha: 0, link: "example.org" }).link).toMatch(/https/);
-    expect(opportunityInput({ ...draft, title: " Call ", funder: "F", amountPoisha: 100, closesOn: "", link: " " })).toMatchObject({ title: "Call", closesOn: null, link: null });
+    expect(opportunityInput({ ...draft, title: " Call ", funder: "F", amountPoisha: 100, closesOn: "", link: " " })).toMatchObject({ title: "Call", closesOn: null, link: null, currency: "BDT" });
+    expect(opportunityInput({ ...draft, title: "Call", funder: "F", amountPoisha: 100, currency: "USD" }).currency).toBe("USD");
   });
 
   it("starts an approved fund as a one-year project", () => {

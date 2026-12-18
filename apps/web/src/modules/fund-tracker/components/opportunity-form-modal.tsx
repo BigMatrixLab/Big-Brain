@@ -6,6 +6,7 @@ import type { FundOpportunity, FundOpportunityType, Person } from "@big-brain/ty
 import { dhakaDayKey, FUND_OPPORTUNITY_TYPES, FUND_OPPORTUNITY_TYPE_LABEL } from "@big-brain/shared";
 import { Alert, Avatar, Button, DateField, IconButton, Menu, Modal, MoneyField, Note, RoleName, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { CurrencyPicker } from "@/shared/forms/currency-picker";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { useViewer } from "@/shared/session/viewer";
 import { opportunityDraft, opportunityInput, validateOpportunity, type OpportunityDraft, type OpportunityErrors } from "../lib/tracker-view";
@@ -151,7 +152,15 @@ export function OpportunityFormModal({ open, card, onClose, onSaved, onArchive }
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="Funder" value={draft.funder} onValueChange={(funder) => update({ funder })} onBlur={() => check("funder")} error={errors.funder} placeholder="University Grants Commission" maxLength={160} />
           <Select label="Type" value={draft.type} onChange={(e) => update({ type: e.target.value as FundOpportunityType })} options={FUND_OPPORTUNITY_TYPES.map((t) => ({ value: t, label: FUND_OPPORTUNITY_TYPE_LABEL[t] }))} />
-          <MoneyField label="Expected amount" value={draft.amountPoisha} onValueChange={(amountPoisha) => update({ amountPoisha })} onBlur={() => check("amountPoisha")} error={errors.amountPoisha} />
+          <MoneyField
+            label="Expected amount"
+            value={draft.amountPoisha}
+            currency={draft.currency}
+            leading={<CurrencyPicker value={draft.currency} onValueChange={(currency) => update({ currency })} label="Currency of the expected amount" />}
+            onValueChange={(amountPoisha) => update({ amountPoisha })}
+            onBlur={() => check("amountPoisha")}
+            error={errors.amountPoisha}
+          />
           <DateField label="Closing deadline" optional value={draft.closesOn} today={today} onValueChange={(closesOn) => update({ closesOn })} />
           <Select label="Entity" value={draft.entityId} onChange={(e) => update({ entityId: e.target.value as "solutions" | "lab" })} options={[{ value: "lab", label: "Lab" }, { value: "solutions", label: "Company" }]} />
           <Select label="Owner" optional placeholder="No owner" value={draft.ownerId} onChange={(e) => update({ ownerId: e.target.value })} options={people.map((p) => ({ value: p.id, label: p.name }))} />

@@ -1,4 +1,5 @@
 export * from "./money";
+export * from "./currencies";
 export * from "./time";
 export * from "./log-book";
 export * from "./expense";

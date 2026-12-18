@@ -15,6 +15,7 @@ export const seed: ModuleSeed = async () => {
         type: o.type,
         entityScope: o.entityId,
         amountPoisha: o.amountPoisha,
+        currency: o.currency,
         closesOn: o.closesOn,
         link: o.link,
         ownerId: o.owner?.id ?? null,

@@ -8,9 +8,10 @@ import {
   type ChangeEvent,
   type FocusEvent,
   type InputHTMLAttributes,
+  type ReactNode,
 } from "react";
 import { Wallet } from "lucide-react";
-import { formatTaka, parseTaka } from "@big-brain/shared";
+import { currencySymbol, DEFAULT_CURRENCY, formatMoney, formatTaka, parseTaka } from "@big-brain/shared";
 import { cx } from "../lib/cx";
 import { useFieldId } from "../lib/use-id";
 import { Field, fieldDescribedBy, fieldTone, inputToneClass, type FieldBaseProps } from "./field";
@@ -44,26 +45,31 @@ export interface MoneyFieldProps
   validate?: (poisha: number | null) => string | undefined;
   /** Class for the `<input>` itself. `className` goes on the field wrapper. */
   inputClassName?: string;
+  /** ISO 4217 code of the money, "BDT" by default. Other currencies group by thousands and show no amount in words. */
+  currency?: string;
+  /** A control before the amount, such as a currency picker. */
+  leading?: ReactNode;
 }
 
 const ONE_LAKH_POISHA = 1_00_000 * 100;
 
-/** 1,25,000 grouping for a run of digits, without converting to a number. */
-function groupDigits(digits: string): string {
+/** 1,25,000 grouping for a run of digits (1,250,000 when `western`), without converting to a number. */
+function groupDigits(digits: string, western = false): string {
   if (digits.length <= 3) return digits;
+  if (western) return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const last3 = digits.slice(-3);
   const rest = digits.slice(0, -3);
   return `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${last3}`;
 }
 
 /** Keeps digits, one point and (optionally) a leading minus, grouped as people type. */
-function groupAsTyped(raw: string, allowNegative: boolean): string {
+function groupAsTyped(raw: string, allowNegative: boolean, western = false): string {
   const negative = allowNegative && raw.trim().startsWith("-");
   const cleaned = raw.replace(/[^\d.]/g, "");
   const dot = cleaned.indexOf(".");
   const whole = (dot === -1 ? cleaned : cleaned.slice(0, dot)).replace(/^0+(?=\d)/, "");
   const fraction = dot === -1 ? null : cleaned.slice(dot + 1).replace(/\./g, "");
-  const wholeOut = whole === "" && fraction !== null ? "0" : groupDigits(whole);
+  const wholeOut = whole === "" && fraction !== null ? "0" : groupDigits(whole, western);
   return `${negative ? "-" : ""}${wholeOut}${fraction !== null ? `.${fraction}` : ""}`;
 }
 
@@ -90,21 +96,25 @@ function parseTyped(text: string): number | null {
   return parseTaka(text.replace(/\.$/, ""));
 }
 
-function formatInput(poisha: number | null | undefined): string {
-  return poisha === null || poisha === undefined ? "" : formatTaka(poisha, { symbol: false });
+function formatInput(poisha: number | null | undefined, western = false): string {
+  if (poisha === null || poisha === undefined) return "";
+  const lakh = formatTaka(poisha, { symbol: false });
+  if (!western) return lakh;
+  const [whole = "", fraction = ""] = lakh.replace(/^-/, "").split(".");
+  return `${poisha < 0 ? "-" : ""}${groupDigits(whole.replace(/,/g, ""), true)}.${fraction}`;
 }
 
-/** "৳1,80,000" for whole taka, "৳1,80,000.50" otherwise. */
-function formatShort(poisha: number): string {
-  return formatTaka(poisha, { decimals: poisha % 100 !== 0 });
+/** "৳1,80,000" for whole taka, "৳1,80,000.50" otherwise; other currencies show both decimals. */
+function formatShort(poisha: number, currency: string): string {
+  return currency === DEFAULT_CURRENCY ? formatTaka(poisha, { decimals: poisha % 100 !== 0 }) : formatMoney(poisha, currency);
 }
 
-function formatError(text: string): string | undefined {
+function formatError(text: string, currency: string): string | undefined {
   if (text.trim() === "") return undefined;
   if (parseTyped(text) !== null) return undefined;
   const fraction = text.split(".")[1];
   if (fraction !== undefined && fraction.length > 2) return "Use at most two decimal places, like 1,250.50.";
-  return "Enter an amount in taka, like 1,25,000.";
+  return currency === DEFAULT_CURRENCY ? "Enter an amount in taka, like 1,25,000." : "Enter an amount, like 1,250,000.";
 }
 
 /**
@@ -136,6 +146,8 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
     allowNegative = false,
     validate,
     placeholder = "0.00",
+    currency = DEFAULT_CURRENCY,
+    leading,
     "aria-describedby": ariaDescribedBy,
     ...rest
   },
@@ -145,14 +157,24 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
 
-  const [text, setText] = useState(() => formatInput(valueProp !== undefined ? valueProp : defaultValue));
+  // Taka groups the South Asian way (1,25,000); every other currency by thousands (125,000).
+  const western = currency !== DEFAULT_CURRENCY;
+  const [text, setText] = useState(() => formatInput(valueProp !== undefined ? valueProp : defaultValue, western));
   const pendingCaret = useRef<number | null>(null);
 
   // Follow the controlled value when it changes from outside.
   useEffect(() => {
     if (valueProp === undefined) return;
-    setText((current) => (parseTyped(current) === valueProp ? current : formatInput(valueProp)));
-  }, [valueProp]);
+    setText((current) => (parseTyped(current) === valueProp ? current : formatInput(valueProp, western)));
+  }, [valueProp, western]);
+
+  // A different currency regroups what is typed: 1,25,000 becomes 125,000.
+  useEffect(() => {
+    setText((current) => {
+      const parsed = parseTyped(current);
+      return parsed === null ? current : formatInput(parsed, western);
+    });
+  }, [western]);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -162,7 +184,7 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
     pendingCaret.current = null;
   }, [text]);
 
-  const check = (current: string) => formatError(current) ?? validate?.(parseTyped(current));
+  const check = (current: string) => formatError(current, currency) ?? validate?.(parseTyped(current));
   const validation = useBlurValidation(check);
 
   const poisha = parseTyped(text);
@@ -171,19 +193,19 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
   const shownWarning =
     warning ??
     (over > 0 && remaining
-      ? `This is ${formatShort(over)} over ${remaining.head}.${overBudgetNote ? ` ${overBudgetNote}` : ""}`
+      ? `This is ${formatShort(over, currency)} over ${remaining.head}.${overBudgetNote ? ` ${overBudgetNote}` : ""}`
       : undefined);
-  const shownHint = hint ?? (remaining ? `${remaining.head} has ${formatShort(remaining.poisha)} left.` : undefined);
+  const shownHint = hint ?? (remaining ? `${remaining.head} has ${formatShort(remaining.poisha, currency)} left.` : undefined);
   const tone = fieldTone({ error: shownError, warning: shownWarning });
   const words =
-    wordsFrom !== false && poisha !== null && Math.abs(poisha) >= wordsFrom ? amountInWords(poisha) : undefined;
+    wordsFrom !== false && !western && poisha !== null && Math.abs(poisha) >= wordsFrom ? amountInWords(poisha) : undefined;
   // Share of the head's remaining money this amount uses, for the Standard budget bar.
   const used = remaining && remaining.poisha > 0 && poisha !== null ? Math.max(0, Math.min(1, poisha / remaining.poisha)) : 0;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
     const caret = event.target.selectionStart ?? raw.length;
-    const next = groupAsTyped(raw, allowNegative);
+    const next = groupAsTyped(raw, allowNegative, western);
     pendingCaret.current = caretAfter(next, countSignificant(raw, caret));
     setText(next);
     onValueChange?.(parseTyped(next));
@@ -193,7 +215,7 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     const parsed = parseTyped(text);
-    if (parsed !== null) setText(formatInput(parsed));
+    if (parsed !== null) setText(formatInput(parsed, western));
     validation.onBlurCheck(text);
     onBlur?.(event);
   };
@@ -204,7 +226,7 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
       label={
         <>
           {label}
-          <span className="bb-sr"> in taka</span>
+          <span className="bb-sr"> in {western ? currency : "taka"}</span>
         </>
       }
       optional={optional}
@@ -224,12 +246,14 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
       }
       footer={words ? <span className="bb-field__hint bb-moneyfield__words">{words}</span> : null}
     >
+      <div className={leading ? "bb-moneyrow" : undefined}>
+      {leading}
       <div className="bb-affix">
         <span className="bb-moneyfield__cur fui:hidden" aria-hidden>
-          BDT
+          {currency}
         </span>
         <span className="bb-affix__pre" aria-hidden>
-          ৳
+          {currencySymbol(currency)}
         </span>
         <input
           ref={inputRef}
@@ -248,6 +272,7 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(function
           onBlur={handleBlur}
           {...rest}
         />
+      </div>
       </div>
     </Field>
   );

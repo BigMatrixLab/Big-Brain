@@ -16,7 +16,7 @@ import type {
   MoveFundOpportunityInput,
 } from "@big-brain/types";
 import { ApiError } from "../errors";
-import { addDayKeys, dhakaDayKey, FUND_STAGE_LABEL, FUND_STAGES, fundTypeOfOpportunity, positionAt } from "@big-brain/shared";
+import { addDayKeys, dhakaDayKey, FUND_STAGE_LABEL, FUND_STAGES, fundTypeOfOpportunity, isCurrencyCode, positionAt } from "@big-brain/shared";
 import type { Http } from "../http";
 import { qs } from "../http";
 import { uploadFile } from "../files";
@@ -122,6 +122,7 @@ export function createOpportunities(): OpportunityRow[] {
       type,
       entityId,
       amountPoisha: taka(amount),
+      currency: "BDT",
       closesOn: closesIn === null ? null : addDays(MOCK_TODAY, closesIn),
       link: null,
       owner: personRef(owner),
@@ -191,6 +192,7 @@ function checkInput(input: FundOpportunityInput): void {
   if (input.title.trim().length < 2) invalid("Enter the call or programme name.", { title: "required" });
   if (!input.funder.trim()) invalid("Enter who gives the money.", { funder: "required" });
   if (!Number.isSafeInteger(input.amountPoisha) || input.amountPoisha < 0) invalid("The amount cannot be negative.", { amountPoisha: "min" });
+  if (input.currency !== undefined && !isCurrencyCode(input.currency)) invalid("Pick a currency from the list.", { currency: "invalid" });
   if (input.link && !/^https?:\/\/\S+$/i.test(input.link.trim())) invalid("Enter a web address starting with https://.", { link: "format" });
   if (input.ownerId && !people.some((p) => p.id === input.ownerId && p.status === "active")) invalid("Pick the owner from the people list.", { ownerId: "not_found" });
   if (input.assigneeIds?.some((id) => !people.some((p) => p.id === id && p.status === "active"))) invalid("Pick the assignees from the people list.", { assigneeIds: "not_found" });
@@ -203,6 +205,7 @@ function applyInput(r: OpportunityRow, input: FundOpportunityInput): void {
   r.type = input.type;
   r.entityId = input.entityId;
   r.amountPoisha = input.amountPoisha;
+  r.currency = input.currency ?? "BDT";
   r.closesOn = input.closesOn ?? null;
   r.link = input.link?.trim() || null;
   r.owner = input.ownerId ? personRef(input.ownerId) : null;
@@ -246,6 +249,7 @@ export function mockFundTrackerApi(): FundTrackerApi {
           type: input.type,
           entityId: input.entityId,
           amountPoisha: 0,
+          currency: "BDT",
           closesOn: null,
           link: null,
           owner: null,

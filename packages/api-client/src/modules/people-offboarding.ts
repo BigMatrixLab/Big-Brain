@@ -257,6 +257,7 @@ export function mockOffboarding(x: PeopleMockInternals): OffboardingApi {
             type: call.type,
             entityId: call.entityId,
             amountPoisha: call.amountPoisha,
+            currency: call.currency,
             closesOn: call.closesOn,
             link: call.link,
             ownerId: f.ownerId,

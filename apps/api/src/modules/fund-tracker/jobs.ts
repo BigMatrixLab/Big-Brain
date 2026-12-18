@@ -1,5 +1,5 @@
 import { schema } from "@big-brain/db";
-import { dhakaDayKey, formatDayKey, formatTaka, formatTime24 } from "@big-brain/shared";
+import { dhakaDayKey, formatDayKey, formatMoney, formatTime24 } from "@big-brain/shared";
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
@@ -77,7 +77,7 @@ export async function fundDeadlines(c: Context<AppEnv>): Promise<Record<string, 
     const recipients = team.length ? team : superadmins;
     const title = `${o.title} ${when(daysLeft)}`;
     const link = `/fund-tracker/?card=${encodeURIComponent(o.id)}`;
-    const body = `${o.funder} · ${formatTaka(o.amountPoisha)} · closes ${formatDayKey(o.closesOn ?? today)}`;
+    const body = `${o.funder} · ${formatMoney(o.amountPoisha, o.currency)} · closes ${formatDayKey(o.closesOn ?? today)}`;
     const text = `${title}.\n\n${body}\nStage: ${o.stage === "found" ? "Found" : "Applying"}\n`;
     // People who can open the Fund tracker get the link; everyone else gets the reminder without it.
     const groups = [

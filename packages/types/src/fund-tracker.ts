@@ -15,8 +15,10 @@ export interface FundOpportunity {
   funder: string;
   type: FundOpportunityType;
   entityId: EntityId;
-  /** Expected amount. */
+  /** Expected amount, in hundredths of `currency` (called poisha for taka). */
   amountPoisha: number;
+  /** ISO 4217 code of the amount, "BDT" unless the funder pays in another currency. Never converted. */
+  currency: string;
   /** Closing deadline of the call, when it has one. */
   closesOn: DayKey | null;
   /** The call's web page. */
@@ -46,6 +48,8 @@ export interface FundOpportunityInput {
   type: FundOpportunityType;
   entityId: EntityId;
   amountPoisha: number;
+  /** ISO 4217 code, "BDT" when left out. */
+  currency?: string;
   closesOn?: DayKey | null;
   link?: string | null;
   ownerId?: string | null;

@@ -302,6 +302,13 @@
       "when": 1798228273216,
       "tag": "0042_card_priority",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1798314673216,
+      "tag": "0043_fund_call_currency",
+      "breakpoints": true
     }
   ]
 }
