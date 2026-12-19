@@ -135,11 +135,11 @@ export default function ProjectsListPage() {
           onShowActive={() => setStatus("active")}
         />
       ) : view === "table" ? (
-        <ProjectTable projects={projects.status === "ready" ? projects.data : []} status={projects.status === "ready" ? "ready" : "loading"} />
+        <ProjectTable projects={projects.status === "ready" ? projects.data : []} status={projects.status === "ready" ? "ready" : "loading"} onChanged={projects.reload} />
       ) : projects.status === "loading" ? (
         <ProjectGridSkeleton />
       ) : (
-        <ProjectGrid projects={projects.data} />
+        <ProjectGrid projects={projects.data} onChanged={projects.reload} />
       )}
 
       <NewProjectModal open={creating} onClose={() => setCreating(false)} onCreated={onCreated} />

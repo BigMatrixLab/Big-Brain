@@ -10,6 +10,8 @@ import { Avatar, cx, LoadingRegion, MiniSplit, RoleName, Skeleton, StatusTag, Ta
 import { routes } from "@/shared/nav/routes";
 import { joinNames, leadsOf, plural } from "../lib/project";
 import { ArchivedTag, EntityTags, MemberStack } from "./bits";
+import { canArchiveFromList } from "./can-archive";
+import { ProjectActionsMenu } from "./project-actions-menu";
 
 function LeadLine({ project }: { project: Project }) {
   const leads = leadsOf(project).map((m) => m.person.name);
@@ -51,7 +53,7 @@ function Overdue({ count }: { count: number }) {
  * (open, overdue, messages this week), an on-time bar, and who leads it.
  * The whole card opens the project; the name is the link.
  */
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project, onChanged }: { project: Project; onChanged?: () => void }) {
   const href = routes.project(project.id);
   const lead = leadsOf(project)[0]?.person;
   const overdue = project.overdueCardCount;
@@ -91,6 +93,12 @@ export function ProjectCard({ project }: { project: Project }) {
             </StatusTag>
           )}
           {info ? <span className="bb-panel__meta">{info}</span> : null}
+          {/* Above the card's own link (z-2), so the menu opens instead of the project. */}
+          {onChanged && canArchiveFromList(project) ? (
+            <span className="relative z-[3]">
+              <ProjectActionsMenu project={project} onChanged={onChanged} />
+            </span>
+          ) : null}
         </span>
       </div>
       <div className="bb-panel__body flex flex-1 flex-col gap-3">
@@ -150,12 +158,12 @@ export function ProjectCard({ project }: { project: Project }) {
   );
 }
 
-export function ProjectGrid({ projects }: { projects: Project[] }) {
+export function ProjectGrid({ projects, onChanged }: { projects: Project[]; onChanged?: () => void }) {
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
       {projects.map((p) => (
         <li key={p.id}>
-          <ProjectCard project={p} />
+          <ProjectCard project={p} onChanged={onChanged} />
         </li>
       ))}
     </ul>
@@ -184,7 +192,7 @@ export function ProjectGridSkeleton() {
   );
 }
 
-export function ProjectTable({ projects, status }: { projects: Project[]; status: "ready" | "loading" }) {
+export function ProjectTable({ projects, status, onChanged }: { projects: Project[]; status: "ready" | "loading"; onChanged?: () => void }) {
   const router = useRouter();
   const columns: TableColumn<Project>[] = [
     {
@@ -248,6 +256,22 @@ export function ProjectTable({ projects, status }: { projects: Project[]; status
       sortValue: (p) => Date.parse(p.updatedAt),
       cell: (p) => <span className="whitespace-nowrap">{formatShortDate(p.updatedAt)}</span>,
     },
+    ...(onChanged && projects.some(canArchiveFromList)
+      ? [
+          {
+            id: "actions",
+            header: "Actions",
+            hideHeader: true,
+            width: "48px",
+            // A click here must not open the project (the row does that).
+            cell: (p: Project) => (
+              <span className="flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                <ProjectActionsMenu project={p} onChanged={onChanged} />
+              </span>
+            ),
+          } satisfies TableColumn<Project>,
+        ]
+      : []),
   ];
   // The minimum width is on the table inside the card (bb-projtable), so only the rows scroll
   // sideways, inside the card; the card itself stays the width of the page.
