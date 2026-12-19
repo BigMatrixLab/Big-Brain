@@ -44,6 +44,13 @@ export interface KanbanLaneProps {
    * keep the title in the box and show the error.
    */
   onAddCard?: (laneId: string, title: string) => void | Promise<void>;
+  /** How many cards the lane holds in all, when `cards` holds only the first pages. Shown as the count. */
+  total?: number;
+  /**
+   * Fetches the next page of cards. With `total` above the cards shown, the lane ends with a "Load more" button,
+   * and scrolling it into view loads the next page by itself. Reject the promise to show the error and Retry.
+   */
+  onLoadMore?: () => void | Promise<void>;
   /** Collapsed lanes show only their name and count. */
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
@@ -73,6 +80,49 @@ export interface KanbanLaneProps {
   className?: string;
 }
 
+/** End of a lane that holds more cards than are loaded: a button, and the next page loads itself when this scrolls into view. */
+function LoadMore({ remaining, onLoadMore }: { remaining: number; onLoadMore: () => void | Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const run = async () => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(null);
+    try {
+      await onLoadMore();
+    } catch (err) {
+      setFailed(err instanceof Error ? err.message : "Could not load more cards.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const latest = useRef(run);
+  latest.current = run;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || failed || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) void latest.current();
+    }, { rootMargin: "120px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [failed, remaining]);
+  return (
+    <div className="flex flex-col gap-1">
+      {failed ? (
+        <span className="bb-field__error" role="alert">
+          <CircleAlert className="bb-ico" aria-hidden />
+          {failed}
+        </span>
+      ) : null}
+      <Button ref={ref} variant="secondary" size="sm" busy={busy} busyLabel="Loading..." icon={failed ? RotateCcw : undefined} onClick={() => void run()}>
+        {failed ? "Retry" : `Load more (${remaining} left)`}
+      </Button>
+    </div>
+  );
+}
+
 function countDropIndex(container: HTMLElement, clientY: number, draggedId: string | undefined): number {
   const cards = Array.from(container.querySelectorAll<HTMLElement>("[data-card-id]")).filter(
     (el) => el.dataset.cardId !== draggedId,
@@ -100,6 +150,8 @@ export function KanbanLane({
   onCopyPrompt,
   selectedCardId,
   onAddCard,
+  total,
+  onLoadMore,
   collapsed = false,
   onCollapsedChange,
   actions = [],
@@ -133,10 +185,13 @@ export function KanbanLane({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
 
-  const allLanes = lanes ?? [{ id: lane.id, name: lane.name, count: cards.length }];
   const count = cards.length;
+  /** The figure people see: all the lane's cards, not only the pages loaded so far. */
+  const shown = total ?? count;
+  const allLanes = lanes ?? [{ id: lane.id, name: lane.name, count: shown }];
   const limit = lane.wipLimit ?? undefined;
-  const overLimit = limit !== undefined && count > limit;
+  const overLimit = limit !== undefined && shown > limit;
+  const remaining = Math.max(0, shown - count);
   const canDrop = Boolean(onMove);
 
   const startAdding = () => {
@@ -260,11 +315,11 @@ export function KanbanLane({
   };
 
   const showDrop = dropTarget || over;
-  const countText = limit !== undefined ? `${count}/${limit}` : String(count);
+  const countText = limit !== undefined ? `${shown}/${limit}` : String(shown);
   const countLabel =
     limit !== undefined
-      ? `${count} ${count === 1 ? "card" : "cards"}, limit ${limit}${overLimit ? `, over the limit by ${count - limit}` : ""}`
-      : `${count} ${count === 1 ? "card" : "cards"}`;
+      ? `${shown} ${shown === 1 ? "card" : "cards"}, limit ${limit}${overLimit ? `, over the limit by ${shown - limit}` : ""}`
+      : `${shown} ${shown === 1 ? "card" : "cards"}`;
 
   return (
     <section
@@ -413,6 +468,7 @@ export function KanbanLane({
                   );
                 });
               })()}
+              {onLoadMore && remaining > 0 ? <LoadMore remaining={remaining} onLoadMore={onLoadMore} /> : null}
               {dropAt !== null && dropAt >= cards.filter((c) => !(drag?.via === "pointer" && c.id === drag.cardId)).length ? (
                 <DropSlot height={dragHeight.current} />
               ) : null}

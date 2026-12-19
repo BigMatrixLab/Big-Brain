@@ -1,4 +1,4 @@
-import type { ActivityKind, Board, CardCreateInput, CardSummary, EntityId, Lane, Person, Project, ProjectCreateInput, ProjectRole, ProjectUpdateInput } from "@big-brain/types";
+import type { ActivityKind, Board, LaneCardsPage, CardCreateInput, CardSummary, EntityId, Lane, Person, Project, ProjectCreateInput, ProjectRole, ProjectUpdateInput } from "@big-brain/types";
 import { ApiError } from "../errors";
 import { people } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, notFound, nowIso, viewer } from "../mock/transport";
@@ -193,7 +193,8 @@ export function removeMember(id: string, personId: string): Project {
   return projectView(p);
 }
 
-export function boardView(b: BoardRow): Board {
+/** `perLane` sends only the first N cards of each lane; `laneTotals` always counts them all. */
+export function boardView(b: BoardRow, perLane?: number): Board {
   const p = projectRow(b.projectId);
   requireSee(p);
   const view = projectView(p);
@@ -203,7 +204,8 @@ export function boardView(b: BoardRow): Board {
     name: b.name,
     project: { id: view.id, name: view.name, key: view.key, entityIds: view.entityIds, status: view.status, members: view.members, permissions: view.permissions },
     lanes: lanes.map(laneView),
-    cards: lanes.flatMap((l) => laneCards(l.id)).map(cardSummary),
+    cards: lanes.flatMap((l) => laneCards(l.id).slice(0, perLane)).map(cardSummary),
+    laneTotals: Object.fromEntries(lanes.map((l) => [l.id, laneCards(l.id).length])),
     labels: b.labels.map((l) => ({ ...l })),
   };
 }
@@ -310,4 +312,12 @@ export function createCard(boardId: string, input: CardCreateInput): CardSummary
   db().cards.push(card);
   record(p, "card_created", `added this card to ${lane.name}`, card);
   return cardSummary(card);
+}
+
+/** One page of a lane's open cards, for "Load more". */
+export function laneCardsPage(laneId: string, offset: number, limit: number): LaneCardsPage {
+  const lane = laneRow(laneId);
+  requireSee(projectRow(boardRow(lane.boardId).projectId));
+  const all = laneCards(laneId);
+  return { items: all.slice(offset, offset + limit).map(cardSummary), total: all.length };
 }

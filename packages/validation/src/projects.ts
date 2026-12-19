@@ -120,3 +120,18 @@ export const commentBody = z.object({
 export type ProjectCreateBody = z.infer<typeof projectCreateBody>;
 export type ProjectUpdateBody = z.infer<typeof projectUpdateBody>;
 export type CardUpdateBody = z.infer<typeof cardUpdateBody>;
+
+/** Most cards one lane page returns, and how many a lane shows before "Load more". */
+export const LANE_PAGE_MAX = 50;
+export const LANE_PAGE_DEFAULT = 20;
+
+/** `GET /v1/boards/:id?perLane=20`: send only the first N cards of each lane. Leave out for every card. */
+export const boardQuery = z.object({
+  perLane: z.coerce.number().int("Use a whole number.").min(1, "Ask for at least 1 card.").max(LANE_PAGE_MAX, `Ask for ${LANE_PAGE_MAX} cards or fewer.`).optional(),
+});
+
+/** `GET /v1/lists/:id/cards?offset=20&limit=20`: the next page of one lane. */
+export const laneCardsQuery = z.object({
+  offset: z.coerce.number().int("Use a whole number.").min(0, "Start at 0 or more.").default(0),
+  limit: z.coerce.number().int("Use a whole number.").min(1, "Ask for at least 1 card.").max(LANE_PAGE_MAX, `Ask for ${LANE_PAGE_MAX} cards or fewer.`).default(LANE_PAGE_DEFAULT),
+});

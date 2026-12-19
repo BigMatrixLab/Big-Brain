@@ -131,8 +131,17 @@ export interface Board {
   lanes: Lane[];
   /** Open cards, ordered by lane and position. */
   cards: CardSummary[];
+  /** Open cards in each lane (by lane id). Larger than the cards sent when the board was asked for only the first of each lane. */
+  laneTotals: Record<string, number>;
   /** Labels defined for this board. */
   labels: CardLabel[];
+}
+
+/** One page of a lane's cards, for "Load more". */
+export interface LaneCardsPage {
+  items: CardSummary[];
+  /** Open cards in the lane now. */
+  total: number;
 }
 
 export interface ChecklistItem {

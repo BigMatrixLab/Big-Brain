@@ -3,6 +3,9 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings: links in the meeting chat are clickable. They open in a new tab; the message text is not changed.
+- Projects: boards load the first 20 cards of each lane, with "Load more" (and loading as you scroll) for the rest, in the Board and List views. Counts and card limits still count every card; filters load the rest first.
+- Projects: Archive project is in each project's menu on the Projects list (grid and table) for Leads, Overseers, Admins and Superadmins. A toast with Undo restores it; nothing is deleted.
 - Meetings (phones): switching apps or locking the screen no longer ends the call. The page tells the room it went to the background and the server keeps the device for up to 10 minutes without a heartbeat (30 seconds before). Coming back reconnects at once, and the screen is kept awake during a call. A phone browser may still pause the microphone in the background; it reopens when you return.
 - Cards: a "Copy as prompt" button on the card sheet, and in the menu of every board card and list row. It copies the whole card (facts, description, checklist, attachment names, the last 10 comments, source and link) as Markdown for an AI coding agent, ending with a task block that asks it to plan and then implement in one run. Attachment files are never included.
 - Settings: the email field is view only for everyone. A Superadmin gets an edit icon beside it to change their own sign-in email (the old address gets a notice, the change is audited). Others are told to ask a Superadmin.

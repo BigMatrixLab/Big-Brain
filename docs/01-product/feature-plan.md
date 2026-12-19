@@ -141,7 +141,8 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 - A **Files** tab per project that collects everything shared on cards and in the project channel.
 - Link a card inside chat and see a live preview (title, status, assignees).
 - Notify assignees when a due date is close or passed.
-- Projects are archived, never deleted.
+- Projects are archived, never deleted. Archive project is in Settings and in each project's menu on the Projects list (Leads, Overseer, Admins, Superadmins), with Undo.
+- Boards load the first 20 cards of each lane. A lane with more ends in "Load more (N left)", and the next page also loads when that button scrolls into view. The List view has the same button per lane. Lane counts and card limits always count every card. Filters and search first load the rest, so they never miss a card.
 - Cards carry labels (coloured, per board) and a priority (Low, Medium, High). Both show on the card sheet, the board card, the list and the filters.
 - Copy as prompt: the card sheet, the board card menu and the list row menu copy the whole card as Markdown for an AI coding agent: facts, description, checklist, attachment names (never the files), the last 10 comments, the source chat message and the card link, then a fixed task block (understand, explore, plan, implement, verify, report; do not commit or push unless asked). Built in the browser, about 20,000 characters at most; comments are trimmed first, then the checklist, never the description or the task block.
 - **Send feedback** (Help menu, and More on phones) opens a short form: type (Bug, Idea, Other), title and details. Each one becomes a card in the To do lane of the project Big-Matrix OPS Development, created by the sender. A person can send 5 an hour.

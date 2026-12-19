@@ -116,12 +116,42 @@ export async function boardLabels(db: Db, boardId: string): Promise<CardLabel[]>
   return rows.map((l) => ({ id: l.id, name: l.name, color: l.colorHex }));
 }
 
-export async function boardView(db: Db, origin: string, viewer: Viewer, board: typeof schema.boards.$inferSelect, project: ProjectRow, access: ProjectAccess): Promise<Board> {
-  const [{ byProject }, lanes, cards, labels] = await Promise.all([
+/**
+ * Where a card sits in its lane (0 for the first), by position then id, the order `cardSummaries` returns.
+ * One correlated sub-select, so paging a lane needs no extra round trip.
+ */
+const laneRank = sql`(select count(*) from cards o where o.list_id = ${schema.cards.listId} and o.archived_at is null and (o.position < ${schema.cards.position} or (o.position = ${schema.cards.position} and o.id < ${schema.cards.id})))`;
+
+/** One lane's open cards from `offset`, at most `limit` (2 + 2 queries). Used by "Load more". */
+export async function laneCardsPage(db: Db, origin: string, viewer: Viewer, listId: string, offset: number, limit: number): Promise<{ items: CardSummary[]; total: number }> {
+  const open = and(eq(schema.cards.listId, listId), isNull(schema.cards.archivedAt))!;
+  const [items, count] = await Promise.all([
+    cardSummaries(db, origin, viewer, and(open, sql`${laneRank} >= ${offset}`, sql`${laneRank} < ${offset + limit}`)!),
+    db.select({ n: sql<number>`count(*)` }).from(schema.cards).where(open).get(),
+  ]);
+  return { items, total: Number(count?.n ?? 0) };
+}
+
+/** Open cards per lane (1 query). */
+async function laneTotals(db: Db, boardId: string): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ listId: schema.cards.listId, n: sql<number>`count(*)` })
+    .from(schema.cards)
+    .where(and(eq(schema.cards.boardId, boardId), isNull(schema.cards.archivedAt)))
+    .groupBy(schema.cards.listId)
+    .all();
+  return Object.fromEntries(rows.map((r) => [r.listId, Number(r.n)]));
+}
+
+/** `perLane` limits the cards sent to the first N of each lane; leave it out to send them all. */
+export async function boardView(db: Db, origin: string, viewer: Viewer, board: typeof schema.boards.$inferSelect, project: ProjectRow, access: ProjectAccess, perLane?: number): Promise<Board> {
+  const open = and(eq(schema.cards.boardId, board.id), isNull(schema.cards.archivedAt))!;
+  const [{ byProject }, lanes, cards, labels, totals] = await Promise.all([
     loadMembers(db, origin, [project.id]),
     boardLanes(db, board.id),
-    cardSummaries(db, origin, viewer, and(eq(schema.cards.boardId, board.id), isNull(schema.cards.archivedAt))!),
+    cardSummaries(db, origin, viewer, perLane ? and(open, sql`${laneRank} < ${perLane}`)! : open),
     boardLabels(db, board.id),
+    laneTotals(db, board.id),
   ]);
   return {
     id: board.id,
@@ -137,6 +167,7 @@ export async function boardView(db: Db, origin: string, viewer: Viewer, board: t
     },
     lanes: lanes.map(laneView),
     cards,
+    laneTotals: Object.fromEntries(lanes.map((l) => [l.id, totals[l.id] ?? 0])),
     labels,
   };
 }

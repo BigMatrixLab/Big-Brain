@@ -143,7 +143,8 @@ Job `scheduled-deactivations` (`POST /api/internal/jobs/scheduled-deactivations`
 | PATCH / DELETE | `/api/v1/projects/:id/members/:personId` | Lead, Overseer, A | Change project role or remove. Exactly one Overseer and at least one Lead |
 | GET | `/api/v1/projects/:id/activity` | P | *Paged.* Project activity feed, newest first |
 | GET / POST | `/api/v1/projects/:id/boards` | P | Boards. *Planned* |
-| GET | `/api/v1/boards/:id` | P | Board with lists (lanes), open cards and labels |
+| GET | `/api/v1/boards/:id` | P | Board with lists (lanes), open cards, `laneTotals` and labels. `?perLane=N` (1 to 50) sends only the first N cards of each lane |
+| GET | `/api/v1/lists/:id/cards` | P | A lane's next page of open cards: `?offset=` (default 0) and `?limit=` (default 20, at most 50). Returns `{ items, total }` |
 | POST / PATCH | `/api/v1/boards/:id/lists`, `/api/v1/lists/:id` | P | Add a list; rename or set its card limit (`wipLimit`) |
 | POST | `/api/v1/lists/:id/move` | P | Reorder lists (`index`). Returns the board's lists in order as `{ items }` |
 | POST | `/api/v1/lists/:id/cards` | P | Body `{ boardId?, title, description?, source? }`. Add a card (gets the next reference, such as `SCR-46`). `source` is `{ conversationId, messageId }`, set when the card is made from a chat message: the conversation must be one the viewer can read and the channel of the same project (`forbidden` if unreadable, `invalid_input` if it is another project's channel or the message id does not start with the conversation id); only the ids are stored and the message is not looked up. The card detail returns `source: { conversationId, conversationName, messageId } | null`, with `conversationName` null once the viewer can no longer read that conversation (show no link) |

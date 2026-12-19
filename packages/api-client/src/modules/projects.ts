@@ -1,4 +1,5 @@
 import type {
+  LaneCardsPage,
   ActivityEvent,
   AttachmentInput,
   Board,
@@ -54,8 +55,13 @@ export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   setMemberRole(id: string, personId: string, role: ProjectRole): Promise<Project>;
   removeMember(id: string, personId: string): Promise<Project>;
 
-  /** A board with its lanes, open cards and labels. */
-  board(boardId: string): Promise<Board>;
+  /**
+   * A board with its lanes, open cards and labels. With `perLane`, only the first N cards of each lane
+   * come back; `laneTotals` says how many each holds and `laneCards` fetches the rest.
+   */
+  board(boardId: string, perLane?: number): Promise<Board>;
+  /** The lane's open cards from `offset`, at most `limit`: the pages behind "Load more". */
+  laneCards(laneId: string, offset: number, limit: number): Promise<LaneCardsPage>;
   addLane(boardId: string, name: string): Promise<Lane>;
   updateLane(laneId: string, input: { name?: string; wipLimit?: number | null }): Promise<Lane>;
   /** Moves a lane to `index` (from 0) and returns the board's lanes in order. */
@@ -136,7 +142,8 @@ export function httpProjectsApi(http: Http): ProjectsApi {
     setMemberRole: (id, personId, role) => http.patch(`/v1/projects/${enc(id)}/members/${enc(personId)}`, { role }),
     removeMember: (id, personId) => http.delete(`/v1/projects/${enc(id)}/members/${enc(personId)}`),
 
-    board: (boardId) => http.get(`/v1/boards/${enc(boardId)}`),
+    board: (boardId, perLane) => http.get(`/v1/boards/${enc(boardId)}${qs({ perLane })}`),
+    laneCards: (laneId, offset, limit) => http.get(`/v1/lists/${enc(laneId)}/cards${qs({ offset, limit })}`),
     addLane: (boardId, name) => http.post(`/v1/boards/${enc(boardId)}/lists`, { name }),
     updateLane: (laneId, input) => http.patch(`/v1/lists/${enc(laneId)}`, input),
     moveLane: (laneId, index) => items(http.post(`/v1/lists/${enc(laneId)}/move`, { index })),

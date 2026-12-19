@@ -1,17 +1,18 @@
 import { schema, type Db } from "@big-brain/db";
-import { listCreateBody, listMoveBody, listUpdateBody } from "@big-brain/validation";
+import type { LaneCardsPage } from "@big-brain/types";
+import { boardQuery, laneCardsQuery, listCreateBody, listMoveBody, listUpdateBody } from "@big-brain/validation";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { conflict, notFound } from "../../common/errors";
-import { parseBody } from "../../common/validate";
+import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { ctx } from "./context";
 import { activityItems, type ActivityDraft } from "./history";
 import { assertEditable, projectAccess } from "./service";
 import { place, placeId, POSITION_STEP, runBatch } from "./util";
-import { boardLanes, boardView, laneView, projectViews } from "./views";
+import { boardLanes, boardView, laneCardsPage, laneView, projectViews } from "./views";
 
 export const routes = new Hono<AppEnv>();
 
@@ -53,7 +54,17 @@ routes.get("/v1/boards/:id", async (c) => {
   const board = await boardOr404(db, c.req.param("id"));
   const access = await projectAccess(db, viewer, board.projectId);
   const project = (await db.select().from(schema.projects).where(eq(schema.projects.id, board.projectId)).get())!;
-  return c.json(await boardView(db, origin, viewer, board, project, access));
+  const { perLane } = parseQuery(c, boardQuery);
+  return c.json(await boardView(db, origin, viewer, board, project, access, perLane));
+});
+
+routes.get("/v1/lists/:id/cards", async (c) => {
+  const { db, viewer, origin } = ctx(c);
+  const list = await listOr404(db, c.req.param("id"));
+  const board = await boardOr404(db, list.boardId);
+  await projectAccess(db, viewer, board.projectId);
+  const { offset, limit } = parseQuery(c, laneCardsQuery);
+  return c.json<LaneCardsPage>(await laneCardsPage(db, origin, viewer, list.id, offset, limit));
 });
 
 routes.post("/v1/boards/:id/lists", async (c) => {

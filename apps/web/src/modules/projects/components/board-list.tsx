@@ -28,6 +28,10 @@ export interface BoardListProps {
   board: Board;
   /** The cards the filters leave. */
   cards: readonly CardSummary[];
+  /** Open cards per lane in all. Leave out while filtering (every card is loaded then). */
+  totals?: Record<string, number>;
+  /** Loads the next page of a lane; reject to show Retry. */
+  onLoadMore?: (laneId: string) => void | Promise<void>;
   canEdit: boolean;
   selectedId?: string;
   /** Deactivated people the assignee picker leaves out (unless already on the card). */
@@ -49,7 +53,7 @@ const CELL = "bb-gtable__cell focus-visible:shadow-focus";
  * The board as a list: a group per lane (Done lanes start closed), a row per card. A click on a row
  * opens the card; a click on its assignees, priority or due date edits that in place.
  */
-export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen, onCopyPrompt, onSave, onMove, onAddCard }: BoardListProps) {
+export function BoardList({ board, cards, totals, onLoadMore, canEdit, selectedId, hiddenIds, onOpen, onCopyPrompt, onSave, onMove, onAddCard }: BoardListProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const closed = Object.fromEntries(board.lanes.map((l) => [l.id, collapsed[l.id] ?? l.done]));
   const members = [...board.project.members].sort((a, b) => a.person.name.localeCompare(b.person.name));
@@ -86,7 +90,9 @@ export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen
 
   const groups: GroupedTableGroup<CardSummary>[] = board.lanes.map((lane) => {
     const rows = cards.filter((c) => c.laneId === lane.id);
-    const over = lane.wipLimit !== null && rows.length > lane.wipLimit;
+    const all = totals?.[lane.id] ?? rows.length;
+    const left = Math.max(0, all - rows.length);
+    const over = lane.wipLimit !== null && all > lane.wipLimit;
     return {
       id: lane.id,
       name: lane.name,
@@ -100,15 +106,25 @@ export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen
           </span>
         ) : undefined,
       empty: <span className="bb-muted">No cards in {lane.name}.</span>,
-      footer: canEdit ? <AddCardRow laneName={lane.name} onAdd={(title) => onAddCard(lane.id, title)} /> : undefined,
+      footer:
+        left > 0 && onLoadMore ? (
+          <div className="flex flex-col gap-1">
+            <LoadMoreRow laneName={lane.name} left={left} onLoad={() => onLoadMore(lane.id)} />
+            {canEdit ? <AddCardRow laneName={lane.name} onAdd={(title) => onAddCard(lane.id, title)} /> : null}
+          </div>
+        ) : canEdit ? (
+          <AddCardRow laneName={lane.name} onAdd={(title) => onAddCard(lane.id, title)} />
+        ) : undefined,
     };
   });
+
+  const listTotal = totals ? board.lanes.reduce((n, l) => n + (totals[l.id] ?? 0), 0) : cards.length;
 
   return (
     <GroupedTable
       caption={`${board.project.name} tasks`}
       title="Tasks"
-      titleMeta={`${cards.length} ${cards.length === 1 ? "card" : "cards"}`}
+      titleMeta={`${listTotal} ${listTotal === 1 ? "card" : "cards"}`}
       columns={columns}
       groups={groups}
       countNoun={["card", "cards"]}
@@ -343,6 +359,35 @@ function RowMenu({
     <span className="flex justify-end">
       <Menu label={`Actions for ${card.ref}`} align="end" items={items} trigger={<IconButton label={`More for ${card.ref}`} tooltip="More" icon={Ellipsis} size="sm" />} />
     </span>
+  );
+}
+
+/** Foot of a lane's group while more of its cards are on the server. */
+function LoadMoreRow({ laneName, left, onLoad }: { laneName: string; left: number; onLoad: () => void | Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onLoad();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load more cards.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <Button variant="secondary" size="sm" busy={busy} busyLabel="Loading..." onClick={() => void run()}>
+        {error ? "Retry" : `Load more in ${laneName} (${left} left)`}
+      </Button>
+      {error ? (
+        <span className="bb-field__error" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

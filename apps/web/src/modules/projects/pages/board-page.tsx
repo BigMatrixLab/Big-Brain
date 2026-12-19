@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, ChevronLeft, ChevronRight, Columns3, List, ListChecks, Pencil } from "lucide-react";
@@ -32,6 +32,7 @@ import {
   type BoardFilters,
   type DueFilter,
 } from "../lib/board";
+import { bumpTotal, hasUnloaded, laneRemaining, laneTotal, mergePage, PER_LANE, shiftTotals } from "../lib/lane-paging";
 
 const CRUMBS = [{ label: "Projects", href: routes.projects }];
 
@@ -52,7 +53,7 @@ export default function BoardPage() {
   const board = useResource(async () => {
     const boardId = boardParam ?? (await api.projects.get(projectId)).boards[0]?.id;
     if (!boardId) throw new ApiError("not_found", "This project has no board yet.", 404);
-    return api.projects.board(boardId);
+    return api.projects.board(boardId, PER_LANE);
   }, [projectId, boardParam]);
 
   if (board.status === "loading") return <BoardSkeleton />;
@@ -132,11 +133,33 @@ function BoardView({
     enabled: canEdit && layout === "list",
   });
   const filtering = hasFilters(filters);
+  const allTotal = board.lanes.reduce((n, l) => n + laneTotal(board, l.id), 0);
   const visible = useMemo(() => board.cards.filter((c) => matchesFilters(c, filters)), [board.cards, filters]);
   const refs = laneRefs(board.lanes, visible);
   const selected = cardParam
     ? board.cards.find((c) => c.id === cardParam || c.ref.toLowerCase() === cardParam.toLowerCase())
     : undefined;
+
+  /** The next page of one lane, from the cards already loaded. Rejects (so the lane shows Retry) when it fails. */
+  const loadMore = async (laneId: string) => {
+    const offset = latest.current.cards.filter((c) => c.laneId === laneId).length;
+    const page = await api.projects.laneCards(laneId, offset, PER_LANE);
+    setBoard((b) => mergePage(b, laneId, page));
+  };
+
+  // Filters and search look at every card, so they need them all: fetch the rest once.
+  const loadingAll = useRef(false);
+  useEffect(() => {
+    if (!filtering || loadingAll.current || !hasUnloaded(latest.current)) return;
+    loadingAll.current = true;
+    api.projects
+      .board(latest.current.id)
+      .then((all) => setBoard((b) => ({ ...b, cards: all.cards, laneTotals: all.laneTotals })))
+      .catch(() => toast({ tone: "danger", title: "Could not load every card", description: "Filters may miss cards that are not loaded yet." }))
+      .finally(() => {
+        loadingAll.current = false;
+      });
+  }, [filtering, board.cards.length, setBoard, toast]);
 
   const boardUrl = useCallback(
     (card?: string, due: DueFilter = filters.due) => {
@@ -164,7 +187,12 @@ function BoardView({
   /** Optimistic: the board changes at once; on error it goes back and says so. */
   const moveCard = async (cardId: string, laneId: string, index: number): Promise<boolean> => {
     const before = latest.current;
-    setBoard((b) => ({ ...b, cards: moveCardLocal(b.cards, b.lanes, cardId, laneId, index) }));
+    const fromLane = before.cards.find((c) => c.id === cardId)?.laneId;
+    setBoard((b) => ({
+      ...b,
+      cards: moveCardLocal(b.cards, b.lanes, cardId, laneId, index),
+      laneTotals: fromLane ? shiftTotals(b.laneTotals, fromLane, laneId) : b.laneTotals,
+    }));
     try {
       await api.projects.moveCard(cardId, { laneId, index });
       return true;
@@ -216,7 +244,10 @@ function BoardView({
 
   const addCard = async (laneId: string, title: string) => {
     const card = await api.projects.createCard(board.id, { laneId, title });
-    setBoard((b) => ({ ...b, cards: [...b.cards, card] }));
+    // A lane with cards still to load keeps the new card (the last in the lane) out of view until they load, so the order stays right.
+    const hidden = laneRemaining(latest.current, laneId) > 0;
+    setBoard((b) => ({ ...b, cards: hidden ? b.cards : [...b.cards, card], laneTotals: bumpTotal(b.laneTotals, laneId, 1) }));
+    if (hidden) toast({ title: `Added ${card.ref}`, description: "It is at the end of the lane. Load more cards to see it." });
     if (filtering && !matchesFilters(card, filters)) {
       toast({ title: `Added ${card.ref}`, description: "Your filters hide it. Clear them to see the card." });
     }
@@ -225,7 +256,7 @@ function BoardView({
   const archiveCard = async (card: CardSummary) => {
     const before = latest.current;
     closeCard();
-    setBoard((b) => ({ ...b, cards: b.cards.filter((c) => c.id !== card.id) }));
+    setBoard((b) => ({ ...b, cards: b.cards.filter((c) => c.id !== card.id), laneTotals: bumpTotal(b.laneTotals, card.laneId, -1) }));
     try {
       await api.projects.archiveCard(card.id);
       toast({
@@ -242,7 +273,7 @@ function BoardView({
   const restoreCard = async (card: CardSummary) => {
     try {
       await api.projects.restoreCard(card.id);
-      const fresh = await api.projects.board(board.id);
+      const fresh = await api.projects.board(board.id, PER_LANE);
       setBoard(fresh);
       toast({ title: "Card restored", description: `${card.ref} is back on the board.` });
     } catch (err) {
@@ -252,7 +283,7 @@ function BoardView({
 
   const addLane = async (name: string) => {
     const lane = await api.projects.addLane(board.id, name);
-    const fresh = await api.projects.board(board.id);
+    const fresh = await api.projects.board(board.id, PER_LANE);
     setBoard(fresh);
     toast({ title: `Added the lane ${lane.name}` });
   };
@@ -320,7 +351,7 @@ function BoardView({
           onChange={changeFilters}
           viewerId={viewer.id}
           shown={visible.length}
-          total={board.cards.length}
+          total={allTotal}
           actions={
             <>
               <SegmentedControl<BoardLayout>
@@ -347,6 +378,8 @@ function BoardView({
           <BoardList
             board={board}
             cards={visible}
+            totals={filtering ? undefined : board.laneTotals}
+            onLoadMore={filtering ? undefined : loadMore}
             canEdit={canEdit}
             selectedId={selected?.id}
             hiddenIds={leave.inactiveIds}
@@ -373,6 +406,8 @@ function BoardView({
                     {...laneReorder.laneProps(lane.id)}
                     lane={lane}
                     cards={visible.filter((c) => c.laneId === lane.id).map(toKanbanCard)}
+                    total={filtering ? undefined : laneTotal(board, lane.id)}
+                    onLoadMore={filtering ? undefined : () => loadMore(lane.id)}
                     lanes={refs}
                     onMove={canEdit ? onMove : undefined}
                     onOpenCard={openCard}
