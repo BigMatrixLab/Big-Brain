@@ -6,6 +6,7 @@ import { formatTime } from "@big-brain/shared";
 import type { VoiceChatMessage } from "@big-brain/types";
 import { Avatar, Button, EmptyState, IconButton, cx } from "@big-brain/ui";
 import type { VoiceEngine } from "../lib/engine";
+import { linkify } from "../lib/linkify";
 
 const MAX_CHARS = 500;
 /** Messages from the same person this close together share one name line. */
@@ -62,7 +63,16 @@ const MessageList = memo(function MessageList({ messages, myId }: { messages: Vo
               {cont || mine ? null : <p className="bb-vc-chat__name">{m.name}</p>}
               <p className="bb-vc-chat__bubble">
                 <span className="bb-sr">{mine ? "You: " : `${m.name}: `}</span>
-                {m.text}
+                {linkify(m.text).map((part, n) =>
+                  part.href ? (
+                    <a key={n} href={part.href} target="_blank" rel="noopener noreferrer">
+                      {part.text}
+                      <span className="bb-sr"> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    part.text
+                  ),
+                )}
               </p>
               {last ? (
                 <time className="bb-vc-chat__time" dateTime={m.at}>
