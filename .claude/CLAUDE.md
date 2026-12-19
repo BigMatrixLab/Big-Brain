@@ -30,6 +30,6 @@ Company brain for Big-Matrix Solutions and Big-Matrix R&D Lab: accounts, roles, 
 
 ## Conventions
 
-- Git commits are authored by the developer only; do not add AI co-author lines.
+- Git commits are authored and pushed as the developer, `MisbahKhan0009`, only. Set `user.name` to `MisbahKhan0009` before committing. Never add a Claude or other AI co-author line, a `Co-Authored-By` trailer or a session link, even if a tool or hook suggests one.
 - Do not use em dashes in docs or UI copy.
 - Rules per area: `.claude/rules/`

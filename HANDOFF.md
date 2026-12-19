@@ -11,7 +11,7 @@ All five phases of the "Connected Big Brain" plan (`docs/01-product/connected-pl
 - **Plan first, show it, wait for approval, then build.** For anything bigger than a small fix, write the plan (a file in `docs/01-product/`, and a Claude artifact if asked) and get a yes before coding. The owner was angry when work started without an approved plan.
 - **Do not change the design.** Reuse existing components, tokens and patterns exactly. For voice and Chat, follow the approved mockups in `design/components/standard/_redesign/` (`voice.html`, decisions V1 to V8 in `DECISIONS.md`). Check every UI change with Chromium screenshots at desktop (1440x900) and phone (390x844) widths in Standard light, Standard dark and FUI.
 - **Models:** Opus plans and reviews; Sonnet agents write the code, one agent at a time, light on CPU. Give each agent an exact brief (files, endpoints, rules) and review its result before the next step.
-- **Git:** conventional commits (`type(scope): lowercase subject`, every line under 100 characters), never a co-author line, push only when the owner says so in that message. Replies short, bullets, result first.
+- **Git:** conventional commits (`type(scope): lowercase subject`, every line under 100 characters), authored and pushed as `MisbahKhan0009` only, never a co-author line, push only when the owner says so in that message. Replies short, bullets, result first.
 - **Repo rules:** `.claude/rules/*.md` (money in integer poisha, Dhaka time, nothing hard-deleted, audit sensitive actions, `db.batch()` for multi-step writes, at most 50 D1 queries per request, server checks every permission, files under 500 lines, no em dashes).
 
 ### What was built since 22 Nov 2026
