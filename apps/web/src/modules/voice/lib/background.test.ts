@@ -44,3 +44,31 @@ describe("keepCallAlive", () => {
     }
   });
 });
+
+describe("keepCallAlive picture in picture", () => {
+  it("registers the enterpictureinpicture action when asked, and removes it on stop", async () => {
+    const { keepCallAlive } = await import("./background");
+    const handlers = new Map<string, unknown>();
+    const g = globalThis as unknown as { document?: unknown; window?: unknown; navigator?: unknown; MediaMetadata?: unknown };
+    const before = { document: g.document, window: g.window, navigator: g.navigator, MediaMetadata: g.MediaMetadata };
+    g.document = { addEventListener: () => undefined, removeEventListener: () => undefined, visibilityState: "visible" };
+    g.window = { addEventListener: () => undefined, removeEventListener: () => undefined };
+    g.MediaMetadata = class {};
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { mediaSession: { setActionHandler: (a: string, h: unknown) => (h ? handlers.set(a, h) : handlers.delete(a)), metadata: null, playbackState: "none" } },
+    });
+    try {
+      const pip = () => undefined;
+      const stop = keepCallAlive({ title: "t", onReturn: () => undefined, onToggleMic: () => undefined, onHangUp: () => undefined, onEnterPip: pip });
+      expect(handlers.get("enterpictureinpicture")).toBe(pip);
+      stop();
+      expect(handlers.has("enterpictureinpicture")).toBe(false);
+    } finally {
+      g.document = before.document;
+      g.window = before.window;
+      g.MediaMetadata = before.MediaMetadata;
+      Object.defineProperty(globalThis, "navigator", { configurable: true, value: before.navigator });
+    }
+  });
+});

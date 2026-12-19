@@ -18,9 +18,11 @@ export interface BackgroundHooks {
   onHide?: () => void;
   onToggleMic: () => void;
   onHangUp: () => void;
+  /** The browser leaves the tab and wants a floating picture (Chrome's automatic picture in picture). */
+  onEnterPip?: () => void;
 }
 
-type Action = MediaSessionAction | "togglemicrophone" | "hangup";
+type Action = MediaSessionAction | "togglemicrophone" | "hangup" | "enterpictureinpicture";
 
 function setAction(session: MediaSession, action: Action, handler: (() => void) | null): void {
   try {
@@ -48,6 +50,7 @@ export function keepCallAlive(hooks: BackgroundHooks): () => void {
     }
     setAction(session, "togglemicrophone", hooks.onToggleMic);
     setAction(session, "hangup", hooks.onHangUp);
+    if (hooks.onEnterPip) setAction(session, "enterpictureinpicture", hooks.onEnterPip);
   }
   const back = () => {
     if (document.visibilityState === "visible") hooks.onReturn();
@@ -70,6 +73,7 @@ export function keepCallAlive(hooks: BackgroundHooks): () => void {
       }
       setAction(session, "togglemicrophone", null);
       setAction(session, "hangup", null);
+      if (hooks.onEnterPip) setAction(session, "enterpictureinpicture", null);
     }
   };
 }

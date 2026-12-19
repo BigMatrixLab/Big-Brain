@@ -4,6 +4,7 @@ All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
 - Meetings: links in the meeting chat are clickable. They open in a new tab; the message text is not changed.
+- Meetings: when you leave the tab while watching a share or sharing your own screen, it now opens in picture in picture by itself (Chrome, Edge), like Meet and Discord. The Pop out button still works.
 - Projects: boards load the first 20 cards of each lane, with "Load more" (and loading as you scroll) for the rest, in the Board and List views. Counts and card limits still count every card; filters load the rest first.
 - Projects: Archive project is in each project's menu on the Projects list (grid and table) for Leads, Overseers, Admins and Superadmins. A toast with Undo restores it; nothing is deleted.
 - Meetings (phones): switching apps or locking the screen no longer ends the call. The page tells the room it went to the background and the server keeps the device for up to 10 minutes without a heartbeat (30 seconds before). Coming back reconnects at once, and the screen is kept awake during a call. A phone browser may still pause the microphone in the background; it reopens when you return.

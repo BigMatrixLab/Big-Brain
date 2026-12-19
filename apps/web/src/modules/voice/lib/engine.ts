@@ -12,6 +12,7 @@ import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { dropFromPresence } from "./presence";
 import { clearResume, saveResume } from "./resume";
+import { enterPip, pickPipTrack } from "./pip";
 import { holdScreenAwake } from "./wake-lock";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
 import { clipSoundId, parseClipSoundId, shouldSkipClip } from "./clip-sound";
@@ -213,6 +214,8 @@ export class VoiceEngine {
         onHide: () => this.pageHidden(),
         onToggleMic: () => this.setMuted(!this.snap.muted),
         onHangUp: () => void this.leave(),
+        // Leaving the tab with a share on screen floats it, as Meet and Discord do.
+        onEnterPip: () => void enterPip(pickPipTrack(this.snap)),
       });
       saveResume({ roomId, muted: this.snap.muted, leftAt: null });
       if (options.camera) await this.setCamera(true);
