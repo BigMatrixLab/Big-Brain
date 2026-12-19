@@ -17,6 +17,7 @@ export type AuditAction =
   | "person.reactivated"
   | "person.deleted"
   | "person.profile_edited"
+  | "person.email_changed"
   | "person.offboarded"
   | "person.deactivation_scheduled"
   | "person.deactivation_cancelled"

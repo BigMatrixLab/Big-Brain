@@ -17,6 +17,7 @@ import { PageError } from "@/shell/states";
 import { useStoredValue } from "@/shell/storage";
 import { AddLane, BoardFilterBar, LaneDialog, type LaneDialogMode } from "../components/board-parts";
 import { BoardList } from "../components/board-list";
+import { useCopyCardPrompt } from "../components/copy-card-prompt";
 import { ProjectHeader } from "../components/project-hero";
 import { CardSheet } from "../components/card-sheet";
 import {
@@ -110,6 +111,7 @@ function BoardView({
   const router = useRouter();
   const { toast } = useToast();
   const { viewer } = useViewer();
+  const { copyPrompt, dialog: copyDialog } = useCopyCardPrompt(board);
   const [filters, setFilters] = useState<BoardFilters>(() => ({ ...NO_FILTERS, due: parseDueFilter(filterParam) }));
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [laneDialog, setLaneDialog] = useState<{ laneId: string; mode: LaneDialogMode } | null>(null);
@@ -349,6 +351,7 @@ function BoardView({
             selectedId={selected?.id}
             hiddenIds={leave.inactiveIds}
             onOpen={openCard}
+            onCopyPrompt={(cardId) => void copyPrompt(cardId)}
             onSave={(card, input) => void saveCard(card, input)}
             onMove={(card, laneId) => void moveFromList(card, laneId)}
             onAddCard={addCard}
@@ -373,6 +376,7 @@ function BoardView({
                     lanes={refs}
                     onMove={canEdit ? onMove : undefined}
                     onOpenCard={openCard}
+                    onCopyPrompt={(cardId) => void copyPrompt(cardId)}
                     selectedCardId={selected?.id}
                     onAddCard={canEdit ? addCard : undefined}
                     collapsed={collapsed[lane.id]}
@@ -417,6 +421,7 @@ function BoardView({
           }}
         />
       ) : null}
+      {copyDialog}
     </>
   );
 }

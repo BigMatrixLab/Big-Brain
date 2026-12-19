@@ -15,3 +15,4 @@ export * from "./poll";
 export * from "./log-book-suggestion";
 export * from "./lanes";
 export * from "./voice-close";
+export * from "./card-prompt";

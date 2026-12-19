@@ -64,6 +64,7 @@ Client module: `people` (own profile, settings and sessions; Superadmin account 
 | --- | --- | --- | --- |
 | GET | `/api/v1/me` | M | Current user, role, level, 2FA status, pending prompts (2FA reminder, missing Log Book weeks) |
 | PATCH | `/api/v1/me` | M | Update own profile: `name`, `phone`, `title`. Email, role and level are not editable here |
+| PATCH | `/api/v1/me/email` | S | Body `{ email }`. A Superadmin changes their own sign-in email; everyone else gets 403 (the Settings field is view only for them). 400 for a bad address, 409 when another account uses it, no change when it is the same. Queues a notice to the old address. *Audited* (`person.email_changed`) |
 | POST | `/api/v1/me/avatar/upload-url` | M | Body `{ type, size }` (PNG, JPG or WebP up to 2 MB). Returns `{ uploadUrl, fileId }`, a short-lived signed R2 URL |
 | GET | `/api/v1/me/signature` | S | The Superadmin's own signature: `{ fileId: string \| null }`. Others get 403 |
 | POST | `/api/v1/me/signature/upload-url` | S | Body `{ type, size }` (PNG, JPG or WebP up to 1 MB; "Choose a PNG, JPG or WebP signature under 1 MB."). Same ticket as the photo: `{ fileId, uploadUrl, expiresAt }`, owner module `signature`. PUT the bytes, then confirm |

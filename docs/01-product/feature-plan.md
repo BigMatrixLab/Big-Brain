@@ -87,6 +87,7 @@ Accounts are invite-only, like seats in a Google Workspace organization: a Super
 **Sign in and 2FA**
 
 - Sign in with email and password.
+- The sign-in email is view only in Settings. A Superadmin can change their own with the edit icon beside the field; everyone else asks a Superadmin. The old address gets a notice and the change is audited.
 - 2FA methods: authenticator app (recommended) and email code (fallback). A person can enable both.
 - 2FA is **mandatory** for Admin and Superadmin. Anyone promoted to those levels must set it up before continuing.
 - For everyone else 2FA is optional. If it is off, a dismissible reminder modal appears after every fresh email-and-password sign-in. It does not appear when an existing session is restored.
@@ -142,6 +143,7 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 - Notify assignees when a due date is close or passed.
 - Projects are archived, never deleted.
 - Cards carry labels (coloured, per board) and a priority (Low, Medium, High). Both show on the card sheet, the board card, the list and the filters.
+- Copy as prompt: the card sheet, the board card menu and the list row menu copy the whole card as Markdown for an AI coding agent: facts, description, checklist, attachment names (never the files), the last 10 comments, the source chat message and the card link, then a fixed task block (understand, explore, plan, implement, verify, report; do not commit or push unless asked). Built in the browser, about 20,000 characters at most; comments are trimmed first, then the checklist, never the description or the task block.
 - **Send feedback** (Help menu, and More on phones) opens a short form: type (Bug, Idea, Other), title and details. Each one becomes a card in the To do lane of the project Big-Matrix OPS Development, created by the sender. A person can send 5 an hour.
 
 ## Meetings

@@ -55,6 +55,7 @@ export const AUDIT_ACTIONS: Record<AuditAction, AuditActionMeta> = {
   "person.reactivated": { label: "Account reactivated", icon: CircleCheck, category: "people" },
   "person.deleted": { label: "Account deleted", icon: UserX, category: "people" },
   "person.profile_edited": { label: "Profile edited", icon: Pencil, category: "people" },
+  "person.email_changed": { label: "Email changed", icon: Pencil, category: "people" },
   "person.offboarded": { label: "Person offboarded", icon: UserX, category: "people" },
   "person.deactivation_scheduled": { label: "Deactivation scheduled", icon: CalendarCheck, category: "people" },
   "person.deactivation_cancelled": { label: "Deactivation cancelled", icon: Undo2, category: "people" },

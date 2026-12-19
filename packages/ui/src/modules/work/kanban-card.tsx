@@ -11,6 +11,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  Copy,
   Ellipsis,
   Eye,
   ListChecks,
@@ -108,6 +109,8 @@ export interface KanbanCardProps {
   onMove?: KanbanMoveHandler;
   /** Enter or click opens the card. */
   onOpen?: (cardId: string) => void;
+  /** Adds "Copy as prompt" to the card's menu (shown even when the card cannot be moved). */
+  onCopyPrompt?: (cardId: string) => void;
   /** The card open in the side panel. */
   selected?: boolean;
   /** Force the lifted look (specimens). Real drags set it themselves. */
@@ -127,6 +130,7 @@ export function KanbanCard({
   lanes = [],
   onMove,
   onOpen,
+  onCopyPrompt,
   selected,
   dragging,
   now,
@@ -289,8 +293,13 @@ export function KanbanCard({
         { id: "bottom", label: "Move to bottom", icon: ArrowDown, disabled: index >= lane.count - 1 },
       ]
     : [];
+  if (onCopyPrompt) menuItems.push({ id: "copy-prompt", label: "Copy as prompt", icon: Copy, separatorBefore: menuItems.length > 0 });
 
   const onMenuSelect = (id: string) => {
+    if (id === "copy-prompt") {
+      onCopyPrompt?.(card.id);
+      return;
+    }
     if (!lane) return;
     // The card may land in another lane and remount; focus goes back to it, not to the page.
     requestCardFocus(card.id);
@@ -453,7 +462,7 @@ export function KanbanCard({
       <span id={helpId} className="bb-sr">
         {[summary, help].filter(Boolean).join(". ")}
       </span>
-      {movable && (
+      {(movable || onCopyPrompt) && (
         <span
           className={cx(
             "absolute top-1.5 right-1.5 opacity-0 transition-opacity",
@@ -463,9 +472,9 @@ export function KanbanCard({
         >
           <IconButton
             ref={menu.anchorRef}
-            label={`Move ${card.title}`}
-            tooltip="Move to"
-            shortcut="M"
+            label={movable ? `Move ${card.title}` : `Actions for ${card.title}`}
+            tooltip={movable ? "Move to" : "Actions"}
+            shortcut={movable ? "M" : undefined}
             icon={Ellipsis}
             size="sm"
             aria-haspopup="menu"
@@ -473,7 +482,7 @@ export function KanbanCard({
             onClick={() => menu.setOpen(!menu.open)}
           />
           <WorkMenu
-            label={`Move ${card.title}`}
+            label={movable ? `Move ${card.title}` : `Actions for ${card.title}`}
             items={menuItems}
             open={menu.open}
             onClose={menu.close}

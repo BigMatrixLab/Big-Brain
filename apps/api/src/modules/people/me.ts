@@ -1,14 +1,16 @@
 import { schema } from "@big-brain/db";
 import type { AppearancePrefs, Person, SecurityOverview, TwoFactorMethod } from "@big-brain/types";
-import { appearanceBody, avatarSetBody, avatarUploadBody, completeSetupBody, profileUpdateBody } from "@big-brain/validation";
+import { appearanceBody, avatarSetBody, avatarUploadBody, changeEmailBody, completeSetupBody, profileUpdateBody } from "@big-brain/validation";
 import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
 import { FILE_LIMITS, createUpload, getFile } from "../../common/files";
 import { apiOrigin } from "../../common/people";
+import { assertLevel } from "../../common/permissions";
 import { requireViewer } from "../../common/session";
+import { kickDispatcher, outboxEmail } from "../../common/notify";
 import { profileFields } from "./profile-fields";
-import { bad, findPerson, parseFieldBody } from "./service";
+import { auditPerson, bad, findPerson, parseFieldBody } from "./service";
 import { conflict, unauthenticated } from "../../common/errors";
 
 // The signed-in person's own profile, photo, appearance and security summary (docs/07-api, "Accounts & Security").
@@ -33,6 +35,35 @@ routes.patch("/v1/me", async (c) => {
   const input = await parseFieldBody(c, profileUpdateBody);
   const set = profileFields(input);
   if (Object.keys(set).length > 0) await c.var.db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, viewer.id));
+  return c.json(await mePerson(c, viewer.id));
+});
+
+// ----- Sign-in email: view only for everyone, a Superadmin can change their own -----
+
+routes.patch("/v1/me/email", async (c) => {
+  const viewer = requireViewer(c, own);
+  assertLevel(viewer, "superadmin", "Only a Superadmin can change an email address.");
+  const { email } = await parseFieldBody(c, changeEmailBody);
+  const db = c.var.db;
+  const current = await db.select({ email: schema.users.email, name: schema.users.name }).from(schema.users).where(eq(schema.users.id, viewer.id)).get();
+  if (!current) unauthenticated("Sign in again.");
+  if (current.email.toLowerCase() === email) return c.json(await mePerson(c, viewer.id));
+  const taken = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).get();
+  if (taken) conflict("Another account already uses that email address.", { field: "email" });
+  const now = Date.now();
+  await db.batch([
+    db.update(schema.users).set({ email, updatedAt: now }).where(eq(schema.users.id, viewer.id)),
+    // The old address hears about it: if this was not you, someone else has your session.
+    outboxEmail(
+      db,
+      current.email,
+      "Your Big-Matrix Ops sign-in email changed",
+      `Hi ${current.name},\n\nThe sign-in email for your Big-Matrix Ops account was changed from ${current.email} to ${email}. If you did not do this, tell another Superadmin now.\n`,
+      now,
+    ),
+    auditPerson(db, c, viewer, "person.email_changed", { id: viewer.id, name: current.name }, `Email changed from ${current.email} to ${email}`),
+  ]);
+  kickDispatcher(c.env, c.executionCtx);
   return c.json(await mePerson(c, viewer.id));
 });
 

@@ -140,6 +140,19 @@ describe("Superadmin actions write the audit log", () => {
 });
 
 describe("own settings", () => {
+  it("lets only a Superadmin change their own email", async () => {
+    as(MEMBER);
+    await expect(api.people.changeEmail("x@big-matrix.com")).rejects.toMatchObject({ code: "forbidden" });
+    as(ADMIN);
+    await expect(api.people.changeEmail("x@big-matrix.com")).rejects.toMatchObject({ code: "forbidden" });
+    as(SUPERADMIN);
+    await expect(api.people.changeEmail("not an email")).rejects.toMatchObject({ code: "invalid_input" });
+    const other = (await api.people.get(ADMIN)).email;
+    await expect(api.people.changeEmail(other)).rejects.toMatchObject({ code: "conflict" });
+    await expect(api.people.changeEmail("  New.Name@Big-Matrix.com ")).resolves.toMatchObject({ email: "new.name@big-matrix.com" });
+    await expect(api.people.me()).resolves.toMatchObject({ email: "new.name@big-matrix.com" });
+  });
+
   it("updates the profile and validates input", async () => {
     as(MEMBER);
     await expect(api.people.updateProfile({ name: "  Misbah   Khan ", title: "Developer" })).resolves.toMatchObject({ name: "Misbah Khan", title: "Developer" });

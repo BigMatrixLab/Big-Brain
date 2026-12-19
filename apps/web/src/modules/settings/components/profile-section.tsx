@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ChevronRight, Lock, Mail, Pencil, Trash2, User } from "lucide-react";
 import type { Person } from "@big-brain/types";
-import { Alert, Avatar, Button, FileDrop, LoadingRegion, Panel, RoleBadge, RoleName, Skeleton, SkeletonText, TextField, useToast, type FileDropItem } from "@big-brain/ui";
+import { Alert, Avatar, Button, FileDrop, IconButton, LoadingRegion, Panel, RoleBadge, RoleName, Skeleton, SkeletonText, TextField, useToast, type FileDropItem } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -17,6 +17,7 @@ import { PhotoCropDialog } from "@/shared/forms/photo-crop-dialog";
 import { loadPhotoFile } from "@/shared/forms/photo-file";
 
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** The chosen photo may be large: it is cut down to a small square before it is uploaded. */
 const MAX_PHOTO = 12 * 1024 * 1024;
 
@@ -224,14 +225,14 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
               error={serverField === "title" ? saving.error?.message : undefined}
             />
           </div>
-          {/* No one can change an email in the app yet, so a Superadmin is not told to ask another one. */}
-          <TextField
-            label="Email"
-            icon={Mail}
-            value={person.email}
-            readOnly
-            hint={isSuperadmin ? "Your sign-in address. Changing it is not in the app yet." : "Your sign-in address. Ask a Superadmin to change it."}
-            hintIcon={Lock}
+          <EmailField
+            person={person}
+            canEdit={isSuperadmin}
+            onSaved={(p) => {
+              onSaved(p);
+              reloadViewer();
+              toast({ title: "Email changed", description: `You now sign in with ${p.email}.` });
+            }}
           />
           <div className="flex justify-end">
             <Button variant="solid" type="submit" busy={saving.busy} busyLabel="Saving..." disabled={!dirty && !saving.busy}>
@@ -276,6 +277,89 @@ function ProfileForm({ person, onSaved }: { person: Person; onSaved: (p: Person)
           </div>
         </dl>
       </Panel>
+    </div>
+  );
+}
+
+/**
+ * The sign-in email. Always disabled and view only: clicking it does nothing. Only a Superadmin gets the edit icon
+ * beside it, which unlocks the field for one change (Save email or Cancel). Everyone else is told to ask a Superadmin.
+ */
+function EmailField({ person, canEdit, onSaved }: { person: Person; canEdit: boolean; onSaved: (p: Person) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(person.email);
+  const [problemText, setProblemText] = useState<string | undefined>();
+  const [save, saving] = useAction((email: string) => api.people.changeEmail(email));
+
+  useEffect(() => {
+    if (!editing) setValue(person.email);
+  }, [person.email, editing]);
+
+  const check = (v: string) => (EMAIL.test(v.trim()) ? undefined : "Enter a work email, such as name@big-matrix.com.");
+  const cancel = () => {
+    setEditing(false);
+    setValue(person.email);
+    setProblemText(undefined);
+    saving.reset();
+  };
+  const submit = async () => {
+    const found = check(value);
+    setProblemText(found);
+    if (found) return;
+    if (value.trim().toLowerCase() === person.email.toLowerCase()) return cancel();
+    const next = await save(value.trim());
+    if (!next) return;
+    setEditing(false);
+    onSaved(next);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <TextField
+            label="Email"
+            icon={Mail}
+            type="email"
+            autoComplete="email"
+            value={value}
+            disabled={!editing}
+            onValueChange={(v) => {
+              setValue(v);
+              if (problemText && !check(v)) setProblemText(undefined);
+              if (saving.error) saving.reset();
+            }}
+            onBlur={() => editing && setProblemText(check(value))}
+            onKeyDown={(event) => {
+              // Enter saves the email, not the whole profile form around it.
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void submit();
+              } else if (event.key === "Escape") cancel();
+            }}
+            error={problemText ?? (editing ? saving.error?.message : undefined)}
+            hint={
+              editing
+                ? "This is how you sign in. The old address gets a notice."
+                : canEdit
+                  ? "Your sign-in address. Use the edit icon to change it."
+                  : "Your sign-in address. Ask a Superadmin to change it."
+            }
+            hintIcon={Lock}
+          />
+        </div>
+        {canEdit && !editing ? <IconButton label="Edit email address" tooltip="Edit email" icon={Pencil} onClick={() => setEditing(true)} /> : null}
+      </div>
+      {editing ? (
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={cancel} disabled={saving.busy}>
+            Cancel
+          </Button>
+          <Button type="button" busy={saving.busy} busyLabel="Saving..." onClick={() => void submit()}>
+            Save email
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

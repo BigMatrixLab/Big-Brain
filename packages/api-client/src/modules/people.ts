@@ -24,6 +24,8 @@ export interface PeopleApi extends PeopleHubApi, OffboardingApi {
 
   // ----- Own profile and settings -----
   updateProfile(update: ProfileUpdate): Promise<Person>;
+  /** A Superadmin changes their own sign-in email. Everyone else sees it view only (403). 409 when another account uses it. */
+  changeEmail(email: string): Promise<Person>;
   /** Sets or removes (null) the profile photo. PNG, JPG or WebP up to 2 MB. `onProgress` reports the upload, 0 to 100. */
   setAvatar(file: Blob | null, onProgress?: UploadProgress): Promise<Person>;
   /** Superadmin: my signature image (a file id, or null). Others get 403. */
@@ -102,6 +104,7 @@ export function httpPeopleApi(http: Http): PeopleApi {
     roles: () => http.get("/v1/roles"),
 
     updateProfile: (update) => http.patch("/v1/me", update),
+    changeEmail: (email) => http.patch("/v1/me/email", { email }),
     setAvatar: async (file, onProgress) => {
       if (file === null) return http.delete("/v1/me/avatar");
       // The API returns a short-lived signed URL; the photo goes straight there, then the profile points at it.

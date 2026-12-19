@@ -3,6 +3,9 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Meetings (phones): switching apps or locking the screen no longer ends the call. The page tells the room it went to the background and the server keeps the device for up to 10 minutes without a heartbeat (30 seconds before). Coming back reconnects at once, and the screen is kept awake during a call. A phone browser may still pause the microphone in the background; it reopens when you return.
+- Cards: a "Copy as prompt" button on the card sheet, and in the menu of every board card and list row. It copies the whole card (facts, description, checklist, attachment names, the last 10 comments, source and link) as Markdown for an AI coding agent, ending with a task block that asks it to plan and then implement in one run. Attachment files are never included.
+- Settings: the email field is view only for everyone. A Superadmin gets an edit icon beside it to change their own sign-in email (the old address gets a notice, the change is audited). Others are told to ask a Superadmin.
 - Meetings: if the page reloads by itself during a call (a new release, a page that failed to load), the app joins the same room again with the same mute state, within 90 seconds. Closing the tab still leaves the call.
 - Meetings: a microphone that the system or another app takes away is opened again after 2 seconds, and a dead microphone is replaced before a reconnect publishes it.
 - Meetings: after you leave, the meeting page stops listing you at once (the list refreshes right away and every 6 seconds while you are outside).

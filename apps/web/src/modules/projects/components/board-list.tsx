@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from "react";
-import { Calendar, CircleAlert, Ellipsis, Maximize2, Plus, Tag, UserPlus } from "lucide-react";
+import { Calendar, CircleAlert, Copy, Ellipsis, Maximize2, Plus, Tag, UserPlus } from "lucide-react";
 import type { Board, CardSummary, CardUpdateInput } from "@big-brain/types";
 import { dhakaDayKey, formatDayKey, formatShortDate } from "@big-brain/shared";
 import {
@@ -33,6 +33,8 @@ export interface BoardListProps {
   /** Deactivated people the assignee picker leaves out (unless already on the card). */
   hiddenIds: ReadonlySet<string>;
   onOpen: (cardId: string) => void;
+  /** Adds "Copy as prompt" to each row's menu. */
+  onCopyPrompt?: (cardId: string) => void;
   onSave: (card: CardSummary, input: CardUpdateInput) => void;
   onMove: (card: CardSummary, laneId: string) => void;
   onAddCard: (laneId: string, title: string) => Promise<void>;
@@ -47,7 +49,7 @@ const CELL = "bb-gtable__cell focus-visible:shadow-focus";
  * The board as a list: a group per lane (Done lanes start closed), a row per card. A click on a row
  * opens the card; a click on its assignees, priority or due date edits that in place.
  */
-export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen, onSave, onMove, onAddCard }: BoardListProps) {
+export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen, onCopyPrompt, onSave, onMove, onAddCard }: BoardListProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const closed = Object.fromEntries(board.lanes.map((l) => [l.id, collapsed[l.id] ?? l.done]));
   const members = [...board.project.members].sort((a, b) => a.person.name.localeCompare(b.person.name));
@@ -74,7 +76,7 @@ export function BoardList({ board, cards, canEdit, selectedId, hiddenIds, onOpen
       header: "Actions",
       hideHeader: true,
       width: "48px",
-      cell: (c) => <RowMenu card={c} board={board} canEdit={canEdit} onOpen={onOpen} onMove={onMove} />,
+      cell: (c) => <RowMenu card={c} board={board} canEdit={canEdit} onOpen={onOpen} onMove={onMove} onCopyPrompt={onCopyPrompt} />,
     },
   ];
 
@@ -310,15 +312,18 @@ function RowMenu({
   canEdit,
   onOpen,
   onMove,
+  onCopyPrompt,
 }: {
   card: CardSummary;
   board: Board;
   canEdit: boolean;
   onOpen: (cardId: string) => void;
   onMove: BoardListProps["onMove"];
+  onCopyPrompt?: (cardId: string) => void;
 }) {
   const items: MenuEntry[] = [
     { id: "open", label: "Open card", icon: Maximize2, onSelect: () => onOpen(card.id) },
+    ...(onCopyPrompt ? [{ id: "copy-prompt", label: "Copy as prompt", icon: Copy, onSelect: () => onCopyPrompt(card.id) }] : []),
     ...(canEdit && board.lanes.length > 1
       ? [
           { kind: "group" as const, id: "move", label: "Move to" },

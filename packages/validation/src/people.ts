@@ -15,6 +15,11 @@ export const profileUpdateBody = z.object({
   title: z.string().optional(),
 });
 
+/** A Superadmin changing their own sign-in address (Settings, Profile). */
+export const changeEmailBody = z.object({
+  email: z.string({ error: "Enter a work email, such as name@big-matrix.com." }).trim().toLowerCase().min(1, "Enter a work email, such as name@big-matrix.com.").max(320, "Keep the email to 320 characters or fewer.").email("Enter a work email, such as name@big-matrix.com."),
+});
+
 export const avatarUploadBody = z.object({
   type: z.enum(["image/png", "image/jpeg", "image/webp"], { error: "Choose a PNG, JPG or WebP photo." }),
   size: z.number({ error: "Choose a photo under 2 MB." }).int().positive("Choose a photo with content."),

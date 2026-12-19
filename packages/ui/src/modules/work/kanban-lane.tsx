@@ -35,6 +35,8 @@ export interface KanbanLaneProps {
   /** Leave out when the person may not move cards. */
   onMove?: KanbanMoveHandler;
   onOpenCard?: (cardId: string) => void;
+  /** Adds "Copy as prompt" to every card's menu. */
+  onCopyPrompt?: (cardId: string) => void;
   selectedCardId?: string;
   /**
    * Adds a card with the typed title. Leave out when the person may not add cards:
@@ -95,6 +97,7 @@ export function KanbanLane({
   lanes,
   onMove,
   onOpenCard,
+  onCopyPrompt,
   selectedCardId,
   onAddCard,
   collapsed = false,
@@ -401,6 +404,7 @@ export function KanbanLane({
                         lanes={allLanes}
                         onMove={onMove}
                         onOpen={onOpenCard}
+                        onCopyPrompt={onCopyPrompt}
                         selected={selectedCardId === card.id}
                         now={now}
                         className={landed === card.id ? "bb-kcard--landed" : undefined}

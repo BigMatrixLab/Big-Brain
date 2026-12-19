@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, CircleAlert, Ellipsis, Eye, History, Link as LinkIcon, RotateCcw, Undo2 } from "lucide-react";
+import { Archive, CircleAlert, Copy, Ellipsis, Eye, History, Link as LinkIcon, RotateCcw, Undo2 } from "lucide-react";
 import type { Board, CardDetail, CardUpdateInput } from "@big-brain/types";
 import { formatDateTime } from "@big-brain/shared";
 import { Alert, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, SkeletonText, useToast } from "@big-brain/ui";
@@ -16,6 +16,7 @@ import { ActivityFeed } from "./activity-feed";
 import { AssigneesField, CardTitle, DatesFields, DescriptionField, LabelsField, LaneField, PriorityField } from "./card-fields";
 import { CardChatMentions, CardSourceLine, DiscussButton } from "./card-chat-panel";
 import { CardAttachments, CardChecklist, CardComments } from "./card-sections";
+import { useCopyCardPrompt } from "./copy-card-prompt";
 
 export interface CardSheetProps {
   /** Card id or reference ("SCR-42"), from `?card=`. */
@@ -35,6 +36,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
   const res = useResource(() => api.projects.card(cardKey), [cardKey]);
   const { toast } = useToast();
   const card = res.status === "ready" ? res.data : null;
+  const { copyPrompt, dialog: copyDialog } = useCopyCardPrompt(board);
 
   const setCard = (next: CardDetail) => {
     res.setData(next);
@@ -96,6 +98,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
   });
 
   return (
+    <>
     <Sheet
       open
       onClose={onClose}
@@ -117,6 +120,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
               align="end"
               items={[
                 { id: "copy", label: "Copy link", icon: LinkIcon, onSelect: () => void copyLink() },
+                { id: "copy-prompt", label: "Copy as prompt", icon: Copy, onSelect: () => void copyPrompt(card) },
                 ...(editable
                   ? [
                       { id: "sep", kind: "separator" as const },
@@ -185,11 +189,12 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
               </time>
             </p>
             <CardSourceLine card={res.data} />
-            {res.data.permissions.canEdit && !res.data.archivedAt ? (
-              <span className="mt-1 self-end">
-                <DiscussButton card={res.data} projectId={board.project.id} />
-              </span>
-            ) : null}
+            <span className="mt-1 flex flex-wrap justify-end gap-2 self-end">
+              <Button size="sm" icon={Copy} onClick={() => void copyPrompt(res.data)}>
+                Copy as prompt
+              </Button>
+              {res.data.permissions.canEdit && !res.data.archivedAt ? <DiscussButton card={res.data} projectId={board.project.id} /> : null}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -212,6 +217,8 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
         </div>
       )}
     </Sheet>
+    {copyDialog}
+    </>
   );
 }
 

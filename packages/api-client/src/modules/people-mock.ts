@@ -104,6 +104,20 @@ export function mockPeopleApi(): PeopleApi {
         return toPerson(who);
       }),
 
+    changeEmail: (raw) =>
+      mockWrite(() => {
+        superadminOnly("Only a Superadmin can change an email address.");
+        const who = me();
+        const email = raw.trim().toLowerCase();
+        if (!EMAIL.test(email) || email.length > 320) invalid("Enter a work email, such as name@big-matrix.com.", { field: "email" });
+        if (email === who.email.toLowerCase()) return toPerson(who);
+        if (state.people.some((p) => p.id !== who.id && p.email.toLowerCase() === email)) conflict("Another account already uses that email address.");
+        const before = who.email;
+        who.email = email;
+        audit(who, "person.email_changed", `Email changed from ${before} to ${email}`);
+        return toPerson(who);
+      }),
+
     setAvatar: async (file, onProgress) => {
       const check = () => {
         if (file === null) return;
