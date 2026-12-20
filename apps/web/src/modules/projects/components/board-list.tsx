@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from "react";
-import { Calendar, CircleAlert, Copy, Ellipsis, Maximize2, Plus, Tag, UserPlus } from "lucide-react";
+import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { Calendar, Copy, Ellipsis, Maximize2, Plus, Tag, UserPlus } from "lucide-react";
 import type { Board, CardSummary, CardUpdateInput } from "@big-brain/types";
 import { dhakaDayKey, formatDayKey, formatShortDate } from "@big-brain/shared";
 import {
@@ -41,7 +41,8 @@ export interface BoardListProps {
   onCopyPrompt?: (cardId: string) => void;
   onSave: (card: CardSummary, input: CardUpdateInput) => void;
   onMove: (card: CardSummary, laneId: string) => void;
-  onAddCard: (laneId: string, title: string) => Promise<void>;
+  /** Opens the card form for a new card in this lane. */
+  onAddCard: (laneId: string) => void;
 }
 
 const LANE_TONES: GroupedTableTone[] = ["lane-1", "lane-2", "lane-3", "lane-4", "lane-5", "lane-6"];
@@ -110,10 +111,10 @@ export function BoardList({ board, cards, totals, onLoadMore, canEdit, selectedI
         left > 0 && onLoadMore ? (
           <div className="flex flex-col gap-1">
             <LoadMoreRow laneName={lane.name} left={left} onLoad={() => onLoadMore(lane.id)} />
-            {canEdit ? <AddCardRow laneName={lane.name} onAdd={(title) => onAddCard(lane.id, title)} /> : null}
+            {canEdit ? <AddCardRow laneName={lane.name} onAdd={() => onAddCard(lane.id)} /> : null}
           </div>
         ) : canEdit ? (
-          <AddCardRow laneName={lane.name} onAdd={(title) => onAddCard(lane.id, title)} />
+          <AddCardRow laneName={lane.name} onAdd={() => onAddCard(lane.id)} />
         ) : undefined,
     };
   });
@@ -391,100 +392,12 @@ function LoadMoreRow({ laneName, left, onLoad }: { laneName: string; left: numbe
   );
 }
 
-/** "Add card" at the foot of a lane's group: a one-line title box. Enter adds and keeps the box open for the next. */
-function AddCardRow({ laneName, onAdd }: { laneName: string; onAdd: (title: string) => Promise<void> }) {
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const errorId = useId();
-
-  const stop = () => {
-    setAdding(false);
-    setDraft("");
-    setError(null);
-    window.setTimeout(() => buttonRef.current?.focus(), 0);
-  };
-
-  const submit = async (event?: FormEvent) => {
-    event?.preventDefault();
-    const title = draft.trim();
-    if (saving) return;
-    if (!title) {
-      setError("Type a title for the card.");
-      return;
-    }
-    setSaving(true);
-    try {
-      await onAdd(title);
-      setDraft("");
-      setError(null);
-      inputRef.current?.focus();
-    } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Card not added. Check your connection and try again.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (!adding) {
-    return (
-      <button
-        ref={buttonRef}
-        type="button"
-        className="bb-gtable__add focus-visible:shadow-focus"
-        aria-label={`Add card to ${laneName}`}
-        onClick={() => {
-          setAdding(true);
-          window.setTimeout(() => inputRef.current?.focus(), 0);
-        }}
-      >
-        <Plus className="bb-ico" aria-hidden />
-        Add card
-      </button>
-    );
-  }
+/** "Add card" at the foot of a lane's group: opens the card form for that lane. */
+function AddCardRow({ laneName, onAdd }: { laneName: string; onAdd: () => void }) {
   return (
-    <form className="flex flex-col gap-1.5 py-1" onSubmit={submit}>
-      <span className="flex flex-wrap items-center gap-2">
-        <span className="bb-control min-w-[14rem] flex-1">
-          <input
-            ref={inputRef}
-            className={cx("bb-input", error && "bb-input--error")}
-            aria-label={`Title of the new card in ${laneName}`}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
-            placeholder="What needs doing?"
-            maxLength={200}
-            value={draft}
-            disabled={saving}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (error && e.target.value.trim()) setError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                stop();
-              }
-            }}
-          />
-        </span>
-        <Button type="submit" size="sm" icon={Plus} busy={saving} busyLabel="Adding...">
-          Add card
-        </Button>
-        <Button variant="ghost" size="sm" onClick={stop}>
-          Cancel
-        </Button>
-      </span>
-      {error ? (
-        <span id={errorId} className="bb-field__error" role="alert">
-          <CircleAlert className="bb-ico" aria-hidden />
-          {error}
-        </span>
-      ) : null}
-    </form>
+    <button type="button" className="bb-gtable__add focus-visible:shadow-focus" aria-label={`Add card to ${laneName}`} onClick={onAdd}>
+      <Plus className="bb-ico" aria-hidden />
+      Add card
+    </button>
   );
 }

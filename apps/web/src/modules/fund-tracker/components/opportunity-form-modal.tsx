@@ -156,7 +156,7 @@ export function OpportunityFormModal({ open, card, onClose, onSaved, onArchive }
             label="Expected amount"
             value={draft.amountPoisha}
             currency={draft.currency}
-            leading={<CurrencyPicker value={draft.currency} onValueChange={(currency) => update({ currency })} label="Currency of the expected amount" />}
+            leading={<CurrencyPicker value={draft.currency} onValueChange={(currency) => update({ currency })} label="Currency" />}
             onValueChange={(amountPoisha) => update({ amountPoisha })}
             onBlur={() => check("amountPoisha")}
             error={errors.amountPoisha}

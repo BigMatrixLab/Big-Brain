@@ -314,6 +314,16 @@ export function createCard(boardId: string, input: CardCreateInput): CardSummary
   return cardSummary(card);
 }
 
+/** A board's archived cards, newest archived first. */
+export function archivedCards(boardId: string): CardSummary[] {
+  const b = boardRow(boardId);
+  requireSee(projectRow(b.projectId));
+  return db()
+    .cards.filter((c) => c.boardId === b.id && c.archivedAt)
+    .sort((x, y) => (y.archivedAt ?? "").localeCompare(x.archivedAt ?? ""))
+    .map(cardSummary);
+}
+
 /** One page of a lane's open cards, for "Load more". */
 export function laneCardsPage(laneId: string, offset: number, limit: number): LaneCardsPage {
   const lane = laneRow(laneId);

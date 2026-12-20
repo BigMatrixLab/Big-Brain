@@ -1,7 +1,7 @@
 import { schema, type Db } from "@big-brain/db";
-import type { LaneCardsPage } from "@big-brain/types";
+import type { CardSummary, LaneCardsPage } from "@big-brain/types";
 import { boardQuery, laneCardsQuery, listCreateBody, listMoveBody, listUpdateBody } from "@big-brain/validation";
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import { conflict, notFound } from "../../common/errors";
@@ -12,7 +12,7 @@ import { ctx } from "./context";
 import { activityItems, type ActivityDraft } from "./history";
 import { assertEditable, projectAccess } from "./service";
 import { place, placeId, POSITION_STEP, runBatch } from "./util";
-import { boardLanes, boardView, laneCardsPage, laneView, projectViews } from "./views";
+import { boardLanes, boardView, cardSummaries, laneCardsPage, laneView, projectViews } from "./views";
 
 export const routes = new Hono<AppEnv>();
 
@@ -56,6 +56,16 @@ routes.get("/v1/boards/:id", async (c) => {
   const project = (await db.select().from(schema.projects).where(eq(schema.projects.id, board.projectId)).get())!;
   const { perLane } = parseQuery(c, boardQuery);
   return c.json(await boardView(db, origin, viewer, board, project, access, perLane));
+});
+
+/** The board's archived cards, newest archived first: the Archived view, where they can be restored. */
+routes.get("/v1/boards/:id/archived-cards", async (c) => {
+  const { db, viewer, origin } = ctx(c);
+  const board = await boardOr404(db, c.req.param("id"));
+  await projectAccess(db, viewer, board.projectId);
+  const items = await cardSummaries(db, origin, viewer, and(eq(schema.cards.boardId, board.id), isNotNull(schema.cards.archivedAt))!);
+  items.sort((a, b) => (b.archivedAt ?? "").localeCompare(a.archivedAt ?? ""));
+  return c.json<{ items: CardSummary[] }>({ items });
 });
 
 routes.get("/v1/lists/:id/cards", async (c) => {

@@ -44,11 +44,16 @@ export interface KanbanLaneProps {
    * keep the title in the box and show the error.
    */
   onAddCard?: (laneId: string, title: string) => void | Promise<void>;
+  /**
+   * Instead of the inline title box: the Add card controls and the N shortcut call this, so the page can open its
+   * own form (a modal with every field). Takes precedence over `onAddCard`.
+   */
+  onAddCardClick?: (laneId: string) => void;
   /** How many cards the lane holds in all, when `cards` holds only the first pages. Shown as the count. */
   total?: number;
   /**
-   * Fetches the next page of cards. With `total` above the cards shown, the lane ends with a "Load more" button,
-   * and scrolling it into view loads the next page by itself. Reject the promise to show the error and Retry.
+   * Fetches the next page of cards. With `total` above the cards shown, the lane ends with a "Load more" button
+   * that loads the next page when pressed. Reject the promise to show the error and Retry.
    */
   onLoadMore?: () => void | Promise<void>;
   /** Collapsed lanes show only their name and count. */
@@ -80,7 +85,7 @@ export interface KanbanLaneProps {
   className?: string;
 }
 
-/** End of a lane that holds more cards than are loaded: a button, and the next page loads itself when this scrolls into view. */
+/** End of a lane that holds more cards than are loaded: a button that loads the next page when pressed. */
 function LoadMore({ remaining, onLoadMore }: { remaining: number; onLoadMore: () => void | Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -97,17 +102,6 @@ function LoadMore({ remaining, onLoadMore }: { remaining: number; onLoadMore: ()
       setBusy(false);
     }
   };
-  const latest = useRef(run);
-  latest.current = run;
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || failed || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) void latest.current();
-    }, { rootMargin: "120px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [failed, remaining]);
   return (
     <div className="flex flex-col gap-1">
       {failed ? (
@@ -150,6 +144,7 @@ export function KanbanLane({
   onCopyPrompt,
   selectedCardId,
   onAddCard,
+  onAddCardClick,
   total,
   onLoadMore,
   collapsed = false,
@@ -194,7 +189,12 @@ export function KanbanLane({
   const remaining = Math.max(0, shown - count);
   const canDrop = Boolean(onMove);
 
+  const canAdd = Boolean(onAddCardClick || onAddCard);
   const startAdding = () => {
+    if (onAddCardClick) {
+      onAddCardClick(lane.id);
+      return;
+    }
     if (!onAddCard) return;
     setAdding(true);
     setAddError(null);
@@ -236,7 +236,7 @@ export function KanbanLane({
   const onLaneKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
     if (target.closest("input, textarea, [role=menu]")) return;
-    if ((event.key === "n" || event.key === "N") && !event.ctrlKey && !event.metaKey && !event.altKey && onAddCard) {
+    if ((event.key === "n" || event.key === "N") && !event.ctrlKey && !event.metaKey && !event.altKey && canAdd) {
       if (kanbanDrag.get()?.via === "keyboard") return;
       event.preventDefault();
       startAdding();
@@ -377,7 +377,7 @@ export function KanbanLane({
               onClick={() => onCollapsedChange(false)}
             />
           ) : (
-            onAddCard && (
+            canAdd && (
               <IconButton label={`Add card to ${lane.name}`} shortcut="N" icon={Plus} size="sm" onClick={startAdding} />
             )
           )}
@@ -437,7 +437,7 @@ export function KanbanLane({
               <DropSlot height={dragHeight.current} />
             ) : (
               <p className="bb-muted m-0 px-1 py-3 text-center text-[13px]">
-                {showDrop ? "Drop the card here" : onAddCard ? "No cards yet. Add the first one." : "No cards yet."}
+                {showDrop ? "Drop the card here" : canAdd ? "No cards yet. Add the first one." : "No cards yet."}
               </p>
             )
           ) : (
@@ -475,10 +475,10 @@ export function KanbanLane({
             </>
           )}
 
-          {onAddCard &&
+          {canAdd &&
             !loading &&
             !error &&
-            (adding ? (
+            (adding && !onAddCardClick ? (
               <form className="flex flex-col gap-2" onSubmit={submit}>
                 <textarea
                   ref={inputRef}

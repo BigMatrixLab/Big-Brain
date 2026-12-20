@@ -2752,3 +2752,15 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-moneyrow .bb-affix > .bb-input { padding-right: 12px; }
 .bb-moneyrow .bb-affix { padding-right: 12px; }
 .bb-moneyfield .bb-moneyrow > .bb-affix, :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-moneyfield .bb-moneyrow > .bb-affix { padding-right: 12px; }
+
+/* Card form: the description shows four lines to start and grows when dragged by its corner. */
+.bb-cardform__desc .bb-rich__surface,
+.bb-cardform__desc .bb-rich__source-area { height: calc(4lh + 24px); min-height: calc(4lh + 24px); max-height: 70vh; overflow-y: auto; resize: vertical; }
+.bb-cardform__desc .bb-rich__surface .ProseMirror, .bb-rich.bb-cardform__desc .bb-rich__content.bb-mdoc { min-height: 0; }
+/* Priority tabs: each priority's colour as a dot before its word, so colour is never the only signal. */
+.bb-cardform__prio::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--prio, var(--text-muted)); }
+.bb-cardform__prio:nth-child(1) { --prio: var(--success); }
+.bb-cardform__prio:nth-child(2) { --prio: var(--warning, var(--attention)); }
+.bb-cardform__prio:nth-child(3) { --prio: var(--danger); }
+/* A priority dot keeps its own colour inside tabs and buttons (FUI recolours their first child). */
+.bb-prio-dot, [data-theme="fui"] .bb-prio-dot { background: var(--dot) !important; opacity: 1 !important; }

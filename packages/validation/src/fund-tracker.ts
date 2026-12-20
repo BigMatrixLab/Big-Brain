@@ -64,7 +64,11 @@ export const approveFundOpportunityInput = z
     if (v.endsOn < v.startsOn) ctx.addIssue({ code: "custom", path: ["endsOn"], message: "The end date must be on or after the start date." });
   });
 
-export const fundOpportunityQuery = z.object({ entity: z.enum(["all", "solutions", "lab"]).optional() });
+export const fundOpportunityQuery = z.object({
+  entity: z.enum(["all", "solutions", "lab"]).optional(),
+  /** "true" lists the archived calls instead. */
+  archived: z.enum(["true", "false"]).optional(),
+});
 
 export const addFundOpportunityFileInput = z.object({
   kind: z.enum(["call", "draft", "submitted", "other"], { error: "Pick what the file is." }),

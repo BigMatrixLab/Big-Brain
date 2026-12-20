@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Archive, CircleAlert, Copy, Ellipsis, Eye, History, Link as LinkIcon, RotateCcw, Undo2 } from "lucide-react";
-import type { Board, CardDetail, CardUpdateInput } from "@big-brain/types";
+import { useEffect, useState } from "react";
+import { Archive, CircleAlert, Copy, Ellipsis, Eye, History, Link as LinkIcon, Pencil, RotateCcw, Undo2 } from "lucide-react";
+import type { Board, CardDetail } from "@big-brain/types";
 import { formatDateTime } from "@big-brain/shared";
 import { Alert, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, SkeletonText, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -11,9 +11,9 @@ import { useResource } from "@/shared/data/use-resource";
 import { LeaveWarning } from "@/shared/leave/leave-warning";
 import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { routes } from "@/shared/nav/routes";
-import { Sheet } from "@/shell/sheet";
+import { Sheet, SheetActions } from "@/shell/sheet";
 import { ActivityFeed } from "./activity-feed";
-import { AssigneesField, CardTitle, DatesFields, DescriptionField, LabelsField, LaneField, PriorityField } from "./card-fields";
+import { CardFacts } from "./card-facts";
 import { CardChatMentions, CardSourceLine, DiscussButton } from "./card-chat-panel";
 import { CardAttachments, CardChecklist, CardComments } from "./card-sections";
 import { useCopyCardPrompt } from "./copy-card-prompt";
@@ -25,14 +25,16 @@ export interface CardSheetProps {
   onClose: () => void;
   /** Keeps the board's copy of the card in step with edits made here. */
   onCardChange: (card: CardDetail) => void;
-  /** Moves the card to the end of a lane (the board updates at once and rolls back on error). */
-  onMove: (cardId: string, laneId: string) => Promise<boolean>;
+  /** Opens the card form to change the details. */
+  onEdit: (card: CardDetail) => void;
+  /** The card as the form just saved it; the sheet shows it without loading again. */
+  latest?: CardDetail | null;
   onArchive: (card: CardDetail) => void;
   onRestore: (card: CardDetail) => Promise<void>;
 }
 
 /** HANDOFF page 11: card detail in a side sheet over the board. Full screen on phones. */
-export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArchive, onRestore }: CardSheetProps) {
+export function CardSheet({ cardKey, board, onClose, onCardChange, onEdit, latest, onArchive, onRestore }: CardSheetProps) {
   const res = useResource(() => api.projects.card(cardKey), [cardKey]);
   const { toast } = useToast();
   const card = res.status === "ready" ? res.data : null;
@@ -43,17 +45,12 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
     onCardChange(next);
   };
 
-  const save = async (input: CardUpdateInput) => {
-    if (!card) throw new Error("The card is still loading.");
-    try {
-      const next = await api.projects.updateCard(card.id, input);
-      setCard(next);
-      return next;
-    } catch (err) {
-      toast({ tone: "danger", title: "Change not saved", description: err instanceof Error ? err.message : undefined });
-      throw err;
-    }
-  };
+  // A save from the card form: show it at once.
+  useEffect(() => {
+    if (latest && res.status === "ready" && latest.id === res.data.id && latest !== res.data) res.setData(latest);
+    // Only a newer saved card should replace what is shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latest]);
 
   const watch = async () => {
     if (!card) return;
@@ -80,22 +77,9 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
     }
   };
 
-  const move = async (laneId: string) => {
-    if (!card) return;
-    const lane = board.lanes.find((l) => l.id === laneId);
-    const before = card;
-    res.setData({ ...card, laneId, done: lane?.done ?? false });
-    if (!(await onMove(card.id, laneId))) res.setData(before);
-  };
-
   const editable = Boolean(card?.permissions.canEdit && !card.archivedAt);
-  // Warn when an assignee is on leave on the due day. Asking about every member also tells the picker who is deactivated.
-  const leave = useLeaveWarnings({
-    people: card?.assignees ?? [],
-    day: card?.dueOn ?? null,
-    alsoCheck: board.project.members.map((m) => m.person.id),
-    enabled: editable,
-  });
+  // Warn when an assignee is on leave on the due day.
+  const leave = useLeaveWarnings({ people: card?.assignees ?? [], day: card?.dueOn ?? null, enabled: editable });
 
   return (
     <>
@@ -181,7 +165,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
           ) : null}
 
           <div className="flex flex-col gap-1">
-            <CardTitle card={res.data} onSave={save} />
+            <h3 className="bb-section m-0 text-[20px] leading-7">{res.data.title}</h3>
             <p className="type-meta m-0 text-text-muted">
               Added by <PersonLink person={res.data.createdBy} /> on{" "}
               <time dateTime={res.data.createdAt} title={formatDateTime(res.data.createdAt)}>
@@ -189,26 +173,22 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onMove, onArc
               </time>
             </p>
             <CardSourceLine card={res.data} />
-            <span className="mt-1 flex flex-wrap justify-end gap-2 self-end">
-              <Button size="sm" icon={Copy} onClick={() => void copyPrompt(res.data)}>
-                Copy as prompt
-              </Button>
-              {res.data.permissions.canEdit && !res.data.archivedAt ? <DiscussButton card={res.data} projectId={board.project.id} /> : null}
-            </span>
           </div>
+          {/* Pinned to the bottom of the sheet in both themes, as in the Fund tracker. Copy as prompt is in the ... menu. */}
+          {editable ? (
+            <SheetActions>
+              <div className="flex flex-wrap gap-2 border-t border-separator pt-4">
+                <Button variant="secondary" icon={Pencil} onClick={() => onEdit(res.data)}>
+                  Edit card
+                </Button>
+                <DiscussButton card={res.data} projectId={board.project.id} size="md" />
+              </div>
+            </SheetActions>
+          ) : null}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <LaneField card={res.data} board={board} onMove={(laneId) => void move(laneId)} />
-            <PriorityField card={res.data} onSave={save} />
-            <LabelsField card={res.data} board={board} onSave={save} />
-            <div className="sm:col-span-2">
-              <AssigneesField card={res.data} board={board} onSave={save} hiddenIds={leave.inactiveIds} />
-            </div>
-            <DatesFields card={res.data} onSave={save} />
-          </div>
+          <CardFacts card={res.data} board={board} />
           <LeaveWarning lines={leave.lines} />
 
-          <DescriptionField key={res.data.id} card={res.data} onSave={save} />
           <CardChecklist card={res.data} setCard={setCard} />
           <CardAttachments card={res.data} setCard={setCard} />
           <CardComments card={res.data} setCard={setCard} people={board.project.members.map((m) => m.person)} />

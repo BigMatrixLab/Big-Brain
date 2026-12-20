@@ -27,7 +27,7 @@ export function CardSourceLine({ card }: { card: CardDetail }) {
 }
 
 /** Posts the card to the project channel and opens that message. */
-export function DiscussButton({ card, projectId }: { card: CardDetail; projectId: string }) {
+export function DiscussButton({ card, projectId, size = "sm" }: { card: CardDetail; projectId: string; size?: "sm" | "md" }) {
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -42,7 +42,7 @@ export function DiscussButton({ card, projectId }: { card: CardDetail; projectId
     }
   };
   return (
-    <Button size="sm" variant="secondary" icon={MessageSquare} busy={busy} busyLabel="Posting" onClick={() => void run()}>
+    <Button size={size === "sm" ? "sm" : undefined} variant="secondary" icon={MessageSquare} busy={busy} busyLabel="Posting" onClick={() => void run()}>
       Discuss
     </Button>
   );

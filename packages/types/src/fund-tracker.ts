@@ -40,6 +40,8 @@ export interface FundOpportunity {
   /** The fund opened when the card was approved. */
   fund: { id: string; name: string; code: string | null } | null;
   createdAt: string;
+  /** When it was archived; only set on calls from the archived list. */
+  archivedAt?: string | null;
 }
 
 export interface FundOpportunityInput {
@@ -82,6 +84,8 @@ export interface ApproveFundOpportunityInput {
 
 export interface FundOpportunityQuery {
   entity?: "all" | EntityId;
+  /** The archived calls instead of the board's, newest archived first. */
+  archived?: boolean;
 }
 
 /** What a file on a funding call is. */

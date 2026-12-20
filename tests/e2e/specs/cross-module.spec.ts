@@ -11,26 +11,34 @@ test.describe("Cross-module actions", () => {
     await page.clock.setFixedTime(NOW);
     await page.goto("/projects/board/?id=prj_monsoon&card=MON-12");
     const sheet = page.getByRole("dialog", { name: "Card MON-12" });
-    await expect(sheet.getByRole("group", { name: "Assignees" })).toContainText("Nadia Karim");
+    await expect(sheet).toContainText("Nadia Karim");
     // Nobody on the card is off, so there is no note yet.
     await expect(sheet.getByRole("heading", { name: "Check before you save" })).toHaveCount(0);
 
-    await sheet.getByRole("button", { name: "Change assignees" }).click();
+    // Edit card opens the form; adding Tahmina warns there, before saving.
+    await sheet.getByRole("button", { name: "Edit card" }).click();
+    const form = page.getByRole("dialog", { name: "Edit MON-12" });
+    await form.getByRole("button", { name: "Change" }).first().click();
     await page.getByRole("menuitemcheckbox", { name: /Tahmina Akter/ }).click();
     await page.keyboard.press("Escape");
 
     // The warning names the person and the day, in Dhaka time; Nadia gets no line.
-    const note = sheet.getByRole("region", { name: "Check before you save" });
+    const note = form.getByRole("region", { name: "Check before you save" });
     await expect(note).toBeVisible();
     await expect(note).toContainText("Tahmina Akter is on leave on Wed 18 Nov 2026.");
     await expect(note).not.toContainText("Nadia Karim");
-    // It is a warning only: the assignment was saved.
-    await expect(sheet.getByRole("group", { name: "Assignees" })).toContainText("Tahmina Akter");
+    // It is a warning only: the card still saves, and the sheet shows her (and warns too).
+    await form.getByRole("button", { name: "Save card" }).click();
+    await expect(form).toBeHidden();
+    await expect(sheet).toContainText("Tahmina Akter");
+    await expect(sheet.getByRole("region", { name: "Check before you save" })).toBeVisible();
 
     // Taking her off clears the note.
-    await sheet.getByRole("button", { name: "Change assignees" }).click();
-    await page.getByRole("menuitemcheckbox", { name: /Tahmina Akter/ }).click();
-    await page.keyboard.press("Escape");
+    await sheet.getByRole("button", { name: "Edit card" }).click();
+    await form.getByRole("button", { name: "Remove Tahmina Akter" }).click();
+    await expect(form.getByRole("heading", { name: "Check before you save" })).toHaveCount(0);
+    await form.getByRole("button", { name: "Save card" }).click();
+    await expect(form).toBeHidden();
     await expect(sheet.getByRole("heading", { name: "Check before you save" })).toHaveCount(0);
   });
 
@@ -86,7 +94,7 @@ test.describe("Cross-module actions", () => {
     await page.getByRole("button", { name: "Open card" }).click();
     await expect(page).toHaveURL(/\/projects\/board\/\?id=prj_scriptor&card=SCR-\d+/);
     const sheet = page.getByRole("dialog", { name: /^Card SCR-\d+$/ });
-    await expect(sheet.getByRole("textbox", { name: "Card title" })).toHaveValue("Export dialog crashes on empty files");
+    await expect(sheet.getByRole("heading", { name: "Export dialog crashes on empty files" })).toBeVisible();
     const source = sheet.getByRole("link", { name: "From a message in #scriptor" });
     await expect(source).toHaveAttribute("href", /\/chat\/\?c=ch_scriptor&m=/);
     await source.click();

@@ -1,7 +1,9 @@
 import type { Board, CardSummary, LaneCardsPage } from "@big-brain/types";
 
-/** Cards each lane loads first, and per "Load more". */
-export const PER_LANE = 20;
+/** Cards each lane loads first. */
+export const PER_LANE = 5;
+/** Cards each "Load more" adds to a lane. */
+export const MORE_PER_LANE = 10;
 
 /** How many of each lane's cards the server has handed over, counted from a board straight from the API. */
 export function loadedOffsets(cards: readonly CardSummary[]): Record<string, number> {

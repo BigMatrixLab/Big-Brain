@@ -4,7 +4,7 @@ import { mockProjectNotes } from "./project-notes";
 import { mockProjectHub } from "./projects-hub";
 import type { ProjectsApi } from "./projects";
 import { boardRow, cardDetail, cardRow, projectRow, projectView, requireSee } from "./projects-mock-views";
-import { addLane, addMember, boardView, laneCardsPage, createCard, createProject, moveLane, removeMember, setMemberRole, setStatus, updateLane, updateProject } from "./projects-mock-writes";
+import { addLane, addMember, archivedCards, boardView, laneCardsPage, createCard, createProject, moveLane, removeMember, setMemberRole, setStatus, updateLane, updateProject } from "./projects-mock-writes";
 import {
   addAttachment,
   addChecklistItem,
@@ -65,6 +65,7 @@ export function mockProjectsApi(): ProjectsApi {
         () => ({ ...boardView(boardRow(boardId), perLane), cards: [], laneTotals: {} }),
       ),
     laneCards: (laneId, offset, limit) => mockRead(() => laneCardsPage(laneId, offset, limit)),
+    archivedCards: (boardId) => mockRead(() => archivedCards(boardId)),
     addLane: (boardId, name) => mockWrite(() => addLane(boardId, name)),
     updateLane: (laneId, input) => mockWrite(() => updateLane(laneId, input)),
     moveLane: (laneId, index) => mockWrite(() => moveLane(laneId, index)),

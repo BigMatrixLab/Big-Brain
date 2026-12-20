@@ -35,16 +35,14 @@ test.describe("Projects", () => {
     const firstName = (await firstLane.getAttribute("aria-label")) ?? "";
     const secondName = (await secondLane.getAttribute("aria-label")) ?? "";
 
+    // Add card opens the card form, already on this lane.
     await firstLane.getByRole("button", { name: "Add card", exact: true }).click();
-    await firstLane.getByRole("textbox", { name: `Title of the new card in ${firstName}` }).fill("Fly the north bank");
-    await page.keyboard.press("Enter");
+    const form = page.getByRole("dialog", { name: "Add a card" });
+    await form.getByRole("textbox", { name: "Title" }).fill("Fly the north bank");
+    await form.getByRole("button", { name: "Add card", exact: true }).click();
+    await expect(form).toBeHidden();
     const card = firstLane.getByRole("article", { name: "Fly the north bank" });
     await expect(card).toBeVisible();
-    // Escape closes the add form.
-    await page.keyboard.press("Escape");
-    await expect(firstLane.getByRole("textbox", { name: `Title of the new card in ${firstName}` })).toBeHidden();
-    // Focus goes back to the lane's Add card button.
-    await expect(firstLane.getByRole("button", { name: "Add card", exact: true })).toBeFocused();
 
     // Space picks it up, the right arrow moves it a lane over, Space drops it.
     await card.focus();

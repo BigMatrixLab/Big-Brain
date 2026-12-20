@@ -80,8 +80,8 @@ export function history(db: Db, viewer: Viewer, opportunityId: string, action: H
 
 routes.get("/v1/fund-opportunities", async (c) => {
   requireTracker(c);
-  const { entity } = parseQuery(c, fundOpportunityQuery);
-  return c.json(await loadOpportunities(c.var.db, c, entity && entity !== "all" ? eq(opp.entityScope, entity) : undefined));
+  const { entity, archived } = parseQuery(c, fundOpportunityQuery);
+  return c.json(await loadOpportunities(c.var.db, c, entity && entity !== "all" ? eq(opp.entityScope, entity) : undefined, { archived: archived === "true" }));
 });
 
 routes.post("/v1/fund-opportunities", async (c) => {

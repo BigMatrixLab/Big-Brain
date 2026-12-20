@@ -230,7 +230,14 @@ export function mockFundTrackerApi(): FundTrackerApi {
       mockList(
         () => {
           requireTracker();
-          return sorted(db().filter((r) => !r.archivedAt && (!query.entity || query.entity === "all" || r.entityId === query.entity))).map(publicCard);
+          const inEntity = (r: OpportunityRow) => !query.entity || query.entity === "all" || r.entityId === query.entity;
+          if (query.archived) {
+            return db()
+              .filter((r) => r.archivedAt && inEntity(r))
+              .sort((x, y) => (y.archivedAt ?? "").localeCompare(x.archivedAt ?? ""))
+              .map((r) => ({ ...publicCard(r), archivedAt: r.archivedAt }));
+          }
+          return sorted(db().filter((r) => !r.archivedAt && inEntity(r))).map(publicCard);
         },
         () => {
           requireTracker();
@@ -419,7 +426,7 @@ const enc = encodeURIComponent;
 
 export function httpFundTrackerApi(http: Http): FundTrackerApi {
   return {
-    list: (query = {}) => http.get(`/v1/fund-opportunities${qs({ entity: query.entity })}`),
+    list: (query = {}) => http.get(`/v1/fund-opportunities${qs({ entity: query.entity, archived: query.archived ? "true" : undefined })}`),
     create: (input) => http.post("/v1/fund-opportunities", input),
     update: (id, input) => http.patch(`/v1/fund-opportunities/${enc(id)}`, input),
     move: (id, input) => http.post(`/v1/fund-opportunities/${enc(id)}/move`, input),

@@ -62,6 +62,8 @@ export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   board(boardId: string, perLane?: number): Promise<Board>;
   /** The lane's open cards from `offset`, at most `limit`: the pages behind "Load more". */
   laneCards(laneId: string, offset: number, limit: number): Promise<LaneCardsPage>;
+  /** The board's archived cards, newest archived first. */
+  archivedCards(boardId: string): Promise<CardSummary[]>;
   addLane(boardId: string, name: string): Promise<Lane>;
   updateLane(laneId: string, input: { name?: string; wipLimit?: number | null }): Promise<Lane>;
   /** Moves a lane to `index` (from 0) and returns the board's lanes in order. */
@@ -144,12 +146,20 @@ export function httpProjectsApi(http: Http): ProjectsApi {
 
     board: (boardId, perLane) => http.get(`/v1/boards/${enc(boardId)}${qs({ perLane })}`),
     laneCards: (laneId, offset, limit) => http.get(`/v1/lists/${enc(laneId)}/cards${qs({ offset, limit })}`),
+    archivedCards: (boardId) => items(http.get(`/v1/boards/${enc(boardId)}/archived-cards`)),
     addLane: (boardId, name) => http.post(`/v1/boards/${enc(boardId)}/lists`, { name }),
     updateLane: (laneId, input) => http.patch(`/v1/lists/${enc(laneId)}`, input),
     moveLane: (laneId, index) => items(http.post(`/v1/lists/${enc(laneId)}/move`, { index })),
 
     card: (idOrRef) => http.get(`/v1/cards/${enc(idOrRef)}`),
-    createCard: (boardId, input) => http.post(`/v1/lists/${enc(input.laneId)}/cards`, { boardId, title: input.title }),
+    // The server takes the description and the chat source too (cardCreateBody); they used to be dropped here.
+    createCard: (boardId, input) =>
+      http.post(`/v1/lists/${enc(input.laneId)}/cards`, {
+        boardId,
+        title: input.title,
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.source ? { source: input.source } : {}),
+      }),
     updateCard: (cardId, input) => http.patch(`/v1/cards/${enc(cardId)}`, input),
     moveCard: (cardId, input) => http.post(`/v1/cards/${enc(cardId)}/move`, { listId: input.laneId, position: input.index }),
     archiveCard: (cardId) => http.delete(`/v1/cards/${enc(cardId)}`),

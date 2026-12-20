@@ -20,6 +20,8 @@ import { BoardList } from "../components/board-list";
 import { useCopyCardPrompt } from "../components/copy-card-prompt";
 import { ProjectHeader } from "../components/project-hero";
 import { CardSheet } from "../components/card-sheet";
+import { CardFormModal } from "../components/card-form-modal";
+import { ArchivedCards } from "../components/archived-cards";
 import {
   NO_FILTERS,
   hasFilters,
@@ -32,7 +34,7 @@ import {
   type BoardFilters,
   type DueFilter,
 } from "../lib/board";
-import { bumpTotal, hasUnloaded, laneRemaining, laneTotal, mergePage, PER_LANE, shiftTotals } from "../lib/lane-paging";
+import { bumpTotal, hasUnloaded, laneRemaining, laneTotal, mergePage, MORE_PER_LANE, PER_LANE, shiftTotals } from "../lib/lane-paging";
 
 const CRUMBS = [{ label: "Projects", href: routes.projects }];
 
@@ -40,6 +42,8 @@ const CRUMBS = [{ label: "Projects", href: routes.projects }];
 type BoardLayout = "board" | "list";
 const LAYOUT_KEY = "bb.projects.board.view";
 const parseLayout = (raw: string | null): BoardLayout => (raw === "list" ? "list" : "board");
+/** The view switch: Board, List, or the board's archived cards (not kept: the board opens on Board or List). */
+type BoardView = BoardLayout | "archived";
 
 
 /** HANDOFF page 10: `/projects/board/?id=<project>&board=<board>&card=<ref>`. */
@@ -116,7 +120,23 @@ function BoardView({
   const [filters, setFilters] = useState<BoardFilters>(() => ({ ...NO_FILTERS, due: parseDueFilter(filterParam) }));
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [laneDialog, setLaneDialog] = useState<{ laneId: string; mode: LaneDialogMode } | null>(null);
+  /** The card form: a new card in `laneId`, or `card` to edit. Null while closed. */
+  const [cardForm, setCardForm] = useState<{ card: CardDetail | null; laneId?: string } | null>(null);
+  /** The card the form last saved, so the open sheet shows it at once. */
+  const [savedCard, setSavedCard] = useState<CardDetail | null>(null);
   const [layout, setLayout] = useStoredValue<BoardLayout>(LAYOUT_KEY, parseLayout, "board");
+  const [showArchived, setShowArchived] = useState(false);
+  /** Bumped when a card is archived or restored, so the Archived view loads again. */
+  const [archivedVersion, setArchivedVersion] = useState(0);
+  const archived = useResource(
+    () => (showArchived ? api.projects.archivedCards(board.id) : Promise.resolve<CardSummary[]>([])),
+    [board.id, showArchived, archivedVersion],
+    { keepOnReload: true },
+  );
+  const changeView = (next: BoardView) => {
+    setShowArchived(next === "archived");
+    if (next !== "archived") setLayout(next);
+  };
   const latest = useRef(board);
   latest.current = board;
   /** Saves in flight per card, so an older answer does not undo a newer change made in the list. */
@@ -143,7 +163,7 @@ function BoardView({
   /** The next page of one lane, from the cards already loaded. Rejects (so the lane shows Retry) when it fails. */
   const loadMore = async (laneId: string) => {
     const offset = latest.current.cards.filter((c) => c.laneId === laneId).length;
-    const page = await api.projects.laneCards(laneId, offset, PER_LANE);
+    const page = await api.projects.laneCards(laneId, offset, MORE_PER_LANE);
     setBoard((b) => mergePage(b, laneId, page));
   };
 
@@ -242,14 +262,23 @@ function BoardView({
     void moveCard(cardId, laneId, index);
   };
 
-  const addCard = async (laneId: string, title: string) => {
-    const card = await api.projects.createCard(board.id, { laneId, title });
+  const startAdding = (laneId?: string) => setCardForm({ card: null, laneId });
+
+  /** A card the form just added: on the board (unless its lane still has cards to load), and a toast to open it. */
+  const insertCard = (card: CardSummary, problem?: string) => {
+    const laneId = card.laneId;
     // A lane with cards still to load keeps the new card (the last in the lane) out of view until they load, so the order stays right.
     const hidden = laneRemaining(latest.current, laneId) > 0;
     setBoard((b) => ({ ...b, cards: hidden ? b.cards : [...b.cards, card], laneTotals: bumpTotal(b.laneTotals, laneId, 1) }));
-    if (hidden) toast({ title: `Added ${card.ref}`, description: "It is at the end of the lane. Load more cards to see it." });
-    if (filtering && !matchesFilters(card, filters)) {
-      toast({ title: `Added ${card.ref}`, description: "Your filters hide it. Clear them to see the card." });
+    const open = { label: "Open card", onClick: () => openCard(card.id) };
+    if (problem) {
+      toast({ tone: "attention", title: `Added ${card.ref}, but not every detail was saved`, description: `${problem} Open the card to add them.`, action: open });
+    } else if (hidden) {
+      toast({ tone: "success", title: `Added ${card.ref}`, description: "It is at the end of the lane. Load more cards to see it.", action: open });
+    } else if (filtering && !matchesFilters(card, filters)) {
+      toast({ tone: "success", title: `Added ${card.ref}`, description: "Your filters hide it. Clear them to see the card.", action: open });
+    } else {
+      toast({ tone: "success", title: `Added ${card.ref}`, description: card.title, action: open });
     }
   };
 
@@ -259,6 +288,7 @@ function BoardView({
     setBoard((b) => ({ ...b, cards: b.cards.filter((c) => c.id !== card.id), laneTotals: bumpTotal(b.laneTotals, card.laneId, -1) }));
     try {
       await api.projects.archiveCard(card.id);
+      setArchivedVersion((v) => v + 1);
       toast({
         title: "Card archived",
         description: `${card.ref} ${card.title}`,
@@ -273,6 +303,7 @@ function BoardView({
   const restoreCard = async (card: CardSummary) => {
     try {
       await api.projects.restoreCard(card.id);
+      setArchivedVersion((v) => v + 1);
       const fresh = await api.projects.board(board.id, PER_LANE);
       setBoard(fresh);
       toast({ title: "Card restored", description: `${card.ref} is back on the board.` });
@@ -354,14 +385,15 @@ function BoardView({
           total={allTotal}
           actions={
             <>
-              <SegmentedControl<BoardLayout>
+              <SegmentedControl<BoardView>
                 label="View"
                 size="sm"
-                value={layout}
-                onValueChange={setLayout}
+                value={showArchived ? "archived" : layout}
+                onValueChange={changeView}
                 options={[
                   { value: "board", label: "Board", icon: Columns3 },
                   { value: "list", label: "List", icon: List },
+                  { value: "archived", label: "Archived", icon: Archive },
                 ]}
               />
               {canEdit ? <AddLane onAdd={addLane} /> : null}
@@ -374,7 +406,17 @@ function BoardView({
           </Alert>
         ) : null}
 
-        {layout === "list" ? (
+        {showArchived ? (
+          <ArchivedCards
+            board={board}
+            cards={archived}
+            matches={(card) => matchesFilters(card, filters)}
+            filtering={filtering}
+            canEdit={canEdit}
+            onOpen={openCard}
+            onRestore={restoreCard}
+          />
+        ) : layout === "list" ? (
           <BoardList
             board={board}
             cards={visible}
@@ -387,7 +429,7 @@ function BoardView({
             onCopyPrompt={(cardId) => void copyPrompt(cardId)}
             onSave={(card, input) => void saveCard(card, input)}
             onMove={(card, laneId) => void moveFromList(card, laneId)}
-            onAddCard={addCard}
+            onAddCard={(laneId) => startAdding(laneId)}
           />
         ) : (
           <div
@@ -413,7 +455,7 @@ function BoardView({
                     onOpenCard={openCard}
                     onCopyPrompt={(cardId) => void copyPrompt(cardId)}
                     selectedCardId={selected?.id}
-                    onAddCard={canEdit ? addCard : undefined}
+                    onAddCardClick={canEdit ? startAdding : undefined}
                     collapsed={collapsed[lane.id]}
                     onCollapsedChange={(value) => setCollapsed((c) => ({ ...c, [lane.id]: value }))}
                     actions={laneActions(i)}
@@ -436,13 +478,37 @@ function BoardView({
             if (card.archivedAt) return;
             if (latest.current.cards.some((c) => c.id === card.id)) replaceCard(card);
           }}
-          onMove={(cardId, laneId) => moveCard(cardId, laneId, board.cards.filter((c) => c.laneId === laneId && c.id !== cardId).length)}
+          onEdit={(card) => setCardForm({ card })}
+          latest={savedCard}
           onArchive={(card) => void archiveCard(card)}
           onRestore={async (card) => {
             await restoreCard(card);
           }}
         />
       ) : null}
+
+      <CardFormModal
+        open={cardForm !== null}
+        board={board}
+        card={cardForm?.card ?? null}
+        laneId={cardForm?.laneId}
+        onClose={() => setCardForm(null)}
+        onMove={(cardId, laneId) => moveCard(cardId, laneId, latest.current.cards.filter((c) => c.laneId === laneId && c.id !== cardId).length)}
+        onSaved={(saved, mode, problem) => {
+          setCardForm(null);
+          if (mode === "added") {
+            insertCard(summaryOf(saved), problem);
+            return;
+          }
+          if (latest.current.cards.some((c) => c.id === saved.id)) replaceCard(saved);
+          if ("description" in saved) setSavedCard(saved);
+          toast({ tone: "success", title: `Saved ${saved.ref}` });
+        }}
+        onArchive={(card) => {
+          setCardForm(null);
+          void archiveCard(card);
+        }}
+      />
 
       {laneDialog && dialogLane ? (
         <LaneDialog

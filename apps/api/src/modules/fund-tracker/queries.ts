@@ -1,6 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
 import type { EntityId, FundOpportunity } from "@big-brain/types";
-import { and, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
 import type { Context } from "hono";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
 import type { AppEnv } from "../../env";
@@ -13,8 +13,8 @@ export type OpportunityRow = typeof opp.$inferSelect;
 const STAGE_ORDER = ["found", "applying", "applied", "approved", "rejected"];
 
 /** Cards with owner, project and fund names, by stage then position (up to 4 queries). */
-export async function loadOpportunities(db: Db, c: Context<AppEnv>, where: SQL | undefined): Promise<FundOpportunity[]> {
-  const rows = await db.select().from(opp).where(and(isNull(opp.deletedAt), where)).all();
+export async function loadOpportunities(db: Db, c: Context<AppEnv>, where: SQL | undefined, options: { archived?: boolean } = {}): Promise<FundOpportunity[]> {
+  const rows = await db.select().from(opp).where(and(options.archived ? isNotNull(opp.deletedAt) : isNull(opp.deletedAt), where)).all();
   if (rows.length === 0) return [];
   const personIds = [...new Set(rows.flatMap((r) => [r.ownerId ?? "", ...(r.assigneeIds ?? [])]).filter(Boolean))];
   const refs = await loadPersonRefs(db, new URL(c.req.url).origin, personIds);
@@ -44,8 +44,13 @@ export async function loadOpportunities(db: Db, c: Context<AppEnv>, where: SQL |
       rejectionReason: r.rejectionReason,
       fund: funds.find((f) => f.id === r.fundId) ?? null,
       createdAt: new Date(r.createdAt).toISOString(),
+      ...(options.archived ? { archivedAt: r.deletedAt ? new Date(r.deletedAt).toISOString() : null } : {}),
     }))
-    .sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || a.position - b.position);
+    .sort((a, b) =>
+      options.archived
+        ? (b.archivedAt ?? "").localeCompare(a.archivedAt ?? "")
+        : STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || a.position - b.position,
+    );
 }
 
 export async function loadOpportunity(db: Db, c: Context<AppEnv>, id: string): Promise<FundOpportunity | undefined> {
