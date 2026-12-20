@@ -40,9 +40,9 @@ export const routes = {
   logBookPerson: (personId: string) => `/logbook/?person=${encodeURIComponent(personId)}`,
   finance: "/finance/",
   fund: homeRoutes.fund,
-  /** Superadmins: everything waiting for a decision or a payment (expense requests and leave). */
+  /** Superadmins: everything waiting for a decision or a payment (expense requests, leave and document requests). */
   approvals: "/approvals/",
-  approvalsTab: (tab: "approve" | "pay" | "leave" | "history") => (tab === "approve" ? "/approvals/" : `/approvals/?tab=${tab}`),
+  approvalsTab: (tab: "approve" | "pay" | "leave" | "documents" | "history") => (tab === "approve" ? "/approvals/" : `/approvals/?tab=${tab}`),
   /** An expense request, open on the Approvals page. */
   approvalExpense: (id: string) => `/approvals/?id=${encodeURIComponent(id)}`,
   /** A leave request, open on the Approvals page's Leave tab. */

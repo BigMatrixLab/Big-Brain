@@ -14,7 +14,7 @@ interface ShellContextValue {
   close: () => void;
   /**
    * Counts for the nav badges. Null until the first load, or when it failed. `approvals` is for Superadmins only:
-   * expense requests to approve or to pay, and leave to decide.
+   * expense requests to approve or to pay, leave and document requests to decide.
    */
   unread: { notifications: number | null; chat: number | null; approvals: number | null };
   /** Loads the counts again (after marking notifications read, for example). */
@@ -70,14 +70,16 @@ function useUnreadCounts(superadmin: boolean) {
   return { notifications, chat, approvals, refresh, setNotifications };
 }
 
-/** What waits for a Superadmin: expense requests to approve, approved ones to pay, and leave to decide. */
+/** What waits for a Superadmin: expense requests to approve, approved ones to pay, leave and document requests to decide. */
 export async function approvalsWaiting(): Promise<number> {
-  const [toApprove, toPay, leave] = await Promise.all([
+  const [toApprove, toPay, leave, documents] = await Promise.all([
     api.finance.allRequests({ status: "pending" }),
     api.finance.allRequests({ status: "approved" }),
     api.leave.listRequests({ status: "pending" }),
+    // A failed document count must not hide the others from the badge.
+    api.documents.requests({ status: "pending" }).catch(() => []),
   ]);
-  return toApprove.length + toPay.length + leave.filter((r) => r.status === "pending").length;
+  return toApprove.length + toPay.length + leave.filter((r) => r.status === "pending").length + documents.length;
 }
 
 export function ShellProvider({ children }: { children: ReactNode }) {

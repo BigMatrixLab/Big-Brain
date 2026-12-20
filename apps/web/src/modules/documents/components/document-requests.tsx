@@ -284,7 +284,8 @@ export function RequestsBanner({ requests, onIssue, onDeclined }: { requests: Do
   );
 }
 
-function DeclineRequestDialog({ request, onClose, onDeclined }: { request: DocumentRequest; onClose: () => void; onDeclined: () => void }) {
+/** Asks why, then declines the request; the person is told the reason. Used here and on the Approvals page. */
+export function DeclineRequestDialog({ request, onClose, onDeclined }: { request: DocumentRequest; onClose: () => void; onDeclined: () => void }) {
   const { toast } = useToast();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
