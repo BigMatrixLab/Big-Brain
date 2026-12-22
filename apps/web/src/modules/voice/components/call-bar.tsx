@@ -1,11 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { AudioLines, Ellipsis, Gauge, Hand, LogOut, Maximize, Megaphone, Mic, MicOff, Minimize, PhoneOff, ScreenShare, ScreenShareOff, Settings, Video, VideoOff } from "lucide-react";
+import { AudioLines, Ellipsis, Gauge, Hand, LogOut, Maximize, Megaphone, Mic, MicOff, Minimize, PhoneOff, PictureInPicture2, ScreenShare, ScreenShareOff, Settings, Video, VideoOff } from "lucide-react";
 import type { VoiceRoomState, VoiceRoomSummary } from "@big-brain/types";
 import { Menu, cx, useToast, type MenuEntry } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { SHARE_RESOLUTIONS } from "../lib/media";
+import { openOrbPip, pipSupported } from "../lib/pip";
+import { isTouchDevice } from "../lib/wake-lock";
 import { roomSettingsItems, useRoomSave } from "./room-extras";
 import { useStageAction } from "./voice-stage";
 import { useVoice } from "./voice-provider";
@@ -49,6 +51,7 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
   const lounge = room?.kind === "lounge";
   const raised = lounge && (room?.hands ?? []).some((h) => h.userId === myId);
   const micBlocked = snap.muted && !engine.canTalk();
+  const floatable = isTouchDevice() && pipSupported();
 
   const more: MenuEntry[] = [
     { kind: "checkbox", id: "grid", label: "Grid view", description: "Everyone the same size. Off: the speaker large.", checked: view === "grid", onSelect: () => onView(view === "grid" ? "speaker" : "grid") },
@@ -66,6 +69,21 @@ export function CallBar({ room, myId, canModerate, summary, onSummary, view, onV
         ] as MenuEntry[])
       : []),
     { id: "full", label: full ? "Exit full screen" : "Full screen", icon: full ? Minimize : Maximize, onSelect: onFull },
+    // Phones: the call orb in a floating window, so you can use other apps and stay heard (Android) or see the call.
+    ...(floatable
+      ? [
+          {
+            id: "float",
+            label: "Float the call",
+            description: "A small orb over your other apps while you are in the call",
+            icon: PictureInPicture2,
+            onSelect: () =>
+              void openOrbPip().then((ok) => {
+                if (!ok) toast({ tone: "danger", title: "This browser did not let the call float. Allow picture in picture for it in your phone's settings." });
+              }),
+          } as MenuEntry,
+        ]
+      : []),
     // Your share's quality: applies to the share running now, or to your next one.
     { kind: "separator", id: "sep-quality" },
     { kind: "group", id: "quality", label: live ? "Share quality" : "Share quality, for your next share" },

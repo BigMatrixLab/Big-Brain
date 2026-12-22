@@ -12,8 +12,8 @@ import { MockTransport } from "./mock-transport";
 import { Playback } from "./playback";
 import { dropFromPresence } from "./presence";
 import { clearResume, saveResume } from "./resume";
-import { enterPip, pickPipTrack } from "./pip";
-import { holdScreenAwake } from "./wake-lock";
+import { closeOrbPip, enterPip, openOrbPip, pickPipTrack } from "./pip";
+import { holdScreenAwake, isTouchDevice } from "./wake-lock";
 import { diffPlans, myDevice, planTracks, type PlannedTrack } from "./plan";
 import { clipSoundId, parseClipSoundId, shouldSkipClip } from "./clip-sound";
 import { getPrefs, subscribePrefs, volumeFor } from "./prefs";
@@ -223,6 +223,8 @@ export class VoiceEngine {
       this.stopBackground = keepCallAlive({
         title: "In a call",
         onReturn: () => {
+          // Back in the app: the floating orb is not needed while the page is on screen.
+          void closeOrbPip();
           void this.micOnReturn();
           this.playback.revive();
           this.cameBack();
@@ -230,8 +232,9 @@ export class VoiceEngine {
         onHide: () => this.pageHidden(),
         onToggleMic: () => this.setMuted(!this.snap.muted),
         onHangUp: () => void this.leave(),
-        // Leaving the tab with a share on screen floats it, as Meet and Discord do.
-        onEnterPip: () => void enterPip(pickPipTrack(this.snap)),
+        // Leaving the tab with a share on screen floats it, as Meet and Discord do. On a phone, with no share, the
+        // call orb floats instead, which also keeps the microphone going on Android.
+        onEnterPip: () => void enterPip(pickPipTrack(this.snap), isTouchDevice()),
       });
       saveResume({ roomId, muted: this.snap.muted, leftAt: null });
       if (options.camera) await this.setCamera(true);
@@ -334,6 +337,8 @@ export class VoiceEngine {
   private pageHidden(): void {
     this.markAway();
     this.send({ type: "away", away: true });
+    // A phone: float the call orb if the browser lets us now (Chrome's own "enterpictureinpicture" may also ask).
+    if (isTouchDevice() && !this.snap.screen && this.snap.watching.length === 0) void openOrbPip();
   }
 
   /** Note the room for this tab, without leaving it. A reload of the page then rejoins. */
