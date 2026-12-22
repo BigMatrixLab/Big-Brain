@@ -40,13 +40,6 @@ export function clampPoint(p: Point, size: Size, view: Size, margin = FLOAT_MARG
   };
 }
 
-/** After a drop: the box slides to the nearer side edge, like a chat head. */
-export function snapToEdge(p: Point, size: Size, view: Size, margin = FLOAT_MARGIN): Point {
-  const inside = clampPoint(p, size, view, margin);
-  const centre = inside.x + size.w / 2;
-  return { x: centre < view.w / 2 ? margin : view.w - size.w - margin, y: inside.y };
-}
-
 /** Moves by an arrow key; null for any other key. */
 export function nudge(p: Point, key: string, big: boolean): Point | null {
   const step = big ? KEY_STEP_BIG : KEY_STEP;

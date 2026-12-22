@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, nudge, parseFloatState, snapToEdge } from "./float-position";
+import { clampPoint, DEFAULT_FLOAT, nudge, parseFloatState } from "./float-position";
 
 const view = { w: 1000, h: 700 };
 const card = { w: 272, h: 130 };
@@ -16,21 +16,6 @@ describe("clampPoint", () => {
 
   it("puts a box bigger than the window at the margin", () => {
     expect(clampPoint({ x: 50, y: 50 }, { w: 2000, h: 2000 }, view)).toEqual({ x: 8, y: 8 });
-  });
-});
-
-describe("snapToEdge", () => {
-  const bubble = { w: BUBBLE_SIZE, h: BUBBLE_SIZE };
-  it("slides to the left edge from the left half", () => {
-    expect(snapToEdge({ x: 300, y: 120 }, bubble, view)).toEqual({ x: 8, y: 120 });
-  });
-
-  it("slides to the right edge from the right half", () => {
-    expect(snapToEdge({ x: 700, y: 120 }, bubble, view)).toEqual({ x: 1000 - BUBBLE_SIZE - 8, y: 120 });
-  });
-
-  it("also keeps it inside vertically", () => {
-    expect(snapToEdge({ x: 700, y: 5000 }, bubble, view)).toEqual({ x: 1000 - BUBBLE_SIZE - 8, y: 700 - BUBBLE_SIZE - 8 });
   });
 });
 

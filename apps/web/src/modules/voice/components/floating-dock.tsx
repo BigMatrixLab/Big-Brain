@@ -5,12 +5,12 @@ import { GripHorizontal, Mic, MicOff, Minimize2 } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import VoiceOrb from "@/components/ui/voice-orb";
 import { levelStrength } from "../lib/wave";
-import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, FLOAT_KEY, nudge, parseFloatState, snapToEdge, type FloatState, type Point } from "../lib/float-position";
+import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, FLOAT_KEY, nudge, parseFloatState, type FloatState, type Point } from "../lib/float-position";
 
 /*
  * The meeting card when the sidebar is folded to a rail: free to move around the window (drag the grip, or focus it
- * and use the arrow keys), and it can shrink to a bubble, like a chat head. The bubble moves too and slides to the
- * nearer side edge when dropped. Where it sits is remembered in this browser. The docked card in the full sidebar
+ * and use the arrow keys), and it can shrink to a bubble, like a chat head. The bubble moves too and stays where it
+ * is dropped. Where it sits is remembered in this browser. The docked card in the full sidebar
  * does not move.
  */
 
@@ -123,7 +123,8 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
     const d = drag.current;
     drag.current = null;
     if (!d || d.id !== event.pointerId) return;
-    if (d.moved && live) setFloat({ ...float, pos: bubble ? snapToEdge(live, sizeOf(), view()) : live });
+    // It stays where it is dropped (kept inside the window while dragging).
+    if (d.moved && live) setFloat({ ...float, pos: live });
     setLive(null);
     // A click that did not move the bubble opens the card again (handled by onClick through `moved`).
     if (d.moved) suppressClick.current = true;
@@ -171,7 +172,7 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
         >
           {/* The voice orb, in the theme's primary colour: speaks with your voice, listens when someone else talks. */}
           <span className="bb-vc-bubble__orb" aria-hidden>
-            <VoiceOrb state={talking || hearing ? "speaking" : "idle"} level={talking ? voice : hearing ? speechLike : undefined} source={talking ? micNode : undefined} particles={2600} />
+            <VoiceOrb state={talking || hearing ? "speaking" : "idle"} level={talking ? voice : hearing ? speechLike : undefined} source={talking ? micNode : undefined} particles={12000} />
           </span>
         </button>
         {/* Outside the main button (a button cannot hold a button): mute or unmute without opening the card. */}
