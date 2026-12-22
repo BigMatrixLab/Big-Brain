@@ -491,6 +491,19 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 
 /* Full screen: the meeting (and its chat) cover the app; menus still open above it */
 .bb-vc-split.is-full { position: fixed; inset: 0; z-index: 55; background: var(--bg, var(--surface)); }
+/* A phone turned sideways while in a meeting: only the meeting, edge to edge, clear of the notch and the home bar.
+   (Its width passes the tablet breakpoint, so the sidebar and chat list would otherwise come back.) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  .bb-vc-split:has(> .bb-vc-room.is-joined) {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--bg, var(--surface));
+  }
+  .bb-vc-split:has(> .bb-vc-room.is-joined) .bb-vc-room__foot { min-height: 56px; padding: 4px 12px 8px; }
+  .bb-vc-split:has(> .bb-vc-room.is-joined) .bb-vc-corner { display: none; }
+}
 
 /* Phones: inside the meeting its own bar has the controls, so the floating call capsule steps aside. */
 :root:has(.bb-vc-room.is-joined) .bb-vc-dock--phone { display: none; }
