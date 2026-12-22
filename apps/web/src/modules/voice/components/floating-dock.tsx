@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { GripVertical, Mic, MicOff, Minimize } from "lucide-react";
+import { GripHorizontal, Mic, MicOff, Minimize2 } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import { barScale, levelStrength, WAVE_BARS } from "../lib/wave";
 import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, FLOAT_KEY, nudge, parseFloatState, snapToEdge, type FloatState, type Point } from "../lib/float-position";
@@ -213,10 +213,10 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
           onPointerCancel={up}
           onKeyDown={onKeys}
         >
-          <GripVertical className="bb-ico" aria-hidden />
+          <GripHorizontal className="bb-ico" aria-hidden />
         </button>
         <button type="button" className="bb-vc-dock__min" aria-label="Minimize to a bubble" title="Minimize" onClick={() => setFloat({ ...float, mode: "bubble" })}>
-          <Minimize className="bb-ico" aria-hidden />
+          <Minimize2 className="bb-ico" aria-hidden />
         </button>
       </div>
       {children}
