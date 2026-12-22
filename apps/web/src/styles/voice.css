@@ -502,8 +502,10 @@ button.bb-vc-mi:focus-visible { outline: none; box-shadow: var(--ring-focus); }
     background: var(--bg, var(--surface));
   }
   .bb-vc-split:has(> .bb-vc-room.is-joined) .bb-vc-room__foot { min-height: 56px; padding: 4px 12px 8px; }
-  .bb-vc-split:has(> .bb-vc-room.is-joined) .bb-vc-corner { display: none; }
 }
+/* A share on its own, full screen: black around it, the picture as large as it fits. */
+.bb-vc-ws:fullscreen { width: 100vw; height: 100vh; max-width: none; max-height: none; border-radius: 0; clip-path: none !important; background: #000; }
+.bb-vc-ws:fullscreen .bb-vc-ws__media, .bb-vc-ws:fullscreen video { width: 100%; height: 100%; object-fit: contain; }
 
 /* Phones: inside the meeting its own bar has the controls, so the floating call capsule steps aside. */
 :root:has(.bb-vc-room.is-joined) .bb-vc-dock--phone { display: none; }

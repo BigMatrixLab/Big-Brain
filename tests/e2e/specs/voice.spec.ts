@@ -94,6 +94,12 @@ test.describe("Voice rooms", () => {
     const room = await main(page).getByRole("region", { name: /^Meeting room/ }).boundingBox();
     const box = await share.boundingBox();
     expect(room && box ? box.x >= room.x && box.x + box.width <= room.x + room.width + 1 : false).toBe(true);
+    // The share alone, full screen, and back.
+    await share.getByRole("button", { name: "Full screen, Tahmina Akter's screen" }).click();
+    await expect(share.getByRole("button", { name: "Exit full screen, Tahmina Akter's screen" })).toBeVisible();
+    expect(await page.evaluate(() => document.fullscreenElement?.getAttribute("aria-label"))).toBe("Tahmina Akter's screen, live");
+    await share.getByRole("button", { name: "Exit full screen, Tahmina Akter's screen" }).click();
+    await expect(share.getByRole("button", { name: "Full screen, Tahmina Akter's screen" })).toBeVisible();
     // Everyone else is behind the notch on the right edge; it opens as a fan of cards.
     await watching.getByRole("button", { name: "Everyone in the meeting, 4" }).click();
     await expect(watching.getByRole("list", { name: "Everyone in the meeting" }).getByRole("listitem")).toHaveCount(4);
