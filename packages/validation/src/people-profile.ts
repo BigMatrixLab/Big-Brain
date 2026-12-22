@@ -6,6 +6,15 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-04.
 const id = z.string().min(1).max(100);
 
 export const personProfileEditBody = z.object({
+  /** The sign-in email. Lowercased, as sign-in looks it up exactly. */
+  email: z
+    .string({ error: "Enter a work email, such as name@big-matrix.com." })
+    .trim()
+    .toLowerCase()
+    .min(1, "Enter a work email, such as name@big-matrix.com.")
+    .max(320, "Keep the email to 320 characters or fewer.")
+    .email("Enter a work email, such as name@big-matrix.com.")
+    .optional(),
   name: z.string().optional(),
   phone: z.string().optional(),
   title: z.string().optional(),

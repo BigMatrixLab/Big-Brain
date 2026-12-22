@@ -139,6 +139,16 @@ describe("Superadmin edit profile", () => {
     await api.people.editProfile(NADIA, { title: "Senior Research Assistant" });
     expect((await api.audit.list({ action: "person.profile_edited" })).items).toHaveLength(1);
   });
+
+  it("changes someone's sign-in email: checked, lowercased, refused when taken, audited", async () => {
+    as(TANVIR);
+    const others = await api.people.get(RAFI);
+    await expect(api.people.editProfile(NADIA, { email: "nope" })).rejects.toMatchObject({ code: "invalid_input", details: { field: "email" } });
+    await expect(api.people.editProfile(NADIA, { email: others.email.toUpperCase() })).rejects.toMatchObject({ code: "conflict", details: { field: "email" } });
+    const edited = await api.people.editProfile(NADIA, { email: " Nadia.New@Big-Matrix.com " });
+    expect(edited.email).toBe("nadia.new@big-matrix.com");
+    expect((await api.audit.list({ action: "person.email_changed" })).items).toHaveLength(1);
+  });
 });
 
 describe("offboarding", () => {

@@ -148,9 +148,9 @@ export function GuestMeetingDialog({ open, onClose, onCreated, onOpenRoom }: Gue
         {draft.timed ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DateField label="Start date" value={draft.startDate} onValueChange={(v) => set("startDate", v)} error={errors.startDate} />
-            <DateField label="Start time (Dhaka)" type="time" value={draft.startTime} onValueChange={(v) => set("startTime", v)} error={errors.startTime} />
+            <DateField label="Start time (BST)" type="time" value={draft.startTime} onValueChange={(v) => set("startTime", v)} error={errors.startTime} />
             <DateField label="End date" value={draft.endDate} onValueChange={(v) => set("endDate", v)} error={errors.endDate} />
-            <DateField label="End time (Dhaka)" type="time" value={draft.endTime} onValueChange={(v) => set("endTime", v)} error={errors.endTime} />
+            <DateField label="End time (BST)" type="time" value={draft.endTime} onValueChange={(v) => set("endTime", v)} error={errors.endTime} />
             <p className="bb-muted m-0 type-meta sm:col-span-2">Guests can come in 10 minutes before the start. The meeting closes for everyone at the end time, with a warning 5 minutes before.</p>
           </div>
         ) : (

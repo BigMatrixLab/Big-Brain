@@ -72,7 +72,7 @@ describe("audit log", () => {
     expect(before.total).toBe(0);
     const { csv } = await json<{ csv: string }>("GET", "/api/v1/audit-log/export?action=person.invited", { as: "usr_tanvir" });
     const lines = csv.split("\n");
-    expect(lines[0]).toBe("Time (Dhaka),Actor,Action,Target,Details,IP,Device");
+    expect(lines[0]).toBe("Time,Actor,Action,Target,Details,IP,Device");
     expect(lines).toHaveLength(4);
     expect(lines[1]).toContain("person.invited");
 

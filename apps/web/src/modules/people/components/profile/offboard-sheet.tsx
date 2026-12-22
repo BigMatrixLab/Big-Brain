@@ -40,7 +40,7 @@ function Done({ result, first, onClose }: { result: OffboardResult; first: strin
   return (
     <div className="flex flex-col gap-4 p-4">
       <Alert tone="success" icon={CircleCheck} title={result.deactivatedNow ? `${first} was deactivated` : `${first} will be deactivated on ${formatDayKey(result.scheduledFor ?? "")}`}>
-        {result.deactivatedNow ? "Signed out everywhere. Their work stays." : "They are signed out at 18:00 Dhaka time that day. You can cancel it from their page."}
+        {result.deactivatedNow ? "Signed out everywhere. Their work stays." : "They are signed out at 6:00 PM BST that day. You can cancel it from their page."}
       </Alert>
       <Summary title="Handed over" lines={result.handedOver} empty="Nothing was handed over." />
       <Summary title="Skipped" lines={result.skipped} empty="Nothing was skipped." />

@@ -40,7 +40,8 @@ export function SidebarClock({ compact, className }: { compact?: boolean; classN
   const now = useMinuteClock();
   const classes = cx("bb-sidebar__clock", compact && "bb-sidebar__clock--compact", className);
   if (!now) return <div className={classes} aria-hidden />;
-  const time = formatTime(now);
+  // The zone has its own place on the clock, so the time itself is bare.
+  const time = formatTime(now, { zone: false });
   const { face, period } = splitTime(time);
   const zone = timeZoneLabel(now);
   const date = formatDate(now);

@@ -99,7 +99,7 @@ export default function MeetingsPage() {
     <>
       <PageHeader
         title="Meetings"
-        description="Meetings you are invited to or organise. Times are Dhaka time."
+        description="Meetings you are invited to or organise."
         actions={
           <>
             {/* Only Admins and Superadmins make meetings and guest links; everyone else joins what they are invited to. */}

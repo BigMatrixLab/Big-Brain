@@ -78,8 +78,8 @@ export function invalid(message: string, details: Record<string, unknown> = {}):
   throw new ApiError("invalid_input", message, 400, details);
 }
 
-export function conflict(message: string): never {
-  throw new ApiError("conflict", message, 409);
+export function conflict(message: string, details: Record<string, unknown> = {}): never {
+  throw new ApiError("conflict", message, 409, details);
 }
 
 /** Random id with a prefix, like the API's ids. */

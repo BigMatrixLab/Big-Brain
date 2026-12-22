@@ -28,7 +28,8 @@ export interface FloatState {
   pos: Point | null;
 }
 
-export const DEFAULT_FLOAT: FloatState = { mode: "card", pos: null };
+/** Away from the meeting page the call shows as the orb first; a click on it opens the card. */
+export const DEFAULT_FLOAT: FloatState = { mode: "bubble", pos: null };
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
@@ -56,7 +57,7 @@ export function parseFloatState(raw: string | null | undefined): FloatState {
   if (!raw) return DEFAULT_FLOAT;
   try {
     const data = JSON.parse(raw) as { mode?: unknown; pos?: { x?: unknown; y?: unknown } | null };
-    const mode: FloatMode = data.mode === "bubble" ? "bubble" : "card";
+    const mode: FloatMode = data.mode === "card" ? "card" : "bubble";
     const pos = data.pos && Number.isFinite(data.pos.x) && Number.isFinite(data.pos.y) ? { x: Number(data.pos.x), y: Number(data.pos.y) } : null;
     return { mode, pos };
   } catch {

@@ -87,7 +87,7 @@ export function StatusBanner({ person, scheduled, canAct, onChanged }: StatusBan
           ) : undefined
         }
       >
-        {first} is signed out at 18:00 Dhaka time that day. Everything handed over already stays handed over.
+        {first} is signed out at 6:00 PM BST that day. Everything handed over already stays handed over.
         {cancelling.error ? ` ${cancelling.error.message}` : ""}
       </Alert>
     );

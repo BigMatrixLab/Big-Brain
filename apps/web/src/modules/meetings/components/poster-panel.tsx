@@ -18,7 +18,7 @@ export function PosterPanel({ meetingId, title, start }: { meetingId: string; ti
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const brief = posterBrief({ title, when: `${formatDateTime(start)}, Dhaka time` });
+  const brief = posterBrief({ title, when: formatDateTime(start) });
 
   useEffect(() => {
     let live = true;

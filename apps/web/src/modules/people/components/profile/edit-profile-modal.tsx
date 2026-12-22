@@ -17,18 +17,22 @@ const MAX_PHOTO = 12 * 1024 * 1024;
 
 interface Draft {
   name: string;
+  email: string;
   title: string;
   phone: string;
 }
 type Field = keyof Draft;
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function problem(field: Field, value: string): string | undefined {
   if (field === "name" && !value.trim()) return "Enter the name as colleagues should see it.";
+  if (field === "email" && !EMAIL.test(value.trim())) return "Enter a work email, such as name@big-matrix.com.";
   if (field === "phone" && value.trim() && !PHONE.test(value.trim())) return "Enter digits only, such as +880 1712 345678.";
   return undefined;
 }
 
-const draftOf = (p: Person): Draft => ({ name: p.name, title: p.title ?? "", phone: p.phone ?? "" });
+const draftOf = (p: Person): Draft => ({ name: p.name, email: p.email, title: p.title ?? "", phone: p.phone ?? "" });
 
 export interface EditProfileModalProps {
   open: boolean;
@@ -47,7 +51,15 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
   const [photoRow, setPhotoRow] = useState<FileDropItem | null>(null);
   const [photoUrl, setPhotoUrl] = useState(person.avatarUrl);
   const [cropping, setCropping] = useState<File | null>(null);
-  const [save, saving] = useAction((d: Draft) => api.people.editProfile(person.id, { name: d.name.trim(), title: d.title.trim(), phone: d.phone.trim() }));
+  const [save, saving] = useAction((d: Draft) => {
+    const email = d.email.trim().toLowerCase();
+    return api.people.editProfile(person.id, {
+      name: d.name.trim(),
+      title: d.title.trim(),
+      phone: d.phone.trim(),
+      ...(email !== person.email.toLowerCase() ? { email } : {}),
+    });
+  });
   const [upload, uploading] = useAction((file: File | null) => api.people.setPersonAvatar(person.id, file));
 
   useEffect(() => {
@@ -70,14 +82,15 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const found = { name: problem("name", draft.name), phone: problem("phone", draft.phone) };
+    const found = { name: problem("name", draft.name), email: problem("email", draft.email), phone: problem("phone", draft.phone) };
     setErrors(found);
-    if (found.name || found.phone) return;
+    if (found.name || found.email || found.phone) return;
     const next = await save(draft);
     if (!next) return;
     onSaved();
     onClose();
-    toast({ title: `${first}'s profile saved` });
+    const emailChanged = next.email !== person.email;
+    toast({ title: `${first}'s profile saved`, ...(emailChanged ? { description: `${first} now signs in with ${next.email}.` } : {}) });
   };
 
   const choosePhoto = async (files: File[]) => {
@@ -173,16 +186,26 @@ export function EditProfileModal({ open, person, onClose, onSaved }: EditProfile
           onBlur={() => blur("name")}
           error={errors.name ?? (serverField === "name" ? saving.error?.message : undefined)}
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField label="Title" optional placeholder="Lead Developer" value={draft.title} maxLength={80} onValueChange={(v) => change("title", v)} error={serverField === "title" ? saving.error?.message : undefined} />
-          <PhoneField
-            optional
-            value={draft.phone}
-            onValueChange={(v) => change("phone", v)}
-            onBlur={() => blur("phone")}
-            error={errors.phone ?? (serverField === "phone" ? saving.error?.message : undefined)}
-          />
-        </div>
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="off"
+          hint={person.status === "invited" ? "Their invite link keeps working. A resent invite goes to this address." : "This is how they sign in. Both the old and new address get a notice."}
+          value={draft.email}
+          maxLength={320}
+          onValueChange={(v) => change("email", v)}
+          onBlur={() => blur("email")}
+          error={errors.email ?? (serverField === "email" ? saving.error?.message : undefined)}
+        />
+        {/* One field per row: side by side, the phone number had no room next to its country picker. */}
+        <TextField label="Title" optional placeholder="Lead Developer" value={draft.title} maxLength={80} onValueChange={(v) => change("title", v)} error={serverField === "title" ? saving.error?.message : undefined} />
+        <PhoneField
+          optional
+          value={draft.phone}
+          onValueChange={(v) => change("phone", v)}
+          onBlur={() => blur("phone")}
+          error={errors.phone ?? (serverField === "phone" ? saving.error?.message : undefined)}
+        />
       </form>
     </Modal>
     <PhotoCropDialog

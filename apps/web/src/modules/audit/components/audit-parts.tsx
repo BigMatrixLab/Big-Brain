@@ -46,7 +46,7 @@ export function auditColumns(): TableColumn<AuditEntry>[] {
   return [
     {
       id: "time",
-      header: "Time (Dhaka)",
+      header: "Time",
       cell: (e) => (
         <time dateTime={e.at} className="flex flex-col whitespace-nowrap" title={formatRelative(e.at)}>
           <span>{formatDate(e.at)}</span>

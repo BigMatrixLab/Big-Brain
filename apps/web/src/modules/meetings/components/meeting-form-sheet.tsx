@@ -181,7 +181,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
 
   const today = dhakaDayKey(Date.now());
   // The form is in Dhaka time. Somebody reading times in another zone also sees what it is for them; in Dhaka there is nothing to add.
-  const yourTime = times && !displayIsDhaka(times.start) ? { zone: timeZoneLabel(times.start), day: formatShortDate(times.start), range: formatTime(times.start) } : null;
+  const yourTime = times && !displayIsDhaka(times.start) ? { day: formatShortDate(times.start), range: formatTime(times.start) } : null;
   const projectOptions = [
     ...(options.canCreateWithoutProject || (editing && !meeting?.project) ? [{ value: "", label: "No project (company-wide)" }] : []),
     ...(editing && meeting?.project && !creatable.some((p) => p.id === meeting.project?.id)
@@ -254,7 +254,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
         />
 
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="bb-label mb-2 p-0">When (Dhaka time)</legend>
+          <legend className="bb-label mb-2 p-0">When</legend>
           <div className="grid grid-cols-2 gap-3">
             <DateField
               id={FIELD_IDS.date}
@@ -268,7 +268,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
             <DateField
               id={FIELD_IDS.startTime}
               type="time"
-              label="Start"
+              label="Start (BST)"
               value={draft.startTime}
               error={errors.startTime}
               onValueChange={(v) => set("startTime", v)}
@@ -277,7 +277,7 @@ function MeetingForm({ onClose, options, meeting, projectId, inviteeIds, notice,
           </div>
           {yourTime ? (
             <Note size="ui" icon={Globe}>
-              Your time ({yourTime.zone}): {yourTime.day}, {yourTime.range}
+              Your time: {yourTime.day}, {yourTime.range}
             </Note>
           ) : null}
         </fieldset>

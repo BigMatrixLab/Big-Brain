@@ -6,6 +6,7 @@ import {
   displayToUtc,
   formatClock,
   formatDate,
+  formatDateTime,
   formatDayKey,
   formatHour,
   formatRelative,
@@ -14,7 +15,9 @@ import {
   formatTime24,
   formatTimeRange,
   setDisplayTimeZone,
+  timeParts,
   timeZoneLabel,
+  zoneAbbreviation,
 } from "./time";
 import { isLate, logWeekDays, logWeekFor, logWeekNumber, shiftLogWeek } from "./log-book";
 
@@ -23,7 +26,10 @@ describe("Dhaka formatting", () => {
     // 2026-11-19 20:30 UTC is Fri 20 Nov 02:30 in Dhaka.
     const at = "2026-11-19T20:30:00Z";
     expect(formatDate(at)).toBe("Fri 20 Nov 2026");
-    expect(formatTime(at)).toBe("2:30 AM");
+    expect(formatTime(at)).toBe("2:30 AM BST");
+    expect(formatTime(at, { zone: false })).toBe("2:30 AM");
+    expect(formatDateTime(at)).toBe("Fri 20 Nov 2026, 2:30 AM BST");
+    expect(timeParts(at)).toEqual({ clock: "2:30", period: "AM", zone: "BST" });
     expect(formatTime24(at)).toBe("02:30");
     expect(dhakaDayKey(at)).toBe("2026-11-20");
   });
@@ -35,18 +41,19 @@ describe("Dhaka formatting", () => {
     expect(formatHour(12)).toBe("12 PM");
     expect(formatHour(18)).toBe("6 PM");
     // 08:00 to 09:30 UTC is 2:00 to 3:30 PM Dhaka; 05:30 to 06:30 UTC is 11:30 AM to 12:30 PM.
-    expect(formatTimeRange("2026-11-18T08:00:00Z", "2026-11-18T09:30:00Z")).toBe("2:00 to 3:30 PM");
-    expect(formatTimeRange("2026-11-18T05:30:00Z", "2026-11-18T06:30:00Z")).toBe("11:30 AM to 12:30 PM");
+    expect(formatTimeRange("2026-11-18T08:00:00Z", "2026-11-18T09:30:00Z")).toBe("2:00 to 3:30 PM BST");
+    expect(formatTimeRange("2026-11-18T05:30:00Z", "2026-11-18T06:30:00Z")).toBe("11:30 AM to 12:30 PM BST");
+    expect(formatTimeRange("2026-11-18T08:00:00Z", "2026-11-18T09:30:00Z", { zone: false })).toBe("2:00 to 3:30 PM");
   });
   it("shows times in the display time zone and keeps rules in Dhaka", () => {
     // 2026-11-19 20:30 UTC: Fri 02:30 in Dhaka, Thu 3:30 PM in New York (EST, UTC-5).
     const at = "2026-11-19T20:30:00Z";
     setDisplayTimeZone("America/New_York");
     try {
-      expect(formatTime(at)).toBe("3:30 PM");
+      expect(formatTime(at)).toBe("3:30 PM EST");
       expect(formatDate(at)).toBe("Thu 19 Nov 2026");
       expect(displayDayKey(at)).toBe("2026-11-19");
-      expect(timeZoneLabel(at)).toBe("GMT-5");
+      expect(timeZoneLabel(at)).toBe("EST");
       expect(displayToUtc(2026, 11, 19, 9).toISOString()).toBe("2026-11-19T14:00:00.000Z");
       // Rules and form values stay in Dhaka.
       expect(dhakaDayKey(at)).toBe("2026-11-20");
@@ -57,8 +64,23 @@ describe("Dhaka formatting", () => {
     } finally {
       setDisplayTimeZone(undefined);
     }
-    expect(formatTime(at)).toBe("2:30 AM");
-    expect(timeZoneLabel(at)).toBe("Dhaka");
+    expect(formatTime(at)).toBe("2:30 AM BST");
+    expect(timeZoneLabel(at)).toBe("BST");
+  });
+  it("names each zone the way people there say it, with daylight saving", () => {
+    const winter = "2026-01-15T12:00:00Z";
+    const summer = "2026-07-15T12:00:00Z";
+    expect(zoneAbbreviation("Asia/Dhaka", winter)).toBe("BST");
+    expect(zoneAbbreviation("Europe/Paris", winter)).toBe("CET");
+    expect(zoneAbbreviation("Europe/Paris", summer)).toBe("CEST");
+    expect(zoneAbbreviation("Europe/London", winter)).toBe("GMT");
+    // British Summer Time is named apart from Bangladesh Standard Time.
+    expect(zoneAbbreviation("Europe/London", summer)).toBe("BST (UK)");
+    expect(zoneAbbreviation("America/Los_Angeles", summer)).toBe("PDT");
+    expect(zoneAbbreviation("Asia/Kolkata", winter)).toBe("IST");
+    expect(zoneAbbreviation("Asia/Dubai", winter)).toBe("GST");
+    // No common name: the offset.
+    expect(zoneAbbreviation("Etc/GMT-4", winter)).toBe("GMT+4");
   });
   it("ignores unknown time zones", () => {
     setDisplayTimeZone("Not/AZone");

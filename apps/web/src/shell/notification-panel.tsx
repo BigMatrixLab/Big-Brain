@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, ChevronRight, CircleAlert, CircleCheck, RotateCcw, Settings } from "lucide-react";
 import type { Notification } from "@big-brain/types";
-import { formatTime } from "@big-brain/shared";
+import { timeParts } from "@big-brain/shared";
 import { Button, EmptyState, LoadingRegion, SegmentedControl, SkeletonItem, cx, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -177,13 +177,14 @@ function NotificationRow({ item, onOpen }: { item: Notification; onOpen: (item: 
   const Icon = meta.icon;
   const unread = item.readAt === null;
   const { actor, rest } = splitActor(item.title, item.actor?.name);
-  const time = formatTime(item.createdAt);
+  const time = timeParts(item.createdAt);
   const content = (
     <>
       <span className="bb-row__time bb-mono w-16 shrink-0 tabular-nums fui:w-[76px] standard:type-meta standard:pt-0.5 standard:text-text-muted">
         <time dateTime={item.createdAt}>
-          {time.slice(0, -3)}
-          <small> {time.slice(-2)}</small>
+          {time.clock}
+          <small> {time.period}</small>
+          <small className="block">{time.zone}</small>
         </time>
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

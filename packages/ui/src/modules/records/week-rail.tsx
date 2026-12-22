@@ -56,7 +56,7 @@ function dayIcon(day: LogDay): LucideIcon {
 
 function daySummary(day: LogDay): string {
   const words = [DAY_WORD[day.state]];
-  if (day.isDeadline) words.push("due 11:59 PM Dhaka time");
+  if (day.isDeadline) words.push("due 11:59 PM BST");
   return `, ${words.join(", ")}`;
 }
 
@@ -94,7 +94,7 @@ export function WeekRail({
   const nextNumber = logWeekNumber(shiftLogWeek(week, 1));
 
   const note = submitted
-    ? "Submitted · Dhaka time"
+    ? "Submitted · BST"
     : weekOver
       ? "Not submitted · You can still fill it in; it will be marked Late"
       : "Due Thu 11:59 PM, Dhaka · Reminder email Friday 10 AM if not submitted";

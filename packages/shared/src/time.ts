@@ -34,7 +34,6 @@ function makeFormatters(timeZone: string) {
       second: "numeric",
       hourCycle: "h23",
     }),
-    zoneName: new Intl.DateTimeFormat("en-GB", { timeZone, timeZoneName: "short" }),
   };
 }
 
@@ -80,11 +79,63 @@ export function displayIsDhaka(at: DateInput = Date.now()): boolean {
   return displayZone === DHAKA_TZ || zoneOffsetMs(displayZone, toDate(at).getTime()) === DHAKA_OFFSET_MS;
 }
 
-/** "Dhaka", or the display zone's short name ("GMT+1", "EST") elsewhere. */
+// Short zone names by language: en-GB knows Europe's (GMT, BST, CET, CEST, EET), en-US North America's (EST, PDT),
+// en-AU Australia's (AEST), en-IN India's (IST). The first that is a real name, not "GMT+6", wins.
+const NAME_LOCALES = ["en-GB", "en-US", "en-AU", "en-IN"] as const;
+const OFFSET_ONLY = /^(GMT|UTC)\s*[+\-−]/;
+const nameFormatters = new Map<string, Intl.DateTimeFormat>();
+const labelCache = new Map<string, string>();
+const DHAKA_ZONES = new Set([DHAKA_TZ, "Asia/Dacca"]);
+
+function shortZoneName(zone: string, locale: string, at: Date): string | undefined {
+  const key = `${locale}|${zone}`;
+  let fmt = nameFormatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "short" });
+    nameFormatters.set(key, fmt);
+  }
+  return fmt.formatToParts(at).find((p) => p.type === "timeZoneName")?.value;
+}
+
+/**
+ * The short name of a zone at an instant: "BST" for Bangladesh, "CET" or "CEST" for Paris, "EST" for New York,
+ * "IST" for India, else the offset ("GMT+4"). British Summer Time is "BST (UK)", so it is never read as Bangladesh.
+ */
+export function zoneAbbreviation(zone: string, at: DateInput = Date.now()): string {
+  const when = toDate(at);
+  // Zone names only change on the hour (daylight saving), so one lookup per zone per hour.
+  const key = `${zone}|${Math.floor(when.getTime() / 3_600_000)}`;
+  const known = labelCache.get(key);
+  if (known) return known;
+  let label: string;
+  if (DHAKA_ZONES.has(zone)) label = "BST";
+  else {
+    let first: string | undefined;
+    label = "";
+    for (const locale of NAME_LOCALES) {
+      const name = shortZoneName(zone, locale, when);
+      first ??= name;
+      if (name && !OFFSET_ONLY.test(name)) {
+        label = name;
+        break;
+      }
+    }
+    if (!label) label = (first ?? zone).replace("−", "-");
+    if (label === "BST") label = "BST (UK)";
+  }
+  if (labelCache.size > 500) labelCache.clear();
+  labelCache.set(key, label);
+  return label;
+}
+
+/** The display zone's short name ("BST", "CET", "EST"), shown after every time so nobody reads it in the wrong zone. */
 export function timeZoneLabel(at: DateInput = Date.now()): string {
-  if (displayIsDhaka(at)) return "Dhaka";
-  const name = displayFmt.zoneName.formatToParts(toDate(at)).find((p) => p.type === "timeZoneName")?.value;
-  return name ?? displayZone;
+  return zoneAbbreviation(displayZone, at);
+}
+
+/** Whether a time is shown with its zone ("2:05 PM BST", the default) or bare ("2:05 PM"), when the zone is shown beside it. */
+export interface TimeFormatOptions {
+  zone?: boolean;
 }
 
 function parts(fmt: Intl.DateTimeFormat, input: DateInput): Record<string, string> {
@@ -160,24 +211,32 @@ export function formatClock(hhmm: string): string {
   return `${h % 12 || 12}:${match[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
-/** "2:05 PM" in the display zone (12-hour). */
-export function formatTime(input: DateInput): string {
-  return formatClock(displayFmt.clock.format(toDate(input)));
+/** "2:05 PM BST" in the display zone (12-hour), with the zone's short name; `{ zone: false }` leaves it off. */
+export function formatTime(input: DateInput, options: TimeFormatOptions = {}): string {
+  const clock = formatClock(displayFmt.clock.format(toDate(input)));
+  return options.zone === false ? clock : `${clock} ${timeZoneLabel(input)}`;
+}
+
+/** "9:05", "AM" and "BST", for layouts that set the clock, AM/PM and the zone apart. Display zone. */
+export function timeParts(input: DateInput): { clock: string; period: string; zone: string } {
+  const bare = formatTime(input, { zone: false });
+  return { clock: bare.slice(0, -3), period: bare.slice(-2), zone: timeZoneLabel(input) };
 }
 
 /**
- * "2:00 to 3:30 PM" when both are in the same half of the day,
- * "11:30 AM to 12:30 PM" otherwise. Display zone.
+ * "2:00 to 3:30 PM BST" when both are in the same half of the day,
+ * "11:30 AM to 12:30 PM BST" otherwise. Display zone, named once at the end.
  */
-export function formatTimeRange(start: DateInput, end: DateInput): string {
-  const a = formatTime(start);
-  const b = formatTime(end);
-  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} to ${b}` : `${a} to ${b}`;
+export function formatTimeRange(start: DateInput, end: DateInput, options: TimeFormatOptions = {}): string {
+  const a = formatTime(start, { zone: false });
+  const b = formatTime(end, { zone: false });
+  const range = a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} to ${b}` : `${a} to ${b}`;
+  return options.zone === false ? range : `${range} ${timeZoneLabel(end)}`;
 }
 
-/** "Thu 20 Nov 2026, 2:05 PM". */
-export function formatDateTime(input: DateInput): string {
-  return `${formatDate(input)}, ${formatTime(input)}`;
+/** "Thu 20 Nov 2026, 2:05 PM BST". */
+export function formatDateTime(input: DateInput, options: TimeFormatOptions = {}): string {
+  return `${formatDate(input)}, ${formatTime(input, options)}`;
 }
 
 /** "Just now", "5 min ago", "3 h ago", "Yesterday", else the short date. Display zone. */

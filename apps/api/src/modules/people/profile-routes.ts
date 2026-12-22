@@ -13,10 +13,12 @@ import type {
   ProfileTab,
 } from "@big-brain/types";
 import { personProfileEditBody } from "@big-brain/validation";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
-import { forbidden } from "../../common/errors";
+import { conflict, forbidden } from "../../common/errors";
+import { kickDispatcher, outboxEmail } from "../../common/notify";
 import { getFile, FILE_LIMITS } from "../../common/files";
 import { apiOrigin } from "../../common/people";
 import { isSuperadmin } from "../../common/permissions";
@@ -168,11 +170,49 @@ routes.patch("/v1/users/:id/profile", async (c) => {
     }
     changed.push(input.avatarFileId === null ? "photo removed" : "photo");
   }
-  if (changed.length > 0) {
-    await db.batch([
-      db.update(schema.users).set({ ...set, updatedAt: Date.now() }).where(eq(schema.users.id, target.user.id)),
-      auditPerson(db, c, viewer, "person.profile_edited", target.user, `Changed ${changed.join(", ")}`),
-    ]);
+  // The sign-in email: its own audit line and notices, as for a Superadmin changing their own (PATCH /v1/me/email).
+  const oldEmail = target.user.email;
+  const email = input.email !== undefined && input.email !== oldEmail.toLowerCase() ? input.email : undefined;
+  if (email) {
+    const taken = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).get();
+    if (taken && taken.id !== target.user.id) conflict("Another account already uses that email address.", { field: "email" });
+  }
+  if (changed.length > 0 || email) {
+    const now = Date.now();
+    const items: BatchItem<"sqlite">[] = [];
+    if (changed.length > 0) items.push(auditPerson(db, c, viewer, "person.profile_edited", target.user, `Changed ${changed.join(", ")}`));
+    if (email) {
+      items.push(
+        // An open invite keeps working (it is a link, not an address), and a resend goes to the new address.
+        db
+          .update(schema.invites)
+          .set({ email })
+          .where(and(eq(schema.invites.userId, target.user.id), isNull(schema.invites.acceptedAt), isNull(schema.invites.revokedAt))),
+        auditPerson(db, c, viewer, "person.email_changed", target.user, `Email changed from ${oldEmail} to ${email}`),
+      );
+      // Someone with an account hears about it at both addresses; an invited person has not signed in yet.
+      if (target.user.status !== "invited") {
+        const who = target.user.id === viewer.id ? "You" : "A Superadmin";
+        items.push(
+          outboxEmail(
+            db,
+            oldEmail,
+            "Your Big-Matrix Ops sign-in email changed",
+            `Hi ${target.user.name},\n\n${who} changed the sign-in email for your Big-Matrix Ops account from ${oldEmail} to ${email}. Sign in with the new address from now on. If you did not expect this, tell a Superadmin now.\n`,
+            now,
+          ),
+          outboxEmail(
+            db,
+            email,
+            "This is now your Big-Matrix Ops sign-in email",
+            `Hi ${target.user.name},\n\nYour Big-Matrix Ops account now signs in with ${email} (it was ${oldEmail}). Your password stays the same.\n`,
+            now,
+          ),
+        );
+      }
+    }
+    await db.batch([db.update(schema.users).set({ ...set, ...(email ? { email } : {}), updatedAt: now }).where(eq(schema.users.id, target.user.id)), ...items]);
+    if (email) kickDispatcher(c.env, c.executionCtx);
   }
   return c.json(await loadAccount(db, apiOrigin(c), target.user.id));
 });

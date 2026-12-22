@@ -62,6 +62,20 @@ test.describe("Person hub", () => {
     await expect(main(page).getByText("Senior research assistant").first()).toBeVisible();
   });
 
+  test("a Superadmin changes someone's sign-in email, and cannot take one already in use", async ({ page }) => {
+    await page.goto(NADIA);
+    await page.getByRole("button", { name: "Edit profile" }).click();
+    const dialog = page.getByRole("dialog", { name: /Edit Nadia's profile/ });
+    const email = dialog.getByRole("textbox", { name: "Email" });
+    await email.fill("farhan@big-matrix.com");
+    await dialog.getByRole("button", { name: "Save profile" }).click();
+    await expect(dialog.getByText("Another account already uses that email address.")).toBeVisible();
+    await email.fill("Nadia.Karim@Big-Matrix.com");
+    await dialog.getByRole("button", { name: "Save profile" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("Nadia now signs in with nadia.karim@big-matrix.com.")).toBeVisible();
+  });
+
   test("offboarding reassigns one card, skips the rest, schedules a day, then cancels it", async ({ page }) => {
     await page.goto(`${NADIA}&tab=account`);
     await page.getByRole("button", { name: "Offboard", exact: true }).click();

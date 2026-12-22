@@ -70,7 +70,10 @@ routes.post("/v1/invites", async (c) => {
         name: input.name,
         roleId: role.id,
         permissionLevel: input.level,
-        // New accounts start on the first green in each theme, even in a database made before that was the default.
+        // New accounts start on dark Standard, on the first green in each theme, even in a database made before that
+        // was the default.
+        theme: "standard",
+        colorMode: "dark",
         accentStandard: DEFAULT_ACCENTS.standard,
         accentFui: DEFAULT_ACCENTS.fui,
         status: "invited",

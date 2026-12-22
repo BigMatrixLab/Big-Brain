@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { GripHorizontal, Mic, MicOff, Minimize2 } from "lucide-react";
 import { cx } from "@big-brain/ui";
 import VoiceOrb from "@/components/ui/voice-orb";
@@ -84,6 +85,14 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
   const bubble = float.mode === "bubble";
   // Normal speech sits at 20 to 50 on the meter: stretched to the full range so the orb moves with an ordinary voice.
   const voice = useCallback(() => levelStrength(level()) * 100, [level]);
+
+  // Going to another page always shows the orb, not the card, even if the card was opened on the last page. Opening
+  // the card from the orb lasts until the next page change.
+  const pathname = usePathname();
+  useEffect(() => {
+    const now = read();
+    if (now.mode !== "bubble") write({ ...now, mode: "bubble" });
+  }, [pathname]);
 
   const place = live ?? float.pos;
 

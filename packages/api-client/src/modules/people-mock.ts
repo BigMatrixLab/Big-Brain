@@ -45,6 +45,17 @@ export function hubInternals(): PeopleMockInternals {
       audit(p, "person.profile_edited", details);
     },
     objectUrl,
+    setEmail: (id, raw) => {
+      const p = find(id);
+      const email = raw.trim().toLowerCase();
+      if (!EMAIL.test(email) || email.length > 320) invalid("Enter a work email, such as name@big-matrix.com.", { field: "email" });
+      if (email === p.email.toLowerCase()) return false;
+      if (state.people.some((o) => o.id !== p.id && o.email.toLowerCase() === email)) conflict("Another account already uses that email address.", { field: "email" });
+      const before = p.email;
+      p.email = email;
+      audit(p, "person.email_changed", `Email changed from ${before} to ${email}`);
+      return true;
+    },
     guardLastSuperadmin: (id) => guardLastSuperadmin(find(id)),
     deactivate: (id, action, details) => {
       const p = find(id);
@@ -148,7 +159,7 @@ export function mockPeopleApi(): PeopleApi {
     ...mockSignatureMethods(),
 
     appearance: () =>
-      mockRead(() => state.appearance.get(me().id) ?? { theme: "standard", mode: "auto", accent: { ...DEFAULT_ACCENTS }, sounds: false }),
+      mockRead(() => state.appearance.get(me().id) ?? { theme: "standard", mode: "dark", accent: { ...DEFAULT_ACCENTS }, sounds: false }),
 
     saveAppearance: (prefs) =>
       mockWrite(() => {

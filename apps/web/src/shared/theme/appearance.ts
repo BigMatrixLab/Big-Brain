@@ -19,7 +19,8 @@ export interface Appearance {
   accent: AccentPrefs;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: "standard", mode: "auto", accent: DEFAULT_ACCENTS };
+/** Someone new starts on dark Standard in green; Settings > Appearance changes it. */
+export const DEFAULT_APPEARANCE: Appearance = { theme: "standard", mode: "dark", accent: DEFAULT_ACCENTS };
 
 export const STORAGE_KEYS = {
   theme: "bb.theme",

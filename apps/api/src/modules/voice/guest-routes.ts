@@ -1,4 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
+import { formatDateTime } from "@big-brain/shared";
 import type { GuestJoinResult, GuestMeeting, GuestUsage, GuestMeetingInfo, GuestWaiting } from "@big-brain/types";
 import { guestControlInput, guestInviteInput, guestMeetingPatch, guestDecisionInput, guestInfoQuery, guestJoinInput, guestMeetingCreate } from "@big-brain/validation";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -408,7 +409,8 @@ guestRoutes.post("/v1/guest-meetings/:id/invite", async (c) => {
   const input = await parseBody(c, guestInviteInput);
   if (meetingState(row) === "ended") conflict("This meeting has ended.");
   const password = await passwordOf(c, row);
-  const when = row.startsAt ? ` It starts ${new Date(row.startsAt + 6 * 3_600_000).toISOString().replace("T", " ").slice(0, 16)} (Dhaka time).` : "";
+  // Guests can be anywhere: the zone by name and by offset, so "BST" is not read as British Summer Time.
+  const when = row.startsAt ? ` It starts ${formatDateTime(row.startsAt)} (GMT+6).` : "";
   const text = [
     `${viewer.name} invited you to "${row.title}".${when}`,
     ...(input.note ? ["", input.note] : []),

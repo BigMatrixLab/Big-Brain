@@ -50,7 +50,7 @@ describe("audit log", () => {
   it("exports CSV and audits the export", async () => {
     const csv = await api.audit.export({ action: "person.invited" });
     const lines = csv.split("\n");
-    expect(lines[0]).toBe("Time (Dhaka),Actor,Action,Target,Details,IP,Device");
+    expect(lines[0]).toBe("Time,Actor,Action,Target,Details,IP,Device");
     expect(lines.length).toBeGreaterThan(1);
     const [latest] = (await api.audit.list()).items;
     expect(latest).toMatchObject({ action: "audit.exported", actor: { id: "usr_tanvir" } });
@@ -69,7 +69,7 @@ describe("audit log", () => {
         device: "Chrome on Windows",
       },
     ]);
-    expect(csv.split("\n")[1]).toBe('"Wed 18 Nov 2026, 10:30 AM",Tanvir Hasan,person.invited,"Rahman, Ayesha","Said ""hello""",1.1.1.1,Chrome on Windows');
+    expect(csv.split("\n")[1]).toBe('"Wed 18 Nov 2026, 10:30 AM BST",Tanvir Hasan,person.invited,"Rahman, Ayesha","Said ""hello""",1.1.1.1,Chrome on Windows');
   });
 
   it("returns an empty page in the empty scenario", async () => {

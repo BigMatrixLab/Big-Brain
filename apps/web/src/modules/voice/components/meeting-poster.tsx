@@ -169,7 +169,7 @@ export function MeetingPoster({ meeting, inRoom, myId }: { meeting: VoiceChannel
         <h2 className="type-hero m-0 max-w-2xl text-balance text-text">{meeting.title}</h2>
         <p className="type-ui m-0 inline-flex items-center gap-1.5 text-text-muted">
           <CalendarClock className="bb-ico" aria-hidden />
-          {formatDate(meeting.start)} at {formatTime(meeting.start)}, Dhaka time
+          {formatDate(meeting.start)} at {formatTime(meeting.start)}
         </p>
 
         <Tiles msLeft={state.msLeft} size="lg" />

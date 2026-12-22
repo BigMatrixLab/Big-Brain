@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Clock, ExternalLink, FolderKanban, Globe, MapPin, Repeat, User, Video } from "lucide-react";
 import type { Meeting } from "@big-brain/types";
-import { displayDayKey, formatDayKey, formatTime, timeZoneLabel } from "@big-brain/shared";
+import { displayDayKey, formatDayKey, timeParts, timeZoneLabel } from "@big-brain/shared";
 import { Avatar } from "@big-brain/ui";
 import { roomIdFromLink } from "@/modules/voice/lib/room-link";
 import { routes } from "@/shared/nav/routes";
@@ -14,11 +14,10 @@ import { PersonLink } from "@/shared/people/person-link";
 
 const ENTITY_LABEL = { solutions: "Company", lab: "Lab" } as const;
 
-/** "10:00 AM" as the clock and the AM/PM part, so the period can be set smaller. */
+/** "10:00 AM" as the clock and the AM/PM part, so the period can be set smaller. The zone is the chip below. */
 function clock(at: string): { time: string; period: string } {
-  const text = formatTime(at);
-  const m = /^(.*?)\s*(AM|PM)$/i.exec(text);
-  return m ? { time: m[1] ?? text, period: m[2] ?? "" } : { time: text, period: "" };
+  const { clock: time, period } = timeParts(at);
+  return { time, period };
 }
 
 /** "Google Meet" for a meet.google.com link, and so on; "Video call" for others. */

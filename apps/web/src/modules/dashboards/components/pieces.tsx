@@ -19,7 +19,7 @@ import {
   Video,
 } from "lucide-react";
 import type { DashboardCard, DashboardMeeting, DashboardProjectStatus, EntityId } from "@big-brain/types";
-import { formatTime } from "@big-brain/shared";
+import { timeParts } from "@big-brain/shared";
 import { cx, dueStatus, StatusTag, TimeRail, type StatusTone, type TimeRailEvent } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import { ENTITY_NAME, entityNames, groupMeetingsByDay, meetingEnded, meetingTimeRange } from "../lib/dashboard-format";
@@ -211,8 +211,9 @@ export function MeetingSchedule({ meetings, showEntity = false, headingLevel = 3
                 <li key={meeting.id}>
                   <Link href={routes.meeting(meeting.id)} className={cx(ROW_BASE, "bb-listrow--meeting items-start", ended && "is-ended standard:opacity-60")}>
                     <span className="bb-row__time bb-mono w-16 shrink-0 tabular-nums fui:w-[76px] standard:type-meta standard:pt-0.5 standard:text-text-muted">
-                      {formatTime(meeting.start).slice(0, -3)}
-                      <small> {formatTime(meeting.start).slice(-2)}</small>
+                      {timeParts(meeting.start).clock}
+                      <small> {timeParts(meeting.start).period}</small>
+                      <small className="block">{timeParts(meeting.start).zone}</small>
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="bb-row__title type-ui truncate"><span className="font-semibold">{meeting.title}</span></span>

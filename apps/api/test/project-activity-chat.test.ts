@@ -80,6 +80,6 @@ describe("project activity in the project channel", () => {
       as: FARHAN,
       body: { title: "Sprint planning", start: dhakaToUtc(y, m, d, 10).toISOString(), end: dhakaToUtc(y, m, d, 11).toISOString(), kind: "in-person", place: "Lab", inviteeIds: [MISBAH] },
     });
-    expect((await last())?.text).toMatch(/^Farhan Mahmud scheduled the meeting "Sprint planning" for .+, 10:00( AM)?$/);
+    expect((await last())?.text).toMatch(/^Farhan Mahmud scheduled the meeting "Sprint planning" for .+, 10:00 AM BST$/);
   });
 });

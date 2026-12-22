@@ -236,7 +236,7 @@ export default function FormsSection() {
               quickPicks
               clearable
             />
-            <DateField className="w-full sm:w-[180px]" label="Time (Dhaka)" type="time" defaultValue="10:00" />
+            <DateField className="w-full sm:w-[180px]" label="Time (BST)" type="time" defaultValue="10:00" />
           </Fields>
         </States>
         <States label="Blocked past dates, error, disabled">

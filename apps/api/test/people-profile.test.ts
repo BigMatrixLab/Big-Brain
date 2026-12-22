@@ -171,6 +171,41 @@ describe("Superadmin edit profile", () => {
   });
 });
 
+describe("Superadmin changes someone's sign-in email", () => {
+  const emailOf = async (id: string) => (await db().select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, id)).get())?.email;
+  const mailTo = (to: string) => db().select().from(schema.outbox).where(and(eq(schema.outbox.channel, "email"), eq(schema.outbox.recipient, to))).all();
+  const editKarim = (as: string, body: unknown) => call("PATCH", `/api/v1/users/${KARIM}/profile`, { as, body });
+
+  it("is for Superadmins only, checks the address, and refuses one another account uses", async () => {
+    const before = await emailOf(KARIM);
+    expect((await editKarim(RAFI, { email: "karim.new@big-matrix.com" })).status).toBe(403);
+    const badAddress = await editKarim(TANVIR, { email: "not an email" });
+    expect(badAddress.status).toBe(400);
+    expect(((await badAddress.json()) as { error: { details: { field: string } } }).error.details.field).toBe("email");
+    const taken = await editKarim(TANVIR, { email: (await emailOf(MISBAH))!.toUpperCase() });
+    expect(taken.status).toBe(409);
+    expect(((await taken.json()) as { error: { details: { field: string } } }).error.details.field).toBe("email");
+    expect(await emailOf(KARIM)).toBe(before);
+    expect(await audits("person.email_changed")).toHaveLength(0);
+  });
+
+  it("changes it lowercased, with an audit line and a notice to the old and the new address", async () => {
+    const old = (await emailOf(KARIM))!;
+    const edited = await json<PersonAccount>("PATCH", `/api/v1/users/${KARIM}/profile`, { as: TANVIR, body: { email: "  Karim.Rahman@Big-Matrix.com " } });
+    expect(edited.email).toBe("karim.rahman@big-matrix.com");
+    expect(await emailOf(KARIM)).toBe("karim.rahman@big-matrix.com");
+    const lines = await audits("person.email_changed");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ actorId: TANVIR, targetId: KARIM });
+    expect(lines[0]?.details).toBe(`Email changed from ${old} to karim.rahman@big-matrix.com`);
+    expect(await mailTo(old)).toHaveLength(1);
+    expect(await mailTo("karim.rahman@big-matrix.com")).toHaveLength(1);
+    // The same address again changes nothing.
+    await json("PATCH", `/api/v1/users/${KARIM}/profile`, { as: TANVIR, body: { email: "karim.rahman@big-matrix.com" } });
+    expect(await audits("person.email_changed")).toHaveLength(1);
+  });
+});
+
 describe("role and level changes tell the person", () => {
   it("sends role_changed with the audit row, for a role and for a level", async () => {
     const before = (await notices(MISBAH, "role_changed")).length;

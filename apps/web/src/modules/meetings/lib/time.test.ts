@@ -40,7 +40,7 @@ describe("Dhaka time input to UTC", () => {
 
 describe("time labels", () => {
   it("formats ranges and durations", () => {
-    expect(formatTimeRange("2026-11-18T05:00:00Z", "2026-11-18T06:30:00Z")).toBe("11:00 AM to 12:30 PM");
+    expect(formatTimeRange("2026-11-18T05:00:00Z", "2026-11-18T06:30:00Z")).toBe("11:00 AM to 12:30 PM BST");
     expect(formatDuration("2026-11-18T05:00:00Z", "2026-11-18T05:15:00Z")).toBe("15 min");
     expect(formatDuration("2026-11-18T05:00:00Z", "2026-11-18T06:00:00Z")).toBe("1 h");
     expect(formatDuration("2026-11-18T05:00:00Z", "2026-11-18T06:30:00Z")).toBe("1 h 30 min");

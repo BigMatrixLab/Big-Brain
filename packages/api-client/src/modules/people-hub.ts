@@ -90,6 +90,8 @@ export interface PeopleMockInternals {
   /** Applies profile fields to a stored person, with the audit line. */
   patch(id: string, fields: { name?: string; title?: string | null; phone?: string | null; avatarUrl?: string | null }, details: string): void;
   objectUrl(file: Blob): string;
+  /** Checks and sets someone's sign-in email, with its own audit line. False when it was the same address. */
+  setEmail(id: string, email: string): boolean;
   /** The last active Superadmin cannot be deactivated. */
   guardLastSuperadmin(id: string): void;
   /** Deactivates now: status, sessions ended, audit line (the offboarding summary). */
@@ -265,6 +267,7 @@ export function mockPeopleHub(x: PeopleMockInternals): PeopleHubApi {
       const target = x.find(id);
       const fields: Parameters<PeopleMockInternals["patch"]>[1] = {};
       const changed: string[] = [];
+      if (edit.email !== undefined) x.setEmail(id, edit.email);
       if (edit.name !== undefined) {
         const name = edit.name.trim().replace(/\s+/g, " ");
         if (!name) bad("name", "Enter their name as colleagues should see it.");

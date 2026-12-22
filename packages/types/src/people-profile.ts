@@ -116,6 +116,8 @@ export interface PersonDocuments {
 
 /** PATCH /v1/users/:id/profile (Superadmin). Same rules as the person's own profile edit. */
 export interface PersonProfileEdit {
+  /** The sign-in email. 409 (field "email") when another account uses it. The old address gets a notice. */
+  email?: string;
   name?: string;
   title?: string;
   phone?: string;

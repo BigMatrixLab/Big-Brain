@@ -34,7 +34,8 @@ describe("parseAppearance", () => {
     expect(parseAppearance("fui", "dark", "teal", "cyan")).toEqual({ theme: "fui", mode: "dark", accent: { standard: "teal", fui: "cyan" } });
   });
 
-  it("falls back to Standard and auto for anything else", () => {
+  it("falls back to dark Standard in green for anything else", () => {
+    expect(DEFAULT_APPEARANCE).toEqual({ theme: "standard", mode: "dark", accent: { standard: "green", fui: "green" } });
     expect(parseAppearance("material", 3)).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance(null, undefined)).toEqual(DEFAULT_APPEARANCE);
   });
@@ -57,9 +58,9 @@ describe("readStoredAppearance", () => {
 });
 
 describe("themeBootstrapScript", () => {
-  it("defaults to Standard, auto, with only the Standard stylesheet enabled", () => {
+  it("defaults to dark Standard in green, with only the Standard stylesheet enabled", () => {
     const doc = runBootstrap({});
-    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "green" });
+    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "dark", "data-accent": "green" });
     expect(doc.links.map((l) => l.disabled)).toEqual([false, true]);
   });
 
@@ -79,7 +80,7 @@ describe("themeBootstrapScript", () => {
 
   it("ignores unknown stored values", () => {
     const doc = runBootstrap({ "bb.theme": "neon", "bb.mode": "sepia" });
-    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "auto", "data-accent": "green" });
+    expect(doc.attributes).toEqual({ "data-theme": "standard", "data-mode": "dark", "data-accent": "green" });
   });
 
   it("still sets defaults when storage throws", () => {

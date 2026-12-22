@@ -90,6 +90,8 @@ routes.post("/v1/invites/accept", async (c) => {
         ...profile,
         roleId: invite.roleId,
         permissionLevel: invite.permissionLevel,
+        theme: "standard",
+        colorMode: "dark",
         accentStandard: DEFAULT_ACCENTS.standard,
         accentFui: DEFAULT_ACCENTS.fui,
         status: "active",

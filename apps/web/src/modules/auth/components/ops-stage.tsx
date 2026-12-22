@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight, FolderKanban, Users, Wallet } from "lucide-react";
+import { zoneAbbreviation } from "@big-brain/shared";
 import { countryForTimeZone } from "../lib/time-zone-country";
 import { DataRain } from "./data-rain";
 
@@ -56,7 +57,8 @@ function useLocalClock(): Clock | null {
         period: part("dayPeriod").toUpperCase(),
         date: date.format(now).replace(/,/g, ""),
         place,
-        offset: gmt.replace("GMT", "UTC"),
+        // "BST · UTC+6": the zone's name, as everywhere else in the app, and its offset.
+        offset: `${zoneAbbreviation(timeZone, now)} · ${gmt.replace("GMT", "UTC")}`,
       });
     };
     tick();

@@ -128,9 +128,9 @@ function csvCell(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-/** CSV with a header row. Times are in Dhaka. Exported for tests. */
+/** CSV with a header row. Each time carries its zone ("10:30 AM BST"). Exported for tests. */
 export function auditToCsv(entries: readonly AuditEntry[]): string {
-  const header = ["Time (Dhaka)", "Actor", "Action", "Target", "Details", "IP", "Device"];
+  const header = ["Time", "Actor", "Action", "Target", "Details", "IP", "Device"];
   const lines = entries.map((e) =>
     [formatDateTime(e.at), e.actor.name, e.action, e.target.label, e.details, e.ip, e.device].map(csvCell).join(","),
   );

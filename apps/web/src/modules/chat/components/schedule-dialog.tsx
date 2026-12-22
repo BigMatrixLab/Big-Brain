@@ -70,7 +70,7 @@ function ScheduleBody({ channelId, channelName, onClose }: { channelId: string; 
         {pick === "custom" ? (
           <div className="flex flex-wrap gap-3">
             <DateField label="Date" value={day} onValueChange={setDay} />
-            <DateField label="Time (Dhaka)" type="time" value={time} onValueChange={setTime} />
+            <DateField label="Time (BST)" type="time" value={time} onValueChange={setTime} />
           </div>
         ) : null}
         {problem ? (

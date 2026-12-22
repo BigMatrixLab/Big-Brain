@@ -374,8 +374,12 @@ export function ChatMessage({
 
       {grouped ? (
         <span className="flex w-8 flex-none justify-end pt-0.5" aria-hidden>
-          <span className="bb-msg__time text-[11px] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 group-[.is-hovered]:opacity-100">
-            {formatTime(message.createdAt)}
+          {/* The 32 px gutter has no room for the zone: the group's first line shows it, and the title carries it. */}
+          <span
+            className="bb-msg__time text-[11px] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 group-[.is-hovered]:opacity-100"
+            title={formatDateTime(message.createdAt)}
+          >
+            {formatTime(message.createdAt, { zone: false })}
           </span>
         </span>
       ) : (

@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, type CSSProperties } from "react";
 import type { CardSummary, HubItem, Project, ProjectExplorerEntry, ProjectExplorerView, ProjectFile } from "@big-brain/types";
-import { isFinishedLane, formatDateTime, formatRelative, formatShortDate, formatShortDayKey, formatTime } from "@big-brain/shared";
+import { isFinishedLane, formatDateTime, formatRelative, formatShortDate, formatShortDayKey, timeParts } from "@big-brain/shared";
 import {
   Alert,
   Button,
@@ -710,8 +710,9 @@ export function MeetingsTab({ project }: { project: Project }) {
                   <span className="bb-row__time bb-mono w-16 shrink-0 tabular-nums fui:w-[76px] standard:type-meta standard:text-text-muted">
                     {at ? (
                       <>
-                        {formatTime(at).slice(0, -3)}
-                        <small> {formatTime(at).slice(-2)}</small>
+                        {timeParts(at).clock}
+                        <small> {timeParts(at).period}</small>
+                        <small className="block">{timeParts(at).zone}</small>
                       </>
                     ) : (
                       "-"
