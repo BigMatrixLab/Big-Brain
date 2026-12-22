@@ -143,12 +143,12 @@ function resolveColor(host: HTMLElement, color: string): [number, number, number
 const VS = `
   precision highp float;
   attribute vec4 seed;
-  uniform float time, pixels, density, onset, reduced, pitch;
+  uniform float time, pixels, density, onset, reduced, pitch, minPoint;
   uniform vec4 weights;
   uniform vec3 bands;
   uniform vec3 accent;
   varying vec3 tint;
-  varying float strength, spark;
+  varying float strength, spark, cover;
   float hash(vec3 p) { return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
   float noise(vec3 p) {
     vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -204,7 +204,13 @@ const VS = `
     gl_Position=vec4(pos.xy*perspective*.61,0,1);
     float point=(2.0+1.8*depth+.85*rim)*density;
     point+=active*high*pop*1.8;
-    gl_PointSize=max(1.8,point*pixels/720.0);
+    // Never smaller than about two screen pixels (minPoint, in canvas pixels): a dot that small lands on whole pixels
+    // and the surface looks grainy and crawls as it turns, on any screen that is not high density. A dot drawn bigger
+    // than its natural size is dimmed by the area it gained, so the orb keeps its brightness and only gets smoother.
+    float natural=point*pixels/720.0;
+    gl_PointSize=max(minPoint,natural);
+    // (A little less than the full area: overlapping soft dots add up less than hard ones, and the rim kept its glow.)
+    cover=pow(natural/gl_PointSize,1.3);
     // One colour from the theme: a deeper and a lighter shade of it, varied across the sphere.
     float cool=.5+.5*sin(n.y*2.1+n.x*1.6+drift*.65);
     // A higher voice lightens the ridges a little.
@@ -220,14 +226,14 @@ const VS = `
 const FS = `
   precision mediump float;
   varying vec3 tint;
-  varying float strength, spark;
+  varying float strength, spark, cover;
   void main() {
     float r=length(gl_PointCoord-.5)*2.0;
     if(r>1.0)discard;
-    // A hard-edged dot with a thin falloff keeps the particles sharp at small sizes.
-    float core=1.0-smoothstep(.55,.9,r);
-    float halo=exp(-r*r*6.0)*.08*(1.0-smoothstep(.75,1.0,r));
-    float a=(core+halo)*strength;
+    // A soft round dot (a Gaussian, eased to zero at the edge): neighbouring dots melt into one smooth surface
+    // instead of a field of hard pixels. 1.75 keeps the brightness of the old hard-edged dot.
+    float core=exp(-r*r*3.0)*(1.0-smoothstep(.8,1.0,r))*1.75*cover;
+    float a=core*strength;
     vec3 color=tint*a+vec3(1.0,.92,.86)*spark*core;
     gl_FragColor=vec4(color,min(1.0,a+spark*core));
   }`;
@@ -274,6 +280,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     sourceNode: null as AudioNode | null,
     sourceCheck: 0,
     pitch: 0.4,
+    superSample: 2,
     rgb: [0.62, 0.6, 0.87] as [number, number, number],
   }).current;
   i.fixedParticles = particles;
@@ -386,6 +393,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
       gl.uniform3fv(u.accent ?? null, i.rgb);
       gl.uniform1f(u.onset ?? null, onset);
       gl.uniform1f(u.pitch ?? null, i.pitch);
+      gl.uniform1f(u.minPoint ?? null, 2 * i.superSample);
       gl.drawArrays(gl.POINTS, 0, count);
     } else {
       paint2D(time, weights, bands, onset, rgb, size);
@@ -439,7 +447,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
       i.gl = gl;
       i.program = program;
       i.uniforms = {};
-      for (const n of ["time", "pixels", "density", "weights", "bands", "accent", "onset", "pitch"]) i.uniforms[n] = gl.getUniformLocation(program, n);
+      for (const n of ["time", "pixels", "density", "weights", "bands", "accent", "onset", "pitch", "minPoint"]) i.uniforms[n] = gl.getUniformLocation(program, n);
       i.auto = window.matchMedia("(pointer: coarse)").matches ? 6000 : 12000;
       if (!i.lossHandler) {
         i.lossHandler = (e: Event) => {
@@ -477,7 +485,10 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     const host = hostRef.current;
     if (!canvasEl || !haloEl || !host) return;
     // Rendered at twice the screen's pixel density (up to 4x) and scaled down, so small orbs stay crisp.
-    const size = Math.max(1, Math.round(host.clientWidth * Math.min(Math.max(window.devicePixelRatio || 1, 1) * 2, 4)));
+    const dpr = Math.max(window.devicePixelRatio || 1, 1);
+    const size = Math.max(1, Math.round(host.clientWidth * Math.min(dpr * 2, 4)));
+    // Canvas pixels per screen pixel, for the smallest dot that still draws smoothly.
+    i.superSample = size / Math.max(1, host.clientWidth * dpr);
     if (canvasEl.width !== size || canvasEl.height !== size) {
       canvasEl.width = canvasEl.height = haloEl.width = haloEl.height = size;
     }
