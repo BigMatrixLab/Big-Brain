@@ -172,7 +172,7 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
         >
           {/* The voice orb, in the theme's primary colour: speaks with your voice, listens when someone else talks. */}
           <span className="bb-vc-bubble__orb" aria-hidden>
-            <VoiceOrb state={talking || hearing ? "speaking" : "idle"} level={talking ? voice : hearing ? speechLike : undefined} source={talking ? micNode : undefined} particles={12000} />
+            <VoiceOrb state={talking || hearing ? "speaking" : "idle"} level={talking ? voice : hearing ? speechLike : undefined} source={talking ? micNode : undefined} particles={12000} solid />
           </span>
         </button>
         {/* Outside the main button (a button cannot hold a button): mute or unmute without opening the card. */}

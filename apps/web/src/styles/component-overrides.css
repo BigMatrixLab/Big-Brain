@@ -2768,7 +2768,8 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-cardform__prio:nth-child(3) { --prio: var(--danger); }
 /* A priority dot keeps its own colour inside tabs and buttons (FUI recolours their first child). */
 .bb-prio-dot, [data-theme="fui"] .bb-prio-dot { background: var(--dot) !important; opacity: 1 !important; }
-/* The bubble is the orb: no ring or disc behind it. The sphere covers 61% of its canvas, so the canvas is 164% of the
-   bubble to make the sphere the bubble's size, with room around it to swell while speaking. Muted dims it. */
+/* The bubble is the orb: no ring behind it, the orb paints its own solid body. The sphere covers 61% of its canvas,
+   so the canvas is 164% of the bubble to make the sphere the bubble's size, with room around it to swell while
+   speaking. Muted darkens it (not fades it, which would make it see-through again). */
 .bb-vc-bubble__orb { position: absolute; left: 50%; top: 50%; display: block; width: 164%; height: 164%; transform: translate(-50%, -50%); pointer-events: none; }
-.bb-vc-bubble.is-muted .bb-vc-bubble__orb { opacity: 0.5; }
+.bb-vc-bubble.is-muted .bb-vc-bubble__orb { filter: brightness(0.55) saturate(0.6); }

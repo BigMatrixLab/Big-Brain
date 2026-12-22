@@ -46,6 +46,8 @@ export interface VoiceOrbProps {
   particles?: number;
   /** Freezes the live animation loop; use with renderAt() for deterministic frames. */
   recording?: boolean;
+  /** Fills the sphere with an opaque, deep shade of the colour, so nothing behind the orb shows through it. */
+  solid?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -231,7 +233,7 @@ const FS = `
   }`;
 
 const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
-  { state = "idle", color = "var(--accent)", level, source, particles, recording = false, className, style },
+  { state = "idle", color = "var(--accent)", level, source, particles, recording = false, solid = false, className, style },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -268,6 +270,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     color,
     level,
     source,
+    solid,
     sourceNode: null as AudioNode | null,
     sourceCheck: 0,
     pitch: 0.4,
@@ -279,6 +282,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
   i.color = color;
   i.level = level;
   i.source = source;
+  i.solid = solid;
 
   const getParticleCount = () => {
     const fixed = i.fixedParticles;
@@ -352,6 +356,21 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     glow.addColorStop(1, `rgba(${rgb},0)`);
     h.fillStyle = glow;
     h.fillRect(0, 0, size, size);
+    if (i.solid) {
+      // The sphere's face (the particles sit on a radius of 0.305 of the canvas): opaque, deep in the middle and a
+      // little lighter towards a top-left highlight, so the orb reads as a body rather than a see-through shell.
+      const c = size * 0.5;
+      const r = size * 0.302;
+      const shade = (k: number, lift: number) => `rgb(${rgb.map((v) => Math.round(v * k + lift))})`;
+      const body = h.createRadialGradient(c - r * 0.3, c - r * 0.35, r * 0.05, c, c, r);
+      body.addColorStop(0, shade(0.3, 14));
+      body.addColorStop(0.65, shade(0.14, 8));
+      body.addColorStop(1, shade(0.2, 6));
+      h.beginPath();
+      h.arc(c, c, r, 0, Math.PI * 2);
+      h.fillStyle = body;
+      h.fill();
+    }
     if (i.gl) {
       const gl = i.gl;
       const u = i.uniforms;
