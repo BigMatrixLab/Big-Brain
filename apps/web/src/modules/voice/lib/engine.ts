@@ -1,6 +1,6 @@
 "use client";
 
-import { keepCallAlive, micNeedsRecovery } from "./background";
+import { keepCallAlive, micNeedsRecovery, setCallAudioSession, waitForMic } from "./background";
 import type { VoiceChatMessage, VoiceJoinResult, VoiceRoomEvent, VoiceRoomState, VoiceShareMode, VoiceTrackKind } from "@big-brain/types";
 import type { VoiceRoomConnection } from "@big-brain/api-client/modules/voice";
 import { ApiError } from "@big-brain/api-client";
@@ -98,6 +98,15 @@ interface AudioWatch {
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const isHidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+/** How long a phone gets to hand the microphone back by itself after the page returns. */
+const MIC_RETURN_WAIT_MS = 1500;
+
+/** The notice when the microphone could not be opened again during a call. */
+export function micLostNotice(e: unknown): string {
+  if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError")) return "The microphone is blocked for Big Brain. Allow it in your browser, then tap Unmute.";
+  return "Your microphone stopped. Tap Unmute to turn it back on.";
+}
 
 export function joinErrorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message;
@@ -129,6 +138,10 @@ export class VoiceEngine {
   private checkingAudio = false;
   private readonly audioSeen = new Map<TrackKey, AudioWatch>();
   private recoveringMic = false;
+  /** The microphone is gone and could not be opened again yet: retried on return to the page, a tap, or Unmute. */
+  private micLost = false;
+  /** A microphone track is published on the current connection (a new one can then be swapped in place). */
+  private micSent = false;
   private governor: ShareGovernor | null = null;
   private shareTimer: ReturnType<typeof setInterval> | undefined;
   private governing = false;
@@ -192,6 +205,8 @@ export class VoiceEngine {
     this.userId = userId;
     const prefs = getPrefs();
     this.set({ ...IDLE, phase: "joining", roomId, deviceId: localDeviceId(), muted: options.muted ?? prefs.joinMuted });
+    // Before the microphone opens, so the system sets up one play-and-record session for the whole call.
+    setCallAudioSession(true);
     audioContext();
     try {
       try {
@@ -208,7 +223,8 @@ export class VoiceEngine {
       this.stopBackground = keepCallAlive({
         title: "In a call",
         onReturn: () => {
-          if (micNeedsRecovery(this.mic)) void this.recoverMic();
+          void this.micOnReturn();
+          this.playback.revive();
           this.cameBack();
         },
         onHide: () => this.pageHidden(),
@@ -223,6 +239,7 @@ export class VoiceEngine {
       return true;
     } catch (e) {
       this.teardown();
+      setCallAudioSession(false);
       this.set({ ...IDLE, deviceId: this.snap.deviceId, error: joinErrorMessage(e) });
       return false;
     }
@@ -244,9 +261,11 @@ export class VoiceEngine {
     if (this.mic && this.mic.readyState === "ended") {
       try {
         this.useMic(await getMic(prefs, join.room.mode));
-      } catch {
+        this.micLost = false;
+      } catch (e) {
         this.mic = null;
-        this.set({ muted: true, notice: "Your microphone stopped. Check it, then unmute." });
+        this.micLost = true;
+        this.set({ muted: true, notice: micLostNotice(e) });
       }
     }
     const outgoing = [
@@ -254,6 +273,7 @@ export class VoiceEngine {
       ...(this.snap.camera?.getVideoTracks()[0] ? [{ name: "camera" as const, track: this.snap.camera.getVideoTracks()[0] as MediaStreamTrack, encodings: CAMERA_LAYERS }] : []),
     ];
     if (outgoing.length > 0) await this.transport.publish(outgoing);
+    this.micSent = !!this.mic;
     this.startMeter();
     this.plan = new Map();
     this.peopleBefore = new Set(join.room.people.map((p) => p.id));
@@ -389,6 +409,7 @@ export class VoiceEngine {
     this.socket = null;
     this.transport?.close();
     this.transport = null;
+    this.micSent = false;
     this.playback.clear();
     this.plan = new Map();
     this.retries.clear();
@@ -411,27 +432,57 @@ export class VoiceEngine {
     this.stopGovernor();
     this.mic?.stop();
     this.mic = null;
+    this.micLost = false;
+    setCallAudioSession(false);
     for (const s of [this.snap.camera, this.snap.screen]) s?.getTracks().forEach((t) => t.stop());
   }
 
-  /** The microphone in use. If the browser ends it (unplugged, taken by another app, a driver reset), a new one replaces it. */
+  /**
+   * The microphone in use. If the browser ends it (unplugged, taken by another app, a driver reset), a new one
+   * replaces it. Not while the page is hidden: a phone pauses (mutes) a hidden page's capture on purpose and hands it
+   * back on return, and opening the microphone from the background fails or takes it from the paused capture. The
+   * check then waits for the page to come back (micOnReturn).
+   */
   private useMic(track: MediaStreamTrack): void {
     this.mic = track;
     track.addEventListener("ended", () => {
-      if (this.mic === track) void this.recoverMic();
+      if (this.mic !== track) return;
+      if (isHidden()) this.micLost = true;
+      else void this.recoverMic();
     });
     // The system or another app took the microphone: if it does not come back by itself, open it again.
     track.addEventListener("mute", () => {
+      if (isHidden()) return;
       setTimeout(() => {
-        if (this.mic === track && micNeedsRecovery(track)) void this.recoverMic();
+        if (this.mic === track && !isHidden() && micNeedsRecovery(track)) void this.recoverMic();
       }, 2000);
     });
+  }
+
+  /**
+   * Back on the page: the phone usually un-pauses the microphone within a moment by itself. Open it again only if it
+   * ended, or is still silent after that moment.
+   */
+  private async micOnReturn(): Promise<void> {
+    const track = this.mic;
+    if (!track) {
+      if (this.micLost) void this.recoverMic();
+      return;
+    }
+    if (!micNeedsRecovery(track)) return;
+    if (await waitForMic(track, MIC_RETURN_WAIT_MS)) return;
+    if (this.mic === track && !isHidden()) void this.recoverMic();
   }
 
   /** Opens the microphone again (the default one if the chosen one went away) and sends it in place of the old one. */
   private async recoverMic(): Promise<void> {
     const roomId = this.snap.roomId;
     if (!roomId || this.recoveringMic) return;
+    // From the background this fails on phones; it is tried again when the page is back.
+    if (isHidden()) {
+      this.micLost = true;
+      return;
+    }
     this.recoveringMic = true;
     try {
       const mode = this.snap.room?.mode ?? "voice";
@@ -448,11 +499,25 @@ export class VoiceEngine {
       }
       this.mic?.stop();
       this.useMic(track);
+      this.micLost = false;
       this.applyMic();
-      await this.transport?.replace("mic", track);
+      // Swapped in place if one was sent; published now if the call started without a microphone.
+      if (this.transport && this.micSent) await this.transport.replace("mic", track);
+      else if (this.transport) {
+        await this.transport.publish([{ name: "mic", track }]);
+        this.micSent = true;
+      }
       if (this.transport) this.startMeter();
-    } catch {
-      this.set({ notice: "Your microphone stopped. Check it, then join again." });
+    } catch (e) {
+      // Say so, and show it: muted on screen and for the room, rather than looking live while nobody hears you.
+      // Unmute (or the next return to the page) tries again.
+      this.micLost = true;
+      if (!this.snap.muted) {
+        this.set({ muted: true });
+        this.applyMic();
+        this.send({ type: "state", muted: true, deafened: this.snap.deafened });
+      }
+      this.set({ notice: micLostNotice(e) });
     } finally {
       this.recoveringMic = false;
     }
@@ -522,6 +587,17 @@ export class VoiceEngine {
         }
         return;
       case "closed":
+        // Dropped for a missed heartbeat while still here (the phone's timers stopped in the background): join again,
+        // now if the page is visible, or when it comes back. The room closes this socket for good (code 4000).
+        if (this.snap.phase !== "idle" && event.reason === "timeout") {
+          this.socket?.close();
+          this.socket = null;
+          if (!isHidden()) {
+            this.rejoins = 0;
+            void this.reconnect();
+          }
+          return;
+        }
         if (this.snap.phase !== "idle" && (event.reason === "disabled" || event.reason === "ended")) {
           this.teardown();
           this.stopLocal();
@@ -754,6 +830,9 @@ export class VoiceEngine {
     this.set({ muted, deafened });
     this.applyPrefs();
     this.send({ type: "state", muted, deafened });
+    // Unmuting with no working microphone (it stopped, or the call was joined without one): open it now. This runs
+    // inside the tap, which is when a phone allows it most readily.
+    if (!muted && (this.micLost || !this.mic || this.mic.readyState === "ended")) void this.recoverMic();
   }
 
   setDeafened(deafened: boolean): void {

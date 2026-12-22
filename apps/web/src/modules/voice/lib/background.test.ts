@@ -1,5 +1,91 @@
-import { describe, expect, it } from "vitest";
-import { micNeedsRecovery } from "./background";
+import { describe, expect, it, vi } from "vitest";
+import { micNeedsRecovery, setCallAudioSession, waitForMic } from "./background";
+
+/** A microphone track that can be muted, unmuted and ended by the test. */
+function fakeTrack(state: { readyState: "live" | "ended"; muted: boolean }) {
+  const listeners = new Map<string, Set<() => void>>();
+  return {
+    get readyState() {
+      return state.readyState;
+    },
+    get muted() {
+      return state.muted;
+    },
+    addEventListener: (type: string, fn: () => void) => listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)),
+    removeEventListener: (type: string, fn: () => void) => listeners.get(type)?.delete(fn),
+    fire(type: "unmute" | "ended") {
+      if (type === "unmute") state.muted = false;
+      else state.readyState = "ended";
+      for (const fn of listeners.get(type) ?? []) fn();
+    },
+    listening: () => [...listeners.values()].reduce((n, s) => n + s.size, 0),
+  } as unknown as MediaStreamTrack & { fire(type: "unmute" | "ended"): void; listening(): number };
+}
+
+describe("waitForMic", () => {
+  it("is true at once for a live, sending microphone and false at once for an ended one", async () => {
+    expect(await waitForMic(fakeTrack({ readyState: "live", muted: false }), 1000)).toBe(true);
+    expect(await waitForMic(fakeTrack({ readyState: "ended", muted: false }), 1000)).toBe(false);
+  });
+
+  it("waits for the phone to hand a paused microphone back", async () => {
+    vi.useFakeTimers();
+    try {
+      const track = fakeTrack({ readyState: "live", muted: true });
+      const result = waitForMic(track, 1500);
+      await vi.advanceTimersByTimeAsync(400);
+      track.fire("unmute");
+      expect(await result).toBe(true);
+      expect(track.listening()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives up when it stays silent, or ends, so the microphone is opened again", async () => {
+    vi.useFakeTimers();
+    try {
+      const silent = fakeTrack({ readyState: "live", muted: true });
+      const waited = waitForMic(silent, 1500);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(await waited).toBe(false);
+      const ending = fakeTrack({ readyState: "live", muted: true });
+      const ended = waitForMic(ending, 1500);
+      ending.fire("ended");
+      expect(await ended).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("setCallAudioSession", () => {
+  it("asks Safari for play-and-record during a call and gives the choice back after", () => {
+    const g = globalThis as unknown as { navigator?: unknown };
+    const before = g.navigator;
+    const audioSession = { type: "auto" };
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { audioSession } });
+    try {
+      setCallAudioSession(true);
+      expect(audioSession.type).toBe("play-and-record");
+      setCallAudioSession(false);
+      expect(audioSession.type).toBe("auto");
+    } finally {
+      Object.defineProperty(globalThis, "navigator", { configurable: true, value: before });
+    }
+  });
+
+  it("does nothing where there is no Audio Session API", () => {
+    const g = globalThis as unknown as { navigator?: unknown };
+    const before = g.navigator;
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
+    try {
+      expect(() => setCallAudioSession(true)).not.toThrow();
+    } finally {
+      Object.defineProperty(globalThis, "navigator", { configurable: true, value: before });
+    }
+  });
+});
 
 describe("micNeedsRecovery", () => {
   it("is false with no microphone or a live one", () => {

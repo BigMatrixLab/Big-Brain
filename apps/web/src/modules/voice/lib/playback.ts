@@ -1,6 +1,6 @@
 "use client";
 
-import { audioContext, audioRunning, onAudioChange } from "./sounds";
+import { audioContext, audioRunning, onAudioChange, takeAudioStopped } from "./sounds";
 
 /*
  * Plays remote microphones and stream sound through Web Audio, so each person can
@@ -99,11 +99,38 @@ export class Playback {
     for (const key of [...this.lines.keys()]) this.remove(key);
   }
 
-  /** The context started or stopped, or the page was clicked: every line plays the right way, and plays. */
+  /** The page is back from the background: every line checks how it plays, and plays (a paused element restarts). */
+  revive(): void {
+    this.refresh();
+  }
+
+  /**
+   * The context started or stopped, or the page was clicked: every line plays the right way, and plays. After the
+   * context had stopped (another app took the audio, the phone locked), the lines get new Web Audio nodes: iOS can
+   * report the context running again while the old nodes stay silent, which sounds like a call gone very quiet.
+   */
   private refresh(): void {
+    if (audioRunning() && takeAudioStopped()) for (const line of this.lines.values()) this.rebuild(line);
     for (const line of this.lines.values()) {
       this.route(line);
       this.play(line);
+    }
+  }
+
+  private rebuild(line: Line): void {
+    const ctx = audioContext();
+    const stream = line.element.srcObject;
+    if (!ctx || !(stream instanceof MediaStream)) return;
+    line.source?.disconnect();
+    line.gain?.disconnect();
+    try {
+      line.source = ctx.createMediaStreamSource(stream);
+      line.gain = ctx.createGain();
+      line.source.connect(line.gain).connect(ctx.destination);
+    } catch {
+      // No Web Audio for this track any more: the element plays it.
+      line.source = null;
+      line.gain = null;
     }
   }
 

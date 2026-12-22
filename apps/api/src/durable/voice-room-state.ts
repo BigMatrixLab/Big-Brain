@@ -91,13 +91,17 @@ function peopleCount(data: RoomData): number {
 /**
  * Admits a device. The two-device rule: the person's other devices stay in the
  * room but their microphone and sound go off (soundElsewhere), unless they were
- * muted already. Joining again with the same device id replaces it (a reload).
+ * muted already. Joining again with the same device id replaces it (a reload or a reconnect) and keeps where the
+ * sound is.
  */
 export function join(data: RoomData, input: JoinInput, now: number): JoinResult {
+  // A device still in the room joining again is a reconnect (a network blip, a phone back from the background), not
+  // a new device: it keeps where the sound is. Before, a laptop reconnecting took the sound from the phone in use.
+  const before = data.devices.find((d) => d.deviceId === input.deviceId && d.userId === input.person.id);
   data.devices = data.devices.filter((d) => d.deviceId !== input.deviceId);
   const handedOff: string[] = [];
   for (const other of data.devices) {
-    if (other.userId !== input.person.id || other.soundElsewhere) continue;
+    if (before || other.userId !== input.person.id || other.soundElsewhere) continue;
     other.soundElsewhere = true;
     other.speaking = false;
     handedOff.push(other.deviceId);
@@ -109,7 +113,7 @@ export function join(data: RoomData, input: JoinInput, now: number): JoinResult 
     // On a stage, the audience joins muted.
     muted: input.muted || !canTalk(data, input.person.id),
     deafened: false,
-    soundElsewhere: false,
+    soundElsewhere: before?.soundElsewhere ?? false,
     camera: false,
     sharing: null,
     speaking: false,

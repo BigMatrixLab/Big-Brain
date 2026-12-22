@@ -573,7 +573,8 @@ export class VoiceRoom extends DurableObject<Env> {
     const before = this.data.devices.length;
     const lastUser = this.data.devices[0]?.userId;
     const removed = sweep(this.data, now, lastPing);
-    this.closeSockets(removed, "left");
+    // Not "left": the device did not leave, and joins again if it is still there (a phone back from the background).
+    this.closeSockets(removed, "timeout");
     const missed = expireRing(this.data, now);
     const roomId = this.meta?.roomId;
     if (roomId && missed.length > 0) {
@@ -644,7 +645,7 @@ export class VoiceRoom extends DurableObject<Env> {
     return false;
   }
 
-  private closeSockets(deviceIds: string[], reason: "left" | "disabled" | "ended" | "removed"): void {
+  private closeSockets(deviceIds: string[], reason: "left" | "disabled" | "ended" | "removed" | "timeout"): void {
     if (deviceIds.length === 0) return;
     this.send(deviceIds, { type: "closed", reason });
     for (const { ws, info } of this.sockets()) {

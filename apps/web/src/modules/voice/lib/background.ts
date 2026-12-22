@@ -3,10 +3,13 @@
  *
  * Phone browsers pause microphone capture for a hidden page, so others stop hearing you while you still hear them
  * (their sound is playing audio, which is allowed to continue). We cannot force capture to continue, so we do the
- * two things that help:
+ * things that help:
  *  1. Tell the system this is a live call with the Media Session API. Chrome on Android then treats the page as
  *     active media and keeps capture running far more often; it also puts mute and hang up on the lock screen.
- *  2. When the page comes back, check the microphone and open it again if the browser ended or left it silent.
+ *  2. On Safari, set the Audio Session to play-and-record for the whole call (setCallAudioSession), so the sound
+ *     does not change route or loudness each time the page goes away and back.
+ *  3. When the page comes back, give the system a moment to hand the microphone back (waitForMic), and open it
+ *     again only if it ended or stayed silent.
  */
 
 export interface BackgroundHooks {
@@ -35,6 +38,50 @@ function setAction(session: MediaSession, action: Action, handler: (() => void) 
 /** True when a microphone track needs to be opened again. */
 export function micNeedsRecovery(track: Pick<MediaStreamTrack, "readyState" | "muted"> | null): boolean {
   return !!track && (track.readyState === "ended" || track.muted);
+}
+
+type Waitable = Pick<MediaStreamTrack, "readyState" | "muted" | "addEventListener" | "removeEventListener">;
+
+/**
+ * Resolves true once the track is live and sending again, or false after `ms`. A phone pauses capture for a hidden
+ * page and resumes it a moment after the page is back: opening the microphone again during that moment fights the
+ * system for it (iOS ends the first capture and re-routes the call's sound, which then plays quietly).
+ */
+export function waitForMic(track: Waitable, ms: number): Promise<boolean> {
+  if (track.readyState === "ended") return Promise.resolve(false);
+  if (!track.muted) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      track.removeEventListener("unmute", onUnmute);
+      track.removeEventListener("ended", onEnded);
+      resolve(ok);
+    };
+    const onUnmute = () => done(true);
+    const onEnded = () => done(false);
+    const timer = setTimeout(() => done(!track.muted && track.readyState !== "ended"), ms);
+    track.addEventListener("unmute", onUnmute);
+    track.addEventListener("ended", onEnded);
+  });
+}
+
+type AudioSessionType = "auto" | "playback" | "transient" | "transient-solo" | "ambient" | "play-and-record";
+
+/**
+ * Safari's Audio Session API: during a call the page both plays and records. Saying so up front keeps iOS from
+ * switching the session between playback and recording each time the page goes to the background and back, the
+ * switch that leaves the call's sound much quieter. Elsewhere there is no `navigator.audioSession` and this does
+ * nothing.
+ */
+export function setCallAudioSession(inCall: boolean): void {
+  if (typeof navigator === "undefined") return;
+  const session = (navigator as Navigator & { audioSession?: { type: AudioSessionType } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = inCall ? "play-and-record" : "auto";
+  } catch {
+    // Not allowed here; the browser keeps its own choice.
+  }
 }
 
 /** Starts watching. Returns a function that stops it, for when the call ends. */

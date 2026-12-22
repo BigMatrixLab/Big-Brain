@@ -13,6 +13,10 @@ function notify(): void {
   for (const w of watchers) w();
 }
 
+/** The context stopped at some point (suspended or, on iOS, interrupted) since this was last read. */
+let stopped = false;
+let retry: ReturnType<typeof setTimeout> | undefined;
+
 /** Resumes the shared context (it needs a click or key press first in most browsers), then tells the watchers. */
 function wake(): void {
   const ctx = shared;
@@ -22,21 +26,47 @@ function wake(): void {
 }
 
 /**
+ * Back on the page: iOS keeps the context "interrupted" for a moment after another app had the audio, and refuses
+ * resume() until then. Ask again every half second, for up to 5 seconds.
+ */
+function wakeSoon(tries = 10): void {
+  if (retry) clearTimeout(retry);
+  retry = undefined;
+  wake();
+  if (tries <= 1) return;
+  retry = setTimeout(() => {
+    retry = undefined;
+    if (shared && shared.state !== "running" && shared.state !== "closed" && document.visibilityState === "visible") wakeSoon(tries - 1);
+  }, 500);
+}
+
+/** True once after the shared context stopped and started again: the call's sound lines then rebuild their nodes. */
+export function takeAudioStopped(): boolean {
+  const was = stopped;
+  stopped = false;
+  return was;
+}
+
+/**
  * Keeps call sound playing: the browser starts an AudioContext suspended until the page was clicked, and can
  * suspend it later (another app took the speakers, the phone locked). Every click, key press and return to the tab
  * resumes it, and the call's audio lines re-check how they play (playback.ts).
  */
 function keepRunning(ctx: AudioContext): void {
   ctx.addEventListener("statechange", () => {
-    if (ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().catch(() => undefined);
+    if (ctx.state !== "running" && ctx.state !== "closed") {
+      stopped = true;
+      void ctx.resume().catch(() => undefined);
+    }
     notify();
   });
   if (watching) return;
   watching = true;
   for (const type of ["pointerdown", "keydown", "touchend"]) window.addEventListener(type, wake, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") wake();
+    if (document.visibilityState === "visible") wakeSoon();
   });
+  window.addEventListener("pageshow", () => wakeSoon());
 }
 
 export function audioContext(): AudioContext | null {

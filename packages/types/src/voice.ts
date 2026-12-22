@@ -265,7 +265,8 @@ export type VoiceRoomEvent =
   | { type: "speaking"; deviceId: string; speaking: boolean }
   | { type: "sound"; deviceId: string; userId: string; soundId: string }
   | { type: "moderated"; action: VoiceModerationAction; byName: string; toRoomId?: string }
-  | { type: "closed"; reason: "left" | "disabled" | "ended" | "removed" }
+  /** "timeout": the device missed its heartbeat (a phone paused in the background) and was dropped; it may join again. */
+  | { type: "closed"; reason: "left" | "disabled" | "ended" | "removed" | "timeout" }
   /** Guest meetings: the end time is near; the room closes for everyone at `at` (ISO 8601). */
   | { type: "ending"; at: string }
   /** Voice channels: a new chat message, and the whole chat so far when this socket opens. */

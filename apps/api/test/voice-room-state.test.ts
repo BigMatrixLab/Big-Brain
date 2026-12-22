@@ -81,6 +81,20 @@ describe("VoiceRoom state: the two-device rule", () => {
     expect(room.peak).toBe(1);
   });
 
+  it("a device reconnecting keeps where the sound is: the laptop rejoining does not take it from the phone", () => {
+    const room = emptyRoom();
+    join(room, input(tanvir, "dev-laptop"), T0);
+    join(room, input(tanvir, "dev-phone", { kind: "phone" }), T0 + 1000);
+    expect(findDevice(room, "dev-laptop")?.soundElsewhere).toBe(true);
+    // The laptop's network blips and it joins again with the same device id.
+    expect(join(room, input(tanvir, "dev-laptop"), T0 + 2000).handedOff).toEqual([]);
+    expect(findDevice(room, "dev-laptop")?.soundElsewhere).toBe(true);
+    expect(findDevice(room, "dev-phone")?.soundElsewhere).toBe(false);
+    // And the phone, which has the sound, keeps it when it reconnects.
+    join(room, input(tanvir, "dev-phone", { kind: "phone" }), T0 + 3000);
+    expect(findDevice(room, "dev-phone")?.soundElsewhere).toBe(false);
+  });
+
   it("does not hand off other people's devices", () => {
     const room = emptyRoom();
     join(room, input(farhan, "dev-farhan"), T0);
