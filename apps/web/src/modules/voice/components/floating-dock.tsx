@@ -49,6 +49,12 @@ function useFloatState(): [FloatState, (next: FloatState) => void] {
 
 const view = () => ({ w: window.innerWidth, h: window.innerHeight });
 
+/** A made-up voice level (0 to 100) in syllable-like bursts, for when someone else talks: their level is not measured here. */
+const speechLike = () => {
+  const t = performance.now() / 1000;
+  return Math.max(0, 0.45 + Math.sin(t * 7.3) * 0.35 + Math.sin(t * 3.1 + 1) * 0.25) * 100;
+};
+
 export interface FloatingDockProps {
   /** Spoken name of the room, for the bubble. */
   name: string;
@@ -74,22 +80,9 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
   const drag = useRef<{ id: number; start: Point; origin: Point; moved: boolean } | null>(null);
   const [live, setLive] = useState<Point | null>(null);
   const bubble = float.mode === "bubble";
+  // Normal speech sits at 20 to 50 on the meter: stretched to the full range so the orb moves with an ordinary voice.
+  const voice = useCallback(() => levelStrength(level()) * 100, [level]);
 
-  // While you talk, the glow and the wave follow your voice, frame by frame (written to the element, no re-render).
-  useEffect(() => {
-    const el = box.current;
-    if (!bubble || !talking || !el) return;
-    let frame = 0;
-    const loop = () => {
-      el.style.setProperty("--lvl", levelStrength(level()).toFixed(2));
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frame);
-      el.style.removeProperty("--lvl");
-    };
-  }, [bubble, talking, level]);
   const place = live ?? float.pos;
 
   const sizeOf = useCallback(() => {
@@ -176,7 +169,7 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
         >
           {/* The voice orb, in the theme's primary colour: speaks with your voice, listens when someone else talks. */}
           <span className="bb-vc-bubble__orb" aria-hidden>
-            <VoiceOrb state={talking ? "speaking" : hearing ? "listening" : "idle"} level={talking ? level : undefined} particles={1800} />
+            <VoiceOrb state={talking || hearing ? "speaking" : "idle"} level={talking ? voice : hearing ? speechLike : undefined} particles={2600} />
           </span>
         </button>
         {/* Outside the main button (a button cannot hold a button): mute or unmute without opening the card. */}

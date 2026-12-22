@@ -2702,7 +2702,7 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-vc-dock__grip .bb-ico, .bb-vc-dock__min .bb-ico { width: 16px; height: 16px; }
 .bb-vc-dock__grip:hover, .bb-vc-dock__min:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
 .bb-vc-dock__grip:focus-visible, .bb-vc-dock__min:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-.bb-vc-dock--floating.bb-vc-bubble { --lvl: 0; width: 64px !important; height: 64px !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; border-radius: 50% !important; clip-path: none !important; overflow: visible !important; background: var(--surface) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 14px 2px color-mix(in srgb, var(--accent) 30%, transparent), var(--elevation-2, 0 12px 30px -16px rgba(0, 0, 0, 0.4)) !important; }
+.bb-vc-dock--floating.bb-vc-bubble { --lvl: 0; width: 64px !important; height: 64px !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; border-radius: 50% !important; clip-path: none !important; overflow: visible !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .bb-vc-dock--floating.bb-vc-bubble::after, .bb-vc-dock--floating.bb-vc-bubble::before { display: none !important; }
 .bb-vc-bubble__btn { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: grab; touch-action: none; }
 .bb-vc-bubble__btn:active { cursor: grabbing; }
@@ -2714,8 +2714,6 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-vc-wave i:nth-child(2), .bb-vc-wave i:nth-child(4) { transform: scaleY(0.6); }
 .bb-vc-wave i:nth-child(3) { transform: scaleY(0.85); }
 .bb-vc-bubble.is-muted .bb-vc-wave { opacity: 0.45; }
-/* You talk: the glow grows with the level (--lvl is set on every frame). */
-.bb-vc-dock--floating.bb-vc-bubble.is-talking { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 85%, transparent), 0 0 calc(14px + var(--lvl) * 30px) calc(2px + var(--lvl) * 8px) color-mix(in srgb, var(--accent) calc(35% + var(--lvl) * 45%), transparent), var(--elevation-2, 0 12px 30px -16px rgba(0, 0, 0, 0.4)) !important; }
 /* Someone else talks: the glow trembles and the wave ripples. */
 @keyframes bb-vc-tremble {
   0%, 100% { transform: translate(0, 0) scale(1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent), 0 0 16px 3px color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -2725,7 +2723,7 @@ the card itself stays the width of the page. Phones too: the rows stay table row
   80% { transform: translate(-0.5px, -0.4px) scale(1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 78%, transparent), 0 0 20px 4px color-mix(in srgb, var(--accent) 52%, transparent); }
 }
 @keyframes bb-vc-ripple { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
-.bb-vc-bubble.is-hearing:not(.is-talking) { animation: bb-vc-tremble 0.55s ease-in-out infinite; }
+
 .bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i { animation: bb-vc-ripple 0.6s ease-in-out infinite; }
 .bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(2) { animation-delay: -0.12s; }
 .bb-vc-bubble.is-hearing:not(.is-talking) .bb-vc-wave i:nth-child(3) { animation-delay: -0.24s; }
@@ -2770,6 +2768,7 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-cardform__prio:nth-child(3) { --prio: var(--danger); }
 /* A priority dot keeps its own colour inside tabs and buttons (FUI recolours their first child). */
 .bb-prio-dot, [data-theme="fui"] .bb-prio-dot { background: var(--dot) !important; opacity: 1 !important; }
-/* The orb fills the bubble, clipped to its circle. Muted dims it, as the wave was. */
-.bb-vc-bubble__orb { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 50%; pointer-events: none; }
+/* The bubble is the orb: no ring or disc behind it. The sphere covers 61% of its canvas, so the canvas is 164% of the
+   bubble to make the sphere the bubble's size, with room around it to swell while speaking. Muted dims it. */
+.bb-vc-bubble__orb { position: absolute; left: 50%; top: 50%; display: block; width: 164%; height: 164%; transform: translate(-50%, -50%); pointer-events: none; }
 .bb-vc-bubble.is-muted .bb-vc-bubble__orb { opacity: 0.5; }

@@ -136,8 +136,11 @@ const VS = `
     float inward=sin(angle*13.0+t*5.4+drift*1.6);
     float outward=sin(angle*12.0-t*6.2+drift*1.6);
     float listenR=1.0-.045*low+.10*low*bass+(.018+.12*mid)*inward+.032*high*grain;
-    float speakR=1.0+.065*low+.16*low*bass+(.018+.16*mid)*outward+.055*high*grain;
-    speakR+=onset*(.08+.18*max(0.0,outward))*(.4+.6*seed.w);
+    // Speaking: slow lobes swell and fold with the voice, so the sphere changes shape the way a mouth does.
+    float lobe=noise(n*1.25+vec3(t*1.15,-t*.75,t*.95));
+    float lobe2=noise(n*2.4+vec3(-t*1.7,t*1.3,-t*.6));
+    float speakR=1.0+.06*low+.24*low*lobe+.09*mid*lobe2+(.008+.03*mid)*outward+.012*high*grain;
+    speakR+=onset*.07*(.5+.5*lobe);
     float twist=t*.55+n.y*1.45+drift*.12;
     vec3 thought=turn(n,twist)*(1.0+.035*drift);
     thought.y*=.92;
@@ -148,7 +151,7 @@ const VS = `
     float active=weights.y+weights.w;
     float rim=pow(max(0.0,1.0-abs(n.z)),2.2);
     float pop=pow(max(0.0,sin(t*8.0+seed.w*149.0)),18.0)*step(.90,seed.w);
-    pos*=1.0+active*high*pop*.17;
+    pos*=1.0+weights.y*high*pop*.17;
     vec3 q=turn(n,t*.33);
     float b1=exp(-pow((dot(q,normalize(vec3(.24,.83,.50)))-.13)*23.0,2.0));
     float b2=exp(-pow((dot(q,normalize(vec3(-.71,.48,.39)))+.16)*23.0,2.0));
@@ -177,8 +180,9 @@ const FS = `
   void main() {
     float r=length(gl_PointCoord-.5)*2.0;
     if(r>1.0)discard;
-    float core=1.0-smoothstep(.18,.64,r);
-    float halo=exp(-r*r*4.0)*.24*(1.0-smoothstep(.75,1.0,r));
+    // A hard-edged dot with a thin falloff keeps the particles sharp at small sizes.
+    float core=1.0-smoothstep(.55,.9,r);
+    float halo=exp(-r*r*6.0)*.08*(1.0-smoothstep(.75,1.0,r));
     float a=(core+halo)*strength;
     vec3 color=tint*a+vec3(1.0,.92,.86)*spark*core;
     gl_FragColor=vec4(color,min(1.0,a+spark*core));
@@ -405,7 +409,8 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     const haloEl = haloRef.current;
     const host = hostRef.current;
     if (!canvasEl || !haloEl || !host) return;
-    const size = Math.max(1, Math.round(host.clientWidth * Math.min(window.devicePixelRatio || 1, 2)));
+    // Rendered at twice the screen's pixel density (up to 4x) and scaled down, so small orbs stay crisp.
+    const size = Math.max(1, Math.round(host.clientWidth * Math.min(Math.max(window.devicePixelRatio || 1, 1) * 2, 4)));
     if (canvasEl.width !== size || canvasEl.height !== size) {
       canvasEl.width = canvasEl.height = haloEl.width = haloEl.height = size;
     }
