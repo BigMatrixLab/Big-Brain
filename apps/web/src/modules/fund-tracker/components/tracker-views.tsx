@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { Banknote, CalendarClock, CircleCheck, CircleDashed, CircleX, Clock, Landmark, Search, Send, Target, X, type LucideIcon } from "lucide-react";
 import type { FundOpportunity, FundOpportunityStage, FundOpportunityType } from "@big-brain/types";
-import { deadlineState, dhakaDayKey, formatDayKey, formatMoney, formatMoneyTotals, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
+import { deadlineState, dhakaDayKey, formatDayKey, formatMoney, formatMoneyCompact, formatMoneyTotals, FUND_OPPORTUNITY_TYPE_LABEL, FUND_STAGE_LABEL, FUND_STAGES } from "@big-brain/shared";
 import type { ReactNode } from "react";
 import { Button, FilterSheet, MiniRanks, MiniSplit, SearchField, Select, StatCard, StatusTag, type KanbanCardData, type StatusTone } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
 import type { TrackerSummary } from "../lib/tracker-view";
+import { totalIn, useUsdRates } from "../lib/usd-rates";
 
 /*
  * The Fund tracker's views, for both themes: the KPI row, the board card as on a project board,
@@ -122,6 +123,7 @@ export function boardCard(c: FundOpportunity): KanbanCardData {
 
 /** KPI row: pipeline by stage, approved this year, success rate, and the next deadline. */
 export function TrackerStats({ cards, summary, loading, today }: { cards: readonly FundOpportunity[]; summary: TrackerSummary; loading: boolean; today: string }) {
+  const rates = useUsdRates();
   const grid = "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4";
   if (loading) {
     return (
@@ -142,15 +144,23 @@ export function TrackerStats({ cards, summary, loading, today }: { cards: readon
   const rejected = count("rejected");
   // The same calls the "Approved this year" figure counts.
   const funds = cards.filter((c) => c.stage === "approved" && (c.decidedAt ?? "").startsWith(today.slice(0, 4)));
+  // Calls in several currencies do not fit side by side: one figure in taka, the parts in the tooltip.
+  const pipelineParts = formatMoneyTotals(summary.pipelineTotals) || formatMoneyTotals([["BDT", 0]]);
+  const foreign = summary.pipelineTotals.some(([code]) => code !== "BDT");
+  const pipelineBdt = rates && foreign ? totalIn(summary.pipelineTotals, rates, "BDT") : null;
   return (
     <section aria-label="Pipeline summary" className={grid}>
       <StatCard
         label="In the pipeline"
         icon={Landmark}
         className="bb-stat--stack"
-        value={formatMoneyTotals(summary.pipelineTotals) || formatMoneyTotals([["BDT", 0]])}
+        value={pipelineBdt !== null ? <span title={`${pipelineParts}, at today's exchange rates`}>{formatMoneyCompact(pipelineBdt, "BDT")}</span> : pipelineParts}
         tabular
-        footer={<span className="bb-muted">{summary.pipelineCount} open calls</span>}
+        footer={
+          <span className="bb-muted">
+            {summary.pipelineCount} open calls{pipelineBdt !== null ? " · converted to BDT" : ""}
+          </span>
+        }
         chart={
           summary.pipelineCount > 0 ? (
             <MiniRanks
