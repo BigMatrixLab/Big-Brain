@@ -173,8 +173,8 @@ const VS = `
     // the edge. Loudness sets how far; pitch sets the texture: a low voice rolls in broad waves, a high one in fine,
     // fast ripples.
     float pf=mix(2.6,7.5,pitch);
-    float ridge=noise(n*pf+vec3(t*.9,-t*.6,t*.7)*(1.0+pitch));
-    float fine=noise(n*pf*3.4+vec3(-t*2.1,t*1.6,t*1.2)*(1.0+pitch));
+    float ridge=noise(n*pf+vec3(t*.9,-t*.6,t*.7));
+    float fine=noise(n*pf*3.4+vec3(-t*2.1,t*1.6,t*1.2));
     float amp=.65*low+.45*mid;
     float speakR=1.0+amp*(.12*ridge+.085*fine)+.03*high*grain;
     speakR+=(.006+.03*mid)*sin(angle*mix(9.0,18.0,pitch)-t*6.2+drift*1.6);
@@ -183,10 +183,8 @@ const VS = `
     float twist=t*.55+n.y*1.45+drift*.12;
     vec3 thought=turn(n,twist)*(1.0+.035*drift);
     thought.y*=.92;
-    vec3 pos=turn(n,t*.11)*idleR*weights.x;
-    pos+=turn(n,t*.16)*listenR*weights.y;
-    pos+=thought*weights.z;
-    pos+=turn(n,t*.20)*speakR*weights.w;
+    // One slow rotation shared by every state: changing state reshapes the surface but never jolts the spin.
+    vec3 pos=turn(n*(idleR*weights.x+listenR*weights.y+speakR*weights.w)+thought*weights.z,t*.08);
     float active=weights.y+weights.w;
     float rim=pow(max(0.0,1.0-abs(n.z)),2.2);
     float pop=pow(max(0.0,sin(t*8.0+seed.w*149.0)),18.0)*step(.90,seed.w);
@@ -196,7 +194,9 @@ const VS = `
     float b2=exp(-pow((dot(q,normalize(vec3(-.71,.48,.39)))+.16)*23.0,2.0));
     float b3=exp(-pow((dot(q,normalize(vec3(.69,.58,-.41)))-.06)*23.0,2.0));
     float belts=min(1.5,b1+b2+b3)*(.6+.4*sin(atan(n.y,n.x)*2.0-t*2.3));
-    float flow=pow(.5+.5*sin(angle*13.0+(weights.y-weights.w)*t*5.8+drift*2.0),7.0);
+    // Time is never multiplied by a changing value (a state weight, the pitch): after minutes that would jump the
+    // pattern across the sphere at every change, which reads as a sudden spin.
+    float flow=pow(.5+.5*sin(angle*13.0-t*1.2+drift*2.0),7.0);
     float depth=clamp((pos.z+1.35)/2.7,0.0,1.0);
     float perspective=3.8/(3.8-pos.z*.60);
     gl_Position=vec4(pos.xy*perspective*.61,0,1);
@@ -303,12 +303,12 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
         y = n[o + 1]!,
         z = n[o + 2]!,
         s = n[o + 3]!;
-      const a = t * (0.11 * w[0]! + 0.16 * w[1]! + 0.55 * w[2]! + 0.2 * w[3]!) + y * 1.45 * w[2]!;
+      const a = t * (0.08 + 0.47 * w[2]!) + y * 1.45 * w[2]!;
       const c = Math.cos(a),
         sn = Math.sin(a),
         angle = Math.acos(z);
       const drift = Math.sin(x * 3 + t * 0.3) * Math.cos(y * 3 - t * 0.2) * Math.sin(z * 3 + t * 0.1);
-      const wave = Math.sin(angle * 13 + (w[1]! - w[3]!) * t * 5.8 + drift * 1.6);
+      const wave = Math.sin(angle * 13 - t * 1.2 + drift * 1.6);
       const active = w[1]! + w[3]!;
       let r = 1 + 0.018 * drift + active * (b[0]! * (0.08 * drift + 0.03) + b[1]! * wave * 0.15 + b[2]! * Math.sin(y * 25 - t * 5) * 0.035);
       r += w[3]! * onset * (0.08 + 0.18 * Math.max(0, wave)) * (0.4 + 0.6 * s);
@@ -502,10 +502,10 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
         const amplitude = Math.sqrt(power);
         raw[k] = clamp((Math.sqrt(amplitude) * [2.0, 2.15, 2.5][k]! - 0.025) / 0.975);
       }
-      // Pitch glides (about a tenth of a second) and holds between words, when there is no clear period.
+      // Pitch glides (about a third of a second, so the texture morphs instead of twitching) and holds between words.
       a.analyser.getFloatTimeDomainData(a.wave);
       const hz = detectPitch(a.wave, a.context.sampleRate);
-      if (hz) i.pitch += (pitchToUnit(hz) - i.pitch) * (1 - Math.exp(-dt / 0.1));
+      if (hz) i.pitch += (pitchToUnit(hz) - i.pitch) * (1 - Math.exp(-dt / 0.3));
     } else if (i.level) {
       // No audio tap: a 0 to 100 level drives all three bands, a little less in the highs; the pitch drifts gently.
       const v = clamp(i.level() / 100);
