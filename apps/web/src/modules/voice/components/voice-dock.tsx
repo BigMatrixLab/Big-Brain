@@ -72,6 +72,7 @@ export function VoiceDock({ placement }: { placement: "panel" | "sidebar" | "pho
         hearing={!!snap.room?.devices.some((d) => d.speaking && d.deviceId !== snap.deviceId)}
         onToggleMute={() => engine.setMuted(!snap.muted)}
         level={() => engine.micLevel()}
+        micNode={() => engine.micNode()}
       >
         {head}
       </FloatingDock>

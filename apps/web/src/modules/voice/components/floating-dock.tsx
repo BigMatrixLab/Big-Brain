@@ -56,6 +56,8 @@ const speechLike = () => {
 };
 
 export interface FloatingDockProps {
+  /** Your microphone's audio node, for the orb to follow your voice's loudness and pitch; null with no microphone. */
+  micNode?: () => AudioNode | null;
   /** Spoken name of the room, for the bubble. */
   name: string;
   /** "Connected" and the like, for the bubble's name. */
@@ -74,7 +76,7 @@ export interface FloatingDockProps {
   className?: string;
 }
 
-export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggleMute, level, children, className }: FloatingDockProps) {
+export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggleMute, level, micNode, children, className }: FloatingDockProps) {
   const [float, setFloat] = useFloatState();
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; start: Point; origin: Point; moved: boolean } | null>(null);
@@ -169,7 +171,7 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
         >
           {/* The voice orb, in the theme's primary colour: speaks with your voice, listens when someone else talks. */}
           <span className="bb-vc-bubble__orb" aria-hidden>
-            <VoiceOrb state={talking || hearing ? "speaking" : "idle"} level={talking ? voice : hearing ? speechLike : undefined} particles={2600} />
+            <VoiceOrb state={talking || hearing ? "speaking" : "idle"} level={talking ? voice : hearing ? speechLike : undefined} source={talking ? micNode : undefined} particles={2600} />
           </span>
         </button>
         {/* Outside the main button (a button cannot hold a button): mute or unmute without opening the card. */}

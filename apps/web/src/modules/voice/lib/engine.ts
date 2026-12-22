@@ -696,6 +696,11 @@ export class VoiceEngine {
     return this.meter && this.mic?.enabled ? this.meter.level() : 0;
   }
 
+  /** The microphone's audio node (the level meter's analyser), for views that analyse the voice (the bubble's orb). */
+  micNode(): AudioNode | null {
+    return this.meter?.node ?? null;
+  }
+
   private applyMic(): void {
     if (!this.mic) return;
     const elsewhere = !!myDevice(this.snap.room, this.snap.deviceId)?.soundElsewhere;

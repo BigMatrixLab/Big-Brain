@@ -37,6 +37,11 @@ export interface VoiceOrbProps {
   color?: string;
   /** A level from 0 to 100, read every frame, used when no audio source is connected (for example a mic meter). */
   level?: () => number;
+  /**
+   * An audio node to analyse (loudness by band, and pitch), checked twice a second so a new microphone is picked up.
+   * Returning null disconnects. Used before `level`.
+   */
+  source?: () => AudioNode | null;
   /** Fixed particle count (200-20000). Omit for automatic quality (12000 desktop / 6000 coarse pointer, canvas2d-capped). */
   particles?: number;
   /** Freezes the live animation loop; use with renderAt() for deterministic frames. */
@@ -52,7 +57,35 @@ type AudioRig = {
   mute: GainNode;
   owned: boolean;
   data: Float32Array<ArrayBuffer>;
+  wave: Float32Array<ArrayBuffer>;
 };
+
+/**
+ * The voice's pitch (fundamental frequency) in Hz by autocorrelation over the speaking range (70 to 400 Hz), or 0 when
+ * the signal is too quiet or has no clear period.
+ */
+function detectPitch(wave: Float32Array, sampleRate: number): number {
+  const n = Math.min(wave.length, 1024);
+  let energy = 0;
+  for (let k = 0; k < n; k++) energy += wave[k]! * wave[k]!;
+  if (Math.sqrt(energy / n) < 0.01) return 0;
+  const minLag = Math.floor(sampleRate / 400);
+  const maxLag = Math.min(Math.floor(sampleRate / 70), wave.length - n);
+  let best = 0;
+  let bestLag = 0;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let sum = 0;
+    for (let k = 0; k < n; k++) sum += wave[k]! * wave[k + lag]!;
+    if (sum > best) {
+      best = sum;
+      bestLag = lag;
+    }
+  }
+  return bestLag && best / energy > 0.45 ? sampleRate / bestLag : 0;
+}
+
+/** 85 Hz (a low voice) to 320 Hz (a high one) as 0 to 1, on a musical (log) scale. */
+const pitchToUnit = (hz: number) => clamp(Math.log2(hz / 85) / Math.log2(320 / 85));
 
 type Snapshot = { time: number; weights: number[]; bands: number[]; onset: number };
 
@@ -108,7 +141,7 @@ function resolveColor(host: HTMLElement, color: string): [number, number, number
 const VS = `
   precision highp float;
   attribute vec4 seed;
-  uniform float time, pixels, density, onset, reduced;
+  uniform float time, pixels, density, onset, reduced, pitch;
   uniform vec4 weights;
   uniform vec3 bands;
   uniform vec3 accent;
@@ -136,11 +169,17 @@ const VS = `
     float inward=sin(angle*13.0+t*5.4+drift*1.6);
     float outward=sin(angle*12.0-t*6.2+drift*1.6);
     float listenR=1.0-.045*low+.10*low*bass+(.018+.12*mid)*inward+.032*high*grain;
-    // Speaking: slow lobes swell and fold with the voice, so the sphere changes shape the way a mouth does.
-    float lobe=noise(n*1.25+vec3(t*1.15,-t*.75,t*.95));
-    float lobe2=noise(n*2.4+vec3(-t*1.7,t*1.3,-t*.6));
-    float speakR=1.0+.06*low+.24*low*lobe+.09*mid*lobe2+(.008+.03*mid)*outward+.012*high*grain;
-    speakR+=onset*.07*(.5+.5*lobe);
+    // Speaking: the sphere keeps its shape while its surface ripples into jagged ridges, and loose particles lift off
+    // the edge. Loudness sets how far; pitch sets the texture: a low voice rolls in broad waves, a high one in fine,
+    // fast ripples.
+    float pf=mix(2.6,7.5,pitch);
+    float ridge=noise(n*pf+vec3(t*.9,-t*.6,t*.7)*(1.0+pitch));
+    float fine=noise(n*pf*3.4+vec3(-t*2.1,t*1.6,t*1.2)*(1.0+pitch));
+    float amp=.65*low+.45*mid;
+    float speakR=1.0+amp*(.12*ridge+.085*fine)+.03*high*grain;
+    speakR+=(.006+.03*mid)*sin(angle*mix(9.0,18.0,pitch)-t*6.2+drift*1.6);
+    speakR+=amp*step(.72,seed.w)*(.06+.2*max(0.0,fine))*(.55+.45*sin(t*3.0+seed.w*40.0));
+    speakR+=onset*.035;
     float twist=t*.55+n.y*1.45+drift*.12;
     vec3 thought=turn(n,twist)*(1.0+.035*drift);
     thought.y*=.92;
@@ -166,9 +205,12 @@ const VS = `
     gl_PointSize=max(1.8,point*pixels/720.0);
     // One colour from the theme: a deeper and a lighter shade of it, varied across the sphere.
     float cool=.5+.5*sin(n.y*2.1+n.x*1.6+drift*.65);
-    tint=mix(accent*.55,mix(accent,vec3(1.0),.38),cool);
+    // A higher voice lightens the ridges a little.
+    tint=mix(accent*.5,mix(accent,vec3(1.0),.32+.28*pitch*weights.w),cool);
     strength=(.22+.45*depth+.70*rim)*(.65+.35*seed.w);
     strength+=active*(mid*flow*.95+onset*rim*.9)+weights.z*belts*2.0;
+    // Ridge crests catch the light while speaking, drawing the ripples across the face of the sphere.
+    strength+=weights.w*amp*max(0.0,ridge+.6*fine)*1.3;
     strength*=mix(1.0,.78,weights.z);
     spark=active*(high*pop*.8+onset*rim*.22)+weights.z*belts*.13;
   }`;
@@ -189,7 +231,7 @@ const FS = `
   }`;
 
 const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
-  { state = "idle", color = "var(--accent)", level, particles, recording = false, className, style },
+  { state = "idle", color = "var(--accent)", level, source, particles, recording = false, className, style },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -225,6 +267,10 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     state,
     color,
     level,
+    source,
+    sourceNode: null as AudioNode | null,
+    sourceCheck: 0,
+    pitch: 0.4,
     rgb: [0.62, 0.6, 0.87] as [number, number, number],
   }).current;
   i.fixedParticles = particles;
@@ -232,6 +278,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
   i.state = state;
   i.color = color;
   i.level = level;
+  i.source = source;
 
   const getParticleCount = () => {
     const fixed = i.fixedParticles;
@@ -319,6 +366,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
       gl.uniform3fv(u.bands ?? null, bands);
       gl.uniform3fv(u.accent ?? null, i.rgb);
       gl.uniform1f(u.onset ?? null, onset);
+      gl.uniform1f(u.pitch ?? null, i.pitch);
       gl.drawArrays(gl.POINTS, 0, count);
     } else {
       paint2D(time, weights, bands, onset, rgb, size);
@@ -372,7 +420,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
       i.gl = gl;
       i.program = program;
       i.uniforms = {};
-      for (const n of ["time", "pixels", "density", "weights", "bands", "accent", "onset"]) i.uniforms[n] = gl.getUniformLocation(program, n);
+      for (const n of ["time", "pixels", "density", "weights", "bands", "accent", "onset", "pitch"]) i.uniforms[n] = gl.getUniformLocation(program, n);
       i.auto = window.matchMedia("(pointer: coarse)").matches ? 6000 : 12000;
       if (!i.lossHandler) {
         i.lossHandler = (e: Event) => {
@@ -454,12 +502,17 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
         const amplitude = Math.sqrt(power);
         raw[k] = clamp((Math.sqrt(amplitude) * [2.0, 2.15, 2.5][k]! - 0.025) / 0.975);
       }
+      // Pitch glides (about a tenth of a second) and holds between words, when there is no clear period.
+      a.analyser.getFloatTimeDomainData(a.wave);
+      const hz = detectPitch(a.wave, a.context.sampleRate);
+      if (hz) i.pitch += (pitchToUnit(hz) - i.pitch) * (1 - Math.exp(-dt / 0.1));
     } else if (i.level) {
-      // No audio tap: a 0 to 100 level drives all three bands, a little less in the highs.
+      // No audio tap: a 0 to 100 level drives all three bands, a little less in the highs; the pitch drifts gently.
       const v = clamp(i.level() / 100);
       raw[0] = v;
       raw[1] = v * 0.85;
       raw[2] = v * 0.6;
+      i.pitch = 0.45 + 0.25 * Math.sin(i.time * 0.9);
     }
     const flux = Math.max(0, raw[0]! - i.bassHistory - 0.04) * 6;
     i.bassHistory += (raw[0]! - i.bassHistory) * (1 - Math.exp(-dt / 0.06));
@@ -484,6 +537,16 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     const k = 1 - Math.exp(-dt / 0.24);
     const target = weightsFor(i.state);
     for (let n = 0; n < 4; n++) i.weights[n]! += (target[n]! - i.weights[n]!) * k;
+    i.sourceCheck -= dt;
+    if (i.sourceCheck <= 0) {
+      i.sourceCheck = 0.5;
+      const next = i.source?.() ?? null;
+      if (next !== i.sourceNode) {
+        i.sourceNode = next;
+        if (next) connect(next).catch(() => (i.sourceNode = null));
+        else if (i.audio) disconnect();
+      }
+    }
     readAudio(dt);
     paint(i.time, i.weights, i.bands, i.onset);
     i.frame = requestAnimationFrame(tick);
@@ -555,7 +618,7 @@ const VoiceOrb = forwardRef<VoiceOrbHandle, VoiceOrbProps>(function VoiceOrb(
     analyser.connect(mute);
     mute.connect(context.destination);
     node.connect(analyser);
-    const audio: AudioRig = { context, node, analyser, mute, owned, data: new Float32Array(analyser.frequencyBinCount) };
+    const audio: AudioRig = { context, node, analyser, mute, owned, data: new Float32Array(analyser.frequencyBinCount), wave: new Float32Array(analyser.fftSize) };
     i.audio = audio;
     try {
       if (context.state !== "running") await context.resume();

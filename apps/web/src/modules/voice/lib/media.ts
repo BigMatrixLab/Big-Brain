@@ -275,6 +275,11 @@ export class LevelMeter {
     this.data = new Float32Array(new ArrayBuffer(this.analyser.fftSize * 4));
   }
 
+  /** The analyser itself, passing the microphone through: other views (the voice orb) can tap it in the same context. */
+  get node(): AnalyserNode {
+    return this.analyser;
+  }
+
   /** 0 (silence, -60 dB or less) to 100 (0 dB). */
   level(): number {
     this.analyser.getFloatTimeDomainData(this.data);
