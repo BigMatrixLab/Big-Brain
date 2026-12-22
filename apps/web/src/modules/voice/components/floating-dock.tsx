@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { GripHorizontal, Mic, MicOff, Minimize2 } from "lucide-react";
 import { cx } from "@big-brain/ui";
-import { barScale, levelStrength, WAVE_BARS } from "../lib/wave";
+import VoiceOrb from "@/components/ui/voice-orb";
+import { levelStrength } from "../lib/wave";
 import { BUBBLE_SIZE, clampPoint, DEFAULT_FLOAT, FLOAT_KEY, nudge, parseFloatState, snapToEdge, type FloatState, type Point } from "../lib/float-position";
 
 /*
@@ -73,25 +74,20 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
   const drag = useRef<{ id: number; start: Point; origin: Point; moved: boolean } | null>(null);
   const [live, setLive] = useState<Point | null>(null);
   const bubble = float.mode === "bubble";
-  const wave = useRef<HTMLSpanElement>(null);
 
   // While you talk, the glow and the wave follow your voice, frame by frame (written to the element, no re-render).
   useEffect(() => {
     const el = box.current;
-    const bars = wave.current ? Array.from(wave.current.children) : [];
     if (!bubble || !talking || !el) return;
     let frame = 0;
-    const loop = (ms: number) => {
-      const strength = levelStrength(level());
-      el.style.setProperty("--lvl", strength.toFixed(2));
-      bars.forEach((bar, i) => ((bar as HTMLElement).style.transform = `scaleY(${barScale(strength, ms, i).toFixed(2)})`));
+    const loop = () => {
+      el.style.setProperty("--lvl", levelStrength(level()).toFixed(2));
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(frame);
       el.style.removeProperty("--lvl");
-      bars.forEach((bar) => ((bar as HTMLElement).style.transform = ""));
     };
   }, [bubble, talking, level]);
   const place = live ?? float.pos;
@@ -178,10 +174,9 @@ export function FloatingDock({ name, stateWord, muted, talking, hearing, onToggl
             setFloat({ ...float, mode: "card" });
           }}
         >
-          <span ref={wave} className="bb-vc-wave" style={{ display: "flex", alignItems: "center", gap: 4, height: 32 }} aria-hidden>
-            {Array.from({ length: WAVE_BARS }, (_, i) => (
-              <i key={i} style={{ display: "block", width: 4, height: "100%", borderRadius: 2 }} />
-            ))}
+          {/* The voice orb, in the theme's primary colour: speaks with your voice, listens when someone else talks. */}
+          <span className="bb-vc-bubble__orb" aria-hidden>
+            <VoiceOrb state={talking ? "speaking" : hearing ? "listening" : "idle"} level={talking ? level : undefined} particles={1800} />
           </span>
         </button>
         {/* Outside the main button (a button cannot hold a button): mute or unmute without opening the card. */}

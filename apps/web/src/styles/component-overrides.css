@@ -2770,3 +2770,6 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-cardform__prio:nth-child(3) { --prio: var(--danger); }
 /* A priority dot keeps its own colour inside tabs and buttons (FUI recolours their first child). */
 .bb-prio-dot, [data-theme="fui"] .bb-prio-dot { background: var(--dot) !important; opacity: 1 !important; }
+/* The orb fills the bubble, clipped to its circle. Muted dims it, as the wave was. */
+.bb-vc-bubble__orb { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 50%; pointer-events: none; }
+.bb-vc-bubble.is-muted .bb-vc-bubble__orb { opacity: 0.5; }
