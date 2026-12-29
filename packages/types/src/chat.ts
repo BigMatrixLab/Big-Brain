@@ -214,6 +214,17 @@ export interface ChatMention {
 /** "activity": something a person did in the channel's project (a card made or changed, a file, a meeting, a note). */
 export type ChatSystemEvent = "joined" | "left" | "renamed" | "created" | "archived" | "restored" | "call" | "activity";
 
+/** What a reply shows of the message it answers, as this viewer may see it. */
+export interface ChatReplyTo {
+  id: string;
+  /** Null for the Big-Matrix Ops bot. */
+  authorId: string | null;
+  authorName: string;
+  /** One plain line, or what it was: "Photo", "GIF". Empty when deleted. */
+  text: string;
+  deleted: boolean;
+}
+
 export interface ChatMessageRecord {
   id: string;
   channelId: string;
@@ -221,6 +232,8 @@ export interface ChatMessageRecord {
   threadRootId: string | null;
   /** Thread replies also posted to the channel ("Also send to #channel"). */
   alsoInChannel: boolean;
+  /** The message this one answers, in the channel itself. Not a thread: both stay in the channel. */
+  replyTo: ChatReplyTo | null;
   /** "system" is a join, leave or rename line. */
   kind: "message" | "system";
   systemEvent: ChatSystemEvent | null;
@@ -299,6 +312,8 @@ export interface SendMessageInput {
   threadRootId?: string;
   /** A thread reply that also shows in the channel. */
   alsoInChannel?: boolean;
+  /** Answer this message in the channel, quoting it. Not together with `threadRootId`. */
+  replyToId?: string;
   /** Client id, so a retried send is not posted twice. */
   clientId?: string;
   /** Send a clip from the library. The text can be empty. */

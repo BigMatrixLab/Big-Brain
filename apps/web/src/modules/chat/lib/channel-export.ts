@@ -13,6 +13,10 @@ export interface ExportRow {
   reactions: string[];
   /** The id of the message this answers, or "" for a message in the channel. */
   inThreadOf: string;
+  /** The id of the message it replies to in the channel, or "". */
+  replyTo: string;
+  /** Who and what that was, for the text file: "Nadia Karim: See you at 4". */
+  replyToText: string;
   edited: boolean;
   deleted: boolean;
   urgent: boolean;
@@ -36,6 +40,8 @@ export function toRow(m: ChatMessageRecord): ExportRow {
     attachments: m.deletedAt ? [] : m.attachments.map((a) => a.name),
     reactions: m.reactions.map((r) => `${r.emoji} ${r.count}`),
     inThreadOf: m.threadRootId ?? "",
+    replyTo: m.replyTo?.id ?? "",
+    replyToText: m.replyTo ? `${m.replyTo.authorName}: ${m.replyTo.deleted ? "(message deleted)" : m.replyTo.text}` : "",
     edited: m.editedAt !== null,
     deleted: m.deletedAt !== null,
     urgent: m.urgent,
@@ -63,6 +69,7 @@ export function toText(title: string, rows: ExportRow[]): string {
   const lines = rows.map((r) => {
     const body = r.deleted ? "(message deleted)" : r.text;
     const extras = [
+      r.replyToText ? `replying to ${r.replyToText}` : "",
       r.attachments.length ? `files: ${r.attachments.join(", ")}` : "",
       r.reactions.length ? `reactions: ${r.reactions.join(" ")}` : "",
       r.edited ? "edited" : "",
@@ -83,9 +90,9 @@ export function csvCell(value: string): string {
 }
 
 export function toCsv(rows: ExportRow[]): string {
-  const head = ["id", "sent_at", "author", "text", "attachments", "reactions", "in_thread_of", "edited", "deleted", "urgent", "secret"];
+  const head = ["id", "sent_at", "author", "text", "attachments", "reactions", "in_thread_of", "reply_to", "edited", "deleted", "urgent", "secret"];
   const body = rows.map((r) =>
-    [r.id, r.sentAt, r.author, r.text, r.attachments.join("; "), r.reactions.join(" "), r.inThreadOf, r.edited, r.deleted, r.urgent, r.secret]
+    [r.id, r.sentAt, r.author, r.text, r.attachments.join("; "), r.reactions.join(" "), r.inThreadOf, r.replyTo, r.edited, r.deleted, r.urgent, r.secret]
       .map((v) => csvCell(String(v)))
       .join(","),
   );

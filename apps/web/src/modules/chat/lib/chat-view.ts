@@ -1,6 +1,6 @@
-import type { ChannelGroups, ChannelSummary, ChatMessageRecord, SendGifInput, SendPollInput } from "@big-brain/types";
+import type { ChannelGroups, ChannelSummary, ChatMessageRecord, ChatReplyTo, SendGifInput, SendPollInput } from "@big-brain/types";
 import type { ChatMessageData, ChatMessageStatus } from "@big-brain/ui";
-import { displayDayKey } from "@big-brain/shared";
+import { displayDayKey, replyExcerpt } from "@big-brain/shared";
 
 /* Pure helpers for the Chat page: turning API records into what the UI draws. */
 
@@ -57,6 +57,8 @@ export interface PendingMessage {
   secretTo?: string[];
   /** Urgent: notifies everyone who can see it. */
   urgent?: boolean;
+  /** The message it answers. */
+  replyTo?: ChatReplyTo;
 }
 
 export const DELETED_TEXT = "Message deleted";
@@ -83,6 +85,26 @@ function mediaText(record: ChatMessageRecord): string {
   return `${label}: ${record.media.title}`;
 }
 
+/** What a reply to this message shows of it. */
+export function replyToOf(record: ChatMessageRecord): ChatReplyTo {
+  const deleted = record.deletedAt !== null;
+  return { id: record.id, authorId: record.bot ? null : (record.author?.id ?? null), authorName: record.author?.name ?? "Someone", text: deleted ? "" : replyExcerpt(record), deleted };
+}
+
+/** Replies carry a copy of the line they answer. When that message is loaded, show it as it is now: edited, or deleted. */
+export function withFreshReplies(records: ChatMessageRecord[]): ChatMessageRecord[] {
+  if (!records.some((r) => r.replyTo)) return records;
+  const byId = new Map(records.map((r) => [r.id, r]));
+  return records.map((r) => {
+    const answered = r.replyTo && byId.get(r.replyTo.id);
+    return answered ? { ...r, replyTo: replyToOf(answered) } : r;
+  });
+}
+
+function replyView(reply: ChatReplyTo | null | undefined, viewerId: string): ChatMessageData["replyTo"] {
+  return reply ? { id: reply.id, name: reply.authorId === viewerId ? "You" : reply.authorName, text: reply.text, deleted: reply.deleted } : null;
+}
+
 export function toViewMessage(record: ChatMessageRecord, viewerId: string): ViewMessage {
   const own = record.author?.id === viewerId;
   const deleted = record.deletedAt !== null;
@@ -106,6 +128,7 @@ export function toViewMessage(record: ChatMessageRecord, viewerId: string): View
     status,
     seenCount: record.seenCount ?? undefined,
     pinned: record.pinned,
+    replyTo: deleted ? null : replyView(record.replyTo, viewerId),
   };
   return { data, record, deleted, clutter: record.clutter, own };
 }
@@ -122,6 +145,7 @@ export function pendingToView(
       createdAt: pending.createdAt,
       attachments: pending.attachments,
       status: pending.status,
+      replyTo: replyView(pending.replyTo, author.id),
     },
     pending,
     deleted: false,

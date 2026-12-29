@@ -28,6 +28,8 @@ export type MessageRow = {
   audience: string | null;
   /** 1 when the author marked it urgent: it reaches everyone however they set notifications. */
   urgent: number;
+  /** The message this one answers in the channel. */
+  reply_to_id: string | null;
 };
 
 export type ReactionRow = { message_id: string; user_id: string; emoji: string; reacted_at: number };
@@ -38,7 +40,7 @@ CREATE TABLE IF NOT EXISTS messages (
   body TEXT NOT NULL, mentions TEXT NOT NULL DEFAULT '[]', mentions_everyone INTEGER NOT NULL DEFAULT 0,
   is_emoji_only INTEGER NOT NULL DEFAULT 0, is_bot INTEGER NOT NULL DEFAULT 0, media TEXT,
   attachments TEXT NOT NULL DEFAULT '[]', thread_root_id TEXT, also_in_channel INTEGER NOT NULL DEFAULT 0,
-  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL, audience TEXT, urgent INTEGER NOT NULL DEFAULT 0
+  edited_at INTEGER, deleted_at INTEGER, deleted_by TEXT, created_at INTEGER NOT NULL, audience TEXT, urgent INTEGER NOT NULL DEFAULT 0, reply_to_id TEXT
 );
 CREATE INDEX IF NOT EXISTS messages_created_idx ON messages (created_at, id);
 CREATE INDEX IF NOT EXISTS messages_thread_idx ON messages (thread_root_id, created_at);
@@ -60,7 +62,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 const COLUMNS =
-  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at, audience, urgent";
+  "id, author_id, client_id, kind, system_event, body, mentions, mentions_everyone, is_bot, media, attachments, thread_root_id, also_in_channel, edited_at, deleted_at, deleted_by, created_at, audience, urgent, reply_to_id";
 
 const IN_CHANNEL = "(thread_root_id IS NULL OR also_in_channel = 1)";
 
@@ -91,6 +93,7 @@ export class ConversationStore {
     const columns = this.sql.exec<{ name: string }>("PRAGMA table_info(messages)").toArray();
     if (!columns.some((c) => c.name === "audience")) this.sql.exec("ALTER TABLE messages ADD COLUMN audience TEXT");
     if (!columns.some((c) => c.name === "urgent")) this.sql.exec("ALTER TABLE messages ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0");
+    if (!columns.some((c) => c.name === "reply_to_id")) this.sql.exec("ALTER TABLE messages ADD COLUMN reply_to_id TEXT");
   }
 
   getMeta(key: string): string | null {
@@ -110,6 +113,14 @@ export class ConversationStore {
     return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE id = ?`, id).toArray()[0];
   }
 
+  getMany(ids: string[]): Map<string, MessageRow> {
+    const out = new Map<string, MessageRow>();
+    for (const part of chunk([...new Set(ids)])) {
+      for (const row of this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE id IN (${marks(part.length)})`, ...part).toArray()) out.set(row.id, row);
+    }
+    return out;
+  }
+
   byClientId(authorId: string, clientId: string): MessageRow | undefined {
     return this.sql.exec<MessageRow>(`SELECT ${COLUMNS} FROM messages WHERE author_id = ? AND client_id = ?`, authorId, clientId).toArray()[0];
   }
@@ -120,9 +131,9 @@ export class ConversationStore {
 
   insert(m: MessageRow, emojiOnly: boolean): void {
     this.sql.exec(
-      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(20)})`,
+      `INSERT INTO messages (${COLUMNS}, is_emoji_only) VALUES (${marks(21)})`,
       m.id, m.author_id, m.client_id, m.kind, m.system_event, m.body, m.mentions, m.mentions_everyone, m.is_bot,
-      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at, m.audience, m.urgent,
+      m.media, m.attachments, m.thread_root_id, m.also_in_channel, m.edited_at, m.deleted_at, m.deleted_by, m.created_at, m.audience, m.urgent, m.reply_to_id,
       emojiOnly ? 1 : 0,
     );
   }

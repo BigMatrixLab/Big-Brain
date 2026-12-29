@@ -59,6 +59,8 @@ export const sendMessageInput = z
     attachments: z.array(chatAttachmentInput).max(MAX_ATTACHMENTS, "Attach up to 10 files per message.").optional(),
     threadRootId: z.string().min(1).max(200).optional(),
     alsoInChannel: z.boolean().optional(),
+    /** Answers this message in the channel. */
+    replyToId: z.string().min(1).max(200).optional(),
     clientId: z.string().min(1).max(100).optional(),
     clipId: z.string().min(1).max(100).optional(),
     gif: sendGifInput.optional(),

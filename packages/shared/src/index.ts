@@ -11,6 +11,7 @@ export * from "./document-items";
 export * from "./chat-categories";
 export * from "./chat-search-query";
 export * from "./message-text";
+export * from "./reply-excerpt";
 export * from "./poll";
 export * from "./log-book-suggestion";
 export * from "./lanes";

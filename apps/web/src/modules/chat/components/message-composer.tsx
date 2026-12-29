@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { CircleAlert, Lock, Quote, Sparkles, Video, X } from "lucide-react";
+import { CircleAlert, Lock, Reply, Sparkles, Video, X } from "lucide-react";
 import type { ChatAttachmentInput, ChatPerson, Clip, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Avatar, Composer, IconButton, cx, useToast, type ComposerAttachment, type ComposerHandle, type ComposerSuggestionKey } from "@big-brain/ui";
 import { isPreviewableImage, readImageSize } from "@/shared/files/read-image-size";
@@ -23,11 +23,6 @@ import { EmojiPicker } from "./emoji-picker";
 import { FormatToolbar } from "./format-toolbar";
 import { RichComposer, type RichComposerHandle } from "./rich-composer";
 
-/** "> Name: first lines" as a quote block (saved format). */
-function quoteBlock(quote: { name: string; text: string }): string {
-  const lines = `${quote.name}: ${quote.text}`.split("\n").slice(0, 4).map((l) => l.slice(0, 200));
-  return lines.map((l) => `> ${l}`).join("\n");
-}
 
 /** Drafts kept per conversation while the page is open (Composer README: drafts survive switching). */
 const drafts = new Map<string, string>();
@@ -69,9 +64,9 @@ export interface MessageComposerProps {
   onSend: (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[]; urgent?: boolean }) => void | Promise<void>;
   /** Offers /secret: the next message is seen only by the people chosen. Not for threads or direct messages. */
   allowSecret?: boolean;
-  /** A message being quoted. Its first lines go above the next message as a quote. */
-  quote?: { name: string; text: string } | null;
-  onClearQuote?: () => void;
+  /** The message the next one answers. Shown above the box until it is sent or cancelled. */
+  replyingTo?: { name: string; text: string } | null;
+  onCancelReply?: () => void;
   /** Sends a clip from the library as its own message (empty text). Shows the Clips button when set. */
   onSendClip?: (clip: { id: string; title: string; durationMs: number }) => void | Promise<void>;
   /** Send a GIF from the library. Adds the GIFs tab next to the memes. */
@@ -114,8 +109,8 @@ export function MessageComposer({
   onCard,
   onEditLast,
   allowSecret,
-  quote,
-  onClearQuote,
+  replyingTo,
+  onCancelReply,
   autoFocus,
   className,
 }: MessageComposerProps) {
@@ -264,6 +259,11 @@ export function MessageComposer({
 
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
+    if (event.key === "Escape" && !open && replyingTo) {
+      event.preventDefault();
+      onCancelReply?.();
+      return;
+    }
     if (
       event.key === "ArrowUp" &&
       !open &&
@@ -338,13 +338,11 @@ export function MessageComposer({
     const chosen = files
       .filter((f) => ids.includes(f.id))
       .map(({ name, sizeBytes, mimeType, width, height, file }) => ({ name, sizeBytes, mimeType, width, height, file }));
-    const quoted = quote ? `${quoteBlock(quote)}\n\n${text}` : text;
     const options = { ...(secret ? { secretTo: secret } : {}), ...(urgent ? { urgent: true } : {}) };
-    const result = onSend(quoted, chosen, Object.keys(options).length > 0 ? options : undefined);
+    const result = onSend(text, chosen, Object.keys(options).length > 0 ? options : undefined);
     const clear = () => {
       setSecret(null);
       setUrgent(false);
-      onClearQuote?.();
       setRestoredFor(null);
       setFiles((current) => current.filter((f) => !ids.includes(f.id)));
       drafts.delete(draftKey);
@@ -401,13 +399,14 @@ export function MessageComposer({
           ))}
         </div>
       )}
-      {quote ? (
-        <div className="flex items-center gap-2 px-3 pb-1 text-[13px] text-text-muted">
-          <Quote className="bb-ico" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">
-            Replying to {quote.name}: {quote.text}
+      {replyingTo ? (
+        <div className="mb-1.5 flex items-center gap-2.5 rounded-control border-0 border-l-[3px] border-solid border-accent bg-accent-soft py-1 pr-1 pl-2.5 text-[13px]" role="status">
+          <Reply className="bb-ico shrink-0 text-accent-text" aria-hidden />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-semibold text-accent-text">Replying to {replyingTo.name}</span>
+            <span className="truncate text-text-muted">{replyingTo.text}</span>
           </span>
-          <IconButton label="Remove the quote" icon={X} size="sm" onClick={() => onClearQuote?.()} />
+          <IconButton label="Cancel reply" icon={X} size="sm" onClick={() => onCancelReply?.()} />
         </div>
       ) : null}
       {urgent ? (

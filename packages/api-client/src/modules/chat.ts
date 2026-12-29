@@ -16,6 +16,7 @@ import type {
   ChatMedia,
   ChatMessagePage,
   ChatMessageRecord,
+  ChatReplyTo,
   ChatSavedMessage,
   ChatPerson,
   ChatPresence,
@@ -43,7 +44,7 @@ import { mockCardLinks } from "./projects";
 import { getMockSettings } from "../mock/scenario";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, viewer } from "../mock/transport";
 import { recordAudit } from "./audit";
-import { checkVote, isPollClosed, newPoll, parseChatSearch, textChannelCategory, viewPoll } from "@big-brain/shared";
+import { checkVote, isPollClosed, newPoll, parseChatSearch, replyExcerpt, textChannelCategory, viewPoll } from "@big-brain/shared";
 import { mockCategoriesFor, mockCategoryMethods, mockTextCategory, resetMockChatCategories } from "./chat-categories-mock";
 
 /*
@@ -232,6 +233,8 @@ interface StoredMessage {
   secretTo?: string[];
   /** Marked urgent by its author. */
   urgent?: boolean;
+  /** The message this one answers in the channel. */
+  replyToId?: string;
 }
 
 interface ChatState {
@@ -729,6 +732,20 @@ function mentionCandidates(): Person[] {
 /** User groups in the mock. Mentions of their handles reach their members. */
 const groupStore: ChatUserGroup[] = [{ id: "grp_leads", name: "Leads", handle: "leads", memberIds: ["usr_farhan", "usr_rafi"], createdBy: "usr_tanvir" }];
 
+function replyToOf(m: StoredMessage, who: Person): ChatReplyTo | null {
+  const answered = m.replyToId && !m.deletedAt ? state.messages.find((x) => x.id === m.replyToId) : undefined;
+  if (!answered || !seesMessage(answered, who)) return null;
+  const bot = answered.authorId === BOT_ID;
+  const deleted = answered.deletedAt !== null;
+  return {
+    id: answered.id,
+    authorId: bot ? null : answered.authorId,
+    authorName: bot ? BOT.name : ((answered.authorId && personById(answered.authorId)?.name) || "Someone"),
+    text: deleted ? "" : replyExcerpt(answered),
+    deleted,
+  };
+}
+
 function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
   const author = m.authorId === BOT_ID ? BOT : m.authorId ? personById(m.authorId) : undefined;
   const deleted = m.deletedAt !== null;
@@ -747,6 +764,7 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
     channelId: m.channelId,
     threadRootId: m.threadRootId,
     alsoInChannel: m.alsoInChannel,
+    replyTo: replyToOf(m, who),
     kind: m.kind,
     systemEvent: m.systemEvent,
     author: author ? ("handle" in author ? author : chatPerson(author)) : null,
@@ -987,6 +1005,8 @@ export function mockChatApi(): ChatApi {
           const root = readableMessage(input.threadRootId, who);
           if (root.channelId !== channelId || root.threadRootId) invalid("Reply to a message in this conversation.");
         }
+        const answered = input.replyToId ? readableMessage(input.replyToId, who) : undefined;
+        if (answered && (input.threadRootId || answered.channelId !== channelId || answered.kind === "system" || !inChannelList(answered))) invalid("Reply to a message in the channel, or use Reply in thread.");
         const message: StoredMessage = {
           id: newId("msg"),
           channelId,
@@ -1008,7 +1028,8 @@ export function mockChatApi(): ChatApi {
           editedAt: null,
           deletedAt: null,
           clientId: input.clientId,
-          secretTo: secret,
+          secretTo: answered?.secretTo ?? secret,
+          ...(answered ? { replyToId: answered.id } : {}),
           ...(input.urgent ? { urgent: true } : {}),
         };
         state.messages.push(message);

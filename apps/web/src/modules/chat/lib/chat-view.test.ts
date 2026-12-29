@@ -12,6 +12,8 @@ import {
   patchChannel,
   splitHighlight,
   pendingToView,
+  replyToOf,
+  withFreshReplies,
   toViewMessage,
   type ViewMessage,
 } from "./chat-view";
@@ -27,6 +29,7 @@ function record(id: string, createdAt: string, extra: Partial<ChatMessageRecord>
     channelId: "ch",
     threadRootId: null,
     alsoInChannel: false,
+    replyTo: null,
     kind: "message",
     systemEvent: null,
     author: farhan,
@@ -234,5 +237,23 @@ describe("other helpers", () => {
     expect(searchEmoji("cha")[0]?.char).toBe("☕");
     expect(searchEmoji("thu")[0]?.char).toBe("👍");
     expect(searchEmoji("zzz")).toEqual([]);
+  });
+});
+
+describe("replies to a message", () => {
+  const original = record("m1", "2026-11-18T04:00:00.000Z", { text: "**Lunch** at 1?" });
+  const reply = record("m2", "2026-11-18T04:01:00.000Z", { author: misbah, replyTo: replyToOf(original) });
+
+  it("names the person, or You, and shows one plain line", () => {
+    expect(view(reply).data.replyTo).toEqual({ id: "m1", name: "Farhan Mahmud", text: "Lunch at 1?", deleted: false });
+    expect(toViewMessage(reply, "usr_farhan").data.replyTo?.name).toBe("You");
+  });
+
+  it("follows an edit or a delete of the original while both are loaded", () => {
+    const edited = withFreshReplies([{ ...original, text: "Lunch at 2?" }, reply]);
+    expect(edited[1]?.replyTo?.text).toBe("Lunch at 2?");
+    const deleted = withFreshReplies([{ ...original, text: "", deletedAt: "2026-11-18T05:00:00.000Z" }, reply]);
+    expect(deleted[1]?.replyTo).toMatchObject({ text: "", deleted: true });
+    expect(withFreshReplies([reply])[0]?.replyTo?.text).toBe("Lunch at 1?");
   });
 });

@@ -340,6 +340,54 @@ describe("secret messages", () => {
   });
 });
 
+describe("replying to a message in the channel", () => {
+  const list = (as: string) => json<ChatMessagePage>("GET", "/api/v1/conversations/ch_scriptor/messages", { as });
+  const find = async (as: string, id: string) => (await list(as)).items.find((m) => m.id === id);
+
+  it("quotes the original, stays in the channel and starts no thread", async () => {
+    const original = await send("usr_misbah", "ch_scriptor", { text: "**Reply** target one" });
+    const reply = await send("usr_farhan", "ch_scriptor", { text: "answer one", replyToId: original.id });
+    expect(reply.threadRootId).toBeNull();
+    expect(reply.replyTo).toEqual({ id: original.id, authorId: "usr_misbah", authorName: "Misbah Khan", text: "Reply target one", deleted: false });
+    expect((await find("usr_rafi", original.id))?.replyCount).toBe(0);
+
+    await json("PATCH", `/api/v1/messages/${original.id}`, { as: "usr_misbah", body: { text: "Changed" } });
+    expect((await find("usr_rafi", reply.id))?.replyTo?.text).toBe("Changed");
+    await json("DELETE", `/api/v1/messages/${original.id}`, { as: "usr_misbah" });
+    expect((await find("usr_rafi", reply.id))?.replyTo).toMatchObject({ text: "", deleted: true });
+  });
+
+  it("tells the person who was answered, once, unless they muted the channel", async () => {
+    const original = await send("usr_misbah", "ch_scriptor", { text: "notify target" });
+    const told = async () =>
+      (await db().select().from(schema.notifications).where(eq(schema.notifications.userId, "usr_misbah")).all()).filter((n) => n.payload.title === "Farhan Mahmud replied to you in #scriptor").length;
+    const before = await told();
+    await send("usr_farhan", "ch_scriptor", { text: "ping back", replyToId: original.id });
+    expect(await told()).toBe(before + 1);
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_misbah", body: { muted: true } });
+    await send("usr_farhan", "ch_scriptor", { text: "ping again", replyToId: original.id });
+    await json("PATCH", "/api/v1/conversations/ch_scriptor/me", { as: "usr_misbah", body: { muted: false } });
+    expect(await told()).toBe(before + 1);
+  });
+
+  it("keeps a reply to a secret message secret", async () => {
+    const secret = await send("usr_misbah", "ch_scriptor", { text: "secret quote delta", secretTo: ["usr_farhan"] });
+    await send("usr_rafi", "ch_scriptor", { text: "peek", replyToId: secret.id }, 404);
+    const reply = await send("usr_farhan", "ch_scriptor", { text: "secret answer delta", replyToId: secret.id });
+    expect(reply.secretTo?.sort()).toEqual(["usr_farhan", "usr_misbah"]);
+    expect(await find("usr_rafi", reply.id)).toBeUndefined();
+  });
+
+  it("refuses another conversation's message, a reply inside a thread, and a thread reply at the same time", async () => {
+    const elsewhere = await send("usr_misbah", "ch_ledger", { text: "other channel" });
+    await send("usr_misbah", "ch_scriptor", { text: "x", replyToId: elsewhere.id }, 404);
+    const root = await send("usr_misbah", "ch_scriptor", { text: "root for refusal" });
+    const inThread = await send("usr_farhan", "ch_scriptor", { text: "in thread", threadRootId: root.id });
+    await send("usr_misbah", "ch_scriptor", { text: "x", replyToId: inThread.id }, 400);
+    await send("usr_misbah", "ch_scriptor", { text: "x", replyToId: root.id, threadRootId: root.id }, 400);
+  });
+});
+
 describe("threads", () => {
   it("keeps a reply out of the channel unless it is also sent there, and counts replies on the root", async () => {
     const root = await send("usr_misbah", "ch_ledger", { text: "thread root" });

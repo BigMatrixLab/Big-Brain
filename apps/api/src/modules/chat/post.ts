@@ -19,6 +19,8 @@ export interface PostInput {
   text: string;
   attachments?: ChatAttachmentInput[];
   threadRootId?: string;
+  /** The message this one answers in the channel. */
+  replyToId?: string;
   alsoInChannel?: boolean;
   clientId?: string;
   /** A clip from the library. Its title and length are read from the clips row, never from the client. */
@@ -118,6 +120,7 @@ export async function postMessage(
     attachments,
     ...(media ? { media } : {}),
     ...(input.threadRootId ? { threadRootId: input.threadRootId } : {}),
+    ...(input.replyToId ? { replyToId: input.replyToId } : {}),
     ...(input.alsoInChannel ? { alsoInChannel: true } : {}),
     ...(input.clientId ? { clientId: input.clientId } : {}),
     ...(audience ? { audience } : {}),

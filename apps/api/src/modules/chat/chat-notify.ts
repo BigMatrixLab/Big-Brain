@@ -1,3 +1,4 @@
+import { BOT_ID } from "./text";
 import { quickReplies } from "./quick-replies";
 import type { Db } from "@big-brain/db";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -11,7 +12,7 @@ import type { WriteMeta } from "./do-types";
 /*
  * Notifications for a new message: mentions and @everyone, direct messages and
  * thread replies. People who chose "all messages" for a channel also get one for every message there. Muted members get none. A person gets one notification per
- * message, the strongest first: mention, then thread reply, then direct message.
+ * message, the strongest first: mention, then reply (in a thread or to your message), then direct message.
  */
 
 export interface MemberLite {
@@ -58,9 +59,9 @@ export async function messageNotifications(
   // never for secret messages, and never when the text is empty (a file or media only).
   const canReply = meta.inChannel && !audience && meta.text.trim().length > 0;
   const reply = canReply ? { conversationId: conv.id, replies: quickReplies(meta.text) } : undefined;
-  const send = async (kind: "mention" | "thread_reply" | "direct_message" | "channel_message" | "urgent_message", recipients: string[], title: string) => {
+  const send = async (kind: "mention" | "thread_reply" | "direct_message" | "channel_message" | "urgent_message", recipients: string[], title: string, answerable = true) => {
     if (recipients.length === 0) return;
-    const push = reply && kind !== "thread_reply" && kind !== "urgent_message" ? { reply } : true;
+    const push = reply && answerable ? { reply } : true;
     items.push(...(await notifyItems(db, env, { recipientIds: recipients, kind, title, body, link, actorId: author.id, push })));
   };
 
@@ -73,7 +74,7 @@ export async function messageNotifications(
       everyone = [...memberIds];
     }
     const recipients = [...new Set(everyone)].filter((id) => id !== author.id && (!audience || audience.has(id)));
-    await send("urgent_message", recipients, `${author.name} sent an urgent message${where}`);
+    await send("urgent_message", recipients, `${author.name} sent an urgent message${where}`, false);
     return items;
   }
   if (conv.kind === "dm") {
@@ -81,12 +82,15 @@ export async function messageNotifications(
     return items;
   }
   await send("mention", [...mentioned], `${author.name} mentioned you${where}`);
+  // The person whose message this answers hears about it, like a mention, unless they muted the channel.
+  const answered = meta.replyToAuthorId && (conv.kind === "company" || memberIds.has(meta.replyToAuthorId)) ? open([meta.replyToAuthorId]).filter((id) => id !== BOT_ID && !mentioned.has(id)) : [];
+  await send("thread_reply", answered, `${author.name} replied to you${where}`);
   const replied = new Set(open(meta.threadParticipantIds).filter((id) => !mentioned.has(id)));
-  await send("thread_reply", [...replied], `${author.name} replied in a thread${where}`);
+  await send("thread_reply", [...replied], `${author.name} replied in a thread${where}`, false);
   // "All messages": everyone who asked for it, except those already told about this one above. Thread-only replies are not channel messages.
   if (meta.inChannel) {
     const everyMessage = members.filter((mm) => mm.notifyLevel === "all").map((mm) => mm.userId);
-    await send("channel_message", open(everyMessage).filter((id) => !mentioned.has(id) && !replied.has(id)), `${author.name} wrote${where}`);
+    await send("channel_message", open(everyMessage).filter((id) => !mentioned.has(id) && !replied.has(id) && !answered.includes(id)), `${author.name} wrote${where}`);
   }
   return items;
 }

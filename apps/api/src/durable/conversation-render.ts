@@ -1,11 +1,11 @@
 import { createDb, schema } from "@big-brain/db";
-import type { ChatAttachment, ChatMedia, ChatMessageRecord, ChatPerson, ChatSystemEvent } from "@big-brain/types";
+import type { ChatAttachment, ChatMedia, ChatMessageRecord, ChatPerson, ChatReplyTo, ChatSystemEvent } from "@big-brain/types";
 import { BOT_ID, isEmojiOnly } from "../modules/chat/text";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Env } from "../env";
 import { loadChatPeople } from "../modules/chat/people";
-import { viewPoll } from "@big-brain/shared";
-import type { ConversationStore, MessageRow, ReactionRow } from "./conversation-store";
+import { replyExcerpt, viewPoll } from "@big-brain/shared";
+import { canSee, type ConversationStore, type MessageRow, type ReactionRow } from "./conversation-store";
 
 /** Everything needed to turn stored rows into the ChatMessageRecord a viewer sees. */
 export interface RenderData {
@@ -15,6 +15,8 @@ export interface RenderData {
   /** Poll votes by message id. */
   votes: Map<string, Record<string, number[]>>;
   replies: Map<string, { count: number; last: number }>;
+  /** The messages these rows answer, by id. */
+  answered: Map<string, MessageRow>;
   /** Other members' last-read times, for "seen by". */
   readTimes: Map<string, number>;
 }
@@ -44,6 +46,8 @@ export async function loadRenderData(
     if (r.author_id) personIds.add(r.author_id);
     for (const id of parseIds(r.mentions)) personIds.add(id);
   }
+  const answered = store.getMany(rows.flatMap((r) => r.reply_to_id ?? []));
+  for (const r of answered.values()) if (r.author_id) personIds.add(r.author_id);
   for (const r of reactionRows) personIds.add(r.user_id);
   const db = createDb(env.DB);
   const people = await loadChatPeople(db, opts.origin, [...personIds], opts.demo);
@@ -62,7 +66,23 @@ export async function loadRenderData(
     pinned: store.pinnedAmong(ids),
     votes: store.pollVotesFor(rows.filter((r) => r.kind === "poll").map((r) => r.id)),
     replies: store.replyStats(rows.filter((r) => r.thread_root_id === null).map((r) => r.id)),
+    answered,
     readTimes,
+  };
+}
+
+/** The message a reply answers, as this viewer may see it. */
+function replyTo(m: MessageRow, viewerId: string, data: RenderData): ChatReplyTo | null {
+  const row = m.deleted_at === null && m.reply_to_id ? data.answered.get(m.reply_to_id) : undefined;
+  if (!row || !canSee(row, viewerId)) return null;
+  const deleted = row.deleted_at !== null;
+  const bot = row.author_id === BOT_ID;
+  return {
+    id: row.id,
+    authorId: bot ? null : row.author_id,
+    authorName: (row.author_id && data.people.get(row.author_id)?.name) || "Someone",
+    text: deleted ? "" : replyExcerpt({ text: row.body, attachments: JSON.parse(row.attachments) as ChatAttachment[], media: row.media ? (JSON.parse(row.media) as ChatMedia) : null }),
+    deleted,
   };
 }
 
@@ -91,6 +111,7 @@ export function toRecord(m: MessageRow, viewerId: string, data: RenderData): Cha
     channelId: m.id.slice(0, m.id.indexOf(".")),
     threadRootId: m.thread_root_id,
     alsoInChannel: m.also_in_channel === 1,
+    replyTo: replyTo(m, viewerId, data),
     kind: m.kind === "system" ? "system" : "message",
     systemEvent: m.kind === "system" ? (m.system_event as ChatSystemEvent | null) : null,
     author: m.author_id ? (data.people.get(m.author_id) ?? null) : null,

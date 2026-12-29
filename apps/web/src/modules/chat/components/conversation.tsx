@@ -10,6 +10,7 @@ import type {
   ChatMessagePage,
   ChatMessageRecord,
   ChatPerson,
+  ChatReplyTo,
   SendGifInput,
   SendPollInput,
   ChatSearchHit,
@@ -22,7 +23,9 @@ import {
   channelTitle,
   mergeRecords,
   pendingToView,
+  replyToOf,
   toViewMessage,
+  withFreshReplies,
   type PendingMessage,
 } from "../lib/chat-view";
 import { ForwardDialog } from "./forward-dialog";
@@ -142,7 +145,7 @@ function ConversationReady({
     router.push(routes.voice(detail.id), { scroll: false });
   };
   const [pending, setPending] = useState<PendingMessage[]>([]);
-  const [quote, setQuote] = useState<{ name: string; text: string } | null>(null);
+  const [replyingTo, setReplyingTo] = useState<ChatReplyTo | null>(null);
   const [forwarding, setForwarding] = useState<ChatMessageRecord | null>(null);
   const [noteReminder, setNoteReminder] = useState(false);
   const [reminding, setReminding] = useState<ChatMessageRecord | null>(null);
@@ -231,6 +234,7 @@ function ConversationReady({
           gif: message.gif,
           poll: message.poll,
           secretTo: message.secretTo,
+          ...(message.replyTo ? { replyToId: message.replyTo.id } : {}),
           ...(message.urgent ? { urgent: true } : {}),
         })
         .then((record) => {
@@ -245,47 +249,34 @@ function ConversationReady({
     [channelId, upsert],
   );
 
-  const send = (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[]; urgent?: boolean }) => {
-    const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
+  /** Shows the message at once as Sending, posts it, and clears the reply it carried. */
+  const post = (parts: Omit<PendingMessage, "clientId" | "createdAt" | "status">) => {
     const message: PendingMessage = {
-      clientId,
-      text,
-      attachments: attachments.map((a, i) => ({ ...a, id: `${clientId}-${i}` })),
+      ...parts,
+      ...(replyingTo ? { replyTo: replyingTo } : {}),
+      clientId: `c${Date.now().toString(36)}${(clientSeq += 1)}`,
       createdAt: new Date().toISOString(),
       status: "sending",
+    };
+    setReplyingTo(null);
+    stick.current = true;
+    setPending((list) => [...list, message]);
+    deliver(message);
+  };
+
+  const send = (text: string, attachments: ChatAttachmentInput[], options?: { secretTo?: string[]; urgent?: boolean }) =>
+    post({
+      text,
+      attachments: attachments.map((a, i) => ({ ...a, id: `file-${clientSeq + 1}-${i}` })),
       ...(options?.secretTo ? { secretTo: options.secretTo } : {}),
       ...(options?.urgent ? { urgent: true } : {}),
-    };
-    stick.current = true;
-    setPending((list) => [...list, message]);
-    deliver(message);
-  };
-
-  const sendClip = (clip: { id: string; title: string; durationMs: number }) => {
-    const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
-    const message: PendingMessage = { clientId, text: "", attachments: [], clip, createdAt: new Date().toISOString(), status: "sending" };
-    stick.current = true;
-    setPending((list) => [...list, message]);
-    deliver(message);
-  };
-
-  const sendGif = (gif: SendGifInput) => {
-    const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
-    const message: PendingMessage = { clientId, text: "", attachments: [], gif, createdAt: new Date().toISOString(), status: "sending" };
-    stick.current = true;
-    setPending((list) => [...list, message]);
-    deliver(message);
-  };
-
-  const sendPoll = (poll: SendPollInput) => {
-    const clientId = `c${Date.now().toString(36)}${(clientSeq += 1)}`;
-    const message: PendingMessage = { clientId, text: "", attachments: [], poll, createdAt: new Date().toISOString(), status: "sending" };
-    stick.current = true;
-    setPending((list) => [...list, message]);
-    deliver(message);
-  };
+    });
+  const sendClip = (clip: { id: string; title: string; durationMs: number }) => post({ text: "", attachments: [], clip });
+  const sendGif = (gif: SendGifInput) => post({ text: "", attachments: [], gif });
+  const sendPoll = (poll: SendPollInput) => post({ text: "", attachments: [], poll });
 
   const composerRef = useRef<HTMLDivElement>(null);
+  const jumpRef = useRef<(messageId: string) => Promise<void>>(async () => undefined);
   const threadOpener = useRef<HTMLElement | null>(null);
 
   // When the thread closes, focus goes back to what opened it.
@@ -308,12 +299,16 @@ function ConversationReady({
         if (ok) window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus());
         return ok;
       },
-      onQuote: (messageId: string) => {
+      onReplyTo: (messageId: string) => {
         const record = page.items.find((m) => m.id === messageId);
-        if (!record || record.secretTo) return;
-        setQuote({ name: record.author?.name ?? "Someone", text: record.text });
-        window.requestAnimationFrame(() => composerRef.current?.querySelector<HTMLElement>("textarea, [contenteditable]")?.focus());
+        if (!record) return;
+        setReplyingTo(replyToOf(record));
+        // At once, so phones open the keyboard (they only do so inside the swipe or tap); again after a menu gives focus back.
+        const focus = () => composerRef.current?.querySelector<HTMLElement>("textarea, [contenteditable]")?.focus();
+        focus();
+        window.requestAnimationFrame(focus);
       },
+      onOpenReplyTo: (messageId: string) => void jumpRef.current(messageId),
       onToggleSaved: (messageId: string, saved: boolean) => {
         setSavedIds((ids) => {
           const next = new Set(ids);
@@ -401,6 +396,8 @@ function ConversationReady({
     jumpTarget,
   });
 
+  jumpRef.current = jump;
+
   // ---------- Live events ----------
 
   useConversationEvents({ channelId, setPage, setTyping, setNewBelow, stick, live });
@@ -421,7 +418,7 @@ function ConversationReady({
 
   const author = useMemo(() => ({ ...viewer }), [viewer]);
   const views = useMemo(
-    () => [...page.items.map((m) => toViewMessage(m, viewer.id)), ...pending.map((m) => pendingToView(m, author))],
+    () => [...withFreshReplies(page.items).map((m) => toViewMessage(m, viewer.id)), ...pending.map((m) => pendingToView(m, author))],
     [page.items, pending, viewer.id, author],
   );
   const timeline = useMemo(
@@ -543,8 +540,8 @@ function ConversationReady({
                 disabled={!detail.canPost}
                 disabledReason={detail.postRestriction}
                 onSend={send}
-                quote={quote}
-                onClearQuote={() => setQuote(null)}
+                replyingTo={replyingTo ? { name: replyingTo.authorId === viewer.id ? "yourself" : replyingTo.authorName, text: replyingTo.text } : null}
+                onCancelReply={() => setReplyingTo(null)}
                 allowSecret={detail.kind !== "dm"}
                 onSendClip={sendClip}
                 onSendGif={sendGif}

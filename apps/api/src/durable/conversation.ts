@@ -154,7 +154,7 @@ export class Conversation extends DurableObject<Env> {
     return { items: await this.render(req, page, false), nextCursor: rows.length > PAGE_SIZE ? ((page[0] as MessageRow).id) : null };
   }
 
-  private meta(row: MessageRow, created: boolean, threadParticipantIds: string[] = []): WriteMeta {
+  private meta(row: MessageRow, created: boolean, threadParticipantIds: string[] = [], replyToAuthorId: string | null = null): WriteMeta {
     return {
       createdAt: row.created_at,
       inChannel: row.thread_root_id === null || row.also_in_channel === 1,
@@ -163,6 +163,7 @@ export class Conversation extends DurableObject<Env> {
       mentionIds: JSON.parse(row.mentions) as string[],
       mentionsEveryone: row.mentions_everyone === 1,
       threadParticipantIds,
+      replyToAuthorId,
       audienceIds: row.audience === null ? null : (JSON.parse(row.audience) as string[]),
       urgent: row.urgent === 1,
     };
@@ -186,9 +187,15 @@ export class Conversation extends DurableObject<Env> {
       root = this.require(req.threadRootId, req.viewerId);
       if (root.thread_root_id) invalid("Reply to a message in this conversation.");
     }
+    let answered: MessageRow | null = null;
+    if (req.replyToId) {
+      answered = this.require(req.replyToId, req.viewerId);
+      if (root || answered.kind === "system" || (answered.thread_root_id && !answered.also_in_channel)) invalid("Reply to a message in the channel, or use Reply in thread.");
+    }
     const parsed = parseMentions(text, await loadMentionCandidates(createDb(this.env.DB)), await loadMentionGroups(createDb(this.env.DB)));
     // Replies to a secret message stay secret to the same people.
-    const audience = root?.audience ? (JSON.parse(root.audience) as string[]) : req.audience ? [...new Set([req.viewerId, ...req.audience])] : null;
+    const inherited = root?.audience ?? answered?.audience;
+    const audience = inherited ? (JSON.parse(inherited) as string[]) : req.audience ? [...new Set([req.viewerId, ...req.audience])] : null;
     const createdAt = this.stamp();
     const row: MessageRow = {
       id: newMessageId(req.conversationId, createdAt),
@@ -210,6 +217,7 @@ export class Conversation extends DurableObject<Env> {
       created_at: createdAt,
       audience: audience ? JSON.stringify(audience) : null,
       urgent: req.urgent ? 1 : 0,
+      reply_to_id: answered?.id ?? null,
     };
     this.store.insert(row, isEmojiOnly(text));
     const participants = root
@@ -218,7 +226,7 @@ export class Conversation extends DurableObject<Env> {
     const record = await this.one(req, row);
     await this.broadcast(req, [row], "message");
     if (root) await this.broadcast(req, [root], "message_updated");
-    return { record, meta: this.meta(row, true, participants) };
+    return { record, meta: this.meta(row, true, participants, answered?.author_id ?? null) };
   }
 
   private async system(req: Extract<DoRequest, { op: "system" }>): Promise<DoWriteResult> {
@@ -243,6 +251,7 @@ export class Conversation extends DurableObject<Env> {
       created_at: createdAt,
       audience: null,
       urgent: 0,
+      reply_to_id: null,
     };
     this.store.insert(row, false);
     await this.broadcast(req, [row], "message");
@@ -293,6 +302,7 @@ export class Conversation extends DurableObject<Env> {
       created_at: now,
       audience: null,
       urgent: 0,
+      reply_to_id: null,
     };
     this.store.insert(row, false);
     if (req.mergeKey) this.store.setMeta(`merge:${req.mergeKey}`, JSON.stringify({ id: row.id, at: now, details }));

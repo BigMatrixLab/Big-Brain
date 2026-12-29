@@ -15,7 +15,6 @@ import {
   MessageSquare,
   Pencil,
   Pin,
-  Quote,
   Reply,
   RotateCcw,
   Share2,
@@ -68,6 +67,8 @@ export interface ChatMessageData {
   /** "Seen by 3". */
   seenCount?: number;
   pinned?: boolean;
+  /** The message this one answers, shown above the text. */
+  replyTo?: { id: string; name: string; text: string; deleted: boolean } | null;
 }
 
 /** Same author, both regular messages, same Dhaka day and at most `windowMs` apart (5 minutes). */
@@ -108,8 +109,10 @@ export interface ChatMessageProps {
   onReply?: (messageId: string) => void;
   /** Link to the thread when it has its own address. */
   threadHref?: string;
-  /** Quotes this message in the next one. Shown in the More menu. */
-  onQuote?: (messageId: string) => void;
+  /** Replies to this message in the channel, quoting it. (`onReply` opens its thread.) */
+  onReplyTo?: (messageId: string) => void;
+  /** Goes to the message a reply answers. */
+  onOpenReplyTo?: (messageId: string) => void;
   /** Saves or unsaves this message. Shown in the More menu when `saved` is known. */
   onToggleSaved?: (messageId: string, saved: boolean) => void;
   /** Whether the viewer saved this message. Leave undefined where saving is not offered. */
@@ -140,6 +143,23 @@ export interface ChatMessageProps {
   className?: string;
 }
 
+/** The quoted line above a reply. Pressing it goes to the original message. */
+function ReplyQuote({ reply, onOpen }: { reply: NonNullable<ChatMessageData["replyTo"]>; onOpen?: (messageId: string) => void }) {
+  return (
+    <button
+      type="button"
+      className="my-1 flex min-h-11 w-fit max-w-full min-w-0 cursor-pointer flex-col justify-center rounded-control border-0 border-l-[3px] border-solid border-accent bg-accent-soft px-2.5 py-1 text-left font-[inherit] text-text disabled:cursor-default"
+      title={reply.deleted ? undefined : "Go to this message"}
+      disabled={!onOpen || reply.deleted}
+      onClick={() => onOpen?.(reply.id)}
+    >
+      <span className="sr-only">Replying to </span>
+      <span className="max-w-full truncate text-[13px] font-semibold text-accent-text">{reply.name}</span>
+      <span className={cx("max-w-full truncate text-[13px] text-text-muted", reply.deleted && "italic")}>{reply.deleted ? "Message deleted" : reply.text}</span>
+    </button>
+  );
+}
+
 /** One message in a channel or DM. Spec: design/components/standard/ChatMessage. */
 export function ChatMessage({
   message,
@@ -154,7 +174,8 @@ export function ChatMessage({
   onReply,
   threadHref,
   onPin,
-  onQuote,
+  onReplyTo,
+  onOpenReplyTo,
   onForward,
   onMarkUnread,
   onRemind,
@@ -228,9 +249,9 @@ export function ChatMessage({
   );
 
   const moreItems: WorkMenuItem[] = [
-    ...(onReply ? [{ id: "reply", label: "Reply in thread", icon: Reply }] : []),
+    ...(onReplyTo ? [{ id: "reply-to", label: "Reply", icon: Reply }] : []),
+    ...(onReply ? [{ id: "reply", label: "Reply in thread", icon: MessageSquare }] : []),
     ...(onAddReaction ? [{ id: "react", label: "Add reaction", icon: SmilePlus }] : []),
-    ...(onQuote ? [{ id: "quote", label: "Quote in reply", icon: Quote }] : []),
     ...(onForward ? [{ id: "forward", label: "Forward message", icon: Share2 }] : []),
     ...(onToggleSaved && saved !== undefined ? [{ id: "save", label: saved ? "Remove from saved" : "Save message", icon: Bookmark }] : []),
     ...(onRemind ? [{ id: "remind", label: "Remind me", icon: AlarmClock }] : []),
@@ -247,7 +268,7 @@ export function ChatMessage({
   const onMore = (id: string) => {
     if (id === "reply") onReply?.(message.id);
     else if (id === "react") onAddReaction?.(message.id);
-    else if (id === "quote") onQuote?.(message.id);
+    else if (id === "reply-to") onReplyTo?.(message.id);
     else if (id === "forward") onForward?.(message.id);
     else if (id === "save") onToggleSaved?.(message.id, !saved);
     else if (id === "remind") onRemind?.(message.id);
@@ -283,11 +304,12 @@ export function ChatMessage({
 
   const toolSlots = [
     onAddReaction && "react",
+    onReplyTo && "reply-to",
     onReply && "reply",
     onPin && "pin",
     moreItems.length > 0 && "more",
   ].filter(Boolean);
-  const showTools = settled && (onAddReaction || onReply || onPin || moreItems.length > 0);
+  const showTools = settled && (onAddReaction || onReplyTo || onReply || onPin || moreItems.length > 0);
   const threadText = replies > 0 && (
     <>
       <MessageSquare className="bb-ico" aria-hidden />
@@ -328,11 +350,20 @@ export function ChatMessage({
               onClick={() => onAddReaction(message.id)}
             />
           )}
+          {onReplyTo && (
+            <IconButton
+              {...tool(toolSlots.indexOf("reply-to"))}
+              label="Reply"
+              icon={Reply}
+              size="sm"
+              onClick={() => onReplyTo(message.id)}
+            />
+          )}
           {onReply && (
             <IconButton
               {...tool(toolSlots.indexOf("reply"))}
               label="Reply in thread"
-              icon={Reply}
+              icon={MessageSquare}
               size="sm"
               onClick={() => onReply(message.id)}
             />
@@ -409,6 +440,8 @@ export function ChatMessage({
             {statusNode}
           </div>
         )}
+
+        {message.replyTo && <ReplyQuote reply={message.replyTo} onOpen={onOpenReplyTo} />}
 
         <div className={cx("bb-msg__body break-words whitespace-pre-wrap", sending && "opacity-70")}>
           <MessageText

@@ -18,7 +18,7 @@ export interface DoBase {
 
 export type DoOp =
   | { op: "messages"; before?: string }
-  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[]; urgent?: boolean }
+  | { op: "send"; text: string; attachments: ChatAttachment[]; media?: ChatClipMedia | ChatMedia; threadRootId?: string; replyToId?: string; alsoInChannel?: boolean; clientId?: string; audience?: string[]; urgent?: boolean }
   | { op: "system"; event: ChatSystemEvent; text: string }
   /**
    * A project activity line: "Farhan Mahmud updated SCR-42 Fix login: set the due date to 20 Nov 2026". With `mergeKey`,
@@ -62,6 +62,8 @@ export interface WriteMeta {
   mentionsEveryone: boolean;
   /** Thread replies: the root's author and everyone who already replied. */
   threadParticipantIds: string[];
+  /** The author of the message this one answers in the channel. */
+  replyToAuthorId: string | null;
   /** Secret message: only these people see it, so only they are counted and notified. Null for everyone. */
   audienceIds: string[] | null;
   /** The author marked it urgent: notify everyone who can see it, whatever their notification level. */

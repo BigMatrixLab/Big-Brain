@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { History, Trash2, Volume2 } from "lucide-react";
+import { History, Reply, Trash2, Volume2 } from "lucide-react";
 import { formatDateTime, formatTime } from "@big-brain/shared";
 import { Avatar, Button, ChatMessage, cx, type MessageMention, type WorkAttachment } from "@big-brain/ui";
 import type { ViewMessage } from "../lib/chat-view";
@@ -20,6 +20,7 @@ import { useCardLinks } from "./use-card-links";
 import { LinkPreviewCard } from "./link-preview-card";
 import { useLinkPreview } from "./use-link-preview";
 import { useChatGroups } from "./use-chat-groups";
+import { useSwipeReply } from "../lib/use-swipe-reply";
 import { playSoundEffect } from "../lib/sound";
 import { PersonLink } from "@/shared/people/person-link";
 
@@ -31,8 +32,10 @@ export interface MessageHandlers {
   onClosePoll: (messageId: string) => void;
   onAddReaction: (messageId: string) => void;
   onReply?: (messageId: string) => void;
-  /** Quote the message in the next reply. Not offered for secret messages. */
-  onQuote?: (messageId: string) => void;
+  /** Answer the message in the channel, quoting it. Channel log only. (`onReply` opens the thread.) */
+  onReplyTo?: (messageId: string) => void;
+  /** Go to the message a reply answers. */
+  onOpenReplyTo?: (messageId: string) => void;
   /** Forward the message to another conversation. Not offered for secret messages. */
   onForward?: (messageId: string) => void;
   /** Mark the channel unread from this message. Channel messages only, not thread replies. */
@@ -88,6 +91,9 @@ export const MessageRow = memo(function MessageRow({
   const cards = useCardLinks(deleted ? "" : data.text);
   const linkPreview = useLinkPreview(deleted || pending ? "" : data.text);
   const userGroups = useChatGroups();
+  const { onReplyTo } = handlers;
+  const canReplyTo = canPost && Boolean(record) && !deleted && !editing && record?.kind !== "system" && Boolean(onReplyTo);
+  const swipe = useSwipeReply(canReplyTo ? () => onReplyTo?.(data.id) : undefined);
 
   if (editing && record) {
     return (
@@ -144,8 +150,19 @@ export const MessageRow = memo(function MessageRow({
   return (
     <div
       data-message-id={data.id}
-      className={cx("scroll-mt-16 rounded-card transition-colors duration-700", highlighted && "bg-accent-soft")}
+      ref={swipe.ref}
+      {...swipe.handlers}
+      className={cx("group/row relative scroll-mt-16 rounded-card transition-colors duration-700", highlighted && "bg-accent-soft", canReplyTo && "[touch-action:pan-y_pinch-zoom]")}
     >
+      {canReplyTo && (
+        // Waits past the right edge and comes in as the row is swiped left; it fills in when letting go would reply.
+        <span
+          className="absolute top-1/2 left-full ml-3 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-hover text-text-muted group-data-[swipe]/row:grid group-data-[swipe=armed]/row:bg-accent group-data-[swipe=armed]/row:text-on-accent"
+          aria-hidden
+        >
+          <Reply className="bb-ico" />
+        </span>
+      )}
       <ChatMessage
         message={shown}
         grouped={grouped}
@@ -156,7 +173,8 @@ export const MessageRow = memo(function MessageRow({
         onToggleReaction={live && canReact ? handlers.onToggleReaction : undefined}
         onAddReaction={live && canReact ? handlers.onAddReaction : undefined}
         onReply={live && handlers.onReply ? handlers.onReply : undefined}
-        onQuote={live && !record?.secretTo && !record?.deletedAt ? handlers.onQuote : undefined}
+        onReplyTo={canReplyTo ? onReplyTo : undefined}
+        onOpenReplyTo={handlers.onOpenReplyTo}
         onForward={live && !record?.secretTo && !record?.deletedAt ? handlers.onForward : undefined}
         saved={saved}
         onToggleSaved={live && !record?.deletedAt && !pending ? handlers.onToggleSaved : undefined}
