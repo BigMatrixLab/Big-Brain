@@ -419,24 +419,25 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       )}
 
       {attachments.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 px-3.5 pt-2" role="list" aria-label="Files to send">
+        <div className="flex min-w-0 flex-wrap gap-1.5 px-3.5 pt-2" role="list" aria-label="Files to send">
           {attachments.map((file) => (
             <span
               key={file.id}
               role="listitem"
-              className={cx("bb-chip max-w-full", file.status === "failed" && "text-danger")}
+              className={cx("bb-chip min-w-0 max-w-full", file.status === "failed" && "text-danger")}
             >
               {file.status === "uploading" ? (
                 <span className="bb-spin" aria-hidden />
               ) : (
                 <FileText className="bb-ico" aria-hidden />
               )}
-              <span className="truncate">{file.name}</span>
+              <span className="min-w-0 truncate">{file.name}</span>
               {file.status === "uploading" && <span className="bb-muted">Uploading</span>}
               {file.status === "failed" && <span>Upload failed</span>}
               {onRemoveAttachment && (
                 <button
                   type="button"
+                  className="shrink-0"
                   aria-label={`Remove ${file.name}`}
                   title={`Remove ${file.name}`}
                   onClick={() => onRemoveAttachment(file.id)}
