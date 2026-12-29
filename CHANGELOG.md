@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Git Organizer: the version label (Current or Old version) is gone from the table, the filters and a project's Overview. Labels set before are kept in the database.
 - Git Organizer, redesigned: one slim row per repository, opening on Unsorted. "Similar names" picks repositories that belong together and makes a git project from them in one press. Drag repositories onto a git project, or onto "New git project" to make one. Shift selects a range, and every row has its own Move button. On a computer only the table scrolls, with its header fixed and pages of 25, 50 or 100 below.
 - Git Organizer: the environment is now Production or Dev. Repositories marked Staging or Development show as Dev.
 - Git Organizer on phones: the filters moved into a Filters sheet, the page buttons fit one row, empty git projects are one line each, and a repository's labels sit under its name, so repositories show on the first screen. The bar for selected repositories stays above the tab bar instead of sliding under the toolbar.

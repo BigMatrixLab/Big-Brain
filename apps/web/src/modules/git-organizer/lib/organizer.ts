@@ -1,7 +1,6 @@
-import type { GitEnvironment, GitRepository, GitSyncProblem, GitVersion } from "@big-brain/types";
+import type { GitEnvironment, GitRepository, GitSyncProblem } from "@big-brain/types";
 
 export const ENVIRONMENT_LABEL: Record<GitEnvironment, string> = { production: "Production", development: "Dev" };
-export const VERSION_LABEL: Record<GitVersion, string> = { current: "Current", old: "Old version" };
 
 export const SYNC_PROBLEM: Record<GitSyncProblem, string> = {
   rejected: "GitHub did not accept the token. It may have expired or lost access to the organization. Ask whoever runs the server to set a new one.",
@@ -17,22 +16,21 @@ export type Shelf = "all" | "unsorted" | (string & {});
 export interface RepositoryFilters {
   search: string;
   environment: "" | GitEnvironment | "none";
-  version: "" | GitVersion | "none";
   language: string;
   state: "" | "active" | "archived" | "missing";
   sort: "pushed" | "name";
 }
 
-export const NO_FILTERS: RepositoryFilters = { search: "", environment: "", version: "", language: "", state: "", sort: "pushed" };
+export const NO_FILTERS: RepositoryFilters = { search: "", environment: "", language: "", state: "", sort: "pushed" };
 
 /** Sorting is not a filter: it hides nothing. */
 export function isFiltering(f: RepositoryFilters): boolean {
-  return Boolean(f.search.trim() || f.environment || f.version || f.language || f.state);
+  return Boolean(f.search.trim() || f.environment || f.language || f.state);
 }
 
 /** How many of the choices in the Filters sheet are on. The search box shows its own words. */
 export function activeFilters(f: RepositoryFilters): number {
-  return [f.environment, f.version, f.language, f.state].filter(Boolean).length;
+  return [f.environment, f.language, f.state].filter(Boolean).length;
 }
 
 const labelMatches = (value: string | null, wanted: string) => !wanted || (wanted === "none" ? value === null : value === wanted);
@@ -45,7 +43,6 @@ export function filterRepositories(rows: readonly GitRepository[], f: Repository
     return (
       words.every((w) => text.includes(w)) &&
       labelMatches(r.environment, f.environment) &&
-      labelMatches(r.version, f.version) &&
       (!f.language || r.language === f.language) &&
       (!f.state || f.state === state)
     );

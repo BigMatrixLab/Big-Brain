@@ -19,7 +19,7 @@ import { GitProjectDialog, NoteDialog } from "../components/organizer-dialogs";
 import { RepositoryRow } from "../components/repository-row";
 import { ShelfRail } from "../components/shelf-rail";
 import { startRepositoryDrag } from "../lib/drag";
-import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, VERSION_LABEL, type RepositoryFilters, type Shelf } from "../lib/organizer";
+import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, type RepositoryFilters, type Shelf } from "../lib/organizer";
 import { similarNames, suggestName } from "../lib/similar-names";
 
 const PAGE_SIZES = [25, 50, 100] as const;
@@ -334,7 +334,7 @@ function Organizer() {
                       <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
                         Last push
                       </span>
-                      <span className="hidden w-86 shrink-0 @4xl:block" aria-hidden />
+                      <span className="hidden w-57.5 shrink-0 @4xl:block" aria-hidden />
                     </div>
                     <ul className="m-0 list-none p-0">
                       {shown.map((r) => (
@@ -518,7 +518,6 @@ function Filters({ view, filters, onChange }: { view: GitOrganizerView; filters:
   const entries = (labels: Record<string, string>) => Object.entries(labels).map(([value, text]) => ({ value, label: text }));
   const choices = [
     { key: "environment", label: "Environment", placeholder: "Any environment", options: [...entries(ENVIRONMENT_LABEL), { value: "none", label: "No environment" }] },
-    { key: "version", label: "Version", placeholder: "Any version", options: [...entries(VERSION_LABEL), { value: "none", label: "No version" }] },
     { key: "language", label: "Language", placeholder: "Any language", options: languages.map((l) => ({ value: l, label: l })) },
     {
       key: "state",
@@ -554,11 +553,11 @@ function Filters({ view, filters, onChange }: { view: GitOrganizerView; filters:
         <Button className="max-sm:hidden" variant="secondary" icon={ListFilter} aria-expanded={open} onClick={() => setOpen(!open)}>
           {active ? `Filters (${active})` : "Filters"}
         </Button>
-        <SelectControl className="w-44 shrink-0 max-sm:hidden" aria-label="Sort by" value={filters.sort} onChange={(e) => pick("sort", e.target.value)} options={[...choices[4].options]} />
+        <SelectControl className="w-44 shrink-0 max-sm:hidden" aria-label="Sort by" value={filters.sort} onChange={(e) => pick("sort", e.target.value)} options={[...choices[3].options]} />
       </div>
       {open ? (
-        <div className="hidden gap-2 sm:grid sm:grid-cols-2 xl:grid-cols-4">
-          {choices.slice(0, 4).map((c) => (
+        <div className="hidden gap-2 sm:grid sm:grid-cols-3">
+          {choices.slice(0, 3).map((c) => (
             <SelectControl key={c.key} aria-label={c.label} placeholder={c.placeholder} value={filters[c.key]} onChange={(e) => pick(c.key, e.target.value)} options={[...c.options]} />
           ))}
         </div>

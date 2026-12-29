@@ -25,7 +25,8 @@ describe("filterRepositories", () => {
   });
   it("filters by label, by no label, by language and by state", () => {
     expect(ids(filterRepositories(rows, { ...NO_FILTERS, environment: "production" }))).toEqual(["api"]);
-    expect(ids(filterRepositories(rows, { ...NO_FILTERS, version: "none", language: "Go" }))).toEqual(["api"]);
+    expect(ids(filterRepositories(rows, { ...NO_FILTERS, environment: "none" }))).toEqual(["web", "gone", "lab"]);
+    expect(ids(filterRepositories(rows, { ...NO_FILTERS, language: "Go" }))).toEqual(["api"]);
     expect(ids(filterRepositories(rows, { ...NO_FILTERS, state: "archived" }))).toEqual(["lab"]);
     expect(ids(filterRepositories(rows, { ...NO_FILTERS, state: "missing" }))).toEqual(["gone"]);
   });

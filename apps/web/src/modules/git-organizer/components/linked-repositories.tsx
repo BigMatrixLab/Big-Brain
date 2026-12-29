@@ -7,7 +7,7 @@ import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { canUseGitOrganizerPage, routes } from "@/shared/nav/routes";
 import { useViewer } from "@/shared/session/viewer";
-import { countWords, ENVIRONMENT_LABEL, VERSION_LABEL } from "../lib/organizer";
+import { countWords, ENVIRONMENT_LABEL } from "../lib/organizer";
 import { RepositoryName } from "./repository-row";
 
 /** On a project's Overview: the repositories of the git projects linked to it. Nothing when there are none, or for people without access. */
@@ -38,10 +38,7 @@ export function LinkedRepositories({ projectId }: { projectId: string }) {
               {p.repositories.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-start justify-between gap-2">
                   <RepositoryName repository={r} />
-                  <span className="flex flex-wrap gap-1.5">
-                    {r.environment ? <Chip label={ENVIRONMENT_LABEL[r.environment]} /> : null}
-                    {r.version ? <Chip label={VERSION_LABEL[r.version]} /> : null}
-                  </span>
+                  {r.environment ? <Chip label={ENVIRONMENT_LABEL[r.environment]} /> : null}
                 </li>
               ))}
             </ul>

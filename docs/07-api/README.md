@@ -402,7 +402,7 @@ Notification kind `fund_call_assigned` (no settings row, always on): "Misbah Kha
 | PUT | `/api/v1/git-organizer/projects/:id` | G | Same body, replaces all three |
 | DELETE / POST | `/api/v1/git-organizer/projects/:id`, `.../restore` | G | Archive (204) and Undo. Its repositories read as Unsorted meanwhile |
 | POST | `/api/v1/git-organizer/place` | G | Body `{ repositoryIds, gitProjectId }`; null is Unsorted. 204 |
-| PATCH | `/api/v1/git-organizer/repositories/:id` | G | Body `{ environment?, version?, note? }`. `environment` is `production` or `development` (shown as Dev). Left out stays, null clears |
+| PATCH | `/api/v1/git-organizer/repositories/:id` | G | Body `{ environment?, version?, note? }`. `environment` is `production` or `development` (shown as Dev). `version` is no longer used by the app. Left out stays, null clears |
 | GET | `/api/v1/git-organizer/linked?projectId=` | G + P | The git projects linked to a project, each with its `repositories` |
 | GET | `/api/v1/git-organizer/access` | S with G | `{ people, candidates }`, without the viewer |
 | PUT | `/api/v1/git-organizer/access` | S with G | Body `{ userIds }` replaces the list, any level. The viewer's own access never changes. *Audited* (`git_organizer.access_changed`) |

@@ -3,9 +3,9 @@
 import type { DragEvent } from "react";
 import { Archive, ChevronDown, Ellipsis, ExternalLink, FolderInput, GripVertical, Lock, Pencil, SearchX } from "lucide-react";
 import { formatDate, formatRelative } from "@big-brain/shared";
-import type { GitEnvironment, GitProject, GitRepository, GitRepositoryInput, GitVersion } from "@big-brain/types";
+import type { GitEnvironment, GitProject, GitRepository, GitRepositoryInput } from "@big-brain/types";
 import { Chip, cx, IconButton, Menu } from "@big-brain/ui";
-import { ENVIRONMENT_LABEL, VERSION_LABEL } from "../lib/organizer";
+import { ENVIRONMENT_LABEL } from "../lib/organizer";
 import { MoveMenu, type MoveMenuProps } from "./move-menu";
 
 const MONTH_MS = 30 * 86_400_000;
@@ -159,9 +159,8 @@ export function RepositoryRow({ repository: r, place, projects, selected, dragge
         {pushed}
       </span>
       {/* Phones: under the name, in line with it; the menu stays in the top corner. */}
-      <div className="flex shrink-0 items-center gap-1.5 @4xl:w-86 @4xl:justify-end @max-xl:basis-full @max-xl:pl-7">
+      <div className="flex shrink-0 items-center gap-1.5 @4xl:w-57.5 @4xl:justify-end @max-xl:basis-full @max-xl:pl-7">
         <LabelMenu<GitEnvironment> field="Environment" value={r.environment} labels={ENVIRONMENT_LABEL} onChange={(environment) => onLabel({ environment })} />
-        <LabelMenu<GitVersion> field="Version" value={r.version} labels={VERSION_LABEL} onChange={(version) => onLabel({ version })} />
         <MoveMenu
           repositories={[r]}
           projects={projects}
