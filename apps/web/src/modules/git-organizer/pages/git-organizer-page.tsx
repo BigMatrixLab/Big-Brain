@@ -19,7 +19,7 @@ import { GitProjectDialog, NoteDialog } from "../components/organizer-dialogs";
 import { RepositoryRow } from "../components/repository-row";
 import { ShelfRail } from "../components/shelf-rail";
 import { startRepositoryDrag } from "../lib/drag";
-import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, type RepositoryFilters, type Shelf } from "../lib/organizer";
+import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isArchived, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, type RepositoryFilters, type Shelf } from "../lib/organizer";
 import { similarNames, suggestName } from "../lib/similar-names";
 
 const PAGE_SIZES = [25, 50, 100] as const;
@@ -49,14 +49,18 @@ function Organizer() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [dragging, setDragging] = useState<readonly string[]>([]);
+  const [archivedOnly, setArchivedOnly] = useState(false);
   const [start, setStart] = useState<Shelf | null>(null);
   const lastTicked = useRef<string | null>(null);
   const [create, creating] = useAction((name: string) => api.gitOrganizer.createProject({ name }));
   const [refresh, refreshing] = useAction(() => api.gitOrganizer.refresh());
 
   const view = organizer.status === "ready" ? organizer.data : null;
+  // Archived on GitHub: out of the way until asked for, then a list of their own. Counts and similar names follow.
+  const showArchived = archivedOnly && Boolean(view?.repositories.some(isArchived));
+  const listed = useMemo(() => (view ? { ...view, repositories: view.repositories.filter((r) => isArchived(r) === showArchived) } : null), [view, showArchived]);
   // Opens on the work left to do. Decided once, so filing the last one does not switch the page under you.
-  if (view && start === null) setStart(view.repositories.some((r) => r.gitProjectId === null) ? "unsorted" : "all");
+  if (view && start === null) setStart(view.repositories.some((r) => r.gitProjectId === null && !isArchived(r)) ? "unsorted" : "all");
   // A link to a git project that has gone shows the start too.
   const wanted = params.get("project");
   const shelf: Shelf = wanted && (!view || wanted === "all" || wanted === "unsorted" || view.projects.some((p) => p.id === wanted)) ? wanted : (start ?? "unsorted");
@@ -70,16 +74,21 @@ function Organizer() {
     clearSelection();
     updateParams({ project: next });
   };
-  const groups = useMemo(() => (view && shelf === "unsorted" ? similarNames(onShelf(view.repositories, "unsorted"), view.organization).slice(0, 8) : []), [view, shelf]);
+  const toggleArchived = () => {
+    clearSelection();
+    setArchivedOnly(!showArchived);
+  };
+  const archivedHere = view ? onShelf(view.repositories, shelf).filter(isArchived).length : 0;
+  const groups = useMemo(() => (listed && shelf === "unsorted" ? similarNames(onShelf(listed.repositories, "unsorted"), listed.organization).slice(0, 8) : []), [listed, shelf]);
   const group = groups.find((g) => g.key === picked) ?? null;
   const rows = useMemo(() => {
-    const all = view ? filterRepositories(onShelf(view.repositories, shelf), filters) : [];
+    const all = listed ? filterRepositories(onShelf(listed.repositories, shelf), filters) : [];
     return group ? all.filter((r) => group.ids.includes(r.id)) : all;
-  }, [view, shelf, filters, group]);
+  }, [listed, shelf, filters, group]);
   // Another shelf, filter or group is another list, so it starts at its first page.
   const [perPage, setPerPage] = useState(25);
   const [paging, setPaging] = useState({ list: "", page: 1 });
-  const list = JSON.stringify([shelf, filters, picked, perPage]);
+  const list = JSON.stringify([shelf, filters, picked, perPage, showArchived]);
   const page = Math.min(paging.list === list ? paging.page : 1, Math.max(1, Math.ceil(rows.length / perPage)));
   const shown = rows.slice((page - 1) * perPage, page * perPage);
   const table = useRef<HTMLDivElement>(null);
@@ -262,7 +271,7 @@ function Organizer() {
       />
       {organizer.status === "error" ? (
         <PageError error={organizer.error} onRetry={organizer.reload} title="Could not load the Git Organizer" />
-      ) : !view ? (
+      ) : !view || !listed ? (
         <OrganizerSkeleton />
       ) : (
         <div className="flex flex-col gap-4 max-sm:-mt-3 lg:min-h-0 lg:flex-1">
@@ -278,7 +287,7 @@ function Organizer() {
 
           <div className="grid grid-cols-1 items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[224px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6">
             <ShelfRail
-              view={view}
+              view={listed}
               shelf={shelf}
               onShelf={setShelf}
               dragging={dragging.length}
@@ -288,7 +297,7 @@ function Organizer() {
             />
             <section aria-label={project?.name ?? (shelf === "all" ? "All repositories" : "Unsorted")} className={cx("flex min-w-0 flex-col gap-3 lg:h-full lg:min-h-0", chosen.length > 0 && "max-md:pb-32")}>
               <ShelfHeading project={project} shelf={shelf} onEdit={(p) => setDialog({ type: "project", project: p, repositories: [] })} onArchive={(p) => void archive(p)} />
-              <Filters view={view} filters={filters} onChange={setFilters} />
+              <Filters view={listed} filters={filters} onChange={setFilters} />
               {groups.length > 0 ? (
                 <div role="group" aria-label="Similar names" className="-mx-4 flex shrink-0 items-center gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
                   <span className="bb-muted type-meta mr-1 shrink-0">Similar names</span>
@@ -310,7 +319,7 @@ function Organizer() {
                 </div>
               ) : null}
               {rows.length === 0 ? (
-                <NoRows view={view} shelf={shelf} narrowed={narrowed} onClear={() => (clearSelection(), setFilters({ ...NO_FILTERS, sort: filters.sort }))} onShelf={setShelf} />
+                <NoRows view={view} shelf={shelf} narrowed={narrowed} archivedHere={archivedHere} showArchived={showArchived} onArchived={toggleArchived} onClear={() => (clearSelection(), setFilters({ ...NO_FILTERS, sort: filters.sort }))} onShelf={setShelf} />
               ) : (
                 <div ref={table} className="@container flex scroll-mt-18 flex-col overflow-clip rounded-card border border-solid border-separator bg-surface shadow-card lg:min-h-0">
                   {/* A new page starts at its top. */}
@@ -327,7 +336,7 @@ function Organizer() {
                           onChange={tickPage}
                           aria-label="Select all on this page"
                         />
-                        <span className="type-meta text-text-muted">{countWords(rows.length)}</span>
+                        <span className="type-meta text-text-muted">{countWords(rows.length, showArchived ? "archived" : "")}</span>
                       </label>
                       <span className="type-meta hidden w-44 shrink-0 text-text-muted @4xl:block" aria-hidden>
                         Language
@@ -335,7 +344,14 @@ function Organizer() {
                       <span className="type-meta hidden w-34 shrink-0 text-text-muted @4xl:block" aria-hidden>
                         Last push
                       </span>
-                      <span className="hidden w-57.5 shrink-0 @4xl:block" aria-hidden />
+                      {/* On a wide table this is the column of the row's buttons. */}
+                      <span className="flex shrink-0 justify-end @4xl:w-57.5">
+                        {showArchived || archivedHere > 0 ? (
+                          <Button size="sm" variant="ghost" icon={Archive} onClick={toggleArchived}>
+                            {showArchived ? "Hide archived" : `Show archived (${archivedHere})`}
+                          </Button>
+                        ) : null}
+                      </span>
                     </div>
                     <ul className="m-0 list-none p-0">
                       {shown.map((r) => (
@@ -482,7 +498,20 @@ function ShelfHeading({ project, shelf, onEdit, onArchive }: { project: GitProje
   );
 }
 
-function NoRows({ view, shelf, narrowed, onClear, onShelf: show }: { view: GitOrganizerView; shelf: Shelf; narrowed: boolean; onClear: () => void; onShelf: (next: Shelf) => void }) {
+interface NoRowsProps {
+  view: GitOrganizerView;
+  shelf: Shelf;
+  narrowed: boolean;
+  /** Repositories archived on GitHub on this shelf. */
+  archivedHere: number;
+  showArchived: boolean;
+  onArchived: () => void;
+  onClear: () => void;
+  onShelf: (next: Shelf) => void;
+}
+
+function NoRows({ view, shelf, narrowed, archivedHere, showArchived, onArchived, onClear, onShelf: show }: NoRowsProps) {
+  const archived = <Button icon={Archive} onClick={onArchived}>{showArchived ? "Hide archived" : `Show archived (${archivedHere})`}</Button>;
   if (view.repositories.length === 0) {
     return (
       <EmptyState icon={FolderGit2} title="No repositories yet" panel>
@@ -492,8 +521,22 @@ function NoRows({ view, shelf, narrowed, onClear, onShelf: show }: { view: GitOr
   }
   if (narrowed) {
     return (
-      <EmptyState icon={SearchX} title="No repositories match" panel action={<Button onClick={onClear}>Clear filters</Button>}>
-        Try another word, or clear the filters.
+      <EmptyState icon={SearchX} title="No repositories match" panel action={<span className="flex flex-wrap justify-center gap-2"><Button onClick={onClear}>Clear filters</Button>{showArchived || archivedHere > 0 ? archived : null}</span>}>
+        {showArchived ? "Only archived repositories are searched now." : archivedHere > 0 ? "Try another word, or look in the archived ones." : "Try another word, or clear the filters."}
+      </EmptyState>
+    );
+  }
+  if (showArchived) {
+    return (
+      <EmptyState icon={Archive} title="No archived repositories here" panel action={archived}>
+        Hide archived to go back to the others.
+      </EmptyState>
+    );
+  }
+  if (archivedHere > 0) {
+    return (
+      <EmptyState icon={Archive} title="Only archived repositories here" panel action={archived}>
+        {countWords(archivedHere)} here {archivedHere === 1 ? "is" : "are"} archived on GitHub.
       </EmptyState>
     );
   }
@@ -526,7 +569,6 @@ function Filters({ view, filters, onChange }: { view: GitOrganizerView; filters:
       placeholder: "Any state",
       options: [
         { value: "active", label: "Active" },
-        { value: "archived", label: "Archived on GitHub" },
         { value: "missing", label: "Not found on GitHub" },
       ],
     },

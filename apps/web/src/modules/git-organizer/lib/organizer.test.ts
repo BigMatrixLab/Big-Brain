@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GitRepository } from "@big-brain/types";
-import { draggedIds, filterRepositories, NO_FILTERS, onShelf, placesOf, tickRows } from "./organizer";
+import { countWords, draggedIds, filterRepositories, isArchived, NO_FILTERS, onShelf, placesOf, tickRows } from "./organizer";
 
 const repo = (id: string, extra: Partial<GitRepository> = {}): GitRepository => ({
   id, name: id, fullName: id, url: "", description: null, language: null, private: true, archived: false, fork: false, defaultBranch: null,
@@ -27,9 +27,14 @@ describe("filterRepositories", () => {
     expect(ids(filterRepositories(rows, { ...NO_FILTERS, environment: "production" }))).toEqual(["api"]);
     expect(ids(filterRepositories(rows, { ...NO_FILTERS, environment: "none" }))).toEqual(["web", "gone", "lab"]);
     expect(ids(filterRepositories(rows, { ...NO_FILTERS, language: "Go" }))).toEqual(["api"]);
-    expect(ids(filterRepositories(rows, { ...NO_FILTERS, state: "archived" }))).toEqual(["lab"]);
+    expect(ids(filterRepositories(rows, { ...NO_FILTERS, state: "active" }))).toEqual(["web", "api", "lab"]);
     expect(ids(filterRepositories(rows, { ...NO_FILTERS, state: "missing" }))).toEqual(["gone"]);
   });
+});
+
+it("puts away what is archived on GitHub, but not what GitHub no longer lists", () => {
+  expect(ids(rows.filter(isArchived))).toEqual(["lab"]);
+  expect([countWords(1), countWords(2, "archived")]).toEqual(["1 repository", "2 archived repositories"]);
 });
 
 it("shows everything, Unsorted, or one git project", () => {

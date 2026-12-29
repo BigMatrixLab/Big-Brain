@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Git Organizer: repositories archived on GitHub are hidden, and left out of the counts and Similar names. Show archived lists only them; Hide archived goes back.
 - Add a card: pictures can be added in the form, by button, paste or drop. They upload when the card is added.
 - Project notes: pictures go in the text, by the Add image button, paste or drop. Only people who can read the note can see them, so a locked note's pictures stay locked too.
 - Dropdowns: a long choice ends in "..." before the arrow instead of running into it.

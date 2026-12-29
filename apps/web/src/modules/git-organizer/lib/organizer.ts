@@ -17,7 +17,7 @@ export interface RepositoryFilters {
   search: string;
   environment: "" | GitEnvironment | "none";
   language: string;
-  state: "" | "active" | "archived" | "missing";
+  state: "" | "active" | "missing";
   sort: "pushed" | "name";
 }
 
@@ -39,7 +39,7 @@ export function filterRepositories(rows: readonly GitRepository[], f: Repository
   const words = f.search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const kept = rows.filter((r) => {
     const text = `${r.name} ${r.description ?? ""} ${r.note ?? ""}`.toLowerCase();
-    const state = r.missingSince ? "missing" : r.archived ? "archived" : "active";
+    const state = r.missingSince ? "missing" : "active";
     return (
       words.every((w) => text.includes(w)) &&
       labelMatches(r.environment, f.environment) &&
@@ -49,6 +49,9 @@ export function filterRepositories(rows: readonly GitRepository[], f: Repository
   });
   return kept.sort((a, b) => (f.sort === "pushed" ? (b.pushedAt ?? "").localeCompare(a.pushedAt ?? "") : 0) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
+
+/** Archived on GitHub. One GitHub no longer lists is "not found" instead: it needs a look, so it is not put away. */
+export const isArchived = (r: GitRepository) => r.archived && !r.missingSince;
 
 /** The repositories on one shelf, or all of them. */
 export function onShelf(rows: readonly GitRepository[], shelf: Shelf): GitRepository[] {
@@ -82,4 +85,4 @@ export function draggedIds(id: string, selected: ReadonlySet<string>): string[] 
   return selected.has(id) ? [...selected] : [id];
 }
 
-export const countWords = (n: number) => `${n} ${n === 1 ? "repository" : "repositories"}`;
+export const countWords = (n: number, kind = "") => `${n} ${kind}${kind && " "}${n === 1 ? "repository" : "repositories"}`;

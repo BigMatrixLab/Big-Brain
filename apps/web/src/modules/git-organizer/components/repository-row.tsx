@@ -125,7 +125,8 @@ export function RepositoryRow({ repository: r, place, projects, selected, dragge
   const stateTag = state ? (
     <span className={cx("mr-2", r.missingSince ? "text-danger" : "text-text")}>
       <StateIcon className="bb-ico mr-1 inline align-[-3px]" aria-hidden />
-      {state}
+      {r.missingSince ? "Not found" : "Archived"}
+      <span className="@xl:sr-only"> on GitHub</span>
     </span>
   ) : null;
   const about = (

@@ -383,6 +383,7 @@ One page, under Operations, that puts the organization's GitHub repositories in 
 - Every repository of the organization is listed: name, description, language, private or public, last push, archived or not. The list is read from GitHub every hour and by the Refresh button.
 - **Git projects** group repositories. They are separate from Projects. A repository is in one git project at most; the rest are in **Unsorted**.
 - The page opens on Unsorted while anything is there, else on all repositories.
+- Repositories archived on GitHub are hidden at first: lists, counts, search and Similar names leave them out. **Show archived** lists only the archived ones, with their own counts, and they can be moved and labelled the same way.
 - Drag a repository, or a selection, onto a git project, or onto "New git project" to make one from them. "Move" does the same from the keyboard and on phones. Moves have Undo. Shift selects a range. A selection can span pages; repositories a filter hides never move.
 - On a computer only the table scrolls: its header stays at the top and its pages (25, 50 or 100 each) at the bottom. Phones scroll the page.
 - **Similar names** (in Unsorted) groups repositories that share a telling word in their names. Picking a group selects it and offers a git project of that name. It is a guess worked out in the browser; nothing moves until someone presses a button.

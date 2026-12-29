@@ -60,6 +60,7 @@ const REPOSITORIES: Seed[] = [
   ["scriptor-api", "TypeScript", "2026-11-16T12:05:00Z", { description: "Scriptor API and workers", gitProjectId: "gpr_scriptor", environment: "production", version: "current" }],
   ["scriptor-api-v2", "Go", "2026-11-17T15:40:00Z", { description: "Rewrite of the API", gitProjectId: "gpr_scriptor", environment: "development", version: "current" }],
   ["scriptor-old", "PHP", "2025-02-03T08:00:00Z", { gitProjectId: "gpr_scriptor", version: "old", note: "Replaced by scriptor-web", archived: true }],
+  ["landing-page-2023", "HTML", "2023-08-20T08:00:00Z", { description: "First company site", archived: true }],
   ["monsoon-firmware", "C++", "2026-11-10T06:30:00Z", { description: "Rain and soil sensor firmware", gitProjectId: "gpr_monsoon", environment: "production", version: "current" }],
   ["monsoon-dashboard", "TypeScript", "2026-10-28T11:15:00Z", { gitProjectId: "gpr_monsoon", environment: "development", version: "current" }],
   ["ledger-mobile", "Dart", "2026-11-15T10:00:00Z", { description: "Accounting app for Android and iPhone" }],
