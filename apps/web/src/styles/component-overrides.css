@@ -8,6 +8,13 @@
 }
 .bb-menu { max-width: calc(100vw - 16px); }
 .bb-toast { max-width: calc(100vw - 32px); }
+@media (max-width: 767px) {
+  /* A toast that leaves by itself is swiped away on phones, so the close button gives its room to the words. */
+  [data-bb-overlay] > .bb-toast[data-leaves] > .bb-toast__close { display: none; }
+  [data-bb-overlay] > .bb-toast[data-leaves] .bb-toast__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+/* While a chat message is swiped to reply, its toolbar stays out of the way. */
+[data-swipe] .bb-msg__tools { visibility: hidden; }
 
 /* Error states drawn with EmptyState (PageError, the shell and panel errors):
    the icon tile turns red. EmptyState has no danger tone yet. */

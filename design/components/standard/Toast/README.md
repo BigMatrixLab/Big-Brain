@@ -6,6 +6,8 @@ Brief, non-blocking confirmation that something happened, with Undo where possib
 
 White rounded card with a coloured icon and a soft shadow. A thin bar shows the time left.
 
+On phones: one full-width row in the app's raised surface (dark in dark mode), with the icon in a tinted circle, the words, and Undo as a text button at the end. The time bar runs along the bottom edge. A toast that leaves by itself has no close button there: swipe it sideways to send it away, hold it to keep it. Errors keep the close button.
+
 ## Placement
 
 - Wider screens (768px and up): top right, just below the toolbar, so it never covers the toolbar's buttons (Notifications, Help). Slides down into place.

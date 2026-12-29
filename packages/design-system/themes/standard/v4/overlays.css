@@ -127,7 +127,18 @@
 .bb-toast__timer span { border-radius: inherit; background: var(--on-ink); }
 /* Phones: centred over the tab bar. */
 @media (max-width: 767px) {
-  [data-bb-overlay] > .bb-toast { margin-inline: auto; }
+  /* One full-width row in the app's own surface, so it does not glare in dark mode: icon, words, Undo. */
+  [data-bb-overlay] > .bb-toast { width: 100%; margin-inline: auto; min-height: 56px; gap: 12px; padding: 6px 8px 6px 12px; border-radius: 16px; background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent), var(--ov-lift); }
+  [data-bb-overlay] > .bb-toast > .bb-ico { box-sizing: border-box; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: color-mix(in srgb, var(--tone, var(--accent)) 16%, transparent); color: var(--tone, var(--accent-text)); }
+  [data-bb-overlay] > .bb-toast .bb-toast__title { font-weight: 600; color: var(--text); }
+  [data-bb-overlay] > .bb-toast .bb-toast__text { font-size: 13px; line-height: 18px; color: var(--text-muted); }
+  [data-bb-overlay] > .bb-toast .bb-toast__actions .bb-btn { height: 44px; padding: 0 12px; background: transparent; color: var(--accent-text); font-size: 14px; }
+  [data-bb-overlay] > .bb-toast .bb-toast__actions .bb-btn:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  [data-bb-overlay] > .bb-toast .bb-toast__close { margin-left: 0; color: var(--text-muted); opacity: 1; }
+  [data-bb-overlay] > .bb-toast .bb-toast__close::before { display: none; }
+  [data-bb-overlay] > .bb-toast :is(.bb-toast__close, .bb-btn):focus-visible { outline-color: var(--accent); }
+  [data-bb-overlay] > .bb-toast .bb-toast__timer { left: 0; right: 0; bottom: 0; border-radius: 0; background: transparent; }
+  [data-bb-overlay] > .bb-toast .bb-toast__timer span { background: var(--tone, var(--accent)); }
 }
 
 /* ---------- Alert and banner: a white card with the tone in an icon tile ---------- */

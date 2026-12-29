@@ -11,6 +11,7 @@ import {
   useState,
   type FocusEvent as ReactFocusEvent,
   type HTMLAttributes,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type Ref,
 } from "react";
@@ -204,10 +205,12 @@ function TimedToast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: stri
   const duration = defaultDuration(item);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const drag = useRef<{ id: number; x: number; y: number; moving: boolean } | null>(null);
   const remaining = useRef(duration ?? 0);
   const bar = useRef<HTMLSpanElement>(null);
   const animation = useRef<Animation | null>(null);
-  const paused = hovered || focused;
+  const paused = hovered || focused || held;
   const showTimer = duration !== null && Boolean(item.onUndo || item.action);
 
   useEffect(() => {
@@ -236,6 +239,36 @@ function TimedToast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: stri
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
   };
 
+  // Touch: hold to keep it, swipe it sideways to send it away.
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch" || !event.isPrimary) return;
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+    setHeld(true);
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    const dx = event.clientX - d.x;
+    if (!d.moving) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(event.clientY - d.y)) return;
+      d.moving = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    event.currentTarget.style.transition = "none";
+    event.currentTarget.style.translate = `${dx}px 0`;
+    event.currentTarget.style.opacity = String(Math.max(0.3, 1 - Math.abs(dx) / 240));
+  };
+  const onPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    drag.current = null;
+    setHeld(false);
+    if (d.moving && event.type === "pointerup" && Math.abs(event.clientX - d.x) > 80) return onDismiss(item.id);
+    event.currentTarget.style.transition = "";
+    event.currentTarget.style.translate = "";
+    event.currentTarget.style.opacity = "";
+  };
+
   const finish = (run: () => void) => () => {
     run();
     onDismiss(item.id);
@@ -243,7 +276,7 @@ function TimedToast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: stri
 
   return (
     <Toast
-      className="pointer-events-auto transition-[opacity,translate] duration-200 starting:translate-y-2 starting:opacity-0 md:starting:-translate-y-2"
+      className="pointer-events-auto [touch-action:pan-y] transition-[opacity,translate] duration-200 starting:translate-y-2 starting:opacity-0 md:starting:-translate-y-2"
       title={item.title}
       description={item.description}
       tone={item.tone}
@@ -253,8 +286,14 @@ function TimedToast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: stri
       onDismiss={() => onDismiss(item.id)}
       timer={showTimer ? 1 : undefined}
       timerRef={bar}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      data-leaves={duration !== null ? "" : undefined}
+      // Mouse only: a tap also reports "hover", which would hold the toast on a phone for good.
+      onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
       onFocus={() => setFocused(true)}
       onBlur={onBlur}
     />
