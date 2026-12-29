@@ -470,7 +470,9 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
    A button that looks like the field, a hidden native select that keeps the
    value, and a listbox in the menu's look whose fills slide (useGlide). */
 .bb-select__native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
-.bb-select__trigger { display: flex; align-items: center; padding-right: 36px; text-align: left; cursor: pointer; }
+.bb-select__trigger { display: flex; align-items: center; text-align: left; cursor: pointer; }
+/* Room for the chevron, over the themes' own .bb-input padding: a long value ends in an ellipsis before it. */
+.bb-select > .bb-select__trigger.bb-input { padding-right: 36px; }
 .bb-select__trigger:disabled { cursor: not-allowed; }
 .bb-select__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bb-select__trigger.is-placeholder .bb-select__value { color: var(--text-muted); }
