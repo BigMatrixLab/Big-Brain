@@ -1,7 +1,7 @@
 import { schema } from "@big-brain/db";
 import type { Entity, EntityId, PeopleQuery, PersonAccount } from "@big-brain/types";
 import { peopleQueryParams, setEntitiesBody, setRoleBody } from "@big-brain/validation";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
 import type { AppEnv } from "../../env";
@@ -195,6 +195,30 @@ routes.post("/v1/users/:id/reset-2fa", async (c) => {
   return c.json(await loadAccount(db, apiOrigin(c), target.id));
 });
 
+/** For a lost or stolen device. The person can add new ones with their password; a Superadmin can never add one for them. */
+routes.delete("/v1/users/:id/passkeys", async (c) => {
+  const viewer = requireLevel(c, "superadmin", "Only Superadmins can remove someone's passkeys.");
+  const db = c.var.db;
+  const target = (await findPerson(db, apiOrigin(c), c.req.param("id"))).user;
+  const live = and(eq(schema.passkeys.userId, target.id), isNull(schema.passkeys.removedAt));
+  const n = (await db.select({ id: schema.passkeys.id }).from(schema.passkeys).where(live).all()).length;
+  if (n === 0) conflict(`${target.name} has no passkeys.`);
+  const now = Date.now();
+  await db.batch([
+    db.update(schema.passkeys).set({ removedAt: now, removedBy: viewer.id }).where(live),
+    outboxEmail(
+      db,
+      target.email,
+      "Your Big-Matrix Ops passkeys were removed",
+      `Hi ${target.name},\n\nA Superadmin removed the passkeys on your account. Sign in with your email and password. You can add new passkeys in Settings, Security.\n\nIf you did not expect this, ask a Superadmin.\n`,
+      now,
+    ),
+    auditPerson(db, c, viewer, "person.passkeys_removed", target, `${n} ${n === 1 ? "passkey" : "passkeys"} removed`),
+  ]);
+  kickDispatcher(c.env, c.executionCtx);
+  return c.json(await loadAccount(db, apiOrigin(c), target.id));
+});
+
 routes.post("/v1/users/:id/deactivate", async (c) => {
   const viewer = requireLevel(c, "superadmin", "Only Superadmins can deactivate accounts.");
   const db = c.var.db;
@@ -230,7 +254,7 @@ routes.post("/v1/users/:id/reactivate", async (c) => {
 
 /**
  * Deletes a person. The row is kept as a tombstone so everything that points at them (cards, expenses, Log Book weeks,
- * chat, audit lines) keeps working, but their name, email, phone, title, photo, password and 2FA are wiped and every
+ * chat, audit lines) keeps working, but their name, email, phone, title, photo, password, passkeys and 2FA are wiped and every
  * read shows "Deleted user". They are signed out everywhere, leave every channel and drop out of every list.
  */
 routes.delete("/v1/users/:id", async (c) => {
@@ -274,6 +298,7 @@ routes.delete("/v1/users/:id", async (c) => {
     leaveChannelsItem(db, id, now),
     db.delete(schema.userEntities).where(eq(schema.userEntities.userId, id)),
     db.delete(schema.twoFactor).where(eq(schema.twoFactor.userId, id)),
+    db.delete(schema.passkeys).where(eq(schema.passkeys.userId, id)),
     db.delete(schema.invites).where(eq(schema.invites.userId, id)),
     db.delete(schema.passwordResetTokens).where(eq(schema.passwordResetTokens.userId, id)),
     db.delete(schema.passwordResetRequests).where(eq(schema.passwordResetRequests.userId, id)),

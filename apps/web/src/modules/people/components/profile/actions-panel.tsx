@@ -12,7 +12,7 @@ import { ROW_LINK, ViewAllFoot } from "@/modules/dashboards/components/pieces";
 import { ConfirmModal } from "../confirm-modal";
 import { LEVEL_LABEL, needsTwoFactor, shortName } from "../../lib/labels";
 
-type Pending = "password" | "twofa" | "delete" | null;
+type Pending = "password" | "passkeys" | "twofa" | "delete" | null;
 
 export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard }: { person: PersonAccount; isSelf: boolean; onChanged: (p: PersonAccount) => void; onAudited: () => void; onOffboard: () => void }) {
   const { toast } = useToast();
@@ -21,6 +21,7 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
   const [pending, setPending] = useState<Pending>(null);
   const [resetPassword, passwordState] = useAction(() => api.people.resetPassword(person.id));
   const [resetTwoFactor, twoFactorState] = useAction(() => api.people.resetTwoFactor(person.id));
+  const [removePasskeys, passkeysState] = useAction(() => api.people.removePasskeys(person.id));
   const [deletePerson, deleteState] = useAction(() => api.people.deletePerson(person.id).then(() => true as const));
 
   if (isSelf) {
@@ -28,7 +29,7 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
       <Panel title="Account actions" icon={KeyRound}>
         <div className="flex flex-col gap-2">
           <Note>These are for other people&apos;s accounts.</Note>
-          <ViewAllFoot href={routes.settings("security")}>Change your password and 2FA</ViewAllFoot>
+          <ViewAllFoot href={routes.settings("security")}>Change your password, passkeys and 2FA</ViewAllFoot>
         </div>
       </Panel>
     );
@@ -38,6 +39,7 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
     setPending(null);
     passwordState.reset();
     twoFactorState.reset();
+    passkeysState.reset();
     deleteState.reset();
   };
 
@@ -65,6 +67,20 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
       action: (
         <Button size="sm" icon={Shield} onClick={() => setPending("twofa")}>
           Reset 2FA
+        </Button>
+      ),
+    });
+  }
+  if (person.passkeyCount > 0) {
+    rows.push({
+      key: "passkeys",
+      title: "Remove passkeys",
+      text: `Lost or stolen device. ${person.passkeyCount} on the account`,
+      icon: KeyRound,
+      tone: "is-due-soon",
+      action: (
+        <Button size="sm" icon={KeyRound} onClick={() => setPending("passkeys")}>
+          Remove passkeys
         </Button>
       ),
     });
@@ -164,6 +180,25 @@ export function ActionsPanel({ person, isSelf, onChanged, onAudited, onOffboard 
       >
         {first}&apos;s authenticator app, email codes and recovery codes stop working.{" "}
         {needsTwoFactor(person.level) ? `As ${LEVEL_LABEL[person.level] === "Admin" ? "an Admin" : "a Superadmin"}, ${first} must set up 2FA again before using Big-Matrix Ops.` : `${first} can set it up again any time.`}
+      </ConfirmModal>
+      <ConfirmModal
+        open={pending === "passkeys"}
+        onClose={close}
+        icon={KeyRound}
+        title={`Remove ${first}'s passkeys?`}
+        confirmLabel="Remove passkeys"
+        busy={passkeysState.busy}
+        busyLabel="Removing..."
+        error={passkeysState.error?.message}
+        onConfirm={async () => {
+          const next = await removePasskeys();
+          if (!next) return;
+          close();
+          onChanged(next);
+          toast({ title: `${first}'s passkeys were removed`, description: "If a device was lost, sign out their sessions too." });
+        }}
+      >
+        None of them can sign in any more. {first} gets an email, signs in with their password, and can add new ones. Devices that are signed in stay signed in until you sign them out in Sessions.
       </ConfirmModal>
       <ConfirmModal
         open={pending === "delete"}

@@ -56,6 +56,20 @@ Client module: `auth`. These routes own every password and 2FA write. The Worker
 | POST | `/api/auth/two-factor/confirm` | M | Body `{ code }`. Turns 2FA on and returns `{ recoveryCodes }` (ten, shown once) |
 | POST | `/api/auth/two-factor/recovery-codes` | M, 2FA on | Ten new recovery codes as `{ codes }`; the old ones stop working. `conflict` without 2FA. *Audited* |
 
+### Passkeys
+
+Client module: `passkeys`. Decision [0023](../17-decisions/0023-passkeys.md). Binary fields are base64url. A challenge works once, for 10 minutes, and only for what it was made for.
+
+| Method | Path | Level | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/auth/passkey/options` | public | `{ challenge, rpId }` for signing in. Writes nothing |
+| POST | `/api/auth/passkey/sign-in` | public | Body `{ id, authenticatorData, clientDataJSON, signature, userHandle }`. Signs in with no second step: `{ next: "done" }`, or `change_password` after a Superadmin reset the password. 30 failures from one IP pause it for 15 minutes |
+| GET | `/api/v1/me/passkeys` | M | Own passkeys, newest first: `{ id, name, createdAt, lastUsedAt, synced }` |
+| POST | `/api/v1/me/passkeys/options` | M | Body `{ password }`. What the browser needs to make one. A wrong password is `invalid_input` with `details.password` and counts with the change-password attempts. `conflict` at 10 passkeys |
+| POST | `/api/v1/me/passkeys` | M | Body `{ id, publicKey, algorithm, authenticatorData, clientDataJSON, transports }`. Saves it (201) and emails the person. *Audited* |
+| PATCH | `/api/v1/me/passkeys/:id` | M | Body `{ name }` |
+| DELETE | `/api/v1/me/passkeys/:id` | M | Removes it (204) and emails the person. *Audited* |
+
 ### Accounts & Security
 
 Client module: `people` (own profile, settings and sessions; Superadmin account work) and `auth` (invites). The app's own settings live under `/api/v1/me/*`. They never change a password or 2FA; `GET /api/v1/me/security` only reads the summary.
@@ -87,6 +101,7 @@ Client module: `people` (own profile, settings and sessions; Superadmin account 
 | POST | `/api/v1/password-reset-requests/:id/issue` | S | Generate and email a temporary password for a request. *Planned*; the client uses `POST /api/v1/users/:id/reset-password`. *Audited* |
 | POST | `/api/v1/users/:id/reset-password` | S | Emails a one-time temporary password that works once and expires after 24 hours. The Superadmin never sees it. Returns `{ emailedTo }`. *Audited* |
 | POST | `/api/v1/users/:id/reset-2fa` | S | Clears someone's 2FA and recovery codes. *Audited* |
+| DELETE | `/api/v1/users/:id/passkeys` | S | Removes every passkey of that person and emails them. `conflict` when there are none. Returns the account (`passkeyCount` is on every account). *Audited* |
 | POST | `/api/v1/users/:id/deactivate` | S | Deactivates (never deletes) and revokes all sessions. The last active Superadmin cannot be deactivated. *Audited* |
 | POST | `/api/v1/users/:id/reactivate` | S | Reactivates; the person returns to Active, or to Invited if they never signed in. *Audited* |
 
@@ -233,7 +248,7 @@ Messages live in each conversation's Durable Object (decision 0006). Writes go t
 | PATCH | `/api/v1/conversations/:id/me` | Member of conversation | The viewer's own settings: `{ notifyLevel }` (`all`, `mentions` or `nothing`), `{ muted }` or `{ clearClutter }`. Muted and the level are one setting: `muted: true` means `nothing`, `muted: false` means `all`, and `muted` in the answer is true exactly when the level is `nothing`. `all` also sends a `channel_message` notification for every message in the channel (not thread-only replies), except to people already told about it as a mention or thread reply |
 | POST / DELETE | `/api/v1/conversations/:id/members` | A, or self for company channels | Join, leave, add. *Planned* |
 | GET | `/api/v1/conversations/:id/messages?before=` | Member of conversation | *Paged* backwards: the newest page first; pass the page's `nextCursor` as `before` for older ones. Items are oldest first |
-| POST | `/api/v1/conversations/:id/messages` | Member of conversation, may post | Body `{ text, attachments?, threadRootId?, alsoInChannel?, clientId?, clipId? }`. `clipId` sends a clip: the clip must exist and not be deleted (else `invalid_input` "That clip was removed."), `text` may then be empty, and the message carries `media { kind: "clip", title, clipId, durationMs }` taken from the clips row, never from the client. `GET .../messages` sets `media.removed` on clip messages whose clip was deleted later. Up to 4,000 characters. A repeated `clientId` returns the first message instead of posting twice. When the message has attachments the response also carries `uploads`: `{ fileId, uploadUrl }[]` in the order sent, one signed URL per attachment to `PUT` the bytes to |
+| POST | `/api/v1/conversations/:id/messages` | Member of conversation, may post | Body `{ text, attachments?, threadRootId?, alsoInChannel?, clientId?, clipId? }`. `clipId` sends a clip: the clip must exist and not be deleted (else `invalid_input` "That clip was removed."), `text` may then be empty, and the message carries `media { kind: "clip", title, clipId, durationMs }` taken from the clips row, never from the client. `GET .../messages` sets `media.removed` on clip messages whose clip was deleted later. `replyToId` answers a message in the channel itself (not together with `threadRootId`, and not a thread-only reply or a system line, else `invalid_input`); records then carry `replyTo { id, authorId, authorName, text, deleted }`, read from the original each time. A reply to a secret message gets the same audience. The author of the original gets a `thread_reply` notification ("... replied to you"). Up to 4,000 characters. A repeated `clientId` returns the first message instead of posting twice. When the message has attachments the response also carries `uploads`: `{ fileId, uploadUrl }[]` in the order sent, one signed URL per attachment to `PUT` the bytes to |
 | GET | `/api/v1/conversations/:id/search?q=` | Member of conversation | Search within one conversation |
 | GET | `/api/v1/conversations/:id/files?type=&before=` | Member of conversation | The channel Files tab. `type` is `images`, `documents` or `links` (else 400). Returns `{ items, nextBefore }`: the messages that carry that kind, newest first, 50 a page; pass `nextBefore` as `before` for the next page (null on the last). Runs in SQL inside the conversation, so secret messages stay hidden from people outside their audience. One Durable Object call. 400 when `before` is not a date |
 | POST | `/api/v1/conversations/:id/export-audit` `{ format, count }` | Member of conversation | A member saved the conversation from their browser (Export this channel). Writes `chat.exported` to the audit log with the format and message count; 204. `format` is `text`, `csv` or `json` (else 400). The file itself is built in the browser. A thread's reply count and last reply time leave out secret and deleted replies |
@@ -387,7 +402,7 @@ Notification kind `fund_call_assigned` (no settings row, always on): "Misbah Kha
 | PUT | `/api/v1/git-organizer/projects/:id` | G | Same body, replaces all three |
 | DELETE / POST | `/api/v1/git-organizer/projects/:id`, `.../restore` | G | Archive (204) and Undo. Its repositories read as Unsorted meanwhile |
 | POST | `/api/v1/git-organizer/place` | G | Body `{ repositoryIds, gitProjectId }`; null is Unsorted. 204 |
-| PATCH | `/api/v1/git-organizer/repositories/:id` | G | Body `{ environment?, version?, note? }`. Left out stays, null clears |
+| PATCH | `/api/v1/git-organizer/repositories/:id` | G | Body `{ environment?, version?, note? }`. `environment` is `production` or `development` (shown as Dev). Left out stays, null clears |
 | GET | `/api/v1/git-organizer/linked?projectId=` | G + P | The git projects linked to a project, each with its `repositories` |
 | GET | `/api/v1/git-organizer/access` | S with G | `{ people, candidates }`, without the viewer |
 | PUT | `/api/v1/git-organizer/access` | S with G | Body `{ userIds }` replaces the list, any level. The viewer's own access never changes. *Audited* (`git_organizer.access_changed`) |

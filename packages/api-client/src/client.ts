@@ -10,6 +10,7 @@ import { httpLogBookApi, mockLogBookApi, type LogBookApi } from "./modules/logbo
 import { httpFinanceApi, mockFinanceApi, type FinanceApi } from "./modules/finance";
 import { httpFundTrackerApi, mockFundTrackerApi, type FundTrackerApi } from "./modules/fund-tracker";
 import { httpGitOrganizerApi, mockGitOrganizerApi, type GitOrganizerApi } from "./modules/git-organizer";
+import { httpPasskeysApi, mockPasskeysApi, type PasskeysApi } from "./modules/passkeys";
 import { httpLeaveApi, mockLeaveApi, type LeaveApi } from "./modules/leave";
 import { httpDocumentsApi, mockDocumentsApi, type DocumentsApi } from "./modules/documents";
 import { httpNotificationsApi, mockNotificationsApi, type NotificationsApi } from "./modules/notifications";
@@ -38,6 +39,7 @@ export interface ApiClient {
   fundTracker: FundTrackerApi;
   /** The organization's GitHub repositories, filed into git projects. */
   gitOrganizer: GitOrganizerApi;
+  passkeys: PasskeysApi;
   documents: DocumentsApi;
   /** Leave requests, the team calendar, balances and (Superadmin) decisions and settings. */
   leave: LeaveApi;
@@ -75,6 +77,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       finance: mockFinanceApi(),
       fundTracker: mockFundTrackerApi(),
       gitOrganizer: mockGitOrganizerApi(),
+      passkeys: mockPasskeysApi(),
       documents: mockDocumentsApi(),
       leave: mockLeaveApi(),
       notifications: mockNotificationsApi(),
@@ -102,6 +105,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     finance: httpFinanceApi(http),
     fundTracker: httpFundTrackerApi(http),
     gitOrganizer: httpGitOrganizerApi(http),
+    passkeys: httpPasskeysApi(http),
     documents: httpDocumentsApi(http),
     leave: httpLeaveApi(http),
     notifications: httpNotificationsApi(http),

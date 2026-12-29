@@ -73,6 +73,8 @@ export interface PeopleApi extends PeopleHubApi, OffboardingApi {
   /** Emails a one-time temporary password. The Superadmin never sees it. */
   resetPassword(id: string): Promise<{ emailedTo: string }>;
   resetTwoFactor(id: string): Promise<PersonAccount>;
+  /** Superadmins, for a lost device: removes every passkey of that person. `conflict` when there are none. */
+  removePasskeys(id: string): Promise<PersonAccount>;
   /** Never deletes: the account stops working and every session ends. */
   deactivate(id: string): Promise<PersonAccount>;
   reactivate(id: string): Promise<PersonAccount>;
@@ -142,6 +144,7 @@ export function httpPeopleApi(http: Http): PeopleApi {
     setEntities: (id, entityIds) => http.patch(`${user(id)}/entities`, { entityIds }),
     resetPassword: (id) => http.post(`${user(id)}/reset-password`),
     resetTwoFactor: (id) => http.post(`${user(id)}/reset-2fa`),
+    removePasskeys: (id) => http.delete(`${user(id)}/passkeys`),
     deactivate: (id) => http.post(`${user(id)}/deactivate`),
     reactivate: (id) => http.post(`${user(id)}/reactivate`),
     deletePerson: async (id) => {

@@ -82,7 +82,7 @@ function safeStorage(kind: "localStorage" | "sessionStorage"): Storage | undefin
   }
 }
 
-function markFreshSignIn(): void {
+export function markFreshSignIn(): void {
   try {
     safeStorage("sessionStorage")?.setItem(FRESH_SIGN_IN_KEY, "1");
   } catch {
@@ -253,6 +253,11 @@ function trustDevice(personId: string): void {
 function isSignedIn(): boolean {
   // Signed in by default, so the app can be clicked through without signing in.
   return read("localStorage", SESSION_KEY) !== "signed-out";
+}
+
+/** Signs a person in to the mock; also used by passkeys. */
+export function completeMockSignIn(personId: string): void {
+  completeSignIn(personId);
 }
 
 function completeSignIn(personId: string): void {

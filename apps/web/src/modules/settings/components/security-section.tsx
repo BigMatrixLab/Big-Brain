@@ -12,6 +12,7 @@ import { routes } from "@/shared/nav/routes";
 import { PageError } from "@/shell/states";
 import { ConfirmModal } from "@/modules/people/components/confirm-modal";
 import { confirmProblem, newPasswordProblem, passwordStrength, PASSWORD_MIN_LENGTH, type PasswordStrength } from "../lib/password";
+import { PasskeysPanel } from "./passkeys-panel";
 import { LevelMeter } from "./level-meter";
 
 /** Recovery codes in a fresh set. */
@@ -37,6 +38,7 @@ export function SecuritySection() {
   return (
     <div className="flex flex-col gap-5">
       <PasswordPanel changedAt={security.data.passwordChangedAt} onChanged={security.reload} />
+      <PasskeysPanel />
       <TwoFactorPanel security={security.data} />
       <RecoveryCodesPanel security={security.data} onChanged={(left) => security.setData((s) => ({ ...s, recoveryCodesLeft: left }))} />
     </div>

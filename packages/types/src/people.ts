@@ -13,6 +13,8 @@ export interface PersonAccount extends Person {
   deactivatedAt?: string;
   /** Active sessions on all devices. */
   sessionCount: number;
+  /** Passkeys on the account. */
+  passkeyCount: number;
   /** Dhaka day the account will be deactivated at 18:00 (offboarding), while one is scheduled. */
   deactivateOn?: string;
 }

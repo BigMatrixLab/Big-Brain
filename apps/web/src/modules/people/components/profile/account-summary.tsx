@@ -81,6 +81,10 @@ export function AccountSummary({
               <dt>Signed-in devices</dt>
               <dd>{person.sessionCount}</dd>
             </div>
+            <div>
+              <dt>Passkeys</dt>
+              <dd>{person.passkeyCount}</dd>
+            </div>
             {sessions ? (
               <>
                 <div>

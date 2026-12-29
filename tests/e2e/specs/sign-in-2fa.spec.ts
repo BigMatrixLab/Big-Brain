@@ -10,7 +10,7 @@ test.describe("Sign in with 2FA", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Sign in to Big-Matrix Ops" })).toBeVisible();
 
     // Rafiul Islam: Admin with 2FA and one missing Log Book week.
-    await page.getByLabel("Work email").fill("rafi@big-matrix.com");
+    await page.getByLabel("Email").fill("rafi@big-matrix.com");
     await page.getByLabel("Password", { exact: true }).fill("not-the-password");
     await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -40,7 +40,7 @@ test.describe("Sign in with 2FA", () => {
 
   test("a wrong code is refused and the right one signs in", async ({ page }) => {
     await page.goto("/sign-in/");
-    await page.getByLabel("Work email").fill("farhan@big-matrix.com");
+    await page.getByLabel("Email").fill("farhan@big-matrix.com");
     await page.getByLabel("Password", { exact: true }).fill(credentials.password);
     await page.getByRole("button", { name: "Sign in" }).click();
 

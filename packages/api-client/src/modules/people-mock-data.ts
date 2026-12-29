@@ -127,6 +127,7 @@ export function seed(): PeopleState {
       invitedAt: p.status === "invited" ? hoursFromNow(-26) : p.joinedAt,
       deactivatedAt: p.status === "deactivated" ? hoursFromNow(-170) : undefined,
       sessionCount: own.length,
+      passkeyCount: 0,
       everSignedIn: p.status !== "invited",
     };
   });

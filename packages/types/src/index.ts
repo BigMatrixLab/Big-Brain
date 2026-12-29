@@ -1,5 +1,6 @@
 export * from "./core";
 export * from "./auth";
+export * from "./passkeys";
 export * from "./people";
 export * from "./projects";
 export * from "./clips";

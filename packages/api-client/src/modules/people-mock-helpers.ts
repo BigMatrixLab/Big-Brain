@@ -1,3 +1,4 @@
+import { mockPasskeys } from "./passkeys-mock";
 import type { AccountSession, EntityId, Level, NotificationPrefRow, PeopleQuery, Person, PersonAccount, PersonRef, Role, RoleInput, RoleSummary } from "@big-brain/types";
 import { entities } from "../mock/fixtures";
 import { getMockSettings } from "../mock/scenario";
@@ -41,12 +42,12 @@ export function toAccount(p: StoredPerson): PersonAccount {
   const { everSignedIn: _ever, deletedAt: _deleted, ...account } = p;
   void _ever;
   void _deleted;
-  return { ...account, sessionCount: state.sessions.filter((s) => s.personId === p.id).length };
+  return { ...account, sessionCount: state.sessions.filter((s) => s.personId === p.id).length, passkeyCount: mockPasskeys().filter((k) => k.personId === p.id).length };
 }
 
 export function toPerson(p: StoredPerson): Person {
-  const { lastActiveAt: _a, invitedAt: _b, deactivatedAt: _c, sessionCount: _d, everSignedIn: _e, deletedAt: _f, ...person } = p;
-  void [_a, _b, _c, _d, _e, _f];
+  const { lastActiveAt: _a, invitedAt: _b, deactivatedAt: _c, sessionCount: _d, everSignedIn: _e, deletedAt: _f, passkeyCount: _g, ...person } = p;
+  void [_a, _b, _c, _d, _e, _f, _g];
   return person;
 }
 

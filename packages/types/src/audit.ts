@@ -13,6 +13,7 @@ export type AuditAction =
   | "person.entities_changed"
   | "person.password_reset"
   | "person.two_factor_reset"
+  | "person.passkeys_removed"
   | "person.deactivated"
   | "person.reactivated"
   | "person.deleted"
@@ -29,6 +30,8 @@ export type AuditAction =
   | "role.updated"
   // Own account security
   | "account.password_changed"
+  | "account.passkey_added"
+  | "account.passkey_removed"
   | "account.recovery_codes_regenerated"
   // Finance
   | "finance.fund_created"

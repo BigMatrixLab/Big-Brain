@@ -94,6 +94,7 @@ Accounts are invite-only, like seats in a Google Workspace organization: a Super
 
 **Account recovery**
 
+- **Passkeys:** anyone can add up to 10 in Settings, Security, after typing their password. A passkey signs in on its own, without email, password or 2FA code, because the device checks a fingerprint, face or PIN each time. The password keeps working. Adding or removing one sends an email and is audited. Passkeys do not replace setting up 2FA for Admins and Superadmins, which still protects their password. A Superadmin can remove all of someone's passkeys (lost or stolen device) but can never add one for them.
 - **Recovery codes** are shown once when 2FA is set up, for use if the phone is lost.
 - **Password reset:** a self-service "forgot password" email link covers everyday cases. As a backup, the person asks a Superadmin, who generates a temporary password that is emailed to the person automatically (the Superadmin never sees it). The person signs in with it and must set a new password before doing anything else.
 - *Recommendation:* the temporary password works once and expires after 24 hours.
@@ -207,6 +208,7 @@ Chat is a Slack clone: channels, direct messages and threads. Messages are encry
 **Messaging features**
 
 - Threads, with an option to also post the reply to the channel
+- Reply to a message in the conversation itself: swipe it left on a touch screen, or press Reply. The reply shows who and what it answers; pressing that goes to the original. An edited or deleted original shows as it is now. The person answered gets a notification unless they muted the conversation. A reply to a secret message is seen only by the same people
 - Reactions, edit and delete, pinned messages, saved messages
 - @mentions and @everyone (anyone can use @everyone)
 - Share photos, files and documents with previews; voice notes
@@ -380,7 +382,7 @@ One page, under Operations, that puts the organization's GitHub repositories in 
 - Every repository of the organization is listed: name, description, language, private or public, last push, archived or not. The list is read from GitHub every hour and by the Refresh button.
 - **Git projects** group repositories. They are separate from Projects. A repository is in one git project at most; the rest are in **Unsorted**.
 - Drag a repository, or a selection, onto a git project. "Move to" does the same from the keyboard and on phones. Moves have Undo.
-- Each repository can carry an environment (Production, Staging, Development), a version (Current, Old version) and a note. These are ours; GitHub does not see them.
+- Each repository can carry an environment (Production or Dev), a version (Current, Old version) and a note. These are ours; GitHub does not see them.
 - A git project can be linked to a project. It is optional. Its repositories then show on that project's Overview, only for people who have the Git Organizer.
 - Archiving a git project moves its repositories to Unsorted. Undo brings it back with its repositories.
 - A repository that GitHub no longer lists stays, marked "Not found on GitHub", with its place and note.

@@ -36,11 +36,12 @@ const jobs: Record<string, Job> = {
     if (due) kickDispatcher(c.env, c.executionCtx);
     return { woken: due ? 1 : 0 };
   },
-  /** Daily: remove expired sessions and push subscriptions marked gone more than 30 days ago. */
+  /** Daily: remove expired sessions, used passkey challenges and push subscriptions marked gone more than 30 days ago. */
   housekeeping: async (c) => {
     const now = Date.now();
     const db = c.var.db;
     const sessions = await db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, now)).run();
+    await db.delete(schema.passkeyChallenges).where(lt(schema.passkeyChallenges.expiresAt, now)).run();
     const subs = await db
       .delete(schema.pushSubscriptions)
       .where(and(isNotNull(schema.pushSubscriptions.deletedAt), lt(schema.pushSubscriptions.deletedAt, now - 30 * 86_400_000)))

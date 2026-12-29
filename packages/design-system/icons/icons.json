@@ -18,7 +18,7 @@
       },
       {
         "name": "message-square",
-        "meaning": "Chat"
+        "meaning": "Chat, thread"
       },
       {
         "name": "book-open",
@@ -348,7 +348,7 @@
       },
       {
         "name": "key-round",
-        "meaning": "Password"
+        "meaning": "Password or passkey"
       },
       {
         "name": "qr-code",

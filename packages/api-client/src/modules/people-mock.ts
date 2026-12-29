@@ -4,6 +4,7 @@ import { entities } from "../mock/fixtures";
 import { conflict, invalid, mockList, mockRead, mockShellRead, mockWrite, newId, notFound, nowIso } from "../mock/transport";
 import { recordAudit } from "./audit";
 import { mockFundTrackerGranted } from "./fund-tracker";
+import { mockPasskeys, saveMockPasskeys } from "./passkeys-mock";
 import { mockGitOrganizerChoice } from "./git-organizer";
 import { mockOffboarding, mockRunScheduledDeactivations } from "./people-offboarding";
 import { mockPeopleHub, type PeopleMockInternals } from "./people-hub";
@@ -312,6 +313,7 @@ export function mockPeopleApi(): PeopleApi {
           invitedAt: now,
           lastActiveAt: null,
           sessionCount: 0,
+          passkeyCount: 0,
           everSignedIn: false,
         };
         state.people.push(person);
@@ -400,6 +402,17 @@ export function mockPeopleApi(): PeopleApi {
         sec.recoveryCodesLeft = 0;
         const note = target.level === "member" ? "2FA cleared" : "2FA cleared. Must set it up again at next sign-in";
         audit(target, "person.two_factor_reset", note);
+        return toAccount(target);
+      }),
+
+    removePasskeys: (id) =>
+      mockWrite(() => {
+        superadminOnly("Only Superadmins can remove someone's passkeys.");
+        const target = find(id);
+        const n = toAccount(target).passkeyCount;
+        if (n === 0) conflict(`${target.name} has no passkeys.`);
+        saveMockPasskeys(mockPasskeys().filter((p) => p.personId !== id));
+        audit(target, "person.passkeys_removed", `${n} ${n === 1 ? "passkey" : "passkeys"} removed`);
         return toAccount(target);
       }),
 

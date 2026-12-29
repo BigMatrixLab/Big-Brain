@@ -123,6 +123,36 @@ export const twoFactor = sqliteTable("two_factor", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+/** Passkeys (decision 0023). Only public keys: nothing here can sign in by itself. Removing sets `removed_at`. */
+export const passkeys = sqliteTable(
+  "passkeys",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    /** The device's id for it, base64url. */
+    credentialId: text("credential_id").notNull().unique(),
+    /** SPKI, base64url. */
+    publicKey: text("public_key").notNull(),
+    /** COSE id: -7 (ES256) or -257 (RS256). */
+    algorithm: integer("algorithm").notNull(),
+    signCount: integer("sign_count").notNull(),
+    transports: text("transports", { mode: "json" }).$type<string[]>().notNull(),
+    synced: integer("synced", { mode: "boolean" }).notNull(),
+    name: text("name").notNull(),
+    createdAt: integer("created_at").notNull(),
+    lastUsedAt: integer("last_used_at"),
+    removedAt: integer("removed_at"),
+    removedBy: text("removed_by"),
+  },
+  (t) => [index("passkeys_user_idx").on(t.userId)],
+);
+
+/** Challenges already used, so an answer cannot be sent twice. The housekeeping job drops expired ones. */
+export const passkeyChallenges = sqliteTable("passkey_challenges", {
+  challengeHash: text("challenge_hash").primaryKey(),
+  expiresAt: integer("expires_at").notNull(),
+});
+
 export const invites = sqliteTable("invites", {
   id: id(),
   userId: text("user_id").notNull(),

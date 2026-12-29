@@ -156,6 +156,9 @@
 .bb-field--well > .bb-label:has(+ .bb-textarea), .bb-field--well > .bb-field__labelrow:has(+ .bb-textarea) { top: 10px; }
 /* Empty and at rest: the label takes the value's place, like a placeholder. */
 .bb-field--well[data-empty]:not(:focus-within) > .bb-label { top: 17px; font-size: 15px; line-height: 22px; font-weight: 400; letter-spacing: -0.006em; }
+/* The same when a link or a count shares the label's row ("Forgot password?"). */
+.bb-field--well[data-empty]:not(:focus-within) > .bb-field__labelrow { top: 17px; }
+.bb-field--well[data-empty]:not(:focus-within) > .bb-field__labelrow .bb-label { font-size: 15px; line-height: 22px; font-weight: 400; letter-spacing: -0.006em; }
 .bb-field--well[data-empty]:not(:focus-within) :is(.bb-input, .bb-textarea) { color: transparent; }
 .bb-field--well[data-empty]:not(:focus-within) :is(.bb-input, .bb-textarea)::placeholder { color: transparent; }
 .bb-field--well[data-empty]:not(:focus-within) .bb-input::-webkit-datetime-edit { color: transparent; }
@@ -559,7 +562,8 @@
 :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well > .bb-field__labelrow { position: static; padding: 0; pointer-events: auto; }
 :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well > .bb-label,
 :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well > .bb-field__labelrow .bb-label,
-:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well[data-empty]:not(:focus-within) > .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well[data-empty]:not(:focus-within) > .bb-label,
+:is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well[data-empty]:not(:focus-within) > .bb-field__labelrow .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
 :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well .bb-input,
 :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well .bb-select select { height: 44px; padding-top: 0; padding-bottom: 0; }
 :is(.bb-form--stacked, .bb-modal, .bb-sheet) .bb-field--well .bb-select::after { top: 17px; }

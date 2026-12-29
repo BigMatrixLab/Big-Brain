@@ -26,6 +26,13 @@ Big Brain holds salaries, finance records, personal documents and private chat. 
 - Optional for Members, with a dismissible reminder after each fresh password sign-in.
 - A Superadmin can reset someone's 2FA; this is audited.
 
+## Passkeys
+
+- Optional for everyone, up to 10 per account ([decision 0023](../17-decisions/0023-passkeys.md)). A passkey counts as both factors: having the device, and unlocking it. The server refuses one that was not unlocked.
+- Only the public key is stored. A passkey works only on the app's own address, so a copied sign-in page cannot use it.
+- Adding one needs the account's password. Adding and removing send an email and are audited.
+- A password reset does not remove passkeys. After a lost or stolen device, a Superadmin removes the person's passkeys and signs out their sessions.
+
 ## Sign-in protection
 
 - Failed sign-ins are counted per account and per IP. After repeated failures the account is locked for a short period.

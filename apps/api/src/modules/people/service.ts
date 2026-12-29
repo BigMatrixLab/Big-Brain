@@ -96,12 +96,24 @@ export async function sessionCounts(db: Db, ids?: readonly string[]): Promise<Ma
   return new Map(rows.map((r) => [r.userId, r.n]));
 }
 
-export function toAccount(row: AccountRow, sessions: number): PersonAccount {
+async function passkeyCounts(db: Db, ids?: readonly string[]): Promise<Map<string, number>> {
+  const live = isNull(schema.passkeys.removedAt);
+  const rows = await db
+    .select({ userId: schema.passkeys.userId, n: count() })
+    .from(schema.passkeys)
+    .where(ids ? and(live, inArray(schema.passkeys.userId, [...ids])) : live)
+    .groupBy(schema.passkeys.userId)
+    .all();
+  return new Map(rows.map((r) => [r.userId, r.n]));
+}
+
+export function toAccount(row: AccountRow, sessions: number, passkeys: number): PersonAccount {
   const { user } = row;
   const account: PersonAccount = {
     ...row.person,
     lastActiveAt: user.lastActiveAt ? new Date(user.lastActiveAt).toISOString() : null,
     sessionCount: sessions,
+    passkeyCount: passkeys,
   };
   const invitedAt = user.invitedAt ?? (user.status === "invited" ? user.joinedAt : null);
   if (invitedAt) account.invitedAt = new Date(invitedAt).toISOString();
@@ -111,8 +123,8 @@ export function toAccount(row: AccountRow, sessions: number): PersonAccount {
 }
 
 export async function loadAccounts(db: Db, origin: string, ids?: readonly string[]): Promise<PersonAccount[]> {
-  const [rows, counts] = await Promise.all([loadAccountRows(db, origin, ids), sessionCounts(db, ids)]);
-  return rows.map((row) => toAccount(row, counts.get(row.user.id) ?? 0));
+  const [rows, counts, passkeys] = await Promise.all([loadAccountRows(db, origin, ids), sessionCounts(db, ids), passkeyCounts(db, ids)]);
+  return rows.map((row) => toAccount(row, counts.get(row.user.id) ?? 0, passkeys.get(row.user.id) ?? 0));
 }
 
 export async function loadAccount(db: Db, origin: string, id: string): Promise<PersonAccount> {

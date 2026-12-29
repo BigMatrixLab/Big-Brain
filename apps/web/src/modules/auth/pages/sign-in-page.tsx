@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, Mail, RotateCcw } from "lucide-react";
+import { KeyRound, Lock, Mail, RotateCcw } from "lucide-react";
 import type { ApiError } from "@big-brain/api-client";
+import type { SignInResult } from "@big-brain/types";
 import { Alert, Button, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
@@ -14,6 +15,7 @@ import { NEW_PASSWORD_ROUTE } from "../lib/auth-routes";
 import { emailError, requiredError, triesLeft } from "../lib/forms";
 import { safeNextPath, withNext } from "../lib/next-path";
 import { clearPendingSignIn, savePendingSignIn } from "../lib/pending-sign-in";
+import { usePasskeySignIn } from "../lib/use-passkey-sign-in";
 import { checkAll, toApiError, useField } from "../lib/use-field";
 
 type Status = "idle" | "busy" | "opening";
@@ -35,9 +37,18 @@ export function SignInPage() {
     if (alreadySignedIn) router.replace(safeNextPath(nextParam));
   }, [alreadySignedIn, router, nextParam]);
 
+  const open = (result: SignInResult) => {
+    clearPendingSignIn();
+    if (result.next === "change_password") router.push(withNext(NEW_PASSWORD_ROUTE, nextParam));
+    else router.replace(safeNextPath(nextParam));
+    setStatus("opening");
+  };
+  const passkey = usePasskeySignIn(session.status !== "loading" && !alreadySignedIn && status === "idle", open);
+
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (status !== "idle") return;
+    if (status !== "idle" || passkey.busy) return;
+    passkey.clear();
     if (!checkAll([email, password])) return;
     setStatus("busy");
     setProblem(null);
@@ -47,14 +58,10 @@ export function SignInPage() {
       if (result.next === "two_factor") {
         savePendingSignIn({ email: address, methods: result.methods ?? ["app"] });
         router.push(withNext(routes.verify2fa, nextParam));
-      } else if (result.next === "change_password") {
-        clearPendingSignIn();
-        router.push(withNext(NEW_PASSWORD_ROUTE, nextParam));
+        setStatus("opening");
       } else {
-        clearPendingSignIn();
-        router.replace(safeNextPath(nextParam));
+        open(result);
       }
-      setStatus("opening");
     } catch (error) {
       const e = toApiError(error);
       setProblem(e);
@@ -124,20 +131,22 @@ export function SignInPage() {
                 </Alert>
               )}
             </div>
+          ) : passkey.problem ? (
+            <Alert tone="danger" urgent title="Could not sign in with a passkey">
+              {passkey.problem}
+            </Alert>
           ) : null}
-
 
           <TextField
             {...email.props}
-            label="Work email"
+            label="Email"
             type="email"
             icon={Mail}
             name="email"
-            autoComplete="username email"
+            autoComplete="username webauthn"
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="name@big-matrix.com"
             autoFocus
           />
           <TextField
@@ -156,6 +165,29 @@ export function SignInPage() {
           <Button type="submit" variant="solid" size="lg" busy={busy} busyLabel={status === "opening" ? "Opening Big-Matrix Ops..." : "Signing in..."}>
             Sign in
           </Button>
+          {passkey.supported ? (
+            <>
+              <div className="type-meta flex items-center gap-3 text-text-muted" aria-hidden>
+                <span className="h-px flex-1 bg-separator" />
+                or
+                <span className="h-px flex-1 bg-separator" />
+              </div>
+              <Button
+                variant="secondary"
+                size="lg"
+                icon={KeyRound}
+                busy={passkey.busy && !busy}
+                busyLabel="Waiting for your passkey..."
+                disabled={busy}
+                onClick={() => {
+                  setProblem(null);
+                  void passkey.start();
+                }}
+              >
+                Sign in with a passkey
+              </Button>
+            </>
+          ) : null}
         </form>
       </AuthCard>
     </OpsStage>
