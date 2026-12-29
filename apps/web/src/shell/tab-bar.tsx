@@ -15,15 +15,16 @@ import { getInstallPrompt } from "@/shared/pwa/install-prompt";
 import { useInstallApp } from "@/shared/pwa/use-install-app";
 
 /** Labels that get their own tab on phones, in order. The rest go under More. */
-const TAB_LABELS = ["Home", "Projects", "Communications", "Log Book"];
+const TAB_LABELS = ["Home", "Projects", "Communications", "Settings"];
 
 export function splitTabs(nav: NavItem[]): { tabs: NavItem[]; more: NavItem[] } {
-  const tabs = TAB_LABELS.map((label) => nav.find((item) => item.label === label)).filter((item): item is NavItem => Boolean(item));
-  const more = [...nav.filter((item) => !TAB_LABELS.includes(item.label)), ...secondaryNav];
+  const all = [...nav, ...secondaryNav];
+  const tabs = TAB_LABELS.map((label) => all.find((item) => item.label === label)).filter((item): item is NavItem => Boolean(item));
+  const more = all.filter((item) => !TAB_LABELS.includes(item.label));
   return { tabs, more };
 }
 
-/** Bottom tab bar on phones (under 768px): Home, Projects, Chat, Log Book and More. */
+/** Bottom tab bar on phones (under 768px): Home, Projects, Chat, Settings and More. */
 export function TabBar({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname() ?? "/";
   const { overlay, open } = useShell();
