@@ -46,6 +46,7 @@ import {
 } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
+import { LinkedRepositories } from "@/modules/git-organizer/components/linked-repositories";
 import { useUploadQueue } from "./upload-queue";
 import { routes } from "@/shared/nav/routes";
 import { daysUntil } from "../lib/board";
@@ -126,6 +127,7 @@ export function OverviewTab({ project }: { project: Project }) {
           {project.permissions.canEdit ? "Open the board and add the first card to a lane." : "Cards added to this project's board appear here."}
         </EmptyState>
         <TeamWeekPanel project={project} />
+        <LinkedRepositories projectId={project.id} />
       </div>
     );
   }
@@ -208,6 +210,7 @@ export function OverviewTab({ project }: { project: Project }) {
       </div>
 
       <TeamWeekPanel project={project} />
+      <LinkedRepositories projectId={project.id} />
     </div>
   );
 }

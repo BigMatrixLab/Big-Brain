@@ -46,6 +46,11 @@ export interface Person {
    * Superadmins). Absent otherwise. Superadmins always have the Fund tracker, so it is never set for them.
    */
   fundTrackerAccess?: boolean;
+  /**
+   * A Superadmin's choice about the Git Organizer: true gave it, false took it away. Absent means the level's
+   * default (Admins and Superadmins have it). Read it with `canUseGitOrganizer`.
+   */
+  gitOrganizerAccess?: boolean;
 }
 
 /** A compact reference to a person, embedded in other records. */

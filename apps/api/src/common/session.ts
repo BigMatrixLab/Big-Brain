@@ -41,6 +41,8 @@ export interface Viewer {
   logbookExempt: boolean;
   /** A Superadmin gave this person the Fund tracker (Superadmins always have it; see fund-tracker/access.ts). */
   fundTrackerAccess: boolean;
+  /** A Superadmin's choice about the Git Organizer; null is the level's default (see git-organizer/access.ts). */
+  gitOrganizerAccess: boolean | null;
 }
 
 /**
@@ -82,6 +84,7 @@ export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
         mustChangePassword: row.u.mustChangePassword,
         logbookExempt: row.exempt,
         fundTrackerAccess: row.u.fundTrackerAccess,
+        gitOrganizerAccess: row.u.gitOrganizerAccess,
       });
       if (row.s.stage === "active" && now - row.s.lastActiveAt > TOUCH_EVERY_MS) {
         c.executionCtx.waitUntil(

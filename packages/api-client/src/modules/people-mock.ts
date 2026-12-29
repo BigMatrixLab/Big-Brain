@@ -4,6 +4,7 @@ import { entities } from "../mock/fixtures";
 import { conflict, invalid, mockList, mockRead, mockShellRead, mockWrite, newId, notFound, nowIso } from "../mock/transport";
 import { recordAudit } from "./audit";
 import { mockFundTrackerGranted } from "./fund-tracker";
+import { mockGitOrganizerChoice } from "./git-organizer";
 import { mockOffboarding, mockRunScheduledDeactivations } from "./people-offboarding";
 import { mockPeopleHub, type PeopleMockInternals } from "./people-hub";
 import type { PeopleApi } from "./people";
@@ -85,7 +86,8 @@ export function mockPeopleApi(): PeopleApi {
     ...mockOffboarding(hubInternals()),
     me: () =>
       mockShellRead(() => {
-        const person = toPerson(me());
+        const choice = mockGitOrganizerChoice(me().id);
+        const person = choice === undefined ? toPerson(me()) : { ...toPerson(me()), gitOrganizerAccess: choice };
         return mockFundTrackerGranted(person.id) && person.level !== "superadmin" ? { ...person, fundTrackerAccess: true } : person;
       }),
     list: () => mockList(() => live().map(toPerson), () => []),

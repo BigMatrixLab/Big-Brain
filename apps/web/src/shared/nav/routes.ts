@@ -5,6 +5,7 @@ import {
   Calendar,
   CalendarCheck,
   FileText,
+  FolderGit2,
   FolderKanban,
   History,
   House,
@@ -16,7 +17,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { homeRoutes } from "@big-brain/shared";
+import { canUseGitOrganizer, homeRoutes } from "@big-brain/shared";
 import type { Level, Person } from "@big-brain/types";
 import { hasLevel } from "@/shared/session/viewer";
 
@@ -51,6 +52,8 @@ export const routes = {
   expenseRequest: (id: string) => `/finance/requests/?id=${encodeURIComponent(id)}`,
   salary: "/finance/salary/",
   fundTracker: "/fund-tracker/",
+  gitOrganizer: "/git-organizer/",
+  gitProject: (id: string) => `/git-organizer/?project=${encodeURIComponent(id)}`,
   /** A funding call's card, open in the Fund tracker. */
   fundCall: homeRoutes.fundCall,
   documents: "/documents/",
@@ -111,6 +114,8 @@ export const mainNav: NavItem[] = [
   // Superadmins, and the people a Superadmin gives it to (see navFor).
   { label: "Fund tracker", href: routes.fundTracker, icon: PiggyBank, match: ["/fund-tracker/"], section: "Operations" },
   { label: "Documents", href: routes.documents, icon: FileText, match: ["/documents/"], section: "Operations" },
+  // Admins, Superadmins and the people a Superadmin gives it to; a Superadmin can take it from anyone (see navFor).
+  { label: "Git Organizer", href: routes.gitOrganizer, icon: FolderGit2, section: "Operations" },
   { label: "People", href: routes.people, icon: Users, minLevel: "admin", match: ["/people/"], section: "Admin" },
   { label: "Audit log", href: routes.audit, icon: History, minLevel: "superadmin", section: "Admin" },
 ];
@@ -130,12 +135,18 @@ export function navFor(person: Person): NavItem[] {
       return item;
     })
     .filter((item) => !(item.label === "Log Book" && person.logBookExempt && !hasLevel(person, "admin")))
-    .filter((item) => item.label !== "Fund tracker" || canUseFundTracker(person));
+    .filter((item) => item.label !== "Fund tracker" || canUseFundTracker(person))
+    .filter((item) => item.label !== "Git Organizer" || canUseGitOrganizerPage(person));
 }
 
 /** Superadmins, and anyone a Superadmin gave the Fund tracker to. The API checks it again on every call. */
 export function canUseFundTracker(person: Person): boolean {
   return hasLevel(person, "superadmin") || person.fundTrackerAccess === true;
+}
+
+/** Whether this person has the Git Organizer. The API checks it again on every call. */
+export function canUseGitOrganizerPage(person: Person): boolean {
+  return canUseGitOrganizer(person.level, person.gitOrganizerAccess);
 }
 
 /** True when `pathname` belongs to the nav item. */

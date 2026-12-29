@@ -22,3 +22,4 @@ export * from "./search";
 export * from "./timeline";
 export * from "./ai";
 export * from "./feedback";
+export * from "./git-organizer";

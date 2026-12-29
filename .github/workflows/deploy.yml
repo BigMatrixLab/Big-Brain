@@ -31,3 +31,16 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/deployment/deploy.mjs
+      # Optional: the Git Organizer's read-only GitHub token (docs/12-deployment/git-organizer.md).
+      # GitHub does not allow secret names that start with GITHUB_, so it is renamed here.
+      - name: Copy the Git Organizer token to the API Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ORG_GITHUB_TOKEN: ${{ secrets.ORG_GITHUB_TOKEN }}
+        working-directory: apps/api
+        run: |
+          if [ -z "$ORG_GITHUB_TOKEN" ]; then
+            echo "ORG_GITHUB_TOKEN is not set, skipped."
+            exit 0
+          fi
+          printf '%s' "$ORG_GITHUB_TOKEN" | npx tsx scripts/backend-setup.ts wrangler secret put GITHUB_TOKEN --config wrangler.backend.jsonc

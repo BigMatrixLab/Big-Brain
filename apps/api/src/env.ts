@@ -33,6 +33,10 @@ export interface Env {
   GIPHY_API_KEY?: string;
   /** OpenRouter key for the writing helper. Unset: the helper says it is not set up. */
   OPENROUTER_API_KEY?: string;
+  /** Fine-grained GitHub token, Metadata read-only, for the Git Organizer. Unset: it says it is not set up. */
+  GITHUB_TOKEN?: string;
+  /** The GitHub organization to list. Unset: BigMatrixLab. */
+  GITHUB_ORG?: string;
   /** Comma separated OpenRouter model ids to try in order. Unset: the built-in free list. */
   AI_MODELS?: string;
   /** Set to "off" to turn link previews off for everyone. */

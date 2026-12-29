@@ -11,3 +11,4 @@ export * from "./documents";
 export * from "./fund-tracker";
 export * from "./voice";
 export * from "./leave";
+export * from "./git-organizer";

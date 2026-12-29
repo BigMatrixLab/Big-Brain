@@ -23,6 +23,7 @@ const viewerOf = async (id: string): Promise<Viewer> => {
     mustChangePassword: false,
     logbookExempt: false,
     fundTrackerAccess: u.fundTrackerAccess,
+    gitOrganizerAccess: u.gitOrganizerAccess,
   };
 };
 

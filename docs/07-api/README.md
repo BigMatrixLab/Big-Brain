@@ -375,6 +375,25 @@ Notification kind `fund_call_assigned` (no settings row, always on): "Misbah Kha
 | GET | `/api/v1/fund-tracker/access` | S | `{ people, candidates }`: the Members and Admins who have the Fund tracker, and every active Member and Admin it can be given to, by name. Superadmins always have it and are not listed |
 | PUT | `/api/v1/fund-tracker/access` | S | Body `{ userIds }` (up to 200) replaces the list. Takes effect on the next request. A Superadmin in the list is `invalid`; an unknown or inactive person is `not_found`. *Audited* (`finance.fund_tracker_access_changed`, who was added and removed). Returns the same as GET |
 
+### Git Organizer
+
+**G** below means people who may use the Git Organizer: Admins and Superadmins unless a Superadmin took it away, and Members a Superadmin gave it to (`user.git_organizer_access`). Everyone else gets `forbidden`. `GET /me` carries `gitOrganizerAccess` only when a Superadmin made a choice for the person.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/v1/git-organizer` | G | `{ organization, projects, repositories, sync: { configured, lastSyncedAt, problem } }`. A repository in no live git project has `gitProjectId: null`. `problem`: `rejected`, `no_organization`, `rate_limited`, `unreachable`, `too_many` or null |
+| POST | `/api/v1/git-organizer/refresh` | G | Reads GitHub now, unless it was read in the last 30 seconds. Same answer as above; a failure is in `sync.problem` and the list stays. 503 with `notConfigured` when there is no `GITHUB_TOKEN` |
+| POST | `/api/v1/git-organizer/projects` | G | Body `{ name, description?, opsProjectId? }`. A name in use is `conflict`. Linking needs access to that project |
+| PUT | `/api/v1/git-organizer/projects/:id` | G | Same body, replaces all three |
+| DELETE / POST | `/api/v1/git-organizer/projects/:id`, `.../restore` | G | Archive (204) and Undo. Its repositories read as Unsorted meanwhile |
+| POST | `/api/v1/git-organizer/place` | G | Body `{ repositoryIds, gitProjectId }`; null is Unsorted. 204 |
+| PATCH | `/api/v1/git-organizer/repositories/:id` | G | Body `{ environment?, version?, note? }`. Left out stays, null clears |
+| GET | `/api/v1/git-organizer/linked?projectId=` | G + P | The git projects linked to a project, each with its `repositories` |
+| GET | `/api/v1/git-organizer/access` | S with G | `{ people, candidates }`, without the viewer |
+| PUT | `/api/v1/git-organizer/access` | S with G | Body `{ userIds }` replaces the list, any level. The viewer's own access never changes. *Audited* (`git_organizer.access_changed`) |
+
+The job `git-sync` (every 5 minutes) reads GitHub once an hour.
+
 ### Document Hub
 
 Client module: `documents`. Members see only their own issued documents and uploads; Admins and Superadmins see everyone's. An Admin or Superadmin opening someone else's document is *audited* (`document.viewed`), and the response says so with `viewAudited: true`. PDFs are rendered in the browser from the issued data (decision 0005).

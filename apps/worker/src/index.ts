@@ -4,7 +4,8 @@
  *   0 4 * * 5    Friday 10:00   Log Book reminder emails
  *   * * * * *    every minute   meeting join alerts (10 and 5 minutes before, for meetings held in a Big Brain room)
  *   *\/5 * * * *  every 5 min    meeting reminders, card due and overdue notices, funding call deadlines (09:00 to 10:00),
- *                                chat reminders, scheduled deactivations (from 18:00 on the last working day), waiting email and push
+ *                                chat reminders, scheduled deactivations (from 18:00 on the last working day),
+ *                                the GitHub repository list (once an hour), waiting email and push
  *   0 18 * * *   daily 00:00    housekeeping (expired sessions, stale push subscriptions)
  */
 interface Env {
@@ -16,7 +17,7 @@ export const JOBS: Record<string, string[]> = {
   "0 12 * * 4": ["logbook-autofill"],
   "0 4 * * 5": ["logbook-reminder"],
   "* * * * *": ["meeting-alerts"],
-  "*/5 * * * *": ["meeting-reminders", "chat-reminders", "scheduled-messages", "card-due", "fund-deadlines", "document-expiry", "scheduled-deactivations", "outbox"],
+  "*/5 * * * *": ["meeting-reminders", "chat-reminders", "scheduled-messages", "card-due", "fund-deadlines", "document-expiry", "scheduled-deactivations", "git-sync", "outbox"],
   "0 18 * * *": ["housekeeping"],
 };
 

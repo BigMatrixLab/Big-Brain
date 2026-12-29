@@ -20,3 +20,4 @@ export * from "./project-notes";
 export * from "./clips";
 export * from "./ai";
 export * from "./feedback";
+export * from "./git-organizer";

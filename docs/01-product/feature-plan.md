@@ -373,6 +373,19 @@ Superadmins track funding calls on a board before they become funds.
 - Deadline reminders: 7 days and 1 day before a call in Found or Applying closes, at 09:00 Dhaka, the owner and team get an in-app notification, an email and a push, once each. Only Superadmins can open the board, so others get the reminder without the link. A call with nobody on it reminds every Superadmin. People can turn these off under "Funding call deadlines" in their notification settings.
 - Each fund shows **Received** (income entries from the funder) and **still to receive** (award minus received), with **Record money received** on the fund page and Received and To receive columns in the portfolio.
 
+## Git Organizer
+
+One page, under Operations, that puts the organization's GitHub repositories in order. Decision: [0022](../17-decisions/0022-git-organizer-reads-github.md).
+
+- Every repository of the organization is listed: name, description, language, private or public, last push, archived or not. The list is read from GitHub every hour and by the Refresh button.
+- **Git projects** group repositories. They are separate from Projects. A repository is in one git project at most; the rest are in **Unsorted**.
+- Drag a repository, or a selection, onto a git project. "Move to" does the same from the keyboard and on phones. Moves have Undo.
+- Each repository can carry an environment (Production, Staging, Development), a version (Current, Old version) and a note. These are ours; GitHub does not see them.
+- A git project can be linked to a project. It is optional. Its repositories then show on that project's Overview, only for people who have the Git Organizer.
+- Archiving a git project moves its repositories to Unsorted. Undo brings it back with its repositories.
+- A repository that GitHub no longer lists stays, marked "Not found on GitHub", with its place and note.
+- **Access:** Admins and Superadmins have it from the start and see everything. A Superadmin can give it to a Member and take it from anyone else, Admins and other Superadmins included, but not from themselves. Changes are audited. Everyone with access can organize.
+
 ## Leave
 
 Everyone asks for leave in Big Brain instead of by message; Superadmins approve it; everyone sees who is off. Full plan: [leave-plan.md](leave-plan.md). Decision: [0017](../17-decisions/0017-leave-management.md).

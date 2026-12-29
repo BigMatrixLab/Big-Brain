@@ -3,6 +3,7 @@ import { seed as chat } from "../modules/chat/seed";
 import { seed as documents } from "../modules/documents/seed";
 import { seed as finance } from "../modules/finance/seed";
 import { seed as fundTracker } from "../modules/fund-tracker/seed";
+import { seed as gitOrganizer } from "../modules/git-organizer/seed";
 import { seed as leave } from "../modules/leave/seed";
 import { seed as logbook } from "../modules/logbook/seed";
 import { seed as meetings } from "../modules/meetings/seed";
@@ -25,6 +26,7 @@ export const seeds: [string, ModuleSeed][] = [
   ["leave", leave],
   ["finance", finance],
   ["fund-tracker", fundTracker],
+  ["git-organizer", gitOrganizer],
   ["documents", documents],
   ["notifications", notifications],
   ["audit", audit],

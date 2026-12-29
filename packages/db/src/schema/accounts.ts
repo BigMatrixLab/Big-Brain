@@ -35,6 +35,8 @@ export const users = sqliteTable(
     signatureFileId: text("signature_file_id"),
     /** A Superadmin let this person use the Fund tracker (Superadmins always can). Migration 0037. */
     fundTrackerAccess: integer("fund_tracker_access", { mode: "boolean" }).notNull().default(false),
+    /** A Superadmin's choice about the Git Organizer: true gave it, false took it away, null is the level's default. Migration 0044. */
+    gitOrganizerAccess: integer("git_organizer_access", { mode: "boolean" }),
     roleId: text("role_id").notNull(),
     permissionLevel: text("permission_level", { enum: ["member", "admin", "superadmin"] }).notNull(),
     status: text("status", { enum: ["invited", "active", "deactivated"] }).notNull(),

@@ -14,6 +14,8 @@ import { routes as finance } from "./finance/routes";
 import { routes as fundTracker } from "./fund-tracker/routes";
 import { routes as fundTrackerAccess } from "./fund-tracker/routes-access";
 import { routes as fundTrackerDetail } from "./fund-tracker/routes-detail";
+import { routes as gitOrganizer } from "./git-organizer/routes";
+import { routes as gitOrganizerAccess } from "./git-organizer/routes-access";
 import { routes as leave } from "./leave/routes";
 import { routes as leaveAdmin } from "./leave/routes-admin";
 import { routes as leaveDecide } from "./leave/routes-decide";
@@ -27,4 +29,4 @@ import { routes as search } from "./search/routes";
 import { routes as voice } from "./voice/routes";
 
 /** Every module's routes, mounted under /api. Paths inside start with /v1 or /auth. */
-export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, clips, meetings, leave, leaveDecide, leaveAdmin, logbook, finance, fundTracker, fundTrackerDetail, fundTrackerAccess, documents, notifications, dashboards, search, audit, voice, ai, jobs, dev];
+export const apiModules: Hono<AppEnv>[] = [auth, people, roles, files, projects, chat, clips, meetings, leave, leaveDecide, leaveAdmin, logbook, finance, fundTracker, fundTrackerDetail, fundTrackerAccess, gitOrganizer, gitOrganizerAccess, documents, notifications, dashboards, search, audit, voice, ai, jobs, dev];

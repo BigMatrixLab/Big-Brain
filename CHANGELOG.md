@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Git Organizer: a new page under Operations that lists every repository in our GitHub organization. Make git projects, drag repositories into them (or use "Move to"), mark each one Production, Staging or Development and Current or Old version, add a note, and link a git project to a project if you want. Its repositories then show on that project's Overview. Admins and Superadmins have it; a Superadmin can give it to anyone else and take it from anyone. Nothing here changes GitHub. Needs migration 0044 and the repository secret `ORG_GITHUB_TOKEN`, which the Deploy workflow copies to the API Worker.
 - Meetings: links in the meeting chat are clickable. They open in a new tab; the message text is not changed.
 - Chat: a file with a long name no longer pushes the Send button off the screen on phones. The name is shortened with an ellipsis.
 - Meetings: when you leave the tab while watching a share or sharing your own screen, it now opens in picture in picture by itself (Chrome, Edge), like Meet and Discord. The Pop out button still works.

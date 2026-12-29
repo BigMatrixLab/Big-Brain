@@ -67,6 +67,7 @@ export function toPerson(origin: string, user: UserRow, role: RoleRow, entityIds
   if (user.title) person.title = user.title;
   if (user.phone) person.phone = user.phone;
   if (user.fundTrackerAccess && user.permissionLevel !== "superadmin") person.fundTrackerAccess = true;
+  if (user.gitOrganizerAccess !== null) person.gitOrganizerAccess = user.gitOrganizerAccess;
   if (user.status === "active" && user.setupCompletedAt === null) person.setupPending = true;
   const avatar = avatarUrl(origin, user);
   if (avatar) person.avatarUrl = avatar;

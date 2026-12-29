@@ -1,0 +1,79 @@
+import type { GitEnvironment, GitOrganizerView, GitProject, GitRepository, GitSyncProblem, GitVersion } from "@big-brain/types";
+
+export const ENVIRONMENT_LABEL: Record<GitEnvironment, string> = { production: "Production", staging: "Staging", development: "Development" };
+export const VERSION_LABEL: Record<GitVersion, string> = { current: "Current", old: "Old version" };
+
+export const SYNC_PROBLEM: Record<GitSyncProblem, string> = {
+  rejected: "GitHub did not accept the token. It may have expired or lost access to the organization. Ask whoever runs the server to set a new one.",
+  no_organization: "GitHub could not find the organization with this token. Check the token belongs to the organization.",
+  rate_limited: "GitHub asked us to slow down. The list refreshes by itself within the hour.",
+  unreachable: "GitHub did not answer. The list refreshes by itself within the hour.",
+  too_many: "The organization has more than 2,000 repositories. Only the first 2,000 are read.",
+};
+
+/** What the rail can show: every repository, the ones in no git project, or one git project (its id). */
+export type Shelf = "all" | "unsorted" | (string & {});
+
+export interface RepositoryFilters {
+  search: string;
+  environment: "" | GitEnvironment | "none";
+  version: "" | GitVersion | "none";
+  language: string;
+  state: "" | "active" | "archived" | "missing";
+  sort: "pushed" | "name";
+}
+
+export const NO_FILTERS: RepositoryFilters = { search: "", environment: "", version: "", language: "", state: "", sort: "pushed" };
+
+/** Sorting is not a filter: it hides nothing. */
+export function isFiltering(f: RepositoryFilters): boolean {
+  return Boolean(f.search.trim() || f.environment || f.version || f.language || f.state);
+}
+
+const labelMatches = (value: string | null, wanted: string) => !wanted || (wanted === "none" ? value === null : value === wanted);
+
+export function filterRepositories(rows: readonly GitRepository[], f: RepositoryFilters): GitRepository[] {
+  const words = f.search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const kept = rows.filter((r) => {
+    const text = `${r.name} ${r.description ?? ""} ${r.note ?? ""}`.toLowerCase();
+    const state = r.missingSince ? "missing" : r.archived ? "archived" : "active";
+    return (
+      words.every((w) => text.includes(w)) &&
+      labelMatches(r.environment, f.environment) &&
+      labelMatches(r.version, f.version) &&
+      (!f.language || r.language === f.language) &&
+      (!f.state || f.state === state)
+    );
+  });
+  return kept.sort((a, b) => (f.sort === "pushed" ? (b.pushedAt ?? "").localeCompare(a.pushedAt ?? "") : 0) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+
+export interface Section {
+  /** Null is Unsorted. */
+  project: GitProject | null;
+  repositories: GitRepository[];
+}
+
+/** The groups to show. With every repository: each git project, then Unsorted. Empty ones are left out while filtering. */
+export function sectionsFor(view: Pick<GitOrganizerView, "projects" | "repositories">, shelf: Shelf, filters: RepositoryFilters): Section[] {
+  const rows = filterRepositories(view.repositories, filters);
+  const of = (project: GitProject | null): Section => ({ project, repositories: rows.filter((r) => r.gitProjectId === (project?.id ?? null)) });
+  if (shelf === "unsorted") return [of(null)];
+  if (shelf !== "all") return view.projects.filter((p) => p.id === shelf).map(of);
+  const all = [...view.projects.map(of), of(null)];
+  return all.filter((s) => s.repositories.length > 0 || (s.project !== null && !isFiltering(filters)));
+}
+
+/** Repositories by the git project they are in now, to put them back on Undo. */
+export function placesOf(rows: readonly GitRepository[], ids: readonly string[]): Map<string | null, string[]> {
+  const out = new Map<string | null, string[]>();
+  for (const r of rows) if (ids.includes(r.id)) out.set(r.gitProjectId, [...(out.get(r.gitProjectId) ?? []), r.id]);
+  return out;
+}
+
+/** What a drag moves: the whole selection when the dragged repository is part of it, else just that one. */
+export function draggedIds(id: string, selected: ReadonlySet<string>): string[] {
+  return selected.has(id) ? [...selected] : [id];
+}
+
+export const countWords = (n: number) => `${n} ${n === 1 ? "repository" : "repositories"}`;
