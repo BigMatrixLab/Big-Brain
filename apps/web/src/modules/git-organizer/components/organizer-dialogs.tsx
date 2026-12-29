@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { FolderGit2, FolderInput, Pencil } from "lucide-react";
+import { FolderGit2, Pencil } from "lucide-react";
 import type { GitProject, GitProjectInput, GitRepository } from "@big-brain/types";
 import { Alert, Button, Modal, Select, TextArea, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
@@ -24,8 +24,8 @@ function Footer({ busy, onClose, action }: { busy: boolean; onClose: () => void;
 }
 
 /** Makes a git project, or edits one: its name, what it is, and the project here it belongs to. */
-export function GitProjectDialog({ project, onClose, onSaved }: { project: GitProject | null; onClose: () => void; onSaved: (saved: GitProject) => void }) {
-  const [name, setName] = useState(project?.name ?? "");
+export function GitProjectDialog({ project, suggested = "", moving = 0, onClose, onSaved }: { project: GitProject | null; suggested?: string; /** How many repositories go into the new one. */ moving?: number; onClose: () => void; onSaved: (saved: GitProject) => void }) {
+  const [name, setName] = useState(project?.name ?? suggested);
   const [description, setDescription] = useState(project?.description ?? "");
   const [opsId, setOpsId] = useState(project?.opsProject?.id ?? "");
   const [nameError, setNameError] = useState<string>();
@@ -55,6 +55,7 @@ export function GitProjectDialog({ project, onClose, onSaved }: { project: GitPr
       footer={<Footer busy={saving.busy} onClose={onClose} action={project ? "Save changes" : "Create git project"} />}
     >
       <form id={FORM_ID} className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
+        {moving > 0 ? <p className="m-0">{countWords(moving)} will move into it.</p> : null}
         <TextField
           label="Name"
           value={name}
@@ -87,34 +88,6 @@ export function GitProjectDialog({ project, onClose, onSaved }: { project: GitPr
             {saving.error.message}
           </Alert>
         ) : null}
-      </form>
-    </Modal>
-  );
-}
-
-const UNSORTED = "unsorted";
-
-/** The way to move repositories without dragging: on phones, from the keyboard, or many at once. */
-export function MoveDialog({ repositories, projects, onClose, onMove }: { repositories: GitRepository[]; projects: GitProject[]; onClose: () => void; onMove: (gitProjectId: string | null) => void }) {
-  const one = repositories.length === 1 ? repositories[0] : undefined;
-  const [to, setTo] = useState(one ? (one.gitProjectId ?? UNSORTED) : (projects[0]?.id ?? UNSORTED));
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      icon={FolderInput}
-      title={`Move ${one ? one.name : countWords(repositories.length)}`}
-      footer={<Footer busy={false} onClose={onClose} action="Move" />}
-    >
-      <form
-        id={FORM_ID}
-        onSubmit={(e) => {
-          e.preventDefault();
-          onMove(to === UNSORTED ? null : to);
-          onClose();
-        }}
-      >
-        <Select label="Move to" searchable value={to} onChange={(e) => setTo(e.target.value)} options={[...projects.map((p) => ({ value: p.id, label: p.name })), { value: UNSORTED, label: "Unsorted" }]} />
       </form>
     </Modal>
   );

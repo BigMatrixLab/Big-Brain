@@ -1,4 +1,4 @@
-import type { GitEnvironment, GitOrganizerView, GitProject, GitRepository, GitSyncProblem, GitVersion } from "@big-brain/types";
+import type { GitEnvironment, GitRepository, GitSyncProblem, GitVersion } from "@big-brain/types";
 
 export const ENVIRONMENT_LABEL: Record<GitEnvironment, string> = { production: "Production", development: "Dev" };
 export const VERSION_LABEL: Record<GitVersion, string> = { current: "Current", old: "Old version" };
@@ -53,20 +53,24 @@ export function filterRepositories(rows: readonly GitRepository[], f: Repository
   return kept.sort((a, b) => (f.sort === "pushed" ? (b.pushedAt ?? "").localeCompare(a.pushedAt ?? "") : 0) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
 
-export interface Section {
-  /** Null is Unsorted. */
-  project: GitProject | null;
-  repositories: GitRepository[];
+/** The repositories on one shelf, or all of them. */
+export function onShelf(rows: readonly GitRepository[], shelf: Shelf): GitRepository[] {
+  if (shelf === "all") return [...rows];
+  return rows.filter((r) => r.gitProjectId === (shelf === "unsorted" ? null : shelf));
 }
 
-/** The groups to show. With every repository: each git project, then Unsorted. Empty ones are left out while filtering. */
-export function sectionsFor(view: Pick<GitOrganizerView, "projects" | "repositories">, shelf: Shelf, filters: RepositoryFilters): Section[] {
-  const rows = filterRepositories(view.repositories, filters);
-  const of = (project: GitProject | null): Section => ({ project, repositories: rows.filter((r) => r.gitProjectId === (project?.id ?? null)) });
-  if (shelf === "unsorted") return [of(null)];
-  if (shelf !== "all") return view.projects.filter((p) => p.id === shelf).map(of);
-  const all = [...view.projects.map(of), of(null)];
-  return all.filter((s) => s.repositories.length > 0 || (s.project !== null && !isFiltering(filters)));
+/** The selection after ticking one row. With Shift, every row from the last one ticked to this one follows it. */
+export function tickRows(selected: ReadonlySet<string>, shown: readonly string[], id: string, last: string | null, shift: boolean): Set<string> {
+  const next = new Set(selected);
+  const on = !next.has(id);
+  const from = shift && last !== null ? shown.indexOf(last) : -1;
+  const to = shown.indexOf(id);
+  const ids = from < 0 ? [id] : shown.slice(Math.min(from, to), Math.max(from, to) + 1);
+  for (const one of ids) {
+    if (on) next.add(one);
+    else next.delete(one);
+  }
+  return next;
 }
 
 /** Repositories by the git project they are in now, to put them back on Undo. */

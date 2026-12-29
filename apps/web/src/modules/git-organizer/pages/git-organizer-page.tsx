@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Archive, Ellipsis, FolderGit2, FolderInput, FolderKanban, Pencil, Plus, RefreshCw, SearchX, UserCog, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Archive, Ellipsis, FolderGit2, FolderInput, FolderKanban, ListFilter, Pencil, Plus, RefreshCw, SearchX, UserCog, X } from "lucide-react";
 import { formatRelative } from "@big-brain/shared";
 import type { GitOrganizerView, GitProject, GitRepository, GitRepositoryInput } from "@big-brain/types";
 import { Alert, Button, cx, EmptyState, FilterSheet, IconButton, LoadingRegion, Menu, SearchField, Select, SelectControl, Skeleton, useToast } from "@big-brain/ui";
@@ -14,11 +14,13 @@ import { useViewer } from "@/shared/session/viewer";
 import { PageHeader, usePageTitle } from "@/shell/page-header";
 import { NoAccess, PageError } from "@/shell/states";
 import { AccessDialog } from "../components/access-dialog";
-import { GitProjectDialog, MoveDialog, NoteDialog } from "../components/organizer-dialogs";
+import { MoveMenu } from "../components/move-menu";
+import { GitProjectDialog, NoteDialog } from "../components/organizer-dialogs";
 import { RepositoryRow } from "../components/repository-row";
 import { ShelfRail } from "../components/shelf-rail";
-import { useRepositoryDrop } from "../lib/drag";
-import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, isFiltering, NO_FILTERS, placesOf, sectionsFor, SYNC_PROBLEM, VERSION_LABEL, type RepositoryFilters, type Section } from "../lib/organizer";
+import { startRepositoryDrag } from "../lib/drag";
+import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, VERSION_LABEL, type RepositoryFilters, type Shelf } from "../lib/organizer";
+import { similarNames, suggestName } from "../lib/similar-names";
 
 /** The organization's GitHub repositories, filed into git projects. Nothing here changes GitHub. */
 export default function GitOrganizerPage() {
@@ -31,7 +33,7 @@ function OrganizerNoAccess() {
   return <NoAccess>The Git Organizer is for the people a Superadmin gives it to. Ask a Superadmin if you need it.</NoAccess>;
 }
 
-type Dialog = { type: "access" } | { type: "project"; project: GitProject | null } | { type: "move"; ids: string[] } | { type: "note"; repository: GitRepository };
+type Dialog = { type: "access" } | { type: "project"; project: GitProject | null; repositories: GitRepository[] } | { type: "note"; repository: GitRepository };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : "Try again in a moment.");
 
@@ -43,21 +45,46 @@ function Organizer() {
   const [filters, setFilters] = useState<RepositoryFilters>(NO_FILTERS);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<readonly string[]>([]);
+  const [start, setStart] = useState<Shelf | null>(null);
+  const lastTicked = useRef<string | null>(null);
+  const [create, creating] = useAction((name: string) => api.gitOrganizer.createProject({ name }));
   const [refresh, refreshing] = useAction(() => api.gitOrganizer.refresh());
 
   const view = organizer.status === "ready" ? organizer.data : null;
-  // A link to a git project that has gone shows everything.
-  const wanted = params.get("project") ?? "all";
-  const shelf = !view || wanted === "unsorted" || view.projects.some((p) => p.id === wanted) ? wanted : "all";
-  const setShelf = (next: string) => {
+  // Opens on the work left to do. Decided once, so filing the last one does not switch the page under you.
+  if (view && start === null) setStart(view.repositories.some((r) => r.gitProjectId === null) ? "unsorted" : "all");
+  // A link to a git project that has gone shows the start too.
+  const wanted = params.get("project");
+  const shelf: Shelf = wanted && (!view || wanted === "all" || wanted === "unsorted" || view.projects.some((p) => p.id === wanted)) ? wanted : (start ?? "unsorted");
+  const project = view?.projects.find((p) => p.id === shelf) ?? null;
+  const clearSelection = () => {
     setSelected(new Set());
-    updateParams({ project: next === "all" ? null : next });
+    setPicked(null);
+    lastTicked.current = null;
   };
-  const sections = useMemo(() => (view ? sectionsFor(view, shelf, filters) : []), [view, shelf, filters]);
+  const setShelf = (next: Shelf) => {
+    clearSelection();
+    updateParams({ project: next });
+  };
+  const groups = useMemo(() => (view && shelf === "unsorted" ? similarNames(onShelf(view.repositories, "unsorted"), view.organization).slice(0, 8) : []), [view, shelf]);
+  const group = groups.find((g) => g.key === picked) ?? null;
+  const rows = useMemo(() => {
+    const all = view ? filterRepositories(onShelf(view.repositories, shelf), filters) : [];
+    return group ? all.filter((r) => group.ids.includes(r.id)) : all;
+  }, [view, shelf, filters, group]);
 
   const setView = (update: (v: GitOrganizerView) => GitOrganizerView) => organizer.setData(update);
   const replaceRepository = (next: GitRepository) => setView((v) => ({ ...v, repositories: v.repositories.map((r) => (r.id === next.id ? next : r)) }));
   const placeHere = (ids: readonly string[], gitProjectId: string | null) => setView((v) => ({ ...v, repositories: v.repositories.map((r) => (ids.includes(r.id) ? { ...r, gitProjectId } : r)) }));
+
+  const removeHere = (id: string) =>
+    setView((v) => ({
+      ...v,
+      projects: v.projects.filter((p) => p.id !== id),
+      repositories: v.repositories.map((r) => (r.gitProjectId === id ? { ...r, gitProjectId: null } : r)),
+    }));
 
   const refreshNow = async () => {
     const next = await refresh();
@@ -67,27 +94,33 @@ function Organizer() {
   };
 
   /** Optimistic; on error everything goes back and says so. */
-  const move = async (ids: string[], gitProjectId: string | null) => {
+  const move = async (ids: string[], gitProjectId: string | null, created?: GitProject) => {
+    setDragging([]);
     if (!view) return;
     const moving = view.repositories.filter((r) => ids.includes(r.id) && r.gitProjectId !== gitProjectId);
-    if (moving.length === 0) return;
+    if (moving.length === 0) return clearSelection();
     const movingIds = moving.map((r) => r.id);
     const before = placesOf(view.repositories, movingIds);
     const putBack = () => before.forEach((back, place) => placeHere(back, place));
     placeHere(movingIds, gitProjectId);
-    setSelected(new Set());
+    clearSelection();
     try {
       await api.gitOrganizer.place(movingIds, gitProjectId);
     } catch (error) {
       putBack();
       return toast({ tone: "danger", title: "Not moved", description: message(error) });
     }
-    const name = view.projects.find((p) => p.id === gitProjectId)?.name ?? "Unsorted";
+    const name = created?.name ?? view.projects.find((p) => p.id === gitProjectId)?.name ?? "Unsorted";
     toast({
-      title: `${moving.length === 1 ? moving[0]!.name : countWords(moving.length)} moved to ${name}`,
+      title: created ? `${name} created with ${countWords(moving.length)}` : `${moving.length === 1 ? moving[0]!.name : countWords(moving.length)} moved to ${name}`,
       onUndo: () => {
         putBack();
-        Promise.all([...before].map(([place, back]) => api.gitOrganizer.place(back, place))).catch((error: unknown) => {
+        if (created) removeHere(created.id);
+        const undo = async () => {
+          await Promise.all([...before].map(([place, back]) => api.gitOrganizer.place(back, place)));
+          if (created) await api.gitOrganizer.archiveProject(created.id);
+        };
+        undo().catch((error: unknown) => {
           organizer.reload();
           toast({ tone: "danger", title: "Could not undo the move", description: message(error) });
         });
@@ -111,12 +144,8 @@ function Organizer() {
     } catch (error) {
       return toast({ tone: "danger", title: "Not archived", description: message(error) });
     }
-    setShelf("all");
-    setView((v) => ({
-      ...v,
-      projects: v.projects.filter((p) => p.id !== project.id),
-      repositories: v.repositories.map((r) => (r.gitProjectId === project.id ? { ...r, gitProjectId: null } : r)),
-    }));
+    setShelf("unsorted");
+    removeHere(project.id);
     toast({
       title: `${project.name} archived`,
       description: "Its repositories are in Unsorted.",
@@ -128,22 +157,46 @@ function Organizer() {
     });
   };
 
-  const saved = (project: GitProject, isNew: boolean) => {
+  const saved = (project: GitProject, isNew: boolean, repositories: readonly GitRepository[] = []) => {
     setView((v) => ({ ...v, projects: [...v.projects.filter((p) => p.id !== project.id), project].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })) }));
-    if (isNew) toast({ title: `${project.name} created`, description: "Drag repositories onto it, or select some and choose Move to." });
+    if (!isNew) return;
+    if (repositories.length > 0) return void move(repositories.map((r) => r.id), project.id, project);
+    toast({ title: `${project.name} created`, description: "Drag repositories onto it, or select some and choose Move to." });
   };
 
-  const toggle = (id: string) =>
-    setSelected((now) => {
-      const next = new Set(now);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  /** One press for a picked group: a git project of that name, with them in it. */
+  const createWith = async (name: string, repositories: GitRepository[]) => {
+    const made = await create(name);
+    if (made) saved(made, true, repositories);
+    else toast({ tone: "danger", title: "Git project not created", description: "Try again, or choose Move to and New git project." });
+  };
 
-  const shownCount = sections.reduce((n, s) => n + s.repositories.length, 0);
+  const newProject = (repositories: GitRepository[]) => {
+    setDragging([]);
+    setDialog({ type: "project", project: null, repositories });
+  };
+
   // Only what is on screen moves: a filter may have hidden some of what was selected.
-  const chosen = sections.flatMap((s) => s.repositories).filter((r) => selected.has(r.id));
+  const chosen = rows.filter((r) => selected.has(r.id));
   const chosenIds = new Set(chosen.map((r) => r.id));
+  const quickName = view && chosen.length > 1 ? suggestName(chosen, view.organization) : "";
+  const quickProject = view?.projects.find((p) => p.name.toLowerCase() === quickName.toLowerCase()) ?? null;
+  const narrowed = isFiltering(filters) || group !== null;
+  const projectName = new Map(view?.projects.map((p) => [p.id, p.name]));
+
+  const tick = (id: string, shift: boolean) => {
+    setSelected(tickRows(selected, rows.map((r) => r.id), id, lastTicked.current, shift));
+    lastTicked.current = id;
+  };
+  const pickGroup = (key: string) => {
+    const next = groups.find((g) => g.key === key);
+    if (!next || key === picked) return clearSelection();
+    setPicked(key);
+    // The group is picked whole, so a search or filter must not hide some of it.
+    setFilters({ ...NO_FILTERS, sort: filters.sort });
+    setSelected(new Set(next.ids));
+    lastTicked.current = null;
+  };
 
   return (
     <>
@@ -177,7 +230,7 @@ function Organizer() {
                 Refresh
               </Button>
             ) : null}
-            <Button variant="solid" icon={Plus} disabled={!view} onClick={() => setDialog({ type: "project", project: null })}>
+            <Button variant={quickName ? "secondary" : "solid"} icon={Plus} disabled={!view} onClick={() => newProject([])}>
               New git project
             </Button>
           </>
@@ -199,61 +252,129 @@ function Organizer() {
             </Alert>
           ) : null}
 
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6">
-            <ShelfRail view={view} shelf={shelf} onShelf={setShelf} onDrop={(ids, id) => void move(ids, id)} />
-            <div className={cx("flex min-w-0 flex-col gap-4", chosen.length > 0 && "max-md:pb-20")}>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-6">
+            <ShelfRail
+              view={view}
+              shelf={shelf}
+              onShelf={setShelf}
+              dragging={dragging.length}
+              onDrop={(ids, id) => void move(ids, id)}
+              onNew={(ids) => newProject(view.repositories.filter((r) => ids.includes(r.id)))}
+            />
+            <section aria-label={project?.name ?? (shelf === "all" ? "All repositories" : "Unsorted")} className={cx("flex min-w-0 flex-col gap-3", chosen.length > 0 && "max-md:pb-32")}>
+              <ShelfHeading project={project} shelf={shelf} onEdit={(p) => setDialog({ type: "project", project: p, repositories: [] })} onArchive={(p) => void archive(p)} />
               <Filters view={view} filters={filters} onChange={setFilters} />
-              {/* Phones: above the tab bar, in reach of the thumb. At the top it slid under the toolbar. */}
-              {chosen.length > 0 ? (
-                <div role="region" aria-label="Selected repositories" className="sticky top-2 z-10 flex flex-wrap max-md:fixed max-md:inset-x-4 max-md:top-auto max-md:bottom-[calc(--spacing(17)+env(safe-area-inset-bottom))] items-center gap-2 rounded-card border border-solid border-separator bg-surface p-2 pl-4 shadow-card">
-                  <span className="type-ui mr-auto font-semibold" role="status">
-                    {countWords(chosen.length)} selected
-                  </span>
-                  <Button size="sm" icon={FolderInput} onClick={() => setDialog({ type: "move", ids: [...chosenIds] })}>
-                    Move to...
-                  </Button>
-                  <span className="sm:hidden">
-                    <IconButton size="sm" icon={X} label="Clear selection" onClick={() => setSelected(new Set())} />
-                  </span>
-                  <Button className="max-sm:hidden" size="sm" variant="ghost" icon={X} onClick={() => setSelected(new Set())}>
-                    Clear selection
-                  </Button>
+              {groups.length > 0 ? (
+                <div role="group" aria-label="Similar names" className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                  <span className="bb-muted type-meta mr-1 shrink-0">Similar names</span>
+                  {groups.map((g) => (
+                    <button
+                      key={g.key}
+                      type="button"
+                      aria-pressed={g.key === picked}
+                      onClick={() => pickGroup(g.key)}
+                      className={cx("bb-chip shrink-0 cursor-pointer text-text focus-visible:shadow-focus pointer-coarse:min-h-9", g.key === picked && "border-accent bg-accent-soft")}
+                    >
+                      {g.label}
+                      <span className="bb-mono text-text-muted">
+                        {g.ids.length}
+                        <span className="bb-sr"> repositories</span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
               ) : null}
-              {view.repositories.length === 0 && shelf === "all" && view.projects.length === 0 ? (
-                <EmptyState icon={FolderGit2} title="No repositories yet" panel>
-                  {view.sync.configured ? "Press Refresh to read the list from GitHub." : "They appear here once GitHub is connected."}
-                </EmptyState>
-              ) : shownCount === 0 && isFiltering(filters) ? (
-                <EmptyState icon={SearchX} title="No repositories match" panel action={<Button onClick={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}>Clear filters</Button>}>
-                  Try another word, or clear the filters.
-                </EmptyState>
+              {rows.length === 0 ? (
+                <NoRows view={view} shelf={shelf} narrowed={narrowed} onClear={() => (clearSelection(), setFilters({ ...NO_FILTERS, sort: filters.sort }))} onShelf={setShelf} />
               ) : (
-                sections.map((s) => (
-                  <ShelfSection
-                    key={s.project?.id ?? "unsorted"}
-                    section={s}
-                    tight={shelf === "all"}
-                    onDrop={(ids) => void move(ids, s.project?.id ?? null)}
-                    onEdit={(project) => setDialog({ type: "project", project })}
-                    onArchive={(project) => void archive(project)}
-                  >
-                    {s.repositories.map((r) => (
+                <div className="@container rounded-card border border-solid border-separator bg-surface shadow-card">
+                  <div className="flex min-h-10 items-center gap-3 rounded-t-card border-0 border-b border-solid border-separator bg-surface-raised px-3 @xl:sticky @xl:-top-px @xl:z-[1]">
+                    <span className="hidden w-4 shrink-0 pointer-fine:block" aria-hidden />
+                    <label className="bb-check min-w-0 flex-1">
+                      <input
+                        type="checkbox"
+                        checked={chosen.length === rows.length}
+                        ref={(el) => {
+                          if (el) el.indeterminate = chosen.length > 0 && chosen.length < rows.length;
+                        }}
+                        onChange={() => (chosen.length === rows.length ? clearSelection() : setSelected(new Set(rows.map((r) => r.id))))}
+                        aria-label="Select all shown"
+                      />
+                      <span className="type-meta text-text-muted">{countWords(rows.length)}</span>
+                    </label>
+                    <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
+                      Language
+                    </span>
+                    <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
+                      Last push
+                    </span>
+                    <span className="hidden w-86 shrink-0 @4xl:block" aria-hidden />
+                  </div>
+                  <ul className="m-0 list-none overflow-clip rounded-b-card p-0">
+                    {rows.map((r) => (
                       <RepositoryRow
                         key={r.id}
                         repository={r}
+                        place={shelf === "all" ? (projectName.get(r.gitProjectId ?? "") ?? "Unsorted") : undefined}
+                        projects={view.projects}
                         selected={selected.has(r.id)}
-                        onSelect={() => toggle(r.id)}
-                        dragIds={() => draggedIds(r.id, chosenIds)}
-                        onMove={() => setDialog({ type: "move", ids: [r.id] })}
+                        dragged={dragging.includes(r.id)}
+                        onSelect={(shift) => tick(r.id, shift)}
+                        onDragStart={(e) => {
+                          const ids = draggedIds(r.id, chosenIds);
+                          startRepositoryDrag(e, ids, r.name);
+                          // After the drag has begun: Chrome cancels it when the page changes in this event.
+                          window.setTimeout(() => setDragging(ids));
+                        }}
+                        onDragEnd={() => setDragging([])}
+                        onMove={(ids, to) => void move(ids, to)}
+                        onNew={newProject}
                         onNote={() => setDialog({ type: "note", repository: r })}
                         onLabel={(input) => void label(r, input)}
                       />
                     ))}
-                  </ShelfSection>
-                ))
+                  </ul>
+                </div>
               )}
-            </div>
+              {/* In reach at the bottom while the list scrolls; on phones above the tab bar. */}
+              {chosen.length > 0 ? (
+                <div role="region" aria-label="Selected repositories" className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-card border border-solid border-control-border bg-surface-raised p-2 pl-4 shadow-card max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(--spacing(17)+env(safe-area-inset-bottom))]">
+                  <span className="type-ui mr-auto font-semibold" role="status">
+                    {countWords(chosen.length)} selected
+                  </span>
+                  <span className="sm:hidden">
+                    <IconButton size="sm" icon={X} label="Clear selection" onClick={clearSelection} />
+                  </span>
+                  <Button className="max-sm:hidden" size="sm" variant="ghost" icon={X} onClick={clearSelection}>
+                    Clear selection
+                  </Button>
+                  <MoveMenu
+                    repositories={chosen}
+                    projects={view.projects}
+                    onMove={(ids, to) => void move(ids, to)}
+                    onNew={newProject}
+                    trigger={
+                      <Button size="sm" variant="secondary" icon={FolderInput} menu>
+                        Move to
+                      </Button>
+                    }
+                  />
+                  {quickName && !(quickProject && quickProject.id === shelf) ? (
+                    <Button
+                      className="max-sm:w-full"
+                      size="sm"
+                      variant="solid"
+                      icon={quickProject ? FolderInput : Plus}
+                      busy={creating.busy}
+                      busyLabel="Creating..."
+                      onClick={() => (quickProject ? void move([...chosenIds], quickProject.id) : void createWith(quickName, chosen))}
+                    >
+                      {quickProject ? `Move to ${quickProject.name}` : `New git project "${quickName}"`}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </section>
           </div>
         </div>
       )}
@@ -264,9 +385,14 @@ function Organizer() {
           onSaved={(next) => toast({ title: "Access saved", description: `${next.people.length} ${next.people.length === 1 ? "person has" : "people have"} access besides you.` })}
         />
       ) : null}
-      {dialog?.type === "project" ? <GitProjectDialog project={dialog.project} onClose={() => setDialog(null)} onSaved={(p) => saved(p, dialog.project === null)} /> : null}
-      {dialog?.type === "move" && view ? (
-        <MoveDialog repositories={view.repositories.filter((r) => dialog.ids.includes(r.id))} projects={view.projects} onClose={() => setDialog(null)} onMove={(to) => void move(dialog.ids, to)} />
+      {dialog?.type === "project" ? (
+        <GitProjectDialog
+          project={dialog.project}
+          suggested={view ? suggestName(dialog.repositories, view.organization) : ""}
+          moving={dialog.repositories.length}
+          onClose={() => setDialog(null)}
+          onSaved={(p) => saved(p, dialog.project === null, dialog.repositories)}
+        />
       ) : null}
       {dialog?.type === "note" ? (
         <NoteDialog
@@ -283,62 +409,66 @@ function Organizer() {
   );
 }
 
-/** `tight`: on phones an empty git project is one line, so the list is not a stack of empty boxes. */
-function ShelfSection({ section, tight, onDrop, onEdit, onArchive, children }: { section: Section; tight: boolean; onDrop: (ids: string[]) => void; onEdit: (p: GitProject) => void; onArchive: (p: GitProject) => void; children: React.ReactNode }) {
-  const { project, repositories } = section;
-  const drop = useRepositoryDrop(onDrop);
-  const name = project?.name ?? "Unsorted";
+/** What is shown, and for a git project what it is, its linked project and its actions. */
+function ShelfHeading({ project, shelf, onEdit, onArchive }: { project: GitProject | null; shelf: Shelf; onEdit: (p: GitProject) => void; onArchive: (p: GitProject) => void }) {
+  if (!project) return <h2 className="type-section m-0 text-text max-lg:sr-only">{shelf === "all" ? "All repositories" : "Unsorted"}</h2>;
   return (
-    <section
-      aria-label={name}
-      {...drop.props}
-      className={cx("overflow-hidden rounded-card border border-solid bg-surface shadow-card", drop.over ? "border-accent" : "border-separator")}
-    >
-      <header className={cx("flex items-center gap-3 border-0 border-b border-solid border-separator bg-surface-raised px-4 py-3 max-sm:py-2", tight && repositories.length === 0 && "max-sm:border-b-0")}>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="type-ui m-0 flex flex-wrap items-center gap-x-2 text-text">
-            <span className="font-semibold">{name}</span>
-            <span className="bb-muted type-meta font-normal">{countWords(repositories.length)}</span>
-          </h2>
-          {project?.description ? <p className="bb-muted type-meta m-0">{project.description}</p> : null}
-          {project?.opsProject ? (
-            <Link href={routes.project(project.opsProject.id)} className="type-meta inline-flex items-center gap-1.5 text-accent-text">
-              <FolderKanban className="bb-ico" aria-hidden />
-              {project.opsProject.name}
-              <span className="bb-sr"> (linked project)</span>
-            </Link>
-          ) : null}
-        </div>
-        {project ? (
-          <Menu
-            align="end"
-            trigger={<IconButton icon={Ellipsis} size="sm" label={`Actions for ${name}`} />}
-            items={[
-              { id: "edit", label: "Edit git project", icon: Pencil, onSelect: () => onEdit(project) },
-              { id: "archive", label: "Archive git project", icon: Archive, onSelect: () => onArchive(project) },
-            ]}
-          />
+    <header className="flex items-start gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h2 className="type-section m-0 text-text">{project.name}</h2>
+        {project.description ? <p className="bb-muted type-meta m-0">{project.description}</p> : null}
+        {project.opsProject ? (
+          <Link href={routes.project(project.opsProject.id)} className="type-meta inline-flex items-center gap-1.5 text-accent-text">
+            <FolderKanban className="bb-ico" aria-hidden />
+            {project.opsProject.name}
+            <span className="bb-sr"> (linked project)</span>
+          </Link>
         ) : null}
-      </header>
-      {repositories.length === 0 ? (
-        <p className={cx("bb-muted m-0 px-4 py-6 text-center", tight && "max-sm:hidden")}>
-          {project ? (
-            <>
-              No repositories yet. <span className="pointer-coarse:hidden">Drag some here, or select some and choose Move to.</span>
-              <span className="hidden pointer-coarse:inline">Select some in All repositories, then choose Move to.</span>
-            </>
-          ) : (
-            "Every repository is in a git project."
-          )}
-        </p>
-      ) : (
-        <ul className="m-0 list-none p-0">{children}</ul>
-      )}
-    </section>
+      </div>
+      <Menu
+        align="end"
+        trigger={<IconButton icon={Ellipsis} size="sm" label={`Actions for ${project.name}`} />}
+        items={[
+          { id: "edit", label: "Edit git project", icon: Pencil, onSelect: () => onEdit(project) },
+          { id: "archive", label: "Archive git project", icon: Archive, onSelect: () => onArchive(project) },
+        ]}
+      />
+    </header>
+  );
+}
+
+function NoRows({ view, shelf, narrowed, onClear, onShelf: show }: { view: GitOrganizerView; shelf: Shelf; narrowed: boolean; onClear: () => void; onShelf: (next: Shelf) => void }) {
+  if (view.repositories.length === 0) {
+    return (
+      <EmptyState icon={FolderGit2} title="No repositories yet" panel>
+        {view.sync.configured ? "Press Refresh to read the list from GitHub." : "They appear here once GitHub is connected."}
+      </EmptyState>
+    );
+  }
+  if (narrowed) {
+    return (
+      <EmptyState icon={SearchX} title="No repositories match" panel action={<Button onClick={onClear}>Clear filters</Button>}>
+        Try another word, or clear the filters.
+      </EmptyState>
+    );
+  }
+  if (shelf === "unsorted") {
+    return (
+      <EmptyState icon={FolderGit2} title="All sorted" panel action={<Button onClick={() => show("all")}>Show all repositories</Button>}>
+        Every repository is in a git project.
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState icon={FolderGit2} title="No repositories in it yet" panel action={<Button onClick={() => show("unsorted")}>Go to Unsorted</Button>}>
+      Select some in Unsorted and move them here.
+    </EmptyState>
   );
 }
 
 function Filters({ view, filters, onChange }: { view: GitOrganizerView; filters: RepositoryFilters; onChange: (next: RepositoryFilters) => void }) {
+  const [open, setOpen] = useState(false);
+  const active = activeFilters(filters);
   const languages = [...new Set(view.repositories.flatMap((r) => r.language ?? []))].sort();
   const pick = <K extends keyof RepositoryFilters>(key: K, value: string) => onChange({ ...filters, [key]: value as RepositoryFilters[K] });
   const entries = (labels: Record<string, string>) => Object.entries(labels).map(([value, text]) => ({ value, label: text }));
@@ -367,22 +497,28 @@ function Filters({ view, filters, onChange }: { view: GitOrganizerView; filters:
     },
   ] as const;
   return (
-    <div className="grid items-center gap-2 sm:grid-cols-3 2xl:grid-cols-5">
-      <div className="col-span-full flex min-w-0 items-center gap-2">
+    <div className="flex flex-col gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <div className="min-w-0 flex-1">
           <SearchField label="Search repositories" placeholder="Search repositories" value={filters.search} onValueChange={(v) => pick("search", v)} />
         </div>
-        <FilterSheet activeCount={activeFilters(filters)} onClear={() => onChange({ ...NO_FILTERS, search: filters.search, sort: filters.sort })}>
+        <FilterSheet activeCount={active} onClear={() => onChange({ ...NO_FILTERS, search: filters.search, sort: filters.sort })}>
           {choices.map((c) => (
             <Select key={c.key} label={c.label} placeholder={c.placeholder} value={filters[c.key]} onChange={(e) => pick(c.key, e.target.value)} options={[...c.options]} />
           ))}
         </FilterSheet>
+        <Button className="max-sm:hidden" variant="secondary" icon={ListFilter} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {active ? `Filters (${active})` : "Filters"}
+        </Button>
+        <SelectControl className="w-44 shrink-0 max-sm:hidden" aria-label="Sort by" value={filters.sort} onChange={(e) => pick("sort", e.target.value)} options={[...choices[4].options]} />
       </div>
-      <div className="hidden sm:contents">
-        {choices.map((c) => (
-          <SelectControl key={c.key} aria-label={c.label} placeholder={c.placeholder} value={filters[c.key]} onChange={(e) => pick(c.key, e.target.value)} options={[...c.options]} />
-        ))}
-      </div>
+      {open ? (
+        <div className="hidden gap-2 sm:grid sm:grid-cols-2 xl:grid-cols-4">
+          {choices.slice(0, 4).map((c) => (
+            <SelectControl key={c.key} aria-label={c.label} placeholder={c.placeholder} value={filters[c.key]} onChange={(e) => pick(c.key, e.target.value)} options={[...c.options]} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

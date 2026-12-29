@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { GitProject, GitRepository } from "@big-brain/types";
-import { draggedIds, filterRepositories, NO_FILTERS, placesOf, sectionsFor } from "./organizer";
+import type { GitRepository } from "@big-brain/types";
+import { draggedIds, filterRepositories, NO_FILTERS, onShelf, placesOf, tickRows } from "./organizer";
 
 const repo = (id: string, extra: Partial<GitRepository> = {}): GitRepository => ({
   id, name: id, fullName: id, url: "", description: null, language: null, private: true, archived: false, fork: false, defaultBranch: null,
   pushedAt: null, gitProjectId: null, environment: null, version: null, note: null, missingSince: null, ...extra,
 });
-const project = (id: string): GitProject => ({ id, name: id, description: null, opsProject: null });
 const ids = (rows: GitRepository[]) => rows.map((r) => r.id);
 
 const rows = [
@@ -15,7 +14,6 @@ const rows = [
   repo("lab", { archived: true }),
   repo("gone", { missingSince: "2026-01-01T00:00:00Z", archived: true }),
 ];
-const view = { projects: [project("p1"), project("p2")], repositories: rows };
 
 describe("filterRepositories", () => {
   it("puts the last pushed first, or sorts by name", () => {
@@ -33,15 +31,20 @@ describe("filterRepositories", () => {
   });
 });
 
-describe("sectionsFor", () => {
-  it("shows every git project then Unsorted, and hides empty ones while filtering", () => {
-    expect(sectionsFor(view, "all", NO_FILTERS).map((s) => [s.project?.id ?? null, s.repositories.length])).toEqual([["p1", 2], ["p2", 0], [null, 2]]);
-    expect(sectionsFor(view, "all", { ...NO_FILTERS, search: "api" }).map((s) => s.project?.id)).toEqual(["p1"]);
-  });
-  it("shows one shelf, empty or not", () => {
-    expect(sectionsFor(view, "p2", NO_FILTERS)).toHaveLength(1);
-    expect(ids(sectionsFor(view, "unsorted", NO_FILTERS)[0]!.repositories)).toEqual(["gone", "lab"]);
-  });
+it("shows everything, Unsorted, or one git project", () => {
+  expect(onShelf(rows, "all")).toHaveLength(4);
+  expect(ids(onShelf(rows, "unsorted"))).toEqual(["lab", "gone"]);
+  expect(ids(onShelf(rows, "p1"))).toEqual(["api", "web"]);
+  expect(onShelf(rows, "p2")).toEqual([]);
+});
+
+it("ticks one, or a range with Shift in either direction", () => {
+  const shown = ["a", "b", "c", "d"];
+  expect([...tickRows(new Set(), shown, "b", null, true)]).toEqual(["b"]);
+  expect([...tickRows(new Set(["d"]), shown, "b", "d", true)].sort()).toEqual(["b", "c", "d"]);
+  expect([...tickRows(new Set(shown), shown, "c", "a", true)]).toEqual(["d"]);
+  // The last one ticked is hidden by a filter now.
+  expect([...tickRows(new Set(), shown, "c", "gone", true)]).toEqual(["c"]);
 });
 
 it("remembers where each repository was, for Undo", () => {

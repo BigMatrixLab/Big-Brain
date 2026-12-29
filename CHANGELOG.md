@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Git Organizer, redesigned: one slim row per repository, opening on Unsorted. "Similar names" picks repositories that belong together and makes a git project from them in one press. While you drag, git projects grow into big targets, and dropping on "New git project" makes one. Shift selects a range, and every row has its own Move button.
 - Git Organizer: the environment is now Production or Dev. Repositories marked Staging or Development show as Dev.
 - Git Organizer on phones: the filters moved into a Filters sheet, the page buttons fit one row, empty git projects are one line each, and a repository's labels sit under its name, so repositories show on the first screen. The bar for selected repositories stays above the tab bar instead of sliding under the toolbar.
 - Phones: toasts ("Card archived") are one tidy row in the app's own colours, with Undo at the end. Swipe one sideways to dismiss it, or hold it to keep it. Tapping one no longer keeps it on screen.

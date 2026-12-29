@@ -381,7 +381,9 @@ One page, under Operations, that puts the organization's GitHub repositories in 
 
 - Every repository of the organization is listed: name, description, language, private or public, last push, archived or not. The list is read from GitHub every hour and by the Refresh button.
 - **Git projects** group repositories. They are separate from Projects. A repository is in one git project at most; the rest are in **Unsorted**.
-- Drag a repository, or a selection, onto a git project. "Move to" does the same from the keyboard and on phones. Moves have Undo.
+- The page opens on Unsorted while anything is there, else on all repositories.
+- Drag a repository, or a selection, onto a git project, or onto "New git project" to make one from them. "Move" does the same from the keyboard and on phones. Moves have Undo. Shift selects a range. Only repositories on screen move, never ones a filter hides.
+- **Similar names** (in Unsorted) groups repositories that share a telling word in their names. Picking a group selects it and offers a git project of that name. It is a guess worked out in the browser; nothing moves until someone presses a button.
 - Each repository can carry an environment (Production or Dev), a version (Current, Old version) and a note. These are ours; GitHub does not see them.
 - A git project can be linked to a project. It is optional. Its repositories then show on that project's Overview, only for people who have the Git Organizer.
 - Archiving a git project moves its repositories to Unsorted. Undo brings it back with its repositories.
