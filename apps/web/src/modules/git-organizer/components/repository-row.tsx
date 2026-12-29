@@ -12,9 +12,41 @@ const MONTH_MS = 30 * 86_400_000;
 /** With the year once it is a month old: that is how an abandoned repository shows. */
 const pushedWords = (at: string) => (Date.now() - Date.parse(at) < MONTH_MS ? formatRelative(at) : formatDate(at));
 
+const TAG = "bb-tag bb-tag--neutral";
+
+/** Language, Fork and Public, as badges. */
+function FactTags({ repository: r }: { repository: GitRepository }) {
+  return (
+    <>
+      {r.language ? (
+        <span className={cx(TAG, "min-w-0")} title={r.language}>
+          <span className="truncate">{r.language}</span>
+        </span>
+      ) : null}
+      {r.fork ? <span className={cx(TAG, "shrink-0")}>Fork</span> : null}
+      {r.private ? null : <span className={cx(TAG, "shrink-0")}>Public</span>}
+    </>
+  );
+}
+
+/** When it was last pushed to, as a badge. `words` puts "Pushed" in front, where no column says so. */
+function PushedTag({ at, words }: { at: string | null; words?: boolean }) {
+  return (
+    <span className={cx(TAG, "shrink-0")} title={at ? `Last push ${formatDate(at)}` : undefined}>
+      {at ? (
+        <span>
+          <span className={cx(!words && "bb-sr")}>Pushed </span>
+          {pushedWords(at)}
+        </span>
+      ) : (
+        "Never pushed"
+      )}
+    </span>
+  );
+}
+
 /** The name, linked to GitHub, with what GitHub says about it. For a project's Overview. */
 export function RepositoryName({ repository: r }: { repository: GitRepository }) {
-  const facts = [r.language, r.fork ? "Fork" : null, r.private ? null : "Public"].filter(Boolean);
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -32,9 +64,9 @@ export function RepositoryName({ repository: r }: { repository: GitRepository })
           <span className="font-semibold">Note:</span> {r.note}
         </span>
       ) : null}
-      <span className="bb-muted type-meta">
-        {facts.map((f) => `${f} · `).join("")}
-        {r.pushedAt ? <span title={formatDate(r.pushedAt)}>Pushed {pushedWords(r.pushedAt)}</span> : "Never pushed"}
+      <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+        <FactTags repository={r} />
+        <PushedTag at={r.pushedAt} words />
       </span>
     </div>
   );
@@ -88,8 +120,6 @@ export interface RepositoryRowProps {
 
 /** One repository. A single line where there is room, two in a narrow column, stacked on phones (container queries on the list). */
 export function RepositoryRow({ repository: r, place, projects, selected, dragged, onSelect, onDragStart, onDragEnd, onMove, onNew, onNote, onLabel }: RepositoryRowProps) {
-  const facts = [r.language, r.fork ? "Fork" : null, r.private ? null : "Public"].filter(Boolean);
-  const pushed = r.pushedAt ? pushedWords(r.pushedAt) : "Never";
   const state = r.missingSince ? "Not found on GitHub" : r.archived ? "Archived on GitHub" : null;
   const StateIcon = r.missingSince ? SearchX : Archive;
   const stateTag = state ? (
@@ -124,8 +154,9 @@ export function RepositoryRow({ repository: r, place, projects, selected, dragge
       <label className="bb-check shrink-0 self-start @xl:self-center">
         <input type="checkbox" checked={selected} onChange={(e) => onSelect((e.nativeEvent as MouseEvent).shiftKey)} aria-label={`Select ${r.name}`} />
       </label>
-      <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5 @max-xl:pr-10">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
+        {/* On phones the menu is in the corner beside the name. */}
+        <div className="flex min-w-0 items-center gap-2 @max-xl:pr-8">
           <a href={r.url} target="_blank" rel="noopener noreferrer" draggable={false} title={r.name} className="type-ui min-w-0 truncate text-text no-underline hover:underline focus-visible:shadow-focus">
             <span className="font-semibold">{r.name}</span>
             <span className="bb-sr"> on GitHub (opens in a new tab)</span>
@@ -139,24 +170,27 @@ export function RepositoryRow({ repository: r, place, projects, selected, dragge
           ) : null}
         </div>
         {hasAbout ? (
-          <span className="bb-muted type-meta line-clamp-2 [overflow-wrap:anywhere] @xl:hidden" title={aboutTitle}>
+          <span className="bb-muted type-meta line-clamp-2 pr-8 [overflow-wrap:anywhere] @xl:hidden" title={aboutTitle}>
             {about}
           </span>
         ) : null}
         {/* In a narrow column everything else shares one line. */}
-        <span className="bb-muted type-meta @xl:truncate @4xl:hidden" title={aboutTitle || undefined}>
-          {stateTag}
-          {facts.map((f) => `${f} · `).join("")}
-          {r.pushedAt ? `Pushed ${pushed}` : "Never pushed"}
-          {hasAbout ? <span className="hidden @xl:inline"> · {about}</span> : null}
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5 @xl:flex-nowrap @4xl:hidden">
+          {state ? <span className="type-meta shrink-0">{stateTag}</span> : null}
+          <FactTags repository={r} />
+          <PushedTag at={r.pushedAt} words />
+          {hasAbout ? (
+            <span className="bb-muted type-meta hidden min-w-0 flex-1 truncate @xl:block" title={aboutTitle}>
+              {about}
+            </span>
+          ) : null}
         </span>
       </div>
-      <span className="bb-muted type-meta hidden w-28 shrink-0 truncate @4xl:block" title={facts.join(" · ")}>
-        {facts.join(" · ")}
+      <span className="hidden w-44 shrink-0 items-center gap-1.5 overflow-hidden @4xl:flex">
+        <FactTags repository={r} />
       </span>
-      <span className="bb-muted type-meta hidden w-28 shrink-0 truncate @4xl:block" title={r.pushedAt ? `Last push ${formatDate(r.pushedAt)}` : undefined}>
-        <span className="bb-sr">Last push: </span>
-        {pushed}
+      <span className="hidden w-34 shrink-0 items-center @4xl:flex">
+        <PushedTag at={r.pushedAt} />
       </span>
       {/* Phones: under the name, in line with it; the menu stays in the top corner. */}
       <div className="flex shrink-0 items-center gap-1.5 @4xl:w-57.5 @4xl:justify-end @max-xl:basis-full @max-xl:pl-7">

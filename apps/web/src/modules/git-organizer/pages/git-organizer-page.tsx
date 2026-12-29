@@ -223,7 +223,14 @@ function Organizer() {
 
   return (
     // From lg up the page fills the window and only the table scrolls. A short window scrolls the page as well.
-    <div className="lg:flex lg:h-full lg:min-h-[620px] lg:flex-col">
+    <div className="relative lg:flex lg:h-full lg:min-h-[620px] lg:flex-col">
+      {/* Phones: the two lesser actions as icons beside the title. */}
+      <span className="absolute -top-1 right-0 flex sm:hidden">
+        {superadmin ? <IconButton icon={UserCog} label="Choose who has access" onClick={() => setDialog({ type: "access" })} /> : null}
+        {view?.sync.configured ? (
+          <IconButton className={cx(refreshing.busy && "[&_svg]:animate-spin")} icon={RefreshCw} label={refreshing.busy ? "Refreshing the list" : "Refresh the list"} disabled={refreshing.busy} onClick={() => void refreshNow()} />
+        ) : null}
+      </span>
       <PageHeader
         title="Git Organizer"
         description={
@@ -237,13 +244,6 @@ function Organizer() {
         }
         actions={
           <>
-            {/* Phones: one row, with the two lesser actions as icons. */}
-            <span className="order-last flex gap-2 sm:hidden">
-              {superadmin ? <IconButton icon={UserCog} label="Choose who has access" onClick={() => setDialog({ type: "access" })} /> : null}
-              {view?.sync.configured ? (
-                <IconButton className={cx(refreshing.busy && "[&_svg]:animate-spin")} icon={RefreshCw} label={refreshing.busy ? "Refreshing the list" : "Refresh the list"} disabled={refreshing.busy} onClick={() => void refreshNow()} />
-              ) : null}
-            </span>
             {superadmin ? (
               <Button className="max-sm:hidden" icon={UserCog} onClick={() => setDialog({ type: "access" })}>
                 Access
@@ -254,7 +254,7 @@ function Organizer() {
                 Refresh
               </Button>
             ) : null}
-            <Button variant={quickName ? "secondary" : "solid"} icon={Plus} disabled={!view} onClick={() => newProject([])}>
+            <Button className="max-sm:hidden" variant={quickName ? "secondary" : "solid"} icon={Plus} disabled={!view} onClick={() => newProject([])}>
               New git project
             </Button>
           </>
@@ -265,7 +265,7 @@ function Organizer() {
       ) : !view ? (
         <OrganizerSkeleton />
       ) : (
-        <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1">
+        <div className="flex flex-col gap-4 max-sm:-mt-3 lg:min-h-0 lg:flex-1">
           {!view.sync.configured ? (
             <Alert tone="attention" title="Not connected to GitHub yet">
               Set the GITHUB_TOKEN secret on the API Worker. The steps are in docs/12-deployment/git-organizer.md.
@@ -282,6 +282,7 @@ function Organizer() {
               shelf={shelf}
               onShelf={setShelf}
               dragging={dragging.length}
+              quietNew={quickName !== ""}
               onDrop={(ids, id) => void move(ids, id)}
               onNew={(ids) => newProject(view.repositories.filter((r) => ids.includes(r.id)))}
             />
@@ -289,7 +290,7 @@ function Organizer() {
               <ShelfHeading project={project} shelf={shelf} onEdit={(p) => setDialog({ type: "project", project: p, repositories: [] })} onArchive={(p) => void archive(p)} />
               <Filters view={view} filters={filters} onChange={setFilters} />
               {groups.length > 0 ? (
-                <div role="group" aria-label="Similar names" className="-mx-4 flex shrink-0 items-center gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                <div role="group" aria-label="Similar names" className="-mx-4 flex shrink-0 items-center gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
                   <span className="bb-muted type-meta mr-1 shrink-0">Similar names</span>
                   {groups.map((g) => (
                     <button
@@ -328,10 +329,10 @@ function Organizer() {
                         />
                         <span className="type-meta text-text-muted">{countWords(rows.length)}</span>
                       </label>
-                      <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
+                      <span className="type-meta hidden w-44 shrink-0 text-text-muted @4xl:block" aria-hidden>
                         Language
                       </span>
-                      <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
+                      <span className="type-meta hidden w-34 shrink-0 text-text-muted @4xl:block" aria-hidden>
                         Last push
                       </span>
                       <span className="hidden w-57.5 shrink-0 @4xl:block" aria-hidden />

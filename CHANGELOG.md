@@ -3,6 +3,11 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Dropdowns: a long choice ends in "..." before the arrow instead of running into it.
+- Git Organizer on phones: the list picker and New git project share one row, and Refresh and Access sit beside the title.
+- Phones: Settings has its own tab at the bottom. The Log Book moved into More.
+- The phone field lines up with the fields beside it: one box with its label inside, then the flag, code and number.
+- Git Organizer: a repository's language, Public, Fork and last push show as badges.
 - Git Organizer: the version label (Current or Old version) is gone from the table, the filters and a project's Overview. Labels set before are kept in the database.
 - Git Organizer, redesigned: one slim row per repository, opening on Unsorted. "Similar names" picks repositories that belong together and makes a git project from them in one press. Drag repositories onto a git project, or onto "New git project" to make one. Shift selects a range, and every row has its own Move button. On a computer only the table scrolls, with its header fixed and pages of 25, 50 or 100 below.
 - Git Organizer: the environment is now Production or Dev. Repositories marked Staging or Development show as Dev.

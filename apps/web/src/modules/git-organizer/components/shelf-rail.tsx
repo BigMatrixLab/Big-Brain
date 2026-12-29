@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { CircleDashed, FolderGit2, List, Plus } from "lucide-react";
 import type { GitOrganizerView } from "@big-brain/types";
-import { cx, SelectControl } from "@big-brain/ui";
+import { Button, cx, SelectControl } from "@big-brain/ui";
 import { useRepositoryDrop } from "../lib/drag";
 import { countWords, type Shelf } from "../lib/organizer";
 
@@ -13,6 +13,8 @@ interface RailProps {
   onShelf: (next: Shelf) => void;
   /** How many repositories are being dragged now; 0 when none. */
   dragging: number;
+  /** Another button is the main one now, so the phone's New git project is not solid. */
+  quietNew: boolean;
   /** Repositories dropped on a git project, or on Unsorted (null). */
   onDrop: (ids: string[], gitProjectId: string | null) => void;
   /** New git project: from the repositories dropped on it, or an empty one. */
@@ -20,24 +22,30 @@ interface RailProps {
 }
 
 /** The shelves: everything, Unsorted, and each git project. A list beside the repositories that take dropped ones and change colour under the pointer; a dropdown on phones. */
-export function ShelfRail({ view, shelf, onShelf, dragging, onDrop, onNew }: RailProps) {
+export function ShelfRail({ view, shelf, onShelf, dragging, quietNew, onDrop, onNew }: RailProps) {
   const count = (id: string | null) => view.repositories.filter((r) => r.gitProjectId === id).length;
   const unsorted = count(null);
 
   return (
     <>
-      <SelectControl
-        className="lg:hidden"
-        aria-label="Show"
-        value={shelf}
-        onChange={(e) => onShelf(e.target.value)}
-        searchable
-        options={[
-          { value: "all", label: `All repositories (${view.repositories.length})` },
-          { value: "unsorted", label: `Unsorted (${unsorted})` },
-          ...view.projects.map((p) => ({ value: p.id, label: `${p.name} (${count(p.id)})` })),
-        ]}
-      />
+      {/* Phones have New git project beside the list picker; from sm up it is in the page header. */}
+      <div className="flex min-w-0 items-center gap-2 lg:hidden">
+        <SelectControl
+          className="min-w-0 flex-1"
+          aria-label="Show"
+          value={shelf}
+          onChange={(e) => onShelf(e.target.value)}
+          searchable
+          options={[
+            { value: "all", label: `All (${view.repositories.length})` },
+            { value: "unsorted", label: `Unsorted (${unsorted})` },
+            ...view.projects.map((p) => ({ value: p.id, label: `${p.name} (${count(p.id)})` })),
+          ]}
+        />
+        <Button className="shrink-0 sm:hidden" variant={quietNew ? "secondary" : "solid"} icon={Plus} onClick={() => onNew([])}>
+          New git project
+        </Button>
+      </div>
       <nav aria-label="Git projects" className="hidden max-h-full flex-col gap-1 overflow-y-auto lg:flex">
         <RailItem icon={List} label="All repositories" count={view.repositories.length} current={shelf === "all"} onClick={() => onShelf("all")} faded={dragging > 0} />
         <RailItem icon={CircleDashed} label="Unsorted" count={unsorted} current={shelf === "unsorted"} dragging={dragging} onClick={() => onShelf("unsorted")} onDrop={(ids) => onDrop(ids, null)} />
