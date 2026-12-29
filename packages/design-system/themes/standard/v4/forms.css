@@ -184,15 +184,22 @@
 .bb-field--well:has(> .bb-select) > .bb-field__labelrow .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
 .bb-field--well:has(> .bb-select) .bb-select .bb-input { height: 44px; padding-top: 0; padding-bottom: 0; }
 .bb-field--well:has(> .bb-select) .bb-select::after { top: 17px; }
-/* The phone field opens with a country dropdown: its label sits above too (inside, it ran over the flag and code),
-   and the country button matches the 44px number well beside it. */
-.bb-field--well:has(> .bb-phone) > .bb-label,
-.bb-field--well:has(> .bb-phone) > .bb-field__labelrow { position: static; padding: 0; pointer-events: auto; }
-.bb-field--well:has(> .bb-phone) > .bb-label,
-.bb-field--well:has(> .bb-phone) > .bb-field__labelrow .bb-label { font: var(--type-label); letter-spacing: 0; color: var(--text-label); white-space: normal; }
-.bb-field--well:has(> .bb-phone) .bb-phone .bb-input { height: 44px; padding-top: 0; padding-bottom: 0; }
-.bb-field--well .bb-phone__country { height: 44px; border-color: var(--fc-edge); border-radius: 9px; background: var(--fc-well); }
-.bb-field--well .bb-phone__country:hover { border-color: var(--fc-edge-strong); background: var(--fc-well-hover); }
+/* The phone field is one well, as tall as the text fields beside it: the label on top as in every well,
+   and the flag, code and number on the value's line (beside the label they would run into it). */
+.bb-field--well .bb-phone {
+  gap: 0; height: 56px; border: 1px solid var(--fc-edge); border-radius: 9px; background: var(--fc-well);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.bb-field--well .bb-phone:hover { background: var(--fc-well-hover); border-color: var(--fc-edge-strong); }
+.bb-field--well .bb-phone:has(.bb-input:focus) { background: var(--surface); border-color: var(--fc-edge-strong); box-shadow: var(--ring-focus); }
+.bb-field--well .bb-phone:has(.bb-input--error) { border-color: var(--danger); box-shadow: inset 0 0 0 0.5px var(--danger); }
+.bb-field--well .bb-phone:has(.bb-input--error:focus) { box-shadow: inset 0 0 0 0.5px var(--danger), var(--ring-focus); }
+/* Full height, so it is easy to press; its content sits on the value's line. */
+.bb-field--well .bb-phone__country,
+.bb-field--well .bb-phone__country:hover { height: 100%; min-width: 118px; padding: 23px 8px 7px 16px; border: 0; border-radius: 8px; background: transparent; font: 400 15px/22px var(--font-body); }
+.bb-field--well .bb-phone .bb-control > .bb-ico { display: none; }
+.bb-field--well .bb-phone .bb-control > .bb-ico ~ .bb-input,
+.bb-field--well .bb-phone .bb-control > .bb-ico ~ .bb-input:is(:hover, :focus) { height: 54px; padding: 23px 16px 7px 6px; border: 0; background: transparent; box-shadow: none; }
 /* Where the browser can draw the list itself (Chromium 135+), it floats as glass. */
 @supports (appearance: base-select) {
   .bb-select select, .bb-select select::picker(select) { appearance: base-select; }

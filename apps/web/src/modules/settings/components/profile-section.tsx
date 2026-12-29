@@ -315,7 +315,7 @@ function EmailField({ person, canEdit, onSaved }: { person: Person; canEdit: boo
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-end gap-2">
+      <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <TextField
             label="Email"
@@ -348,7 +348,12 @@ function EmailField({ person, canEdit, onSaved }: { person: Person; canEdit: boo
             hintIcon={Lock}
           />
         </div>
-        {canEdit && !editing ? <IconButton label="Edit email address" tooltip="Edit email" icon={Pencil} onClick={() => setEditing(true)} /> : null}
+        {canEdit && !editing ? (
+          // Level with the box, not with the hint under it. FUI has the label above the box.
+          <span className="shrink-0 fui:mt-5 standard:pointer-coarse:mt-1.5 standard:pointer-fine:mt-2">
+            <IconButton label="Edit email address" tooltip="Edit email" icon={Pencil} onClick={() => setEditing(true)} />
+          </span>
+        ) : null}
       </div>
       {editing ? (
         <div className="flex justify-end gap-2">
