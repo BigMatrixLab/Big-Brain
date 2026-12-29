@@ -19,7 +19,7 @@ export const gitProjectInput = z.object({
 
 /** Left out: unchanged. Null: cleared. */
 export const gitRepositoryInput = z.object({
-  environment: z.enum(["production", "staging", "development"]).nullish(),
+  environment: z.enum(["production", "development"]).nullish(),
   version: z.enum(["current", "old"]).nullish(),
   note: note(200),
 });

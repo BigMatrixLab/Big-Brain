@@ -39,7 +39,7 @@ export function RepositoryName({ repository: r }: { repository: GitRepository })
   );
 }
 
-/** A label that is also its own editor: press it to choose another, or None. */
+/** A label that is also its own editor: press it to choose another, or None. On touch screens it stays slim, with a 44px touch area. */
 function LabelMenu<V extends string>({ field, value, labels, onChange }: { field: string; value: V | null; labels: Record<V, string>; onChange: (next: V | null) => void }) {
   const choices = Object.keys(labels) as V[];
   return (
@@ -47,7 +47,7 @@ function LabelMenu<V extends string>({ field, value, labels, onChange }: { field
       align="end"
       label={field}
       trigger={
-        <button type="button" className={cx("bb-chip cursor-pointer focus-visible:shadow-focus pointer-coarse:min-h-11", !value && "text-text-muted")} aria-label={`${field}: ${value ? labels[value] : "none"}`}>
+        <button type="button" className={cx("bb-chip relative cursor-pointer focus-visible:shadow-focus pointer-coarse:after:absolute pointer-coarse:after:-inset-x-0.5 pointer-coarse:after:-inset-y-2 pointer-coarse:after:content-['']", !value && "text-text-muted")} aria-label={`${field}: ${value ? labels[value] : "none"}`}>
           {value ? labels[value] : field}
           <ChevronDown className="bb-ico" aria-hidden />
         </button>
@@ -76,18 +76,20 @@ export function RepositoryRow({ repository: r, selected, onSelect, dragIds, onMo
     <li
       draggable
       onDragStart={(e) => startRepositoryDrag(e, dragIds())}
-      className={cx("flex flex-wrap items-start gap-x-3 gap-y-2 border-0 border-t border-solid border-separator px-3 py-3 first:border-t-0 sm:flex-nowrap", selected && "bg-accent-soft")}
+      className={cx("relative flex flex-wrap items-start gap-x-3 gap-y-2.5 border-0 border-t border-solid border-separator px-3 py-3 first:border-t-0 sm:flex-nowrap", selected && "bg-accent-soft")}
     >
       <GripVertical className="bb-ico bb-muted mt-1 hidden shrink-0 cursor-grab pointer-fine:block" aria-hidden />
       <label className="bb-check mt-0.5 shrink-0">
         <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${r.name}`} />
       </label>
-      <div className="min-w-0 flex-1 basis-40">
+      <div className="min-w-0 flex-1 basis-40 max-sm:pr-10">
         <RepositoryName repository={r} />
       </div>
-      <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+      {/* Phones: the labels sit under the name, in line with it; the menu stays in the top corner. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 max-sm:basis-full max-sm:pl-7 sm:ml-auto sm:justify-end">
         <LabelMenu<GitEnvironment> field="Environment" value={r.environment} labels={ENVIRONMENT_LABEL} onChange={(environment) => onLabel({ environment })} />
         <LabelMenu<GitVersion> field="Version" value={r.version} labels={VERSION_LABEL} onChange={(version) => onLabel({ version })} />
+        <span className="max-sm:absolute max-sm:top-1.5 max-sm:right-1.5">
         <Menu
           align="end"
           trigger={<IconButton icon={Ellipsis} size="sm" label={`Actions for ${r.name}`} />}
@@ -97,6 +99,7 @@ export function RepositoryRow({ repository: r, selected, onSelect, dragIds, onMo
             { id: "open", label: "Open on GitHub", icon: ExternalLink, onSelect: () => window.open(r.url, "_blank", "noopener,noreferrer") },
           ]}
         />
+        </span>
       </div>
     </li>
   );

@@ -161,6 +161,10 @@ describe("organizing", () => {
     const after = await json<GitRepository>("PATCH", `${BASE}/repositories/ghr_3`, { as: TANVIR, body: { environment: null } });
     expect(after).toMatchObject({ environment: null, version: "old", note: "replaced by scriptor-api" });
     expect((await call("PATCH", `${BASE}/repositories/ghr_3`, { as: TANVIR, body: { environment: "live" } })).status).toBe(400);
+    // Marked before Staging and Development became one choice, Dev.
+    await db().update(schema.gitRepositories).set({ environment: "staging" }).where(eq(schema.gitRepositories.id, "ghr_3"));
+    expect(await repo((await json<GitRepository>("PATCH", `${BASE}/repositories/ghr_3`, { as: TANVIR, body: { note: "x" } })).name)).toMatchObject({ environment: "development" });
+    expect((await call("PATCH", `${BASE}/repositories/ghr_3`, { as: TANVIR, body: { environment: "staging" } })).status).toBe(400);
     expect((await call("PATCH", `${BASE}/repositories/ghr_404`, { as: TANVIR, body: {} })).status).toBe(404);
   });
 });

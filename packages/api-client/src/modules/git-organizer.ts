@@ -61,7 +61,7 @@ const REPOSITORIES: Seed[] = [
   ["scriptor-api-v2", "Go", "2026-11-17T15:40:00Z", { description: "Rewrite of the API", gitProjectId: "gpr_scriptor", environment: "development", version: "current" }],
   ["scriptor-old", "PHP", "2025-02-03T08:00:00Z", { gitProjectId: "gpr_scriptor", version: "old", note: "Replaced by scriptor-web", archived: true }],
   ["monsoon-firmware", "C++", "2026-11-10T06:30:00Z", { description: "Rain and soil sensor firmware", gitProjectId: "gpr_monsoon", environment: "production", version: "current" }],
-  ["monsoon-dashboard", "TypeScript", "2026-10-28T11:15:00Z", { gitProjectId: "gpr_monsoon", environment: "staging", version: "current" }],
+  ["monsoon-dashboard", "TypeScript", "2026-10-28T11:15:00Z", { gitProjectId: "gpr_monsoon", environment: "development", version: "current" }],
   ["ledger-mobile", "Dart", "2026-11-15T10:00:00Z", { description: "Accounting app for Android and iPhone" }],
   ["ledger-mobile-2024", "Java", "2024-12-20T10:00:00Z", { description: "First Android version" }],
   ["bangla-nlp-corpus", "Python", "2026-11-12T13:45:00Z", { description: "Annotated corpus of modern Bangla", private: false }],

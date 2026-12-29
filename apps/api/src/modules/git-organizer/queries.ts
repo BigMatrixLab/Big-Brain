@@ -23,7 +23,7 @@ export function toRepository(row: RepositoryRow, liveProjects: ReadonlySet<strin
     defaultBranch: row.defaultBranch,
     pushedAt: iso(row.pushedAt),
     gitProjectId: row.gitProjectId && liveProjects.has(row.gitProjectId) ? row.gitProjectId : null,
-    environment: row.environment,
+    environment: row.environment === "staging" ? "development" : row.environment,
     version: row.version,
     note: row.note,
     missingSince: iso(row.missingSince),

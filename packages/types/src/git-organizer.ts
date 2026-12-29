@@ -1,6 +1,6 @@
 import type { PersonRef } from "./core";
 
-export type GitEnvironment = "production" | "staging" | "development";
+export type GitEnvironment = "production" | "development";
 export type GitVersion = "current" | "old";
 
 /** A GitHub repository of the organization, with where it is filed here. */

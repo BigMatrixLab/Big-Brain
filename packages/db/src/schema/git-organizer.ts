@@ -38,6 +38,7 @@ export const gitRepositories = sqliteTable(
     missingSince: integer("missing_since"),
     /** Kept when the git project is archived, so restoring it brings its repositories back. */
     gitProjectId: text("git_project_id"),
+    /** `staging` is from before it became one choice with development ("Dev"); it is read as development. */
     environment: text("environment", { enum: ["production", "staging", "development"] }),
     version: text("version", { enum: ["current", "old"] }),
     note: text("note"),

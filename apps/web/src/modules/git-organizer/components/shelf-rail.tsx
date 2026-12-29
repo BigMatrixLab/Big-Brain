@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { CircleDashed, FolderGit2, List } from "lucide-react";
 import type { GitOrganizerView } from "@big-brain/types";
-import { cx, Select } from "@big-brain/ui";
+import { cx, SelectControl } from "@big-brain/ui";
 import { useRepositoryDrop } from "../lib/drag";
 import type { Shelf } from "../lib/organizer";
 
@@ -21,9 +21,9 @@ export function ShelfRail({ view, shelf, onShelf, onDrop }: RailProps) {
   const unsorted = count(null);
   return (
     <>
-      <Select
+      <SelectControl
         className="lg:hidden"
-        label="Show"
+        aria-label="Show"
         value={shelf}
         onChange={(e) => onShelf(e.target.value)}
         searchable

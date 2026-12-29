@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Archive, Ellipsis, FolderGit2, FolderInput, FolderKanban, Pencil, Plus, RefreshCw, SearchX, UserCog, X } from "lucide-react";
 import { formatRelative } from "@big-brain/shared";
 import type { GitOrganizerView, GitProject, GitRepository, GitRepositoryInput } from "@big-brain/types";
-import { Alert, Button, cx, EmptyState, IconButton, LoadingRegion, Menu, SearchField, SelectControl, Skeleton, useToast } from "@big-brain/ui";
+import { Alert, Button, cx, EmptyState, FilterSheet, IconButton, LoadingRegion, Menu, SearchField, Select, SelectControl, Skeleton, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { canUseGitOrganizerPage, routes } from "@/shared/nav/routes";
@@ -18,7 +18,7 @@ import { GitProjectDialog, MoveDialog, NoteDialog } from "../components/organize
 import { RepositoryRow } from "../components/repository-row";
 import { ShelfRail } from "../components/shelf-rail";
 import { useRepositoryDrop } from "../lib/drag";
-import { countWords, draggedIds, ENVIRONMENT_LABEL, isFiltering, NO_FILTERS, placesOf, sectionsFor, SYNC_PROBLEM, VERSION_LABEL, type RepositoryFilters, type Section } from "../lib/organizer";
+import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, isFiltering, NO_FILTERS, placesOf, sectionsFor, SYNC_PROBLEM, VERSION_LABEL, type RepositoryFilters, type Section } from "../lib/organizer";
 
 /** The organization's GitHub repositories, filed into git projects. Nothing here changes GitHub. */
 export default function GitOrganizerPage() {
@@ -151,18 +151,29 @@ function Organizer() {
         title="Git Organizer"
         description={
           view?.sync.lastSyncedAt
-            ? `${view.organization} on GitHub, read ${formatRelative(view.sync.lastSyncedAt)}. Organizing here changes nothing on GitHub.`
+            ? (
+              <>
+                {view.organization} on GitHub, read {formatRelative(view.sync.lastSyncedAt)}.<span className="max-sm:hidden"> Organizing here changes nothing on GitHub.</span>
+              </>
+            )
             : "The organization's GitHub repositories, sorted into git projects. Organizing here changes nothing on GitHub."
         }
         actions={
           <>
+            {/* Phones: one row, with the two lesser actions as icons. */}
+            <span className="order-last flex gap-2 sm:hidden">
+              {superadmin ? <IconButton icon={UserCog} label="Choose who has access" onClick={() => setDialog({ type: "access" })} /> : null}
+              {view?.sync.configured ? (
+                <IconButton className={cx(refreshing.busy && "[&_svg]:animate-spin")} icon={RefreshCw} label={refreshing.busy ? "Refreshing the list" : "Refresh the list"} disabled={refreshing.busy} onClick={() => void refreshNow()} />
+              ) : null}
+            </span>
             {superadmin ? (
-              <Button icon={UserCog} onClick={() => setDialog({ type: "access" })}>
+              <Button className="max-sm:hidden" icon={UserCog} onClick={() => setDialog({ type: "access" })}>
                 Access
               </Button>
             ) : null}
             {view?.sync.configured ? (
-              <Button icon={RefreshCw} busy={refreshing.busy} busyLabel="Refreshing..." onClick={() => void refreshNow()}>
+              <Button className="max-sm:hidden" icon={RefreshCw} busy={refreshing.busy} busyLabel="Refreshing..." onClick={() => void refreshNow()}>
                 Refresh
               </Button>
             ) : null}
@@ -190,17 +201,21 @@ function Organizer() {
 
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6">
             <ShelfRail view={view} shelf={shelf} onShelf={setShelf} onDrop={(ids, id) => void move(ids, id)} />
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className={cx("flex min-w-0 flex-col gap-4", chosen.length > 0 && "max-md:pb-20")}>
               <Filters view={view} filters={filters} onChange={setFilters} />
+              {/* Phones: above the tab bar, in reach of the thumb. At the top it slid under the toolbar. */}
               {chosen.length > 0 ? (
-                <div role="region" aria-label="Selected repositories" className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-card border border-solid border-separator bg-surface p-2 pl-4 shadow-card">
+                <div role="region" aria-label="Selected repositories" className="sticky top-2 z-10 flex flex-wrap max-md:fixed max-md:inset-x-4 max-md:top-auto max-md:bottom-[calc(--spacing(17)+env(safe-area-inset-bottom))] items-center gap-2 rounded-card border border-solid border-separator bg-surface p-2 pl-4 shadow-card">
                   <span className="type-ui mr-auto font-semibold" role="status">
                     {countWords(chosen.length)} selected
                   </span>
                   <Button size="sm" icon={FolderInput} onClick={() => setDialog({ type: "move", ids: [...chosenIds] })}>
                     Move to...
                   </Button>
-                  <Button size="sm" variant="ghost" icon={X} onClick={() => setSelected(new Set())}>
+                  <span className="sm:hidden">
+                    <IconButton size="sm" icon={X} label="Clear selection" onClick={() => setSelected(new Set())} />
+                  </span>
+                  <Button className="max-sm:hidden" size="sm" variant="ghost" icon={X} onClick={() => setSelected(new Set())}>
                     Clear selection
                   </Button>
                 </div>
@@ -218,6 +233,7 @@ function Organizer() {
                   <ShelfSection
                     key={s.project?.id ?? "unsorted"}
                     section={s}
+                    tight={shelf === "all"}
                     onDrop={(ids) => void move(ids, s.project?.id ?? null)}
                     onEdit={(project) => setDialog({ type: "project", project })}
                     onArchive={(project) => void archive(project)}
@@ -267,7 +283,8 @@ function Organizer() {
   );
 }
 
-function ShelfSection({ section, onDrop, onEdit, onArchive, children }: { section: Section; onDrop: (ids: string[]) => void; onEdit: (p: GitProject) => void; onArchive: (p: GitProject) => void; children: React.ReactNode }) {
+/** `tight`: on phones an empty git project is one line, so the list is not a stack of empty boxes. */
+function ShelfSection({ section, tight, onDrop, onEdit, onArchive, children }: { section: Section; tight: boolean; onDrop: (ids: string[]) => void; onEdit: (p: GitProject) => void; onArchive: (p: GitProject) => void; children: React.ReactNode }) {
   const { project, repositories } = section;
   const drop = useRepositoryDrop(onDrop);
   const name = project?.name ?? "Unsorted";
@@ -277,7 +294,7 @@ function ShelfSection({ section, onDrop, onEdit, onArchive, children }: { sectio
       {...drop.props}
       className={cx("overflow-hidden rounded-card border border-solid bg-surface shadow-card", drop.over ? "border-accent" : "border-separator")}
     >
-      <header className="flex items-center gap-3 border-0 border-b border-solid border-separator bg-surface-raised px-4 py-3">
+      <header className={cx("flex items-center gap-3 border-0 border-b border-solid border-separator bg-surface-raised px-4 py-3 max-sm:py-2", tight && repositories.length === 0 && "max-sm:border-b-0")}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 className="type-ui m-0 flex flex-wrap items-center gap-x-2 text-text">
             <span className="font-semibold">{name}</span>
@@ -304,7 +321,16 @@ function ShelfSection({ section, onDrop, onEdit, onArchive, children }: { sectio
         ) : null}
       </header>
       {repositories.length === 0 ? (
-        <p className="bb-muted m-0 px-4 py-6 text-center">{project ? "No repositories yet. Drag some here, or select some and choose Move to." : "Every repository is in a git project."}</p>
+        <p className={cx("bb-muted m-0 px-4 py-6 text-center", tight && "max-sm:hidden")}>
+          {project ? (
+            <>
+              No repositories yet. <span className="pointer-coarse:hidden">Drag some here, or select some and choose Move to.</span>
+              <span className="hidden pointer-coarse:inline">Select some in All repositories, then choose Move to.</span>
+            </>
+          ) : (
+            "Every repository is in a git project."
+          )}
+        </p>
       ) : (
         <ul className="m-0 list-none p-0">{children}</ul>
       )}
@@ -316,34 +342,47 @@ function Filters({ view, filters, onChange }: { view: GitOrganizerView; filters:
   const languages = [...new Set(view.repositories.flatMap((r) => r.language ?? []))].sort();
   const pick = <K extends keyof RepositoryFilters>(key: K, value: string) => onChange({ ...filters, [key]: value as RepositoryFilters[K] });
   const entries = (labels: Record<string, string>) => Object.entries(labels).map(([value, text]) => ({ value, label: text }));
+  const choices = [
+    { key: "environment", label: "Environment", placeholder: "Any environment", options: [...entries(ENVIRONMENT_LABEL), { value: "none", label: "No environment" }] },
+    { key: "version", label: "Version", placeholder: "Any version", options: [...entries(VERSION_LABEL), { value: "none", label: "No version" }] },
+    { key: "language", label: "Language", placeholder: "Any language", options: languages.map((l) => ({ value: l, label: l })) },
+    {
+      key: "state",
+      label: "State on GitHub",
+      placeholder: "Any state",
+      options: [
+        { value: "active", label: "Active" },
+        { value: "archived", label: "Archived on GitHub" },
+        { value: "missing", label: "Not found on GitHub" },
+      ],
+    },
+    {
+      key: "sort",
+      label: "Sort by",
+      placeholder: undefined,
+      options: [
+        { value: "pushed", label: "Last push first" },
+        { value: "name", label: "Name, A to Z" },
+      ],
+    },
+  ] as const;
   return (
-    <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-3 2xl:grid-cols-5">
-      <div className="col-span-full min-w-0">
-        <SearchField label="Search repositories" placeholder="Search repositories" value={filters.search} onValueChange={(v) => pick("search", v)} />
+    <div className="grid items-center gap-2 sm:grid-cols-3 2xl:grid-cols-5">
+      <div className="col-span-full flex min-w-0 items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <SearchField label="Search repositories" placeholder="Search repositories" value={filters.search} onValueChange={(v) => pick("search", v)} />
+        </div>
+        <FilterSheet activeCount={activeFilters(filters)} onClear={() => onChange({ ...NO_FILTERS, search: filters.search, sort: filters.sort })}>
+          {choices.map((c) => (
+            <Select key={c.key} label={c.label} placeholder={c.placeholder} value={filters[c.key]} onChange={(e) => pick(c.key, e.target.value)} options={[...c.options]} />
+          ))}
+        </FilterSheet>
       </div>
-      <SelectControl aria-label="Environment" placeholder="Any environment" value={filters.environment} onChange={(e) => pick("environment", e.target.value)} options={[...entries(ENVIRONMENT_LABEL), { value: "none", label: "No environment" }]} />
-      <SelectControl aria-label="Version" placeholder="Any version" value={filters.version} onChange={(e) => pick("version", e.target.value)} options={[...entries(VERSION_LABEL), { value: "none", label: "No version" }]} />
-      <SelectControl aria-label="Language" placeholder="Any language" value={filters.language} onChange={(e) => pick("language", e.target.value)} options={languages.map((l) => ({ value: l, label: l }))} />
-      <SelectControl
-        aria-label="State on GitHub"
-        placeholder="Any state"
-        value={filters.state}
-        onChange={(e) => pick("state", e.target.value)}
-        options={[
-          { value: "active", label: "Active" },
-          { value: "archived", label: "Archived on GitHub" },
-          { value: "missing", label: "Not found on GitHub" },
-        ]}
-      />
-      <SelectControl
-        aria-label="Sort by"
-        value={filters.sort}
-        onChange={(e) => pick("sort", e.target.value)}
-        options={[
-          { value: "pushed", label: "Last push first" },
-          { value: "name", label: "Name, A to Z" },
-        ]}
-      />
+      <div className="hidden sm:contents">
+        {choices.map((c) => (
+          <SelectControl key={c.key} aria-label={c.label} placeholder={c.placeholder} value={filters[c.key]} onChange={(e) => pick(c.key, e.target.value)} options={[...c.options]} />
+        ))}
+      </div>
     </div>
   );
 }

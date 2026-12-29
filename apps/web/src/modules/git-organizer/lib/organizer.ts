@@ -1,6 +1,6 @@
 import type { GitEnvironment, GitOrganizerView, GitProject, GitRepository, GitSyncProblem, GitVersion } from "@big-brain/types";
 
-export const ENVIRONMENT_LABEL: Record<GitEnvironment, string> = { production: "Production", staging: "Staging", development: "Development" };
+export const ENVIRONMENT_LABEL: Record<GitEnvironment, string> = { production: "Production", development: "Dev" };
 export const VERSION_LABEL: Record<GitVersion, string> = { current: "Current", old: "Old version" };
 
 export const SYNC_PROBLEM: Record<GitSyncProblem, string> = {
@@ -28,6 +28,11 @@ export const NO_FILTERS: RepositoryFilters = { search: "", environment: "", vers
 /** Sorting is not a filter: it hides nothing. */
 export function isFiltering(f: RepositoryFilters): boolean {
   return Boolean(f.search.trim() || f.environment || f.version || f.language || f.state);
+}
+
+/** How many of the choices in the Filters sheet are on. The search box shows its own words. */
+export function activeFilters(f: RepositoryFilters): number {
+  return [f.environment, f.version, f.language, f.state].filter(Boolean).length;
 }
 
 const labelMatches = (value: string | null, wanted: string) => !wanted || (wanted === "none" ? value === null : value === wanted);
