@@ -84,4 +84,6 @@ export const CORPUS: readonly Sample[] = [
   ["mixed document", "# Plan\n\nIntro with **bold** and a [link](https://example.com).\n\n- [ ] one\n- [x] two\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```sh\nls -la\n```\n\n> note\n\n---\n\nEnd.", "# Plan\n\nIntro with **bold** and a [link](https://example.com).\n\n- [ ] one\n- [x] two\n\n| A   | B   |\n| --- | --- |\n| 1   | 2   |\n\n```sh\nls -la\n```\n\n> note\n\n---\n\nEnd."],
   ["Sprint demo note", LONG_NOTE_BODY.trimEnd(), LONG_NOTE_BODY.trimEnd().replace(SPRINT_TABLE, SPRINT_TABLE_PADDED)],
   ["Staging demo note", SHORT_NOTE_BODY],
+  ["stored pictures on their own lines", "Text\n\n![a](bb-file:fil_1)\n\n![b](bb-file:fil_2)\n\n- item\n\nEnd"],
+  ["web pictures on their own lines", "![a](https://x.y/a.png)\n\n![b](https://x.y/b.png)"],
 ];

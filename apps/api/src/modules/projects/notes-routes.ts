@@ -1,5 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
 import type { AuditAction, AuditTargetType, ActivityKind, ProjectNoteVersion } from "@big-brain/types";
+import { noteImageIds } from "@big-brain/shared";
 import { createProjectNoteBody, restoreNoteVersionBody, updateProjectNoteBody } from "@big-brain/validation";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -60,6 +61,23 @@ const activity = (db: Db, access: ProjectAccess, actorId: string, now: number, s
 
 function historyRow(db: Db, row: NoteRow, editedBy: string, now: number, kind: "created" | "edited" | "restored"): BatchItem<"sqlite"> {
   return db.insert(schema.projectNoteHistory).values({ id: newId("nhi", now), noteId: row.id, version: row.version, title: row.title, body: row.body, editedBy, editedAt: now, kind });
+}
+
+/**
+ * Ties the pictures named in the text to the note, so its readers may see them. Only the saver's own confirmed
+ * uploads count: naming someone else's file id in a note never opens that file.
+ */
+function imageRows(db: Db, noteId: string, body: string, viewerId: string, now: number): BatchItem<"sqlite">[] {
+  const ids = noteImageIds(body);
+  if (ids.length === 0) return [];
+  return [
+    db
+      .insert(schema.projectNoteImages)
+      .select(
+        sql`select ${noteId}, f.id, ${viewerId}, ${now} from files f where f.owner_module = 'note' and f.uploaded_by = ${viewerId} and f.confirmed_at is not null and f.id in (select value from json_each(${JSON.stringify(ids)}))`,
+      )
+      .onConflictDoNothing(),
+  ];
 }
 
 /**
@@ -127,7 +145,7 @@ routes.post("/v1/projects/:id/notes", async (c) => {
     deletedAt: null,
     deletedBy: null,
   };
-  await runBatch(db, [db.insert(schema.projectNotes).values(row), historyRow(db, row, viewer.id, now, "created"), ...activity(db, access, viewer.id, now, `added the note "${row.title}" to Notes`)]);
+  await runBatch(db, [db.insert(schema.projectNotes).values(row), historyRow(db, row, viewer.id, now, "created"), ...imageRows(db, row.id, row.body, viewer.id, now), ...activity(db, access, viewer.id, now, `added the note "${row.title}" to Notes`)]);
   // A note only some people may see is not announced: its title would show to the whole channel.
   if (row.visibleTo === null) await projectActivity(c, viewer, access.projectId, `added the note "${row.title}" to Notes`);
   return respond(c, access, row, 201);
@@ -190,6 +208,7 @@ routes.patch("/v1/projects/:id/notes/:noteId", async (c) => {
       items.push(historyRow(db, next, viewer.id, now, "edited"), ...activity(db, access, viewer.id, now, `edited the note "${next.title}"`));
     }
   }
+  if (next.body !== note.body) items.push(...imageRows(db, note.id, next.body, viewer.id, now));
   if (pinChange) items.push(...activity(db, access, viewer.id, now, `${next.pinned ? "pinned" : "unpinned"} the note "${next.title}"`));
   if (shareChange) {
     items.push(...activity(db, access, viewer.id, now, `${next.editableByOthers ? "allowed others to edit" : "made view only"} the note "${next.title}"`));

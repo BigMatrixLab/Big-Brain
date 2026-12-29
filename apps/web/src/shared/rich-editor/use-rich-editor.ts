@@ -3,6 +3,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEditor } from "@tiptap/react";
 import { useMemo, useRef } from "react";
+import { droppedImages, pastedImages } from "@/shared/files/images";
 import { createExtensions, type RichEditorMode } from "./extensions";
 import { clipboardToMarkdown, isSafeLink, plainToContent, toMarkdown } from "./markdown-bridge";
 
@@ -15,6 +16,8 @@ export interface UseRichEditorOptions {
   autoFocus: boolean;
   onChange: (markdown: string) => void;
   onLinkShortcut: () => void;
+  /** Takes pasted and dropped pictures. `at` is where in the text they were dropped. */
+  onImages?: (files: File[], at?: number) => void;
 }
 
 /** Sets up the editor: note extension set, Markdown in and out, paste handling, link opening. */
@@ -67,7 +70,13 @@ export function useRichEditor(options: UseRichEditorOptions): Editor | null {
       handlePaste: (_view, event) => {
         const instance = editorRef.current;
         const data = event.clipboardData;
-        if (!instance || !data || instance.isActive("codeBlock")) return false;
+        if (!instance || !data) return false;
+        const images = latest.current.onImages ? pastedImages(data) : [];
+        if (images.length) {
+          latest.current.onImages?.(images);
+          return true;
+        }
+        if (instance.isActive("codeBlock")) return false;
         const { kind, markdown } = clipboardToMarkdown({ text: data.getData("text/plain"), html: data.getData("text/html") || undefined });
         if (kind === "plain") {
           // Plain prose, or HTML with no real formatting: paste the text and drop any hidden HTML.
@@ -75,6 +84,13 @@ export function useRichEditor(options: UseRichEditorOptions): Editor | null {
           return instance.commands.insertContent(plainToContent(markdown));
         }
         return instance.commands.insertContent(markdown, { contentType: "markdown" });
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const images = moved || !latest.current.onImages ? [] : droppedImages(event.dataTransfer);
+        if (images.length === 0) return false;
+        event.preventDefault();
+        latest.current.onImages?.(images, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos);
+        return true;
       },
     },
     onCreate: ({ editor: created }) => {

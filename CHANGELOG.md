@@ -3,6 +3,8 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Add a card: pictures can be added in the form, by button, paste or drop. They upload when the card is added.
+- Project notes: pictures go in the text, by the Add image button, paste or drop. Only people who can read the note can see them, so a locked note's pictures stay locked too.
 - Dropdowns: a long choice ends in "..." before the arrow instead of running into it.
 - Git Organizer on phones: the list picker and New git project share one row, and Refresh and Access sit beside the title.
 - Phones: Settings has its own tab at the bottom. The Log Book moved into More.

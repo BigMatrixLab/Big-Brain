@@ -1,6 +1,7 @@
 import type { CreateProjectNoteInput, ProjectNote, ProjectNoteSummary, ProjectNoteVersion, UpdateProjectNoteInput } from "@big-brain/types";
 import { createProjectNoteBody, restoreNoteVersionBody, updateProjectNoteBody } from "@big-brain/validation";
 import { ApiError } from "../errors";
+import { rememberBlob } from "../mock/blobs";
 import { hoursFromNow, people, personRef } from "../mock/fixtures";
 import { conflict, hasLevel, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, viewer } from "../mock/transport";
 import type { ProjectNotesApi } from "./project-notes";
@@ -239,6 +240,7 @@ export function mockProjectNotes(): ProjectNotesApi {
           .map((v): ProjectNoteVersion => ({ version: v.version, title: v.title, body: v.body, editedBy: personRef(v.editedById), editedAt: v.editedAt, kind: v.kind }))
           .sort((a, b) => b.version - a.version);
       }),
+    uploadImage: (file) => mockWrite(() => rememberBlob(file)),
     restoreVersion: (projectId, noteId, input) =>
       mockWrite(() => {
         const n = findNote(projectId, noteId);

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { ArrowLeft } from "lucide-react";
 import type { PersonRef, ProjectNote } from "@big-brain/types";
 import { Button, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useViewer } from "@/shared/session/viewer";
 import { LazyRichEditor } from "@/shared/rich-editor/rich-editor.lazy";
+import type { RichEditorApi } from "@/shared/rich-editor/rich-editor";
 import { AutosaveStatus, ConflictAlert, RestoreAlert } from "./autosave-status";
 import { readDraft, shouldOfferRestore, type KeptDraft } from "./draft-keep";
 import { LockControl } from "./note-lock";
@@ -24,13 +25,15 @@ export interface EditorProps {
   onDone: (noteId: string | null) => void;
   /** The tab calls this before leaving (another note, back); false means something is still unsaved. */
   flushRef: MutableRefObject<(() => Promise<boolean>) | null>;
+  /** The tab hands over pictures dropped outside the text. */
+  imagesRef: MutableRefObject<((files: File[]) => void) | null>;
   /** Phones and tablets: back to the list (the tab saves first). */
   onBack?: () => void;
   /** Members of the project, for choosing who can see a locked note. */
   people?: PersonRef[];
 }
 
-export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef, onBack, people = [] }: EditorProps) {
+export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef, imagesRef, onBack, people = [] }: EditorProps) {
   const { toast } = useToast();
   const startTitle = note?.title ?? draft?.title ?? "";
   const startBody = note?.body ?? draft?.body ?? "";
@@ -47,7 +50,7 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
     return api.projects.notes.update(projectId, id, { visibleTo, expectedVersion: current.version });
   };
   const bodyRef = useRef(startBody);
-  const editorApi = useRef<{ focus: () => void } | null>(null);
+  const editorApi = useRef<RichEditorApi | null>(null);
 
   const autosave = useAutosave({
     projectId,
@@ -65,7 +68,12 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
         });
     },
   });
-  const { status, change, flush } = autosave;
+  const { status, change, flush: save } = autosave;
+  // A picture still uploading is not in the text yet: wait for it before the last save.
+  const flush = useCallback(async () => {
+    await editorApi.current?.settled();
+    return save();
+  }, [save]);
 
   // A pasted or dropped draft is not on the server yet: it saves with the first autosave.
   useEffect(() => {
@@ -79,6 +87,13 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
       flushRef.current = null;
     };
   }, [flush, flushRef]);
+
+  useEffect(() => {
+    imagesRef.current = (files) => editorApi.current?.addImages(files);
+    return () => {
+      imagesRef.current = null;
+    };
+  }, [imagesRef]);
 
   const [kept, setKept] = useState<KeptDraft | null>(() => {
     if (!note && draft) return null;
@@ -126,7 +141,7 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
   function onKeyDown(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
-      void flush();
+      void save();
     } else if (e.key === "Escape" && !e.defaultPrevented && !(e.target instanceof HTMLElement && e.target.closest('[role="menu"], [role="dialog"], [role="listbox"]'))) {
       e.preventDefault();
       void done();
@@ -134,7 +149,7 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
   }
 
   return (
-    <div className="bb-notes__page" onKeyDown={onKeyDown} onBlur={() => void flush()}>
+    <div className="bb-notes__page" onKeyDown={onKeyDown} onBlur={() => void save()}>
       {/* Stays at the top while the note scrolls: who can edit, the save status, and Done. */}
       <div className="bb-notes__bar">
         {onBack ? (
@@ -213,6 +228,7 @@ export function NoteEditor({ projectId, note, draft, onCreated, onDone, flushRef
         label="Note text"
         placeholder="Write your note. Paste Markdown or text from the web and it keeps its formatting."
         mode="note"
+        uploadImage={(file) => api.projects.notes.uploadImage(file)}
         initialMarkdown={seed.md}
         resetKey={seed.key}
         autoFocus={Boolean(draft) && !note}

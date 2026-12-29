@@ -7,6 +7,7 @@ import type { Project, ProjectNote } from "@big-brain/types";
 import { Alert, Button, cx, EmptyState, IconButton, Panel, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { droppedImages } from "@/shared/files/images";
 import { NoteEditor } from "./note-editor";
 import { NoteHistory } from "./note-history";
 import { NoteList } from "./note-list";
@@ -31,6 +32,7 @@ export function NotesTab({ project }: { project: Project }) {
 
   const [editing, setEditing] = useState<Editing>(null);
   const flushRef = useRef<(() => Promise<boolean>) | null>(null);
+  const imagesRef = useRef<((files: File[]) => void) | null>(null);
   const newCount = useRef(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [history, setHistory] = useState<ProjectNote | null>(null);
@@ -95,8 +97,15 @@ export function NotesTab({ project }: { project: Project }) {
 
   const onDrop = (e: DragEvent) => {
     setDragging(false);
-    if (!canCreate) return;
+    // The editor took it: pictures dropped on the text go where they were dropped.
+    if (!canCreate || e.defaultPrevented) return;
     e.preventDefault();
+    const images = droppedImages(e.dataTransfer);
+    if (images.length) {
+      if (imagesRef.current) imagesRef.current(images);
+      else setFileError("Open a note to edit it, or start a new one, then drop the image.");
+      return;
+    }
     const file = e.dataTransfer.files[0];
     if (file) void importFile(file);
   };
@@ -148,6 +157,7 @@ export function NotesTab({ project }: { project: Project }) {
   const newNote = () => void guarded(() => { startNew(); select(null); });
   // The empty list offers New note and Import itself; otherwise they sit in the header, also while loading or after an error.
   const headerActions = canCreate && !(notes.status === "ready" && notes.data.length === 0);
+  const dropHint = editing ? "Drop an image to add it to this note, or a .md or .txt file to start another." : "Drop a .md or .txt file to start a note.";
   const showDetail = Boolean(editing || selectedId);
   const unknownNote = selectedId && notes.status === "ready" && !notes.data.some((n) => n.id === selectedId) ? selectedId : null;
 
@@ -180,10 +190,10 @@ export function NotesTab({ project }: { project: Project }) {
             <span className="bb-notes__dropicon">
               <Upload className="bb-ico" />
             </span>
-            <p className="type-ui m-0">Drop a .md or .txt file to start a note.</p>
+            <p className="type-ui m-0 px-4 text-center">{dropHint}</p>
           </div>
         ) : null}
-        {dragging ? <p className="sr-only" role="status">Drop a .md or .txt file to start a note.</p> : null}
+        {dragging ? <p className="sr-only" role="status">{dropHint}</p> : null}
 
         <NoteList
           className={showDetail ? "hidden lg:flex" : undefined}
@@ -206,6 +216,7 @@ export function NotesTab({ project }: { project: Project }) {
               onDone={afterDone}
               onBack={() => void guarded(() => { setEditing(null); notes.reload(); })}
               flushRef={flushRef}
+              imagesRef={imagesRef}
               people={project.members.map((m) => m.person)}
             />
           ) : selectedId && !unknownNote ? (

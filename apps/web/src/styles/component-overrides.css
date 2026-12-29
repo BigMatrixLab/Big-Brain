@@ -2782,3 +2782,15 @@ the card itself stays the width of the page. Phones too: the rows stay table row
    speaking. Muted darkens it (not fades it, which would make it see-through again). */
 .bb-vc-bubble__orb { position: absolute; left: 50%; top: 50%; display: block; width: 164%; height: 164%; transform: translate(-50%, -50%); pointer-events: none; }
 .bb-vc-bubble.is-muted .bb-vc-bubble__orb { filter: brightness(0.55) saturate(0.6); }
+
+/* Stored pictures in notes: the reader's box while the link loads, the press-to-enlarge button, and the editor's own img. */
+.bb-mdoc__imgbox { display: block; margin: 0 0 12px; }
+.bb-mdoc__imgbox .bb-mdoc__img { margin: 0; }
+.bb-mdoc__imgopen { display: block; max-width: 100%; padding: 0; border: 0; border-radius: var(--radius-md); background: none; cursor: zoom-in; }
+.bb-mdoc__imgopen:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.bb-mdoc__imgwait { display: grid; place-items: center; min-height: 160px; padding: 12px; border: 1px solid var(--separator); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-muted); font-size: 13px; }
+.bb-mdoc__imgwait[data-failed] { min-height: 0; }
+.bb-rich__content img[data-loading] { width: 100%; height: 160px; background: var(--surface-sunken); }
+.bb-rich__content img[data-failed] { padding: 12px; border: 1px solid var(--separator); color: var(--text-muted); }
+.bb-rich__status { margin: 0; padding: 6px 12px; border-top: 1px solid var(--separator); font-size: 13px; }
+.bb-rich__status:not([data-shown]) { padding: 0; border: 0; }

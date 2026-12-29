@@ -127,4 +127,56 @@ describe("RichEditor", () => {
     expect(host!.querySelector('[role="toolbar"]')).toBeNull();
     expect(surface().getAttribute("contenteditable")).toBe("false");
   });
+
+  describe("pictures", () => {
+    const png = (name = "Login [v2].png") => new File(["x"], name, { type: "image/png" });
+    const settle = (api: RichEditorApi) => act(async () => void (await api.settled()));
+
+    it("has no Add image button unless the caller stores pictures", async () => {
+      await mount();
+      expect(host!.querySelector('[aria-label="Add image"]')).toBeNull();
+    });
+
+    it("puts uploaded pictures in the text in order, and keeps them through a reload", async () => {
+      let n = 0;
+      const { api, onChange } = await mount({ initialMarkdown: "Before", uploadImage: async () => `fil_${++n}` });
+      expect(host!.querySelector('[aria-label="Add image"]')).not.toBeNull();
+      act(() => api().addImages([png(), png("b.png")]));
+      await settle(api());
+      const md = api().getMarkdown();
+      expect(md.indexOf("![Login v2](bb-file:fil_1)")).toBeGreaterThanOrEqual(0);
+      expect(md.indexOf("![b](bb-file:fil_2)")).toBeGreaterThan(md.indexOf("fil_1"));
+      expect(onChange).toHaveBeenLastCalledWith(md);
+      act(() => api().setMarkdown(md));
+      expect(api().getMarkdown()).toBe(md);
+      expect(host!.querySelectorAll(".ProseMirror img[alt]").length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("says why a picture was not added and leaves the text alone", async () => {
+      const upload = vi.fn(async () => Promise.reject(new Error("You are offline.")));
+      const { api } = await mount({ initialMarkdown: "Text", uploadImage: upload });
+      act(() => api().addImages([new File(["x"], "a.svg", { type: "image/svg+xml" })]));
+      expect(host!.querySelector('[role="alert"]')?.textContent).toContain("Use a PNG, JPG, WebP or GIF image.");
+      expect(upload).not.toHaveBeenCalled();
+      act(() => api().addImages([png("a.png")]));
+      await settle(api());
+      expect(host!.querySelector('[role="alert"]')?.textContent).toBe("a.png was not added. You are offline.");
+      expect(api().getMarkdown()).toBe("Text");
+    });
+
+    it("puts a picture under the sentence it was added in, and the text goes on after it", async () => {
+      const { api } = await mount({ initialMarkdown: "One line\n\nLast", uploadImage: async () => "fil_1" });
+      act(() => api().addImages([png("a.png"), png("b.png")])); // The caret is in the first line.
+      await settle(api());
+      expect(api().getMarkdown()).toBe("One line\n\n![a](bb-file:fil_1)\n\n![b](bb-file:fil_1)\n\nLast");
+    });
+
+    it("puts a picture under a code block, not in it", async () => {
+      const { api } = await mount({ initialMarkdown: "```\ncode\n```", autoFocus: true, uploadImage: async () => "fil_1" });
+      act(() => api().focus());
+      act(() => api().addImages([png("a.png")]));
+      await settle(api());
+      expect(api().getMarkdown()).toBe("```\ncode\n```\n\n![a](bb-file:fil_1)");
+    });
+  });
 });

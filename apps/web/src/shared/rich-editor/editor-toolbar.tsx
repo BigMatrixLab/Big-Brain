@@ -6,6 +6,7 @@ import {
   Bold,
   ChevronDown,
   Code,
+  Image as ImageIcon,
   ListOrdered,
   Italic,
   Table2,
@@ -34,6 +35,8 @@ export interface EditorToolbarProps {
   linkOpen: boolean;
   onToggleSource: () => void;
   onToggleLink: () => void;
+  /** Opens the picture picker. Left out where the text cannot hold pictures. */
+  onAddImage?: () => void;
 }
 
 /** "Mod" is Control or Command; aria-keyshortcuts lists both. */
@@ -69,7 +72,7 @@ function useToolbarState(editor: Editor) {
 }
 
 /** Fixed formatting row. Arrow keys move between buttons (one tab stop); it wraps on narrow screens. */
-export function EditorToolbar({ editor, sourceMode, linkOpen, onToggleSource, onToggleLink }: EditorToolbarProps) {
+export function EditorToolbar({ editor, sourceMode, linkOpen, onToggleSource, onToggleLink, onAddImage }: EditorToolbarProps) {
   const s = useToolbarState(editor);
   const root = useRef<HTMLDivElement>(null);
   const off = sourceMode;
@@ -153,6 +156,7 @@ export function EditorToolbar({ editor, sourceMode, linkOpen, onToggleSource, on
       {tool("Code block", ScrollText, s.codeBlock, ["Mod", "Alt", "C"], () => chain().toggleCodeBlock().run())}
       {sep}
       {tool("Link", LinkIcon, s.link || linkOpen, ["Mod", "K"], onToggleLink)}
+      {onAddImage ? tool("Add image", ImageIcon, false, undefined, onAddImage) : null}
       {s.table && !off ? (
         <TableMenu editor={editor} />
       ) : (

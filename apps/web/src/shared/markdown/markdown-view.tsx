@@ -2,8 +2,10 @@
 
 import { Check, Copy } from "lucide-react";
 import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react";
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { noteImageFileId } from "@big-brain/shared";
+import { StoredImage } from "@/shared/files/stored-image";
 import { outlineEntries } from "./markdown-outline";
 import { taskLines } from "./markdown-toggle";
 
@@ -12,6 +14,8 @@ export interface MarkdownViewProps {
   className?: string;
   /** When given, task checkboxes are enabled and call this with the 0-based task index in document order. */
   onToggleTask?: (taskIndex: number, checked: boolean) => void;
+  /** Opens a stored picture (a note's own) large. Without it the picture is not a button. */
+  onOpenImage?: (fileId: string, alt: string) => void;
 }
 
 interface HastNode {
@@ -25,6 +29,8 @@ interface HastNode {
 const SAFE_LINK = /^(https?:|mailto:)/i;
 const SAFE_IMAGE = /^https:\/\//i;
 const remarkPlugins = [remarkGfm];
+/** Keeps the addresses of stored pictures, which the library would drop as an unknown scheme. */
+const urlTransform = (url: string) => (noteImageFileId(url) ? url : defaultUrlTransform(url));
 /** The task index of the list item being rendered, so its checkbox knows which task it toggles. */
 const TaskIndexContext = createContext<number | undefined>(undefined);
 
@@ -72,7 +78,7 @@ function CodeBlock({ code, children }: { code: string; children: ReactNode }) {
 }
 
 /** GitHub-flavoured Markdown, rendered safely: raw HTML is shown as text and only http, https and mailto links work. */
-export function MarkdownView({ source, className, onToggleTask }: MarkdownViewProps) {
+export function MarkdownView({ source, className, onToggleTask, onOpenImage }: MarkdownViewProps) {
   const components = useMemo<Components>(() => {
     const headingIds = new Map(outlineEntries(source).map((e) => [e.line, e.id]));
     const taskIndexByLine = new Map(taskLines(source).map((line, i) => [line, i]));
@@ -91,6 +97,8 @@ export function MarkdownView({ source, className, onToggleTask }: MarkdownViewPr
       },
       img({ src, alt }) {
         const url = typeof src === "string" ? src : "";
+        const fileId = noteImageFileId(url);
+        if (fileId) return <StoredImage fileId={fileId} alt={alt || "Image"} onOpen={onOpenImage ? () => onOpenImage(fileId, alt || "Image") : undefined} />;
         if (!SAFE_IMAGE.test(url)) return <>{alt ?? ""}</>;
         // eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation (decision 0004)
         return <img src={url} alt={alt ?? ""} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="bb-mdoc__img" />;
@@ -117,11 +125,11 @@ export function MarkdownView({ source, className, onToggleTask }: MarkdownViewPr
         return type === "checkbox" ? <TaskCheckbox checked={Boolean(checked)} onToggleTask={onToggleTask} /> : null;
       },
     };
-  }, [source, onToggleTask]);
+  }, [source, onToggleTask, onOpenImage]);
 
   return (
     <div className={className ? `bb-mdoc ${className}` : "bb-mdoc"}>
-      <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
+      <ReactMarkdown remarkPlugins={remarkPlugins} urlTransform={urlTransform} components={components}>
         {source}
       </ReactMarkdown>
     </div>

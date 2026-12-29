@@ -1,4 +1,5 @@
 import type { CreateProjectNoteInput, ProjectNote, ProjectNoteSummary, ProjectNoteVersion, UpdateProjectNoteInput } from "@big-brain/types";
+import { uploadFile } from "../files";
 import type { Http } from "../http";
 
 export { mockProjectNotes, resetMockProjectNotes } from "./project-notes-mock";
@@ -16,6 +17,8 @@ export interface ProjectNotesApi {
   restore(projectId: string, noteId: string): Promise<ProjectNote>;
   /** Every saved version, newest first, for anyone who can read the note. */
   history(projectId: string, noteId: string): Promise<ProjectNoteVersion[]>;
+  /** Uploads a picture for a note and returns its file id. Name it in the note's text (`noteImageSrc`) and save: others see it from then on. */
+  uploadImage(file: File): Promise<string>;
   /** Saves an older version as a new one (kind "restored"). Needs `canEdit`. */
   restoreVersion(projectId: string, noteId: string, input: { version: number; expectedVersion: number }): Promise<ProjectNote>;
 }
@@ -36,6 +39,7 @@ export function httpProjectNotes(http: Http): ProjectNotesApi {
     },
     restore: (projectId, noteId) => http.post(`${one(projectId, noteId)}/restore`),
     history: (projectId, noteId) => items(http.get(`${one(projectId, noteId)}/history`)),
+    uploadImage: (file) => uploadFile(http, file, { name: file.name || "image", ownerModule: "note" }),
     restoreVersion: (projectId, noteId, input) => http.post(`${one(projectId, noteId)}/restore-version`, input),
   };
 }

@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { id } from "./columns";
 
 // A project's Notes tab (docs/01-product/project-notes-plan.md). The body is raw Markdown, rendered in the browser.
@@ -43,4 +43,20 @@ export const projectNoteHistory = sqliteTable(
     kind: text("kind").notNull().default("edited"),
   },
   (t) => [uniqueIndex("project_note_history_note_version_idx").on(t.noteId, t.version)],
+);
+
+/**
+ * The stored pictures in a note (decision 0024). Written with the save that first names a picture, and only for the
+ * person who uploaded it: whoever may read the note may then see the picture. A row stays when the picture is taken
+ * out of the text, so older versions still show it.
+ */
+export const projectNoteImages = sqliteTable(
+  "project_note_images",
+  {
+    noteId: text("note_id").notNull(),
+    fileId: text("file_id").notNull(),
+    addedBy: text("added_by").notNull(),
+    addedAt: integer("added_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.noteId, t.fileId] }), index("project_note_images_file_idx").on(t.fileId)],
 );

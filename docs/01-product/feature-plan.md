@@ -134,6 +134,7 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 
 - Boards, lists and cards with drag and drop
 - Card details: description, assignees, start and due dates, priority (Low, Medium or High: the top bar of the card on the board is tinted by it and names it; filter and list column too; labels are no longer shown), checklists, attachments, cover image, comments and activity history
+- Pictures: the Add a card form takes pictures (button, paste or drop; PNG, JPG, WebP or GIF, up to 25 MB each). They upload when the card is added and become its attachments. Project notes take pictures in the text the same way, up to 10 MB each; a note's pictures are visible only to people who can read the note.
 - Watching cards, filters, search, card and board templates
 - Archive and restore for cards, lists and boards
 

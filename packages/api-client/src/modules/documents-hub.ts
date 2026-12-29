@@ -390,6 +390,7 @@ export const MODULE_LABEL: Record<string, string> = {
   leave: "Leave attachments",
   person_file: "People's files",
   library_file: "Organisation files",
+  note: "Pictures in notes",
 };
 
 export function moduleLabel(module: string): string {

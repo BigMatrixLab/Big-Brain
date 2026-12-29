@@ -1,4 +1,5 @@
 import { schema, type Db } from "@big-brain/db";
+import { NOTE_IMAGE_MAX_BYTES, NOTE_IMAGE_TYPES } from "@big-brain/shared";
 import { CLIP_MAX_FILE_BYTES, CLIP_POSTER_MAX_BYTES } from "@big-brain/types";
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
@@ -46,6 +47,7 @@ export const FILE_LIMITS: Record<string, number> = {
   document: 10 * 1024 * 1024,
   leave: 10 * 1024 * 1024,
   person_file: 10 * 1024 * 1024,
+  note: NOTE_IMAGE_MAX_BYTES,
   library_file: 25 * 1024 * 1024,
   // Clips (docs/01-product/clips-plan.md).
   clip: CLIP_MAX_FILE_BYTES,
@@ -56,6 +58,7 @@ export const FILE_LIMITS: Record<string, number> = {
 export const FILE_TYPES: Record<string, string[]> = {
   clip: ["video/mp4"],
   clip_poster: ["image/jpeg", "image/webp"],
+  note: [...NOTE_IMAGE_TYPES],
 };
 
 const UPLOAD_TTL_MS = 10 * 60 * 1000;

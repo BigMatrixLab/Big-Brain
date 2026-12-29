@@ -8,7 +8,7 @@ import {
   exportPath,
   moduleLabel,
 } from "@big-brain/api-client/modules/documents-hub";
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { loadCategories } from "./hub";
 
 /*
@@ -34,9 +34,30 @@ export async function storageUsage(db: Db): Promise<StorageUsage> {
   };
 }
 
-/** Every stored file with a readable export path (Entity/Category/Title.ext). About six queries. */
+/**
+ * The pictures of notes everyone in a project may read. A locked note's pictures stay out of the export, like the note
+ * itself: it is for its author and the people they chose, not for Superadmins.
+ */
+async function openNoteImages(db: Db, fileId?: string): Promise<Set<string>> {
+  const { projectNoteImages: images, projectNotes: notes } = schema;
+  const rows = await db
+    .select({ fileId: images.fileId })
+    .from(images)
+    .innerJoin(notes, eq(notes.id, images.noteId))
+    .where(and(isNull(notes.visibleTo), fileId ? eq(images.fileId, fileId) : undefined))
+    .all();
+  return new Set(rows.map((r) => r.fileId));
+}
+
+/** Whether the export may hold this file: everything but the pictures of locked notes. */
+export async function isExportable(db: Db, file: { id: string; ownerModule: string }): Promise<boolean> {
+  return file.ownerModule !== "note" || (await openNoteImages(db, file.id)).has(file.id);
+}
+
+/** Every stored file with a readable export path (Entity/Category/Title.ext). About seven queries. Pictures of locked notes are left out. */
 export async function storedFiles(db: Db): Promise<StoredFile[]> {
-  const files = await db.select().from(schema.files).orderBy(desc(schema.files.createdAt)).all();
+  const [stored, openImages] = await Promise.all([db.select().from(schema.files).orderBy(desc(schema.files.createdAt)).all(), openNoteImages(db)]);
+  const files = stored.filter((f) => f.ownerModule !== "note" || openImages.has(f.id));
   const ids = files.map((f) => f.id);
   if (ids.length === 0) return [];
   const [library, people, categories, users, projects] = await Promise.all([

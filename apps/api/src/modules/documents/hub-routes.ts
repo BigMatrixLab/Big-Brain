@@ -42,7 +42,7 @@ import {
   updateHubItem,
 } from "./hub";
 import { approveDeletion, declineDeletion, deleteLibraryItem, listPendingDeletions, withdrawDeletion } from "./library-deletion";
-import { storageUsage, storedFiles } from "./storage";
+import { isExportable, storageUsage, storedFiles } from "./storage";
 // Registers the "document-expiry" job.
 import "./jobs";
 
@@ -272,10 +272,10 @@ hubRoutes.post("/v1/storage/export", async (c) => {
   return c.body(null, 204);
 });
 
-/** Download link for any stored file, for the export. */
+/** Download link for any stored file, for the export. Pictures of locked notes are not in it. */
 hubRoutes.get("/v1/storage/files/:id/url", async (c) => {
   requireLevel(c, "superadmin", SUPER_ONLY);
-  const file = await c.var.db.select({ id: schema.files.id }).from(schema.files).where(eq(schema.files.id, c.req.param("id"))).get();
-  if (!file) notFound("That file");
+  const file = await c.var.db.select({ id: schema.files.id, ownerModule: schema.files.ownerModule }).from(schema.files).where(eq(schema.files.id, c.req.param("id"))).get();
+  if (!file || !(await isExportable(c.var.db, file))) notFound("That file");
   return c.json(await downloadUrl(c, file.id));
 });

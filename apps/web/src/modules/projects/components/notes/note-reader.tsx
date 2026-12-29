@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, CircleAlert, Copy, Ellipsis, History, List, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
 import { formatDateTime, formatRelative } from "@big-brain/shared";
 import type { PersonRef, ProjectNote } from "@big-brain/types";
@@ -6,6 +6,8 @@ import { Avatar, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, 
 import { ApiError } from "@big-brain/api-client";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
+import { FilePreviewDrawer } from "@/shared/files/file-preview-drawer";
+import { useDownloadFile } from "@/shared/files/use-download-file";
 import { toggleTask } from "@/shared/markdown/markdown-toggle";
 import { outline } from "@/shared/markdown/markdown-outline";
 import { LazyMarkdownView } from "@/shared/markdown/markdown-view.lazy";
@@ -68,6 +70,9 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
   const viewerId = useViewer().viewer.id;
   const res = useResource(() => api.projects.notes.get(projectId, noteId), [projectId, noteId, refreshKey]);
   const saving = useRef(false);
+  const { download } = useDownloadFile();
+  const [viewing, setViewing] = useState<{ id: string; name: string } | null>(null);
+  const openImage = useCallback((id: string, name: string) => setViewing({ id, name }), []);
 
   if (res.status === "loading") {
     return (
@@ -199,9 +204,17 @@ export function NoteReader({ projectId, noteId, refreshKey, onBack, onEdit, onHi
         <TableOfContents source={shown} />
 
         <div className="bb-notes__text">
-          <LazyMarkdownView source={shown} onToggleTask={note.canEdit ? (i, c) => void tick(i, c) : undefined} />
+          <LazyMarkdownView source={shown} onToggleTask={note.canEdit ? (i, c) => void tick(i, c) : undefined} onOpenImage={openImage} />
         </div>
       </div>
+      <FilePreviewDrawer
+        open={viewing !== null}
+        onClose={() => setViewing(null)}
+        // Only pictures get into a note, so the kind is known without asking for the file's record.
+        file={viewing ? { ...viewing, mimeType: "image/png", sizeBytes: 0 } : null}
+        getUrl={() => api.files.url(viewing?.id ?? "")}
+        onDownload={() => (viewing ? download(viewing.id, viewing.name, () => api.files.url(viewing.id, { download: true })) : undefined)}
+      />
     </article>
   );
 }

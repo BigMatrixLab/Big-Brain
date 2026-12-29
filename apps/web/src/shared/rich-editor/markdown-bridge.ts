@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { noteImageFileId } from "@big-brain/shared";
 import { pasteToMarkdown } from "../markdown/html-to-markdown";
 
 /**
@@ -26,9 +27,9 @@ export function isSafeLink(url: string): boolean {
   return SAFE_LINK.test(url.trim());
 }
 
-/** Images only by https link. */
+/** Images by https link, and the note's own stored pictures. */
 export function isSafeImage(url: string): boolean {
-  return SAFE_IMAGE.test(url.trim());
+  return SAFE_IMAGE.test(url.trim()) || noteImageFileId(url) !== null;
 }
 
 /**

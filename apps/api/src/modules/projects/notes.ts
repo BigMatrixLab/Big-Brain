@@ -49,6 +49,7 @@ export function canEditNote(viewer: Viewer, access: ProjectAccess, note: Pick<No
 export function notePreview(markdown: string): string {
   const text = markdown
     .replace(/^\s*(```|~~~).*$/gm, " ")
+    .replace(/!\[[^\]]*\]\(bb-file:[^)]*\)/g, " ")
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/<[^>\n]+>/g, " ")

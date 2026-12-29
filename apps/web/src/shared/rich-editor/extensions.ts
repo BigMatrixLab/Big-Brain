@@ -1,4 +1,4 @@
-import { Extension, type AnyExtension } from "@tiptap/core";
+import { Extension, type AnyExtension, type Node } from "@tiptap/core";
 import { CodeBlock } from "@tiptap/extension-code-block";
 import { Image } from "@tiptap/extension-image";
 import { Link } from "@tiptap/extension-link";
@@ -7,6 +7,8 @@ import { Markdown } from "@tiptap/markdown";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { StarterKit } from "@tiptap/starter-kit";
+import { noteImageFileId } from "@big-brain/shared";
+import { loadImageUrl } from "@/shared/files/use-image-url";
 import { encodeText, isSafeImage, isSafeLink, type TextEncodingManager } from "./markdown-bridge";
 
 export type RichEditorMode = "note";
@@ -18,7 +20,7 @@ export interface ExtensionOptions {
   onLinkShortcut?: () => void;
 }
 
-/** Images by https link only; anything else is shown as its alt text. */
+/** Images by https link and stored pictures ("bb-file:"); anything else is shown as its alt text. */
 const SafeImage = Image.configure({ inline: true, allowBase64: false }).extend({
   parseMarkdown: (token, helpers) =>
     isSafeImage(String(token.href ?? ""))
@@ -28,6 +30,55 @@ const SafeImage = Image.configure({ inline: true, allowBase64: false }).extend({
     const src = typeof HTMLAttributes.src === "string" ? HTMLAttributes.src : "";
     if (!isSafeImage(src)) return ["span", {}, String(HTMLAttributes.alt ?? "")];
     return ["img", { ...HTMLAttributes, loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", class: "bb-mdoc__img" }];
+  },
+  // The text holds a stored picture's id; the editor shows it through a signed link fetched when it is drawn.
+  addNodeView() {
+    return ({ node, HTMLAttributes }) => {
+      const src = String(node.attrs.src ?? "");
+      const alt = String(node.attrs.alt ?? "");
+      const fileId = noteImageFileId(src);
+      const img = document.createElement("img");
+      img.className = "bb-mdoc__img";
+      img.alt = alt;
+      if (typeof HTMLAttributes.title === "string") img.title = HTMLAttributes.title;
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      if (!fileId) img.src = isSafeImage(src) ? src : "";
+      else {
+        img.dataset.loading = "";
+        loadImageUrl(fileId).then(
+          (url) => {
+            delete img.dataset.loading;
+            img.src = url;
+          },
+          () => {
+            delete img.dataset.loading;
+            img.dataset.failed = "";
+          },
+        );
+      }
+      return { dom: img };
+    };
+  },
+});
+
+/**
+ * The library takes a picture that is alone on its line out of its paragraph, as if pictures were blocks. Here they are
+ * inline, so two such lines would be read back as one. This keeps the paragraph.
+ */
+const NoteKit = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) => {
+      if (extension.name !== "paragraph") return extension;
+      const read = (extension as Node).config.parseMarkdown;
+      return (extension as Node).extend({
+        parseMarkdown: (token, helpers) => {
+          const tokens = token.tokens ?? [];
+          if (tokens.length === 1 && tokens[0]?.type === "image") return helpers.createNode("paragraph", undefined, helpers.parseInline(tokens));
+          return read ? read.call({ ...this, parent: undefined }, token, helpers) : helpers.createNode("paragraph", undefined, helpers.parseInline(tokens));
+        },
+      });
+    });
   },
 });
 
@@ -89,7 +140,7 @@ function shortcuts(onLinkShortcut?: () => void) {
 export function createExtensions({ mode, placeholder, onLinkShortcut }: ExtensionOptions): AnyExtension[] {
   void mode;
   return [
-    StarterKit.configure({
+    NoteKit.configure({
       underline: false,
       heading: { levels: [1, 2, 3, 4, 5, 6], HTMLAttributes: { class: "bb-mdoc__h" } },
       codeBlock: false,

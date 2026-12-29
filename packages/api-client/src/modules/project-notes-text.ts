@@ -4,6 +4,7 @@ const PREVIEW_MAX = 160;
 export function notePreview(markdown: string): string {
   const text = markdown
     .replace(/```[^\n]*\n?/g, " ")
+    .replace(/!\[[^\]]*\]\(bb-file:[^)]*\)/g, " ")
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")
