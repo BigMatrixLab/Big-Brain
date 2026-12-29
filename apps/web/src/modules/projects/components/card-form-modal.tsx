@@ -7,12 +7,14 @@ import { dhakaDayKey } from "@big-brain/shared";
 import { Alert, Avatar, Button, Chip, DateField, IconButton, Menu, Modal, Note, RoleName, SegmentedControl, Select, TextField } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { AiImproveButton } from "@/shared/ai/ai-improve-button";
+import { droppedImages, pastedImages } from "@/shared/files/images";
 import { LeaveWarning } from "@/shared/leave/leave-warning";
 import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { LazyRichEditor } from "@/shared/rich-editor/rich-editor.lazy";
 import type { RichEditorApi } from "@/shared/rich-editor/rich-editor";
 import { CARD_TITLE_MAX, cardCreateInput, cardDraft, cardUpdateInput, isEmptyUpdate, validateCardDraft, type CardDraft, type CardDraftErrors } from "../lib/card-form";
 import { PRIORITIES } from "../lib/priority";
+import { CardImagePicker, useCardImages } from "./card-image-picker";
 import { PriorityDot } from "./priority-dot";
 
 export interface CardFormModalProps {
@@ -47,6 +49,8 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
   const [formKey, setFormKey] = useState(0);
   const editorApi = useRef<RichEditorApi | null>(null);
   const [improving, setImproving] = useState(false);
+  // Only for a new card: once a card exists, its sheet uploads and shows its files.
+  const pictures = useCardImages();
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +59,7 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
     setSaveError(null);
     setBusy(false);
     setFormKey((k) => k + 1);
+    pictures.clear();
     // Only a new opening resets the form; board updates while it is open must not wipe what was typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, card, laneId]);
@@ -91,18 +96,28 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
     setSaveError(null);
     try {
       if (!card) {
-        const created = await api.projects.createCard(board.id, cardCreateInput(draft));
+        let saved: CardSummary | CardDetail = await api.projects.createCard(board.id, cardCreateInput(draft));
+        // From here the card is there with its title; say what is missing rather than leave the person guessing.
+        const problems: string[] = [];
         const rest = cardUpdateInput(draft, null);
-        if (isEmptyUpdate(rest)) {
-          onSaved(created, "added");
-          return;
+        if (!isEmptyUpdate(rest)) {
+          try {
+            saved = await api.projects.updateCard(saved.id, rest);
+          } catch (err) {
+            problems.push(err instanceof Error ? err.message : "Its other details were not saved.");
+          }
         }
-        try {
-          onSaved(await api.projects.updateCard(created.id, rest), "added");
-        } catch (err) {
-          // The card is there with its title; say what is missing rather than leave the person guessing.
-          onSaved(created, "added", err instanceof Error ? err.message : "Its other details were not saved.");
+        // One at a time, in the order they were chosen: that is the order the card shows them in.
+        const missed: string[] = [];
+        for (const file of pictures.images) {
+          try {
+            saved = await api.projects.addAttachment(saved.id, { name: file.name, sizeBytes: file.size, mimeType: file.type, file });
+          } catch {
+            missed.push(file.name);
+          }
         }
+        if (missed.length) problems.push(missed.length === 1 ? `The image ${missed[0]} was not uploaded.` : `${missed.length} images were not uploaded.`);
+        onSaved(saved, "added", problems.join(" ") || undefined);
         return;
       }
       if (draft.laneId !== card.laneId && !(await onMove(card.id, draft.laneId))) {
@@ -139,7 +154,7 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="solid" onClick={() => void submit()} busy={busy} busyLabel="Saving...">
+          <Button variant="solid" onClick={() => void submit()} busy={busy} busyLabel={!card && pictures.images.length ? "Adding images..." : "Saving..."}>
             {card ? "Save card" : "Add card"}
           </Button>
         </>
@@ -154,8 +169,26 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
           event.preventDefault();
           void submit();
         }}
+        // Before the description editor sees it: a pasted or dropped picture goes to Images, wherever the caret is.
+        onPasteCapture={(event) => {
+          const images = card ? [] : pastedImages(event.clipboardData);
+          if (images.length === 0 || busy) return;
+          event.preventDefault();
+          event.stopPropagation();
+          pictures.add(images);
+        }}
+        onDragOver={(event) => {
+          if (!card && event.dataTransfer.types.includes("Files")) event.preventDefault();
+        }}
+        onDropCapture={(event) => {
+          if (card || !event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const images = droppedImages(event.dataTransfer);
+          if (images.length && !busy) pictures.add(images);
+        }}
       >
-        {!card ? <Note size="body">Add the details now or later. Checklist items, files and comments go on the card once it is added.</Note> : null}
+        {!card ? <Note size="body">Add the details now or later. Checklist items, other files and comments go on the card once it is added.</Note> : null}
         <TextField
           label="Title"
           value={draft.title}
@@ -302,6 +335,7 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
             </p>
           ) : null}
         </div>
+        {!card ? <CardImagePicker {...pictures} disabled={busy} /> : null}
         <LeaveWarning lines={leave.lines} />
         {saveError ? (
           <Alert tone="danger" title={card ? "Could not save" : "Card not added"}>
