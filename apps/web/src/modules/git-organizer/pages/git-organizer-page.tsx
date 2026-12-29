@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { Archive, Ellipsis, FolderGit2, FolderInput, FolderKanban, ListFilter, Pencil, Plus, RefreshCw, SearchX, UserCog, X } from "lucide-react";
 import { formatRelative } from "@big-brain/shared";
 import type { GitOrganizerView, GitProject, GitRepository, GitRepositoryInput } from "@big-brain/types";
-import { Alert, Button, cx, EmptyState, FilterSheet, IconButton, LoadingRegion, Menu, SearchField, Select, SelectControl, Skeleton, useToast } from "@big-brain/ui";
+import { Alert, Button, cx, EmptyState, FilterSheet, IconButton, LoadingRegion, Menu, Pagination, SearchField, Select, SelectControl, Skeleton, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
 import { canUseGitOrganizerPage, routes } from "@/shared/nav/routes";
@@ -21,6 +21,8 @@ import { ShelfRail } from "../components/shelf-rail";
 import { startRepositoryDrag } from "../lib/drag";
 import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, VERSION_LABEL, type RepositoryFilters, type Shelf } from "../lib/organizer";
 import { similarNames, suggestName } from "../lib/similar-names";
+
+const PAGE_SIZES = [25, 50, 100] as const;
 
 /** The organization's GitHub repositories, filed into git projects. Nothing here changes GitHub. */
 export default function GitOrganizerPage() {
@@ -74,6 +76,18 @@ function Organizer() {
     const all = view ? filterRepositories(onShelf(view.repositories, shelf), filters) : [];
     return group ? all.filter((r) => group.ids.includes(r.id)) : all;
   }, [view, shelf, filters, group]);
+  // Another shelf, filter or group is another list, so it starts at its first page.
+  const [perPage, setPerPage] = useState(25);
+  const [paging, setPaging] = useState({ list: "", page: 1 });
+  const list = JSON.stringify([shelf, filters, picked, perPage]);
+  const page = Math.min(paging.list === list ? paging.page : 1, Math.max(1, Math.ceil(rows.length / perPage)));
+  const shown = rows.slice((page - 1) * perPage, page * perPage);
+  const table = useRef<HTMLDivElement>(null);
+  const goToPage = (next: number) => {
+    setPaging({ list, page: next });
+    // Phones scroll the page, not the table: back to the top of the list.
+    if (table.current && table.current.getBoundingClientRect().top < 0) table.current.scrollIntoView({ block: "start" });
+  };
 
   const setView = (update: (v: GitOrganizerView) => GitOrganizerView) => organizer.setData(update);
   const replaceRepository = (next: GitRepository) => setView((v) => ({ ...v, repositories: v.repositories.map((r) => (r.id === next.id ? next : r)) }));
@@ -176,7 +190,7 @@ function Organizer() {
     setDialog({ type: "project", project: null, repositories });
   };
 
-  // Only what is on screen moves: a filter may have hidden some of what was selected.
+  // Only what the list holds moves, on any of its pages: a filter may have hidden some of what was selected.
   const chosen = rows.filter((r) => selected.has(r.id));
   const chosenIds = new Set(chosen.map((r) => r.id));
   const quickName = view && chosen.length > 1 ? suggestName(chosen, view.organization) : "";
@@ -185,8 +199,17 @@ function Organizer() {
   const projectName = new Map(view?.projects.map((p) => [p.id, p.name]));
 
   const tick = (id: string, shift: boolean) => {
-    setSelected(tickRows(selected, rows.map((r) => r.id), id, lastTicked.current, shift));
+    setSelected(tickRows(selected, shown.map((r) => r.id), id, lastTicked.current, shift));
     lastTicked.current = id;
+  };
+  const pageTicked = shown.filter((r) => selected.has(r.id)).length;
+  const tickPage = () => {
+    const next = new Set(selected);
+    for (const r of shown) {
+      if (pageTicked === shown.length) next.delete(r.id);
+      else next.add(r.id);
+    }
+    setSelected(next);
   };
   const pickGroup = (key: string) => {
     const next = groups.find((g) => g.key === key);
@@ -199,7 +222,8 @@ function Organizer() {
   };
 
   return (
-    <>
+    // From lg up the page fills the window and only the table scrolls. A short window scrolls the page as well.
+    <div className="lg:flex lg:h-full lg:min-h-[620px] lg:flex-col">
       <PageHeader
         title="Git Organizer"
         description={
@@ -241,7 +265,7 @@ function Organizer() {
       ) : !view ? (
         <OrganizerSkeleton />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1">
           {!view.sync.configured ? (
             <Alert tone="attention" title="Not connected to GitHub yet">
               Set the GITHUB_TOKEN secret on the API Worker. The steps are in docs/12-deployment/git-organizer.md.
@@ -252,7 +276,7 @@ function Organizer() {
             </Alert>
           ) : null}
 
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-6">
+          <div className="grid grid-cols-1 items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[224px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6">
             <ShelfRail
               view={view}
               shelf={shelf}
@@ -261,11 +285,11 @@ function Organizer() {
               onDrop={(ids, id) => void move(ids, id)}
               onNew={(ids) => newProject(view.repositories.filter((r) => ids.includes(r.id)))}
             />
-            <section aria-label={project?.name ?? (shelf === "all" ? "All repositories" : "Unsorted")} className={cx("flex min-w-0 flex-col gap-3", chosen.length > 0 && "max-md:pb-32")}>
+            <section aria-label={project?.name ?? (shelf === "all" ? "All repositories" : "Unsorted")} className={cx("flex min-w-0 flex-col gap-3 lg:h-full lg:min-h-0", chosen.length > 0 && "max-md:pb-32")}>
               <ShelfHeading project={project} shelf={shelf} onEdit={(p) => setDialog({ type: "project", project: p, repositories: [] })} onArchive={(p) => void archive(p)} />
               <Filters view={view} filters={filters} onChange={setFilters} />
               {groups.length > 0 ? (
-                <div role="group" aria-label="Similar names" className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                <div role="group" aria-label="Similar names" className="-mx-4 flex shrink-0 items-center gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
                   <span className="bb-muted type-meta mr-1 shrink-0">Similar names</span>
                   {groups.map((g) => (
                     <button
@@ -287,61 +311,81 @@ function Organizer() {
               {rows.length === 0 ? (
                 <NoRows view={view} shelf={shelf} narrowed={narrowed} onClear={() => (clearSelection(), setFilters({ ...NO_FILTERS, sort: filters.sort }))} onShelf={setShelf} />
               ) : (
-                <div className="@container rounded-card border border-solid border-separator bg-surface shadow-card">
-                  <div className="flex min-h-10 items-center gap-3 rounded-t-card border-0 border-b border-solid border-separator bg-surface-raised px-3 @xl:sticky @xl:-top-px @xl:z-[1]">
-                    <span className="hidden w-4 shrink-0 pointer-fine:block" aria-hidden />
-                    <label className="bb-check min-w-0 flex-1">
-                      <input
-                        type="checkbox"
-                        checked={chosen.length === rows.length}
-                        ref={(el) => {
-                          if (el) el.indeterminate = chosen.length > 0 && chosen.length < rows.length;
-                        }}
-                        onChange={() => (chosen.length === rows.length ? clearSelection() : setSelected(new Set(rows.map((r) => r.id))))}
-                        aria-label="Select all shown"
-                      />
-                      <span className="type-meta text-text-muted">{countWords(rows.length)}</span>
-                    </label>
-                    <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
-                      Language
-                    </span>
-                    <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
-                      Last push
-                    </span>
-                    <span className="hidden w-86 shrink-0 @4xl:block" aria-hidden />
+                <div ref={table} className="@container flex scroll-mt-18 flex-col overflow-clip rounded-card border border-solid border-separator bg-surface shadow-card lg:min-h-0">
+                  {/* A new page starts at its top. */}
+                  <div key={`${list} ${page}`} className="lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+                    <div className="flex min-h-10 items-center gap-3 border-0 border-b border-solid border-separator bg-surface-raised px-3 lg:sticky lg:top-0 lg:z-[1]">
+                      <span className="hidden w-4 shrink-0 pointer-fine:block" aria-hidden />
+                      <label className="bb-check min-w-0 flex-1">
+                        <input
+                          type="checkbox"
+                          checked={pageTicked === shown.length}
+                          ref={(el) => {
+                            if (el) el.indeterminate = pageTicked > 0 && pageTicked < shown.length;
+                          }}
+                          onChange={tickPage}
+                          aria-label="Select all on this page"
+                        />
+                        <span className="type-meta text-text-muted">{countWords(rows.length)}</span>
+                      </label>
+                      <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
+                        Language
+                      </span>
+                      <span className="type-meta hidden w-28 shrink-0 text-text-muted @4xl:block" aria-hidden>
+                        Last push
+                      </span>
+                      <span className="hidden w-86 shrink-0 @4xl:block" aria-hidden />
+                    </div>
+                    <ul className="m-0 list-none p-0">
+                      {shown.map((r) => (
+                        <RepositoryRow
+                          key={r.id}
+                          repository={r}
+                          place={shelf === "all" ? (projectName.get(r.gitProjectId ?? "") ?? "Unsorted") : undefined}
+                          projects={view.projects}
+                          selected={selected.has(r.id)}
+                          dragged={dragging.includes(r.id)}
+                          onSelect={(shift) => tick(r.id, shift)}
+                          onDragStart={(e) => {
+                            const ids = draggedIds(r.id, chosenIds);
+                            startRepositoryDrag(e, ids, r.name);
+                            // After the drag has begun: Chrome cancels it when the page changes in this event.
+                            window.setTimeout(() => setDragging(ids));
+                          }}
+                          onDragEnd={() => setDragging([])}
+                          onMove={(ids, to) => void move(ids, to)}
+                          onNew={newProject}
+                          onNote={() => setDialog({ type: "note", repository: r })}
+                          onLabel={(input) => void label(r, input)}
+                        />
+                      ))}
+                    </ul>
                   </div>
-                  <ul className="m-0 list-none overflow-clip rounded-b-card p-0">
-                    {rows.map((r) => (
-                      <RepositoryRow
-                        key={r.id}
-                        repository={r}
-                        place={shelf === "all" ? (projectName.get(r.gitProjectId ?? "") ?? "Unsorted") : undefined}
-                        projects={view.projects}
-                        selected={selected.has(r.id)}
-                        dragged={dragging.includes(r.id)}
-                        onSelect={(shift) => tick(r.id, shift)}
-                        onDragStart={(e) => {
-                          const ids = draggedIds(r.id, chosenIds);
-                          startRepositoryDrag(e, ids, r.name);
-                          // After the drag has begun: Chrome cancels it when the page changes in this event.
-                          window.setTimeout(() => setDragging(ids));
-                        }}
-                        onDragEnd={() => setDragging([])}
-                        onMove={(ids, to) => void move(ids, to)}
-                        onNew={newProject}
-                        onNote={() => setDialog({ type: "note", repository: r })}
-                        onLabel={(input) => void label(r, input)}
+                  {rows.length > PAGE_SIZES[0] ? (
+                    <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-0 border-t border-solid border-separator px-3 py-2">
+                      <Pagination className="min-w-0 flex-1 max-sm:basis-full" page={page} pageSize={perPage} total={rows.length} onPageChange={goToPage} />
+                      <SelectControl
+                        className="w-36 shrink-0"
+                        aria-label="Repositories per page"
+                        value={String(perPage)}
+                        onChange={(e) => setPerPage(Number(e.target.value))}
+                        options={PAGE_SIZES.map((n) => ({ value: String(n), label: `${n} per page` }))}
                       />
-                    ))}
-                  </ul>
+                    </div>
+                  ) : null}
                 </div>
               )}
-              {/* In reach at the bottom while the list scrolls; on phones above the tab bar. */}
+              {/* Under the table; where the page scrolls it stays in reach at the bottom, on phones above the tab bar. */}
               {chosen.length > 0 ? (
-                <div role="region" aria-label="Selected repositories" className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-card border border-solid border-control-border bg-surface-raised p-2 pl-4 shadow-card max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(--spacing(17)+env(safe-area-inset-bottom))]">
+                <div role="region" aria-label="Selected repositories" className="sticky bottom-2 z-10 flex shrink-0 flex-wrap items-center gap-2 max-sm:gap-x-1 rounded-card border border-solid border-control-border bg-surface-raised p-2 pl-4 shadow-card max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(--spacing(17)+env(safe-area-inset-bottom))]">
                   <span className="type-ui mr-auto font-semibold" role="status">
-                    {countWords(chosen.length)} selected
+                    {chosen.length} selected
                   </span>
+                  {chosen.length < rows.length ? (
+                    <Button className="max-sm:px-2" size="sm" variant="ghost" onClick={() => setSelected(new Set(rows.map((r) => r.id)))}>
+                      Select all<span className="max-sm:hidden"> {rows.length}</span>
+                    </Button>
+                  ) : null}
                   <span className="sm:hidden">
                     <IconButton size="sm" icon={X} label="Clear selection" onClick={clearSelection} />
                   </span>
@@ -405,7 +449,7 @@ function Organizer() {
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 
