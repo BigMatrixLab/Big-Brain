@@ -127,7 +127,7 @@ export function OverviewTab({ profile, onChanged, onOpenTab }: OverviewTabProps)
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         <Panel title="Role and access" icon={ShieldCheck}>
-          <dl className="bb-logfacts">
+          <dl className="bb-logfacts bb-logfacts--two">
             <div>
               <dt>Role</dt>
               <dd>

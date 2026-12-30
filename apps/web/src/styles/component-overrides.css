@@ -316,6 +316,19 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 [data-theme="fui"] .bb-remindrow { padding: 10px 10px 10px 12px; margin-bottom: 4px; border-bottom: 0; background: var(--hud-btn); box-shadow: inset 2px 0 0 var(--danger); }
 
 /* Readouts that always stay on one line (the Remind sheet). */
+/* The boxes always fill their row: a last one on its own takes the full width instead of leaving an empty box. */
+.bb-logfacts:not([class*="bb-logfacts--"]) { display: flex; flex-wrap: wrap; }
+.bb-logfacts:not([class*="bb-logfacts--"]) > div { flex: 1 1 140px; }
+/* Four facts in a side card, by the card's own width: two equal columns; in a narrower card the role gets the room it
+   needs; in a very narrow one, one under the other. Never three and one. */
+:has(> .bb-logfacts--two) { container-type: inline-size; }
+.bb-logfacts--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (max-width: 359px) { .bb-logfacts--two { grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr); } }
+@container (max-width: 239px) { .bb-logfacts--two { grid-template-columns: minmax(0, 1fr); } }
+/* A long role stays on one line inside its box and ends in "...". */
+:root:not(#bb-ov) .bb-logfacts .bb-role { max-width: 100%; white-space: nowrap; flex-wrap: nowrap; }
+.bb-logfacts .bb-role__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-logfacts .bb-role__admin { flex: none; }
 .bb-logfacts--row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* ---------- Overlays: motion, and bottom sheets on phones ----------
