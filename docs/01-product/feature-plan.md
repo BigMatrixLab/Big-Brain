@@ -123,6 +123,8 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 - Each project has a name, description, entity tag (Company, Lab or both), status, members, one or more **Leads** and exactly one **Overseer**.
 - Leads and the Overseer have the same permissions inside the project: manage members, create and archive boards, edit project settings and call meetings.
 - Each project gets a chat channel automatically, and its members are added to it.
+- The Projects list opens with the project that changed last on top. A person can drag projects into their own order (or use Move up, Move down and Move to top in the project's menu); from then on that order stays, for them only, and new projects go last. Sorting by a column header is temporary; "Show my order" goes back.
+- A number on a project counts the person's unread notifications about it: assigned or mentioned on a card, comments, due dates, and mentions in its chat channel. Pressing it lists them. Opening the card, or reading the channel, clears them, in the bell too.
 
 **Who sees what**
 
@@ -393,6 +395,7 @@ One page, under Operations, that puts the organization's GitHub repositories in 
 - A repository that GitHub no longer lists stays, marked "Not found on GitHub", with its place and note.
 - **Access:** Admins and Superadmins have it from the start and see everything. A Superadmin can give it to a Member and take it from anyone else, Admins and other Superadmins included, but not from themselves. Changes are audited. Everyone with access can organize.
 
+- Each person can put the git projects in their own order: drag them in the list, or use the menu beside a git project's title.
 ## Leave
 
 Everyone asks for leave in Big Brain instead of by message; Superadmins approve it; everyone sees who is off. Full plan: [leave-plan.md](leave-plan.md). Decision: [0017](../17-decisions/0017-leave-management.md).

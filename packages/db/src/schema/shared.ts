@@ -66,6 +66,18 @@ export const notificationPreferences = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.event, t.channel] })],
 );
 
+/** The order each person gave a list of theirs (migration 0047). No row until they arrange it. */
+export const personalOrders = sqliteTable(
+  "personal_orders",
+  {
+    userId: text("user_id").notNull(),
+    list: text("list", { enum: ["projects", "git_projects"] }).notNull(),
+    itemIds: text("item_ids", { mode: "json" }).$type<string[]>().notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.list] })],
+);
+
 export const notificationSettings = sqliteTable("notification_settings", {
   userId: text("user_id").primaryKey(),
   quietStart: text("quiet_start"), // "22:00" Dhaka

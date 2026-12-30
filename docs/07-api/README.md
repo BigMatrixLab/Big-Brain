@@ -151,6 +151,7 @@ Job `scheduled-deactivations` (`POST /api/internal/jobs/scheduled-deactivations`
 | Method | Path | Level | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/v1/projects?entity=&status=&q=` | M | *Paged.* Projects the user can see (Members: their own). `status` is `active` (default), `archived` or `all` |
+| PUT | `/api/v1/projects/order` | M | Body `{ ids }`: the viewer's own order of these projects. Projects left out (a filter hides them) keep their places, ids the viewer cannot see are ignored. 204 |
 | POST | `/api/v1/projects` | A | Create (also creates its chat channel and first board). The creator becomes Overseer unless they are the Lead |
 | GET / PATCH | `/api/v1/projects/:id` | P / Lead, Overseer, A | Read / edit name, description, entities. A Member outside the project gets `forbidden` |
 | POST | `/api/v1/projects/:id/archive`, `/restore` | Lead, Overseer, A | Archive (board becomes read-only) and restore |
@@ -402,6 +403,7 @@ Notification kind `fund_call_assigned` (no settings row, always on): "Misbah Kha
 | POST | `/api/v1/git-organizer/projects` | G | Body `{ name, description?, opsProjectId? }`. A name in use is `conflict`. Linking needs access to that project |
 | PUT | `/api/v1/git-organizer/projects/:id` | G | Same body, replaces all three |
 | DELETE / POST | `/api/v1/git-organizer/projects/:id`, `.../restore` | G | Archive (204) and Undo. Its repositories read as Unsorted meanwhile |
+| PUT | `/api/v1/git-organizer/order` | G | Body `{ ids }`: the viewer's own order of the git projects. 204 |
 | POST | `/api/v1/git-organizer/place` | G | Body `{ repositoryIds, gitProjectId }`; null is Unsorted. 204 |
 | PATCH | `/api/v1/git-organizer/repositories/:id` | G | Body `{ environment?, version?, note? }`. `environment` is `production` or `development` (shown as Dev). `version` is no longer used by the app. Left out stays, null clears |
 | GET | `/api/v1/git-organizer/linked?projectId=` | G + P | The git projects linked to a project, each with its `repositories` |
@@ -483,7 +485,8 @@ Client modules: `notifications` (the notification center) and `people` (preferen
 | --- | --- | --- | --- |
 | GET | `/api/v1/me/notifications?filter=&cursor=&limit=` | M | Notification center, newest first, as `{ items, nextCursor, total }`. `filter`: `unread`, `mentions` (@mentions), `approvals` (expense request submitted, approved, rejected, paid), `logbook` (missing-week reminders); none means all. `limit` 1 to 100, default 20 |
 | GET | `/api/v1/me/notifications/unread-count` | M | `{ count }` for the bell badge |
-| POST | `/api/v1/me/notifications/read` | M | Mark read: `{ ids: [...] }` or `{ all: true }` |
+| POST | `/api/v1/me/notifications/read` | M | Mark read: `{ ids: [...] }`, `{ all: true }` or `{ link }` (every one that opens this link) |
+| GET | `/api/v1/me/notifications/projects` | M | `{ items }`: the viewer's unread notifications that open a card or a chat, newest first, at most 300. The Projects list counts them per project |
 | POST | `/api/v1/me/notifications/unread` | M | Mark unread again (Undo after Mark all read): `{ ids: [...] }` |
 | GET | `/api/v1/me/notification-preferences` | M | One row per event with an `inApp`, `email` and `push` cell: `on`, `off`, `always` (sent by rule) or `unavailable` |
 | PATCH | `/api/v1/me/notification-preferences` | M | Body `{ changes: [{ event, channel, enabled }] }`. Returns all rows. Changing an `always` or `unavailable` cell is `invalid_input` |

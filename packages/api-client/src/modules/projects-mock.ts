@@ -1,4 +1,5 @@
 import { mockList, mockRead, mockWrite, notFound } from "../mock/transport";
+import { saveMockOrder } from "../mock/personal-order";
 import { mockCardChat } from "./projects-chat";
 import { mockProjectNotes } from "./project-notes";
 import { mockProjectHub } from "./projects-hub";
@@ -45,6 +46,7 @@ export function mockProjectsApi(): ProjectsApi {
     notes: mockProjectNotes(),
     list: (query) => mockList(() => listProjects(query), () => []),
     get: (id) =>
+    setOrder: (ids) => mockWrite(() => saveMockOrder("projects", listProjects(), ids)),
       mockRead(() => {
         const p = projectRow(id);
         requireSee(p);

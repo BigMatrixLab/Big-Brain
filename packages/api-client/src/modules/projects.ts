@@ -43,6 +43,8 @@ export { mockProjectsApi } from "./projects-mock";
 export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   /** Projects the signed-in person may see: their own for Members, all for Admins and Superadmins. */
   list(query?: ProjectListQuery): Promise<Project[]>;
+  /** Saves the signed-in person's own order of their active projects. Part of the list is enough. */
+  setOrder(ids: string[]): Promise<void>;
   get(id: string): Promise<Project>;
   /** Admin and Superadmin. Also creates the project's chat channel and first board. */
   create(input: ProjectCreateInput): Promise<Project>;
@@ -140,6 +142,7 @@ export function httpProjectsApi(http: Http): ProjectsApi {
     update: (id, input) => http.patch(`/v1/projects/${enc(id)}`, input),
     archive: (id) => http.post(`/v1/projects/${enc(id)}/archive`),
     restore: (id) => http.post(`/v1/projects/${enc(id)}/restore`),
+    setOrder: (ids) => http.put("/v1/projects/order", { ids }),
     addMember: (id, personId, role = "member") => http.post(`/v1/projects/${enc(id)}/members`, { personId, role }),
     setMemberRole: (id, personId, role) => http.patch(`/v1/projects/${enc(id)}/members/${enc(personId)}`, { role }),
     removeMember: (id, personId) => http.delete(`/v1/projects/${enc(id)}/members/${enc(personId)}`),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GitRepository } from "@big-brain/types";
-import { countWords, draggedIds, filterRepositories, isArchived, NO_FILTERS, onShelf, placesOf, tickRows } from "./organizer";
+import { countWords, draggedIds, filterRepositories, isArchived, NO_FILTERS, onShelf, placesOf, tickRows, withProject } from "./organizer";
 
 const repo = (id: string, extra: Partial<GitRepository> = {}): GitRepository => ({
   id, name: id, fullName: id, url: "", description: null, language: null, private: true, archived: false, fork: false, defaultBranch: null,
@@ -51,6 +51,14 @@ it("ticks one, or a range with Shift in either direction", () => {
   expect([...tickRows(new Set(shown), shown, "c", "a", true)]).toEqual(["d"]);
   // The last one ticked is hidden by a filter now.
   expect([...tickRows(new Set(), shown, "c", "gone", true)]).toEqual(["c"]);
+});
+
+it("adds and renames git projects by name, until someone has arranged them", () => {
+  const p = (name: string, id = name) => ({ id, name, description: null, opsProject: null });
+  const names = (list: { name: string }[]) => list.map((x) => x.name).join(" ");
+  expect(names(withProject([p("A"), p("C")], p("b")))).toBe("A b C");
+  expect(names(withProject([p("C"), p("A")], p("B")))).toBe("C A B");
+  expect(names(withProject([p("C"), p("A")], p("Z", "C")))).toBe("Z A");
 });
 
 it("remembers where each repository was, for Undo", () => {

@@ -1,16 +1,17 @@
 import { schema, type Db } from "@big-brain/db";
 import type { GitProject, GitRepository, LinkedGitProject } from "@big-brain/types";
-import { gitLinkedQuery, gitPlaceInput, gitProjectInput, gitRepositoryInput } from "@big-brain/validation";
+import { gitLinkedQuery, gitPlaceInput, gitProjectInput, gitRepositoryInput, personalOrderInput } from "@big-brain/validation";
 import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { conflict, HttpError, notFound } from "../../common/errors";
+import { saveOrder } from "../../common/personal-order";
 import type { Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
 import { projectAccess } from "../projects/service";
 import { requireOrganizer } from "./access";
-import { linkedTo, organizerView, projectView, toRepository } from "./queries";
+import { linkedTo, liveProjectIds, organizerView, projectView, toRepository } from "./queries";
 import { githubSource, REFRESH_GAP_MS, syncRepositories } from "./sync";
 
 // Git Organizer (docs/07-api, "Git Organizer"). Everyone with access (access.ts) sees and organizes everything.
@@ -41,17 +42,25 @@ async function checkName(db: Db, name: string, exceptId = ""): Promise<void> {
 }
 
 routes.get("/v1/git-organizer", async (c) => {
-  requireOrganizer(c);
-  return c.json(await organizerView(c.var.db, c.env));
+  const viewer = requireOrganizer(c);
+  return c.json(await organizerView(c.var.db, c.env, viewer.id));
+});
+
+/** The viewer's own order of the git projects. */
+routes.put("/v1/git-organizer/order", async (c) => {
+  const viewer = requireOrganizer(c);
+  const { ids } = await parseBody(c, personalOrderInput);
+  await saveOrder(c.var.db, viewer.id, "git_projects", await liveProjectIds(c.var.db), ids);
+  return c.body(null, 204);
 });
 
 /** Reads the list from GitHub now. What went wrong, if anything, is in `sync.problem`. */
 routes.post("/v1/git-organizer/refresh", async (c) => {
-  requireOrganizer(c);
+  const viewer = requireOrganizer(c);
   const source = githubSource(c.env);
   if (!source) throw new HttpError("server_error", "The Git Organizer is not connected to GitHub yet.", 503, { notConfigured: true });
   await syncRepositories(c.var.db, source, Date.now(), REFRESH_GAP_MS);
-  return c.json(await organizerView(c.var.db, c.env));
+  return c.json(await organizerView(c.var.db, c.env, viewer.id));
 });
 
 /** For the project page: the git projects linked to one project. */
@@ -125,7 +134,7 @@ routes.post("/v1/git-organizer/projects/:id/restore", async (c) => {
     db.update(p).set({ deletedAt: null, deletedBy: null, updatedAt: now }).where(eq(p.id, row.id)),
     history(db, viewer, now, { targetType: "project", targetId: row.id, action: "restored" }),
   ]);
-  return c.json(await organizerView(db, c.env));
+  return c.json(await organizerView(db, c.env, viewer.id));
 });
 
 /** Files repositories into a git project, or back to Unsorted. A repository is in one git project at most. */

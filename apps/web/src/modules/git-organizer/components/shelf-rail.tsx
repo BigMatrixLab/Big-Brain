@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { CircleDashed, FolderGit2, List, Plus } from "lucide-react";
 import type { GitOrganizerView } from "@big-brain/types";
 import { Button, cx, SelectControl } from "@big-brain/ui";
+import { useDragOrder } from "@/shared/order/use-drag-order";
 import { useRepositoryDrop } from "../lib/drag";
 import { countWords, type Shelf } from "../lib/organizer";
 
@@ -17,12 +18,15 @@ interface RailProps {
   quietNew: boolean;
   /** Repositories dropped on a git project, or on Unsorted (null). */
   onDrop: (ids: string[], gitProjectId: string | null) => void;
+  /** The git projects' ids in their new order. */
+  onReorder: (ids: string[]) => void;
   /** New git project: from the repositories dropped on it, or an empty one. */
   onNew: (ids: string[]) => void;
 }
 
 /** The shelves: everything, Unsorted, and each git project. A list beside the repositories that take dropped ones and change colour under the pointer; a dropdown on phones. */
-export function ShelfRail({ view, shelf, onShelf, dragging, quietNew, onDrop, onNew }: RailProps) {
+export function ShelfRail({ view, shelf, onShelf, dragging, quietNew, onDrop, onReorder, onNew }: RailProps) {
+  const order = useDragOrder({ list: "git-projects", ids: view.projects.map((p) => p.id), onReorder });
   const count = (id: string | null) => view.repositories.filter((r) => r.gitProjectId === id).length;
   const unsorted = count(null);
 
@@ -51,7 +55,9 @@ export function ShelfRail({ view, shelf, onShelf, dragging, quietNew, onDrop, on
         <RailItem icon={CircleDashed} label="Unsorted" count={unsorted} current={shelf === "unsorted"} dragging={dragging} onClick={() => onShelf("unsorted")} onDrop={(ids) => onDrop(ids, null)} />
         <p className={cx("bb-label m-0 px-3 pb-1 pt-4", dragging > 0 && "text-accent-text")}>{dragging > 0 ? `Drop ${countWords(dragging)} on a git project` : "Git projects"}</p>
         {view.projects.map((p) => (
-          <RailItem key={p.id} icon={FolderGit2} label={p.name} count={count(p.id)} current={shelf === p.id} dragging={dragging} onClick={() => onShelf(p.id)} onDrop={(ids) => onDrop(ids, p.id)} />
+          <div key={p.id} className="relative shrink-0 data-dragged:opacity-50" {...order.itemProps(p.id, p.name)}>
+            <RailItem icon={FolderGit2} label={p.name} count={count(p.id)} current={shelf === p.id} dragging={dragging} onClick={() => onShelf(p.id)} onDrop={(ids) => onDrop(ids, p.id)} />
+          </div>
         ))}
         <RailItem icon={Plus} label={dragging > 0 ? `New git project from ${dragging === 1 ? "this" : "these"}` : "New git project"} dragging={dragging} onClick={() => onNew([])} onDrop={onNew} dashed />
       </nav>

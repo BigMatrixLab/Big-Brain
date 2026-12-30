@@ -1,6 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
 import type { NotificationChannel, NotificationKind, NotificationPrefEvent } from "@big-brain/types";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Env } from "../env";
 import { newId } from "../lib/ids";
@@ -172,6 +172,16 @@ export async function notifyItems(db: Db, env: Env, input: NotifyInput): Promise
 
 /** A single email in the outbox (invites, resets, codes): not subject to preferences. */
 export function outboxEmail(db: Db, to: string, subject: string, text: string, now = Date.now()) {
+/** Marks a person's unread notifications about one place read: those with exactly this link, or this link and more after it. */
+export function noticesReadItem(db: Db, userId: string, link: string, now = Date.now()) {
+  const n = schema.notifications;
+  const at = sql`json_extract(${n.payload}, '$.link')`;
+  return db
+    .update(n)
+    .set({ readAt: now })
+    .where(and(eq(n.userId, userId), isNull(n.readAt), sql`(${at} = ${link} or substr(${at}, 1, ${link.length + 1}) = ${`${link}&`})`));
+}
+
   return db.insert(schema.outbox).values({
     id: newId("out", now),
     channel: "email",

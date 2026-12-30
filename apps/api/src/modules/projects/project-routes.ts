@@ -1,12 +1,14 @@
-import { schema } from "@big-brain/db";
-import { memberAddBody, memberRoleBody, projectCreateBody, projectListQuery, projectUpdateBody } from "@big-brain/validation";
+import { schema, type Db } from "@big-brain/db";
+import { inPersonalOrder } from "@big-brain/shared";
+import { memberAddBody, memberRoleBody, personalOrderInput, projectCreateBody, projectListQuery, projectUpdateBody } from "@big-brain/validation";
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono, type Context } from "hono";
 import { conflict, invalid, notFound } from "../../common/errors";
 import { isAdmin } from "../../common/permissions";
 import { loadPersonRefs } from "../../common/people";
-import { requireLevel } from "../../common/session";
+import { savedOrder, saveOrder } from "../../common/personal-order";
+import { requireLevel, type Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/ids";
@@ -27,30 +29,40 @@ async function nameTaken(db: ReturnType<typeof ctx>["db"], name: string, exceptI
   return Boolean(await db.select({ id: schema.projects.id }).from(schema.projects).where(where).get());
 }
 
+/** Members see the projects they are in; Admins and Superadmins see all. */
+function visibleTo(db: Db, viewer: Viewer) {
+  if (isAdmin(viewer)) return undefined;
+  const pm = schema.projectMembers;
+  return inArray(schema.projects.id, db.select({ id: pm.projectId }).from(pm).where(and(eq(pm.userId, viewer.id), isNull(pm.removedAt))));
+}
+
 routes.get("/v1/projects", async (c) => {
   const { db, viewer, origin } = ctx(c);
   const q = parseQuery(c, projectListQuery);
   const status = q.status ?? "active";
-  const filters = [];
+  const filters = [visibleTo(db, viewer)];
   if (status !== "all") filters.push(eq(schema.projects.status, status));
   if (q.entity && q.entity !== "all") filters.push(or(eq(schema.projects.entityScope, q.entity), eq(schema.projects.entityScope, "both"))!);
   const search = (q.q ?? "").trim().toLowerCase();
   if (search) {
     filters.push(sql`lower(${schema.projects.name} || ' ' || ${schema.projects.key} || ' ' || ${schema.projects.description}) like ${`%${search.replace(/[%_\\]/g, "\\$&")}%`} escape '\\'`);
   }
-  if (!isAdmin(viewer)) {
-    filters.push(
-      inArray(
-        schema.projects.id,
-        db
-          .select({ id: schema.projectMembers.projectId })
-          .from(schema.projectMembers)
-          .where(and(eq(schema.projectMembers.userId, viewer.id), isNull(schema.projectMembers.removedAt))),
-      ),
-    );
-  }
-  const rows = await db.select().from(schema.projects).where(and(...filters)).orderBy(desc(schema.projects.updatedAt)).all();
-  return c.json({ items: await projectViews(db, origin, viewer, rows), nextCursor: null });
+  const [rows, order] = await Promise.all([
+    db.select().from(schema.projects).where(and(...filters)).orderBy(desc(schema.projects.updatedAt)).all(),
+    // Archived projects keep the newest first.
+    status === "archived" ? [] : savedOrder(db, viewer.id, "projects"),
+  ]);
+  return c.json({ items: await projectViews(db, origin, viewer, inPersonalOrder(rows, order)), nextCursor: null });
+});
+
+/** The viewer's own order of their active projects. */
+routes.put("/v1/projects/order", async (c) => {
+  const { db, viewer } = ctx(c);
+  const { ids } = await parseBody(c, personalOrderInput);
+  const p = schema.projects;
+  const rows = await db.select({ id: p.id }).from(p).where(and(eq(p.status, "active"), visibleTo(db, viewer))).orderBy(desc(p.updatedAt)).all();
+  await saveOrder(db, viewer.id, "projects", rows, ids);
+  return c.body(null, 204);
 });
 
 routes.post("/v1/projects", async (c) => {

@@ -1,6 +1,8 @@
 import { schema, type Db } from "@big-brain/db";
+import { inPersonalOrder } from "@big-brain/shared";
 import type { GitOrganizerView, GitProject, GitRepository, LinkedGitProject } from "@big-brain/types";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { savedOrder } from "../../common/personal-order";
 import type { Env } from "../../env";
 import { githubSource, organizationOf } from "./sync";
 
@@ -47,17 +49,23 @@ function toProject(r: ProjectRow): GitProject {
 
 const byName = sql`${schema.gitProjects.name} collate nocase`;
 
-/** Everything the page shows (3 queries). */
-export async function organizerView(db: Db, env: Env): Promise<GitOrganizerView> {
-  const [projects, repositories, sync] = await Promise.all([
+/** The live git projects by name, for the viewer's own order of them. */
+export function liveProjectIds(db: Db): Promise<{ id: string }[]> {
+  return db.select({ id: schema.gitProjects.id }).from(schema.gitProjects).where(isNull(schema.gitProjects.deletedAt)).orderBy(asc(byName)).all();
+}
+
+/** Everything the page shows, with the git projects in the viewer's order (4 queries). */
+export async function organizerView(db: Db, env: Env, viewerId: string): Promise<GitOrganizerView> {
+  const [projects, repositories, sync, order] = await Promise.all([
     selectProjects(db).where(isNull(schema.gitProjects.deletedAt)).orderBy(asc(byName)).all(),
     db.select().from(schema.gitRepositories).orderBy(asc(sql`${schema.gitRepositories.name} collate nocase`)).all(),
     db.select().from(schema.gitSync).get(),
+    savedOrder(db, viewerId, "git_projects"),
   ]);
   const live = new Set(projects.map((p) => p.id));
   return {
     organization: organizationOf(env),
-    projects: projects.map(toProject),
+    projects: inPersonalOrder(projects, order).map(toProject),
     repositories: repositories.map((r) => toRepository(r, live)),
     sync: { configured: githubSource(env) !== null, lastSyncedAt: iso(sync?.finishedAt ?? null), problem: sync?.problem ?? null },
   };

@@ -225,6 +225,10 @@
         "meaning": "Sortable column"
       },
       {
+        "name": "arrow-up-to-line",
+        "meaning": "Move to top"
+      },
+      {
         "name": "arrow-up",
         "meaning": "Sorted ascending"
       },

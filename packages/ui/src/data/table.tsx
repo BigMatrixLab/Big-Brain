@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type HTMLAttributes,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -88,6 +89,8 @@ export interface TableProps<Row> {
   rowActionsAlways?: boolean;
   /** Makes rows open something. Rows become focusable; Enter or Space opens them. */
   onRowClick?: (row: Row) => void;
+  /** Extra attributes on a row, such as drag handlers. */
+  rowProps?: (row: Row) => HTMLAttributes<HTMLTableRowElement>;
 
   /** Loading shows skeleton rows; error shows the `error` slot in place of rows. */
   status?: TableStatus;
@@ -202,6 +205,7 @@ export function Table<Row>({
   rowActions,
   rowActionsAlways = false,
   onRowClick,
+  rowProps,
   status = "ready",
   loadingRows = 5,
   empty,
@@ -398,6 +402,7 @@ export function Table<Row>({
                 return (
                   <tr
                     key={id}
+                    {...rowProps?.(row)}
                     className={cx(
                       isSelected && "is-selected",
                       onRowClick &&

@@ -6,6 +6,7 @@ import type {
   NotificationPageQuery,
   Page,
   Person,
+  ProjectNotice,
 } from "@big-brain/types";
 import type { Http } from "../http";
 import { qs } from "../http";
@@ -22,6 +23,10 @@ export interface NotificationsApi {
   /** Marks these notifications read. Unknown ids are ignored. */
   markRead(ids: string[]): Promise<void>;
   markAllRead(): Promise<void>;
+  /** Marks what is unread about one place read: the card or the channel this app path opens. */
+  markLinkRead(link: string): Promise<void>;
+  /** Unread ones about cards and chat channels, newest first (at most 300), for the numbers on the Projects list. */
+  forProjects(): Promise<ProjectNotice[]>;
   /**
    * One page of the notification centre, newest first, for the Notifications page.
    * `total` is how many match the filter.
@@ -185,6 +190,19 @@ export function mockNotificationsApi(): NotificationsApi {
         const now = new Date().toISOString();
         for (const n of inbox()) if (n.readAt === null) n.readAt = now;
       }),
+    markLinkRead: (link) =>
+      mockWrite(() => {
+        const now = new Date().toISOString();
+        for (const n of inbox()) if (n.readAt === null && (n.link === link || n.link?.startsWith(`${link}&`))) n.readAt = now;
+      }),
+    forProjects: () =>
+      mockList(
+        () =>
+          inbox().flatMap(({ id, kind, title, link, createdAt, readAt }) =>
+            readAt === null && link && /^\/(projects\/board\/|chat\/\?c=)/.test(link) ? [{ id, kind, title, link, createdAt }] : [],
+          ),
+        () => [],
+      ),
     page: (query = {}) =>
       mockList(
         () => {
@@ -227,6 +245,8 @@ export function httpNotificationsApi(http: Http): NotificationsApi {
     unreadCount: () => http.get<{ count: number }>("/v1/me/notifications/unread-count").then((r) => r.count),
     markRead: (ids) => http.post("/v1/me/notifications/read", { ids }),
     markAllRead: () => http.post("/v1/me/notifications/read", { all: true }),
+    markLinkRead: (link) => http.post("/v1/me/notifications/read", { link }),
+    forProjects: () => http.get<{ items: ProjectNotice[] }>("/v1/me/notifications/projects").then((r) => r.items),
     page: (query = {}) =>
       http.get(
         `/v1/me/notifications${qs({ filter: query.filter === "all" ? undefined : query.filter, cursor: query.cursor, limit: query.limit })}`,

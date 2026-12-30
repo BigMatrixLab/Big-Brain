@@ -6,6 +6,7 @@ import type { Board, CardDetail } from "@big-brain/types";
 import { formatDateTime } from "@big-brain/shared";
 import { Alert, Button, EmptyState, IconButton, LoadingRegion, Menu, Skeleton, SkeletonText, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
+import { useShell } from "@/shell/shell-context";
 import { PersonLink } from "@/shared/people/person-link";
 import { useResource } from "@/shared/data/use-resource";
 import { LeaveWarning } from "@/shared/leave/leave-warning";

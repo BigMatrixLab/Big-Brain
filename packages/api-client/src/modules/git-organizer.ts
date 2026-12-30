@@ -3,6 +3,7 @@ import { canUseGitOrganizer } from "@big-brain/shared";
 import { ApiError } from "../errors";
 import { qs, type Http } from "../http";
 import { people, personRef, projectSeeds } from "../mock/fixtures";
+import { mockOrdered, resetMockOrders, saveMockOrder } from "../mock/personal-order";
 import { conflict, invalid, mockList, mockRead, mockWrite, newId, notFound, nowIso, viewer } from "../mock/transport";
 
 /**
@@ -23,6 +24,8 @@ export interface GitOrganizerApi {
   archiveProject(id: string): Promise<void>;
   restoreProject(id: string): Promise<GitOrganizerView>;
   /** Files repositories into a git project, or to Unsorted (null). */
+  /** Saves the signed-in person's own order of the git projects. */
+  setOrder(ids: string[]): Promise<void>;
   place(repositoryIds: string[], gitProjectId: string | null): Promise<void>;
   /** Fields left out stay as they are; null clears. */
   updateRepository(id: string, input: GitRepositoryInput): Promise<GitRepository>;
@@ -113,7 +116,7 @@ const find = (id: string) => live().find((p) => p.id === id) ?? notFound("That g
 function viewNow(): GitOrganizerView {
   return {
     organization: "BigMatrixLab",
-    projects: live().map(strip).sort(byName),
+    projects: mockOrdered("git_projects", live().map(strip).sort(byName)),
     repositories: state.repositories.map(shown).sort(byName),
     sync: { configured: true, lastSyncedAt, problem: null },
   };
@@ -136,6 +139,7 @@ function accessView(): GitOrganizerAccess {
 export function resetGitOrganizerMock(): void {
   state = gitOrganizerFixtures();
   choices.clear();
+  resetMockOrders();
 }
 
 export function mockGitOrganizerApi(): GitOrganizerApi {
@@ -153,6 +157,11 @@ export function mockGitOrganizerApi(): GitOrganizerApi {
         requireOrganizer();
         lastSyncedAt = nowIso();
         return viewNow();
+      }),
+    setOrder: (ids) =>
+      mockWrite(() => {
+        requireOrganizer();
+        saveMockOrder("git_projects", live().sort(byName), ids);
       }),
     linked: (projectId) =>
       mockRead(() => {
@@ -225,6 +234,7 @@ export function httpGitOrganizerApi(http: Http): GitOrganizerApi {
   return {
     view: () => http.get(base),
     refresh: () => http.post(`${base}/refresh`),
+    setOrder: (ids) => http.put(`${base}/order`, { ids }),
     linked: (projectId) => http.get(`${base}/linked${qs({ projectId })}`),
     createProject: (input) => http.post(`${base}/projects`, input),
     updateProject: (id, input) => http.put(project(id), input),

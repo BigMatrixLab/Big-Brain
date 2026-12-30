@@ -1,11 +1,12 @@
 import { schema } from "@big-brain/db";
-import type { Notification, NotificationKind, Page } from "@big-brain/types";
-import { and, count, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import type { Notification, NotificationKind, Page, ProjectNotice } from "@big-brain/types";
+import { and, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../../env";
 import { invalid } from "../../common/errors";
 import { apiOrigin, loadPersonRefs } from "../../common/people";
+import { noticesReadItem } from "../../common/notify";
 import { requireViewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 
@@ -23,7 +24,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1, "Ask for between 1 and 100 notifications.").max(100, "Ask for between 1 and 100 notifications.").optional(),
 });
 
-const idsBody = z.union([z.object({ ids: z.array(z.string().max(100)).max(500) }), z.object({ all: z.literal(true) })]);
+const idsBody = z.union([z.object({ ids: z.array(z.string().max(100)).max(500) }), z.object({ all: z.literal(true) }), z.object({ link: z.string().min(2).max(300) })]);
 
 export const routes = new Hono<AppEnv>();
 
@@ -70,12 +71,29 @@ routes.get("/v1/me/notifications/unread-count", async (c) => {
   return c.json({ count: row?.n ?? 0 });
 });
 
+/** Unread ones about cards and chat channels, newest first, for the numbers on the Projects list. The web app files them by project. */
+routes.get("/v1/me/notifications/projects", async (c) => {
+  const viewer = requireViewer(c);
+  const t = schema.notifications;
+  const link = sql<string>`json_extract(${t.payload}, '$.link')`;
+  const rows = await c.var.db
+    .select({ id: t.id, kind: t.kind, title: sql<string>`json_extract(${t.payload}, '$.title')`, link, createdAt: t.createdAt })
+    .from(t)
+    .where(and(eq(t.userId, viewer.id), isNull(t.readAt), sql`(${link} like '/projects/board/%' or ${link} like '/chat/?c=%')`))
+    .orderBy(desc(t.createdAt), desc(t.id))
+    .limit(300)
+    .all();
+  return c.json<{ items: ProjectNotice[] }>({ items: rows.map((r) => ({ ...r, kind: r.kind as NotificationKind, createdAt: new Date(r.createdAt).toISOString() })) });
+});
+
 routes.post("/v1/me/notifications/read", async (c) => {
   const viewer = requireViewer(c, { allowMissingTwoFactor: true });
   const body = await parseBody(c, idsBody);
   const t = schema.notifications;
   const base = and(eq(t.userId, viewer.id), isNull(t.readAt));
-  if ("all" in body) {
+  if ("link" in body) {
+    await noticesReadItem(c.var.db, viewer.id, body.link);
+  } else if ("all" in body) {
     await c.var.db.update(t).set({ readAt: Date.now() }).where(base);
   } else if (body.ids.length) {
     await c.var.db.update(t).set({ readAt: Date.now() }).where(and(base, inArray(t.id, body.ids)));
@@ -86,7 +104,7 @@ routes.post("/v1/me/notifications/read", async (c) => {
 routes.post("/v1/me/notifications/unread", async (c) => {
   const viewer = requireViewer(c, { allowMissingTwoFactor: true });
   const body = await parseBody(c, idsBody);
-  if ("all" in body) invalid("Choose which notifications to mark unread.");
+  if (!("ids" in body)) invalid("Choose which notifications to mark unread.");
   const t = schema.notifications;
   if (body.ids.length) await c.var.db.update(t).set({ readAt: null }).where(and(eq(t.userId, viewer.id), inArray(t.id, body.ids)));
   return c.body(null, 204);

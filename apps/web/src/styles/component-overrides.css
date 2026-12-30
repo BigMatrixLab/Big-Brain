@@ -1751,7 +1751,7 @@ html:has(.bb-opsstage) { scrollbar-gutter: auto; }
 
 /* Projects table: the table keeps its readable width and scrolls sideways inside the
    card (in .bb-tablewrap); the card itself stays the width of the page. */
-.bb-projtable .bb-table { min-width: 760px; }
+@media (min-width: 641px) { .bb-projtable .bb-table { min-width: 760px; } }
 
 /* ---------- Segmented controls look like the top bar's tabs (FUI) ----------
    Board / Table, Grid / Table, Active / Archived and the rest: the same

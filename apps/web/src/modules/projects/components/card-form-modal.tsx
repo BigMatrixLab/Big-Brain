@@ -8,6 +8,7 @@ import { Alert, Avatar, Button, Chip, DateField, IconButton, Menu, Modal, Note, 
 import { api } from "@/shared/api/client";
 import { AiImproveButton } from "@/shared/ai/ai-improve-button";
 import { droppedImages, pastedImages } from "@/shared/files/images";
+import { useViewer } from "@/shared/session/viewer";
 import { LeaveWarning } from "@/shared/leave/leave-warning";
 import { useLeaveWarnings } from "@/shared/leave/use-leave-warnings";
 import { LazyRichEditor } from "@/shared/rich-editor/rich-editor.lazy";

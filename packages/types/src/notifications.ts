@@ -63,6 +63,9 @@ export interface Notification {
 
 export interface NotificationListQuery {
   /** Only unread notifications. */
+/** An unread notification about a card or a chat channel, for the number on a project. */
+export type ProjectNotice = Pick<Notification, "id" | "kind" | "title" | "createdAt"> & { link: string };
+
   unreadOnly?: boolean;
 }
 

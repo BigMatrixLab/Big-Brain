@@ -3,6 +3,7 @@ import { formatDate, isFinishedLane } from "@big-brain/shared";
 import { ApiError } from "../errors";
 import { rememberBlob } from "../mock/blobs";
 import { people, personRef } from "../mock/fixtures";
+import { mockOrdered } from "../mock/personal-order";
 import { conflict, hasLevel, invalid, notFound, nowIso, viewer } from "../mock/transport";
 import { type CardRow, type ChecklistRow, type ProjectFileRow, type ProjectRow, db, findPerson, nextId, placeAt } from "./projects-mock-data";
 import { boardLanes, boardRow, cardDetail, cardRow, cardSummary, eventView, laneCards, laneRow, newest, permissionsFor, projectRow, projectView, requireEdit, requireSee } from "./projects-mock-views";
@@ -365,14 +366,14 @@ export function listProjects(query: ProjectListQuery = {}): Project[] {
     .filter((p) => status === "all" || p.status === status)
     .filter((p) => !query.entity || query.entity === "all" || p.entityIds.includes(query.entity))
     .filter((p) => !search || `${p.name} ${p.key} ${p.description}`.toLowerCase().includes(search))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .map(projectView);
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return (status === "archived" ? rows : mockOrdered("projects", rows)).map(projectView);
 }
 
 export function projectActivity(projectId: string): ActivityEvent[] {
   const p = projectRow(projectId);
   requireSee(p);
-  return db()
+  const rows = db()
     .events.filter((e) => e.projectId === p.id)
     .reverse()
     .sort(newest)

@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
-import { AlarmClock, CircleCheck, ListChecks, MessageSquare } from "lucide-react";
-import type { Project } from "@big-brain/types";
+import { AlarmClock, CircleCheck, GripVertical, ListChecks, MessageSquare } from "lucide-react";
+import type { Project, ProjectNotice } from "@big-brain/types";
 import { formatShortDate } from "@big-brain/shared";
-import { Avatar, cx, LoadingRegion, MiniSplit, RoleName, Skeleton, StatusTag, Table, type TableColumn } from "@big-brain/ui";
+import { Avatar, cx, LoadingRegion, MiniSplit, RoleName, Skeleton, StatusTag, Table, type SortState, type TableColumn } from "@big-brain/ui";
 import { routes } from "@/shared/nav/routes";
+import { useDragOrder } from "@/shared/order/use-drag-order";
 import { joinNames, leadsOf, plural } from "../lib/project";
-import { ArchivedTag, EntityTags, MemberStack } from "./bits";
+import { ArchivedTag, MemberStack } from "./bits";
 import { canArchiveFromList } from "./can-archive";
-import { ProjectActionsMenu } from "./project-actions-menu";
+import { ProjectActionsMenu, type ProjectOrder } from "./project-actions-menu";
+import { ProjectNotices } from "./project-notices";
 
 function LeadLine({ project }: { project: Project }) {
   const leads = leadsOf(project).map((m) => m.person.name);
@@ -76,7 +78,7 @@ export function ProjectCard({ project, onChanged }: { project: Project; onChange
       <div className="bb-panel__head">
         <span className="flex min-w-0 items-center gap-2.5">
           <h2 className="bb-label truncate">
-            <Link href={href} className="relative z-[2] bb-projcard__name text-inherit no-underline outline-none">
+            <Link href={href} draggable={false} className="relative z-[2] bb-projcard__name text-inherit no-underline outline-none">
               {project.name}
             </Link>
           </h2>
@@ -94,9 +96,9 @@ export function ProjectCard({ project, onChanged }: { project: Project; onChange
           )}
           {info ? <span className="bb-panel__meta">{info}</span> : null}
           {/* Above the card's own link (z-2), so the menu opens instead of the project. */}
-          {onChanged && canArchiveFromList(project) ? (
+          {onChanged && (order || canArchiveFromList(project)) ? (
             <span className="relative z-[3]">
-              <ProjectActionsMenu project={project} onChanged={onChanged} />
+              <ProjectActionsMenu project={project} onChanged={onChanged} order={order} />
             </span>
           ) : null}
         </span>
@@ -153,7 +155,7 @@ export function ProjectCard({ project, onChanged }: { project: Project; onChange
         </span>
       </div>
       {/* The whole card opens the project. The name above is the link people tab to. */}
-      <Link href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />
+      <Link href={href} draggable={false} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />
     </article>
   );
 }
@@ -211,7 +213,6 @@ export function ProjectTable({ projects, status, onChanged }: { projects: Projec
         </span>
       ),
     },
-    { id: "entity", header: "Entity", cell: (p) => <EntityTags ids={p.entityIds} /> },
     {
       id: "lead",
       header: "Lead",
@@ -222,6 +223,10 @@ export function ProjectTable({ projects, status, onChanged }: { projects: Projec
           <span className="fui:hidden">
             <LeadCell project={p} />
           </span>
+  const ids = projects.map((p) => p.id);
+  const arranging = onReorder !== undefined && sort === null;
+  const drag = useDragOrder({ list: "projects", ids, onReorder: onReorder ?? (() => undefined), enabled: arranging });
+  const order = arranging ? { ids, onReorder } : undefined;
           <span className="standard:hidden">
             <LeadLine project={p} />
           </span>
@@ -256,7 +261,7 @@ export function ProjectTable({ projects, status, onChanged }: { projects: Projec
       sortValue: (p) => Date.parse(p.updatedAt),
       cell: (p) => <span className="whitespace-nowrap">{formatShortDate(p.updatedAt)}</span>,
     },
-    ...(onChanged && projects.some(canArchiveFromList)
+    ...(onChanged && (order || projects.some(canArchiveFromList))
       ? [
           {
             id: "actions",
@@ -265,8 +270,8 @@ export function ProjectTable({ projects, status, onChanged }: { projects: Projec
             width: "48px",
             // A click here must not open the project (the row does that).
             cell: (p: Project) => (
-              <span className="flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                <ProjectActionsMenu project={p} onChanged={onChanged} />
+              <span className="bb-rowactions flex justify-end opacity-100!" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                <ProjectActionsMenu project={p} onChanged={onChanged} order={order} />
               </span>
             ),
           } satisfies TableColumn<Project>,
@@ -283,7 +288,9 @@ export function ProjectTable({ projects, status, onChanged }: { projects: Projec
       getRowId={(p) => p.id}
       status={status}
       onRowClick={(p) => router.push(routes.project(p.id))}
-      defaultSort={{ columnId: "updated", direction: "descending" }}
+      sort={sort}
+      onSortChange={onSort}
+      rowProps={(p) => drag.itemProps(p.id, p.name)}
       // Standard's card head, like every other table card (FUI names the card from the caption).
       title="Projects"
       titleMeta={status === "ready" ? plural(projects.length, "project") : undefined}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Archive, FolderKanban, LayoutGrid, List, MessageSquare, Plus, SearchX, X } from "lucide-react";
+import { Archive, FolderKanban, GripVertical, LayoutGrid, List, MessageSquare, Plus, SearchX, X } from "lucide-react";
+import { inPersonalOrder } from "@big-brain/shared";
 import type { Project, ProjectStatus } from "@big-brain/types";
-import { Button, EmptyState, IconButton, SearchField, SegmentedControl, useToast } from "@big-brain/ui";
+import { Button, EmptyState, IconButton, SearchField, SegmentedControl, useToast, type SortState } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { routes } from "@/shared/nav/routes";
@@ -13,10 +14,12 @@ import { parseEnumParam } from "@/shared/nav/query-filters";
 import { useQueryParams } from "@/shared/nav/use-query-params";
 import { useViewer } from "@/shared/session/viewer";
 import { useEntityFilter } from "@/shell/entity-filter";
+import { useShell } from "@/shell/shell-context";
 import { PageHeader } from "@/shell/page-header";
 import { PageError } from "@/shell/states";
 import { NewProjectModal } from "../components/new-project-modal";
 import { ProjectGrid, ProjectGridSkeleton, ProjectTable } from "../components/project-list-views";
+import { noticesByProject } from "../lib/notices";
 
 type View = "grid" | "table";
 const VIEW_KEY = "bb.projects.view";
@@ -135,12 +138,17 @@ export default function ProjectsListPage() {
           onShowActive={() => setStatus("active")}
         />
       ) : view === "table" ? (
-        <ProjectTable projects={projects.status === "ready" ? projects.data : []} status={projects.status === "ready" ? "ready" : "loading"} onChanged={projects.reload} />
+        <ProjectTable projects={projects.status === "ready" ? projects.data : []} status={projects.status === "ready" ? "ready" : "loading"} sort={sort} onSort={setSort} {...lists} />
       ) : projects.status === "loading" ? (
         <ProjectGridSkeleton />
       ) : (
-        <ProjectGrid projects={projects.data} onChanged={projects.reload} />
+        <ProjectGrid projects={projects.data} {...lists} />
       )}
+        {view === "table" && sort && status === "active" ? (
+          <Button size="sm" variant="ghost" icon={GripVertical} onClick={() => setSort(null)}>
+            Show my order
+          </Button>
+        ) : null}
 
       <NewProjectModal open={creating} onClose={() => setCreating(false)} onCreated={onCreated} />
     </>

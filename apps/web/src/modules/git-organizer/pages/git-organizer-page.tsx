@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Archive, Ellipsis, FolderGit2, FolderInput, FolderKanban, ListFilter, Pencil, Plus, RefreshCw, SearchX, UserCog, X } from "lucide-react";
-import { formatRelative } from "@big-brain/shared";
+import { formatRelative, inPersonalOrder, moveBy } from "@big-brain/shared";
 import type { GitOrganizerView, GitProject, GitRepository, GitRepositoryInput } from "@big-brain/types";
 import { Alert, Button, cx, EmptyState, FilterSheet, IconButton, LoadingRegion, Menu, Pagination, SearchField, Select, SelectControl, Skeleton, useToast } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useAction, useResource } from "@/shared/data/use-resource";
+import { orderMenu } from "@/shared/order/order-menu";
 import { canUseGitOrganizerPage, routes } from "@/shared/nav/routes";
 import { useQueryParams } from "@/shared/nav/use-query-params";
 import { useViewer } from "@/shared/session/viewer";
@@ -19,7 +20,7 @@ import { GitProjectDialog, NoteDialog } from "../components/organizer-dialogs";
 import { RepositoryRow } from "../components/repository-row";
 import { ShelfRail } from "../components/shelf-rail";
 import { startRepositoryDrag } from "../lib/drag";
-import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isArchived, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, type RepositoryFilters, type Shelf } from "../lib/organizer";
+import { activeFilters, countWords, draggedIds, ENVIRONMENT_LABEL, filterRepositories, isArchived, isFiltering, NO_FILTERS, onShelf, placesOf, SYNC_PROBLEM, tickRows, withProject, type RepositoryFilters, type Shelf } from "../lib/organizer";
 import { similarNames, suggestName } from "../lib/similar-names";
 
 const PAGE_SIZES = [25, 50, 100] as const;
@@ -161,6 +162,19 @@ function Organizer() {
     }
   };
 
+  /** The viewer's own order of the git projects. */
+  const reorder = async (ids: string[]) => {
+    const before = view?.projects.map((p) => p.id) ?? [];
+    const show = (order: string[]) => setView((v) => ({ ...v, projects: inPersonalOrder(v.projects, order) }));
+    show(ids);
+    try {
+      await api.gitOrganizer.setOrder(ids);
+    } catch (error) {
+      show(before);
+      toast({ tone: "danger", title: "Order not saved", description: message(error) });
+    }
+  };
+
   const archive = async (project: GitProject) => {
     try {
       await api.gitOrganizer.archiveProject(project.id);
@@ -181,7 +195,7 @@ function Organizer() {
   };
 
   const saved = (project: GitProject, isNew: boolean, repositories: readonly GitRepository[] = []) => {
-    setView((v) => ({ ...v, projects: [...v.projects.filter((p) => p.id !== project.id), project].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })) }));
+    setView((v) => ({ ...v, projects: withProject(v.projects, project) }));
     if (!isNew) return;
     if (repositories.length > 0) return void move(repositories.map((r) => r.id), project.id, project);
     toast({ title: `${project.name} created`, description: "Drag repositories onto it, or select some and choose Move to." });
@@ -293,10 +307,11 @@ function Organizer() {
               dragging={dragging.length}
               quietNew={quickName !== ""}
               onDrop={(ids, id) => void move(ids, id)}
+              onReorder={(ids) => void reorder(ids)}
               onNew={(ids) => newProject(view.repositories.filter((r) => ids.includes(r.id)))}
             />
             <section aria-label={project?.name ?? (shelf === "all" ? "All repositories" : "Unsorted")} className={cx("flex min-w-0 flex-col gap-3 lg:h-full lg:min-h-0", chosen.length > 0 && "max-md:pb-32")}>
-              <ShelfHeading project={project} shelf={shelf} onEdit={(p) => setDialog({ type: "project", project: p, repositories: [] })} onArchive={(p) => void archive(p)} />
+              <ShelfHeading project={project} shelf={shelf} order={view.projects.map((p) => p.id)} onReorder={(ids) => void reorder(ids)} onEdit={(p) => setDialog({ type: "project", project: p, repositories: [] })} onArchive={(p) => void archive(p)} />
               <Filters view={listed} filters={filters} onChange={setFilters} />
               {groups.length > 0 ? (
                 <div role="group" aria-label="Similar names" className="-mx-4 flex shrink-0 items-center gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
@@ -471,7 +486,17 @@ function Organizer() {
 }
 
 /** What is shown, and for a git project what it is, its linked project and its actions. */
-function ShelfHeading({ project, shelf, onEdit, onArchive }: { project: GitProject | null; shelf: Shelf; onEdit: (p: GitProject) => void; onArchive: (p: GitProject) => void }) {
+interface ShelfHeadingProps {
+  project: GitProject | null;
+  shelf: Shelf;
+  /** The git projects' ids as the rail shows them. */
+  order: string[];
+  onReorder: (ids: string[]) => void;
+  onEdit: (p: GitProject) => void;
+  onArchive: (p: GitProject) => void;
+}
+
+function ShelfHeading({ project, shelf, order, onReorder, onEdit, onArchive }: ShelfHeadingProps) {
   if (!project) return <h2 className="type-section m-0 text-text max-lg:sr-only">{shelf === "all" ? "All repositories" : "Unsorted"}</h2>;
   return (
     <header className="flex items-start gap-3">
@@ -491,6 +516,7 @@ function ShelfHeading({ project, shelf, onEdit, onArchive }: { project: GitProje
         trigger={<IconButton icon={Ellipsis} size="sm" label={`Actions for ${project.name}`} />}
         items={[
           { id: "edit", label: "Edit git project", icon: Pencil, onSelect: () => onEdit(project) },
+          ...orderMenu(order, project.id, (move) => onReorder(moveBy(order, project.id, move))),
           { id: "archive", label: "Archive git project", icon: Archive, onSelect: () => onArchive(project) },
         ]}
       />

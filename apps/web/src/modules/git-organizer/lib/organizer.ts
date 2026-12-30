@@ -1,4 +1,4 @@
-import type { GitEnvironment, GitRepository, GitSyncProblem } from "@big-brain/types";
+import type { GitEnvironment, GitProject, GitRepository, GitSyncProblem } from "@big-brain/types";
 
 export const ENVIRONMENT_LABEL: Record<GitEnvironment, string> = { production: "Production", development: "Dev" };
 
@@ -71,6 +71,14 @@ export function tickRows(selected: ReadonlySet<string>, shown: readonly string[]
     else next.delete(one);
   }
   return next;
+}
+
+/** The git projects after one is made, renamed or brought back: by name while they still are, else it keeps its place or goes last. */
+export function withProject(projects: readonly GitProject[], project: GitProject): GitProject[] {
+  const byName = (a: GitProject, b: GitProject) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  const inPlace = projects.some((p) => p.id === project.id) ? projects.map((p) => (p.id === project.id ? project : p)) : [...projects, project];
+  const named = projects.every((p, i) => i === 0 || byName(projects[i - 1]!, p) <= 0);
+  return named ? inPlace.sort(byName) : inPlace;
 }
 
 /** Repositories by the git project they are in now, to put them back on Undo. */
