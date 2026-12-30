@@ -6,7 +6,7 @@ One message in a channel or DM: author, role, time, text, files, reactions, thre
 
 Rows with rounded hover. On hover or focus a floating toolbar offers React, Reply, Reply in thread, Pin and More. On touch screens, swiping a message left replies to it. A reply shows the message it answers above its text as a tinted block with an accent bar. Mentions are tinted amber. Every message is left-aligned, including your own (same avatar, name and layout as everyone else's). The sender name is in the role colour, mixed toward the text colour so it stays readable in light, dark and FUI, with the role badge as text beside it. Your own messages differ only in what they offer and show: Edit and Delete in the More menu, and Sent or a red Not sent with Retry.
 
-Read receipts (`SeenBy`) sit under a message, at the end of the row: a small round photo (24px, round in FUI too, overlapping) for each person whose last read message it is, at most 4 and then a "+3" circle. They replace "Sent" once someone has read it.
+Read receipts (`SeenBy`) sit under a message, at the end of the row: a small round photo (24px, round in FUI too, overlapping) for each person whose last read message it is, at most 4 and then a "+3" circle. Under a secret message, people who cannot see it come after the readers, faded, and are listed under "Cannot see this message". Receipts replace "Sent" once someone has read it.
 
 ## UX rules
 

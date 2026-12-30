@@ -15,7 +15,9 @@ const message = (id: string, minute: number, author: string | null, extra: Parti
     "me",
   );
 const placed = (views: ReturnType<typeof message>[], reads: { personId: string; at: string }[]) =>
-  Object.fromEntries([...placeReceipts(views, reads, people)].map(([id, list]) => [id, list.map((p) => p.id)]));
+  Object.fromEntries(
+    [...placeReceipts(views, reads, people)].map(([id, r]) => [id, [...r.seen.map((p) => p.id), ...r.outside.map((p) => `${p.id} (outside)`)]]),
+  );
 
 describe("placeReceipts", () => {
   const log = [message("m1", 1, "me"), message("m2", 2, "ana"), message("m3", 3, "me")];
@@ -33,10 +35,16 @@ describe("placeReceipts", () => {
     expect(placed(more, [{ personId: "bo", at: at(9) }])).toEqual({ m3: ["bo"] });
   });
 
-  it("never puts someone under a secret message they cannot see", () => {
+  it("moves people past a secret message they cannot see, apart from those who read it", () => {
     const more = [...log, message("m4", 4, "me", { secretTo: ["me", "ana"] })];
     const reads = [{ personId: "ana", at: at(9) }, { personId: "bo", at: at(9) }];
-    expect(placed(more, reads)).toEqual({ m3: ["bo"], m4: ["ana"] });
+    expect(placed(more, reads)).toEqual({ m4: ["ana", "bo (outside)"] });
+    // A later message they have not read leaves them there; reading it moves everyone on.
+    const later = [...more, message("m5", 7, "me")];
+    expect(placed(later, [{ personId: "ana", at: at(5) }, { personId: "bo", at: at(5) }])).toEqual({ m4: ["ana", "bo (outside)"] });
+    expect(placed(later, reads)).toEqual({ m5: ["ana", "bo"] });
+    // Someone who has not read what came before the secret message stays where they are.
+    expect(placed(more, [{ personId: "bo", at: at(1) }])).toEqual({ m1: ["bo"] });
     expect(withoutSentOnceSeen(more, reads.slice(1)).map((v) => v.data.status)).toEqual([undefined, undefined, undefined, "sent"]);
   });
 });

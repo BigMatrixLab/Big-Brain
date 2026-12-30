@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { CircleAlert, MessageSquare, RotateCcw } from "lucide-react";
-import type { ChannelDetail, ChatPerson } from "@big-brain/types";
+import type { ChannelDetail } from "@big-brain/types";
 import {
   Button,
   ChatDayDivider,
@@ -12,6 +12,7 @@ import {
   Spinner,
 } from "@big-brain/ui";
 import { buildTimeline, clutterLabel } from "../lib/chat-view";
+import type { Receipts } from "../lib/read-receipts";
 import { MessageReceipts } from "./message-receipts";
 import { ChannelStart } from "./conversation-states";
 import { MessageRow, type MessageHandlers } from "./message-row";
@@ -32,7 +33,7 @@ interface MessageHistoryProps {
   savedIds: ReadonlySet<string>;
   handlers: MessageHandlers;
   /** Who has read up to which message, by message id. */
-  receipts: ReadonlyMap<string, ChatPerson[]>;
+  receipts: ReadonlyMap<string, Receipts>;
 }
 
 /** What sits in the scrolling log: older-history loader or the channel start, then the empty state or the messages. */
@@ -142,7 +143,7 @@ export function MessageHistory({
                       saved={savedIds.has(entry.message.data.id)}
                       handlers={handlers}
                     />
-                    <MessageReceipts people={receipts.get(entry.message.data.id)} />
+                    <MessageReceipts receipts={receipts.get(entry.message.data.id)} />
                   </Fragment>
                 );
               })}

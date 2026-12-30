@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat: a secret message no longer leaves the read receipts of people who cannot see it behind. Their photos move along, faded, and the list says "Cannot see this message".
 - Projects: someone assigned to a card by another person can ask for relief, with a reason, until 24 hours before it is due. Whoever assigned them (or a Lead, the Overseer or an Admin) gives the card to someone else or declines. After that the card says "PoNR reached" (Point of No Return).
 - Chat: read receipts work as in Messenger. Each person's small round photo sits under the last message they have read and moves down live as they read on, in channels, direct messages and threads. Press the photos for the full list. It replaces "Seen by 3". The chat inside a meeting is unchanged.
 - Chat: new replies appear in an open thread at once, and after a dropped connection the messages you missed load by themselves.

@@ -2826,6 +2826,10 @@ tr[data-dragged] { opacity: 0.5; }
 :root:not(#bb-ov) .bb-avatar.bb-seen__face, .bb-seen__more { background: color-mix(in srgb, var(--text) 16%, var(--surface)) !important; color: var(--text); }
 :root:not(#bb-ov) .bb-avatar.bb-seen__face::before, :root:not(#bb-ov) .bb-avatar.bb-seen__face::after { display: none; }
 .bb-seen__face img { border-radius: 50%; }
+/* Cannot see the secret message above: faded, a step apart from those who read it. */
+:root:not(#bb-ov) .bb-avatar.bb-seen__face.is-outside { background: color-mix(in srgb, var(--text) 7%, var(--surface)) !important; color: var(--text-muted); }
+.bb-seen__face.is-outside img { opacity: 0.4; filter: grayscale(1); }
+:root:not(#bb-ov) .bb-seen__face:not(.is-outside) + .bb-seen__face.is-outside { margin-left: 5px; }
 .bb-seen__more { display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
 @keyframes bb-seen-in { from { opacity: 0; transform: translateY(-6px); } }
 @media (pointer: coarse) { .bb-seen__faces::after { inset: -10px; } }

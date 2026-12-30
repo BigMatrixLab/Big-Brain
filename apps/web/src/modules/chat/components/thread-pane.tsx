@@ -209,7 +209,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
               canReact={!thread.data.channel.archived}
               handlers={handlers}
             />
-            <MessageReceipts people={receipts.get(rootId)} />
+            <MessageReceipts receipts={receipts.get(rootId)} />
             <div className="bb-daydivider" role="separator">
               <span className="bb-label">
                 {thread.data.replies.length === 0
@@ -229,7 +229,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
                   canReact={!thread.data.channel.archived}
                   handlers={handlers}
                 />
-                <MessageReceipts people={receipts.get(view.data.id)} />
+                <MessageReceipts receipts={receipts.get(view.data.id)} />
               </Fragment>
             ))}
           </ChatLog>
