@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatClipMedia, ChatMedia, ChatMessageRecord, ChatSystemEvent } from "@big-brain/types";
+import type { ChatAttachment, ChatClipMedia, ChatMedia, ChatMessageRecord, ChatReadPosition, ChatSystemEvent } from "@big-brain/types";
 
 /*
  * What the Worker and a conversation's Durable Object say to each other.
@@ -36,6 +36,10 @@ export type DoOp =
   | { op: "pins" }
   | { op: "search"; q: string; filter?: DoSearchFilter }
   | { op: "latest" }
+  /** The viewer, who had read up to `before`, read the channel up to `at`: tell everyone who has it open. */
+  | { op: "seen"; at: number; before: number }
+  /** The viewer read this thread. Kept here, beside the replies, and told to everyone who has the conversation open. */
+  | { op: "seenThread"; messageId: string }
   | { op: "unreadFrom"; messageId: string }
   | { op: "get"; messageId: string };
 
@@ -83,6 +87,7 @@ export interface DoPageResult {
 export interface DoThreadResult {
   root: ChatMessageRecord;
   replies: ChatMessageRecord[];
+  reads: ChatReadPosition[];
 }
 
 export interface DoSearchHit {
@@ -99,5 +104,6 @@ export interface DoUnreadFromResult {
 
 export interface DoLatestResult {
   id: string | null;
+  createdAt: number | null;
   pinnedCount: number;
 }

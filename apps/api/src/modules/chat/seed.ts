@@ -70,6 +70,7 @@ export const seed: ModuleSeed = async () => {
         userId,
         lastReadMessageId: null,
         lastReadAt: readAt,
+        seenAt: readAt,
         unreadCount,
         mentioned,
         muted: MUTED.has(`${userId}:${c.id}`),

@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { ArrowLeft, CircleAlert, RotateCcw, X } from "lucide-react";
-import type { ChatAttachmentInput, ChatMessageRecord, ChatPerson, ChatThread, SendGifInput, SendPollInput } from "@big-brain/types";
+import type { ChatAttachmentInput, ChatEvent, ChatMessageRecord, ChatPerson, ChatThread, SendGifInput, SendPollInput } from "@big-brain/types";
 import { Button, ChatLog, Checkbox, EmptyState, IconButton, LoadingRegion, Skeleton, SkeletonText, shouldGroupMessages } from "@big-brain/ui";
 import { api } from "@/shared/api/client";
 import { useResource } from "@/shared/data/use-resource";
 import { channelTitle, mergeRecords, toViewMessage, type ViewMessage } from "../lib/chat-view";
+import { placeReceipts, withRead, withoutSentOnceSeen } from "../lib/read-receipts";
+import { MessageReceipts } from "./message-receipts";
 import { MessageComposer } from "./message-composer";
 import { MessageRow, type MessageHandlers } from "./message-row";
 import { useMessageActions } from "./use-message-actions";
@@ -26,14 +28,16 @@ export interface ThreadPaneProps {
   onClose: () => void;
   /** The root or a reply that also shows in the channel changed. */
   onChannelRecord: (record: ChatMessageRecord) => void;
+  /** Where the conversation hands over its live events while this thread is open. */
+  events: MutableRefObject<((event: ChatEvent) => void) | null>;
 }
 
 /**
  * Replies to one message. A side pane on wide screens, full screen on phones.
  * Sending keeps your text on failure, with the reason under the composer.
  */
-export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageId, onClose, onChannelRecord }: ThreadPaneProps) {
-  const thread = useResource(() => api.chat.thread(rootId), [rootId]);
+export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageId, onClose, onChannelRecord, events }: ThreadPaneProps) {
+  const thread = useResource(() => api.chat.thread(rootId), [rootId], { keepOnReload: true });
   const [alsoInChannel, setAlsoInChannel] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(focusMessageId ?? null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -52,6 +56,43 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
     },
     [setThread, rootId, onChannelRecord],
   );
+
+  // Reading the thread moves the viewer's avatar to its last reply for everyone else.
+  const unread = useRef(false);
+  const markRead = useCallback(() => {
+    unread.current = !stick.current || document.visibilityState !== "visible";
+    if (!unread.current) api.chat.markThreadRead(rootId).catch(() => undefined);
+  }, [rootId]);
+  const reload = useRef(thread.reload);
+  reload.current = thread.reload;
+  const ready = thread.status === "ready";
+
+  useEffect(() => {
+    if (!ready) return;
+    markRead();
+    const onVisible = () => unread.current && markRead();
+    document.addEventListener("visibilitychange", onVisible);
+    events.current = (event) => {
+      if (event.type === "reconnected") reload.current();
+      const moved = (personId: string, at: string) =>
+        setThread((t: ChatThread) => {
+          const reads = withRead(t.reads ?? [], personId, at);
+          return reads === t.reads ? t : { ...t, reads };
+        });
+      if (event.type === "read" && event.threadRootId === rootId) moved(event.personId, event.at);
+      if (event.type !== "message" && event.type !== "message_updated") return;
+      const { message } = event;
+      if (message.id !== rootId && message.threadRootId !== rootId) return;
+      setThread((t: ChatThread) => (message.id === rootId ? { ...t, root: message } : { ...t, replies: mergeRecords(t.replies, [message]) }));
+      if (event.type !== "message" || message.author?.id === viewerId) return;
+      if (message.author && !message.bot) moved(message.author.id, message.createdAt);
+      markRead();
+    };
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      events.current = null;
+    };
+  }, [ready, rootId, viewerId, events, setThread, markRead]);
 
   const actions = useMessageActions({ channelId, viewerId, onRecord });
 
@@ -91,7 +132,14 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
     if (reply.alsoInChannel) onChannelRecord(reply);
   };
 
-  const channel = thread.status === "ready" ? thread.data.channel : null;
+  const data = thread.status === "ready" ? thread.data : null;
+  const reads = data?.reads ?? [];
+  const [rootView, ...replyViews] = data
+    ? withoutSentOnceSeen([data.root, ...data.replies.filter((r) => !r.deletedAt)].map((r) => toViewMessage(r, viewerId)), reads)
+    : [];
+  const receipts = placeReceipts(rootView ? [rootView, ...replyViews] : [], reads, members);
+
+  const channel = data?.channel ?? null;
   const title = channel ? channelTitle(channel) : "";
 
   return (
@@ -116,6 +164,7 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
         onScroll={(e) => {
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          if (stick.current && unread.current) markRead();
         }}
       >
         {thread.status === "loading" && (
@@ -148,18 +197,19 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
             </EmptyState>
           </div>
         )}
-        {thread.status === "ready" && (
+        {thread.status === "ready" && rootView && (
           <ChatLog label={`Thread in ${title}`}>
             <MessageRow
-              message={withoutReplyLink(toViewMessage(thread.data.root, viewerId))}
+              message={withoutReplyLink(rootView)}
               grouped={false}
               viewerId={viewerId}
               editing={actions.editingId === thread.data.root.id}
               highlighted={highlight === thread.data.root.id}
               canPost={thread.data.channel.canPost}
-                  canReact={!thread.data.channel.archived}
+              canReact={!thread.data.channel.archived}
               handlers={handlers}
             />
+            <MessageReceipts people={receipts.get(rootId)} />
             <div className="bb-daydivider" role="separator">
               <span className="bb-label">
                 {thread.data.replies.length === 0
@@ -167,23 +217,21 @@ export function ThreadPane({ rootId, channelId, viewerId, members, focusMessageI
                   : `${thread.data.replies.length} ${thread.data.replies.length === 1 ? "reply" : "replies"}`}
               </span>
             </div>
-            {thread.data.replies.filter((r) => !r.deletedAt).map((reply, i, shown) => {
-              const view = toViewMessage(reply, viewerId);
-              const prev = shown[i - 1];
-              return (
+            {replyViews.map((view, i) => (
+              <Fragment key={view.data.id}>
                 <MessageRow
-                  key={reply.id}
                   message={view}
-                  grouped={!view.deleted && prev !== undefined && !prev.deletedAt && shouldGroupMessages(toViewMessage(prev, viewerId).data, view.data)}
+                  grouped={shouldGroupMessages(replyViews[i - 1]?.data, view.data)}
                   viewerId={viewerId}
-                  editing={actions.editingId === reply.id}
-                  highlighted={highlight === reply.id}
+                  editing={actions.editingId === view.data.id}
+                  highlighted={highlight === view.data.id}
                   canPost={thread.data.channel.canPost}
                   canReact={!thread.data.channel.archived}
                   handlers={handlers}
                 />
-              );
-            })}
+                <MessageReceipts people={receipts.get(view.data.id)} />
+              </Fragment>
+            ))}
           </ChatLog>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { schema } from "@big-brain/db";
-import type { ChannelDetail, ChannelGroups, ChannelSummary, ChatCategory, ChatPerson } from "@big-brain/types";
+import type { ChannelDetail, ChannelGroups, ChannelSummary, ChatCategory, ChatPerson, ChatReadPosition } from "@big-brain/types";
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv } from "../../env";
@@ -128,13 +128,14 @@ export async function conversationMembers(c: Context<AppEnv>, conv: Conversation
   return [...(await loadChatPeople(db, apiOrigin(c), ids, isDemo(c.env))).values()].sort(byName);
 }
 
-export function toDetail(summary: ChannelSummary, members: ChatPerson[], pinnedCount: number, member: MemberRow | null): ChannelDetail {
+export function toDetail(summary: ChannelSummary, members: ChatPerson[], pinnedCount: number, member: MemberRow | null, reads: ChatReadPosition[]): ChannelDetail {
   return {
     ...summary,
     members,
     pinnedCount,
     lastReadAt: iso(member?.lastReadAt ?? null),
     clearClutter: member?.clearClutter ?? false,
+    reads,
   };
 }
 

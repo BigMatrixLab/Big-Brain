@@ -281,6 +281,8 @@ describe("chat live events (mock)", () => {
     expect(events[0]).toMatchObject({ type: "typing", typing: true });
     vi.advanceTimersByTime(4000);
     expect(events.map((e) => e.type)).toEqual(["typing", "typing", "message"]);
+    vi.advanceTimersByTime(4000);
+    expect(new Set(events.slice(3).map((e) => e.type))).toEqual(new Set(["read"]));
     stop();
     const again: ChatEvent[] = [];
     api.chat.subscribe("ch_scriptor", (e) => again.push(e))();

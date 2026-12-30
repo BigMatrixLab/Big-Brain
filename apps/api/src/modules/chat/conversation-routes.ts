@@ -7,18 +7,20 @@ import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../../env";
 import { auditInsert } from "../../common/audit";
+import { noticesReadItem } from "../../common/notify";
 import { conflict, invalid } from "../../common/errors";
 import { apiOrigin } from "../../common/people";
 import { requireLevel, requireViewer, type Viewer } from "../../common/session";
 import { parseBody, parseQuery } from "../../common/validate";
 import { newId } from "../../lib/ids";
 import { canRead, findMember, requireAccess, type ConversationRow, type MemberRow } from "./access";
+import { channelLink } from "./chat-notify";
 import { callConversation, isDemo } from "./do-client";
 import type { DoLatestResult, DoSearchFilter } from "./do-types";
 import { openDm } from "./dm";
 import { chunk } from "./ids";
 import { loadActiveChatPeople } from "./people";
-import { upsertReadRow } from "./read-state";
+import { readPositions, upsertReadRow } from "./read-state";
 import { categoriesFor } from "./categories";
 import { buildSummaries, conversationMembers, groupChannels, toDetail, type ConvEntry } from "./views";
 
@@ -250,7 +252,8 @@ conversationRoutes.get("/v1/conversations/:id", async (c) => {
     conversationMembers(c, conv),
     callConversation<DoLatestResult>(c, conv.id, viewer.id, { op: "latest" }),
   ]);
-  return c.json(toDetail(summaries[0] as ChannelSummary, members as ChatPerson[], latest.pinnedCount, member));
+  const reads = await readPositions(c.var.db, conv.id, viewer.id, new Set(members.map((p) => p.id)));
+  return c.json(toDetail(summaries[0] as ChannelSummary, members, latest.pinnedCount, member, reads));
 });
 
 conversationRoutes.patch("/v1/conversations/:id/me", async (c) => {
@@ -312,9 +315,18 @@ conversationRoutes.post("/v1/conversations/:id/restore", (c) => setChannelArchiv
 
 conversationRoutes.post("/v1/conversations/:id/read", async (c) => {
   const viewer = requireViewer(c);
-  const { conv } = await requireAccess(c, viewer, c.req.param("id"));
+  const { conv, member } = await requireAccess(c, viewer, c.req.param("id"));
   const latest = await callConversation<DoLatestResult>(c, conv.id, viewer.id, { op: "latest" });
-  await c.var.db.batch([upsertReadRow(c.var.db, conv, viewer.id, Date.now(), latest.id)]);
+  // Never before the newest message: its time comes from another machine's clock.
+  const now = Math.max(Date.now(), latest.createdAt ?? 0);
+  // What the bell says about this channel has been seen too.
+  await c.var.db.batch([upsertReadRow(c.var.db, conv, viewer.id, now, latest.id), noticesReadItem(c.var.db, viewer.id, channelLink(conv.id), now)]);
+  // Only when they read something new, and only for members: an Admin looking into a project channel is not shown as a reader.
+  const before = member?.seenAt ?? 0;
+  const isNew = latest.createdAt !== null && before < latest.createdAt;
+  if (isNew && (member || conv.kind === "company")) {
+    c.executionCtx.waitUntil(callConversation(c, conv.id, viewer.id, { op: "seen", at: now, before }).catch(() => undefined));
+  }
   return c.body(null, 204);
 });
 

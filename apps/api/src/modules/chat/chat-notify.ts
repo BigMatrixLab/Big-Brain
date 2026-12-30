@@ -15,6 +15,8 @@ import type { WriteMeta } from "./do-types";
  * message, the strongest first: mention, then reply (in a thread or to your message), then direct message.
  */
 
+export const channelLink = (conversationId: string) => `/chat/?c=${encodeURIComponent(conversationId)}`;
+
 export interface MemberLite {
   userId: string;
   muted: boolean;
@@ -35,7 +37,7 @@ export async function messageNotifications(
   const { conv, author, meta, members } = input;
   const muted = new Set(members.filter((m) => m.muted).map((m) => m.userId));
   const memberIds = new Set(members.map((m) => m.userId));
-  const link = `/chat/?c=${encodeURIComponent(conv.id)}`;
+  const link = channelLink(conv.id);
   const body = preview(meta.text, input.hasFiles, input.mediaLabel);
   const where = conv.kind === "dm" ? "" : ` in #${conv.name}`;
   const audience = meta.audienceIds ? new Set(meta.audienceIds) : null;

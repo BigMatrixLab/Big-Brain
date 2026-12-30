@@ -49,13 +49,21 @@ function Overdue({ count }: { count: number }) {
 }
 
 
+interface ProjectExtras {
+  onChanged?: () => void;
+  /** The viewer's unread notifications about this project. */
+  notices?: ProjectNotice[];
+  onSeen?: (ids: string[]) => void;
+  order?: ProjectOrder;
+}
+
 /**
  * One project as a card: the name on the header band with its overdue state,
  * an info bar with entity and your role, the description, three readouts
  * (open, overdue, messages this week), an on-time bar, and who leads it.
  * The whole card opens the project; the name is the link.
  */
-export function ProjectCard({ project, onChanged }: { project: Project; onChanged?: () => void }) {
+export function ProjectCard({ project, onChanged, notices = [], onSeen, order }: { project: Project } & ProjectExtras) {
   const href = routes.project(project.id);
   const lead = leadsOf(project)[0]?.person;
   const overdue = project.overdueCardCount;
@@ -82,6 +90,7 @@ export function ProjectCard({ project, onChanged }: { project: Project; onChange
               {project.name}
             </Link>
           </h2>
+          {onSeen ? <ProjectNotices project={project} notices={notices} onSeen={onSeen} className="z-[3]" /> : null}
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {/* FUI shows overdue in its readout tile, so the name keeps the whole band. */}
@@ -160,12 +169,24 @@ export function ProjectCard({ project, onChanged }: { project: Project; onChange
   );
 }
 
-export function ProjectGrid({ projects, onChanged }: { projects: Project[]; onChanged?: () => void }) {
+interface ProjectListProps {
+  projects: Project[];
+  onChanged?: () => void;
+  notices: ReadonlyMap<string, ProjectNotice[]>;
+  onSeen: (ids: string[]) => void;
+  /** Saves the viewer's own order. Left out for archived projects. */
+  onReorder?: (ids: string[]) => void;
+}
+
+export function ProjectGrid({ projects, onChanged, notices, onSeen, onReorder }: ProjectListProps) {
+  const ids = projects.map((p) => p.id);
+  const drag = useDragOrder({ list: "projects", ids, onReorder: onReorder ?? (() => undefined), axis: "x", enabled: onReorder !== undefined });
+  const order = onReorder ? { ids, onReorder } : undefined;
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
       {projects.map((p) => (
-        <li key={p.id}>
-          <ProjectCard project={p} onChanged={onChanged} />
+        <li key={p.id} className="relative data-dragged:opacity-50" {...drag.itemProps(p.id, p.name)}>
+          <ProjectCard project={p} onChanged={onChanged} notices={notices.get(p.id)} onSeen={onSeen} order={order} />
         </li>
       ))}
     </ul>
@@ -194,7 +215,14 @@ export function ProjectGridSkeleton() {
   );
 }
 
-export function ProjectTable({ projects, status, onChanged }: { projects: Project[]; status: "ready" | "loading"; onChanged?: () => void }) {
+interface ProjectTableProps extends ProjectListProps {
+  status: "ready" | "loading";
+  /** A column's sorting, or null for the viewer's own order. */
+  sort: SortState | null;
+  onSort: (sort: SortState) => void;
+}
+
+export function ProjectTable({ projects, status, onChanged, notices, onSeen, onReorder, sort, onSort }: ProjectTableProps) {
   const router = useRouter();
   const columns: TableColumn<Project>[] = [
     {
@@ -202,13 +230,19 @@ export function ProjectTable({ projects, status, onChanged }: { projects: Projec
       header: "Project",
       sortValue: (p) => p.name.toLowerCase(),
       cell: (p) => (
-        <span className="flex min-w-0 flex-col">
-          <Link href={routes.project(p.id)} className="bb-link font-semibold">
-            {p.name}
-          </Link>
-          <span className="type-meta flex items-center gap-2 text-text-muted">
-            <span className="bb-mono">{p.key}</span>
-            {p.status === "archived" ? <ArchivedTag /> : null}
+        <span className="flex min-w-0 items-center gap-3">
+          {arranging ? <GripVertical className="bb-ico bb-muted -ml-1 hidden shrink-0 cursor-grab pointer-fine:block" aria-hidden /> : null}
+          <span className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 items-center gap-2">
+              <Link href={routes.project(p.id)} draggable={false} className="bb-link font-semibold">
+                {p.name}
+              </Link>
+              <ProjectNotices project={p} notices={notices.get(p.id) ?? []} onSeen={onSeen} />
+            </span>
+            <span className="type-meta flex items-center gap-2 text-text-muted">
+              <span className="bb-mono">{p.key}</span>
+              {p.status === "archived" ? <ArchivedTag /> : null}
+            </span>
           </span>
         </span>
       ),

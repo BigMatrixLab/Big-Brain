@@ -4,6 +4,17 @@ import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } 
 import type { ChatEvent, ChatMessagePage, ChatMessageRecord, ChatPerson } from "@big-brain/types";
 import { api } from "@/shared/api/client";
 
+interface LiveCallbacks {
+  markRead: () => void;
+  upsert: (record: ChatMessageRecord) => void;
+  viewerId: string;
+  onLiveClip?: (record: ChatMessageRecord) => void;
+  /** Someone else read the channel up to this time. */
+  onRead: (personId: string, at: string) => void;
+  /** The connection came back: load what was missed. */
+  onReconnected: () => void;
+}
+
 interface ConversationEventsOptions {
   channelId: string;
   setPage: (update: ChatMessagePage | ((current: ChatMessagePage) => ChatMessagePage)) => void;
@@ -12,14 +23,19 @@ interface ConversationEventsOptions {
   /** Whether the log is following the newest message. */
   stick: MutableRefObject<boolean>;
   /** The latest callbacks, read when an event arrives. */
-  live: MutableRefObject<{ markRead: () => void; upsert: (record: ChatMessageRecord) => void; viewerId: string; onLiveClip?: (record: ChatMessageRecord) => void }>;
+  live: MutableRefObject<LiveCallbacks>;
+  /** The open thread, if any: it takes the events that are about it. */
+  thread: MutableRefObject<((event: ChatEvent) => void) | null>;
 }
 
-/** Live events for the open conversation: typing, new and changed messages, and thread reply counts. */
-export function useConversationEvents({ channelId, setPage, setTyping, setNewBelow, stick, live }: ConversationEventsOptions) {
+/** Live events for the open conversation: typing, new and changed messages, who has read how far, and thread reply counts. */
+export function useConversationEvents({ channelId, setPage, setTyping, setNewBelow, stick, live, thread }: ConversationEventsOptions) {
   useEffect(() => {
     const timers = new Map<string, number>();
+    // A message arrived while the tab was in the background: it is read when the person comes back to it.
+    let waiting = false;
     const stop = api.chat.subscribe(channelId, (event: ChatEvent) => {
+      thread.current?.(event);
       if (event.type === "typing") {
         const { person } = event;
         window.clearTimeout(timers.get(person.id));
@@ -30,6 +46,14 @@ export function useConversationEvents({ channelId, setPage, setTyping, setNewBel
             window.setTimeout(() => setTyping((list) => list.filter((p) => p.id !== person.id)), 8000),
           );
         }
+        return;
+      }
+      if (event.type === "read") {
+        if (event.threadRootId === null) live.current.onRead(event.personId, event.at);
+        return;
+      }
+      if (event.type === "reconnected") {
+        live.current.onReconnected();
         return;
       }
       const record = event.message;
@@ -46,12 +70,26 @@ export function useConversationEvents({ channelId, setPage, setTyping, setNewBel
       if (event.type === "message") live.current.onLiveClip?.(record);
       live.current.upsert(record);
       if (event.type === "message" && record.author?.id !== live.current.viewerId) {
+        // Whoever writes has read everything before it.
+        if (record.author && !record.bot) live.current.onRead(record.author.id, record.createdAt);
         if (stick.current && document.visibilityState === "visible") live.current.markRead();
-        else setNewBelow((n) => n + 1);
+        else {
+          waiting = waiting || document.visibilityState !== "visible";
+          setNewBelow((n) => n + 1);
+        }
       }
     });
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !waiting) return;
+      waiting = false;
+      if (!stick.current) return;
+      setNewBelow(0);
+      live.current.markRead();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop();
+      document.removeEventListener("visibilitychange", onVisible);
       timers.forEach((t) => window.clearTimeout(t));
     };
     // The state setters and refs are stable; resubscribe only for a new conversation.

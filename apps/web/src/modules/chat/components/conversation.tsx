@@ -6,6 +6,7 @@ import { ArrowDown } from "lucide-react";
 import type {
   ChannelDetail,
   ChannelSummary,
+  ChatEvent,
   ChatAttachmentInput,
   ChatMessagePage,
   ChatMessageRecord,
@@ -28,6 +29,7 @@ import {
   withFreshReplies,
   type PendingMessage,
 } from "../lib/chat-view";
+import { placeReceipts, withRead, withoutSentOnceSeen } from "../lib/read-receipts";
 import { ForwardDialog } from "./forward-dialog";
 import { ReminderDialog } from "./reminder-dialog";
 import { ScheduleDialog } from "./schedule-dialog";
@@ -204,8 +206,33 @@ function ConversationReady({
   }, [channelId, onSummary, onRead]);
 
   const onLiveClip = useLiveClips(viewer.id);
-  const live = useRef({ markRead, upsert, viewerId: viewer.id, onLiveClip });
-  live.current = { markRead, upsert, viewerId: viewer.id, onLiveClip };
+  // Read receipts: the avatars under the last message each person has read.
+  const onPersonRead = useCallback(
+    (personId: string, at: string) =>
+      setDetail((d) => {
+        const reads = withRead(d.reads ?? [], personId, at);
+        return reads === d.reads ? d : { ...d, reads };
+      }),
+    [setDetail],
+  );
+  /** After a dropped connection (a phone that slept): fetch the messages and read positions that were missed. */
+  const onReconnected = useCallback(() => {
+    Promise.all([api.chat.messages(channelId), api.chat.channel(channelId)])
+      .then(([latest, fresh]) => {
+        setPage((p) => {
+          // Too much was missed to join up with what is loaded: start again from the newest page.
+          const joins = latest.nextCursor === null || latest.items.some((m) => p.items.some((x) => x.id === m.id));
+          return joins ? { ...p, items: mergeRecords(p.items, latest.items) } : latest;
+        });
+        setDetail((d) => ({ ...d, reads: fresh.reads }));
+        if (stick.current && document.visibilityState === "visible") live.current.markRead();
+      })
+      .catch(() => undefined);
+  }, [channelId, setPage, setDetail]);
+  const callbacks = { markRead, upsert, viewerId: viewer.id, onLiveClip, onRead: onPersonRead, onReconnected };
+  const live = useRef(callbacks);
+  live.current = callbacks;
+  const threadEvents = useRef<((event: ChatEvent) => void) | null>(null);
 
   useEffect(() => {
     live.current.markRead();
@@ -400,7 +427,7 @@ function ConversationReady({
 
   // ---------- Live events ----------
 
-  useConversationEvents({ channelId, setPage, setTyping, setNewBelow, stick, live });
+  useConversationEvents({ channelId, setPage, setTyping, setNewBelow, stick, live, thread: threadEvents });
 
   // ---------- Settings ----------
 
@@ -417,9 +444,10 @@ function ConversationReady({
   // ---------- Layout ----------
 
   const author = useMemo(() => ({ ...viewer }), [viewer]);
+  const reads = useMemo(() => detail.reads ?? [], [detail.reads]);
   const views = useMemo(
-    () => [...withFreshReplies(page.items).map((m) => toViewMessage(m, viewer.id)), ...pending.map((m) => pendingToView(m, author))],
-    [page.items, pending, viewer.id, author],
+    () => withoutSentOnceSeen([...withFreshReplies(page.items).map((m) => toViewMessage(m, viewer.id)), ...pending.map((m) => pendingToView(m, author))], reads),
+    [page.items, pending, viewer.id, author, reads],
   );
   const timeline = useMemo(
     () =>
@@ -431,6 +459,11 @@ function ConversationReady({
         group: shouldGroupMessages,
       }),
     [views, viewer.id, lastReadAt, detail.clearClutter, expanded],
+  );
+
+  const receipts = useMemo(
+    () => placeReceipts(timeline.flatMap((e) => (e.type === "message" ? [e.message] : [])), reads, detail.members),
+    [timeline, reads, detail.members],
   );
 
   const empty = views.length === 0;
@@ -514,6 +547,7 @@ function ConversationReady({
                   highlight={highlight}
                   savedIds={savedIds}
                   handlers={handlers}
+                  receipts={receipts}
                 />
               </div>
 
@@ -569,6 +603,7 @@ function ConversationReady({
           focusMessageId={threadFocus}
           onClose={onCloseThread}
           onChannelRecord={upsert}
+          events={threadEvents}
         />
       )}
 

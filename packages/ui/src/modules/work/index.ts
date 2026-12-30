@@ -31,6 +31,7 @@ export {
   type ClutterLineProps,
   type TypingIndicatorProps,
 } from "./chat-message";
+export { SeenBy, type SeenByProps } from "./seen-by";
 export {
   MessageText,
   tokenizeMessage,

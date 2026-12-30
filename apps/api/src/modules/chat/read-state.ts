@@ -1,5 +1,6 @@
 import { schema, type Db } from "@big-brain/db";
-import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import type { ChatReadPosition } from "@big-brain/types";
+import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { ConversationRow } from "./access";
 import type { WriteMeta } from "./do-types";
@@ -13,18 +14,30 @@ const m = schema.conversationMembers;
 
 export type Statements = [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
 
+/** Where everyone else has read to, as this person may see it: current members who have opened the conversation. */
+export async function readPositions(db: Db, conversationId: string, viewerId: string, memberIds: ReadonlySet<string>): Promise<ChatReadPosition[]> {
+  const rows = await db
+    .select({ personId: m.userId, at: m.seenAt })
+    .from(m)
+    .where(and(eq(m.conversationId, conversationId), ne(m.userId, viewerId), isNull(m.leftAt), isNotNull(m.seenAt)))
+    .all();
+  return rows.flatMap((r) => (r.at !== null && memberIds.has(r.personId) ? [{ personId: r.personId, at: new Date(r.at).toISOString() }] : []));
+}
+
 /** Makes sure a person has a row. Company channels create it on first use; project channels never do (Admins reading without joining). */
 export function upsertReadRow(db: Db, conv: Pick<ConversationRow, "id" | "kind">, userId: string, readAt: number, lastReadMessageId: string | null = null): BatchItem<"sqlite"> {
+  // No message in the channel itself (a thread reply, an empty channel): nothing the others would see as read.
+  const seen = lastReadMessageId === null ? {} : { seenAt: readAt };
   if (conv.kind !== "company") {
     return db
       .update(m)
-      .set({ lastReadAt: readAt, lastReadMessageId, unreadCount: 0, mentioned: false })
+      .set({ lastReadAt: readAt, lastReadMessageId, unreadCount: 0, mentioned: false, ...seen })
       .where(and(eq(m.conversationId, conv.id), eq(m.userId, userId), isNull(m.leftAt)));
   }
   return db
     .insert(m)
-    .values({ conversationId: conv.id, userId, lastReadAt: readAt, lastReadMessageId, unreadCount: 0, mentioned: false, muted: false, clearClutter: false, joinedAt: readAt })
-    .onConflictDoUpdate({ target: [m.conversationId, m.userId], set: { lastReadAt: readAt, lastReadMessageId, unreadCount: 0, mentioned: false, leftAt: null } });
+    .values({ conversationId: conv.id, userId, lastReadAt: readAt, lastReadMessageId, unreadCount: 0, mentioned: false, muted: false, clearClutter: false, joinedAt: readAt, ...seen })
+    .onConflictDoUpdate({ target: [m.conversationId, m.userId], set: { lastReadAt: readAt, lastReadMessageId, unreadCount: 0, mentioned: false, leftAt: null, ...seen } });
 }
 
 /** Statements for a new message: last_message_at, everyone else's unread count and mention flag, the author's read position. */
@@ -52,7 +65,7 @@ export function unreadAdjustment(db: Db, conv: Pick<ConversationRow, "id">, auth
     .where(and(eq(m.conversationId, conv.id), ne(m.userId, authorId), isNull(m.leftAt), or(isNull(m.lastReadAt), lt(m.lastReadAt, createdAt)), who));
 }
 
-/** Puts a person's read position just before a message, so the channel shows unread from there. */
+/** Puts a person's read position just before a message, so the channel shows unread from there. What others see (`seenAt`) stays: they did read it. */
 export function setUnreadFrom(db: Db, conv: Pick<ConversationRow, "id" | "kind">, userId: string, at: { createdAt: number; previousId: string | null; count: number }): BatchItem<"sqlite"> {
   const set = { lastReadAt: at.createdAt - 1, lastReadMessageId: at.previousId, unreadCount: at.count, mentioned: false };
   if (conv.kind !== "company") return db.update(m).set(set).where(and(eq(m.conversationId, conv.id), eq(m.userId, userId), isNull(m.leftAt)));

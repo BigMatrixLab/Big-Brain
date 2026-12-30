@@ -1,7 +1,8 @@
 "use client";
 
+import { Fragment } from "react";
 import { CircleAlert, MessageSquare, RotateCcw } from "lucide-react";
-import type { ChannelDetail } from "@big-brain/types";
+import type { ChannelDetail, ChatPerson } from "@big-brain/types";
 import {
   Button,
   ChatDayDivider,
@@ -11,6 +12,7 @@ import {
   Spinner,
 } from "@big-brain/ui";
 import { buildTimeline, clutterLabel } from "../lib/chat-view";
+import { MessageReceipts } from "./message-receipts";
 import { ChannelStart } from "./conversation-states";
 import { MessageRow, type MessageHandlers } from "./message-row";
 
@@ -29,6 +31,8 @@ interface MessageHistoryProps {
   /** Ids of the messages the viewer saved. */
   savedIds: ReadonlySet<string>;
   handlers: MessageHandlers;
+  /** Who has read up to which message, by message id. */
+  receipts: ReadonlyMap<string, ChatPerson[]>;
 }
 
 /** What sits in the scrolling log: older-history loader or the channel start, then the empty state or the messages. */
@@ -46,6 +50,7 @@ export function MessageHistory({
   highlight,
   savedIds,
   handlers,
+  receipts,
 }: MessageHistoryProps) {
   const byDay = groupByDay(timeline);
   return (
@@ -125,18 +130,20 @@ export function MessageHistory({
                     />
                   );
                 return (
-                  <MessageRow
-                    key={entry.key}
-                    message={entry.message}
-                    grouped={entry.grouped}
-                    viewerId={viewerId}
-                    editing={editingId === entry.message.data.id}
-                    highlighted={highlight === entry.message.data.id}
-                    canPost={detail.canPost}
-                    canReact={!detail.archived}
-                    saved={savedIds.has(entry.message.data.id)}
-                    handlers={handlers}
-                  />
+                  <Fragment key={entry.key}>
+                    <MessageRow
+                      message={entry.message}
+                      grouped={entry.grouped}
+                      viewerId={viewerId}
+                      editing={editingId === entry.message.data.id}
+                      highlighted={highlight === entry.message.data.id}
+                      canPost={detail.canPost}
+                      canReact={!detail.archived}
+                      saved={savedIds.has(entry.message.data.id)}
+                      handlers={handlers}
+                    />
+                    <MessageReceipts people={receipts.get(entry.message.data.id)} />
+                  </Fragment>
                 );
               })}
             </div>

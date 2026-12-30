@@ -103,6 +103,14 @@ export interface ChannelDetail extends ChannelSummary {
   lastReadAt: string | null;
   /** The viewer's Clear clutter toggle for this conversation. Off by default. */
   clearClutter: boolean;
+  /** How far each other member has read. Someone who never opened it is left out. */
+  reads: ChatReadPosition[];
+}
+
+/** One person has read everything they can see up to this time. */
+export interface ChatReadPosition {
+  personId: string;
+  at: string;
 }
 
 export interface ChatReactionSummary {
@@ -258,8 +266,6 @@ export interface ChatMessageRecord {
   editedAt: string | null;
   /** Soft-deleted: kept in history, shown as "Message deleted". */
   deletedAt: string | null;
-  /** The viewer's own messages: how many others have read past it. */
-  seenCount: number | null;
   /** Secret message: the ids of everyone who can see it (the sender included). Null when everyone can. */
   secretTo: string[] | null;
   /** Marked urgent by its author: it reached everyone who can see it, whatever their notification settings. */
@@ -271,6 +277,8 @@ export type ChatMessagePage = Page<ChatMessageRecord>;
 export interface ChatThread {
   root: ChatMessageRecord;
   replies: ChatMessageRecord[];
+  /** How far each other person has read this thread. Reading the channel does not count. */
+  reads: ChatReadPosition[];
   channel: Pick<ChannelSummary, "id" | "kind" | "name" | "canPost" | "postRestriction" | "archived">;
 }
 
@@ -340,7 +348,11 @@ export interface CreateChannelInput {
 export type ChatEvent =
   | { type: "message"; message: ChatMessageRecord }
   | { type: "message_updated"; message: ChatMessageRecord }
-  | { type: "typing"; person: ChatPerson; typing: boolean };
+  | { type: "typing"; person: ChatPerson; typing: boolean }
+  /** Someone read up to `at`: the channel, or one thread when `threadRootId` is set. */
+  | { type: "read"; personId: string; at: string; threadRootId: string | null }
+  /** From the client itself: the live connection is back after a drop, so load what was missed. */
+  | { type: "reconnected" };
 
 /** A message the viewer saved. The excerpt is empty when the message was deleted after it was saved. */
 export interface ChatSavedMessage {

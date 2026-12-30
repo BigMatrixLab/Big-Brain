@@ -93,6 +93,8 @@ export interface ChatApi {
   closePoll(messageId: string): Promise<ChatMessageRecord>;
   thread(rootId: string): Promise<ChatThread>;
   markRead(channelId: string): Promise<void>;
+  /** The viewer read this thread to its end: their avatar moves to its last reply for everyone else. */
+  markThreadRead(rootId: string): Promise<void>;
   /** Saves or unsaves a message for the signed-in person (the star in the message menu). */
   setSaved(messageId: string, saved: boolean): Promise<void>;
   /** The ids of the messages the person saved, newest first, so menus can show the right label. */
@@ -242,6 +244,8 @@ interface ChatState {
   messages: StoredMessage[];
   /** `${viewerId}:${channelId}` -> ISO time last read. Missing: read up to FIXTURE_NOW. */
   lastRead: Map<string, string>;
+  /** How far the others see a person has read, by person and conversation or thread root. Marking as unread leaves it. */
+  seen: Map<string, string>;
   muted: Set<string>;
   /** `${viewerId}:${channelId}` -> "all" for people who asked to hear about every message. Mentions only is the default. */
   /** Conversations where the person chose mentions only. The default is every message. */
@@ -587,6 +591,7 @@ function seed(): ChatState {
     channels,
     messages,
     lastRead,
+    seen: new Map(lastRead),
     muted: new Set([key("usr_farhan", "ch_random")]),
     notifyMentions: new Set(),
     clutter: new Set(),
@@ -755,10 +760,6 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
   const channel = state.channels.find((c) => c.id === m.channelId);
   const bot = m.authorId === BOT_ID;
   const baseClutter = m.kind === "system" || bot || m.media !== null || isEmojiOnly(text);
-  let seenCount: number | null = null;
-  if (m.authorId === who.id && channel) {
-    seenCount = memberIdsOf(channel).filter((id) => id !== who.id && lastReadAt(id, channel.id) >= m.createdAt).length;
-  }
   return {
     id: m.id,
     channelId: m.channelId,
@@ -794,7 +795,6 @@ function toRecord(m: StoredMessage, who: Person): ChatMessageRecord {
     createdAt: m.createdAt,
     editedAt: m.editedAt,
     deletedAt: m.deletedAt,
-    seenCount,
     secretTo: m.secretTo ?? null,
     urgent: m.urgent ?? false,
   };
@@ -861,6 +861,10 @@ function detail(channel: StoredChannel, who: Person): ChannelDetail {
     pinnedCount: channelMessages(channel.id).filter((m) => m.pinned && !m.deletedAt).length,
     lastReadAt: lastReadAt(who.id, channel.id),
     clearClutter: state.clutter.has(key(who.id, channel.id)),
+    // The fixtures' people have read everything unless a seed says otherwise.
+    reads: memberIdsOf(channel)
+      .filter((id) => id !== who.id)
+      .map((id) => ({ personId: id, at: state.seen.get(key(id, channel.id)) ?? FIXTURE_NOW })),
   };
 }
 
@@ -1034,6 +1038,7 @@ export function mockChatApi(): ChatApi {
         };
         state.messages.push(message);
         state.lastRead.set(key(who.id, channelId), message.createdAt);
+        state.seen.set(key(who.id, message.threadRootId ?? channelId), message.createdAt);
         return toRecord(message, who);
       }),
 
@@ -1118,6 +1123,10 @@ export function mockChatApi(): ChatApi {
         return {
           root: toRecord(root, who),
           replies: state.messages.filter((m) => m.threadRootId === root.id).map((m) => toRecord(m, who)),
+          reads: memberIdsOf(channel).flatMap((id) => {
+            const at = state.seen.get(key(id, root.id));
+            return at && id !== who.id && (!root.secretTo || root.secretTo.includes(id)) ? [{ personId: id, at }] : [];
+          }),
           channel: { id: s.id, kind: s.kind, name: s.name, canPost: s.canPost, postRestriction: s.postRestriction, archived: s.archived },
         };
       }),
@@ -1129,6 +1138,16 @@ export function mockChatApi(): ChatApi {
         const newest = channelMessages(channelId).at(-1)?.createdAt ?? "";
         const now = new Date().toISOString();
         state.lastRead.set(key(who.id, channelId), newest > now ? newest : now);
+        state.seen.set(key(who.id, channelId), newest > now ? newest : now);
+      }),
+
+    markThreadRead: (rootId) =>
+      mockWrite(() => {
+        const who = viewer();
+        const root = state.messages.find((m) => m.id === rootId && seesMessage(m, who));
+        if (!root || root.threadRootId) notFound("That thread");
+        readableChannel(root.channelId, who);
+        state.seen.set(key(who.id, rootId), stamp());
       }),
 
     setSaved: (messageId, saved) =>
@@ -1562,9 +1581,24 @@ export function mockChatApi(): ChatApi {
           };
           state.messages.push(message);
           onEvent({ type: "typing", person: typist, typing: false });
+          state.seen.set(key(person.id, channelId), message.createdAt);
           onEvent({ type: "message", message: toRecord(message, viewer()) });
         }, 6000),
       );
+      // Then the others read it, one after another: their avatars move down.
+      memberIdsOf(channel)
+        .filter((id) => id !== who.id && id !== person.id)
+        .slice(0, 4)
+        .forEach((id, i) =>
+          timers.push(
+            setTimeout(() => {
+              if (channel.archived) return;
+              const at = stamp();
+              state.seen.set(key(id, channelId), at);
+              onEvent({ type: "read", personId: id, at, threadRootId: null });
+            }, 7500 + i * 900),
+          ),
+        );
       return () => timers.forEach(clearTimeout);
     },
   };
@@ -1613,6 +1647,7 @@ export function httpChatApi(http: Http): ChatApi {
     closePoll: (messageId) => http.post<ChatMessageRecord>(`${msg(messageId)}/poll/close`),
     thread: (rootId) => http.get<ChatThread>(`${msg(rootId)}/thread`),
     markRead: (channelId) => http.post<void>(`${conv(channelId)}/read`),
+    markThreadRead: (rootId) => http.post<void>(`${msg(rootId)}/thread/read`),
     createReminder: (input) => http.post<ChatReminder>("/v1/chat/reminders", input),
     reminders: () => http.get<ChatReminder[]>("/v1/chat/reminders"),
     schedule: (channelId, input) => http.post<ChatScheduledMessage>(`/v1/conversations/${encodeURIComponent(channelId)}/scheduled`, input),
@@ -1683,6 +1718,7 @@ export function openConversationSocket(
   let socket: WebSocket | null = null;
   let stopped = false;
   let retryMs = 1000;
+  let opened = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const connect = () => {
@@ -1696,6 +1732,8 @@ export function openConversationSocket(
     };
     live.onopen = () => {
       retryMs = 1000;
+      if (opened) onEvent({ type: "reconnected" });
+      opened = true;
     };
     live.onmessage = (message) => {
       try {

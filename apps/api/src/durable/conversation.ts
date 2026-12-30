@@ -103,9 +103,9 @@ export class Conversation extends DurableObject<Env> {
       case "thread":
         return this.thread(req, req.messageId);
       case "pins":
-        return this.render(req, this.store.pinned(req.viewerId), true);
+        return this.render(req, this.store.pinned(req.viewerId));
       case "search":
-        return this.render(req, this.store.search(req.q, 50, req.viewerId, req.filter), false);
+        return this.render(req, this.store.search(req.q, 50, req.viewerId, req.filter));
       case "get":
         return this.one(req, this.require(req.messageId, req.viewerId));
       case "unreadFrom": {
@@ -114,7 +114,12 @@ export class Conversation extends DurableObject<Env> {
         return { createdAt: row.created_at, ...this.store.unreadFrom(row, req.viewerId) } satisfies DoUnreadFromResult;
       }
       case "latest":
-        return { id: this.store.latestInChannel(req.viewerId)?.id ?? null, pinnedCount: this.store.pinnedCount(req.viewerId) } satisfies DoLatestResult;
+        return this.latest(req);
+      case "seen":
+        this.tellRead(req.viewerId, req.at, req.before, null);
+        return null;
+      case "seenThread":
+        return this.seenThread(req, req.messageId);
     }
   }
 
@@ -131,15 +136,19 @@ export class Conversation extends DurableObject<Env> {
     return row;
   }
 
-  private async render(req: DoRequest, rows: MessageRow[], needSeen: boolean): Promise<ChatMessageRecord[]> {
+  private latest(req: DoRequest): DoLatestResult {
+    const row = this.store.latestInChannel(req.viewerId);
+    return { id: row?.id ?? null, createdAt: row?.created_at ?? null, pinnedCount: this.store.pinnedCount(req.viewerId) };
+  }
+
+  private async render(req: DoRequest, rows: MessageRow[]): Promise<ChatMessageRecord[]> {
     if (rows.length === 0) return [];
-    const needs = needSeen || rows.some((r) => r.author_id === req.viewerId);
-    const data = await loadRenderData(this.env, this.store, req.conversationId, rows, { origin: req.origin, demo: req.demo, needSeen: needs });
+    const data = await loadRenderData(this.env, this.store, rows, { origin: req.origin, demo: req.demo });
     return rows.map((r) => toRecord(r, req.viewerId, data));
   }
 
   private async one(req: DoRequest, row: MessageRow): Promise<ChatMessageRecord> {
-    return (await this.render(req, [row], true))[0] as ChatMessageRecord;
+    return (await this.render(req, [row]))[0] as ChatMessageRecord;
   }
 
   private async messages(req: DoRequest, beforeId: string | undefined): Promise<DoPageResult> {
@@ -151,7 +160,7 @@ export class Conversation extends DurableObject<Env> {
     }
     const rows = this.store.page(PAGE_SIZE + 1, before, req.viewerId);
     const page = rows.slice(0, PAGE_SIZE).reverse();
-    return { items: await this.render(req, page, false), nextCursor: rows.length > PAGE_SIZE ? ((page[0] as MessageRow).id) : null };
+    return { items: await this.render(req, page), nextCursor: rows.length > PAGE_SIZE ? ((page[0] as MessageRow).id) : null };
   }
 
   private meta(row: MessageRow, created: boolean, threadParticipantIds: string[] = [], replyToAuthorId: string | null = null): WriteMeta {
@@ -220,6 +229,7 @@ export class Conversation extends DurableObject<Env> {
       reply_to_id: answered?.id ?? null,
     };
     this.store.insert(row, isEmojiOnly(text));
+    if (root) this.store.setThreadRead(root.id, req.viewerId, createdAt);
     const participants = root
       ? [...new Set([root.author_id, ...this.store.replyAuthors(root.id)].filter((id): id is string => !!id && id !== req.viewerId))]
       : [];
@@ -384,8 +394,26 @@ export class Conversation extends DurableObject<Env> {
   private async thread(req: DoRequest, id: string): Promise<DoThreadResult> {
     const root = this.require(id, req.viewerId);
     if (root.thread_root_id) notFound("That thread");
-    const records = await this.render(req, [root, ...this.store.replies(id, req.viewerId)], true);
-    return { root: records[0] as ChatMessageRecord, replies: records.slice(1) };
+    const records = await this.render(req, [root, ...this.store.replies(id, req.viewerId)]);
+    const reads = this.store.threadReads(id).filter((r) => r.user_id !== req.viewerId && canSee(root, r.user_id));
+    return {
+      root: records[0] as ChatMessageRecord,
+      replies: records.slice(1),
+      reads: reads.map((r) => ({ personId: r.user_id, at: new Date(r.seen_at).toISOString() })),
+    };
+  }
+
+  /** The viewer read a thread to its end. Opening it again without anything new changes and sends nothing. */
+  private seenThread(req: DoRequest, id: string): null {
+    const root = this.require(id, req.viewerId);
+    if (root.thread_root_id) notFound("That thread");
+    const newest = this.store.replies(id, req.viewerId).at(-1)?.created_at ?? root.created_at;
+    const before = this.store.threadReads(id).find((r) => r.user_id === req.viewerId)?.seen_at ?? 0;
+    if (before >= newest) return null;
+    const at = Math.max(Date.now(), newest);
+    this.store.setThreadRead(root.id, req.viewerId, at);
+    this.tellRead(req.viewerId, at, before, root);
+    return null;
   }
 
   // ---------- Live events ----------
@@ -402,7 +430,7 @@ export class Conversation extends DurableObject<Env> {
     const open = this.sockets();
     if (open.length === 0) return;
     try {
-      const data = await loadRenderData(this.env, this.store, req.conversationId, rows, { origin: req.origin, demo: req.demo, needSeen: true });
+      const data = await loadRenderData(this.env, this.store, rows, { origin: req.origin, demo: req.demo });
       for (const { ws, info } of open) {
         for (const row of rows) {
           if (!canSee(row, info.viewerId)) continue;
@@ -416,6 +444,32 @@ export class Conversation extends DurableObject<Env> {
       }
     } catch (e) {
       console.error("Chat broadcast failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+
+  /**
+   * Moves a person's avatar for everyone else who has the conversation open. Left out for anyone who can see nothing new
+   * that was read: an event without a message would tell them that a secret one exists.
+   */
+  private tellRead(personId: string, at: number, before: number, root: MessageRow | null): void {
+    const newest = new Map<string, number>();
+    const newestFor = (viewerId: string): number => {
+      const known = newest.get(viewerId);
+      if (known !== undefined) return known;
+      const row = root ? (this.store.replies(root.id, viewerId).at(-1) ?? root) : this.store.latestInChannel(viewerId);
+      const time = row && canSee(row, viewerId) ? row.created_at : 0;
+      newest.set(viewerId, time);
+      return time;
+    };
+    const event: ChatEvent = { type: "read", personId, at: new Date(at).toISOString(), threadRootId: root?.id ?? null };
+    const text = JSON.stringify(event);
+    for (const { ws, info } of this.sockets()) {
+      if (info.viewerId === personId || newestFor(info.viewerId) <= before) continue;
+      try {
+        ws.send(text);
+      } catch {
+        // Closing socket.
+      }
     }
   }
 

@@ -116,7 +116,7 @@ Audience is a property of the message, stored in the conversation's Durable Obje
 - **Live events.** The broadcast already renders per viewer; it skips sockets whose viewer is not in the audience.
 - **Unread and sidebar.** `newMessageStatements` in `read-state.ts` raises unread counts and the "last message" line for every member. For a secret message it raises them only for the audience and does not write the preview text for others. This must be checked in the D1 code, not only the Durable Object.
 - **Notifications.** `messageNotifications` takes the audience as the recipient set (push, email, in-app).
-- **Seen by / reactions / vote names** are already computed from the viewer's side; reaction names include only audience members by construction.
+- **Read receipts** are placed by the browser from each person's read time and the message's audience, and the live `read` event goes only to people who can see something new. **Reactions and vote names** are already computed from the viewer's side; reaction names include only audience members by construction.
 - **Cross-module links.** Search, cards-from-message, meeting prefill and "Mentioned in chat" lists all read messages through the Durable Object, so they inherit the filter. The cross-module code (`cross-module.ts`) gets an explicit test.
 
 ### Security review (done by the security-auditor agent before release)

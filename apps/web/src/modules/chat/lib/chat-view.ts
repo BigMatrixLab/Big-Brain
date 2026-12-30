@@ -109,7 +109,7 @@ export function toViewMessage(record: ChatMessageRecord, viewerId: string): View
   const own = record.author?.id === viewerId;
   const deleted = record.deletedAt !== null;
   let status: ChatMessageStatus | undefined;
-  if (own && !deleted) status = record.seenCount ? "seen" : "sent";
+  if (own && !deleted) status = "sent";
   const data: ChatMessageData = {
     id: record.id,
     kind: record.kind,
@@ -126,7 +126,6 @@ export function toViewMessage(record: ChatMessageRecord, viewerId: string): View
     lastReplyAt: record.lastReplyAt,
     attachments: record.attachments,
     status,
-    seenCount: record.seenCount ?? undefined,
     pinned: record.pinned,
     replyTo: deleted ? null : replyView(record.replyTo, viewerId),
   };

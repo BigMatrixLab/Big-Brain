@@ -2,7 +2,6 @@ import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Check,
-  CheckCheck,
   CircleAlert,
   Bookmark,
   AlarmClock,
@@ -33,7 +32,7 @@ import { MessageText, type MessageCard, type MessageMention } from "./message-te
 import { WorkMenu, useWorkMenu, type WorkMenuItem } from "./work-menu";
 import type { WorkAttachment, WorkPerson } from "./types";
 
-export type ChatMessageStatus = "sending" | "sent" | "seen" | "failed";
+export type ChatMessageStatus = "sending" | "sent" | "failed";
 
 export interface ChatReaction {
   emoji: string;
@@ -62,10 +61,8 @@ export interface ChatMessageData {
   replyCount?: number;
   lastReplyAt?: string | null;
   attachments?: WorkAttachment[];
-  /** Delivery state of your own messages. */
+  /** Delivery state of your own messages. Leave it out once someone has read it: SeenBy under the message says so. */
   status?: ChatMessageStatus;
-  /** "Seen by 3". */
-  seenCount?: number;
   pinned?: boolean;
   /** The message this one answers, shown above the text. */
   replyTo?: { id: string; name: string; text: string; deleted: boolean } | null;
@@ -239,11 +236,9 @@ export function ChatMessage({
     <span className={cx("bb-msg__status", failed && "is-failed")} role={failed ? "alert" : undefined}>
       {status === "sending" && <Clock className="bb-ico" aria-hidden />}
       {status === "sent" && <Check className="bb-ico" aria-hidden />}
-      {status === "seen" && <CheckCheck className="bb-ico" aria-hidden />}
       {failed && <CircleAlert className="bb-ico" aria-hidden />}
       {status === "sending" && "Sending"}
       {status === "sent" && "Sent"}
-      {status === "seen" && (message.seenCount ? `Seen by ${message.seenCount}` : "Seen")}
       {failed && "Not sent"}
     </span>
   );

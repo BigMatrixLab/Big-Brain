@@ -47,7 +47,6 @@ function record(id: string, createdAt: string, extra: Partial<ChatMessageRecord>
     createdAt,
     editedAt: null,
     deletedAt: null,
-    seenCount: null,
     secretTo: null,
     urgent: false,
     ...extra,
@@ -133,9 +132,8 @@ describe("toViewMessage", () => {
     expect(v.data.status).toBeUndefined();
   });
 
-  it("marks your own messages sent or seen", () => {
-    expect(view(record("m1", "2026-11-18T04:00:00Z", { author: misbah, seenCount: 0 })).data.status).toBe("sent");
-    expect(view(record("m1", "2026-11-18T04:00:00Z", { author: misbah, seenCount: 3 })).data.status).toBe("seen");
+  it("marks your own messages sent", () => {
+    expect(view(record("m1", "2026-11-18T04:00:00Z", { author: misbah })).data.status).toBe("sent");
     expect(view(record("m1", "2026-11-18T04:00:00Z")).data.status).toBeUndefined();
   });
 

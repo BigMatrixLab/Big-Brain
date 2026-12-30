@@ -47,6 +47,8 @@ export const conversationMembers = sqliteTable(
     userId: text("user_id").notNull(),
     lastReadMessageId: text("last_read_message_id"),
     lastReadAt: integer("last_read_at"),
+    /** How far the others see this person has read. Set by reading or posting, never by joining; "Mark as unread" leaves it. */
+    seenAt: integer("seen_at"),
     /** Messages from others since lastReadAt (thread-only replies and system lines do not count). */
     unreadCount: integer("unread_count").notNull().default(0),
     /** An unread message mentions the person or @everyone. */

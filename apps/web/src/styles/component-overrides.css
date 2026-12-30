@@ -2794,3 +2794,39 @@ the card itself stays the width of the page. Phones too: the rows stay table row
 .bb-rich__content img[data-failed] { padding: 12px; border: 1px solid var(--separator); color: var(--text-muted); }
 .bb-rich__status { margin: 0; padding: 6px 12px; border-top: 1px solid var(--separator); font-size: 13px; }
 .bb-rich__status:not([data-shown]) { padding: 0; border: 0; }
+
+/* ---------- Drag to reorder (shared/order) ----------
+   A line where the dragged item would land. Nothing moves or changes size. */
+[data-drop]:not(tr)::after { content: ""; position: absolute; z-index: 4; border-radius: 2px; background: var(--accent); pointer-events: none; }
+[data-drop^="y-"]:not(tr)::after { left: 0; right: 0; height: 2px; }
+[data-drop="y-before"]:not(tr)::after { top: -3px; }
+[data-drop="y-after"]:not(tr)::after { bottom: -3px; }
+[data-drop^="x-"]:not(tr)::after { top: 0; bottom: 0; width: 2px; }
+[data-drop="x-before"]:not(tr)::after { left: -9px; }
+[data-drop="x-after"]:not(tr)::after { right: -9px; }
+tr[data-drop="y-before"] > td { box-shadow: inset 0 2px 0 var(--accent); }
+tr[data-drop="y-after"] > td { box-shadow: inset 0 -2px 0 var(--accent); }
+tr[data-dragged] { opacity: 0.5; }
+
+/* The number on a project: unread notifications. The press area is larger than the badge. */
+.bb-projcount { position: relative; min-width: 20px; height: 20px; padding: 0 6px; border: 0; border-radius: 10px; background: var(--danger); color: var(--surface); font: 600 11px/20px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+.bb-projcount::after { content: ""; position: absolute; inset: -4px; }
+.bb-projcount:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+@media (pointer: coarse) { .bb-projcount::after { inset: -12px; } }
+
+/* ---------- Read receipts (SeenBy), both themes ----------
+   Small round avatars at the end of the row, under the last message each person has read. Round in FUI too. */
+.bb-seen { display: flex; justify-content: flex-end; padding: 2px 20px 4px; }
+.bb-seen__faces { position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.bb-seen__faces::after { content: ""; position: absolute; inset: -3px -4px; }
+.bb-seen__faces:focus-visible { outline: none; box-shadow: var(--ring-focus); }
+:root:not(#bb-ov) .bb-seen__face { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; clip-path: none; box-shadow: 0 0 0 2px var(--surface); font: 600 8.5px/1 var(--font-body); letter-spacing: 0; animation: bb-seen-in 180ms ease-out; }
+:root:not(#bb-ov) .bb-seen__face + .bb-seen__face { margin-left: -4px; }
+/* Opaque, so the overlap does not show the photo behind. */
+:root:not(#bb-ov) .bb-avatar.bb-seen__face, .bb-seen__more { background: color-mix(in srgb, var(--text) 16%, var(--surface)) !important; color: var(--text); }
+:root:not(#bb-ov) .bb-avatar.bb-seen__face::before, :root:not(#bb-ov) .bb-avatar.bb-seen__face::after { display: none; }
+.bb-seen__face img { border-radius: 50%; }
+.bb-seen__more { display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+@keyframes bb-seen-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (pointer: coarse) { .bb-seen__faces::after { inset: -10px; } }
+@media (prefers-reduced-motion: reduce) { :root:not(#bb-ov) .bb-seen__face { animation: none; } }

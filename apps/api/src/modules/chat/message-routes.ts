@@ -119,9 +119,19 @@ messageRoutes.get("/v1/messages/:id/thread", async (c) => {
   const result: ChatThread = {
     root: thread.root,
     replies: thread.replies,
+    reads: thread.reads,
     channel: { id: s.id, kind: s.kind, name: s.name, canPost: s.canPost, postRestriction: s.postRestriction, archived: s.archived },
   };
   return c.json(result);
+});
+
+/** The viewer has read this thread to its end, so their avatar moves to its last reply. */
+messageRoutes.post("/v1/messages/:id/thread/read", async (c) => {
+  const viewer = requireViewer(c);
+  const { conv, member } = await requireMessageAccess(c, viewer, c.req.param("id"));
+  // An Admin looking into a project channel they are not in is not shown as a reader.
+  if (member || conv.kind === "company") await callConversation(c, conv.id, viewer.id, { op: "seenThread", messageId: c.req.param("id") });
+  return c.body(null, 204);
 });
 
 async function setPinned(c: Context<AppEnv>, pinned: boolean) {

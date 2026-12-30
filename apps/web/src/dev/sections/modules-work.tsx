@@ -213,8 +213,7 @@ const INITIAL_MESSAGES: ChatMessageData[] = [
     author: misbah,
     text: "Sign-in with 2FA is on staging.",
     createdAt: atMin(10),
-    status: "seen",
-    seenCount: 3,
+    status: "sent",
     pinned: true,
   },
   {

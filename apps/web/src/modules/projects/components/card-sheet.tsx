@@ -42,6 +42,13 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onEdit, lates
   const { copyPrompt, dialog: copyDialog } = useCopyCardPrompt(board);
 
   const setCard = (next: CardDetail) => {
+  // Its notifications have been seen now: the bell and the number on the project follow.
+  const { refreshUnread } = useShell();
+  const seen = card ? routes.board(card.projectId, card.ref) : null;
+  useEffect(() => {
+    if (seen) api.notifications.markLinkRead(seen).then(refreshUnread, () => undefined);
+  }, [seen, refreshUnread]);
+
     res.setData(next);
     onCardChange(next);
   };

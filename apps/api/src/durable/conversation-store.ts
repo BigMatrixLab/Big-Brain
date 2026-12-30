@@ -58,6 +58,9 @@ CREATE TABLE IF NOT EXISTS pins (
   message_id TEXT NOT NULL, pinned_by TEXT NOT NULL, pinned_at INTEGER NOT NULL, unpinned_by TEXT, unpinned_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS pins_message_idx ON pins (message_id);
+CREATE TABLE IF NOT EXISTS thread_reads (
+  root_id TEXT NOT NULL, user_id TEXT NOT NULL, seen_at INTEGER NOT NULL, PRIMARY KEY (root_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
@@ -271,6 +274,19 @@ export class ConversationStore {
       );
     }
     return out;
+  }
+
+  // --- Who has read a thread ---
+
+  threadReads(rootId: string): { user_id: string; seen_at: number }[] {
+    return this.sql.exec<{ user_id: string; seen_at: number }>("SELECT user_id, seen_at FROM thread_reads WHERE root_id = ?", rootId).toArray();
+  }
+
+  setThreadRead(rootId: string, userId: string, at: number): void {
+    this.sql.exec(
+      "INSERT INTO thread_reads (root_id, user_id, seen_at) VALUES (?, ?, ?) ON CONFLICT (root_id, user_id) DO UPDATE SET seen_at = max(seen_at, excluded.seen_at)",
+      rootId, userId, at,
+    );
   }
 
   // --- Polls ---
