@@ -16,8 +16,8 @@ export const chatAttachmentInput = z.object({
   height: z.number().int("Height must be a whole number.").min(1).max(IMAGE_MAX_PX).optional(),
 });
 
-/** GIFs may only come from the GIF library's own hosts, so a sender cannot point a message at any web address. */
-export const GIF_HOST = /^https:\/\/(media\d*|i)\.giphy\.com\//;
+/** GIFs may only come from the GIF library's own hosts, so a sender cannot point a message at any web address. GIPHY was the library before KLIPY. */
+export const GIF_HOST = /^https:\/\/(static\d*\.klipy|(media\d*|i)\.giphy)\.com\//;
 const gifUrl = z.string().max(500).regex(GIF_HOST, "Choose a GIF from the library.");
 
 export const sendGifInput = z.object({
@@ -47,11 +47,6 @@ export const pollVoteInput = z.object({
 });
 
 export const linkPreviewQuery = z.object({ url: z.string().url().max(2000) });
-
-export const gifQuery = z.object({
-  q: z.string().max(100).default(""),
-  offset: z.coerce.number().int().min(0).max(4000).default(0),
-});
 
 export const sendMessageInput = z
   .object({

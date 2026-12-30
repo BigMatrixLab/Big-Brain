@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Chat GIFs: the library is now KLIPY instead of GIPHY, with far more Bangladeshi and Indian memes. The tab opens on Bangla and has quick searches for Natok, Bangla cinema, Cricket, Bollywood, Hera Pheri and Trending. Needs the secret `KLIPY_API_KEY`. GIFs already sent stay.
 - Emoji: one modern set (Google's Noto) everywhere instead of the one built into Windows, with no more empty boxes. iPhones and Macs keep Apple's emoji. The emoji picker fits all its groups in one row, shows larger emoji and names the one you point at.
 - Profiles and settings: a long role no longer breaks over two lines in Role and access, and the boxes fill the card at every width.
 - Chat: a secret message no longer leaves the read receipts of people who cannot see it behind. Their photos move along, faded, and the list says "Cannot see this message".

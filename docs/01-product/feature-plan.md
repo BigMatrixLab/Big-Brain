@@ -220,6 +220,7 @@ Chat is a Slack clone: channels, direct messages and threads. Messages are encry
 - @mentions and @everyone (anyone can use @everyone)
 - Share photos, files and documents with previews; voice notes
 - Link previews and project card previews
+- GIFs come from KLIPY. The GIFs tab opens on Bangla memes, with quick searches for Natok, Bangla cinema, Cricket, Bollywood, Hera Pheri and Trending, and a search box that also takes Bangla
 - GIFs, stickers and sound effects; a sound effect plays only when someone taps it
 - Unread markers, typing indicator, online or away status
 - Read receipts as in Messenger, in every channel, direct message and thread: each person's small round photo sits under the last message they have read, and moves down live as they read on. At most 4 photos show, then "+3"; pressing them opens the full list. Your own message says "Sent" until someone has read it. Under a secret message, people who cannot see it move along once they have read everything before it: their photos are faded and the list names them under "Cannot see this message". They do not count as having read it, and nothing shows them that it exists. Someone whose last read message is their own is not shown; neither are you. "Mark as unread" does not move your photo back. A thread has its own receipts: opening the channel does not count as reading its threads. The chat inside a meeting has none

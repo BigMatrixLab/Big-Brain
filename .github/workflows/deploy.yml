@@ -44,3 +44,15 @@ jobs:
             exit 0
           fi
           printf '%s' "$ORG_GITHUB_TOKEN" | npx tsx scripts/backend-setup.ts wrangler secret put GITHUB_TOKEN --config wrangler.backend.jsonc
+      # Optional: the GIF library key (docs/12-deployment/gifs.md).
+      - name: Copy the KLIPY key to the API Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          KLIPY_API_KEY: ${{ secrets.KLIPY_API_KEY }}
+        working-directory: apps/api
+        run: |
+          if [ -z "$KLIPY_API_KEY" ]; then
+            echo "KLIPY_API_KEY is not set, skipped."
+            exit 0
+          fi
+          printf '%s' "$KLIPY_API_KEY" | npx tsx scripts/backend-setup.ts wrangler secret put KLIPY_API_KEY --config wrangler.backend.jsonc

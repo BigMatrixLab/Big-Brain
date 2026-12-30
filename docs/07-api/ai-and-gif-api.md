@@ -1,6 +1,6 @@
 # AI and GIF APIs: instructions for an agent
 
-Hand this file to a coding agent. It explains the two outside services Big Brain uses (OpenRouter for the writing helper, Giphy for GIFs), how our own endpoints wrap them, and how to set them up. No keys are in this file. Never put a key in the repo, in chat or in a log.
+Hand this file to a coding agent. It explains the two outside services Big Brain uses (OpenRouter for the writing helper, KLIPY for GIFs), how our own endpoints wrap them, and how to set them up. No keys are in this file. Never put a key in the repo, in chat or in a log.
 
 ## 1. Writing helper (OpenRouter)
 
@@ -51,40 +51,28 @@ curl -s https://openrouter.ai/api/v1/chat/completions \
   -d '{"model":"openrouter/free","max_tokens":200,"messages":[{"role":"user","content":"Fix the grammar: i has a pen"}]}'
 ```
 
-## 2. GIF library (Giphy)
+## 2. GIF library (KLIPY)
 
-**What it does:** the "GIFs and memes" picker in chat (trending and search).
+**What it does:** the GIFs tab of the "GIFs and memes" picker in chat. It opens on Bangla memes, with quick searches and a search box. Decision 0025 has the reasons and KLIPY's rules.
 
 **Code**
-- API: `apps/api/src/modules/chat/gifs.ts` (route `GET /v1/chat/gifs`, `toGifResult`), test `gifs.test.ts`
-- Client: `packages/api-client/src/modules/chat-gifs.ts` (http and offline mock)
+- API: `apps/api/src/modules/chat/gifs.ts` (route `GET /v1/chat/gifs/key`), test `apps/api/test/gifs.test.ts`
+- Client: `packages/api-client/src/modules/chat-gifs.ts` (`httpGifs`, `toGifResult`, offline mock)
+- Web: `apps/web/src/shared/clips/gif-grid.tsx` (the quick searches are the `QUICK` list)
 - Setup notes: `docs/12-deployment/gifs.md`
 
-**Our endpoint** (signed in, any level)
+**Our endpoint** (signed in, any level): `GET /api/v1/chat/gifs/key` returns `{ key }`. With no key: 503 with `details.notConfigured`.
 
-`GET /api/v1/chat/gifs?q=<search>&offset=<n>` returns `{ items: GifResult[], nextOffset: number | null }`, 24 per page, rated PG-13. No `q` means trending. `GifResult` is `{ id, title, url, previewUrl, width, height }`. With no key: 503 with `details.notConfigured`.
+**The KLIPY call** (made by the browser, never by the Worker)
+- `GET https://api.klipy.com/api/v1/{key}/gifs/search` with `q`, or `/gifs/trending` with `locale=bn_BD`
+- Query: `page` from 1, `per_page=24`, `content_filter=high`, `format_filter=webp,gif`
+- We send the `md` picture and show the `sm` one in the grid, WebP first. `data.has_next` says if there is more.
 
-**The Giphy call** (made by the Worker)
-- `GET https://api.giphy.com/v1/gifs/trending` or `/v1/gifs/search`
-- Query: `api_key`, `limit=24`, `offset`, `rating=pg-13`, `bundle=messaging_non_clips`, and `q` for search
-- We use `images.downsized_medium` (or `original`) for `url` and `images.fixed_width_small` (or `fixed_width`) for `previewUrl`.
-
-**Sending a GIF:** `POST /api/v1/conversations/:id/messages` with `gif: { id, title, url, previewUrl, width, height }`. The server only accepts addresses on `media*.giphy.com` and `i.giphy.com`.
-
-**Set up**
-1. Make an app (type API) at developers.giphy.com and copy the key.
-2. From `apps/api`: `npx tsx scripts/backend-setup.ts wrangler secret put GIPHY_API_KEY --config wrangler.backend.jsonc`, then paste the key.
-3. A new Giphy key is limited to about 100 requests an hour. Ask Giphy for production access once the team uses it daily.
-
-**Quick test from a PC:**
-
-```bash
-curl -s "https://api.giphy.com/v1/gifs/trending?api_key=$GIPHY_API_KEY&limit=3&rating=pg-13" | head -c 600
-```
+**Sending a GIF:** `POST /api/v1/conversations/:id/messages` with `gif: { id, title, url, previewUrl, width, height }`. The server only accepts addresses on `static*.klipy.com`, and on GIPHY's hosts from before.
 
 ## 3. Adding another service the same way
 
 1. Keep the key a Worker secret; add its name to `Env` in `apps/api/src/env.ts` and `.env.example`.
-2. Proxy it from the API so the browser never sees the key. Validate input with a Zod schema in `packages/validation`.
+2. Proxy it from the API so the browser never sees the key (KLIPY is the exception, because its terms forbid it). Validate input with a Zod schema in `packages/validation`.
 3. Return the "not set up" 503 with `details.notConfigured` when the key is missing, and hide the feature in the web app.
 4. Add an offline mock in `packages/api-client`, tests in `apps/api/test`, and a line each in `docs/07-api`, `docs/12-deployment` and `CHANGELOG.md`.

@@ -27,5 +27,6 @@ One file per decision, numbered in order. A decision is never edited after it is
 | [0022](0022-git-organizer-reads-github.md) | Git Organizer keeps a read-only copy of GitHub's repository list | Accepted |
 | [0023](0023-passkeys.md) | Passkeys, verified with Web Crypto, replace password and 2FA at sign-in | Accepted, extends 0011 |
 | [0024](0024-pictures-in-notes.md) | A note's pictures are named by file id in its Markdown | Accepted |
+| [0025](0025-gifs-from-klipy.md) | GIFs come from KLIPY, called from the browser | Accepted |
 
 Each file has: status, date, context, decision, consequences.

@@ -177,7 +177,12 @@ export interface SendPollInput {
   durationMinutes: number | null;
 }
 
-/** One result from the GIF library (the API proxies the provider so its key stays on the server). */
+/** The GIF library's app key, for signed-in people: their browser calls the library itself (decision 0025). */
+export interface GifKey {
+  key: string;
+}
+
+/** One result from the GIF library (KLIPY). */
 export interface GifResult {
   id: string;
   title: string;
@@ -199,8 +204,8 @@ export interface ChatLinkPreview {
 
 export interface GifPage {
   items: GifResult[];
-  /** Pass back as `offset` for the next page. Null when there are no more. */
-  nextOffset: number | null;
+  /** Null when there are no more. */
+  nextPage: number | null;
 }
 
 /** A GIF picked from the library. Only the GIF library's own addresses are accepted. */

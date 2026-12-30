@@ -29,8 +29,8 @@ export interface Env {
   AUTH_SECRET: string;
   PASSWORD_PEPPER: string;
   TOTP_ENCRYPTION_KEY: string;
-  /** GIF library key (giphy.com/developers). Unset: the GIF tab says it is not set up. */
-  GIPHY_API_KEY?: string;
+  /** GIF library key (klipy.com/developers). Unset: the GIF tab says it is not set up. */
+  KLIPY_API_KEY?: string;
   /** OpenRouter key for the writing helper. Unset: the helper says it is not set up. */
   OPENROUTER_API_KEY?: string;
   /** Fine-grained GitHub token, Metadata read-only, for the Git Organizer. Unset: it says it is not set up. */
