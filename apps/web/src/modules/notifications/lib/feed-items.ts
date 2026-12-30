@@ -18,6 +18,8 @@ export type FeedKind =
 export const FEED_KIND: Record<NotificationKind, FeedKind> = {
   card_assigned: "card",
   card_due: "deadline",
+  relief_requested: "card",
+  relief_answered: "card",
   mention: "mention",
   comment: "comment",
   direct_message: "message",

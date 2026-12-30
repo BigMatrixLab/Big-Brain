@@ -7,6 +7,8 @@ import type { PersonRef } from "./core";
 export type NotificationKind =
   | "card_assigned"
   | "card_due"
+  | "relief_requested"
+  | "relief_answered"
   | "mention"
   | "comment"
   | "direct_message"
@@ -61,11 +63,11 @@ export interface Notification {
   readAt: string | null;
 }
 
-export interface NotificationListQuery {
-  /** Only unread notifications. */
 /** An unread notification about a card or a chat channel, for the number on a project. */
 export type ProjectNotice = Pick<Notification, "id" | "kind" | "title" | "createdAt"> & { link: string };
 
+export interface NotificationListQuery {
+  /** Only unread notifications. */
   unreadOnly?: boolean;
 }
 

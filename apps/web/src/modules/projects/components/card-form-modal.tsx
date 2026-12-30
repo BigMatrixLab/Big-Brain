@@ -65,6 +65,10 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, card, laneId]);
 
+  // Assigned by someone else: they ask for relief on the card instead of taking themselves off.
+  const { viewer } = useViewer();
+  const boundId = card?.relief.applies ? viewer.id : null;
+
   const members = useMemo(() => [...board.project.members].sort((a, b) => a.person.name.localeCompare(b.person.name)), [board.project.members]);
   const chosen = members.filter((m) => draft.assigneeIds.includes(m.person.id)).map((m) => m.person);
   // Warn when an assignee is on leave on the due day; asking about every member also tells the picker who is deactivated.
@@ -223,7 +227,7 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
                 <span key={p.id} className="bb-chip inline-flex items-center gap-1.5 py-0.5 pr-1 pl-1">
                   <Avatar name={p.name} color={p.role.color} src={p.avatarUrl} size="sm" />
                   <RoleName name={p.name} color={p.role.color} />
-                  <IconButton label={`Remove ${p.name}`} icon={X} size="sm" onClick={() => toggle("assigneeIds", p.id)} />
+                  {p.id === boundId ? <span className="w-1" /> : <IconButton label={`Remove ${p.name}`} icon={X} size="sm" onClick={() => toggle("assigneeIds", p.id)} />}
                 </span>
               ))}
               <Menu
@@ -231,6 +235,7 @@ export function CardFormModal({ open, board, card, laneId, onClose, onSaved, onM
                 searchPlaceholder="Search members"
                 emptyText="No member matches"
                 items={members
+                  .filter((m) => m.person.id !== boundId)
                   .filter((m) => !leave.inactiveIds.has(m.person.id) || draft.assigneeIds.includes(m.person.id))
                   .map((m) => ({
                     id: m.person.id,

@@ -224,6 +224,10 @@ interface ProjectTableProps extends ProjectListProps {
 
 export function ProjectTable({ projects, status, onChanged, notices, onSeen, onReorder, sort, onSort }: ProjectTableProps) {
   const router = useRouter();
+  const ids = projects.map((p) => p.id);
+  const arranging = onReorder !== undefined && sort === null;
+  const drag = useDragOrder({ list: "projects", ids, onReorder: onReorder ?? (() => undefined), enabled: arranging });
+  const order = arranging ? { ids, onReorder } : undefined;
   const columns: TableColumn<Project>[] = [
     {
       id: "name",
@@ -257,10 +261,6 @@ export function ProjectTable({ projects, status, onChanged, notices, onSeen, onR
           <span className="fui:hidden">
             <LeadCell project={p} />
           </span>
-  const ids = projects.map((p) => p.id);
-  const arranging = onReorder !== undefined && sort === null;
-  const drag = useDragOrder({ list: "projects", ids, onReorder: onReorder ?? (() => undefined), enabled: arranging });
-  const order = arranging ? { ids, onReorder } : undefined;
           <span className="standard:hidden">
             <LeadLine project={p} />
           </span>

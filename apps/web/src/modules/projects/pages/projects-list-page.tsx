@@ -60,6 +60,38 @@ export default function ProjectsListPage() {
 
   const projects = useResource(() => api.projects.list({ entity, status, search: query }), [entity, status, query]);
   const filtered = query.trim() !== "";
+  // A column header sorts the table for now; without one, projects stand in the person's own order.
+  const [sort, setSort] = useState<SortState | null>(null);
+
+  // The numbers on the projects follow the bell: loaded again whenever its count changes.
+  const { unread, refreshUnread } = useShell();
+  const waiting = useResource(() => api.notifications.forProjects(), [], { keepOnReload: true });
+  const reloadWaiting = waiting.reload;
+  useEffect(() => reloadWaiting(), [unread.notifications, reloadWaiting]);
+  const notices = useMemo(
+    () => noticesByProject(waiting.status === "ready" ? waiting.data : [], projects.status === "ready" ? projects.data : []),
+    [waiting.status, waiting.data, projects.status, projects.data],
+  );
+  const markSeen = (ids: string[]) => {
+    waiting.setData((all) => all.filter((n) => !ids.includes(n.id)));
+    api.notifications.markRead(ids).then(refreshUnread, () => {
+      waiting.reload();
+      toast({ tone: "danger", title: "Not marked read", description: "Check your connection and try again." });
+    });
+  };
+
+  const reorder = async (ids: string[]) => {
+    if (projects.status !== "ready") return;
+    const before = projects.data.map((p) => p.id);
+    projects.setData((all) => inPersonalOrder(all, ids));
+    try {
+      await api.projects.setOrder(ids);
+    } catch (error) {
+      projects.setData((all) => inPersonalOrder(all, before));
+      toast({ tone: "danger", title: "Order not saved", description: error instanceof Error ? error.message : undefined });
+    }
+  };
+  const lists = { onChanged: projects.reload, notices, onSeen: markSeen, onReorder: status === "active" ? (ids: string[]) => void reorder(ids) : undefined };
 
   const clearFilters = () => {
     setSearch("");
@@ -112,6 +144,11 @@ export default function ProjectsListPage() {
             { value: "archived", label: "Archived", icon: Archive },
           ]}
         />
+        {view === "table" && sort && status === "active" ? (
+          <Button size="sm" variant="ghost" icon={GripVertical} onClick={() => setSort(null)}>
+            Show my order
+          </Button>
+        ) : null}
         <SegmentedControl<View>
           className="ml-auto"
           size="sm"
@@ -144,11 +181,6 @@ export default function ProjectsListPage() {
       ) : (
         <ProjectGrid projects={projects.data} {...lists} />
       )}
-        {view === "table" && sort && status === "active" ? (
-          <Button size="sm" variant="ghost" icon={GripVertical} onClick={() => setSort(null)}>
-            Show my order
-          </Button>
-        ) : null}
 
       <NewProjectModal open={creating} onClose={() => setCreating(false)} onCreated={onCreated} />
     </>

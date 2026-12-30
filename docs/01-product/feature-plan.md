@@ -137,6 +137,10 @@ Projects work as a full Trello clone, with one addition: each project has its ow
 - Boards, lists and cards with drag and drop
 - Card details: description, assignees, start and due dates, priority (Low, Medium or High: the top bar of the card on the board is tinted by it and names it; filter and list column too; labels are no longer shown), checklists, attachments, cover image, comments and activity history
 - Pictures: the Add a card form takes pictures (button, paste or drop; PNG, JPG, WebP or GIF, up to 25 MB each). They upload when the card is added and become its attachments. Project notes take pictures in the text the same way, up to 10 MB each; a note's pictures are visible only to people who can read the note.
+- **Relief:** a person someone else assigned to a card can ask to be relieved from it, with a reason (at least 10 characters), until 24 hours before the card is due (due means 18:00 Dhaka on the due day). They cannot take themselves off such a card in the form.
+  - The person who assigned them is told and answers on the card: give it to another project member (or nobody for now), or decline. A Lead, the Overseer or an Admin can answer too; they are told instead when it is not known who assigned the person, or that person can no longer open the project. The requester stays on the card until then, can withdraw, and is told the answer.
+  - From 24 hours before the due time the card says "PoNR reached", with "Point of No Return" as its tooltip, and nobody can ask any more. A request sent before that can still be answered. A card without a due date has no such limit. Finished cards (Done and review lanes) have no relief.
+  - The reason is shown only to the person who asked and to those who can answer. The card's history says that relief was asked for and what came of it. Leads, Overseers, Admins and people who assigned themselves simply change the assignees.
 - Watching cards, filters, search, card and board templates
 - Archive and restore for cards, lists and boards
 
@@ -218,11 +222,11 @@ Chat is a Slack clone: channels, direct messages and threads. Messages are encry
 - Link previews and project card previews
 - GIFs, stickers and sound effects; a sound effect plays only when someone taps it
 - Unread markers, typing indicator, online or away status
+- Read receipts as in Messenger, in every channel, direct message and thread: each person's small round photo sits under the last message they have read, and moves down live as they read on. At most 4 photos show, then "+3"; pressing them opens the full list. Your own message says "Sent" until someone has read it. Someone whose last read message is their own is not shown; neither are you. "Mark as unread" does not move your photo back. A thread has its own receipts: opening the channel does not count as reading its threads. The chat inside a meeting has none
 - Search across every message the person is allowed to see
 - Push notifications for chat messages have reply buttons: a Reply box where the device supports it (Chrome on Android) and two quick answers (such as Yes and No, or Okay and Thanks) picked by simple rules from the message. The answer is sent as the person without opening the app. Not on secret messages, thread replies or urgent messages. If sending fails the notification says so and opens the chat
 - Writing helper: a one-press button under the message box (and in the card description) fixes grammar and polishes the wording with a free AI model, shows an "Improving" state, and has Undo. In chat, `/improve <message>` fixes the message and then sends it. Off for secret messages
 - Names shown in their role color
-- Read receipts as in Messenger, in every channel, direct message and thread: each person's small round photo sits under the last message they have read, and moves down live as they read on. At most 4 photos show, then "+3"; pressing them opens the full list. Your own message says "Sent" until someone has read it. Someone whose last read message is their own is not shown; neither are you. "Mark as unread" does not move your photo back. A thread has its own receipts: opening the channel does not count as reading its threads. The chat inside a meeting has none
 - Voice rooms, DM calls and screen streaming (see Voice, Video and Streaming)
 
 **Clear Clutter**
@@ -391,12 +395,12 @@ One page, under Operations, that puts the organization's GitHub repositories in 
 - On a computer only the table scrolls: its header stays at the top and its pages (25, 50 or 100 each) at the bottom. Phones scroll the page.
 - **Similar names** (in Unsorted) groups repositories that share a telling word in their names. Picking a group selects it and offers a git project of that name. It is a guess worked out in the browser; nothing moves until someone presses a button.
 - Each repository can carry an environment (Production or Dev) and a note. These are ours; GitHub does not see them.
+- Each person can put the git projects in their own order: drag them in the list, or use the menu beside a git project's title.
 - A git project can be linked to a project. It is optional. Its repositories then show on that project's Overview, only for people who have the Git Organizer.
 - Archiving a git project moves its repositories to Unsorted. Undo brings it back with its repositories.
 - A repository that GitHub no longer lists stays, marked "Not found on GitHub", with its place and note.
 - **Access:** Admins and Superadmins have it from the start and see everything. A Superadmin can give it to a Member and take it from anyone else, Admins and other Superadmins included, but not from themselves. Changes are audited. Everyone with access can organize.
 
-- Each person can put the git projects in their own order: drag them in the list, or use the menu beside a git project's title.
 ## Leave
 
 Everyone asks for leave in Big Brain instead of by message; Superadmins approve it; everyone sees who is off. Full plan: [leave-plan.md](leave-plan.md). Decision: [0017](../17-decisions/0017-leave-management.md).

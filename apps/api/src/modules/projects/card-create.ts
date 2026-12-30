@@ -70,7 +70,7 @@ export function newCardItems(db: Db, input: NewCardInput): { id: string; items: 
     db.update(schema.projects).set({ nextCardNumber: sql`${schema.projects.nextCardNumber} + 1` }).where(eq(schema.projects.id, projectId)),
     db.insert(schema.cardWatchers).values(watchers.map((userId) => ({ cardId: id, userId }))),
   ];
-  if (assigneeIds.length) items.push(db.insert(schema.cardAssignees).values(assigneeIds.map((userId) => ({ cardId: id, userId }))));
+  if (assigneeIds.length) items.push(db.insert(schema.cardAssignees).values(assigneeIds.map((userId) => ({ cardId: id, userId, assignedBy: actorId }))));
   items.push(
     db.insert(schema.cardHistory).values({
       id: newId("his", now),

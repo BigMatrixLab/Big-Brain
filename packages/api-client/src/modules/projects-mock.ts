@@ -26,6 +26,7 @@ import {
   updateChecklistItem,
   watchCard,
 } from "./projects-mock-cards";
+import { answerRelief, askRelief, withdrawRelief } from "./projects-mock-relief";
 import { mockProjectDocuments } from "./documents-hub-mock";
 import { createProjectFolder, deleteProjectFolder, placeInProjectFolder, projectExplorer, updateProjectFolder } from "./projects-mock-folders";
 
@@ -45,8 +46,8 @@ export function mockProjectsApi(): ProjectsApi {
     }),
     notes: mockProjectNotes(),
     list: (query) => mockList(() => listProjects(query), () => []),
-    get: (id) =>
     setOrder: (ids) => mockWrite(() => saveMockOrder("projects", listProjects(), ids)),
+    get: (id) =>
       mockRead(() => {
         const p = projectRow(id);
         requireSee(p);
@@ -83,6 +84,9 @@ export function mockProjectsApi(): ProjectsApi {
     moveCard: (cardId, input) => mockWrite(() => moveCard(cardId, input)),
     archiveCard: (cardId) => mockWrite(() => setCardArchived(cardId, true)),
     restoreCard: (cardId) => mockWrite(() => setCardArchived(cardId, false)),
+    askRelief: (cardId, reason) => mockWrite(() => askRelief(cardId, reason)),
+    withdrawRelief: (cardId) => mockWrite(() => withdrawRelief(cardId)),
+    answerRelief: (cardId, requestId, answer) => mockWrite(() => answerRelief(cardId, requestId, answer)),
     watchCard: (cardId, watching) => mockWrite(() => watchCard(cardId, watching)),
 
     addChecklistItem: (cardId, text) => mockWrite(() => addChecklistItem(cardId, text)),

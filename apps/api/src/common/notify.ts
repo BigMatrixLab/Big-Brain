@@ -38,6 +38,8 @@ export const NOTIFICATION_DEFAULTS: Record<NotificationPrefEvent, Record<Notific
 export const KIND_TO_EVENT: Record<NotificationKind, NotificationPrefEvent | null> = {
   card_assigned: "cards",
   card_due: "cards",
+  relief_requested: "cards",
+  relief_answered: "cards",
   mention: "messages",
   comment: "cards",
   direct_message: "messages",
@@ -170,8 +172,6 @@ export async function notifyItems(db: Db, env: Env, input: NotifyInput): Promise
   return items;
 }
 
-/** A single email in the outbox (invites, resets, codes): not subject to preferences. */
-export function outboxEmail(db: Db, to: string, subject: string, text: string, now = Date.now()) {
 /** Marks a person's unread notifications about one place read: those with exactly this link, or this link and more after it. */
 export function noticesReadItem(db: Db, userId: string, link: string, now = Date.now()) {
   const n = schema.notifications;
@@ -182,6 +182,8 @@ export function noticesReadItem(db: Db, userId: string, link: string, now = Date
     .where(and(eq(n.userId, userId), isNull(n.readAt), sql`(${at} = ${link} or substr(${at}, 1, ${link.length + 1}) = ${`${link}&`})`));
 }
 
+/** A single email in the outbox (invites, resets, codes): not subject to preferences. */
+export function outboxEmail(db: Db, to: string, subject: string, text: string, now = Date.now()) {
   return db.insert(schema.outbox).values({
     id: newId("out", now),
     channel: "email",

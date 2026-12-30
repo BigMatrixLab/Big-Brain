@@ -138,6 +138,10 @@ export interface CardRow {
   labelIds: string[];
   priority: CardPriority;
   assigneeIds: string[];
+  /** Who assigned each person, by person id. */
+  assignedBy?: Record<string, string>;
+  /** Open requests to be taken off the card. */
+  relief?: { id: string; personId: string; reason: string; askedAt: string }[];
   startOn: string | null;
   dueOn: string | null;
   checklist: ChecklistRow[];
@@ -271,6 +275,8 @@ export function seed(): State {
         labelIds: (c.labels ?? []).map((k) => `lbl_${base.id.slice(4)}_${k}`),
         priority: c.pri ?? "low",
         assigneeIds: c.who ?? [],
+        assignedBy: Object.fromEntries((c.who ?? []).map((w) => [w, by])),
+        ...(ref === "SCR-33" ? { relief: [{ id: "rlf_demo", personId: "usr_misbah", reason: "Export to PDF takes the whole week, and I cannot finish both in time.", askedAt: hoursFromNow(-5) }] } : {}),
         startOn: c.start === undefined ? null : dayFromNow(c.start),
         dueOn: c.due === undefined ? null : dayFromNow(c.due),
         checklist: (c.check ?? []).map(([text, done], i) => ({

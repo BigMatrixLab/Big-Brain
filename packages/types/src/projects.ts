@@ -235,6 +235,26 @@ export interface CardDetail extends CardSummary {
   permissions: ProjectPermissions;
   /** The chat message the card was made from, or null. */
   source: CardSource | null;
+  relief: CardRelief;
+}
+
+/** An assignee asking to be taken off the card. */
+export interface ReliefRequest {
+  id: string;
+  person: PersonRef;
+  reason: string;
+  askedAt: string;
+  /** The viewer may answer: they assigned the person, or manage the project. */
+  canAnswer: boolean;
+}
+
+export interface CardRelief {
+  /** The Point of No Return (PoNR), 24 hours before the card is due: from this UTC time nobody can ask. Null without a due date. */
+  noReturnAt: string | null;
+  /** The viewer was assigned by someone else and the card is not finished: they ask for relief instead of taking themselves off. */
+  applies: boolean;
+  /** Open requests the viewer may read: their own, and those they may answer. */
+  requests: ReliefRequest[];
 }
 
 /** Where a card came from: a chat message. `conversationName` is null when the viewer can no longer read that conversation (show no link). */

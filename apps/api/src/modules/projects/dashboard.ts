@@ -1,6 +1,6 @@
 import { laneFinished } from "./finished";
 import { schema, type Db } from "@big-brain/db";
-import { dhakaToUtc } from "@big-brain/shared";
+import { dueAtFromDay } from "@big-brain/shared";
 import type { DashboardCard, DashboardEntityFilter, DashboardProject, DashboardProjectStatus, EntityId } from "@big-brain/types";
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
@@ -11,12 +11,6 @@ import { loadPersonRefs, refOrPlaceholder } from "../../common/people";
  */
 
 const DAY_MS = 86_400_000;
-
-/** Due dates are the end of the working day: 18:00 Dhaka on the due day. */
-export function dueAtFromDay(day: string): string {
-  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
-  return dhakaToUtc(y, m, d, 18, 0).toISOString();
-}
 
 function entityOf(scope: "solutions" | "lab" | "both"): EntityId {
   return scope === "both" ? "solutions" : scope;

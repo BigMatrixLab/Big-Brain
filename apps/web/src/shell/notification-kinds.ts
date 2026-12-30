@@ -12,6 +12,7 @@ import {
   Clock,
   FilePlus2,
   FolderKanban,
+  HandHelping,
   FolderTree,
   KeyRound,
   Landmark,
@@ -40,6 +41,8 @@ const TONE_VAR: Record<KindTone, string> = {
 export const NOTIFICATION_KINDS: Record<NotificationKind, { icon: LucideIcon; tone: KindTone; word: string }> = {
   card_assigned: { icon: FolderKanban, tone: "accent", word: "Card" },
   card_due: { icon: Clock, tone: "attention", word: "Due soon" },
+  relief_requested: { icon: HandHelping, tone: "attention", word: "Relief request" },
+  relief_answered: { icon: HandHelping, tone: "accent", word: "Relief" },
   mention: { icon: AtSign, tone: "accent", word: "Mention" },
   comment: { icon: MessageCircle, tone: "accent", word: "Comment" },
   direct_message: { icon: MessageSquare, tone: "accent", word: "Message" },

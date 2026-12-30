@@ -9,6 +9,7 @@ import type { Viewer } from "../../common/session";
 import { projectConversationId } from "../chat/service";
 import { sourceOf } from "./card-source";
 import { projectExtras } from "./hub-extras";
+import { reliefView } from "./relief";
 import type { ProjectAccess } from "./service";
 import { iso, mentionsIn, scopeToIds } from "./util";
 
@@ -314,5 +315,6 @@ export async function cardDetail(db: Db, origin: string, viewer: Viewer, card: C
     createdAt: new Date(card.createdAt).toISOString(),
     permissions: { canEdit: !access.archived, canManage: access.canManage },
     source: await sourceOf(db, viewer, card),
+    relief: await reliefView(db, origin, viewer, card, access, summary.done),
   };
 }

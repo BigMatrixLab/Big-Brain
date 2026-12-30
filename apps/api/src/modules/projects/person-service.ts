@@ -199,7 +199,7 @@ export async function reassignCardItems(
     }
     items.push(db.delete(schema.cardAssignees).where(and(eq(schema.cardAssignees.cardId, card.id), eq(schema.cardAssignees.userId, input.fromId))));
     if (h.assignTo !== null) {
-      items.push(db.insert(schema.cardAssignees).values({ cardId: card.id, userId: h.assignTo }).onConflictDoNothing());
+      items.push(db.insert(schema.cardAssignees).values({ cardId: card.id, userId: h.assignTo, assignedBy: input.actorId }).onConflictDoNothing());
       items.push(db.insert(schema.cardWatchers).values({ cardId: card.id, userId: h.assignTo }).onConflictDoNothing());
       received.set(h.assignTo, [...(received.get(h.assignTo) ?? []), { reference: card.reference, title: card.title, projectId: card.projectId }]);
     }

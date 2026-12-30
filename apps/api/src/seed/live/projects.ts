@@ -139,7 +139,7 @@ export const projects: ModuleSeed = async (ctx: SeedContext) => {
       archivedAt: null,
       archivedBy: null,
     });
-    for (const userId of card.who) assignees.push({ cardId: card.id, userId });
+    for (const userId of card.who) assignees.push({ cardId: card.id, userId, assignedBy: by });
     for (const key of card.labels ?? []) cardLabels.push({ cardId: card.id, labelId: `lbl_${slug}_${key}` });
     (card.check ?? []).forEach(([text, done], i) =>
       checklist.push({

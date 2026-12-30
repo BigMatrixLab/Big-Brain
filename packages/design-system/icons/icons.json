@@ -339,6 +339,10 @@
         "meaning": "Deactivated"
       },
       {
+        "name": "hand-helping",
+        "meaning": "Relief from a card"
+      },
+      {
         "name": "mail",
         "meaning": "Email"
       },

@@ -60,7 +60,8 @@ Projects and funds store an entity scope (`solutions`, `lab`; projects also `bot
 | `boards` | `id`, `project_id`, `name`, `position`, `created_at`, `archived_at` | |
 | `lists` | `id`, `board_id`, `name`, `position`, `wip_limit`, `is_done`, `created_at`, `archived_at` | The client calls them lanes. Cards in an `is_done` list count as finished. |
 | `cards` | `id`, `priority` (`low`, `low` default, `high`; migration 0042), `project_id`, `board_id`, `list_id`, `reference` (unique, `SCR-46`), `number`, `title`, `description`, `position`, `start_on`, `due_on`, `completed_at`, `completed_by`, `created_by`, `created_at`, `updated_at`, `archived_at`, `archived_by`, `source_conversation_id`, `source_message_id` | `completed_at` and `completed_by` are set when the card enters a Done list and cleared when it leaves. Archiving is the soft delete. Has `card_history`. `source_*` are set when the card is made from a chat message (migration `0012_cross_module`); they are ids only, because the message lives in a Durable Object. |
-| `card_assignees` | `card_id`, `user_id` | |
+| `card_assignees` | `card_id`, `user_id`, `assigned_by` | `assigned_by` answers a request for relief. Null when not known (migration 0049 filled it from the card history). |
+| `card_relief_requests` | `id`, `card_id`, `user_id`, `reason`, `status` (`open`, `relieved`, `declined`, `withdrawn`), `asked_at`, `answered_at`, `answered_by`, `given_to` | An assignee asking to be taken off a card. One open request per person and card (partial unique index). Migration 0049. |
 | `labels` | `id`, `board_id`, `name`, `color_hex` | |
 | `card_labels` | `card_id`, `label_id` | |
 | `checklist_items` | `id`, `card_id`, `text`, `done_at`, `done_by`, `position`, `created_at`, `deleted_at`, `deleted_by` | One flat checklist per card, so items hang off the card (there is no `checklists` table). |
@@ -112,8 +113,8 @@ Inside each conversation's Durable Object (SQLite):
 | `message_edits` | `message_id`, `old_body`, `edited_at` | Edit history. |
 | `reactions` | `message_id`, `user_id`, `emoji`, `reacted_at`, `removed_at` | Tapping a reaction again sets `removed_at`. |
 | `pins` | `message_id`, `pinned_by`, `pinned_at`, `unpinned_by`, `unpinned_at` | One row per pin; unpinning fills `unpinned_by` and `unpinned_at`. |
-| `meta` | `key`, `value` | Small per-conversation settings, such as `seeded`, set once the demo history is loaded. |
 | `thread_reads` | `root_id`, `user_id`, `seen_at` | How far each person has read a thread. Primary key `(root_id, user_id)`. |
+| `meta` | `key`, `value` | Small per-conversation settings, such as `seeded`, set once the demo history is loaded. |
 
 ### Log Book
 
@@ -201,9 +202,9 @@ Migration 0044. Decision [0022](../17-decisions/0022-git-organizer-reads-github.
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
+| `personal_orders` | `user_id`, `list` (`projects`, `git_projects`), `item_ids` (JSON array), `updated_at` | A person's own order of a list. No row: the list's normal order. Primary key `(user_id, list)`. Migration 0047. |
 | `notifications` | `id`, `user_id`, `kind`, `payload` (JSON `{ title, body?, link, actorId? }`), `read_at`, `created_at` | In-app notification center. Mark unread clears `read_at`. |
 | `notification_preferences` | `user_id`, `event`, `channel` (`inApp`, `email`, `push`), `enabled`, `updated_at` | Primary key (`user_id`, `event`, `channel`). Only choices that differ from the default are stored. Cells fixed by rule (`always`, `unavailable`) never get a row. |
-| `personal_orders` | `user_id`, `list` (`projects`, `git_projects`), `item_ids` (JSON array), `updated_at` | A person's own order of a list. No row: the list's normal order. Primary key `(user_id, list)`. Migration 0047. |
 | `push_subscriptions` | `id`, `user_id`, `endpoint` (unique), `p256dh`, `auth`, `user_agent`, `created_at`, `last_used_at`, `deleted_at` | One per browser or device. Removing a browser, or the push service answering 410 Gone, sets `deleted_at`. The daily `housekeeping` job deletes rows marked gone more than 30 days ago. |
 | `notification_settings` | `user_id`, `quiet_start`, `quiet_end` | Quiet hours for push (`HH:MM`, Dhaka time). |
 | `outbox` | `id`, `channel` (`email`, `push`), `recipient`, `payload` (JSON), `status` (`pending`, `sent`, `failed`), `attempts`, `next_attempt_at`, `last_error`, `created_at`, `sent_at` | Email and push waiting to be sent by the Dispatcher Durable Object. `recipient` is an email address, or a user id for push (every subscription of that person). Email payload is `{ subject, text, html? }`, push is `{ title, body, url }`. In development without a Brevo key, email stays here and shows at `/api/dev/mail`. |

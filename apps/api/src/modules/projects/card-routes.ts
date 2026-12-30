@@ -13,6 +13,8 @@ import { checkedSource } from "./card-source";
 import { cardActivity, cardEditActivity } from "./chat-activity";
 import { ctx, type Ctx } from "./context";
 import { activityItems, type ActivityDraft } from "./history";
+import { laneFinished } from "./finished";
+import { boundToCard, closeRequests } from "./relief";
 import { assertEditable, projectAccess, projectMemberIds, type ProjectAccess } from "./service";
 import { dateWords, place, POSITION_STEP, runBatch } from "./util";
 import { boardLabels, cardDetail, cardSummary } from "./views";
@@ -140,14 +142,23 @@ routes.patch("/v1/cards/:idOrRef", async (c) => {
     const next = [...new Set(body.assigneeIds)];
     const members = new Set(await projectMemberIds(db, card.projectId));
     if (next.some((id) => !members.has(id))) invalid("Assign only people who are members of this project.", { assigneeIds: "Assign only people who are members of this project." });
-    const current = (await db.select({ userId: schema.cardAssignees.userId }).from(schema.cardAssignees).where(eq(schema.cardAssignees.cardId, card.id)).all()).map((r) => r.userId);
+    const rows = await db.select({ userId: schema.cardAssignees.userId, assignedBy: schema.cardAssignees.assignedBy }).from(schema.cardAssignees).where(eq(schema.cardAssignees.cardId, card.id)).all();
+    const current = rows.map((r) => r.userId);
     addedAssignees = next.filter((id) => !current.includes(id));
     const removed = current.filter((id) => !next.includes(id));
+    const mine = rows.find((r) => r.userId === viewer.id);
+    if (mine && removed.includes(viewer.id) && boundToCard(mine.assignedBy, viewer.id, access)) {
+      const lane = await db.select({ finished: laneFinished }).from(schema.lists).where(eq(schema.lists.id, card.listId)).get();
+      if (!lane?.finished) conflict("Someone else assigned you, so you cannot take yourself off this card. Ask for relief on the card instead.");
+    }
     const names = await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, [...addedAssignees, ...removed, ""])).all();
     const nameOf = (id: string) => names.find((n) => n.id === id)?.name ?? id;
-    if (removed.length) items.push(db.delete(schema.cardAssignees).where(and(eq(schema.cardAssignees.cardId, card.id), inArray(schema.cardAssignees.userId, removed))));
+    if (removed.length) {
+      items.push(db.delete(schema.cardAssignees).where(and(eq(schema.cardAssignees.cardId, card.id), inArray(schema.cardAssignees.userId, removed))));
+      items.push(closeRequests(db, { cardId: card.id, userIds: removed, status: "relieved", by: viewer.id, now: Date.now() }));
+    }
     if (addedAssignees.length) {
-      items.push(db.insert(schema.cardAssignees).values(addedAssignees.map((userId) => ({ cardId: card.id, userId }))));
+      items.push(db.insert(schema.cardAssignees).values(addedAssignees.map((userId) => ({ cardId: card.id, userId, assignedBy: viewer.id }))));
       // Assignees watch the card so they hear about changes.
       items.push(db.insert(schema.cardWatchers).values(addedAssignees.map((userId) => ({ cardId: card.id, userId }))).onConflictDoNothing());
       events.push({ kind: "card_assigned", summary: `assigned ${addedAssignees.map(nameOf).join(" and ")}` });

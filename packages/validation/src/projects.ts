@@ -69,6 +69,17 @@ export const cardUpdateBody = z.object({
   assigneeIds: z.array(idString).max(50).optional(),
 });
 
+/** An assignee asking to be taken off a card. The limits are RELIEF_REASON_MIN and _MAX in packages/shared. */
+export const reliefBody = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(10, "Explain why in a few words, so the person who assigned you can decide.")
+    .max(1000, "Keep the reason to 1,000 characters or fewer."),
+});
+/** `relieve: true` takes the person off the card and gives it to `assignTo` (null: nobody for now). */
+export const reliefAnswerBody = z.object({ relieve: z.boolean(), assignTo: idString.nullable().default(null) });
+
 export const cardMoveBody = z.object({ listId: idString, position: z.number().int().min(0) });
 
 export const attachmentBody = z.object({

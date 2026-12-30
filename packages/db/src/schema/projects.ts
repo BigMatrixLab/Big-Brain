@@ -118,8 +118,31 @@ export const cards = sqliteTable(
 
 export const cardAssignees = sqliteTable(
   "card_assignees",
-  { cardId: text("card_id").notNull(), userId: text("user_id").notNull() },
+  {
+    cardId: text("card_id").notNull(),
+    userId: text("user_id").notNull(),
+    /** Who assigned them, and so answers a request for relief. Null when not known (migration 0049). */
+    assignedBy: text("assigned_by"),
+  },
   (t) => [primaryKey({ columns: [t.cardId, t.userId] }), index("card_assignees_user_idx").on(t.userId)],
+);
+
+/** An assignee asking to be taken off a card, with their reason. */
+export const cardReliefRequests = sqliteTable(
+  "card_relief_requests",
+  {
+    id: id(),
+    cardId: text("card_id").notNull(),
+    userId: text("user_id").notNull(),
+    reason: text("reason").notNull(),
+    status: text("status", { enum: ["open", "relieved", "declined", "withdrawn"] }).notNull().default("open"),
+    askedAt: integer("asked_at").notNull(),
+    answeredAt: integer("answered_at"),
+    answeredBy: text("answered_by"),
+    /** Who got the card instead, if anyone. */
+    givenTo: text("given_to"),
+  },
+  (t) => [uniqueIndex("card_relief_open_idx").on(t.cardId, t.userId).where(sql`${t.status} = 'open'`)],
 );
 
 export const labels = sqliteTable(

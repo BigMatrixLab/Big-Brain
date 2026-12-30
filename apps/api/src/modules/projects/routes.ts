@@ -12,6 +12,7 @@ import { routes as folders } from "./folder-routes";
 import { routes as hub } from "./hub-routes";
 import { routes as notes } from "./notes-routes";
 import { routes as projects } from "./project-routes";
+import { routes as relief } from "./relief-routes";
 import { routes as timeline } from "./timeline-routes";
 
 // Routes for the projects module (docs/07-api/README.md). Paths start with /v1 or /auth; mounted under /api.
@@ -23,6 +24,7 @@ routes.route("/", boards);
 routes.route("/", cardLookup);
 routes.route("/", cards);
 routes.route("/", cardDetails);
+routes.route("/", relief);
 routes.route("/", cardChat);
 routes.route("/", feedback);
 routes.route("/", files);

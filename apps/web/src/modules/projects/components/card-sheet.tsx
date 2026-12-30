@@ -15,6 +15,7 @@ import { routes } from "@/shared/nav/routes";
 import { Sheet, SheetActions } from "@/shell/sheet";
 import { ActivityFeed } from "./activity-feed";
 import { CardFacts } from "./card-facts";
+import { CardRelief } from "./card-relief";
 import { CardChatMentions, CardSourceLine, DiscussButton } from "./card-chat-panel";
 import { CardAttachments, CardChecklist, CardComments } from "./card-sections";
 import { useCopyCardPrompt } from "./copy-card-prompt";
@@ -41,7 +42,6 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onEdit, lates
   const card = res.status === "ready" ? res.data : null;
   const { copyPrompt, dialog: copyDialog } = useCopyCardPrompt(board);
 
-  const setCard = (next: CardDetail) => {
   // Its notifications have been seen now: the bell and the number on the project follow.
   const { refreshUnread } = useShell();
   const seen = card ? routes.board(card.projectId, card.ref) : null;
@@ -49,6 +49,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onEdit, lates
     if (seen) api.notifications.markLinkRead(seen).then(refreshUnread, () => undefined);
   }, [seen, refreshUnread]);
 
+  const setCard = (next: CardDetail) => {
     res.setData(next);
     onCardChange(next);
   };
@@ -194,6 +195,7 @@ export function CardSheet({ cardKey, board, onClose, onCardChange, onEdit, lates
             </SheetActions>
           ) : null}
 
+          <CardRelief card={res.data} board={board} setCard={setCard} />
           <CardFacts card={res.data} board={board} />
           <LeaveWarning lines={leave.lines} />
 

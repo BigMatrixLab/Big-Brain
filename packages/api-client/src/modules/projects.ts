@@ -79,6 +79,11 @@ export interface ProjectsApi extends ProjectHubApi, CardChatApi {
   archiveCard(cardId: string): Promise<CardSummary>;
   restoreCard(cardId: string): Promise<CardSummary>;
   watchCard(cardId: string, watching: boolean): Promise<CardDetail>;
+  /** Asks to be taken off a card someone else assigned you, until its Point of No Return. */
+  askRelief(cardId: string, reason: string): Promise<CardDetail>;
+  withdrawRelief(cardId: string): Promise<CardDetail>;
+  /** Takes the person off the card and gives it to `assignTo` (null: nobody for now), or declines. */
+  answerRelief(cardId: string, requestId: string, answer: { relieve: boolean; assignTo?: string | null }): Promise<CardDetail>;
 
   addChecklistItem(cardId: string, text: string): Promise<CardDetail>;
   updateChecklistItem(cardId: string, itemId: string, input: { text?: string; done?: boolean }): Promise<CardDetail>;
@@ -137,12 +142,12 @@ export function httpProjectsApi(http: Http): ProjectsApi {
     ...httpCardChat(http),
     notes: httpProjectNotes(http),
     list: (query = {}) => items(http.get(`/v1/projects${qs({ entity: query.entity, status: query.status, q: query.search })}`)),
+    setOrder: (ids) => http.put("/v1/projects/order", { ids }),
     get: (id) => http.get(`/v1/projects/${enc(id)}`),
     create: (input) => http.post("/v1/projects", input),
     update: (id, input) => http.patch(`/v1/projects/${enc(id)}`, input),
     archive: (id) => http.post(`/v1/projects/${enc(id)}/archive`),
     restore: (id) => http.post(`/v1/projects/${enc(id)}/restore`),
-    setOrder: (ids) => http.put("/v1/projects/order", { ids }),
     addMember: (id, personId, role = "member") => http.post(`/v1/projects/${enc(id)}/members`, { personId, role }),
     setMemberRole: (id, personId, role) => http.patch(`/v1/projects/${enc(id)}/members/${enc(personId)}`, { role }),
     removeMember: (id, personId) => http.delete(`/v1/projects/${enc(id)}/members/${enc(personId)}`),
@@ -164,6 +169,9 @@ export function httpProjectsApi(http: Http): ProjectsApi {
         ...(input.source ? { source: input.source } : {}),
       }),
     updateCard: (cardId, input) => http.patch(`/v1/cards/${enc(cardId)}`, input),
+    askRelief: (cardId, reason) => http.post(`/v1/cards/${enc(cardId)}/relief`, { reason }),
+    withdrawRelief: (cardId) => http.delete(`/v1/cards/${enc(cardId)}/relief`),
+    answerRelief: (cardId, requestId, answer) => http.post(`/v1/cards/${enc(cardId)}/relief/${enc(requestId)}/answer`, answer),
     moveCard: (cardId, input) => http.post(`/v1/cards/${enc(cardId)}/move`, { listId: input.laneId, position: input.index }),
     archiveCard: (cardId) => http.delete(`/v1/cards/${enc(cardId)}`),
     restoreCard: (cardId) => http.post(`/v1/cards/${enc(cardId)}/restore`),

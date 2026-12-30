@@ -6,7 +6,7 @@ import { people, personRef } from "../mock/fixtures";
 import { mockOrdered } from "../mock/personal-order";
 import { conflict, hasLevel, invalid, notFound, nowIso, viewer } from "../mock/transport";
 import { type CardRow, type ChecklistRow, type ProjectFileRow, type ProjectRow, db, findPerson, nextId, placeAt } from "./projects-mock-data";
-import { boardLanes, boardRow, cardDetail, cardRow, cardSummary, eventView, laneCards, laneRow, newest, permissionsFor, projectRow, projectView, requireEdit, requireSee } from "./projects-mock-views";
+import { boardLanes, boardRow, boundToCard, cardDetail, cardRow, cardSummary, eventView, laneCards, laneRow, newest, permissionsFor, projectRow, projectView, requireEdit, requireSee } from "./projects-mock-views";
 import { checkDate, cleanName, createCard, record } from "./projects-mock-writes";
 
 /** What a meeting's action item becomes in the mock: the card, as the server builds it (see mockMeetingCards). */
@@ -34,6 +34,7 @@ export function mockMakeCardFor(projectId: string, input: MockMeetingCardInput):
   card.dueOn = input.dueOn;
   if (input.assigneeId && p.members.some((m) => m.personId === input.assigneeId)) {
     card.assigneeIds = [input.assigneeId];
+    card.assignedBy = { [input.assigneeId]: viewer().id };
     if (!card.watcherIds.includes(input.assigneeId)) card.watcherIds.push(input.assigneeId);
   }
   return { id: card.id, ref: card.ref, projectId: p.id };
@@ -100,7 +101,12 @@ export function updateCard(cardId: string, input: CardUpdateInput): CardDetail {
     }
     const added = next.filter((id) => !card.assigneeIds.includes(id));
     const removed = card.assigneeIds.filter((id) => !next.includes(id));
+    if (removed.includes(viewer().id) && boundToCard(card, project) && !cardSummary(card).done) {
+      conflict("Someone else assigned you, so you cannot take yourself off this card. Ask for relief on the card instead.");
+    }
     card.assigneeIds = next;
+    card.assignedBy = { ...card.assignedBy, ...Object.fromEntries(added.map((id) => [id, viewer().id])) };
+    card.relief = card.relief?.filter((r) => next.includes(r.personId));
     if (added.length) log("card_assigned", `assigned ${added.map((id) => findPerson(id).name).join(" and ")}`);
     if (removed.length) log("card_assigned", `unassigned ${removed.map((id) => findPerson(id).name).join(" and ")}`);
     // Assignees watch the card so they hear about changes.
@@ -361,7 +367,7 @@ export function editComment(cardId: string, commentId: string, text: string): Ca
 export function listProjects(query: ProjectListQuery = {}): Project[] {
   const status = query.status ?? "active";
   const search = (query.search ?? "").trim().toLowerCase();
-  return db()
+  const rows = db()
     .projects.filter((p) => permissionsFor(p).canSee)
     .filter((p) => status === "all" || p.status === status)
     .filter((p) => !query.entity || query.entity === "all" || p.entityIds.includes(query.entity))
@@ -373,7 +379,7 @@ export function listProjects(query: ProjectListQuery = {}): Project[] {
 export function projectActivity(projectId: string): ActivityEvent[] {
   const p = projectRow(projectId);
   requireSee(p);
-  const rows = db()
+  return db()
     .events.filter((e) => e.projectId === p.id)
     .reverse()
     .sort(newest)

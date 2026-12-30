@@ -3,6 +3,12 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Projects: someone assigned to a card by another person can ask for relief, with a reason, until 24 hours before it is due. Whoever assigned them (or a Lead, the Overseer or an Admin) gives the card to someone else or declines. After that the card says "PoNR reached" (Point of No Return).
+- Chat: read receipts work as in Messenger. Each person's small round photo sits under the last message they have read and moves down live as they read on, in channels, direct messages and threads. Press the photos for the full list. It replaces "Seen by 3". The chat inside a meeting is unchanged.
+- Chat: new replies appear in an open thread at once, and after a dropped connection the messages you missed load by themselves.
+- Projects: drag projects into your own order, in the grid and the table, or use the project's menu. The order is yours only and no longer changes when a project is active. Git projects in the Git Organizer can be ordered the same way.
+- Projects: a number on a project shows your unread notifications about it, such as being assigned or mentioned. Press it to see them.
+- Projects table: the Entity column is gone, and on phones the rows fit the screen.
 - Git Organizer: repositories archived on GitHub are hidden, and left out of the counts and Similar names. Show archived lists only them; Hide archived goes back.
 - Add a card: pictures can be added in the form, by button, paste or drop. They upload when the card is added.
 - Project notes: pictures go in the text, by the Add image button, paste or drop. Only people who can read the note can see them, so a locked note's pictures stay locked too.

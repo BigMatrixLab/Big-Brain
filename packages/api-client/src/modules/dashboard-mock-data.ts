@@ -1,5 +1,5 @@
 import type { DashboardBudgetHead, DashboardCard, DashboardDocument, DashboardExpenseRequest, DashboardFund, DashboardLogBookCounts, DashboardLogBookRow, DashboardLogBookState, DashboardMeeting, EntityId, HomeLogBook, LogBookWeek, Person } from "@big-brain/types";
-import { dhakaDayKey, dhakaToUtc, logWeekDays, logWeekFor, shiftLogWeek, type LogWeek } from "@big-brain/shared";
+import { dhakaDayKey, dhakaToUtc, dueAtFromDay, logWeekDays, logWeekFor, shiftLogWeek, type LogWeek } from "@big-brain/shared";
 import { FIXTURE_NOW, people, personRef } from "../mock/fixtures";
 import { mockMissingWeeksFor } from "./logbook";
 import { mockCardsSnapshot, mockProjectsSnapshot, type MockCardSnapshot, type MockProjectSnapshot } from "./projects";
@@ -22,11 +22,7 @@ export function dhakaAt(days: number, time: string): string {
 // Every card comes from the Projects mock's live boards (through its exported
 // snapshot functions), so Home and the dashboard always agree with the boards.
 
-/** UTC ISO for 18:00 Dhaka on a Dhaka day ("2026-11-19"): due dates are the end of the working day. */
-export function dueAtFromDay(day: string): string {
-  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
-  return dhakaToUtc(y, m, d, 18, 0).toISOString();
-}
+export { dueAtFromDay };
 
 export interface CardView {
   card: MockCardSnapshot;

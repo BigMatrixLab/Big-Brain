@@ -1,5 +1,5 @@
-import { isFinishedLane } from "@big-brain/shared";
-import type { ActivityEvent, CardDetail, CardSummary, EntityId, Lane, Person, Project, ProjectPermissions } from "@big-brain/types";
+import { isFinishedLane, noReturnAt } from "@big-brain/shared";
+import type { ActivityEvent, CardDetail, CardRelief, CardSummary, EntityId, Lane, Person, Project, ProjectPermissions } from "@big-brain/types";
 import { ApiError } from "../errors";
 import { personRef } from "../mock/fixtures";
 import { conflict, hasLevel, notFound, viewer } from "../mock/transport";
@@ -144,6 +144,26 @@ export function newest<T extends { at: string }>(a: T, b: T): number {
   return b.at.localeCompare(a.at);
 }
 
+/** Assigned by someone else and not managing the project: they ask for relief instead of taking themselves off. */
+export function boundToCard(c: CardRow, p: ProjectRow): boolean {
+  const me = viewer().id;
+  return c.assigneeIds.includes(me) && c.assignedBy?.[me] !== me && !permissionsFor(p).canManage;
+}
+
+function reliefView(c: CardRow, p: ProjectRow): CardRelief {
+  const at = noReturnAt(c.dueOn);
+  if (c.archivedAt || p.status === "archived" || cardSummary(c).done) return { noReturnAt: at, applies: false, requests: [] };
+  const me = viewer().id;
+  const canAnswer = (personId: string) => personId !== me && (c.assignedBy?.[personId] === me || permissionsFor(p).canManage);
+  return {
+    noReturnAt: at,
+    applies: boundToCard(c, p),
+    requests: (c.relief ?? [])
+      .filter((r) => c.assigneeIds.includes(r.personId) && (r.personId === me || canAnswer(r.personId)))
+      .map((r) => ({ id: r.id, person: personRef(r.personId), reason: r.reason, askedAt: r.askedAt, canAnswer: canAnswer(r.personId) })),
+  };
+}
+
 export function cardDetail(c: CardRow): CardDetail {
   const p = projectRow(c.projectId);
   const perms = permissionsFor(p);
@@ -181,6 +201,7 @@ export function cardDetail(c: CardRow): CardDetail {
     createdAt: c.createdAt,
     permissions: { canEdit: perms.canEdit, canManage: perms.canManage },
     source: c.source ? { ...c.source, conversationName: mockReadableChannel(c.source.conversationId)?.name ?? null } : null,
+    relief: reliefView(c, p),
   };
 }
 

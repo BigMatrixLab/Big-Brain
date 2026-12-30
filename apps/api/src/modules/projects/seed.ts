@@ -151,7 +151,7 @@ export const seed: ModuleSeed = async (ctx) => {
         archivedAt: null,
         archivedBy: null,
       });
-      for (const userId of assigneeIds) out.assignees.push({ cardId, userId });
+      for (const userId of assigneeIds) out.assignees.push({ cardId, userId, assignedBy: by });
       for (const key of c.labels ?? []) out.cardLabels.push({ cardId, labelId: `lbl_${slug}_${key}` });
       for (const userId of c.watch ?? []) out.watchers.push({ cardId, userId });
       for (const a of attachments) {
