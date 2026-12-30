@@ -106,10 +106,11 @@
   --hud-bar-dark: #34413f;
 
   /* ---------- Type ---------- */
-  --hud-font-display: "Saira", "Noto Sans Bengali", system-ui, sans-serif;
-  --hud-font-body: "Rubik", "Saira", "Noto Sans Bengali", system-ui, sans-serif;
+  /* Emoji: Apple devices use their own, everyone else gets Noto Color Emoji from the app. Before the system fonts, so it wins. */
+  --hud-font-display: "Saira", "Noto Sans Bengali", "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif;
+  --hud-font-body: "Rubik", "Saira", "Noto Sans Bengali", "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif;
   --hud-font-body-concept: "Rubik Concept", "Rubik", "Saira", sans-serif; /* with the flat 1: decoration only */
-  --hud-font-data: "Saira", "Noto Sans Bengali", ui-monospace, monospace;
+  --hud-font-data: "Saira", "Noto Sans Bengali", "Apple Color Emoji", "Noto Color Emoji", ui-monospace, monospace;
   --hud-stretch: 88%;                                 /* Saira is always a little condensed */
 
   /* ---------- Shape ---------- */

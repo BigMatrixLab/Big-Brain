@@ -108,6 +108,9 @@ importers:
       '@fontsource/jetbrains-mono':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/noto-color-emoji':
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource/noto-sans-bengali':
         specifier: 5.3.0
         version: 5.3.0
@@ -892,6 +895,9 @@ packages:
 
   '@fontsource/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A==}
+
+  '@fontsource/noto-color-emoji@6.0.1':
+    resolution: {integrity: sha512-LqRSfXWTOjGmwncoQrjpjvjjAeNE/8qEIL2dNV2M2oX0JxmngjcNf2uc6ct1LZGABYzR+stN2QArjrrBdGpevg==}
 
   '@fontsource/noto-sans-bengali@5.3.0':
     resolution: {integrity: sha512-EFBMU0UvzyFSc1ERK369zfqEu6DMRuWmCQ2+2ahhQTQAIDPEyN1UYlQdQeFkheu2DWG2hfdwrhiLlGFl2sSr/A==}
@@ -3226,6 +3232,8 @@ snapshots:
   '@fontsource/inter@5.3.0': {}
 
   '@fontsource/jetbrains-mono@5.3.0': {}
+
+  '@fontsource/noto-color-emoji@6.0.1': {}
 
   '@fontsource/noto-sans-bengali@5.3.0': {}
 

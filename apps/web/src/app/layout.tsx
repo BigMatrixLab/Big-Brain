@@ -11,6 +11,8 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/noto-sans-bengali/400.css";
 import "@fontsource/noto-sans-bengali/600.css";
+// Emoji look the same everywhere. About 2 MB, fetched once, the first time an emoji is on screen. Apple devices use their own.
+import "@fontsource/noto-color-emoji/index.css";
 // Standard: Geist for all UI and display, Geist Mono for references only.
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";

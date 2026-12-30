@@ -50,9 +50,10 @@
   --ring-danger: 0 0 0 3px rgba(215, 0, 21, 0.3);
   --opacity-disabled: 0.4;
   --blur-chrome: 20px;
-  --font-display: "Geist Variable", Geist, "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-body: "Geist Variable", Geist, "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", "Geist Mono", "Noto Sans Bengali", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Emoji: Apple devices use their own, everyone else gets Noto Color Emoji from the app. Before the system fonts, so it wins. */
+  --font-display: "Geist Variable", Geist, "Noto Sans Bengali", "Apple Color Emoji", "Noto Color Emoji", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-body: "Geist Variable", Geist, "Noto Sans Bengali", "Apple Color Emoji", "Noto Color Emoji", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", "Noto Sans Bengali", "Apple Color Emoji", "Noto Color Emoji", ui-monospace, "SF Mono", Menlo, monospace;
   --type-large-title: 600 34px/40px var(--font-display);
   --type-large-title-tracking: -0.025em;
   --type-title-1: 600 28px/34px var(--font-display);

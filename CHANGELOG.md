@@ -3,6 +3,7 @@
 All notable changes to Big Brain are recorded here, newest first.
 
 ## Unreleased
+- Emoji: one modern set (Google's Noto) everywhere instead of the one built into Windows, with no more empty boxes. iPhones and Macs keep Apple's emoji. The emoji picker fits all its groups in one row, shows larger emoji and names the one you point at.
 - Profiles and settings: a long role no longer breaks over two lines in Role and access, and the boxes fill the card at every width.
 - Chat: a secret message no longer leaves the read receipts of people who cannot see it behind. Their photos move along, faded, and the list says "Cannot see this message".
 - Projects: someone assigned to a card by another person can ask for relief, with a reason, until 24 hours before it is due. Whoever assigned them (or a Lead, the Overseer or an Admin) gives the card to someone else or declines. After that the card says "PoNR reached" (Point of No Return).

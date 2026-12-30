@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Search } from "lucide-react";
 import { cx, placePopover, type PopoverPlacement } from "@big-brain/ui";
@@ -8,8 +8,8 @@ import { EMOJI, QUICK_REACTIONS, searchEmoji, type EmojiEntry } from "../lib/emo
 import { useEmojiGroups } from "../lib/emoji-full";
 import { readRecentEmoji, rememberEmoji } from "../lib/emoji-recent";
 
-const WIDTH = 320;
-const HEIGHT = 360;
+const WIDTH = 356;
+const HEIGHT = 420;
 
 export interface EmojiPickerProps {
   open: boolean;
@@ -23,7 +23,7 @@ export interface EmojiPickerProps {
 
 /**
  * The emoji popover: a search box, tabs for every Unicode emoji group, a Recent row and the full set (about 1,900,
- * loaded the first time it opens). Arrow keys move in the grid, Enter picks, Escape closes and focus goes back where it was.
+ * loaded the first time it opens). Pointing at an emoji shows its name at the bottom. Arrow keys move in the grid, Enter picks, Escape closes and focus goes back where it was.
  * The design system has no emoji picker yet; this borrows the Menu's look.
  */
 export function EmojiPicker({ open, anchor, label, onPick, onClose }: EmojiPickerProps) {
@@ -203,13 +203,13 @@ export function EmojiPicker({ open, anchor, label, onPick, onClose }: EmojiPicke
         </div>
       </div>
       {!searching && groups ? (
-        <div role="toolbar" aria-label="Emoji groups" className="flex shrink-0 gap-0.5 overflow-x-auto px-1.5 pb-1">
+        <div role="toolbar" aria-label="Emoji groups" className="grid shrink-0 grid-cols-10 border-b border-separator px-1.5 pb-1.5">
           {[{ key: "recent", label: "Recent", icon: "🕘" }, ...groups].map((g) => (
             <button
               key={g.key}
               type="button"
               tabIndex={-1}
-              className="grid h-8 min-w-8 flex-1 cursor-pointer place-content-center rounded-md border-0 bg-transparent text-[17px] leading-none hover:bg-accent-soft focus-visible:shadow-focus focus-visible:outline-none"
+              className="grid h-8 min-w-0 cursor-pointer place-content-center rounded-control border-0 bg-transparent p-0 text-[18px] leading-none pointer-coarse:h-11 hover:bg-accent-soft focus-visible:shadow-focus focus-visible:outline-none"
               aria-label={g.label}
               title={g.label}
               onClick={() => jump(g.key)}
@@ -219,25 +219,24 @@ export function EmojiPicker({ open, anchor, label, onPick, onClose }: EmojiPicke
           ))}
         </div>
       ) : null}
-      <div id={`${id}-grid`} role="group" aria-label="Emoji" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-1.5">
+      <div id={`${id}-grid`} role="group" aria-label="Emoji" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-1.5 [scrollbar-width:thin]">
         {sections.map((section) => (
           <section key={section.key} data-section={section.key} className="[content-visibility:auto] [contain-intrinsic-size:auto_200px]">
             <h3 className="bb-label sticky top-0 z-[1] m-0 bg-surface px-0.5 py-1 text-[12px]">{section.label}</h3>
-            <div className="grid grid-cols-8 gap-0.5">
+            <div className="grid grid-cols-8 gap-1">
               {section.chars.map((char) => {
                 const name = (names.get(char) ?? char).replace(/_/g, " ");
                 return (
                   <button
                     key={char}
                     type="button"
-                    data-emoji=""
+                    data-emoji={char}
                     tabIndex={-1}
                     className={cx(
-                      "grid aspect-square cursor-pointer place-content-center rounded-md border-0 bg-transparent text-[22px] leading-none",
+                      "grid aspect-square cursor-pointer place-content-center rounded-control border-0 bg-transparent p-0 text-[25px] leading-none",
                       "hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:shadow-focus focus-visible:outline-none",
                     )}
                     aria-label={name}
-                    title={name}
                     onClick={() => pick(char)}
                   >
                     {char}
@@ -250,7 +249,44 @@ export function EmojiPicker({ open, anchor, label, onPick, onClose }: EmojiPicke
         {!searching && !groups ? <p className="bb-muted m-0 px-1 py-2 text-[13px]">Loading all emoji...</p> : null}
       </div>
       {empty && <p className="bb-muted m-0 px-2 py-3 text-[13px]">No emoji match &ldquo;{query}&rdquo;</p>}
+      <NameStrip picker={ref} />
     </div>,
     document.body,
+  );
+}
+
+/**
+ * The name of the emoji under the pointer or with the focus, along the bottom. It listens on the picker and keeps its own
+ * state, so moving the pointer does not redraw the 1,900 buttons. Hidden on touch screens, where nothing is pointed at.
+ */
+function NameStrip({ picker }: { picker: RefObject<HTMLDivElement | null> }) {
+  const [shown, setShown] = useState<{ char: string; name: string } | null>(null);
+
+  useEffect(() => {
+    const el = picker.current;
+    if (!el) return;
+    const show = (event: Event) => {
+      const button = (event.target as Element).closest<HTMLElement>("button[data-emoji]");
+      if (button) setShown({ char: button.dataset.emoji ?? "", name: button.getAttribute("aria-label") ?? "" });
+    };
+    el.addEventListener("pointerover", show);
+    el.addEventListener("focusin", show);
+    return () => {
+      el.removeEventListener("pointerover", show);
+      el.removeEventListener("focusin", show);
+    };
+  }, [picker]);
+
+  return (
+    <div aria-hidden className="flex h-10 shrink-0 items-center gap-2.5 border-t border-separator px-2.5 text-[13px] pointer-coarse:hidden">
+      {shown ? (
+        <>
+          <span className="text-[24px] leading-none">{shown.char}</span>
+          <span className="min-w-0 truncate first-letter:uppercase">{shown.name}</span>
+        </>
+      ) : (
+        <span className="text-text-muted">Point at an emoji to see its name</span>
+      )}
+    </div>
   );
 }

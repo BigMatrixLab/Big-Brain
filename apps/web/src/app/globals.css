@@ -7,6 +7,12 @@
    the bridge lives in this bundle. Base styles mirror each theme's
    components.css body rules. */
 @layer base {
+  /* Signs that are text by default (the double arrow, the phone sign) stay text and do not turn into emoji.
+     On every element and important, because each "font" shorthand in the themes sets it back. */
+  *, ::before, ::after {
+    font-variant-emoji: unicode !important;
+  }
+
   html {
     background: var(--bg);
   }
